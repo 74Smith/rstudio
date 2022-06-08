@@ -158,63 +158,50 @@ ALTER TABLE ONLY public.licensed_users ALTER COLUMN id SET DEFAULT nextval('publ
 -- Data for Name: active_session_metadata; Type: TABLE DATA; Schema: public; Owner: rstudio
 --
 
-COPY public.active_session_metadata (session_id, user_id, workbench, created, last_used, r_version, r_version_label, r_version_home, project, working_directory, activity_state, label, launch_parameters, save_prompt_required) FROM stdin;
-\.
 
 
 --
 -- Data for Name: cluster; Type: TABLE DATA; Schema: public; Owner: rstudio
 --
 
-COPY public.cluster (id, key_hash, protocol) FROM stdin;
-\.
 
 
 --
 -- Data for Name: licensed_users; Type: TABLE DATA; Schema: public; Owner: rstudio
 --
 
-COPY public.licensed_users (user_name, locked, last_sign_in, is_admin, user_id, id) FROM stdin;
-testuser	f	2022-06-07T20:50:34.818549Z	f	-1	1
-testuser2	f	2022-06-07T20:51:11.566083Z	f	-1	2
-testuser3	f	2022-06-07T20:51:20.520449Z	f	-1	3
-\.
+INSERT INTO public.licensed_users VALUES ('testuser', false, '2022-06-08T20:39:17.129695Z', false, -1, 1);
+INSERT INTO public.licensed_users VALUES ('testuser2', false, '2022-06-08T20:47:09.522108Z', false, -1, 2);
+INSERT INTO public.licensed_users VALUES ('testuser3', false, '2022-06-08T20:47:19.346106Z', false, -1, 3);
 
 
 --
 -- Data for Name: licensed_users_metadata; Type: TABLE DATA; Schema: public; Owner: rstudio
 --
 
-COPY public.licensed_users_metadata (uid) FROM stdin;
-eebea12e094b48c1ad56ccd0d0704ee1
-\.
+INSERT INTO public.licensed_users_metadata VALUES ('3f223459990344f7a0a9bdc7b0fb3e07');
 
 
 --
 -- Data for Name: node; Type: TABLE DATA; Schema: public; Owner: rstudio
 --
 
-COPY public.node (id, cluster_id, host, port, ipv4, last_seen, status) FROM stdin;
-\.
 
 
 --
 -- Data for Name: revoked_cookie; Type: TABLE DATA; Schema: public; Owner: rstudio
 --
 
-COPY public.revoked_cookie (expiration, cookie_data) FROM stdin;
-2022-06-07T21:50:34Z	testuser|Tue%2C%2007%20Jun%202022%2021%3A50%3A34%20GMT|AGhIJeFOktVHa0fS%2FvEhxhIF1exk8aLwecxrpZucmg4%3D
-2022-06-07T21:51:11Z	testuser2|Tue%2C%2007%20Jun%202022%2021%3A51%3A11%20GMT|gyrukNB8l5sWHzCrvoWciGun4sReQJ5ov54Y4zpzjC0%3D
-\.
+INSERT INTO public.revoked_cookie VALUES ('2022-06-08T21:39:17Z', 'testuser|Wed%2C%2008%20Jun%202022%2021%3A39%3A17%20GMT|6tXH%2B2oEKKfD%2FLXcbheWfwJCcOcky8ORz%2Bd6dqza5Xg%3D');
+INSERT INTO public.revoked_cookie VALUES ('2022-06-08T21:47:09Z', 'testuser2|Wed%2C%2008%20Jun%202022%2021%3A47%3A09%20GMT|5p4h%2FxhluOhX%2FpPLhZF%2FNfUiYq46RfxbG90szv73%2B3c%3D');
+INSERT INTO public.revoked_cookie VALUES ('2022-06-08T21:47:19Z', 'testuser3|Wed%2C%2008%20Jun%202022%2021%3A47%3A19%20GMT|lFDU3LlZwDEFDiJ8p%2FZXTAmMrA7vTNM4YTwEXbvyE6I%3D');
 
 
 --
 -- Data for Name: schema_version; Type: TABLE DATA; Schema: public; Owner: rstudio
 --
 
-COPY public.schema_version (current_version, release_name) FROM stdin;
-20210916132211194382021	Prairie Trillium
-\.
+INSERT INTO public.schema_version VALUES ('20210916132211194382021', 'Prairie Trillium');
 
 
 --
@@ -297,4 +284,3 @@ ALTER TABLE ONLY public.node
 --
 -- PostgreSQL database dump complete
 --
-
