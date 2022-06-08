@@ -320,8 +320,8 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with old: " + activityState + " new job status: " + jobStatus + " for editor: " + activeSession.editor());
    if (jobStatus == "Pending")
    {
-      // When the session is resuming, it will still be in the suspended state so go right to pending.
-      if (activityState == kActivityStateLaunching || activityState == kActivityStateSuspended)
+      // When the session is resuming, it may be in suspended or an exited state
+      if (activityState == kActivityStateLaunching || ActiveSession::isExitedState(activityState))
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStatePending, jobStatus, false);
       else if (activityState != kActivityStatePending && !ActiveSession::isTransitionState(activityState))
          LOG_WARNING_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " with activityState: " + activityState);
