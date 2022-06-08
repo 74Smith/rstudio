@@ -1886,7 +1886,7 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
       if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Running)
       {
          // Session might have marked itself as running before we get this event
-         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isExitedState(oldState))
+         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isExitedState(oldState) && oldState != kActivityStateDestroyPending)
          {
             LOG_DEBUG_MESSAGE("Updating activity state to running"); 
             updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);
@@ -1897,14 +1897,14 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
       else if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Failed)
       {
          std::string newState;
-         if (!r_util::ActiveSession::isExitedState(oldState))
+         if (!r_util::ActiveSession::isExitedState(oldState) && oldState != kActivityStateDestroyPending)
          {
             LOG_DEBUG_MESSAGE("Updating activityState to 'failed' from session status update when in: " + oldState);
             newState = kActivityStateFailed;
             updateActivityStateFromSessionStatus(*pSession, oldState, newState, sessionStatus, true);
          }
          else
-            LOG_DEBUG_MESSAGE("Received 'failed' sessionStatus when in: " + oldState);
+            LOG_DEBUG_MESSAGE("Ignoring session status update to 'failed' when in: " + oldState);
       }
       else
          LOG_DEBUG_MESSAGE("Unrecognized session status update: " + sessionStatus + " for session: " + pSession->id());
