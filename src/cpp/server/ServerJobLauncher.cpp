@@ -1425,8 +1425,16 @@ Error setProfile(const std::string& sessionUrl,
             LOG_ERROR(error);
          if (!writeable)
          {
-            pProfile->config.environment.push_back({kCodeServerServiceUrlEnvVar, "-"});
-            pProfile->config.environment.push_back({kCodeServerItemUrlEnvVar, "-"});
+            if (vscode::codeServerVersion() < vscode::CodeServerVersion(4, 0, 0))
+            {
+               pProfile->config.environment.push_back({kCodeServerServiceUrlEnvVar, "-"});
+               pProfile->config.environment.push_back({kCodeServerItemUrlEnvVar, "-"});
+            }
+            else
+            {
+               pProfile->config.environment.push_back(
+                  {kCodeServerExtensionsGallaryEnvVar, "{\"serviceUrl\": \"\"}"});
+            }
          }
       }
       else if (!options().verifyInstallation() &&
