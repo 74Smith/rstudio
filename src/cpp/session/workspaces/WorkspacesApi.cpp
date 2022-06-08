@@ -1886,19 +1886,20 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
       if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Running)
       {
          // Session might have marked itself as running before we get this event
-         if (oldState != kActivityStateRunning)
+         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isExitedState(oldState))
          {
             LOG_DEBUG_MESSAGE("Updating activity state to running"); 
             updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);
          }
          else
-            LOG_DEBUG_MESSAGE("Received 'running' sessionStatus when already running");
+            LOG_DEBUG_MESSAGE("Ignoring session status update to 'running' when in: " + oldState);
       }
       else if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Failed)
       {
          std::string newState;
          if (!r_util::ActiveSession::isExitedState(oldState))
          {
+            LOG_DEBUG_MESSAGE("Updating activityState to 'failed' from session status update when in: " + oldState);
             newState = kActivityStateFailed;
             updateActivityStateFromSessionStatus(*pSession, oldState, newState, sessionStatus, true);
          }
