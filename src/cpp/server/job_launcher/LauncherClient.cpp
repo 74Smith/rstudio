@@ -815,7 +815,7 @@ Error LauncherClient::getJobOutput(const std::string& jobId,
                                    const ErrorHandler& onError,
                                    StreamHandlePtr* pStreamHandle)
 {
-   getJobOutput(jobId, username, "", onOutput, onError, pStreamHandle);
+   return getJobOutput(jobId, username, "", onOutput, onError, pStreamHandle);
 }
 
 Error LauncherClient::getJobOutput(const std::string& jobId,
