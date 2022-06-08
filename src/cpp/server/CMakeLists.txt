@@ -328,7 +328,7 @@ if (UNIX AND NOT APPLE)
 
    # install default vscode.extensions.conf file
    set (RSERVER_VSCODE_EXT_FILE "${RSERVER_CONF_DIR}/vscode.extensions.conf")
-   install(FILE ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_VSCODE_EXT_FILE}
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_VSCODE_EXT_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
    # rstudio-server man page (not for session-only builds)
