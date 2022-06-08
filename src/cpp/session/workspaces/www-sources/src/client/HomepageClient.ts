@@ -75,6 +75,16 @@ function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: IS
   return result;
 }
 
+function isJobDifferent(previousState?: IJob, currentState?: IJob): boolean {
+
+  if ((!previousState && currentState) || (previousState && !currentState)) { return true; }
+  
+  const result = previousState?.statusMessage !== currentState?.statusMessage ||
+                 previousState?.status !== currentState?.status;
+
+  return result;
+}
+
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
@@ -849,7 +859,8 @@ export default class HomepageClient extends EventTarget {
           return;
         }
 
-        let foundDifferentSession = this.displayModel?.model.sessions.length !== result.sessions.length;
+        let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions.length ||
+                              this.displayModel?.jobs.length !== result.jobs.length;
         const sessionIds: string[] = [];
 
         // check the last user actions list -- if any entry is more than 30 seconds old, then
@@ -867,8 +878,18 @@ export default class HomepageClient extends EventTarget {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
           sessionIds.push(session.id);
           
-          if (!foundDifferentSession && !forceRefresh) {
-            foundDifferentSession = isSessionDifferent(existingSession, session);
+          if (!foundDifference && !forceRefresh) {
+            foundDifference = isSessionDifferent(existingSession, session);
+          }
+        }
+
+        if (!foundDifference && !forceRefresh) {
+          for (const job of result.jobs) {
+            const existingJob = this.displayModel?.jobs.find(j => j.id === job.id);
+            if (isJobDifferent(existingJob, job)) { 
+              foundDifference = true;
+              break; 
+            }
           }
         }
 
@@ -898,7 +919,7 @@ export default class HomepageClient extends EventTarget {
         this.timestamp = result.timestamp;
 
         // Load the new model into the UI only if something changes
-        if (!result.sessions?.length || foundDifferentSession || forceRefresh) {
+        if (!result.sessions?.length || foundDifference || forceRefresh) {
           this.loadModel(new DisplayModel(result, this));
         }
 
@@ -1132,6 +1153,8 @@ export class NewSessionUrlEvent extends Event {
 export class LoadModelEvent extends Event {
   model: IModel;
   constructor(model: IModel) {
+  // however, this session will NOT be in the model,
+  // so the DisplayModel will not bind any jobs to it.
     super('load-model');
     this.model = model;
   }

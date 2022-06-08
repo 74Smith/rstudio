@@ -29,6 +29,7 @@ export default class DisplayModel extends EventTarget {
   private static formatter = new Formatter();
   private static readonly SessionNameTag = 'rstudio-r-session-name';
 
+  public jobs: IJob[] = [];
   public model: IModel;
   public remote?: HomepageClient;
 
@@ -195,6 +196,7 @@ export default class DisplayModel extends EventTarget {
 
     // filter jobs; remove those which are already represented by sessions
     if (model.jobs) {
+      this.jobs = model.jobs.slice();
       model.jobs = model.jobs.filter(job => {
         return !this.bindSessionJob(model, job);
       });

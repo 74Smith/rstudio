@@ -22,7 +22,7 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 
 import JobList from './JobList';
-import HomepageClient from './client/HomepageClient';
+import HomepageClient, { LoadModelEvent } from './client/HomepageClient';
 import SessionDetails from './SessionDetails';
 import Modal, { IModalProps } from './comps/Modal';
 import TabPanel, { Tab } from './comps/TabPanel';
@@ -34,49 +34,68 @@ export interface ISessionInfoProps extends IModalProps {
 }
 
 export default function SessionInfo({
-  session,
+  session: propSession,
   job,
   remote,
+  visible,
   ...modalProps
 }: ISessionInfoProps): JSX.Element {
 
-  const [ jobs, setJobs ] = useState<Array<IJob>>(session?.jobs || []);
+  const [ jobs, setJobs ] = useState<Array<IJob>>(propSession?.jobs || []);
   const [ jobError, setJobError ] = useState('');
+  const [ session, setSession ] = useState(propSession);
 
   useEffect(() => {
-    if (session && !remote) {
-      if (Array.isArray(session.jobs)) {
-        setJobs(session.jobs);
-      }
-      return;
-    }
+    if (!visible) { return; }
+    if (!propSession) { return; }
 
-    if (!session) {
-      return;
-    }
+    const getSessionJobs = () => {
 
-    remote.getSessionJobs(
-      session,
-      (result: ISessionJobResult) => {
-        setJobs(result.jobs);
-      },
-      (error: string) => {
-        setJobs([]);
-        setJobError(error);
+      remote.getSessionJobs(
+        propSession,
+        (result: ISessionJobResult) => {
+          if (!visible) { return; }
+          setJobs(result.jobs);
+        },
+        (error: string) => {
+          if (!visible) { return; }
+          setJobs([]);
+          setJobError(error);
+        }
+      );
+    };
+
+    const onLoadModel = (evt: Event) => {
+      const sessions = (evt as LoadModelEvent).model.sessions;
+      const session = sessions.find(session => session.id === propSession.id);
+      if (session) { 
+        setSession(session); 
+        getSessionJobs();
       }
-    );
-  }, [ remote, session ]);
+    };
+
+    remote.addEventListener('load-model', onLoadModel);
+
+    setSession(propSession);
+    setJobs(propSession.jobs);
+    getSessionJobs();
+
+    return () => {
+      remote.removeEventListener('load-model', onLoadModel);
+    };
+
+  }, [ remote, propSession, visible ]);
 
   if (!session) {
     return (
-      <Modal { ...{ ...modalProps, title: 'Session' } }/>
+      <Modal { ...{ ...modalProps, visible, title: 'Session' } }/>
     );
   }
 
   return (
-    <Modal { ...{ ...modalProps, title: session?.display_name || 'Session' } }>
-      { !session.jobs.length && <SessionDetails session={ session } /> }
-      { !!session.jobs.length && (
+    <Modal { ...{ ...modalProps, visible, title: session?.display_name || 'Session' } }>
+      { !jobs.length && <SessionDetails session={ session } /> }
+      { !!jobs.length && (
         <TabPanel
           { ...!!job && { activeTab: 'Launcher' } }
         >
@@ -87,8 +106,7 @@ export default function SessionInfo({
           </Tab>
           <Tab title="Launcher Diagnostics" index="Launcher">
             { jobError && <span className="error">{ jobError }</span> }
-            { !jobs.length && <span className="loading">Loading jobs...</span> }
-            { !!jobs.length && <JobList jobs={ jobs } focus={ job }/> }
+            <JobList jobs={ jobs } focus={ job }/>
           </Tab>
         </TabPanel>
       ) }
