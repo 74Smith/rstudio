@@ -7,8 +7,8 @@ export RSW_JLAB_EXT_VERSION=1.0.1
 export RSW_JLAB_EXT_NAME="jupyterlab_rsw"
 
 echoInstallWarning() {
-   echo "Info: An RStudio Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile:
-   pip install $${EMPTY}{RSW_JLAB_EXT_NAME}"
+   echo "WARNING An RStudio Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile, and you most likely must run the command with sudo:
+   sudo pip install $${EMPTY}{RSW_JLAB_EXT_NAME}"
 }
 
 newExtensionNotification() {
