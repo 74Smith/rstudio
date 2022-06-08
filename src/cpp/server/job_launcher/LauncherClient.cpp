@@ -815,9 +815,22 @@ Error LauncherClient::getJobOutput(const std::string& jobId,
                                    const ErrorHandler& onError,
                                    StreamHandlePtr* pStreamHandle)
 {
+   getJobOutput(jobId, username, "", onOutput, onError, pStreamHandle);
+}
+
+Error LauncherClient::getJobOutput(const std::string& jobId,
+                                   const std::string& username,
+                                   const std::string& outputType,
+                                   const OnJobOutputHandler& onOutput,
+                                   const ErrorHandler& onError,
+                                   StreamHandlePtr* pStreamHandle)
+{
    boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
 
    std::string requestUri = "/v1/jobs/" + jobId + "/output";
+
+   if (!outputType.empty())
+      requestUri.append("?type=").append(outputType);
 
    http::Request& req = pClient->request();
    req.setMethod("GET");
@@ -1384,9 +1397,16 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
    SharedThis instance = shared_from_this();
    boost::shared_ptr<std::string> pOutput(new std::string());
 
-   Error error = getJobOutput(jobId, username,
+   Error error = getJobOutput(jobId, username, "stdout",
     [=](const json::Object& outputJson)
     {
+       if (!outputJson.hasMember("output"))
+       {
+          // No port, so http vs. https is irrelevant
+          onComplete("", false);
+          return false;
+       }
+
        std::string output;
        Error error = json::readObject(outputJson, "output", output);
        if (error)
