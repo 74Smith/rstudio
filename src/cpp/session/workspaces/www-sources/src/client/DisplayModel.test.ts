@@ -21,7 +21,7 @@ import {
   Primitive
 } from './Interface';
 import DisplayModel from './DisplayModel';
-import {createJob, createModel, createSession} from './DataFactories';
+import { createJob, createModel, createSession } from './DataFactories';
 
 const job1: IJob = {
   'args' : [],
@@ -236,13 +236,11 @@ test('session has empty (but initialized) jobs array, even when NO job binds to 
   const session = createSession() as JSONPrimitive;
   delete session.jobs;
 
-
-  // however, this session will NOT be in the model,
-  // so the DisplayModel will not bind any jobs to it.
   const model = createModel();
 
   // job will have a tag that points to a session's id
   // it is considered an rstudio session
+  // the session is NOT in the model, however
   model.jobs.push(createJob(createSession()));
 
   model.sessions.push(session as ISession);
