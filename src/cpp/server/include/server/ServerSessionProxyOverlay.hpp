@@ -17,6 +17,7 @@
 #define SERVER_SESSION_PROXY_OVERLAY_HPP
 
 #include <string>
+#include "../../job_launcher/LauncherClient.hpp"
 
 namespace rstudio {
 namespace server {
@@ -30,6 +31,17 @@ void cacheSessionSslCert(const std::string& sessionId,
 bool getCachedSessionSslCert(const std::string& sessionId,
                              const std::string& username,
                              std::string* pOutSessionSslCert);
+
+void emitConnectionStatusInfo(const std::string& username,
+                              const std::string& scopeId,
+                              const std::string& message);
+
+core::Error getLauncherSessionEndpoints(
+                const std::string& sessionId,
+                const std::string& username,
+                const core::r_util::SessionScope& scope,
+                const rstudio::job_launcher::client::GetSessionEndpointsCompletionHandler& onSessionEndpoints,
+                const core::http::ErrorHandler& onSessionEndpointsError);
 
 } // namespace overlay
 } // namespace session_proxy

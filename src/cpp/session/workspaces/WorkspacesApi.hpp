@@ -105,6 +105,8 @@ core::FilePath copyFirstProjectTemplate();
 
 void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& statusEvent);
 
+void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& statusUpdate);
+
 } // namespace api
 } // namespace workspaces
 } // namespace session
