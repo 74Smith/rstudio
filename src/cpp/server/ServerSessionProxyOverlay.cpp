@@ -1004,14 +1004,11 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
       // fetch the available endpoints for the session
       emitConnectionStatusInfo(pContext, "Determining session's network address");
 
-      Error error = job_launcher::launcherClient()->getSessionEndpoints(
-               pContext->sessionIdentifier(),
-               kContainerSessionDefaultPort,
-               pContext->context().username,
-               getPortRegexForScope(pContext->context().scope),
-               onSessionEndpoints,
-               onSessionEndpointsError,
-               true);
+      Error error = getLauncherSessionEndpoints(pContext->sessionIdentifier(),
+                                                pContext->context().username,
+                                                pContext->context().scope,
+                                                onSessionEndpoints,
+                                                onSessionEndpointsError);
       if (error)
       {
          errorHandler(error);
@@ -1209,6 +1206,23 @@ collection::LruCache<std::string, std::string> s_sessionSslCertCache(1000);
 
 
 } // anonymous namespace
+
+Error getLauncherSessionEndpoints(const std::string& sessionId,
+                                  const std::string& username,
+                                  const r_util::SessionScope &scope,
+                                  const rstudio::job_launcher::client::GetSessionEndpointsCompletionHandler& onSessionEndpoints,
+                                  const http::ErrorHandler& onSessionEndpointsError)
+{
+   return job_launcher::launcherClient()->getSessionEndpoints(
+            sessionId,
+            kContainerSessionDefaultPort,
+            username,
+            getPortRegexForScope(scope),
+            onSessionEndpoints,
+            onSessionEndpointsError,
+            true);
+}
+
 
 bool proxyRequest(
       int requestType,
