@@ -246,13 +246,6 @@ export function getDesktopBridge() {
         .catch((error) => reportIpcError('chooseRVersion', error));
     },
 
-    devicePixelRatio: (callback: VoidCallback<number>) => {
-      ipcRenderer
-        .invoke('desktop_device_pixel_ratio')
-        .then((ratio) => callback(ratio))
-        .catch((error) => reportIpcError('devicePixelRatio', error));
-    },
-
     openMinimalWindow: (name: string, url: string, width: number, height: number) => {
       ipcRenderer.send('desktop_open_minimal_window', name, url, width, height);
     },
@@ -291,10 +284,6 @@ export function getDesktopBridge() {
         .catch((error) => reportIpcError('prepareForNamedWindow', error));
     },
 
-    closeNamedWindow: (name: string) => {
-      ipcRenderer.send('desktop_close_named_window', name);
-    },
-
     copyPageRegionToClipboard: (x: number, y: number, width: number, height: number, callback: () => void) => {
       ipcRenderer
         .invoke('desktop_copy_page_region_to_clipboard', x, y, width, height)
@@ -311,18 +300,6 @@ export function getDesktopBridge() {
       height: number,
     ) => {
       ipcRenderer.send('desktop_export_page_region_to_file', targetPath, format, left, top, width, height);
-    },
-
-    printText: (text: string) => {
-      ipcRenderer.send('desktop_print_text', text);
-    },
-
-    paintPrintText: (printer: string) => {
-      ipcRenderer.send('desktop_paint_print_text', printer);
-    },
-
-    printFinished: (result: number) => {
-      ipcRenderer.send('desktop_print_finished', result);
     },
 
     supportsClipboardMetafile: (callback: VoidCallback<boolean>) => {
