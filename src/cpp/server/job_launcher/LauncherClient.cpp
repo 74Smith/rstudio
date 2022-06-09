@@ -1397,7 +1397,7 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
    SharedThis instance = shared_from_this();
    boost::shared_ptr<std::string> pOutput(new std::string());
 
-   Error error = getJobOutput(jobId, username, "stdout",
+   Error error = getJobOutput(jobId, username,
     [=](const json::Object& outputJson)
     {
        if (!outputJson.hasMember("output"))
