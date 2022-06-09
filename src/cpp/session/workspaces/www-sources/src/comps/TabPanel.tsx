@@ -37,6 +37,9 @@ export default function TabPanel({ activeTab: propActiveTab, children }: ITabPan
         const { title, index } = childrenArray[0].props;
         setActiveTab(index || title);
       }
+    } else if (validActive) {
+      const { title, index, onActivate } = validActive.props;
+      onActivate?.(index || title);
     }
   }, [ children, activeTab ]);
 
@@ -49,7 +52,7 @@ export default function TabPanel({ activeTab: propActiveTab, children }: ITabPan
     <div className="rstudio-tab-panel">
       <div className="tab-line" role="tablist">
         { children ? React.Children.map(children, (child, i) => {
-          const { title, onActivate, index } = child.props;
+          const { title, index } = child.props;
           const tab = index || title;
           const isActive = activeTab === tab;
           return <button
@@ -60,7 +63,6 @@ export default function TabPanel({ activeTab: propActiveTab, children }: ITabPan
             className={ `tab-title${activeTab === tab ? ' active' : ''}` }
             tabIndex={ 0 }
             onClick={ () => {
-              onActivate?.(tab);
               setActiveTab(tab);
             } }
           >
@@ -93,11 +95,10 @@ export interface ITabProps {
    children?: React.ReactNode;
 }
 
-function Tab({ children, ...props }: ITabProps): JSX.Element {
+function Tab({ children }: ITabProps): JSX.Element {
   return (
     <div
       className="tab-content"   
-      { ...props }
     >
       { children }
     </div>
