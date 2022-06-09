@@ -75,8 +75,8 @@ export default function SessionInfo({
 
   return (
     <Modal { ...{ ...modalProps, title: session?.display_name || 'Session' } }>
-      { !session.jobs && <SessionDetails session={ session } /> }
-      { session.jobs && (
+      { !session.jobs.length && <SessionDetails session={ session } /> }
+      { !!session.jobs.length && (
         <TabPanel
           { ...!!job && { activeTab: 'Launcher' } }
         >
@@ -87,8 +87,8 @@ export default function SessionInfo({
           </Tab>
           <Tab title="Launcher Diagnostics" index="Launcher">
             { jobError && <span className="error">{ jobError }</span> }
-            { jobs === null && <span className="loading">Loading jobs...</span> }
-            { jobs !== null && <JobList jobs={ jobs } focus={ job }/> }
+            { !jobs.length && <span className="loading">Loading jobs...</span> }
+            { !!jobs.length && <JobList jobs={ jobs } focus={ job }/> }
           </Tab>
         </TabPanel>
       ) }
