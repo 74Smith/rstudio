@@ -32,10 +32,6 @@ bool getCachedSessionSslCert(const std::string& sessionId,
                              const std::string& username,
                              std::string* pOutSessionSslCert);
 
-void emitConnectionStatusInfo(const std::string& username,
-                              const std::string& scopeId,
-                              const std::string& message);
-
 core::Error getLauncherSessionEndpoints(
                 const std::string& sessionId,
                 const std::string& username,
