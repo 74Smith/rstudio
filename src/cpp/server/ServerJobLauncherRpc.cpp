@@ -305,15 +305,16 @@ void launchSession(const std::string& username,
       }
       else
       {
-         LOG_ERROR_MESSAGE("-- error from launcher trying to launch session from rpc request - status code returned: " + response.statusCode());
-
-         // failed to submit job
+         // failed to submit job. Generate nice error for client and detailed log for admin
          Error error = systemError(boost::system::errc::protocol_error,
-                                   "Invalid launcher response: " + response.body(),
+                                   "The Launcher is not properly configured. Please contact your system administrator.",
                                    ERROR_LOCATION);
+         error.addProperty("details", "Invalid launcher response: " + response.body());
+         error.addProperty("http status code", response.statusCode());
          if (!handleLicenseError(pConnection, error)) {
             json::setJsonRpcError(error, &pConnection->response(), true);
          }
+         LOG_ERROR(error);
          pConnection->writeResponse();
       }
    };

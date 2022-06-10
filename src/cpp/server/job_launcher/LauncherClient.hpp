@@ -263,6 +263,13 @@ public:
                             const ErrorHandler& onError,
                             StreamHandlePtr* pStreamHandle = nullptr);
 
+   core::Error getJobOutput(const std::string& jobId,
+                            const std::string& username,
+                            const std::string& outputType,
+                            const OnJobOutputHandler& onOutput,
+                            const ErrorHandler& onError,
+                            StreamHandlePtr* pStreamHandle = nullptr);
+
    core::Error getJobResourceUtilization(const std::string& jobId,
                                          const std::string& username,
                                          const OnJobResourceUtilizationHandler& onOutput,

@@ -61,6 +61,56 @@ struct SessionStatusEvent
    };
 };
 
+// A distributed event sent from rworkspaces to rserver for jupyter/vscode sessions in 'starting' state
+// Causes rserver to call getSessionEndpoints, and respond with SessionStatusUpdate
+// messages to update the sesion status until it's 'running'.
+struct InitSession
+{
+   InitSession() {}
+
+   InitSession(const std::string& username, const std::string& sessionId,
+                     const std::string& editor) :
+      username(username), sessionId(sessionId),
+      editor(editor) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               InitSession* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string username;
+   std::string sessionId;
+   std::string editor;
+};
+
+// The parameter in an RPC sent from rserver to rworkspaces when there's a response from getSessionEndpoints 
+// to indicate the session is listening or whether there's an error.
+struct SessionStatusUpdate
+{
+   SessionStatusUpdate() {}
+
+   SessionStatusUpdate(const std::string& username, const std::string& sessionId,
+                       const std::string& status, const std::string& statusMessage) :
+      username(username), sessionId(sessionId),
+      status(status), statusMessage(statusMessage) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               SessionStatusUpdate* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string username;
+   std::string sessionId;
+   std::string status;
+   std::string statusMessage;
+
+   struct Status
+   {
+      static constexpr const char* Running = "running";
+      static constexpr const char* Failed = "failed";
+   };
+};
+
 } // namespace sessions
 } // namespace server_core
 } // namespace rstudio

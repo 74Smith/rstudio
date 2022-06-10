@@ -37,6 +37,7 @@ ARGS_TO_SKIP: List[str] = [
     'jupyter-notebook'
     "cat\\('---vsc---'",
     'debugpy/adapter',
+    'quarto/share/jupyter/jupyter.py'
 ]
 
 # constants for environment variables

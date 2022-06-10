@@ -12,3 +12,8 @@ export async function sendTextToTerminal(page: Page, text: string) {
     await page.keyboard.type(text);
     await page.keyboard.press('Enter');
 }
+
+export async function sendInterruptToTerminal(page: Page) {
+    await page.waitForSelector('textarea[aria-label="Terminal input"]');
+    await page.keyboard.press('Control+C');
+}

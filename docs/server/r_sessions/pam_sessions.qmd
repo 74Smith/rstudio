@@ -166,5 +166,5 @@ When using [`sssd`](https://sssd.io/) to automatically provision local system ac
 :::
 
 ::: {.callout-important}
-PAM sessions are initially disabled by default when using RStudio Launcher to simplify its initial setup in a multi-node environment. However, many environments still require PAM sesssions and in those cases that needs to be explicitly enabled with Launcher.
+PAM sessions are initially disabled by default when using RStudio Launcher to simplify its initial setup in a multi-node environment. However, many environments still require PAM sessions and in those cases that needs to be explicitly enabled with Launcher.
 :::

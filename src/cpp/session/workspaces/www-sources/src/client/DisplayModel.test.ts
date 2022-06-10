@@ -17,9 +17,11 @@ import {
   IJob,
   IModel,
   ISession,
+  JSONPrimitive,
   Primitive
 } from './Interface';
 import DisplayModel from './DisplayModel';
+import { createJob, createModel, createSession } from './DataFactories';
 
 const job1: IJob = {
   'args' : [],
@@ -224,5 +226,27 @@ test('transforms session URL correctly according to criteria', () => {
   // session1 meets all criteria, but launcher_sessions is off
   const session1UrlNoLauncher = new URL(displayModelNoLauncher.model.sessions[0].url);
   expect(session1UrlNoLauncher.searchParams.get('launcher')).toBeNull();
+
+});
+
+test('session has empty (but initialized) jobs array, even when NO job binds to it', () => {
+
+  // dirty conversion hack to let us delete the "jobs" array from the data.
+  // This is how we receive the session object directly from the server
+  const session = createSession() as JSONPrimitive;
+  delete session.jobs;
+
+  const model = createModel();
+
+  // job will have a tag that points to a session's id
+  // it is considered an rstudio session
+  // the session is NOT in the model, however
+  model.jobs.push(createJob(createSession()));
+
+  model.sessions.push(session as ISession);
+
+  const displayModel = new DisplayModel(model);  
+
+  expect(displayModel.model.sessions[0].jobs).toEqual([]);
 
 });

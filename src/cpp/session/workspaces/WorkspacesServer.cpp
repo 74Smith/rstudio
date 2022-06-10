@@ -599,6 +599,32 @@ void handleRpcRequest(
             api::updateSessionForStatusChange(statusEvent);
       }
    }
+   else if (request.method == kWorkspacesSessionStatusUpdateMethod)
+   {
+      json::Object eventJson;
+      Error error = json::readParam(request.params, 0, &eventJson);
+      if (error)
+      {
+         LOG_ERROR(error);
+         json::setJsonRpcError(error, &(ptrConnection->response()));
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Received session status update event: " + eventJson.writeFormatted());
+         using namespace server_core::sessions;
+
+         server_core::sessions::SessionStatusUpdate statusUpdate;
+         Error jsonError = server_core::sessions::SessionStatusUpdate::fromJson(eventJson, &statusUpdate);
+         if (jsonError)
+         {
+            LOG_DEBUG_MESSAGE("Received json error in session status update: " + jsonError.asString());
+            json::setJsonRpcError(error, &(ptrConnection->response()));
+         }
+         else
+            api::applySessionStatusUpdate(statusUpdate);
+
+      }
+   }
    /* handle methods here
    else if (request.method == kFooMethod)
    {

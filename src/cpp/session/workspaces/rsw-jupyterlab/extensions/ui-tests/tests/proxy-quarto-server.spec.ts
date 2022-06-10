@@ -22,16 +22,19 @@ test.describe('RStudio side bar widget tests', () => {
     // before running a test
     await cp.closeAllTabs(page);
     await page.waitForSelector(s_launcherTab);
+
+    await page.click(s_rsSidebarIcon); // open proxied servers view
   });
 
   test.afterEach(async ({ page }) => {
+    await term.sendInterruptToTerminal(page);
+    await page.click(s_rsSidebarIcon); // close proxied servers view
     await cp.closeAllTabs(page);
   });
 
-  test('Servers should appear in Proxied Servers view (Quarto)', async({ page }) => {
-    await page.click(s_rsSidebarIcon);
+  test('Servers should appear in Proxied Servers view (Quarto / QMD)', async({ page }) => {
     await cp.openNewTerminal(page);
-    await term.sendTextToTerminal(page, 'cd ./resources; quarto preview ./basics-jupyter.ipynb');
+    await term.sendTextToTerminal(page, 'cd ./resources; quarto preview ./hello.qmd');
     expect(await page.waitForSelector(s_quartoServer)).toBeTruthy();
   });
 });

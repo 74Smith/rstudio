@@ -17,24 +17,77 @@ Options:
 EOF
 
 # Like 'cat', but also echos file names as a header,
-# and prints a warning if the file contains characters
-# not representable in the C locale.
+# prints a warning if the file contains control characters,
+# and screens out content that is known to contain security keys/passwords
 vcat () {
 
 	for FILE in "$@"; do
 
-		ESCAPED=$(LC_ALL=C printf "%q" "${FILE}")
-		if [ "${ESCAPED}" != "${FILE}" ]; then
-			echo "WARNING: File '${FILE}' [${ESCAPED}] contains unexpected characters." 1>&6
-		fi
+                baseFile="${FILE##*/}"
+                ESCAPED_FILE=$(LC_ALL=C printf "%q" "${FILE}")
+                if [ "${ESCAPED_FILE}" != "${FILE}" ]; then
+                        echo "WARNING: File '${FILE}' [${ESCAPED}] contains unexpected characters." 1>&6
+                fi
+                LC_ALL=C printf "=== Config file: %q:\n" "${FILE}"
+                ls -l ${FILE}
 
-		LC_ALL=C printf "==> %q <==\n" "${FILE}"
-		cat "${FILE}" 2> /dev/null
-		echo ""
+                case "$baseFile" in
+
+                        database.*)
+                                echo "=== begin file contents:"
+                                cat -v "${FILE}" | sed -e 's/password=.*$/password=*** omitted by rstudio-diagnostics ***/'
+                        ;;
+
+                        launcher.kubernetes.*)
+                                echo "=== begin file contents:"
+                                cat -v "${FILE}" | sed -e 's/auth-token=.*$/auth-token=*** omitted by rstudio-diagnostics ***/'
+                                echo "=== end file contents"
+                        ;;
+
+                        *.crt*|*.key*|secure-cookie-key|*.pub*|*.pem*)
+                                echo "=== secure file omitted from rstudio-diagnostics ==="
+                        ;;
+
+
+                        *)
+                                echo "=== begin file contents:"
+                                cat -v "${FILE}" 2> /dev/null
+                                echo "=== end file contents"
+                        ;;
+
+                esac
+
+                echo ""
 
 	done
 
 }
+
+initConfig() {
+        if [[ "$RSTUDIO_CONFIG_DIR" != "" ]] ; then
+           echo "RStudio config dir: RSTUDIO_CONFIG_DIR=${RSTUDIO_CONFIG_DIR}"
+        elif [[ "$XDG_CONFIG_DIRS" != "" ]]; then
+                IFS=':' read -r -a config_dirs_array <<< "$XDG_CONFIG_DIRS"
+                for config_dir in "${config_dirs_array[@]}"
+                do
+                   if [ -f "$config_dir/rserver.conf" ] ; then
+                       echo "with XDG_CONFIG_DIRS=${XDG_CONFIG_DIRS} RStudio config dir detected as: $config_dir" 
+                       RSTUDIO_CONFIG_DIR=$config_dir
+                       break
+                   fi
+                done
+        fi
+
+        if [[ "$RSTUDIO_CONFIG_DIR" == "" ]] ; then
+           if [[ "$XDG_CONFIG_DIRS" != "" ]] ; then
+               echo "Warning: XDG_CONFIG_DIRS search path set to: ${XDG_CONFIG_DIRS} but rserver.conf not found in path"
+           fi
+           echo "Default RStudio config dir: /etc/rstudio"
+           RSTUDIO_CONFIG_DIR=/etc/rstudio
+        fi
+        echo ""
+}
+
 
 # parse command line arguments
 while [ "$#" -ne "0" ]; do
@@ -46,7 +99,7 @@ while [ "$#" -ne "0" ]; do
 		exit 0
 	;;
 
-	--output-file=*)
+	--output-file=*|-o=*)
 		OUTPUT_FILE="${1#*=}"
 	;;
 
@@ -91,7 +144,18 @@ cat_config () {
 	find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f; do
 		vcat "${f}"
 		echo ""
-      done
+        done
+
+}
+
+cat_log () {
+
+	find "$1/" -maxdepth 1 ! -type d | while IFS= read -r f; do
+                echo "=== ${f}:"
+		cat "${f}"
+		echo "==="
+                echo ""
+        done
 
 }
 
@@ -106,13 +170,14 @@ exec 6<&2
 exec 1> "${OUTPUT_FILE}"
 exec 2>&1
 
+echo "=============================================="
+echo "Started rstudio-diagnostics at $(date)"
 echo ""
-echo "Started diagnostics at $(date)."
-echo ""
+echo "RStudio Workbench Version: $(rstudio-server version)"
 
 echo "Hostname: $(hostname)"
 
-h1 "Operating sytem information"
+h1 "Operating system information"
 tail -n+1 -v /etc/*-release
 
 if [ -f /etc/lsb-release ]; then
@@ -197,8 +262,7 @@ case "${DISTRO}" in
 ;;
 esac
 
-h2 "rstudio-server version, status, and verify-installation"
-rstudio-server version
+h2 "rstudio-server status, and verify-installation"
 rstudio-server status
 rstudio-server verify-installation
 
@@ -207,8 +271,10 @@ rstudio-launcher version
 rstudio-launcher status
 
 h1 "RStudio Server config files"
-RSP_CONFIG_DIR="/etc/rstudio"
-cat_config "$RSP_CONFIG_DIR"
+
+initConfig
+
+cat_config "$RSTUDIO_CONFIG_DIR"
 vcat /etc/profile /etc/environment
 
 h2 "PAM Configuration"
@@ -269,23 +335,24 @@ elif [ -f "/var/log/syslog" ]; then
 	SYS_LOG_PATH="/var/log/syslog"
 fi
 
-h1 "RStudio messages in the system log"
+h1 "RStudio messages in the system log: ${SYS_LOG_PATH}"
 if [ -f "$SYS_LOG_PATH" ]; then
 	grep -E "rstudio|rserver|rsession|rworkspaces" "${SYS_LOG_PATH}"
 else
 	echo "<failed to determine path to system logs>"
 fi
 
-h1 "RStudio Server log"
+h1 "RStudio server monitor log: rserver, rsession, rworkspaces, rserver-launcher, rserver-admin errors/warnings"
 
 RSP_LOG_PATH="/var/lib/rstudio-server/monitor/log/rstudio-server.log"
 if [ -f "$RSP_LOG_PATH" ]; then
 	cat "$RSP_LOG_PATH"
 else
-	echo "<${RSP_LOG_PATH} does not exist>"
+	echo "Monitor default log file: <${RSP_LOG_PATH} does not exist>"
 fi
 
 if [ -f "$SYS_LOG_PATH" ]; then
+        h1 "RStudio system messages"
 	grep "rstudio\(-.*\)\?-launcher" "${SYS_LOG_PATH}"
 else
 	echo "<failed to determine path to system logs>"
@@ -295,8 +362,12 @@ fi
 if [ -f /etc/rstudio/logging.conf ]; then
 	RSP_LOG_DIRS=$(grep -E '^log-dir=' /etc/rstudio/logging.conf | cut -d'=' -f2)
 	for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
+                if [ "${RSP_LOG_DIR}" == "" ]; then
+                        RSP_LOG_DIR="/var/log/rstudio/rstudio-server"
+                fi
 		if [ -d "${RSP_LOG_DIR}" ]; then
-			cat_config "${RSP_LOG_DIR}"
+                        h1 "Log files from logging.conf log-dir: ${RSP_LOG_DIR}"
+			cat_log "${RSP_LOG_DIR}"
 		fi
 	done
 fi
@@ -323,7 +394,8 @@ done
 
 LAUNCHER_LOG_FILES=($(find $LAUNCHER_LOG_PATH -name "*.log"))
 for LOG_FILE in "${LAUNCHER_LOG_FILES[@]}"; do 
-	vcat "$LOG_FILE"
+        h1 "Launcher log file: $LOG_FILE"
+	cat "$LOG_FILE"
 done
 
 for CONF_FILE in "${LAUNCHER_CONF_FILES[@]}"; do
@@ -335,7 +407,8 @@ for CONF_FILE in "${LAUNCHER_CONF_FILES[@]}"; do
                   fi
 			PLUGIN_LOG_FILES=($(find $scratchPath -name "*.log"))
 			for LOG_FILE in "${PLUGIN_LOG_FILES[@]}"; do
-				vcat $LOG_FILE
+                                h1 "Launcher plugin log file: $LOG_FILE"
+				cat $LOG_FILE
 			done
 		fi
 	done

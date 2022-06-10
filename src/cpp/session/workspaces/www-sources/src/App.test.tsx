@@ -89,28 +89,18 @@ test('render full app with launcher model', done => {
       expect(infoButton).toBeTruthy();
 
       if (infoButton) {
-
-        model.addEventListener('get-jobs', () => {
-          // testing the session info is performed a later test,
-          // this is here simply to check that it opens the modal correctly
-          //
-          // this listener is required because the session info will check
-          // for jobs, so the test model mocks a response -- however, it's still
-          // considered asynchronous, so we have to wait for the event to fire
-          setTimeout(() => {
-            try {
-              const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
-              expect(h4?.textContent).toBe('RStudio Session');
-              done();
-            } catch (err) {
-              done(err);
-            }
-          }, 300);
-        });
-
         act(() => {
           userEvent.click(infoButton);
         });
+
+        try {
+          const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
+          expect(h4?.textContent).toBe('RStudio Session');
+          done();
+        } catch (err) {
+          done(err);
+        }
+
       } else {
         done(Error('info button not found'));
       }
@@ -131,16 +121,6 @@ test('test that only one unique modal can be (effectively) visible at a time', d
     const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
     const renameButton = output.container.querySelector('button[aria-label="Rename RStudio Session"]');
     if (infoButton && renameButton) {
-      model.addEventListener('get-jobs', () => {
-        setTimeout(() => {
-          try {
-            expect(document.querySelectorAll('div.rstudio-modal.modal-layer > div.modal-dialog').length).toBe(1);
-            done();
-          } catch (err) {
-            done(err);
-          }
-        }, 200);
-      });
 
       // ultra-hack to get the visibility timer to work properly without triggering
       // a state exception because it was not wrapped by 'act'
@@ -151,6 +131,14 @@ test('test that only one unique modal can be (effectively) visible at a time', d
         userEvent.click(renameButton);
         return new Promise(resolve => setTimeout(() => { resolve(); }, 200));
       });
+
+      try {
+        expect(document.querySelectorAll('div.rstudio-modal.modal-layer > div.modal-dialog').length).toBe(1);
+        expect(document.querySelector('h4.modal-title')?.textContent).toBe('Rename Session');
+        done();
+      } catch (err) {
+        done(err);
+      }
 
     } else {
       done(Error('info button and rename button not found'));
@@ -275,7 +263,7 @@ test('test that an alert appears for the abnormal exits model', done => {
 
     try {
       expect(alert).not.toBeNull();
-      expect(alert?.textContent?.toLowerCase()).toContain('a job exited abnormally at');
+      expect(alert?.textContent?.toLowerCase()).toContain('1 session exited abnormally at');
 
       // check that sending to local storage works properly
       expect(localStorage.getItem('abnormal-exits')).toBeNull();

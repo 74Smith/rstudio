@@ -13,8 +13,6 @@
  *
  */
 
-// TODO clean this up
-
 import {
   app,
   BrowserWindow,
@@ -34,7 +32,7 @@ import { pathToFileURL } from 'url';
 import i18next from 'i18next';
 import { findFontsSync } from 'node-system-fonts';
 import path, { dirname } from 'path';
-import { FilePath } from '../core/file-path';
+import { FilePath, normalizeSeparatorsNative } from '../core/file-path';
 import { logger } from '../core/logger';
 import { isCentOS } from '../core/system';
 import { resolveTemplateVar } from '../core/template-filter';
@@ -46,7 +44,13 @@ import { GwtWindow } from './gwt-window';
 import { MainWindow } from './main-window';
 import { openMinimalWindow } from './minimal-window';
 import { defaultFonts, ElectronDesktopOptions } from './preferences/electron-desktop-options';
-import { findRepoRoot, getAppPath, filterFromQFileDialogFilter, resolveAliasedPath, handleLocaleCookies } from './utils';
+import {
+  findRepoRoot,
+  getAppPath,
+  filterFromQFileDialogFilter,
+  resolveAliasedPath,
+  handleLocaleCookies,
+} from './utils';
 import { activateWindow } from './window-utils';
 
 export enum PendingQuit {
@@ -57,7 +61,6 @@ export enum PendingQuit {
 }
 
 function formatSelectedVersionForUi(rBinDir: string) {
-
   // binDir will have format <R_HOME>/bin/<arch>,
   // so we need two dirname()s to get the home path
   const rHome = dirname(dirname(rBinDir));
@@ -135,6 +138,7 @@ export class GwtCallback extends EventEmitter {
         canChooseDirectories: boolean,
         focusOwner: boolean,
       ) => {
+        console.log('desktop_get_open_file_name');
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
           defaultPath: resolveAliasedPath(dir),
@@ -176,6 +180,7 @@ export class GwtCallback extends EventEmitter {
         forceDefaultExtension: boolean,
         focusOwner: boolean,
       ) => {
+        console.log('desktop_get_save_file_name');
         const saveDialogOptions: SaveDialogOptions = {
           title: caption,
           defaultPath: resolveAliasedPath(dir),
@@ -201,6 +206,7 @@ export class GwtCallback extends EventEmitter {
     ipcMain.handle(
       'desktop_get_existing_directory',
       async (event, caption: string, label: string, dir: string, focusOwner: boolean) => {
+        console.log('desktop_get_existing_directory');
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
           defaultPath: resolveAliasedPath(dir),
@@ -343,7 +349,8 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_show_folder', (event, path: string) => {
-      shell.openPath(path).catch((value) => {
+      shell.openPath(normalizeSeparatorsNative(path)).catch((value) => {
+        console.log('error:', value);
         logger().logErrorMessage(value);
       });
     });
@@ -378,7 +385,6 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_choose_r_version', async () => {
-
       // discover available R installations
       const rInstalls = findRInstallationsWin32();
       if (rInstalls.length === 0) {
@@ -407,15 +413,9 @@ export class GwtCallback extends EventEmitter {
       const rBinDir = dirname(path);
 
       ElectronDesktopOptions().setRExecutablePath(path);
-     
+
       logger().logDebug(`Using R: ${rBinDir}`);
       return formatSelectedVersionForUi(rBinDir);
-
-    });
-
-    ipcMain.handle('desktop_device_pixel_ratio', () => {
-      GwtCallback.unimpl('desktop_device_pixel_ratio');
-      return 1.0;
     });
 
     ipcMain.on(
@@ -425,17 +425,16 @@ export class GwtCallback extends EventEmitter {
         if (url === 'chrome://gpu' || url === 'chrome://accessibility') {
           const window = new BrowserWindow({
             autoHideMenuBar: true,
-            webPreferences: { sandbox: true, },
-            acceptFirstMouse: true
+            webPreferences: { sandbox: true },
+            acceptFirstMouse: true,
           });
- 
+
           // ensure window can be closed with Ctrl+W (Cmd+W on macOS)
           window.webContents.on('before-input-event', (event, input) => {
             const ctrlOrMeta = process.platform === 'darwin' ? input.meta : input.control;
             if (ctrlOrMeta && input.key.toLowerCase() === 'w') {
               event.preventDefault();
               window.close();
-
             }
           });
 
@@ -490,10 +489,6 @@ export class GwtCallback extends EventEmitter {
       },
     );
 
-    ipcMain.on('desktop_close_named_window', (event, name: string) => {
-      GwtCallback.unimpl('desktop_close_named_window');
-    });
-
     ipcMain.handle(
       'desktop_copy_page_region_to_clipboard',
       (_event, x: number, y: number, width: number, height: number) => {
@@ -511,18 +506,6 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_export_page_region_to_file', (event, targetPath, format, left, top, width, height) => {
       GwtCallback.unimpl('desktop_export_page_region_to_file');
-    });
-
-    ipcMain.on('desktop_print_text', (event, text) => {
-      GwtCallback.unimpl('desktop_print_text');
-    });
-
-    ipcMain.on('desktop_paint_print_text', (event, printer) => {
-      GwtCallback.unimpl('desktop_paint_print_text');
-    });
-
-    ipcMain.on('desktop_print_finished', (event, result) => {
-      GwtCallback.unimpl('desktop_print_finished');
     });
 
     ipcMain.handle('desktop_supports_clipboard_metafile', () => {
@@ -560,11 +543,6 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_set_desktop_rendering_engine', (event, engine) => {
       ElectronDesktopOptions().setRenderingEngine(engine);
-    });
-
-    ipcMain.handle('desktop_filter_text', (event, text: string) => {
-      GwtCallback.unimpl('desktop_filter_text');
-      return text;
     });
 
     ipcMain.on('desktop_clean_clipboard', (event, stripHtml) => {
@@ -646,11 +624,6 @@ export class GwtCallback extends EventEmitter {
       if (font !== undefined) {
         ElectronDesktopOptions().setFixedWidthFont(font);
       }
-    });
-
-    ipcMain.handle('desktop_get_zoom_levels', () => {
-      GwtCallback.unimpl('desktop_get_zoom_levels');
-      return '';
     });
 
     ipcMain.on('desktop_get_zoom_level', (event) => {
@@ -754,7 +727,9 @@ export class GwtCallback extends EventEmitter {
         docUrl = pathToFileURL(path.join(getAppPath(), 'www', 'docs', 'keyboard.htm'));
       } else {
         // dev build scenario
-        docUrl = pathToFileURL(new FilePath(findRepoRoot()).completeChildPath('src/gwt/www/docs/keyboard.htm').getAbsolutePath());
+        docUrl = pathToFileURL(
+          new FilePath(findRepoRoot()).completeChildPath('src/gwt/www/docs/keyboard.htm').getAbsolutePath(),
+        );
       }
       shell.openExternal(docUrl.toString());
     });
@@ -787,11 +762,6 @@ export class GwtCallback extends EventEmitter {
 
     ipcMain.on('desktop_set_shiny_dialog_url', (event, url) => {
       GwtCallback.unimpl('desktop_set_shiny_dialog_url');
-    });
-
-    ipcMain.handle('desktop_get_scrolling_compensation_type', () => {
-      GwtCallback.unimpl('desktop_get_scrolling_compensation_type');
-      return '';
     });
 
     ipcMain.handle('desktop_is_macos', () => {
