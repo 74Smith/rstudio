@@ -208,25 +208,33 @@ void detectQuartoInstallation()
    s_quartoVersion = std::get<1>(userInstalled);
    bool prepend = std::get<2>(userInstalled);
 
+   std::string sysPath = core::system::getenv("PATH");
+   r::exec::RFunction sysSetenv("Sys.setenv");
+
    // always use user installed if it's there but subject to version check
    if (!s_userInstalledPath.isEmpty())
    {
-      if (std::get<1>(userInstalled) >= kQuartoRecommendedVersion)
+      if (s_quartoVersion >= kQuartoRecommendedVersion)
       {
-         s_quartoPath = std::get<0>(userInstalled);
-         s_quartoVersion = std::get<1>(userInstalled);
-         // prepend to path if RSTUDIO_QUARTO is defined
-         if (prepend)
+         s_quartoPath = s_userInstalledPath;
+         const std::string quartoPath = string_utils::utf8ToSystem(s_quartoPath.getParent().getAbsolutePath());
+
+         if (sysPath.find(quartoPath) != std::string::npos)
+            return;
+
+         // prepend to path only if RSTUDIO_QUARTO is defined
+         core::system::addToPath(&sysPath, quartoPath, prepend);
+         sysSetenv.addParam("PATH", sysPath);
+         Error error = sysSetenv.call();
+         if (error)
          {
-            core::system::addToPath(
-               string_utils::utf8ToSystem(s_quartoPath.getParent().getAbsolutePath()),
-               true
-            );
+            LOG_DEBUG_MESSAGE("Error setting PATH: " + sysPath);
+            LOG_ERROR(error);
          }
       }
       else
       {
-         showQuartoVersionWarning(std::get<1>(userInstalled), kQuartoRecommendedVersion);
+         showQuartoVersionWarning(s_quartoVersion, kQuartoRecommendedVersion);
       }
       return;
    }
@@ -245,11 +253,20 @@ void detectQuartoInstallation()
    {
       s_quartoPath = embeddedQuartoPath;
       s_quartoVersion = embeddedVersion;
+      const std::string quartoPath = string_utils::utf8ToSystem(s_quartoPath.getParent().getAbsolutePath());
+
+      if (sysPath.find(quartoPath) != std::string::npos)
+         return;
+
       // append to path
-      core::system::addToPath(
-         string_utils::utf8ToSystem(s_quartoPath.getParent().getAbsolutePath()),
-         false
-      );
+      core::system::addToPath(&sysPath, quartoPath, false);
+      sysSetenv.addParam("PATH", sysPath);
+      Error error = sysSetenv.call();
+      if (error)
+      {
+         LOG_DEBUG_MESSAGE("Error setting PATH: " + sysPath);
+         LOG_ERROR(error);
+      }
    }
    else
    {
@@ -904,6 +921,9 @@ const char* const kQuartoProjectWebsite = "website";
 const char* const kQuartoProjectSite = "site"; // 'website' used to be 'site'
 const char* const kQuartoProjectBook = "book";
 
+// possible values for the execute-dir project option
+const char* const kQuartoExecuteDirProject = "project";
+const char* const kQuartoExecuteDirFile = "file";
 
 QuartoConfig quartoConfig(bool refresh)
 {
@@ -1061,6 +1081,28 @@ bool projectIsQuarto()
    }
 }
 
+// Looks up the document in the source database and returns true IFF the
+// document is Quarto markdown. There are a variety of heuristics that
+// are employed to ascertain this (see onDetectQuartoSourceType for
+// details).
+//
+// Takes a docId rather than a path so that we can detect Quarto even
+// in unsaved buffers.
+bool docIsQuarto(const std::string& docId)
+{
+    boost::shared_ptr<source_database::SourceDocument> pDoc(new source_database::SourceDocument());
+    Error error = source_database::get(docId, pDoc);
+    if (error)
+    {
+        // If it doesn't exist in the source database, presume it isn't Quarto.
+        LOG_ERROR(error);
+        return false;
+    }
+
+    // Detect the document's extended type
+    std::string xt = onDetectQuartoSourceType(pDoc);
+    return xt == kQuartoXt;
+}
 
 FilePath quartoProjectConfigFile(const core::FilePath& filePath)
 {
@@ -1207,9 +1249,50 @@ void readQuartoProjectConfig(const FilePath& configFile,
    }
 }
 
+// Given the (aliased) path to a file, return the file path to the working directory where code
+// should be executed in the file, based on the settings in _quarto.yml.
+//
+// Returns an empty FilePath if no directory is specified.
+FilePath getQuartoExecutionDir(const std::string& docPath)
+{
+   // Ensure we have a path to work with (an empty string will resolve to the home directory below)
+   if (docPath.empty())
+   {
+      return FilePath();
+   }
 
+   // Find the Quarto configuration file associated with this document
+   FilePath qmdPath = module_context::resolveAliasedPath(docPath);
+   FilePath quartoConfig = quartoProjectConfigFile(qmdPath);
+   if (quartoConfig.isEmpty())
+   {
+      return FilePath();
+   }
 
-} // namesace quarto
+   // Read the Quarto configuration file
+   std::string executeDir;
+   quarto::readQuartoProjectConfig(quartoConfig,
+            nullptr, // type
+            nullptr, // output dir
+            &executeDir);
+
+   if (executeDir == quarto::kQuartoExecuteDirProject)
+   {
+      // If the execution dir is set to 'project', infer the project root from the location
+      // of the Quarto config file and use it as the directory for execution
+      return quartoConfig.getParent();
+   }
+   else if (executeDir == quarto::kQuartoExecuteDirFile)
+   {
+      // If the execution dir is set to 'file', use the directory of the document
+      return qmdPath.getParent();
+   }
+
+   // In all other cases, treat the execution directory as unspecified
+   return FilePath();
+}
+
+} // namespace quarto
 
 namespace module_context  {
 

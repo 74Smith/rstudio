@@ -49,9 +49,9 @@ ProgramStatus Options::read()
      ("version",
       value<std::string>(&version_)->default_value("auto"),
       "version of code-server binary")
-    ("min-ext-version",
-     value<std::string>(&minExtVersion_)->default_value("auto"),
-     "version of RStudio Workbench extension")
+     ("min-ext-version",
+      value<std::string>(&minExtVersion_)->default_value("auto"),
+      "version of RStudio Workbench extension")
      ("args",
       value<std::string>(&args_)->default_value("--host=0.0.0.0"),
       "additional arguments passed to executable")

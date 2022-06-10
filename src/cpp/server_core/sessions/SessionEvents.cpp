@@ -24,8 +24,11 @@ using namespace core;
 Error SessionStatusEvent::fromJson(const json::Object &json, SessionStatusEvent* pOut)
 {
    Error error = json::readObject(json, 
-                                  "username", pOut->username, "sessionId", pOut->sessionId, "status", pOut->status,
-                                  "pid", pOut->pid, "exitCode", pOut->exitCode);
+                                  "username", pOut->username,
+                                  "sessionId", pOut->sessionId,
+                                  "status", pOut->status,
+                                  "pid", pOut->pid,
+                                  "exitCode", pOut->exitCode);
    if (error)
       return error;
 
@@ -40,6 +43,52 @@ json::Object SessionStatusEvent::toJson() const
    object["sessionId"] = sessionId;
    object["pid"] = pid;
    object["exitCode"] = exitCode;
+
+   return object;
+}
+
+Error InitSession::fromJson(const json::Object &json, InitSession* pOut)
+{
+   Error error = json::readObject(json,
+                                  "username", pOut->username,
+                                  "sessionId", pOut->sessionId,
+                                  "editor", pOut->editor);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+json::Object InitSession::toJson() const
+{
+   json::Object object;
+   object["username"] = username;
+   object["sessionId"] = sessionId;
+   object["editor"] = editor;
+
+   return object;
+}
+
+Error SessionStatusUpdate::fromJson(const json::Object &json, SessionStatusUpdate* pOut)
+{
+   Error error = json::readObject(json,
+                                  "username", pOut->username,
+                                  "sessionId", pOut->sessionId,
+                                  "status", pOut->status,
+                                  "statusMessage", pOut->statusMessage);
+   if (error)
+      return error;
+
+   return Success();
+}
+
+json::Object SessionStatusUpdate::toJson() const
+{
+   json::Object object;
+   object["username"] = username;
+   object["sessionId"] = sessionId;
+   object["status"] = status;
+   object["statusMessage"] = statusMessage;
 
    return object;
 }

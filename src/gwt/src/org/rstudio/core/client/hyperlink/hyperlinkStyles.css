@@ -1,0 +1,87 @@
+@eval proportionalFont org.rstudio.core.client.theme.ThemeFonts.getProportionalFont();
+@eval fixedWidthFont org.rstudio.core.client.theme.ThemeFonts.getFixedWidthFont();
+
+.hyperlink {
+    text-decoration: underline; 
+    cursor: pointer; 
+    text-decoration-style: dotted;
+}
+
+.hyperlink:hover { 
+    text-decoration: underline; 
+    text-decoration-style: solid; 
+}
+
+.hyperlinkRun {
+    text-decoration: underline; 
+    text-decoration-style: dotted;
+    cursor: pointer;
+}
+
+.hyperlinkHelp {
+    text-decoration: underline; 
+    cursor: help; 
+    text-decoration-style: dotted;
+}
+
+.hyperlinkUnsupported { 
+    text-decoration: underline; 
+    text-decoration-style: dotted;
+    cursor: not-allowed;
+}
+
+.code {
+    font-family: fixedWidthFont;
+    margin-left: 5px;
+    margin-top: 5px;
+    margin-right: 5px;
+    margin-bottom: 10px;
+}
+
+.warning {
+    font-size: smaller;
+    font-style: italic;
+    color: red;
+    padding: 5px;
+}
+
+.hyperlinkPopup {
+    max-width: 400px;
+}
+
+.hyperlinkPopupHeader {
+    width: 100%;
+}
+
+.hyperlinkPopupHeaderLeft {
+    font-family: fixedWidthFont;
+    padding-left: 5px;
+}
+
+.hyperlinkPopupHeaderRight {
+    font-family: fixedWidthFont;
+    float: right;
+    padding-right: 5px;
+    color: #ccc;
+}
+
+.helpPreview {
+    color: #000023;
+    background-color: #ffffca;
+    padding: 5px;
+    border-top: 1px solid #ccc;
+    z-index: 9001;
+    
+    padding-top: 5px;
+    margin-left: 0px;
+    width: 100%;
+}
+ 
+.helpPreviewTitle {
+    font-weight: bold;
+}
+ 
+.helpPreviewDescription {
+    margin-top: 4px;
+    margin-bottom: 4px; 
+}

@@ -1425,16 +1425,30 @@ Error setProfile(const std::string& sessionUrl,
             LOG_ERROR(error);
          if (!writeable)
          {
-            pProfile->config.environment.push_back({kCodeServerServiceUrlEnvVar, "-"});
-            pProfile->config.environment.push_back({kCodeServerItemUrlEnvVar, "-"});
+            if (vscode::codeServerVersion() < vscode::CodeServerVersion(4, 0, 0))
+            {
+               pProfile->config.environment.push_back({kCodeServerServiceUrlEnvVar, "-"});
+               pProfile->config.environment.push_back({kCodeServerItemUrlEnvVar, "-"});
+            }
+            else
+            {
+               pProfile->config.environment.push_back(
+                  {kCodeServerExtensionsGallaryEnvVar, "{\"serviceUrl\": \"\"}"});
+            }
          }
       }
-      else if (!options().verifyInstallation() &&
-               !vscode::localExtensionInstalled(user))
+      else if (!options().verifyInstallation())
       {
-         // If we're launching a vscode session without a global extensions directory, and the extension
-         // isn't installed, set this environment variable so it will be installed on session launch.
-         pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar, std::string(vscode::minExtVersion())});
+         // This tells vscode-session-run to install extensions from 
+         // vscode.extensions.conf if it exists
+         pProfile->config.environment.push_back({kVSCodeUserExtensionConfigEnvVar, "1"});
+
+         if (!vscode::localExtensionInstalled(user))
+         {
+             // This tells vscode-session-run the RSW extension needs to be installed
+            pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar,
+               std::string(vscode::minExtVersion())});
+         }
       }
 
       // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be

@@ -117,6 +117,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          return new Date(y.created).valueOf() - new Date(x.created).valueOf();
        });
        this.setState({ sessions: sortedSessions });
+       if (this.state.sessionInfoProps.visible &&
+         // hide the info modal if the session is eliminated from the model
+         !sessions.find(session => session.id === this.state.sessionInfoProps.session?.id)) {
+         this.setState({ sessionInfoProps: { ...this.state.sessionInfoProps, visible: false } });
+       }
      });
 
      props.remote.addEventListener('found-abnormal-exits', evt => {
@@ -291,7 +296,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        </span>
      ) : (
        <span>
-         <strong>Job information unavailable.</strong> Sessions are read-only. Contact your
+         <strong>Launcher information unavailable.</strong> Sessions cannot be started or joined. Contact your
             administrator for help.
        </span>
      );

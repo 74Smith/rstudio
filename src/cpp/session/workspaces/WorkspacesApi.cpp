@@ -29,6 +29,7 @@
 #include <core/system/ShellUtils.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
+#include <core/DistributedEvents.hpp>
 
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -49,6 +50,8 @@ namespace workspaces {
 namespace api {
 
 namespace {
+
+std::set<std::string> s_initInProgressSessions;
 
 // return the path of the directory containing active session storage
 FilePath activeSessionsDir()
@@ -293,6 +296,19 @@ void updateActivityStateFromSessionStatus(r_util::ActiveSession& activeSession, 
    }
 }
 
+void emitInitSessionEvent(const r_util::ActiveSession& activeSession)
+{
+   LOG_DEBUG_MESSAGE("Sending initSession event for: " + activeSession.id() + " editor: " + activeSession.editor());
+
+   s_initInProgressSessions.insert(activeSession.id());
+
+   server_core::sessions::InitSession initEvent(core::system::username(), activeSession.id(), activeSession.editor());
+   json::Object initEventJson = initEvent.toJson();
+   DistributedEvent event(DistEvtInitSession, initEventJson, "workspaces");
+   // Using targetType=Session here so it gets handled even on the main rserver node
+   distributed_events::emitDistributedEvent(kDistEvtTargetServer, kDistEvtTargetSession, event);
+}
+
 bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus,
                                       const std::string& sessionId, const json::Object& jobObj)
 {
@@ -300,20 +316,24 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    std::string activityState = activeSession.activityState();
    bool isRSession = activeSession.editor() == kWorkbenchRStudio;
    bool anyChanges = false;
+
+   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with old: " + activityState + " new job status: " + jobStatus + " for editor: " + activeSession.editor());
    if (jobStatus == "Pending")
    {
-      // When the session is resuming, it will still be in the suspended state so go right to pending.
-      if (activityState == kActivityStateLaunching || activityState == kActivityStateSuspended)
+      // When the session is resuming, it may be in suspended or an exited state
+      if (activityState == kActivityStateLaunching || ActiveSession::isExitedState(activityState))
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStatePending, jobStatus, false);
       else if (activityState != kActivityStatePending && !ActiveSession::isTransitionState(activityState))
          LOG_WARNING_MESSAGE("Job launcher returned 'Pending' status for session: " + sessionId + " with activityState: " + activityState);
    }
    else if (jobStatus == "Running")
    {
-      std::string newState = !isRSession || activeSession.running() ? kActivityStateRunning : kActivityStateStarting;
+      std::string newState = activityState == kActivityStateRunning || (isRSession && activeSession.running()) ? kActivityStateRunning : kActivityStateStarting;
       // Move the state forward from Launching/Pending -> Starting/Running when the job launcher says the session process is running
       // but be careful because the job launcher can report that we are running right after the process has exited due to being suspended
-      if (activityState != newState && !ActiveSession::isTransitionState(activityState) && (!isRSession || !ActiveSession::isSessionEndedState(activityState)))
+      if (activityState != newState &&
+          !ActiveSession::isTransitionState(activityState) &&
+          (!isRSession || !ActiveSession::isSessionEndedState(activityState)))
       {
          if (activityState != kActivityStatePending && activityState != kActivityStateLaunching && activityState != kActivityStateStarting)
             LOG_WARNING_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
@@ -321,6 +341,20 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
 
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
+      }
+
+      // The first time we see the job running, tell rserver to get the session endpoints and
+      // send an SessionStatusUpdate rpc request when that completes or fails.
+      // This is required for jupyter/vscode to go from starting/running. For R sessions we may detect
+      // the session as running from the flag in the metadata.
+      bool initInProgress = s_initInProgressSessions.find(activeSession.id()) != s_initInProgressSessions.end();
+      if (newState == kActivityStateStarting && !initInProgress)
+      {
+         emitInitSessionEvent(activeSession);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Not sending initSession event with newState: " + newState + " and initInProgress=" + std::to_string(initInProgress));
       }
    }
    else if (jobStatus == "Finished")
@@ -1580,8 +1614,11 @@ public:
       BOOST_FOREACH(const core::system::FileChangeEvent& change, changes)
       {
          FilePath filePath(change.fileInfo().absolutePath());
+         LOG_DEBUG_MESSAGE("In onFilesChanged with: "+ change.fileInfo().absolutePath() + " and sessionDir: " + activeSessionsDir_.getAbsolutePath());
+
          if (filePath.isWithin(activeSessionsDir_))
          {
+            LOG_DEBUG_MESSAGE("Is within activeSessionsDir");
             if (filePath.getParent() == activeSessionsDir_)
             {
                changeTypes.push_back(ChangeTypeSessions);
@@ -1590,18 +1627,24 @@ public:
                      filePath.getFilename() == "executing" ||
                      filePath.getFilename() == "last-used")
             {
+               LOG_DEBUG_MESSAGE("Detected session status change for: " + filePath.getFilename() + " file change");
                changeTypes.push_back(ChangeTypeSessionStatus);
             }
             else if (filePath.getFilename() == "activity_state")
             {
+               LOG_DEBUG_MESSAGE("activity state changed");
                std::string curState = core::file_utils::readFile(filePath);
                // These are the states that the session can set that the user cares about.
                // 'Running' and 'ShuttingDown' can also be set by rworkspaces, and in that case this update has already been processed.
                // so this likely causes an extra model refresh in those cases.
-               if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning || curState == r_util::kActivityStateShuttingDown)
+               if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning ||
+                   curState == r_util::kActivityStateShuttingDown || curState == r_util::kActivityStateDestroyPending)
                {
+                  LOG_DEBUG_MESSAGE("New activityState from file change: " + curState);
                   changeTypes.push_back(ChangeTypeSessionStatus);
                }
+               else
+                  LOG_DEBUG_MESSAGE("Not updating for activityState from file change: " + curState);
             }
 
          }
@@ -1815,6 +1858,63 @@ void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& sta
       LOG_DEBUG_MESSAGE("Received session status event but no active session with id: " + statusEvent.sessionId + " - status: " + statusEvent.status);
    }
 }
+
+// Called by rserver when getSessionEndpoints has finished
+void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& statusUpdate)
+{
+   using namespace core::r_util;
+   using namespace server_core::sessions;
+
+   int numRemoved = s_initInProgressSessions.erase(statusUpdate.sessionId);
+
+   if (numRemoved == 0)
+      LOG_WARNING_MESSAGE("No elements removed in statusUpdate: " + statusUpdate.toJson().writeFormatted() +
+                          " numInProgress: " + std::to_string(s_initInProgressSessions.size()));
+   else
+      LOG_DEBUG_MESSAGE("In sessionStatusUpdate: " + statusUpdate.toJson().writeFormatted() +
+                        " numInProgress: " + std::to_string(s_initInProgressSessions.size()));
+
+   ActiveSessions sessions(options().userScratchPath());
+   boost::shared_ptr<ActiveSession> pSession = sessions.get(statusUpdate.sessionId);
+   if (pSession)
+   {
+      std::string oldState = pSession->activityState();
+      std::string sessionStatus = statusUpdate.status;
+
+      LOG_DEBUG_MESSAGE("Updating session status with old: " + oldState + " and new: " + sessionStatus);
+
+      if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Running)
+      {
+         // Session might have marked itself as running before we get this event
+         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isExitedState(oldState) && oldState != kActivityStateDestroyPending)
+         {
+            LOG_DEBUG_MESSAGE("Updating activity state to running"); 
+            updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);
+         }
+         else
+            LOG_DEBUG_MESSAGE("Ignoring session status update to 'running' when in: " + oldState);
+      }
+      else if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Failed)
+      {
+         std::string newState;
+         if (!r_util::ActiveSession::isExitedState(oldState) && oldState != kActivityStateDestroyPending)
+         {
+            LOG_DEBUG_MESSAGE("Updating activityState to 'failed' from session status update when in: " + oldState);
+            newState = kActivityStateFailed;
+            updateActivityStateFromSessionStatus(*pSession, oldState, newState, sessionStatus, true);
+         }
+         else
+            LOG_DEBUG_MESSAGE("Ignoring session status update to 'failed' when in: " + oldState);
+      }
+      else
+         LOG_DEBUG_MESSAGE("Unrecognized session status update: " + sessionStatus + " for session: " + pSession->id());
+   }
+   else
+   {
+      LOG_DEBUG_MESSAGE("Received session status update but found no active session with id: " + statusUpdate.sessionId + " - status: " + statusUpdate.status);
+   }
+}
+
 
 } // namespace api
 } // namespace workspaces

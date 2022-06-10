@@ -89,15 +89,15 @@ export default class HttpStream<Type> {
          }
 
          // Parse the line
-         let update: Type | null = null;
+         let update: Type | undefined;
          try {
            update = JSON.parse(line) as Type;
-           if (update !== null) {
-             callback(update);
-           }
          } catch (e) {
            errors.push('Can\'t parse HTTP stream JSON \'' + line + '\'');
+           console.error(e);
          }
+
+         if (update) { callback(update); }
        }
        if (errors.length) {
          error?.(`Http Stream encountered parsing errors:\n${errors.join('\n')}`);

@@ -29,6 +29,7 @@ export default class DisplayModel extends EventTarget {
   private static formatter = new Formatter();
   private static readonly SessionNameTag = 'rstudio-r-session-name';
 
+  public jobs: IJob[] = [];
   public model: IModel;
   public remote?: HomepageClient;
 
@@ -181,6 +182,7 @@ export default class DisplayModel extends EventTarget {
     // if the model has launcher_sessions flag and session workbench is RStudio
     for (const session of model.sessions) {
       session.job_status = '';
+      session.jobs = session.jobs || [];
       if (model.launcher_sessions && session.workbench === 'RStudio' && session.url) {
         try {
           const url = new URL(session.url);
@@ -194,13 +196,14 @@ export default class DisplayModel extends EventTarget {
 
     // filter jobs; remove those which are already represented by sessions
     if (model.jobs) {
+      this.jobs = model.jobs.slice();
       model.jobs = model.jobs.filter(job => {
         return !this.bindSessionJob(model, job);
       });
     }
 
     for (const session of model.sessions) {
-      if (!session.jobs) { continue; }
+      if (!session.jobs.length) { continue; }
       session.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
     }
 

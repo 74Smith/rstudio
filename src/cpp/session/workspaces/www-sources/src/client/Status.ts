@@ -116,11 +116,11 @@ export function sessionStatus(session: ISession): ISessionState {
     }) || [];
     result.color = 'var(--gold)';
     if (!pendingJobWithMessage) {
-      const plural = pendingJobs.length > 1 ? 'jobs are' : 'job is';
+      const plural = pendingJobs.length > 1 ? 'processes are' : 'process is';
       result.description = `The session is starting up. ${pendingJobs.length} ${plural} in a pending state.`;
     } else {
       pendingJobWithMessage = (pendingJobWithMessage as IJob);
-      result.description = `A job in a pending state has returned a diagnostic message:\n"${pendingJobWithMessage.statusMessage}"`;
+      result.description = `A process in a pending state has returned a diagnostic message:\n"${pendingJobWithMessage.statusMessage}"`;
       result.decoration = `${Date.now() - new Date(pendingJobWithMessage.submissionTime).valueOf() < 7000 ? 'delay ' :''}warn`;
     }
     break;
@@ -167,7 +167,7 @@ export function sessionStatus(session: ISession): ISessionState {
     break;
   case 'finished':
     result.color = 'var(--olive)';
-    result.description = 'All jobs are finished on this session.';
+    result.description = 'All processes are finished for this session.';
     break;
   }
 
@@ -187,12 +187,12 @@ export function jobStatus(job: IJob): IJobState {
 
   switch (job.status.toLowerCase()) {
   case 'canceled':
-    result.description = 'The job was canceled by the user before it began to run.';
+    result.description = 'The process was canceled by the user before it began to run.';
     result.color = 'var(--red-orange)';
     break;
   case 'failed':
-    result.description = `The job could not be launched due to an error. 
-    This status does not refer to jobs where the process exited with a non-zero exit code.`;
+    result.description = `The process could not be launched due to an error. 
+    This status does not refer to processes that have exited with a non-zero exit code.`;
     result.color = 'var(--red)';
     break;
   case 'finished':
@@ -203,19 +203,19 @@ export function jobStatus(job: IJob): IJobState {
     }
     break;
   case 'killed':
-    result.description = 'The job was forcibly killed while it was running.';
+    result.description = 'The process was forcibly killed while it was running.';
     result.color = 'var(--red-orange)';
     break;
   case 'pending':
-    result.description = 'The job was successfully submitted to the job scheduling system but has not started running yet.';
+    result.description = 'The process was successfully submitted to the scheduling system but has not started running yet.';
     result.color = 'var(--gold)';
     break;
   case 'running':
-    result.description = 'The job is currently running.';
+    result.description = 'The process is currently running.';
     result.color = 'var(--med-blue)';
     break;
   case 'suspended':
-    result.description = 'The job was running, but execution was paused and may be resumed at a later time.';
+    result.description = 'The process was running, but execution was paused and may be resumed at a later time.';
     result.color = '#a89c8a';
     break;
   }
