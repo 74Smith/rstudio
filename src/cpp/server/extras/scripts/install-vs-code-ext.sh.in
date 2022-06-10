@@ -220,7 +220,7 @@ then
             ext_arg=$(echo "$line" | sed 's/ *$//g')
             if [[ ! -z "$ext_arg" && $${EMPTY}{ext_arg:0:1} != "#" ]]; then
                echo -e '\nRunning command "'$cs_exe' --install-extension '$ext_arg'"...\n'
-               "$cs_exe" --install-extension "$ext_arg"
+               echo "$ext_arg" | xargs "$cs_exe" --install-extension
             fi
          done
       fi
@@ -252,7 +252,7 @@ then
          ext_arg=$(echo "$line" | sed 's/ *$//g')
          if [[ ! -z "$ext_arg" && $${EMPTY}{ext_arg:0:1} != "#" ]]; then
             echo -e '\nRunning command "'$cs_exe' --extensions-dir '$ext_dir' --install-extension '$ext_arg'"...\n'
-            "$cs_exe" --extensions-dir "$ext_dir" --install-extension "$ext_arg"
+            echo "$ext_arg" | xargs "$cs_exe" --extensions-dir "$ext_dir" --install-extension 
          fi
       done
    fi
