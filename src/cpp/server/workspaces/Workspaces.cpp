@@ -21,20 +21,25 @@
 #include <session/SessionWorkspaces.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
+#include <server_core/sessions/SessionEvents.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerSessionProxy.hpp>
+#include <server/ServerSessionProxyOverlay.hpp>
 #include <server/ServerSessionManager.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/ServerObject.hpp>
 
 #include <core/activation/Activation.hpp>
+#include <core/DistributedEvents.hpp>
 
 #include "../ServerUserProfiles.hpp"
 #include "../ServerJobLauncher.hpp"
+#include "../ServerDistributedEvents.hpp"
 
 using namespace rstudio::core;
 
@@ -49,6 +54,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
    // if this is a request for a workspaces url
    if (pProfile->context.scope == session::workspaces::workspacesSessionScope())
    {
+      LOG_DEBUG_MESSAGE("In sessionProfileFilter for workspaces scope");
       // use the rworkspaces binary rather than the rsession binary
       pProfile->executablePath =
                     getServerPathOption(kServerWorkspacesPath).getAbsolutePath();
@@ -115,6 +121,8 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
          std::make_pair("--session-limit", boost::lexical_cast<std::string>(sessionLimit))
       );
    }
+   else
+      LOG_DEBUG_MESSAGE("In sessionProfileFilter not for workspaces scope");
 
    // for both rworkspaces and rsession set an environment variable indicating
    // whether support for user home pages is enabled
@@ -123,6 +131,85 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       core::system::setenv(&(pProfile->config.environment),
                            kRStudioUserHomePage, "1");
    }
+}
+
+void handleWorkspaceRpcResponse(const http::Response& response)
+{
+   LOG_DEBUG_MESSAGE("Successfully sent session status update");
+}
+
+void handleWorkspaceRpcError(const Error& error)
+{
+   LOG_ERROR(error);
+}
+
+void sendSessionStatusUpdate(const std::string& username, const std::string& sessionId,
+                             const std::string& status, const std::string& statusMessage)
+{
+
+   server_core::sessions::SessionStatusUpdate updateMessage(username, sessionId, status, statusMessage);
+   json::Array params;
+   json::Object eventJson = updateMessage.toJson();
+   params.push_back(eventJson);
+
+   LOG_DEBUG_MESSAGE("Sending session status update to rworkspaces: " + eventJson.writeFormatted());
+
+   // send the session status event to rworkspaces
+   server::workspaces::sendMethodToWorkspaces(
+            server::server()->ioService(),
+            username,
+            kWorkspacesSessionStatusUpdateMethod,
+            params,
+            boost::bind(handleWorkspaceRpcResponse, _1),
+            boost::bind(handleWorkspaceRpcError, _1));
+}
+
+void handleEventFromWorkspaces(const DistributedEvent& event)
+{
+   const json::Object& data = event.data();
+
+   if (event.type() == DistEvtInitSession)
+   {
+      LOG_DEBUG_MESSAGE("In handleEventFromWorkspaces with initSession event");
+      server_core::sessions::InitSession initSession;
+      Error error = server_core::sessions::InitSession::fromJson(data, &initSession);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+
+      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+      {
+         if (endpoints.size() != 0)
+         {
+            sendSessionStatusUpdate(initSession.username, initSession.sessionId, server_core::sessions::SessionStatusUpdate::Status::Running, "");
+         }
+         else
+            sendSessionStatusUpdate(initSession.username, initSession.sessionId, server_core::sessions::SessionStatusUpdate::Status::Failed, "No endpoints for session found");
+      };
+
+      auto onSessionEndpointsError = [=](const Error& error)
+      {
+         Error newError = error;
+         newError.addProperty("description", "Error trying to get session endpoints for new session for workspaces");
+         LOG_ERROR(error);
+         sendSessionStatusUpdate(initSession.username, initSession.sessionId, "failed", "Error response retrieving endpoints");
+      };
+
+      using namespace session_proxy::overlay;
+      error = getLauncherSessionEndpoints(initSession.sessionId,
+                                          initSession.username,
+                                          r_util::SessionScope::fromSessionId(initSession.sessionId, initSession.editor),
+                                          onSessionEndpoints,
+                                          onSessionEndpointsError);
+      if (error)
+      {
+         sendSessionStatusUpdate(initSession.username, initSession.sessionId, "failed", "Error in get endpoints request");
+      }
+   }
+   else
+      LOG_DEBUG_MESSAGE("In handleEventFromWorkspaces - not the valid event type");
 }
 
 } // anonymous namespace
@@ -142,6 +229,10 @@ Error initialize()
       // a request for workspacesSessionScope comes through
       sessionManager().addSessionLaunchProfileFilter(sessionProfileFilter);
    }
+
+
+   if (!server::options().serverOffline())
+      server::distributed_events::addServerDistributedEventHandler(handleEventFromWorkspaces);
 
    return Success();
 }
@@ -164,6 +255,7 @@ void sendMethodToWorkspaces(
    server_core::sessions::sendMethodToSession(streamPath, "/workspaces/rpc/", ioService, method, params,
                        responseHandler, errorHandler, chunkHandler, std::string());
 }
+
 
 
 } // namespace workspaces
