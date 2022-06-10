@@ -16,15 +16,20 @@
 #include <server/DBActiveSessionStorage.hpp>
 
 #include <core/Database.hpp>
+#include <core/r_util/RActiveSessions.hpp>
+#include <shared_core/SafeConvert.hpp>
 #include <server_core/ServerDatabase.hpp>
 
 #include <numeric>
+
+using namespace rstudio::core;
+using namespace rstudio::core::r_util;
+using namespace rstudio::server_core::database;
 
 namespace rstudio {
 namespace server {
 namespace storage {
 
-using namespace server_core::database;
 namespace {
 
 // This is the column name of the foreign key between the active_session_metadata
@@ -43,6 +48,9 @@ std::string getKeyString(const std::map<std::string, std::string>& sourceMap)
       sourceMap.end(),
       sourceMap.begin()->first,
       [](std::string a, std::pair<std::string, std::string> b) {
+         if (b.first == ActiveSession::kEditor)
+            return a + ", workbench";
+
          return a + ", " + b.first;
       });
    return keys;
@@ -77,6 +85,9 @@ std::string getUpdateString(const std::map<std::string, std::string>& sourceMap)
       sourceMap.end(),
       sourceMap.begin()->first + " = '" + sourceMap.begin()->second + "'",
       [](std::string a, std::pair<std::string, std::string> iter){
+         if (iter.first == ActiveSession::kEditor)
+            return a + ", workbench" + " = '" + iter.second + "'";
+         
          return a + ", " + iter.first + " = '" + iter.second + "'";
       });
    return setValuesString;
@@ -86,7 +97,11 @@ std::string getColumnNameList(const std::set<std::string>& colNames)
 {
    std::string cols = std::accumulate(++colNames.begin(), colNames.end(), 
                *(colNames.begin()), [](std::string a, std::string b) {
-               return a + ", " + b;
+                  if (a == ActiveSession::kEditor)
+                     return "workbench, " + b;
+                  if (b == ActiveSession::kEditor)
+                     return a + ", workbench";
+                  return a + ", " + b;
                });
    return cols;
 }
@@ -120,22 +135,15 @@ void populateMapWithRow(database::RowsetIterator iter, std::map<std::string, std
 Error getSessionCount(boost::shared_ptr<database::IConnection> connection, std::string sessionId, int* pCount)
 {
    database::Query query = connection->query("SELECT COUNT(*) FROM " + kTableName + " WHERE " + kSessionIdColumnName + " = :id")
-      .withInput(sessionId);
-   database::Rowset rowset{};
+      .withInput(sessionId)
+      .withOutput(*pCount);
 
-   Error error = connection->execute(query, rowset);
+   Error error = connection->execute(query);
 
    if (error)
       return Error("DatabaseException", errc::DBError, "Error while retrieving session count for [ session:" + sessionId + " ]", error, ERROR_LOCATION);
-      
-   database::RowsetIterator iter = rowset.begin();
 
-   // Sanity checking, but should always have 1 row containing the count of rows
-   if (iter != rowset.end())
-   {
-      *pCount = iter->get<int>("COUNT(*)");
-   }
-   return error;
+   return Success();
 }
 
 } // anonymous namespace
@@ -162,16 +170,17 @@ Error DBActiveSessionStorage::getConnectionOrOverride(boost::shared_ptr<database
    }
 }
 
-DBActiveSessionStorage::DBActiveSessionStorage(const std::string& sessionId)
-   : sessionId_(sessionId)
+DBActiveSessionStorage::DBActiveSessionStorage(const std::string& sessionId, const system::User& user) :
+   sessionId_(sessionId),
+   user_(user)
 {
-   
 }
 
-DBActiveSessionStorage::DBActiveSessionStorage(const std::string& sessionId, boost::shared_ptr<core::database::IConnection> overrideConnection)
-   : sessionId_(sessionId), overrideConnection_(overrideConnection)
+DBActiveSessionStorage::DBActiveSessionStorage(const std::string& sessionId, const system::User& user, boost::shared_ptr<core::database::IConnection> overrideConnection) :
+   sessionId_(sessionId),
+   user_(user),
+   overrideConnection_(overrideConnection)
 {
-
 }
 
 Error DBActiveSessionStorage::readProperty(const std::string& name, std::string* pValue)
@@ -211,7 +220,7 @@ Error DBActiveSessionStorage::readProperty(const std::string& name, std::string*
       return Error("Too many sessions returned", errc::TooManySessionsReturned, "Expected only one session returned, found " + std::to_string(count) + "[ session:" + sessionId_ + " ]", ERROR_LOCATION);
    }
    
-   return error;
+   return Success();
 }
 
 Error DBActiveSessionStorage::readProperties(const std::set<std::string>& names, std::map<std::string, std::string>* pValues)
@@ -283,6 +292,7 @@ Error DBActiveSessionStorage::writeProperty(const std::string& name, const std::
 
 Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::string>& properties)
 {
+   LOG_DEBUG_MESSAGE("Writing session properties: " + sessionId_);
    boost::shared_ptr<database::IConnection> connection;
    Error error = getConnectionOrOverride(&connection);
 
@@ -324,7 +334,22 @@ Error DBActiveSessionStorage::writeProperties(const std::map<std::string, std::s
    }
    else
    {
-      database::Query insertQuery = connection->query("INSERT INTO " + kTableName + " (" + kSessionIdColumnName + ", " + getKeyString(properties) + ") VALUES (:id, " + getValueString(properties) + ")")
+      // First update, ensure the user_id FK gets inserted. No value necessary since it will do a select.
+      std::map<std::string, std::string> propsCopy(properties);
+      propsCopy[kUserId] = "(SELECT id FROM licensed_users WHERE user_name='" + user_.getUsername() + "' AND user_id=" + std::to_string(user_.getUserId()) +")";
+
+      std::string queryStr = "INSERT INTO " +
+            kTableName +
+            " (" +
+            kSessionIdColumnName +
+            ", " +
+            getKeyString(propsCopy) +
+            ") VALUES (:id, " +
+            getValueString(propsCopy) +
+            ")";
+
+      LOG_DEBUG_MESSAGE("Insert Session query: " + queryStr);
+      database::Query insertQuery = connection->query(queryStr)
          .withInput(sessionId_);
 
       error = connection->execute(insertQuery);
@@ -358,48 +383,24 @@ Error DBActiveSessionStorage::destroy()
 
 Error DBActiveSessionStorage::isValid(bool* pValue)
 {
+   *pValue = false;
+
    boost::shared_ptr<database::IConnection> connection;
    Error error = getConnectionOrOverride(&connection);
-   int count = 0;
+   int count;
 
-
-
+   if (error)
       return error;
 
    error = getSessionCount(connection, sessionId_, &count);
-
-   *pValue = false;
+   if (error)
+      return error;
 
    // ensure one and only one
    if (count > 1)
       return Error("Too Many Sessions Returned", errc::TooManySessionsReturned, "Expected only one session returned, found " + std::to_string(count) + "[ session:" + sessionId_ + " ]", ERROR_LOCATION);
    else
       if (count == 1)
-         *pValue = true;
-   return Success();
-}
-
-Error DBActiveSessionStorage::isEmpty(bool* pValue)
-{
-   boost::shared_ptr<database::IConnection> connection;
-   Error error = getConnectionOrOverride(&connection);
-   int count = 0;
-
-   if (error)
-      return error;
-
-   error = getSessionCount(connection, sessionId_, &count);
-
-   if (error)
-      return error;
-
-   *pValue = false;
-
-   // ensure one and only one
-   if (count > 1)
-      return Error("Too Many Sessions Returned", errc::TooManySessionsReturned, "Expected only one session returned, found " + std::to_string(count) + "[ session:" + sessionId_ + " ]", ERROR_LOCATION);
-   else
-      if (count == 0)
          *pValue = true;
    return Success();
 }

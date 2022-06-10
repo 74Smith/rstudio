@@ -45,6 +45,8 @@ constexpr const char * kSessionStorageRpc = "/storage/session_metadata";
 constexpr const char * kSessionStorageReadOp = "read";
 constexpr const char * kSessionStroageReadAllOp = "read_all";
 constexpr const char * kSessionStorageWriteOp = "write";
+constexpr const char * kSessionStorageCountOp = "count";
+constexpr const char * kSessionStorageDeleteOp = "delete";
 
 // Fiels in the RPC bodies
 constexpr const char * kSessionStorageOperationField = "operation";
@@ -52,6 +54,7 @@ constexpr const char * kSessionStorageUserIdField = "userId";
 constexpr const char * kSessionStorageFieldsField = "fields";
 constexpr const char * kSessionStorageIdField = "id";
 constexpr const char * kSessionStorageSessionsField = "sessions";
+constexpr const char * kSessionStorageCountField = "count";
 
 // End RPC constants ========================================================
 
@@ -147,10 +150,7 @@ public:
 
    bool empty() const
    { 
-      bool empty = true;
-      if (storage_)
-         storage_->isEmpty(&empty);
-      return empty;
+      return storage_ == nullptr;
    }
 
    std::string id() const
@@ -221,10 +221,10 @@ public:
       return Success();
    }
 
-   Error writeProperties(const std::map<std::string, std::string>& properites) const
+   Error writeProperties(const std::map<std::string, std::string>& properties) const
    {
       if (!empty())
-         return storage_->writeProperties(properites);
+         return storage_->writeProperties(properties);
 
       return Success();
    }
@@ -281,7 +281,7 @@ public:
          std::string value = readProperty(kInitial);
 
          if (!value.empty())
-            return safe_convert::stringTo<bool>(value, false);
+            return value == "1" ?  true : false;
          else
             return false;
       }
@@ -296,7 +296,7 @@ public:
 
    void setInitial(bool initial)
    {
-      std::string value = safe_convert::numberToString(initial);
+      std::string value = initial ? "1" : "0";
       writeProperty(kInitial, value);
    }
 
@@ -368,14 +368,14 @@ public:
       std::string value = readProperty(kExecuting);
 
       if (!value.empty())
-         return safe_convert::stringTo<bool>(value, false);
+         return value == "1" ? true : false;
       else
          return false;
    }
 
    void setExecuting(bool executing)
    {
-      std::string value = safe_convert::numberToString(executing);
+      std::string value = executing ? "1" : "0";
       writeProperty(kExecuting, value);
    }
 
@@ -401,7 +401,7 @@ public:
       std::string value = readProperty(kRunning);
 
       if (!value.empty())
-         return safe_convert::stringTo<bool>(value, false);
+         return value == "1" ? true : false;
       else
          return false;
    }
@@ -671,7 +671,7 @@ public:
 
    void setRunning(bool running)
    {
-         std::string value = safe_convert::numberToString(running);
+         std::string value = running ?  "1" : "0";
          writeProperty(kRunning, value);
    }
 
@@ -690,8 +690,7 @@ class IActiveSessionsStorage;
 class ActiveSessions : boost::noncopyable
 {
 public:
-   explicit ActiveSessions(const FilePath& rootStoragePath);
-   explicit ActiveSessions(const std::shared_ptr<IActiveSessionsStorage> storage, const FilePath& rootStoragePath);
+   explicit ActiveSessions(std::shared_ptr<IActiveSessionsStorage> storage, const FilePath& rootStoragePath);
 
    static FilePath storagePath(const FilePath& path)
    {
@@ -780,7 +779,8 @@ private:
    core::FilePath rootPath_;
 };
 
-void trackActiveSessionCount(const FilePath& rootStoragePath,
+void trackActiveSessionCount(std::shared_ptr<IActiveSessionsStorage> storage,
+                             const FilePath& rootStoragePath,
                              const FilePath& userHomePath,
                              bool projectSharingEnabled,
                              boost::function<void(size_t)> onCountChanged);

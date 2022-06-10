@@ -49,6 +49,7 @@
 #include <core/system/Xdg.hpp>
 
 #include <core/r_util/RPackageInfo.hpp>
+#include <core/r_util/RActiveSessionsStorage.hpp>
 
 #include <r/RSexp.hpp>
 #include <r/RUtil.hpp>
@@ -84,6 +85,7 @@
 
 #include <shared_core/system/User.hpp>
 
+#include "SessionRpcActiveSessionsStorage.hpp"
 #include "modules/SessionBreakpoints.hpp"
 #include "modules/SessionFiles.hpp"
 #include "modules/SessionReticulate.hpp"
@@ -1917,7 +1919,27 @@ r_util::ActiveSessions& activeSessions()
 {
    static boost::shared_ptr<r_util::ActiveSessions> pSessions;
    if (!pSessions)
-      pSessions.reset(new r_util::ActiveSessions(userScratchPath()));
+   {
+      if (options().sessionUseFileStorage())
+      {
+         FilePath storageDir = userScratchPath();
+         pSessions.reset(new r_util::ActiveSessions(
+            std::shared_ptr<r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(storageDir)),
+            storageDir));
+      }
+      else
+      {
+         system::User user;
+         Error error = system::User::getCurrentUser(user);
+         // TODO: what to do if this fails?
+         if (error)
+            LOG_ERROR(error);
+
+         pSessions.reset(new r_util::ActiveSessions(
+            std::shared_ptr<r_util::IActiveSessionsStorage>(new storage::RpcActiveSessionsStorage(user)),
+            userScratchPath()));
+      }
+   }
    return *pSessions;
 }
 

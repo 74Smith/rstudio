@@ -2016,6 +2016,11 @@ int main(int argc, char * const argv[])
          }
       }
 
+      // Initialize session rpc
+      error = socket_rpc::initialize();
+      if (error)
+         return sessionExitFailure(error, ERROR_LOCATION);
+
       // initialize overlay
       error = rsession::overlay::initialize();
       if (error)

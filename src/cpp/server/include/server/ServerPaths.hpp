@@ -25,10 +25,10 @@
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptions.hpp>
 
-#include <session/SessionConstants.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
+#include <session/SessionConstants.hpp>
 #include "../admin/include/admin/AdminConstants.hpp"
-#include "../ServerSessionRpc.hpp"
 
 namespace rstudio {
 namespace server {

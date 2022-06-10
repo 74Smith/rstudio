@@ -36,10 +36,13 @@ class RpcActiveSessionStorage : public core::r_util::IActiveSessionStorage
       core::Error writeProperty(const std::string& name, const std::string& value) override;
       core::Error writeProperties(const std::map<std::string, std::string>& properties) override;
 
-   private:
-      const core::system::User _user;
+      core::Error destroy() override;
+      core::Error isValid(bool* pValue) override;
 
-      const std::string _id;
+   private:
+      const core::system::User user_;
+
+      const std::string id_;
 };
 
 } // namespace storage
