@@ -146,6 +146,11 @@ public:
       return vscodeEnabled_ == "1";
    }
 
+   bool sessionUseFileStorage() const
+   {
+      return sessionUseFileStorage_ == "1";
+   }
+
 private:
    std::string programIdentity_;
    std::string monitorSharedSecret_;
@@ -169,6 +174,8 @@ private:
    std::string jupyterNotebooksEnabled_;
 
    std::string vscodeEnabled_;
+
+   std::string sessionUseFileStorage_;
 };
 
 } // namespace workspaces

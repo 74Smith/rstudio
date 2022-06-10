@@ -102,6 +102,11 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
+      // which type of session storage to use
+      pProfile->config.args.push_back(
+         std::make_pair("--session-use-file-storage", options().sessionUseFileStorage() ? "1" : "0")
+      )
+
       if (vscode::options().enabled())
       {
          // code-server user data directory - needed for settings initialization
