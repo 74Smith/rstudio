@@ -86,7 +86,7 @@ test('Session displays pending status description correctly', () => {
   const { name, description, interactionEnabled } = sessionStatus(session);
   // only applies to running sessions
   expect(name).toBe('pending');
-  expect(description.endsWith('2 jobs are in a pending state.')).toBe(true);
+  expect(description.endsWith('2 processes are in a pending state.')).toBe(true);
   expect(interactionEnabled).toBe(true);
 
 });
