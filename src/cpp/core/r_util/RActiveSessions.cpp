@@ -125,16 +125,16 @@ Error ActiveSessions::create(const std::string& project,
       {ActiveSession::kActivityState, kActivityStateLaunching},
       {ActiveSession::kEditor, editor}};
 
-   if (editor == kWorkbenchRStudio)
-      initialMetadata[ActiveSession::kLastResumed] = millisTime;
-
    if (launchParams.isObject())
    {
       initialMetadata[ActiveSession::kLaunchParameters] = launchParams.writeFormatted();
       initialMetadata[ActiveSession::kLabel] = launchParams.getObject()["name"].getString();
    }
 
-   get(id)->writeProperties(initialMetadata);
+   auto session = get(id);
+   session->writeProperties(initialMetadata);
+   if (editor == kWorkbenchRStudio)
+      session->setLastResumed();
 
 
    // return the id if requested
