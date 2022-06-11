@@ -1889,8 +1889,8 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
 
       if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Running)
       {
-         // Session might have marked itself as running before we get this event
-         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isExitedState(oldState) && oldState != kActivityStateDestroyPending)
+         // Session might have marked itself as running before we get this event or be in the midst of exiting/suspending so ignore those transitions
+         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isSessionEndedState(oldState))
          {
             LOG_DEBUG_MESSAGE("Updating activity state to running"); 
             updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);
