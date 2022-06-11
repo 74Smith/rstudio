@@ -127,6 +127,11 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       pProfile->config.args.push_back(
          std::make_pair("--session-limit", boost::lexical_cast<std::string>(sessionLimit))
       );
+
+      // Set up RPC environment variables for ActiveSession RPCs.
+      LOG_DEBUG_MESSAGE("Setting RPC env Var for workspaces: " + socket_rpc::secret());
+      core::system::setenv(&(pProfile->config.environment), kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath());
+      core::system::setenv(&(pProfile->config.environment), kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath());
    }
    else
       LOG_DEBUG_MESSAGE("In sessionProfileFilter not for workspaces scope");
@@ -138,11 +143,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       core::system::setenv(&(pProfile->config.environment),
                            kRStudioUserHomePage, "1");
    }
-
-   // Set up RPC environment variables for ActiveSession RPCs.
-   pProfile->config.environment.push_back(std::make_pair(kServerRpcSecretEnvVar, socket_rpc::secret()));
-   pProfile->config.environment.push_back(std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()));
-   pProfile->config.environment.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
 }
 
 void handleWorkspaceRpcResponse(const http::Response& response)
