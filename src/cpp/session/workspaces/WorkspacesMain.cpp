@@ -13,6 +13,7 @@
  *
  */
 
+#include <unistd.h>
 
 #include <shared_core/Error.hpp>
 
@@ -109,7 +110,7 @@ int main(int argc, char * const argv[])
          return core::system::exitFailure(error, ERROR_LOCATION);
 
       // Initialize socket RPCs.
-      error = socket_rpc::initialize();
+      error = socket_rpc::initializeSecret(options.rpcSharedSecret());
       if (error)
       {
          LOG_ERROR(error);
