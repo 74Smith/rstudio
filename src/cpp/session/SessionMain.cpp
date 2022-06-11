@@ -2188,18 +2188,6 @@ int main(int argc, char * const argv[])
       if (error)
          return sessionExitFailure(error, ERROR_LOCATION);
 
-      error = socket_rpc::initialize();
-      if (error)
-         return sessionExitFailure(error, ERROR_LOCATION);
-      error = rpc::initialize();
-      if (error)
-         return sessionExitFailure(error, ERROR_LOCATION);
-#ifdef RSTUDIO_SERVER
-      error = server_rpc::initialize();
-      if (error)
-         return sessionExitFailure(error, ERROR_LOCATION);
-#endif
-
       // override the active session's working directory
       // it is created with the default value of ~, so if our session options
       // have specified that a different directory should be used, we should
