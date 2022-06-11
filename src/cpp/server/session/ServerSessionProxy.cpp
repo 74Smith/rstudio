@@ -72,7 +72,7 @@
 
 #include <server/session/ServerSessionManager.hpp>
 
-#include "ServerActivation.hpp"
+#include "../ServerActivation.hpp"
 
 #include <server/ServerConstants.hpp>
 

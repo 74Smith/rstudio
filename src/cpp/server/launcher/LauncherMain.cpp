@@ -301,9 +301,17 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // add process config filter if we aren't in development mode
-      *pProcessConfigFilter = session::processConfigFilter(rVersions,
-                                                           options().projectSharingEnabled(),
-                                                           options().sharedStoragePath());
+      *pProcessConfigFilter = session::processConfigFilter(
+         [](const system::User& user, const core::FilePath& userScratchPath)
+         {
+            if (options().sessionUseFileStorage())
+               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath));
+            else
+               return core::r_util::RpcActiveSessionsStorage::createDefaultStorage(user);
+         },
+         rVersions,
+         options().projectSharingEnabled(),
+         options().sharedStoragePath());
    }
 
    if (options().pamSessionsEnabled())

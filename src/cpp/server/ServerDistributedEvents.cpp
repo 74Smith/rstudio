@@ -20,11 +20,12 @@
 #include <boost/algorithm/string.hpp>
 #include <boost/foreach.hpp>
 
-#include <server/ServerUriHandlers.hpp>
-#include <server/ServerSessionProxy.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerUriHandlers.hpp>
 
-#include <server/ServerSessionManager.hpp>
+#include <server/session/ServerSessionManager.hpp>
+#include <server/session/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -45,7 +46,6 @@
 #include "load_balancer/LoadBalancer.hpp"
 
 #include "ServerActivation.hpp"
-#include "ServerSessionRpc.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerJobLauncher.hpp"
 

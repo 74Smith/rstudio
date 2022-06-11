@@ -20,12 +20,12 @@
 
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionManager.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/session/ServerSessionManager.hpp>
 
 #include <session/projects/SessionProjectSharing.hpp>
 
-#include "ServerJobLauncher.hpp"
+#include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 

@@ -22,7 +22,7 @@
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
-#include <server/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server_core/http/HeaderConstants.hpp>

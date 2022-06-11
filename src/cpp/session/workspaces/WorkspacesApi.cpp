@@ -14,6 +14,7 @@
  */
 
 #include <signal.h>
+#include <memory>
 
 #include "WorkspacesApi.hpp"
 
@@ -53,10 +54,42 @@ namespace {
 
 std::set<std::string> s_initInProgressSessions;
 
-// return the path of the directory containing active session storage
-FilePath activeSessionsDir()
+
+Error activeSessions(std::unique_ptr<r_util::ActiveSessions>* pActiveSessions)
 {
-   return core::r_util::ActiveSessions(options().userScratchPath()).storagePath();
+   using namespace rstudio::core::r_util;
+   using namespace rstudio::core::system;
+
+
+   std::shared_ptr<IActiveSessionsStorage> storage;
+   if (options().sessionUseFileStorage())
+      storage.reset(new FileActiveSessionsStorage(options().userScratchPath()));
+   else
+   {
+      User user;
+      Error error = User::getCurrentUser(user);
+      if (error)
+         return error;
+
+      storage = RpcActiveSessionsStorage::createDefaultStorage(user);
+   }
+
+
+   pActiveSessions->reset(new ActiveSessions(storage, options().userScratchPath()));
+
+   return Success();
+}
+
+// return the path of the directory containing active session storage
+Error activeSessionsDir(FilePath* pSessionDir)
+{
+   std::unique_ptr<r_util::ActiveSessions> sessions;
+   Error error = activeSessions(&sessions);
+   if (error)
+      return error;
+
+   *pSessionDir = sessions->storagePath();
+   return Success();
 }
 
 // return the directory where the recent projects MRU is stored
@@ -578,7 +611,17 @@ json::Object getConfig()
 
 json::Array getActiveSessions(const std::string& hostPageUrl)
 {
+   system::User user;
+   Error error = system::User::getCurrentUser(user);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return json::Array();
+   }
+
    json::Array result = session::workspaces::getActiveSessions(
+            options().sessionUseFileStorage(),
+            user,
             options().userHomePath(),
             options().userScratchPath(),
             options().sharedStoragePath(),
@@ -613,8 +656,16 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
    // enumerate active sessions
    using namespace core::r_util;
    core::json::Array sessionsJson;
+   std::unique_ptr<r_util::ActiveSessions> sessionsObj;
+   Error error = activeSessions(&sessionsObj);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return sessionsJson;
+   }
+
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-       ActiveSessions(options().userScratchPath()).list(options().userHomePath(), options().allowProjectSharing());
+       sessionsObj->list(options().userHomePath(), options().allowProjectSharing());
 
    bool anyChanges = false;
 
@@ -845,9 +896,13 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
 
 Error getActiveSessionObjects(const std::string& username, std::vector<SessionInfo>& outSessions)
 {
+   std::unique_ptr<r_util::ActiveSessions> sessionsObj;
+   Error error = activeSessions(&sessionsObj);
+   if (error)
+      return error;
+
    std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
-         r_util::ActiveSessions(options().userScratchPath()).list(options().userHomePath(),
-                                                                  options().allowProjectSharing());
+        sessionsObj->list(options().userHomePath(), options().allowProjectSharing());
 
    BOOST_FOREACH(const boost::shared_ptr<r_util::ActiveSession>& session, sessions)
    {
@@ -975,16 +1030,22 @@ void handleSessionRpcError(
 
    if (!oldActivityState.empty())
    {
-      r_util::ActiveSessions sessions(options().userScratchPath());
-      boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
-      if (pSession)
-      {
-         LOG_DEBUG_MESSAGE("Session RPC " + opName + " failed - restoring activityState to: " + oldActivityState);
-         pSession->setActivityState(oldActivityState, false);
-         sessionEvents().onSessionChanged();
-      }
+      std::unique_ptr<r_util::ActiveSessions> sessions;
+      Error error = activeSessions(&sessions);
+      if (error)
+         LOG_ERROR(error);
       else
-         LOG_DEBUG_MESSAGE("Session RPC " + opName + " failed - no session found to restore activityState to: " + oldActivityState);
+      {
+         boost::shared_ptr<r_util::ActiveSession> pSession = sessions->get(sessionId);
+         if (pSession)
+         {
+            LOG_DEBUG_MESSAGE("Session RPC " + opName + " failed - restoring activityState to: " + oldActivityState);
+            pSession->setActivityState(oldActivityState, false);
+            sessionEvents().onSessionChanged();
+         }
+         else
+            LOG_DEBUG_MESSAGE("Session RPC " + opName + " failed - no session found to restore activityState to: " + oldActivityState);
+      }
    }
 
    // simply log the error if we couldn't abort the session
@@ -1297,12 +1358,16 @@ Error createNewSession(const std::string& hostPageUrl,
 
    bool isJupyter = false;
 
-   ActiveSessions sessions(options().userScratchPath());
+
+   std::unique_ptr<ActiveSessions> sessions;
+   Error error = activeSessions(&sessions);
+   if (error)
+      return error;
 
    if (workbench == kWorkbenchJupyterLab || workbench == kWorkbenchJupyterNotebook || workbench == kWorkbenchVSCode)
    {
       // Storing active session for all types of sessions so we can track the status, name, etc. outside of the job launcher info
-      Error error = sessions.create(std::string(), std::string(), launchParams, true, workbench, &sessionId);
+      Error error = sessions->create(std::string(), std::string(), launchParams, true, workbench, &sessionId);
       if (error)
          return error;
 
@@ -1345,7 +1410,7 @@ Error createNewSession(const std::string& hostPageUrl,
       }
 
       // allocate a new session for the project
-      Error error = sessions.create(project, workingDirectory, launchParams, true, kWorkbenchRStudio, &sessionId);
+      Error error = sessions->create(project, workingDirectory, launchParams, true, kWorkbenchRStudio, &sessionId);
       if (error)
          return error;
 
@@ -1402,8 +1467,14 @@ Error updateSessionLaunchParams(const std::string& sessionId,
                                 const core::json::Value& launchParams)
 {
    using namespace r_util;
-   ActiveSessions sessions(options().userScratchPath());
-   boost::shared_ptr<ActiveSession> pSession = sessions.get(sessionId);
+
+
+   std::unique_ptr<ActiveSessions> sessions;
+   Error error = activeSessions(&sessions);
+   if (error)
+      return error;
+
+   boost::shared_ptr<ActiveSession> pSession = sessions->get(sessionId);
 
    if (launchParams.isObject())
    {
@@ -1599,7 +1670,10 @@ class FileChangeHandler : boost::noncopyable
 public:
    FileChangeHandler()
    {
-      activeSessionsDir_ = activeSessionsDir();
+      Error error =  activeSessionsDir(&activeSessionsDir_);
+      if (error)
+         LOG_ERROR(error);
+
       recentProjectsDir_ = recentProjectsDir();
       userSettingsDir_ = userSettingsDir();
       sharedProjectsDir_ = sharedProjectsDir();
@@ -1742,8 +1816,13 @@ void monitorChanges(
                             _1,
                             onChanges);
 
+   FilePath activeSessionsPath;
+   Error error = activeSessionsDir(&activeSessionsPath);
+   if (error)
+      LOG_ERROR(error);
+
    // register monitoring
-   registerFileMonitor(activeSessionsDir(), true, cb);
+   registerFileMonitor(activeSessionsPath, true, cb);
    registerFileMonitor(recentProjectsDir(), false, cb);
    registerFileMonitor(userSettingsDir(), false, cb);
    registerFileMonitor(sharedProjectsDir(), false, cb);
@@ -1825,8 +1904,17 @@ void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& sta
    using namespace core::r_util;
    using namespace server_core::sessions;
 
-   ActiveSessions sessions(options().userScratchPath());
-   boost::shared_ptr<ActiveSession> pSession = sessions.get(statusEvent.sessionId);
+   std::unique_ptr<ActiveSessions> sessions;
+   Error error = activeSessions(&sessions);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Unable to update session for status change because ActiveSessions could not be retrieved.");
+      LOG_ERROR(error);
+      return;
+   }
+
+
+   boost::shared_ptr<ActiveSession> pSession = sessions->get(statusEvent.sessionId);
    if (pSession)
    {
       std::string oldState = pSession->activityState();
@@ -1874,8 +1962,16 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
       LOG_DEBUG_MESSAGE("In sessionStatusUpdate: " + statusUpdate.toJson().writeFormatted() +
                         " numInProgress: " + std::to_string(s_initInProgressSessions.size()));
 
-   ActiveSessions sessions(options().userScratchPath());
-   boost::shared_ptr<ActiveSession> pSession = sessions.get(statusUpdate.sessionId);
+   std::unique_ptr<ActiveSessions> sessions;
+   Error error = activeSessions(&sessions);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Unable to update session status because ActiveSessions could not be retrieved.");
+      LOG_ERROR(error);
+      return;
+   }
+
+   boost::shared_ptr<ActiveSession> pSession = sessions->get(statusUpdate.sessionId);
    if (pSession)
    {
       std::string oldState = pSession->activityState();

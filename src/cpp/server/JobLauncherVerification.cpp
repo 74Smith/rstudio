@@ -27,8 +27,8 @@
 #include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
-#include <server/ServerSessionManager.hpp>
-#include <server/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionManager.hpp>
+#include <server/session/ServerSessionProxy.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -369,17 +369,13 @@ void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions)
 {
    FilePath scratchPath = core::system::xdg::userDataDir(s_userInfo.getUsername(), s_userInfo.getHomePath());
 
+   std::shared_ptr<r_util::IActiveSessionsStorage> storage;
    if(options().sessionUseFileStorage())
-   {
-      *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(scratchPath));
-   }
+      storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
    else
-   {
-      std::string userIdString = std::to_string(s_userInfo.getUserId());
-      std::shared_ptr<r_util::IActiveSessionsStorage> storage = 
-         std::make_shared<server::storage::DBActiveSessionsStorage>(server::storage::DBActiveSessionsStorage(userIdString, scratchPath));
-      *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(storage, scratchPath));
-   }
+      storage.reset(new storage::DBActiveSessionsStorage(s_userInfo));
+
+   *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(storage, scratchPath));
 }
 
 Error createSession(r_util::SessionContext* pContext)

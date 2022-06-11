@@ -49,7 +49,8 @@
 #include <server/ServerPaths.hpp>
 #include <server/ServerObject.hpp>
 
-#include <server/ServerSessionManager.hpp>
+#include <server/session/ServerSessionManager.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 #include <session/SessionOptionsOverlay.hpp>
 
@@ -58,7 +59,6 @@
 #include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerJobLauncher.hpp"
-#include "ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;

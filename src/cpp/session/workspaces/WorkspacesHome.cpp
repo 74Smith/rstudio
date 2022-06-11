@@ -56,6 +56,31 @@ namespace {
 json::Object s_lastModelJson;
 bool s_lastModelJsonSet = false;
 
+std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
+{
+   using namespace rstudio::core::r_util;
+   using namespace rstudio::core::system;
+
+   std::shared_ptr<IActiveSessionsStorage> storage;
+
+   if (options().sessionUseFileStorage())
+      storage.reset(new FileActiveSessionsStorage(options().userScratchPath()));
+   else
+   {
+      User user;
+      Error error = User::getCurrentUser(user);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return std::shared_ptr<r_util::IActiveSessionsStorage>();
+      }
+
+      storage = RpcActiveSessionsStorage::createDefaultStorage(user);
+   }
+
+   return storage;
+}
+
 Error initializeMruPath()
 {
    FilePath monitoredPath = options().userScratchPath().completePath(kMonitoredPath);
@@ -1112,7 +1137,7 @@ void setSessionLabelRequestHandler(const core::http::Request& request, core::htt
       }
    }
 
-   r_util::ActiveSessions sessions(options().userScratchPath());
+   r_util::ActiveSessions sessions(activeSessionsStorage(), options().userScratchPath());
    boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
    pSession->setLabel(label);
    pResponse->setStatusCode(http::status::Ok);
@@ -1137,7 +1162,7 @@ void deleteSessionDirRequestHandler(
    }
 
    // delete session directory
-   r_util::ActiveSessions sessions(options().userScratchPath());
+   r_util::ActiveSessions sessions(activeSessionsStorage(), options().userScratchPath());
    boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
 
    LOG_DEBUG_MESSAGE("Delete session request: " + sessionId);

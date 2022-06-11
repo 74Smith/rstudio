@@ -16,6 +16,8 @@
 #include "Workspaces.hpp"
 
 #include <shared_core/Error.hpp>
+
+#include <core/SocketRpc.hpp>
 #include <core/system/Environment.hpp>
 
 #include <session/SessionWorkspaces.hpp>
@@ -23,16 +25,17 @@
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/sessions/SessionEvents.hpp>
 
-#include <server/jupyter/Jupyter.hpp>
-#include <server/ServerUriHandlers.hpp>
-#include <server/ServerSessionProxy.hpp>
-#include <server/ServerSessionProxyOverlay.hpp>
-#include <server/ServerSessionManager.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/vscode/VSCode.hpp>
-#include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/ServerObject.hpp>
+#include <server/ServerPaths.hpp>
+#include <server/ServerUriHandlers.hpp>
+#include <server/auth/ServerSecureUriHandler.hpp>
+#include <server/jupyter/Jupyter.hpp>
+#include <server/session/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
+#include <server/session/ServerSessionManager.hpp>
+#include <server/vscode/VSCode.hpp>
 
 #include <core/activation/Activation.hpp>
 #include <core/DistributedEvents.hpp>
@@ -104,8 +107,7 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       // which type of session storage to use
       pProfile->config.args.push_back(
-         std::make_pair("--session-use-file-storage", options().sessionUseFileStorage() ? "1" : "0")
-      )
+         std::make_pair("--session-use-file-storage", options().sessionUseFileStorage() ? "1" : "0"));
 
       if (vscode::options().enabled())
       {
@@ -136,6 +138,11 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       core::system::setenv(&(pProfile->config.environment),
                            kRStudioUserHomePage, "1");
    }
+
+   // Set up RPC environment variables for ActiveSession RPCs.
+   pProfile->config.environment.push_back(std::make_pair(kServerRpcSecretEnvVar, socket_rpc::secret()));
+   pProfile->config.environment.push_back(std::make_pair(kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath()));
+   pProfile->config.environment.push_back(std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
 }
 
 void handleWorkspaceRpcResponse(const http::Response& response)

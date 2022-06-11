@@ -49,6 +49,31 @@ namespace workspaces {
 namespace {
 
 
+std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
+{
+   using namespace rstudio::core::r_util;
+   using namespace rstudio::core::system;
+
+   std::shared_ptr<IActiveSessionsStorage> storage;
+
+   if (options().sessionUseFileStorage())
+      storage.reset(new FileActiveSessionsStorage(options().userScratchPath()));
+   else
+   {
+      User user;
+      Error error = User::getCurrentUser(user);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return std::shared_ptr<r_util::IActiveSessionsStorage>();
+      }
+
+      storage = RpcActiveSessionsStorage::createDefaultStorage(user);
+   }
+
+   return storage;
+}
+
 bool validateConnection(
       boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -166,7 +191,6 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
               pSession->id(),
               session::filePathToProjectId(options().userScratchPath(),
                                            options().sharedStoragePath()));
-
    // validate that the session open is going to work (otherwise we
    // could get into an infinite redirect loop trying to open the
    // same project over and over again). this runs the exact same
@@ -176,14 +200,15 @@ void validatedScopeFromSession(boost::shared_ptr<ActiveSession> pSession,
    FilePath sharedStoragePath = options().sharedStoragePath();
    std::string projectPath;
    core::r_util::SessionScopeState scopeState =
-         r_util::validateSessionScope(*pScope,
-                                     userHomePath,
-                                     userScratchPath,
-                                     session::projectIdToFilePath(
-                                        userScratchPath,
-                                        sharedStoragePath),
-                                     options().allowProjectSharing(),
-                                     &projectPath);
+         r_util::validateSessionScope(activeSessionsStorage(),
+                                      *pScope,
+                                      userHomePath,
+                                      userScratchPath,
+                                      session::projectIdToFilePath(
+                                         userScratchPath,
+                                         sharedStoragePath),
+                                      options().allowProjectSharing(),
+                                      &projectPath);
 
    if (scopeState != core::r_util::ScopeValid)
    {
@@ -272,7 +297,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    std::string firstProjectPath = api::copyFirstProjectTemplate().getAbsolutePath();
 
    // get all the active sessions
-   ActiveSessions activeSessions(options().userScratchPath());
+   ActiveSessions activeSessions(activeSessionsStorage(), options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
                                activeSessions.list(options().userHomePath(),
                                                    options().allowProjectSharing());

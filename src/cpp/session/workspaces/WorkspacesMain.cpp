@@ -15,9 +15,11 @@
 
 
 #include <shared_core/Error.hpp>
+
 #include <core/CrashHandler.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/SocketRpc.hpp>
 
 #include <core/system/System.hpp>
 #include <core/system/FileMonitor.hpp>
@@ -105,6 +107,14 @@ int main(int argc, char * const argv[])
       error = routeLock.verifyRoute();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // Initialize socket RPCs.
+      error = socket_rpc::initialize();
+      if (error)
+      {
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
 
       // initialize http server
       error = server().init();

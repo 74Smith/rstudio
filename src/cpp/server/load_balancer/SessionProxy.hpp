@@ -31,7 +31,7 @@
 #include <server_core/http/ConnectionContext.hpp>
 
 #include <server/ServerConstants.hpp>
-#include <server/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionProxy.hpp>
 
 #include "Node.hpp"
 #include "Config.hpp"

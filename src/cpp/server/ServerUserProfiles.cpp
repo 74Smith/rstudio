@@ -41,7 +41,7 @@
 
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionManager.hpp>
+#include <server/session/ServerSessionManager.hpp>
 
 #include <server_core/launcher/LauncherConstants.hpp>
 
