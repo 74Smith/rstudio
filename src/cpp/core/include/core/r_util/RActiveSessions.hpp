@@ -445,7 +445,7 @@ public:
    json::Value launchParameters() const
    {
       if (!empty())
-         return readJsonProperty("launch-parameters");
+         return readJsonProperty(kLaunchParameters);
       else
          return json::Value();
    }
@@ -453,7 +453,7 @@ public:
    void setLaunchParameters(const json::Value& params)
    {
       if (!empty())
-         writeJsonProperty("launch-parameters", params);
+         writeJsonProperty(kLaunchParameters, params);
    }
 
    void beginSession(const std::string& rVersion,
