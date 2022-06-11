@@ -129,7 +129,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
       );
 
       // Set up RPC environment variables for ActiveSession RPCs.
-      LOG_DEBUG_MESSAGE("Setting RPC env Var for workspaces: " + socket_rpc::secret());
       core::system::setenv(&(pProfile->config.environment), kServerRpcSocketPathEnvVar, serverRpcSocketPath().getAbsolutePath());
       core::system::setenv(&(pProfile->config.environment), kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath());
    }
