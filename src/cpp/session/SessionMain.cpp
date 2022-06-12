@@ -2016,10 +2016,20 @@ int main(int argc, char * const argv[])
          }
       }
 
-      // Initialize session rpc
+      // Initialize rpc methods
       error = socket_rpc::initialize();
       if (error)
          return sessionExitFailure(error, ERROR_LOCATION);
+
+      error = rpc::initialize();
+      if (error)
+         return sessionExitFailure(error, ERROR_LOCATION);
+
+#ifdef RSTUDIO_SERVER
+      error = server_rpc::initialize();
+      if (error)
+         return sessionExitFailure(error, ERROR_LOCATION);
+#endif
 
       // initialize overlay
       error = rsession::overlay::initialize();
