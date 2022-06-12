@@ -1591,6 +1591,10 @@ void constructJob(const std::string& sessionUrl,
    pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
 
+   // Set the server address
+   pJob->args.push_back("--" kRServerAddress);
+   pJob->args.push_back(options().getOverlayOption(kLauncherSessionsCallbackAddress));
+
    // Set the session storage type
    pJob->args.push_back("--session-use-file-storage");
    pJob->args.push_back(options().sessionUseFileStorage() ? "1" : "0");
