@@ -36,6 +36,8 @@ Once the file is imported and validated, RStudio Desktop Pro will be ready for u
 
 ![Manage License Dialog Showing License File Details](../images/valid-license-file.png)
 
-::: {.callout-note}
-Activating with a license file is preferred. However, you can instead activate with a license key.  To do so, click *Activate with license key…* in the **Manage RStudio License** dialog. Paste the key into the field and press *Activate*.
-:::
+### Preconfiguring License File Location
+
+Instead of requiring users to manually select a license file, an administrator can set the environment variable `RSTUDIO_LICENSE_FILE` to the full path to the license file and RStudio Desktop Pro will use that license file automatically. For example: `RSTUDIO_LICENSE_FILE=C:\Users\Fred\rstudio-license.lic`.
+
+The environment variable must remain set, and the license file available in the specified location, whenever RStudio is used.

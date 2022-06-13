@@ -28,6 +28,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 
 #include <session/SessionConstants.hpp>
+
 #include "../admin/include/admin/AdminConstants.hpp"
 
 namespace rstudio {
