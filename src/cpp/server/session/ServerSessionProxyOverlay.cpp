@@ -40,7 +40,7 @@
 #include <server/ServerConstants.hpp>
 #include <server/ServerErrorCategory.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionProxy.hpp>
 #include <server/ServerSessionProxyOverlay.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
