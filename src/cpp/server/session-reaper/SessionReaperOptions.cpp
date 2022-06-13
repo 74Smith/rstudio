@@ -48,7 +48,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("launcher-sessions-enabled",
        value<bool>(&launcherSessions_),
        "launcher sessions mode")
-      ("session-use-file-st",
+      ("session-use-file-storage",
        value<bool>(&sessionUseFileStorage_),
        "whether sessions are stored on disk or in the database");
    
