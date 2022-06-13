@@ -765,6 +765,10 @@ int main(int argc, char * const argv[])
              boost::bind(launchSession, _1, &childTracker),
              boost::bind(&ChildProcessTracker::notifySIGCHILD, &childTracker)));
 
+         Error error = socket_rpc::initialize();
+         if (error)
+            LOG_ERROR(error);
+         
          // register async log handler
          monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                           options.monitorSharedSecret(),
