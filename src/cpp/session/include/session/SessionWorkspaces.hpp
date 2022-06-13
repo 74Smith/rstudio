@@ -228,7 +228,7 @@ inline core::json::Array getActiveSessions(
    if (useFileStorage)
       storage.reset(new core::r_util::FileActiveSessionsStorage(userScratchPath));
    else
-      storage = core::r_util::RpcActiveSessionsStorage::createDefaultStorage(user);
+      storage = core::r_util::RpcActiveSessionsStorage::createDefaultStorage(user, userScratchPath);
 
 
    std::vector<boost::shared_ptr<ActiveSession> > sessions =

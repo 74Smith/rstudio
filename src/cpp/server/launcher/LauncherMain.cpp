@@ -318,6 +318,7 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
             else
                return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new core::r_util::RpcActiveSessionsStorage(
                   user,
+                  userScratchPath,
                   [](const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse)
                   {
                      json::Value result;

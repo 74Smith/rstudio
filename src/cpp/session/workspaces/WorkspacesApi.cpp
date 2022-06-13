@@ -60,10 +60,11 @@ Error activeSessions(std::unique_ptr<r_util::ActiveSessions>* pActiveSessions)
    using namespace rstudio::core::r_util;
    using namespace rstudio::core::system;
 
+   FilePath scratchPath = options().userScratchPath();
 
    std::shared_ptr<IActiveSessionsStorage> storage;
    if (options().sessionUseFileStorage())
-      storage.reset(new FileActiveSessionsStorage(options().userScratchPath()));
+      storage.reset(new FileActiveSessionsStorage(scratchPath));
    else
    {
       User user;
@@ -71,11 +72,11 @@ Error activeSessions(std::unique_ptr<r_util::ActiveSessions>* pActiveSessions)
       if (error)
          return error;
 
-      storage = RpcActiveSessionsStorage::createDefaultStorage(user);
+      storage = RpcActiveSessionsStorage::createDefaultStorage(user, scratchPath);
    }
 
 
-   pActiveSessions->reset(new ActiveSessions(storage, options().userScratchPath()));
+   pActiveSessions->reset(new ActiveSessions(storage, scratchPath));
 
    return Success();
 }

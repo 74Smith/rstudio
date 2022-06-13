@@ -55,9 +55,10 @@ std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
    using namespace rstudio::core::system;
 
    std::shared_ptr<IActiveSessionsStorage> storage;
+   FilePath scratchPath = options().userScratchPath();
 
    if (options().sessionUseFileStorage())
-      storage.reset(new FileActiveSessionsStorage(options().userScratchPath()));
+      storage.reset(new FileActiveSessionsStorage(scratchPath));
    else
    {
       User user;
@@ -68,7 +69,7 @@ std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
          return std::shared_ptr<r_util::IActiveSessionsStorage>();
       }
 
-      storage = RpcActiveSessionsStorage::createDefaultStorage(user);
+      storage = RpcActiveSessionsStorage::createDefaultStorage(user, scratchPath);
    }
 
    return storage;
