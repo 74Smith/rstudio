@@ -21,7 +21,7 @@
 #include <server/jupyter/JupyterOptions.hpp>
 #include <server/vscode/VSCodeOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionManager.hpp>
+#include <server/session/ServerSessionManager.hpp>
 
 using namespace rstudio::core;
 

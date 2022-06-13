@@ -33,7 +33,8 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerPasswordManager.hpp>
-#include <server/ServerSessionManager.hpp>
+#include <server/session/ServerSessionManager.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
@@ -41,7 +42,6 @@
 #include <session/SessionConstants.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
-#include "ServerSessionRpc.hpp"
 #include "ServerJobLauncher.hpp"
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"

@@ -62,11 +62,17 @@ public:
       return launcherSessions_;
    }
 
+   bool sessionUseFileStorage() const
+   {
+      return sessionUseFileStorage_;
+   }
+
 private:
    std::string globalSessionsDir_;
    std::string sharedStoragePath_;
    bool multiSession_;
    bool launcherSessions_;
+   bool sessionUseFileStorage_;
 };
 
 } // namespace launcher

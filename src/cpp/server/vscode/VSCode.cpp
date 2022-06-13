@@ -21,10 +21,10 @@
 #include <core/system/ShellUtils.hpp>
 #include <core/system/Xdg.hpp>
 
+#include <server/ServerUriHandlers.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
-#include <server/ServerSessionProxy.hpp>
-#include <server/ServerUriHandlers.hpp>
+#include <server/session/ServerSessionProxy.hpp>
 
 #include <server_core/http/HeaderConstants.hpp>
 #include <server_core/http/SecureCookie.hpp>

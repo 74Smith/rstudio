@@ -116,7 +116,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "whether or not vscode sessions are enabled")
          ("code-server-user-data-dir",
           value<std::string>(&codeServerUserDataDir)->default_value("~/.local/share/code-server"),
-          "path to code-server user data directory");
+          "path to code-server user data directory")
+         ("session-use-file-storage",
+          value<std::string>(&sessionUseFileStorage_)->default_value("1"),
+          "whether to use file system storage for sessions, or database storage");
 
    // read any session options that need to be available in workspaces
    options_description session("session");

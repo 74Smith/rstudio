@@ -35,6 +35,8 @@
 #include <server/ServerPasswordManager.hpp>
 #include <server/ServerPaths.hpp>
 
+#include <server/session/ServerSessionRpc.hpp>
+
 #include <session/SessionScopes.hpp>
 
 #include "ServerActivation.hpp"
@@ -51,7 +53,6 @@
 #include "ServerMultiSession.hpp"
 #include "ServerRVersions.hpp"
 #include "ServerAcls.hpp"
-#include "ServerSessionRpc.hpp"
 #include "ServerJobLauncher.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
@@ -109,6 +110,8 @@ bool deleteStaleSessions()
    args.push_back(options().getOverlayOption(kServerMultiSession));
    args.push_back("--launcher-sessions-enabled");
    args.push_back(job_launcher::launcherSessionsEnabled() ? "1" : "0");
+   args.push_back("--session-use-file-storage");
+   args.push_back(options().sessionUseFileStorage() ? "1" : "0");
 
    system::Options env;
    env.push_back(std::make_pair(kServerRpcSecretEnvVar, s_rpcSecret));

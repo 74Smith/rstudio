@@ -31,7 +31,7 @@
 
 #include <core/r_util/RSessionContext.hpp>
 
-#include <server/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionProxy.hpp>
 
 #include "Node.hpp"
 

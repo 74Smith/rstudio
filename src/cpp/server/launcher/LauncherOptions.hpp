@@ -164,6 +164,11 @@ public:
       return connectionTimeout_;
    }
 
+   bool sessionUseFileStorage() const
+   {
+      return sessionUseFileStorage_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -187,6 +192,7 @@ private:
    std::string serverPort_;
    bool verifySslCerts_;
    int connectionTimeout_;
+   bool sessionUseFileStorage_;
 };
 
 } // namespace launcher

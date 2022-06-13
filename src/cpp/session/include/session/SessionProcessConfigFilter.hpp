@@ -16,10 +16,15 @@
 #ifndef SESSION_PROCESS_CONFIG_FILTER_HPP
 #define SESSION_PROCESS_CONFIG_FILTER_HPP
 
+#include <functional>
+#include <memory>
 #include <vector>
 
 #include <boost/bind/bind.hpp>
 #include <boost/foreach.hpp>
+
+#include <shared_core/FilePath.hpp>
+#include <shared_core/system/User.hpp>
 
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
@@ -29,7 +34,9 @@
 #include <core/r_util/RUserData.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/r_util/RActiveSessions.hpp>
+#include <core/r_util/RActiveSessionsStorage.hpp>
 
+#include <session/SessionActiveSessionsStorage.hpp>
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptions.hpp>
 #include <session/RVersionSettings.hpp>
@@ -44,6 +51,8 @@ using namespace boost::placeholders;
 
 namespace rstudio {
 namespace session {
+
+typedef std::function<std::shared_ptr<core::r_util::IActiveSessionsStorage>(const core::system::User&, const core::FilePath&)> GetStorageFunc;
 
 namespace {
 
@@ -177,6 +186,7 @@ inline void restoreRVersion(const std::string& projectFile,
 } // anonymous namespace
 
 inline void rVersionsProcessConfigFilter(
+                  GetStorageFunc getStorage,
                   const core::system::User& user,
                   const std::vector<core::r_util::RVersion>& versions,
                   bool projectSharingEnabled,
@@ -202,6 +212,8 @@ inline void rVersionsProcessConfigFilter(
    // get access to version settings
    RVersionSettings verSettings(userScratchPath, FilePath(sharedStoragePath));
 
+   std::shared_ptr<r_util::IActiveSessionsStorage> storage = getStorage(user, userScratchPath);
+
    // if we are restoring project R versions then try to do that
    if (verSettings.restoreProjectRVersion())
    {
@@ -209,7 +221,9 @@ inline void rVersionsProcessConfigFilter(
       std::string projectFile;
       if (!scope.empty())
       {
-         validateSessionScope(scope,
+         validateSessionScope(
+            storage,
+            scope,
             userHomePath,
             userScratchPath,
             session::projectIdToFilePath(
@@ -240,7 +254,7 @@ inline void rVersionsProcessConfigFilter(
    if (scope.empty())
    {
       std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
-            ActiveSessions(userScratchPath).list(userHomePath, projectSharingEnabled);
+            ActiveSessions(storage, userScratchPath).list(userHomePath, projectSharingEnabled);
       if (sessions.size() == 1)
       {
          std::string rVersion = sessions.front()->rVersion();
@@ -255,7 +269,7 @@ inline void rVersionsProcessConfigFilter(
    // version. now we try to restore the R version of the session scope
    if (!scope.id().empty())
    {
-      ActiveSessions sessions(userScratchPath);
+      ActiveSessions sessions(storage, userScratchPath);
       boost::shared_ptr<ActiveSession> pSession = sessions.get(scope.id());
       if (!pSession->empty() && pSession->validate(userHomePath,
                                                    projectSharingEnabled))
@@ -295,11 +309,12 @@ inline void rVersionsProcessConfigFilter(
 
 
 inline core::system::ProcessConfigFilter processConfigFilter(
-                  const std::vector<core::r_util::RVersion>& versions,
-                  bool projectSharingEnabled,
-                  const std::string& sharedStoragePath)
+   GetStorageFunc getStorage,
+   const std::vector<core::r_util::RVersion>& versions,
+   bool projectSharingEnabled,
+   const std::string& sharedStoragePath)
 {
-   return boost::bind(rVersionsProcessConfigFilter, _1, versions,
+   return boost::bind(rVersionsProcessConfigFilter, getStorage, _1, versions,
                       projectSharingEnabled, sharedStoragePath, _2);
 }
 

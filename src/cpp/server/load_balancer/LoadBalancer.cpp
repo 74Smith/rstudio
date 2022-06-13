@@ -47,9 +47,10 @@
 #include <server/ServerScheduler.hpp>
 #include <server/ServerUriHandlers.hpp>
 
-#include <server/ServerSessionManager.hpp>
-#include <server/ServerSessionProxy.hpp>
 #include <server/ServerConstants.hpp>
+#include <server/session/ServerSessionManager.hpp>
+#include <server/session/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 
 #include <session/SessionConstants.hpp>
@@ -63,7 +64,6 @@
 #include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
 #include "../ServerDistributedEvents.hpp"
-#include "../ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;

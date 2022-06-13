@@ -299,8 +299,24 @@ int main(int argc, char * const argv[])
             if (!ActiveSessions::storagePath(scratchPath).exists())
                continue;
 
+            // If we can't get the user information, we won't be able to create the active sessions object, 
+            // so quit early.
+            system::User user;
+            Error error = system::User::getUserFromIdentifier(username, user);
+            if (error)
+            {
+               LOG_ERROR(error);
+               continue;
+            }
+
+            std::shared_ptr<r_util::IActiveSessionsStorage> storage;
+            if (options.sessionUseFileStorage())
+               storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
+            else
+               storage.reset(new r_util::RpcActiveSessionsStorage(user, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
+
             // load the active session metadata
-            ActiveSessions activeSessions(scratchPath);
+            ActiveSessions activeSessions(storage, scratchPath);
             boost::shared_ptr<ActiveSession> activeSession = activeSessions.get(sessionId);
 
             // it's possible we do not have permission to read the user directories

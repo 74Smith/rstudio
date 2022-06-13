@@ -35,8 +35,9 @@
 #include <session/SessionProcessConfigFilter.hpp>
 
 #include <server/ServerConstants.hpp>
-#include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
+#include <server/DBActiveSessionsStorage.hpp>
+#include <server/session/ServerSessionManager.hpp>
 
 #include "ServerUserProfiles.hpp"
 #include "ServerREnvironment.hpp"
@@ -109,9 +110,17 @@ Error scanRVersions()
       }
 
       // set a process config filter
-      server::setProcessConfigFilter(session::processConfigFilter(versions,
-               getServerBoolOption(kServerProjectSharing),
-               server::options().getOverlayOption(kSharedStoragePath)));
+      server::setProcessConfigFilter(session::processConfigFilter(
+         [](const system::User& user, const core::FilePath& userScratchPath)
+         {
+            if (options().sessionUseFileStorage())
+               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath));
+            else
+               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new storage::DBActiveSessionsStorage(user));
+         },
+         versions,
+         getServerBoolOption(kServerProjectSharing),
+         server::options().getOverlayOption(kSharedStoragePath)));
 
       // convert to json and write to file (for later reading by
       // the config filter for session launches and rsession for
