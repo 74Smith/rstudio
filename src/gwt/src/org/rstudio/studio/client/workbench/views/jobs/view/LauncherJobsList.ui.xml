@@ -41,7 +41,7 @@
          <g:VerticalPanel styleName="{style.list}" ui:field="list_">
          </g:VerticalPanel>
       </g:ScrollPanel>
-      <g:Label ui:field="empty_" styleName="{style.empty}" text="No launcher jobs are currently running"></g:Label>
+      <g:Label ui:field="empty_" styleName="{style.empty}" text="No Workbench jobs are currently running"></g:Label>
       <rsc:HyperlinkLabel ui:field="signinLabel_" addStyleNames="{style.signInLabel}" visible="false"></rsc:HyperlinkLabel>
    </g:HTMLPanel>
 </ui:UiBinder> 
