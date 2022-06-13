@@ -107,8 +107,6 @@ void executePrivileged(boost::function<void()> func)
 
 bool initServerRpcAuthCookie(r_util::SessionLaunchProfile& profile)
 {
-   LOG_DEBUG_MESSAGE("Initializing Auth Cookie");
-
    // obtain the RPC cookie from the profile itself
    // this cookie authenticates and identifies the user
    core::system::Options::iterator it = std::find_if(profile.config.environment.begin(),
@@ -389,7 +387,6 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
 Error launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
                    rstudio::core::system::ChildProcessTracker* pChildTracker)
 {
-   LOG_DEBUG_MESSAGE("In Launch Session");
    boost::shared_ptr<PAMSession> pPAM;
    core::system::ProcessConfigFilter processConfigFilter;
 
@@ -442,7 +439,6 @@ Error launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
 Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                const std::vector<r_util::RVersion>& rVersions)
 {
-   LOG_DEBUG_MESSAGE("In Launch Job Launcher Session");
    // default runAsUser - run as whoever we were launched as
    std::string runAsUser;
 
