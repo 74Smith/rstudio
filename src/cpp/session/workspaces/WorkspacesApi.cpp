@@ -376,18 +376,22 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
       }
 
-      // The first time we see the job running, tell rserver to get the session endpoints and
-      // send an SessionStatusUpdate rpc request when that completes or fails.
-      // This is required for jupyter/vscode to go from starting/running. For R sessions we may detect
-      // the session as running from the flag in the metadata.
-      bool initInProgress = s_initInProgressSessions.find(activeSession.id()) != s_initInProgressSessions.end();
-      if (newState == kActivityStateStarting && !initInProgress)
+
+      if (options().launcherSessionsEnabled())
       {
-         emitInitSessionEvent(activeSession);
-      }
-      else
-      {
-         LOG_DEBUG_MESSAGE("Not sending initSession event with newState: " + newState + " and initInProgress=" + std::to_string(initInProgress));
+         // The first time we see the job running, tell rserver to get the session endpoints and
+         // send an SessionStatusUpdate rpc request when that completes or fails.
+         // This is required for jupyter/vscode to go from starting/running. For R sessions we may detect
+         // the session as running from the flag in the metadata.
+         bool initInProgress = s_initInProgressSessions.find(activeSession.id()) != s_initInProgressSessions.end();
+         if (newState == kActivityStateStarting && !initInProgress)
+         {
+            emitInitSessionEvent(activeSession);
+         }
+         else
+         {
+            LOG_DEBUG_MESSAGE("Not sending initSession event with newState: " + newState + " and initInProgress=" + std::to_string(initInProgress));
+         }
       }
    }
    else if (jobStatus == "Finished")
@@ -1981,8 +1985,8 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
 
       if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Running)
       {
-         // Session might have marked itself as running before we get this event
-         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isExitedState(oldState) && oldState != kActivityStateDestroyPending)
+         // Session might have marked itself as running before we get this event or be in the midst of exiting/suspending so ignore those transitions
+         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isSessionEndedState(oldState))
          {
             LOG_DEBUG_MESSAGE("Updating activity state to running"); 
             updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);
