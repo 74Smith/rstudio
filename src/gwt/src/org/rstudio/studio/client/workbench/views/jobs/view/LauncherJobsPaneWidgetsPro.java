@@ -392,8 +392,8 @@ public class LauncherJobsPaneWidgetsPro extends LauncherJobsPaneWidgets
       serverSelectionButton_.setText("Showing jobs on " + serverName);
    }
 
-   private static final String JOBS_FEATURE_UNAVAILABLE = "The Jobs feature is not available for this server";
-   private static final String NO_JOBS_RUNNING = "No jobs are currently running";
+   private static final String JOBS_FEATURE_UNAVAILABLE = "The Workbench Jobs feature is not available for this server";
+   private static final String NO_JOBS_RUNNING = "No Workbench jobs are currently running";
 
    // widgets
    private JobOutputPanel output_;
