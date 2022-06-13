@@ -160,6 +160,7 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
       FilePath(options().getOverlayOption(
                kSessionSharedStoragePath)),
       options().projectSharingEnabled(),
+      storage::getSessionRpcInvoker(),
       hostPageUrl));
    return Success();
 }

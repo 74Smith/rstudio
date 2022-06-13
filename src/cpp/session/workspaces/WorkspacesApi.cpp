@@ -72,7 +72,7 @@ Error activeSessions(std::unique_ptr<r_util::ActiveSessions>* pActiveSessions)
       if (error)
          return error;
 
-      storage = RpcActiveSessionsStorage::createDefaultStorage(user, scratchPath);
+      storage.reset(new r_util::RpcActiveSessionsStorage(user, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
    }
 
 
@@ -631,6 +631,7 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             options().userScratchPath(),
             options().sharedStoragePath(),
             options().allowProjectSharing(),
+            r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
             hostPageUrl);
 
 

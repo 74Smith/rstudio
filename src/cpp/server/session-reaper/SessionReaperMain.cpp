@@ -313,7 +313,7 @@ int main(int argc, char * const argv[])
             if (options.sessionUseFileStorage())
                storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
             else
-               storage = r_util::RpcActiveSessionsStorage::createDefaultStorage(user, scratchPath);
+               storage.reset(new r_util::RpcActiveSessionsStorage(user, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
 
             // load the active session metadata
             ActiveSessions activeSessions(storage, scratchPath);

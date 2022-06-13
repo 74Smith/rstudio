@@ -76,7 +76,7 @@ std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
          return std::shared_ptr<r_util::IActiveSessionsStorage>();
       }
 
-      storage = RpcActiveSessionsStorage::createDefaultStorage(user, scratchPath);
+      storage.reset(new r_util::RpcActiveSessionsStorage(user, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
    }
 
    return storage;
