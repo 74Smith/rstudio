@@ -112,6 +112,12 @@ CREATE TABLE active_session_metadata(
    /* Time the session was last resumed */
    last_resumed TEXT,
 
+   /* Things which are blocking the suspension of the session, if any */
+   blocking_suspend TEXT,
+
+   /* Time at which the session suspeneded */
+   suspend_timestamp TEXT,
+
    PRIMARY KEY (session_id),
    
    /* User entries should not be deleted, but if they are, remove all of that user's sessions */
@@ -174,4 +180,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20220518194359756054952', 'Spotted Wakerobin');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20220610180402900844286', 'Spotted Wakerobin');
