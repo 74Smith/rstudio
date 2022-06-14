@@ -21,6 +21,7 @@ fi
 # session arguments
 # escape backslashes in arguments to pass safely to bash below
 VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
+RS_VSCODE_USER_EXT=$${EMPTY}{RS_VSCODE_USER_EXT:-0}
 
 # install extension
 if [ ! -z "$RS_VSCODE_EXT_VERSION" ] || [ $RS_VSCODE_USER_EXT -eq 1 ]
