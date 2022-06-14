@@ -79,6 +79,7 @@ cp ./install/VERSION ${OUTPUT_FOLDER}/
 
 # copy important scripts
 cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
+cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 
 # compose tarball
 tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER}
