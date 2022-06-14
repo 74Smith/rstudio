@@ -28,10 +28,11 @@ export function createLaunchSpec(): LaunchSpec {
   };
 }
 
-export function createSession(): ISession {
+export function createSession(model?: IModel): ISession {
   const date = new Date();
   const now = date.valueOf();
-  return {
+
+  const session = {
     display_name: 'RStudio Session',
     id: randHex(16),
     url: LOCAL_URL,
@@ -58,6 +59,13 @@ export function createSession(): ISession {
     jobs: [],
     formatted: new Map<string & keyof ISession, Primitive>()
   };
+  
+  if (model) {
+    session.project_id = model.empty_project_id;
+    model.sessions.push(session);
+  }
+
+  return session;
 }
 
 export function createRecentProject(model?: IModel): IRecentProject {

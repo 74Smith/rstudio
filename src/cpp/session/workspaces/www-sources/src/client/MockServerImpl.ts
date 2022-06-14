@@ -13,7 +13,8 @@ import {
   IJobOutput, 
   IJobResourceUtilization, 
   IJobStatusUpdate, 
-  IModel
+  IModel,
+  ISession
 } from './Interface';
 
 /*
@@ -39,6 +40,32 @@ import {
 */
 
 const SCOPE_PREFIX = randHex(5);
+
+const parseSessionUrl = (urlString: string): { scope: string, projectId: string, sessionId: string } => {
+  // url: `${url.protocol}://${url.host}/s/${SCOPE_PREFIX}${this.model.empty_project_id}${id}`,
+  const result = {
+    scope: SCOPE_PREFIX,
+    projectId: '',
+    sessionId: ''
+  };
+
+  try {
+    const url = new URL(urlString);
+
+    // last argument in pathname
+    const pathArgument = url.pathname.split('/').at(-1);
+    if (!pathArgument) { return result; }
+
+    // these offsets are taken from the actual server code
+    result.projectId = pathArgument.slice(5, 5 + 8);
+    result.sessionId = pathArgument.slice(5 + 8);
+  } catch (e) {
+    console.error(e);
+    /* do nothing */
+  }
+
+  return result;
+};
 
 const stringifyModel = (model: IModel): string => {
   // return the model, but remove all session.jobs arrays
@@ -89,7 +116,10 @@ export class MockServerImpl extends MockServer {
   private jobResourceParams: StreamParams = { sessions: [], jobs: [] }
 
   private operationDelay = 1; // delay in seconds for performSessionOperation reply
-  private launchDelay = 1;
+  private operationDelayTimerId!: ReturnType<typeof setTimeout>
+
+  private launchDelay = 1; // delay in seconds for launch transition from pending to running
+  private launchDelayTimerId!: ReturnType<typeof setTimeout>
 
   private modelResponse?: ServerResponse;
   private modelTimerId!: ReturnType<typeof setTimeout>;
@@ -180,7 +210,7 @@ export class MockServerImpl extends MockServer {
         const id = randHex(8);
 
         res.end(JSON.stringify({
-          url: `${url.protocol}://${url.host}/s/${SCOPE_PREFIX}${this.model.empty_project_id}${id}`,
+          url: `${url.protocol}//${url.host}/s/${SCOPE_PREFIX}${this.model.empty_project_id}${id}`,
           id,
           project_id: this.model.empty_project_id 
         }));
@@ -317,7 +347,7 @@ export class MockServerImpl extends MockServer {
           if (!this.operationDelay) {
             reply();
           } else {
-            setTimeout(() => {
+            this.operationDelayTimerId = setTimeout(() => {
               reply();
             }, this.operationDelay * 1000);
           }
@@ -410,6 +440,11 @@ export class MockServerImpl extends MockServer {
               session.launch_parameters = launchSpec;
               session.url = kwparams.session_url;
 
+              // parse url for sessionId
+              const { sessionId = session.id, projectId = this.model.empty_project_id } = parseSessionUrl(kwparams.session_url);
+              session.id = sessionId;
+              session.project_id = projectId;
+
               session.activity_state = this.launchDelay ? 'pending' : 'running';
               session.suspend_size = 1_048_576;
               session.running = !this.launchDelay;
@@ -421,8 +456,8 @@ export class MockServerImpl extends MockServer {
               }
 
               // update the job/session after launchDelay
-              if (this.launchDelay) {
-                setTimeout(() => {
+              if (this.launchDelay && this.onLaunchSession(session)) {
+                this.launchDelayTimerId = setTimeout(() => {
                   job.status = 'Running';
                   session.activity_state = 'running';
                   session.running = true;
@@ -586,7 +621,6 @@ export class MockServerImpl extends MockServer {
             const jobIds = jobIdsString.split(',').map(str => str.trim());
 
             res.setHeader('Content-Type', 'application/json');
-            res.setHeader('Connection', 'keep-alive');
 
             const setUpdateFunction = <T extends IJobStatusUpdate | IJobOutput | IJobResourceUtilization>(res: ServerResponse, params: StreamParams) => {
               return (payload: T) => {
@@ -699,6 +733,10 @@ export class MockServerImpl extends MockServer {
     });
   }
 
+  // modify the new session before the launch function returns
+  // return false to cancel any session delay logic
+  public onLaunchSession(session: ISession): boolean { session; return true; }
+
   close(): Promise<void> {
     // clean up all long polls and open streams
     this.sendModelNow = async () => { /* do nothing */ };
@@ -707,6 +745,8 @@ export class MockServerImpl extends MockServer {
     this.sendJobResourceUtilizationUpdate = async () => { /* do nothing */ };
 
     clearTimeout(this.modelTimerId);
+    clearTimeout(this.operationDelayTimerId);
+    clearTimeout(this.launchDelayTimerId);
     this.modelResponse?.end();
     this.jobStatusResponse?.end();
     this.jobOutputResponse?.end();

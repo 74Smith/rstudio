@@ -16,6 +16,14 @@ const corsHeaders = (res: ServerResponse) => {
   res.setHeader('Access-Control-Allow-Methods', '*');
 };
 
+export function connectionClose(res: ServerResponse) {
+  res.setHeader('Connection', 'close');
+}
+
+export function connectionKeepAlive(res: ServerResponse) {
+  res.setHeader('Connection', 'keep-alive');
+}
+
 export interface MockServerParams {
   port?: number
   listen?: boolean
@@ -86,6 +94,7 @@ export default class MockServer {
               resolve();
             });
 
+            connectionClose(res);
             res.writeHead(204);
             res.end();
           }
@@ -101,6 +110,19 @@ export default class MockServer {
     } catch (err) { console.error(err); }
     this.port = port;
     this.server = createServer((req, res) => {
+      const deleteReq = () => { this.openConnections.delete(req); };
+      req.on('end', deleteReq);
+      req.on('close', deleteReq); 
+      req.on('error', deleteReq);
+
+      const deleteRes = () => { this.openConnections.delete(res); };
+      res.on('end', deleteRes);
+      res.on('close', deleteRes);
+      res.on('error', deleteRes);
+
+      this.openConnections.add(req);
+      this.openConnections.add(res);
+
       this.handleRequest(req, res);
     });
     if (listen) {
@@ -115,19 +137,18 @@ export default class MockServer {
   }
 
   async close() {
-    return new Promise<void>((resolve, reject) => {
+    return new Promise<void>(resolve => {
       for (const connection of this.openConnections.values()) {
         if (connection instanceof ServerResponse) { connection.end(); }
-        if (!connection.destroyed) { connection.destroy(); }
+        connection.destroy();
       }
       this.openConnections.clear();
 
       if (!this.server) { resolve(); return; }
 
-      this.server.close(err => {
-        if (err) { reject(err); return; }
+      this.server.close(() => {
         resolve();
-      }); 
+      });
     });
   }
 
@@ -142,26 +163,16 @@ export default class MockServer {
     if (this.debugRequests) {
       console.log('---- Request ----');
       console.log(`URL: ${url.toString()}`);
-      console.log('\n');
-      console.dir(req);
       console.log('\n\n');
     }
 
-    req.on('end', () => { this.openConnections.delete(req); });
-    req.on('close', () =>{ this.openConnections.delete(res); });
-    req.on('error', () => { this.openConnections.delete(req); });
-
-    res.on('end', () =>{ this.openConnections.delete(res); });
-    res.on('close', () =>{ this.openConnections.delete(res); });
-    res.on('error', () =>{ this.openConnections.delete(res); });
-    this.openConnections.add(req);
-    this.openConnections.add(res);
-
+    debugger;
     // process handlers in order
     for (const { matcher: regex, handler, cleanUp } of this.handlers) {
       // need to create a new RegExp here due to side-effects of running .test
       if (new RegExp(regex).test(url.pathname)) {
         cleanUpResponse &&= cleanUp ?? true;
+        connectionClose(res);
         const next = await handler.call(this, url, req, res) ?? false;
         if (!next) { break; }
         // console.log('next handler');
