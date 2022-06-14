@@ -137,16 +137,14 @@ void eventRequestError(const core::Error &inError)
    LOG_ERROR(error);
 }
 
-Error invokeServerRpc(const std::string& endpoint, const json::Value& param0, json::Value* pResult)
+Error invokeServerRpc(const json::JsonRpcRequest& request, json::Value* pResult)
 {
    std::string serverAddress = options().serverAddress();
 
+   LOG_DEBUG_MESSAGE("Invoking Server RPC " + request.method + " on " + serverAddress);
+
    // Currently used only in launcher mode
    BOOST_ASSERT(!serverAddress.empty());
-
-   core::json::JsonRpcRequest request;
-   request.method = endpoint;
-   request.params.push_back(param0);
 
    http::URL url(serverAddress);
    Error error = Success();
@@ -160,7 +158,7 @@ Error invokeServerRpc(const std::string& endpoint, const json::Value& param0, js
             false, // no SSL
             false, // no cert verification
             boost::posix_time::seconds(options().connectionTimeout()),
-            endpoint,
+            request.method,
             request.toJsonObject(),
             pResult);
    }
@@ -174,11 +172,20 @@ Error invokeServerRpc(const std::string& endpoint, const json::Value& param0, js
             url.protocol() == "https",
             verifySslCerts,
             boost::posix_time::seconds(options().connectionTimeout()),
-            url.path() + endpoint,
+            url.path() + request.method,
             request.toJsonObject(),
             pResult);
    }
    return error;
+}
+
+Error invokeServerRpc(const std::string& endpoint, const json::Value& param0, json::Value* pResult)
+{
+   core::json::JsonRpcRequest request;
+   request.method = endpoint;
+   request.params.push_back(param0);
+
+   return invokeServerRpc(request, pResult);
 }
 
 void onSessionExit(int exitCode,
@@ -301,9 +308,38 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    if (!profile.context.scope.isJupyter() && !profile.context.scope.isVSCode())
    {
       // add process config filter if we aren't in development mode
-      *pProcessConfigFilter = session::processConfigFilter(rVersions,
-                                                           options().projectSharingEnabled(),
-                                                           options().sharedStoragePath());
+      *pProcessConfigFilter = session::processConfigFilter(
+         [](const system::User& user, const core::FilePath& userScratchPath)
+         {
+            if (options().sessionUseFileStorage())
+               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new r_util::FileActiveSessionsStorage(userScratchPath));
+            else
+               return std::shared_ptr<core::r_util::IActiveSessionsStorage>(new core::r_util::RpcActiveSessionsStorage(
+                  user,
+                  userScratchPath,
+                  [](const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse)
+                  {
+                     json::Value result;
+                     Error error = invokeServerRpc(request, &result);
+                     if (error)
+                        return error;
+                     
+                     bool success = json::JsonRpcResponse::parse(result, pResponse);
+                     if (!success)
+                     {
+                        error = Error(json::errc::ParseError, ERROR_LOCATION);
+                        error.addProperty(
+                           "description",
+                           "Unable to parse the response for RPC request: " + request.toJsonObject().write());
+                        error.addProperty("response", result.write());
+                     }
+
+                     return error;
+                  }));
+         },
+         rVersions,
+         options().projectSharingEnabled(),
+         options().sharedStoragePath());
    }
 
    if (options().pamSessionsEnabled())
@@ -729,7 +765,7 @@ int main(int argc, char * const argv[])
          Error error = socket_rpc::initialize();
          if (error)
             LOG_ERROR(error);
-
+         
          // register async log handler
          monitor::initializeMonitorClient(core::system::getenv(kMonitorSocketPathEnvVar),
                                           options.monitorSharedSecret(),
@@ -775,15 +811,19 @@ int main(int argc, char * const argv[])
          const json::Object& inputJson = inputJsonValue.getObject();
          r_util::SessionLaunchProfile profile = r_util::sessionLaunchProfileFromJson(inputJson);
 
+         if (!initServerRpcAuthCookie(profile))
+         {
+            LOG_ERROR_MESSAGE("Failed to initialize RPC Auth Cookie");
+            return EXIT_FAILURE;
+         }
+
+         // set the auth cookie in the environment for this user's invokeServerRpc request
          if (!profile.encryptionKey.empty())
          {
             [&profile, &options]() mutable
             {
                LOG_DEBUG_MESSAGE("Requesting encrypted credentials for session user " + profile.context.username + " session " + profile.context.scope.id());
 
-               // set the auth cookie in the environment for this user's invokeServerRpc request
-               if (!initServerRpcAuthCookie(profile))
-                  return;
 
                json::Value result;
                Error error = invokeServerRpc("/job_launcher_rpc/get_session_password",

@@ -52,10 +52,11 @@
 #include <server/ServerObject.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 #include <server/ServerPasswordManager.hpp>
-#include <server/ServerSessionProxyOverlay.hpp>
+#include <server/session/ServerSessionProxy.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionOptionsOverlay.hpp>
@@ -70,7 +71,6 @@
 #include "ServerActivation.hpp"
 #include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
-#include "ServerSessionRpc.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 
 #define kPrivateKey                "pk"
@@ -1590,6 +1590,14 @@ void constructJob(const std::string& sessionUrl,
    pJob->user = profile.context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
+
+   // Set the server address
+   pJob->args.push_back("--" kRServerAddress);
+   pJob->args.push_back(options().getOverlayOption(kLauncherSessionsCallbackAddress));
+
+   // Set the session storage type
+   pJob->args.push_back("--session-use-file-storage");
+   pJob->args.push_back(options().sessionUseFileStorage() ? "1" : "0");
 
    // copy user-specified parameters
    pJob->cluster = launchParams.cluster();

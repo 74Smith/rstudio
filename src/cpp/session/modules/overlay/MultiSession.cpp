@@ -29,6 +29,7 @@
 #include <r/RSexp.hpp>
 #include <r/RRoutines.hpp>
 
+#include <session/SessionActiveSessionsStorage.hpp>
 #include <session/SessionScopes.hpp>
 #include <session/SessionOptions.hpp>
 #include <session/RVersionSettings.hpp>
@@ -145,14 +146,22 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
+   system::User currUser;
+   error = system::User::getCurrentUser(currUser);
+   if (error)
+      return error;
+
    // return sesssions
    pResponse->setResult(session::workspaces::getActiveSessions(
-                           module_context::userHomePath(),
-                           options().userScratchPath(),
-                           FilePath(options().getOverlayOption(
-                                    kSessionSharedStoragePath)),
-                           options().projectSharingEnabled(),
-                           hostPageUrl));
+      options().sessionUseFileStorage(),
+      currUser,
+      module_context::userHomePath(),
+      options().userScratchPath(),
+      FilePath(options().getOverlayOption(
+               kSessionSharedStoragePath)),
+      options().projectSharingEnabled(),
+      storage::getSessionRpcInvoker(),
+      hostPageUrl));
    return Success();
 }
 
@@ -178,8 +187,18 @@ Error deleteSessionDir(const json::JsonRpcRequest& request,
    if (error)
       return error;
 
-   // delete session directory
-   r_util::ActiveSessions sessions(options().userScratchPath());
+
+   // Get the active sessions storage
+   std::shared_ptr<r_util::IActiveSessionsStorage> storage;
+   error = storage::activeSessionsStorage(&storage);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // delete sessions directory
+   r_util::ActiveSessions sessions(storage, options().userScratchPath());
    boost::shared_ptr<r_util::ActiveSession> pSession = sessions.get(sessionId);
 
    error = pSession->destroy();
@@ -204,7 +223,16 @@ Error updateSessionLaunchParams(const json::JsonRpcRequest& request,
       return error;
    }
 
-   r_util::ActiveSessions sessions(options().userScratchPath());
+   // Get the active sessions storage
+   std::shared_ptr<r_util::IActiveSessionsStorage> storage;
+   error = storage::activeSessionsStorage(&storage);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   r_util::ActiveSessions sessions(storage, options().userScratchPath());
    sessions.get(sessionId)->setLaunchParameters(launchParams);
 
    return Success();
@@ -239,7 +267,18 @@ void onSessionInfo(json::Object* pSessionInfo)
    using namespace safe_convert;
    using namespace module_context;
 
-   r_util::ActiveSessions sessions(userScratchPath());
+
+   // Get the active sessions storage
+   std::shared_ptr<r_util::IActiveSessionsStorage> storage;
+   Error error = storage::activeSessionsStorage(&storage);
+   if (error)
+   {
+      // Prevent a crash if we somehow fail to get a storage.
+      LOG_ERROR(error);
+      return;
+   }
+
+   r_util::ActiveSessions sessions(storage, userScratchPath());
    size_t count = sessions.list(userHomePath(),
                                 options().projectSharingEnabled()).size();
    (*pSessionInfo)["active_session_count"] =  numberTo<int>(count, 1);
@@ -268,8 +307,19 @@ Error initialize()
    // emit session count on client init
    module_context::events().onSessionInfo.connect(onSessionInfo);
 
+
+   // Get the active sessions storage
+   std::shared_ptr<r_util::IActiveSessionsStorage> storage;
+   Error error = storage::activeSessionsStorage(&storage);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
    // track the active session count
-   r_util::trackActiveSessionCount(module_context::userScratchPath(),
+   r_util::trackActiveSessionCount(storage,
+                                   module_context::userScratchPath(),
                                    module_context::userHomePath(),
                                    options().projectSharingEnabled(),
                                    onSessionCountChanged);

@@ -16,7 +16,8 @@
 #include <acls/AclsConstants.hpp>
 
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionManager.hpp>
+#include <server/session/ServerSessionRpc.hpp>
+#include <server/session/ServerSessionManager.hpp>
 
 #include <session/projects/SessionProjectSharing.hpp>
 
@@ -26,7 +27,6 @@
 #include <core/system/Process.hpp>
 
 #include "ServerAcls.hpp"
-#include "ServerSessionRpc.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;

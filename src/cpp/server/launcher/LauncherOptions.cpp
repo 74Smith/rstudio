@@ -113,7 +113,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "Indicates whether or not to enforce SSL certificate verification for connections to rserver.")
       (kRServerConnectionTimeout,
        value<int>(&connectionTimeout_)->default_value(10),
-       "Specifies the connection timeout for RPCs (used in Launcher mode).");
+       "Specifies the connection timeout for RPCs (used in Launcher mode).")
+      ("session-use-file-storage",
+       value<bool>(&sessionUseFileStorage_)->default_value(true),
+       "Specifies the type of storage to use for session metadata.");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");

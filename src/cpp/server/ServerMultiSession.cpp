@@ -37,10 +37,10 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerUriHandlers.hpp>
-#include <server/ServerSessionProxy.hpp>
-#include <server/ServerSessionManager.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/jupyter/Jupyter.hpp>
+#include <server/session/ServerSessionManager.hpp>
+#include <server/session/ServerSessionProxy.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
 

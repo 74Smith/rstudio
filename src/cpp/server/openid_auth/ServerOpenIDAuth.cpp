@@ -23,12 +23,13 @@
 
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerPaths.hpp>
-#include <server/ServerSessionManager.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
+
+#include <server/session/ServerSessionManager.hpp>
 
 #include "../ServerLoginPages.hpp"
 #include "../ServerEnvVars.hpp"

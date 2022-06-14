@@ -24,11 +24,12 @@
 #include <session/SessionConstants.hpp> //for kRStudioSystemUserIdentity
 
 #include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
+
+#include <server/session/ServerSessionProxy.hpp>
 
 #include <server_core/ServerLicense.hpp>
 

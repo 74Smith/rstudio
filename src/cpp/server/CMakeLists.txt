@@ -76,7 +76,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    proxied_auth/ServerProxyAuth.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
-   ServerSessionRpc.cpp
    ServerSharedStorage.cpp
    ServerUserProfiles.cpp
    ServerSessionCollabEdit.cpp

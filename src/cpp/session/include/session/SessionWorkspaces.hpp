@@ -27,13 +27,11 @@
 
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/r_util/RSessionContext.hpp>
-
-#include <session/SessionLocalStreams.hpp>
-
-#include <session/SessionScopes.hpp>
+#include <core/r_util/RActiveSessionsStorage.hpp>
 
 #include <session/SessionConstants.hpp>
-
+#include <session/SessionLocalStreams.hpp>
+#include <session/SessionScopes.hpp>
 #include <session/prefs/UserPrefs.hpp>
 #include <session/prefs/UserState.hpp>
 
@@ -213,17 +211,29 @@ inline core::FilePath getSharedProjectsPath(const core::FilePath& sharedStorageP
 }
 
 inline core::json::Array getActiveSessions(
+                              bool useFileStorage,
+                              const core::system::User& user,
                               const core::FilePath& userHomePath,
                               const core::FilePath& userScratchPath,
                               const core::FilePath& sharedStoragePath,
                               bool sharedProjectsEnabled,
+                              core::r_util::InvokeRpc invokeRpcFunc,
                               const std::string& hostPageUrl)
 {
    // enumerate active sessions
    using namespace core::r_util;
    core::json::Array sessionsJson;
+
+   // Create session storage
+   std::shared_ptr<core::r_util::IActiveSessionsStorage> storage;
+   if (useFileStorage)
+      storage.reset(new core::r_util::FileActiveSessionsStorage(userScratchPath));
+   else
+      storage.reset(new core::r_util::RpcActiveSessionsStorage(user, userScratchPath, invokeRpcFunc));
+
+
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-       ActiveSessions(userScratchPath).list(userHomePath, sharedProjectsEnabled);
+       ActiveSessions(storage, userScratchPath).list(userHomePath, sharedProjectsEnabled);
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // create a scope for this session (need for the url)

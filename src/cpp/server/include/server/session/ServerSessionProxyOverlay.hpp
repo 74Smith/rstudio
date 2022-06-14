@@ -17,7 +17,7 @@
 #define SERVER_SESSION_PROXY_OVERLAY_HPP
 
 #include <string>
-#include "../../job_launcher/LauncherClient.hpp"
+#include "../../../job_launcher/LauncherClient.hpp"
 
 namespace rstudio {
 namespace server {
