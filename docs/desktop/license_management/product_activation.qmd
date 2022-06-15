@@ -18,11 +18,11 @@ When a license expires, the warning bar will indicate that the license has expir
 
 **Do not let users continue using the product right up to the end of this grace period, as it could result in lost work.**
 
-Purchase a license to continue using the product. The license is delivered as a license file (.lic) or a license key. We recommend activating RStudio Desktop Pro using the license file to take full advantage of your [purchased RStudio Desktop license terms](https://www.rstudio.com/about/software-license-descriptions/).
+Purchase a license to continue using the product. The license is delivered as a license file (.lic). We recommend activating RStudio Desktop Pro using the license file to take full advantage of your [purchased RStudio Desktop license terms](https://www.rstudio.com/about/software-license-descriptions/).
 
 It is not necessary to wait until the evaluation period has expired to install a license.
 
-![Manage License Dialog With License File and License Key Options](../images/expired-license.png)
+![Manage License Dialog Showing Select License File](../images/expired-license.png)
 
 ### License File Activation
 
