@@ -33,7 +33,8 @@ import HttpStream from './HttpStream';
 import { navigate } from './Navigation';
 import { 
   AUTO_JOIN_SHOW,
-  AUTO_JOIN_TRAN_DELAY
+  AUTO_JOIN_TRAN_DELAY,
+  USER_ACTION_STALE
 } from './Timing';
 
 interface IErrorProperties {
@@ -882,7 +883,7 @@ export default class HomepageClient extends EventTarget {
         const now = Date.now(); 
         for (const lastUserAction of this.lastUserActions.values()) {
           const then = new Date(lastUserAction.timestamp).valueOf();
-          if (now - then > 30_000) {
+          if (now - then > USER_ACTION_STALE) {
             forceRefresh = true;
             break;
           }

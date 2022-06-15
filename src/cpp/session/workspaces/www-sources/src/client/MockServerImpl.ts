@@ -1,11 +1,12 @@
 import { ServerResponse } from 'http';
-import MockServer, { MockServerParams } from './MockServer';
+import MockServer, { connectionKeepAlive, MockServerParams } from './MockServer';
 
 import { 
   createJob,
   createLaunchSpec,
   createModel,
   createSession,
+  parseSessionUrl,
   randHex 
 } from './DataFactories';
 import { 
@@ -14,7 +15,8 @@ import {
   IJobResourceUtilization, 
   IJobStatusUpdate, 
   IModel,
-  ISession
+  ISession,
+  JSONPrimitive
 } from './Interface';
 
 /*
@@ -39,39 +41,13 @@ import {
 ✓ ${[ suspend, shutdown, kill, ... ] }_sessions
 */
 
-const SCOPE_PREFIX = randHex(5);
-
-const parseSessionUrl = (urlString: string): { scope: string, projectId: string, sessionId: string } => {
-  // url: `${url.protocol}://${url.host}/s/${SCOPE_PREFIX}${this.model.empty_project_id}${id}`,
-  const result = {
-    scope: SCOPE_PREFIX,
-    projectId: '',
-    sessionId: ''
-  };
-
-  try {
-    const url = new URL(urlString);
-
-    // last argument in pathname
-    const pathArgument = url.pathname.split('/').at(-1);
-    if (!pathArgument) { return result; }
-
-    // these offsets are taken from the actual server code
-    result.projectId = pathArgument.slice(5, 5 + 8);
-    result.sessionId = pathArgument.slice(5 + 8);
-  } catch (e) {
-    console.error(e);
-    /* do nothing */
-  }
-
-  return result;
-};
+export const SCOPE_PREFIX = randHex(5);
 
 const stringifyModel = (model: IModel): string => {
   // return the model, but remove all session.jobs arrays
   const result = JSON.parse(JSON.stringify(model));
   for (let s = 0; s < result.sessions.length; s++) {
-    result.sessions[s].jobs = [];
+    delete (result.sessions[s] as JSONPrimitive).jobs;
   }
 
   return JSON.stringify(result);
@@ -293,50 +269,50 @@ export class MockServerImpl extends MockServer {
         resolve();
 
         if (operation && sessionIdsString) {
-          const sessionIds = sessionIdsString.split(',').map(str => str.trim());
-
-          for (let s = this.model.sessions.length - 1; s >= 0; s--) {
-            const session = this.model.sessions[s];
-            if (!sessionIds.includes(session.id)) { continue; }
-
-            switch (operation) {
-            case 'shutdown':
-            case 'kill':
-            {
-              this.model.sessions.splice(s, 1);
-
-              const job = session.jobs[0];
-              if (!job) { break; }
-
-              job.status = 'Finished';
-              job.exitCode = 0;
-              job.lastUpdateTime = new Date().toISOString();
-
-              statusUpdate = { jobId: job.id, status: job.status };
-              break;
-            }
-            case 'suspend':
-            {
-              session.activity_state = 'suspended';
-              session.suspend_size = 1_048_576;
-              session.running = false;
-              session.executing = false;
-              session.last_state_updated = Date.now();
-
-              const job = session.jobs[0];
-              if (!job) { break; }
-
-              job.status = 'Finished';
-              job.exitCode = 0;
-              job.lastUpdateTime = new Date().toISOString();
-
-              statusUpdate = { jobId: job.id, status: job.status };
-              break;
-            }
-            }
-          }
-
           const reply = () => {
+            const sessionIds = sessionIdsString.split(',').map(str => str.trim());
+
+            for (let s = this.model.sessions.length - 1; s >= 0; s--) {
+              const session = this.model.sessions[s];
+              if (!sessionIds.includes(session.id)) { continue; }
+
+              switch (operation) {
+              case 'shutdown':
+              case 'kill':
+              {
+                this.model.sessions.splice(s, 1);
+
+                const job = session.jobs[0];
+                if (!job) { break; }
+
+                job.status = 'Finished';
+                job.exitCode = 0;
+                job.lastUpdateTime = new Date().toISOString();
+
+                statusUpdate = { jobId: job.id, status: job.status };
+                break;
+              }
+              case 'suspend':
+              {
+                session.activity_state = 'suspended';
+                session.suspend_size = 1_048_576;
+                session.running = false;
+                session.executing = false;
+                session.last_state_updated = Date.now();
+
+                const job = session.jobs[0];
+                if (!job) { break; }
+
+                job.status = 'Finished';
+                job.exitCode = 0;
+                job.lastUpdateTime = new Date().toISOString();
+
+                statusUpdate = { jobId: job.id, status: job.status };
+                break;
+              }
+              }
+            }
+
             if (statusUpdate) {
               this.sendJobStatusUpdate(statusUpdate);
             }
@@ -430,13 +406,6 @@ export class MockServerImpl extends MockServer {
 
               const session = existingSession || createSession();
 
-              const job = createJob(session);
-              job.container = { image: launchSpec.container_image };
-              job.status = this.launchDelay ? 'Pending' : 'Running';
-
-              this.model.jobs.unshift(job);
-              session.jobs.unshift(job);
-
               session.launch_parameters = launchSpec;
               session.url = kwparams.session_url;
 
@@ -450,6 +419,13 @@ export class MockServerImpl extends MockServer {
               session.running = !this.launchDelay;
               session.executing = false;
               session.last_state_updated = Date.now();
+
+              const job = createJob(session);
+              job.container = { image: launchSpec.container_image };
+              job.status = this.launchDelay ? 'Pending' : 'Running';
+
+              this.model.jobs.unshift(job);
+              session.jobs.unshift(job);
 
               if (!existingSession) {
                 this.model.sessions.push(session);
@@ -620,7 +596,10 @@ export class MockServerImpl extends MockServer {
             const sessionIds = sessionIdsString.split(',').map(str => str.trim());
             const jobIds = jobIdsString.split(',').map(str => str.trim());
 
+            connectionKeepAlive(res);
             res.setHeader('Content-Type', 'application/json');
+
+            res.writeHead(200);
 
             const setUpdateFunction = <T extends IJobStatusUpdate | IJobOutput | IJobResourceUtilization>(res: ServerResponse, params: StreamParams) => {
               return (payload: T) => {

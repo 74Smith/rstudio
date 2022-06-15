@@ -11,6 +11,34 @@ export function randHex(size = 8): string {
   return new Array<number>(size).fill(0).map(() => Math.floor(Math.random() * 16).toString(16)).join('').toLowerCase();
 }
 
+export function parseSessionUrl(urlString: string): { scope: string, projectId: string, sessionId: string } {
+  // url: `${url.protocol}://${url.host}/s/${SCOPE_PREFIX}${this.model.empty_project_id}${id}`,
+  const result = {
+    scope: '',
+    projectId: '',
+    sessionId: ''
+  };
+
+  try {
+    urlString = urlString.replace(/\/+$/, '');
+    const url = new URL(urlString);
+
+    // last argument in pathname
+    const pathArgument = url.pathname.split('/').at(-1);
+    if (!pathArgument) { return result; }
+
+    // these offsets are taken from the actual server code
+    result.scope = pathArgument.slice(0, 5);
+    result.projectId = pathArgument.slice(5, 5 + 8);
+    result.sessionId = pathArgument.slice(5 + 8);
+  } catch (e) {
+    console.error(e);
+    /* do nothing */
+  }
+
+  return result;
+}
+
 const LOCAL_URL = 'http://localhost';
 const USER = 'k8s';
 const PATH = `/home/${USER}`;
@@ -62,7 +90,6 @@ export function createSession(model?: IModel): ISession {
   
   if (model) {
     session.project_id = model.empty_project_id;
-    model.sessions.push(session);
   }
 
   return session;
@@ -118,7 +145,7 @@ export function createPublishRecord(): IPublishRecord {
   };
 }
 
-export function createJob(session: ISession): IJob {
+export function createJob(session?: ISession): IJob {
   const date = new Date();
   const id = randHex(16);
   let name = 'RStudio Session';

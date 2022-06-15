@@ -161,21 +161,23 @@ export default class MockServer {
     let cleanUpResponse = true;
 
     if (this.debugRequests) {
-      console.log('---- Request ----');
-      console.log(`URL: ${url.toString()}`);
-      console.log('\n\n');
+      console.log(`---- Request ----\nURL: ${url.toString()}\n\n`);
     }
 
-    debugger;
     // process handlers in order
-    for (const { matcher: regex, handler, cleanUp } of this.handlers) {
+    for (const { name, matcher: regex, handler, cleanUp } of this.handlers) {
       // need to create a new RegExp here due to side-effects of running .test
       if (new RegExp(regex).test(url.pathname)) {
         cleanUpResponse &&= cleanUp ?? true;
         connectionClose(res);
+        if (this.debugRequests) {
+          console.log(`Handler: ${name}`);
+        }
         const next = await handler.call(this, url, req, res) ?? false;
         if (!next) { break; }
-        // console.log('next handler');
+        if (this.debugRequests) {
+          console.log('next handler');
+        }
       }
     }
 
@@ -225,6 +227,22 @@ export default class MockServer {
     if (foundHandlerIndex === -1) { return; }
 
     return this.handlers.splice(foundHandlerIndex, 1)[0];
+  }
+
+  moveHandler(name: string, position: 'first' | 'last' = 'last') {
+    const index = this.handlers.findIndex(handler => handler.name === name);
+    if (index === -1) { return; }
+    
+    const [ handler ] = this.handlers.splice(index, 1);
+
+    switch(position) {
+    case 'first':
+      this.handlers.unshift(handler);
+      break;
+    case 'last':
+      this.handlers.push(handler);
+      break;
+    }
   }
 
   clearHandlers() {
