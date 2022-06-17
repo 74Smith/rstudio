@@ -60,7 +60,7 @@ class Config : boost::noncopyable
 {
 private:
    // singleton
-   Config() : balancer_(BalancerSessions) {}
+   Config() : balancer_(BalancerLoad) {}
    friend Config& config();
 
 public:
