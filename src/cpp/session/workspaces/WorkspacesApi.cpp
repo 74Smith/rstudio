@@ -577,12 +577,16 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
    if (!session)
       return Success();
 
+   // get session properties before destroying the session
+   std::string editor = session->editor();
+   std::string sessionId = session->id();
+
    // destroy user session data
    Error error = session->destroy();
    if (error)
       return error;
 
-   if (session->editor() == kWorkbenchRStudio)
+   if (editor == kWorkbenchRStudio)
    {
       // destroy system session data
       std::string rootDir = options().sharedStoragePath().getAbsolutePath();
@@ -591,7 +595,7 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
 
       FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(system::username());
       boost::shared_ptr<GlobalActiveSession> globalActiveSession =
-            GlobalActiveSessions(activeSessionsDir).get(session->id());
+            GlobalActiveSessions(activeSessionsDir).get(sessionId);
 
       if (globalActiveSession)
       {
@@ -679,6 +683,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
    {
       // create a scope for this session (need for the url)
       SessionScope scope;
+
+      std::string sessionId = pSession->id();
 
       bool isRSession = pSession->editor() == kWorkbenchRStudio;
 
