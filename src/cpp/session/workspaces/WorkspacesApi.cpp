@@ -577,12 +577,16 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
    if (!session)
       return Success();
 
+   // get session properties before destroying the session
+   std::string editor = session->editor();
+   std::string sessionId = session->id();
+
    // destroy user session data
    Error error = session->destroy();
    if (error)
       return error;
 
-   if (session->editor() == kWorkbenchRStudio)
+   if (editor == kWorkbenchRStudio)
    {
       // destroy system session data
       std::string rootDir = options().sharedStoragePath().getAbsolutePath();
@@ -591,7 +595,7 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
 
       FilePath activeSessionsDir = FilePath(rootDir).completeChildPath("sessions").completeChildPath(system::username());
       boost::shared_ptr<GlobalActiveSession> globalActiveSession =
-            GlobalActiveSessions(activeSessionsDir).get(session->id());
+            GlobalActiveSessions(activeSessionsDir).get(sessionId);
 
       if (globalActiveSession)
       {
@@ -680,7 +684,9 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       // create a scope for this session (need for the url)
       SessionScope scope;
 
-      bool isRSession = pSession->editor() == kWorkbenchRStudio;
+      std::string editor = pSession->editor();
+      std::string sessionId = pSession->id();
+      bool isRSession = editor == kWorkbenchRStudio;
 
       ProjectId projectId;
 
@@ -689,11 +695,11 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          projectId = session::projectToProjectId(options().userScratchPath(),
                                                  options().sharedStoragePath(),
                                                  pSession->project());
-         scope = SessionScope::fromProjectId(projectId, pSession->id());
+         scope = SessionScope::fromProjectId(projectId, sessionId);
       }
       else
       {
-         scope = SessionScope::fromSessionId(pSession->id(), pSession->editor());
+         scope = SessionScope::fromSessionId(sessionId, editor);
       }
 
       // create session json
@@ -721,7 +727,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, pSession->id(), jobObj);
+            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj);
             updateURLForNotebook(jobObj, scope, &sessionJson);
 
             // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher
@@ -766,7 +772,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
       }
 
-      sessionJson["id"] = pSession->id();
+      sessionJson["id"] = sessionId;
       sessionJson["launch_parameters"] = pSession->launchParameters();
       // Historically this is passed as a double for RSessions passing through the job launcher time otherwise
       if (submissionTime.empty())
@@ -808,7 +814,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["running"] = jobIsRunning;
          sessionJson["working_dir"] = jobWorkingDir;
          sessionJson["created"] = submissionTime;
-         sessionJson["workbench"] = pSession->editor();
+         sessionJson["workbench"] = editor;
       }
 
       // add to sessions
