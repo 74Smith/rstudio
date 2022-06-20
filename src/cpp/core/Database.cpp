@@ -547,7 +547,9 @@ Error Connection::executeStr(const std::string& queryStr)
    }
    catch (soci::soci_error& error)
    {
-      return DatabaseError(error);
+      Error res = DatabaseError(error);
+      res.addProperty("query", queryStr);
+      return res;
    }
 }
 
