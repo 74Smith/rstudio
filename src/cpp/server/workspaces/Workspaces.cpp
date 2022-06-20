@@ -151,7 +151,7 @@ void handleWorkspaceRpcResponse(const http::Response& response)
 
 void handleWorkspaceRpcError(const Error& error)
 {
-   LOG_ERROR(error);
+   LOG_DEBUG_MESSAGE("Error from workspaces rpc: " + error.asString());
 }
 
 void sendSessionStatusUpdate(const std::string& username, const std::string& sessionId,
