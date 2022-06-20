@@ -684,9 +684,9 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       // create a scope for this session (need for the url)
       SessionScope scope;
 
+      std::string editor = pSession->editor();
       std::string sessionId = pSession->id();
-
-      bool isRSession = pSession->editor() == kWorkbenchRStudio;
+      bool isRSession = editor == kWorkbenchRStudio;
 
       ProjectId projectId;
 
@@ -695,11 +695,11 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          projectId = session::projectToProjectId(options().userScratchPath(),
                                                  options().sharedStoragePath(),
                                                  pSession->project());
-         scope = SessionScope::fromProjectId(projectId, pSession->id());
+         scope = SessionScope::fromProjectId(projectId, sessionId);
       }
       else
       {
-         scope = SessionScope::fromSessionId(pSession->id(), pSession->editor());
+         scope = SessionScope::fromSessionId(sessionId, editor);
       }
 
       // create session json
@@ -727,7 +727,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, pSession->id(), jobObj);
+            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj);
             updateURLForNotebook(jobObj, scope, &sessionJson);
 
             // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher
@@ -772,7 +772,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
       }
 
-      sessionJson["id"] = pSession->id();
+      sessionJson["id"] = sessionId;
       sessionJson["launch_parameters"] = pSession->launchParameters();
       // Historically this is passed as a double for RSessions passing through the job launcher time otherwise
       if (submissionTime.empty())
@@ -814,7 +814,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          sessionJson["running"] = jobIsRunning;
          sessionJson["working_dir"] = jobWorkingDir;
          sessionJson["created"] = submissionTime;
-         sessionJson["workbench"] = pSession->editor();
+         sessionJson["workbench"] = editor;
       }
 
       // add to sessions
