@@ -23,12 +23,12 @@
 
 #include <core/json/JsonRpc.hpp>
 
+#include <core/http/HeaderConstants.hpp>
+#include <core/http/HeaderConstantsOverlay.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/Util.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
-
-#include <server_core/http/HeaderConstants.hpp>
 
 #include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>

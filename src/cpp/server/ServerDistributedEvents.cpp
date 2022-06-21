@@ -28,6 +28,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
+#include <core/http/HeaderConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -52,8 +53,6 @@
 #include "workspaces/Workspaces.hpp"
 
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
-#define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
-#define kEventTimestampHeader   "X-RS-Distributed-Event-Timestamp"
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;

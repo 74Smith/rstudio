@@ -25,6 +25,7 @@
 #include <core/SocketRpc.hpp>
 
 #include <core/http/Request.hpp>
+#include <core/http/HeaderConstantsOverlay.hpp>
 
 #include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
@@ -84,7 +85,7 @@ void createMonitorRequest(const std::string& auth,
    if (useSharedSecret)
       pRequest->setHeader(kMonitorSharedSecretHeader, auth);
    else
-      pRequest->setHeader(kRstudioRpcCookieHeader, auth);
+      pRequest->setHeader(kRStudioRpcCookieHeader, auth);
 
    pRequest->setBody(bodyJson.write());
 }

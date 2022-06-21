@@ -32,11 +32,10 @@
 #include <core/system/System.hpp>
 #include <core/text/TemplateFilter.hpp>
 
+#include <core/http/HeaderConstants.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 #include <core/system/Environment.hpp>
-
-#include <server_core/http/HeaderConstants.hpp>
 
 #include <monitor/MonitorClient.hpp>
 

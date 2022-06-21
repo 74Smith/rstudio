@@ -16,10 +16,12 @@
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/HeaderConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/LogOptions.hpp>
 #include <core/text/TemplateFilter.hpp>
 #include <core/SocketRpc.hpp>
+#include <core/http/HeaderConstants.hpp>
 
 #include <monitor/MonitorClient.hpp>
 
@@ -32,7 +34,6 @@
 #include <server/auth/ServerAuthHandler.hpp>
 
 #include <server_core/ServerLicense.hpp>
-#include <server_core/http/HeaderConstants.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 
 #include "monitor/MonitorConstants.hpp"

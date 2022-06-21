@@ -24,9 +24,6 @@
 #define kAdminUpstreamVersion              "admin-upstream-version"
 #define kServerAdminSocket                 "rserver-admin.socket"
 #define kServerAdminSocketPathEnvVar       "RS_SERVER_ADMIN_SOCKET_PATH"
-#define kAdminUsernameHeader               "X-RStudio-Admin-Username"
-#define kAdminSuperuserHeader              "X-RStudio-Admin-Superuser"
-#define kAdminLoginAsUserHeader            "X-RStudio-Admin-LoginAsUser"
 #define kAdminMonitorMinuteArchiveDays     "admin-monitor-minute-archive-days"
 #define kAdminMonitorLogUseServerTimeZone  "admin-monitor-log-use-server-time-zone"
 

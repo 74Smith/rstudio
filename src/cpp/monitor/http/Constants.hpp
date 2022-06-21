@@ -21,7 +21,6 @@
 #define kMonitorLogMultiMetrics     "/log_multi_metrics"
 #define kMonitorLogEvent            "/log_event"
 #define kMonitorLogConsoleAction    "/log_console_action"
-#define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
 
 #define kMonitorLogProgramIdentity  "program-identity"
 #define kMonitorLogLevel            "log-level"
