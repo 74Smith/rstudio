@@ -151,7 +151,7 @@ Type: int
 Default: `15  `
   
 #### **resolve-load-balancer-nodes** {.pro-header}  
-Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN.  
+Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.  
   
 Type: bool  
 Default: `0  `
@@ -291,7 +291,7 @@ Default: `10  `
 #### **launcher-sessions-container-image** {.pro-header}  
 Specifies the default container image to use for Launcher sessions. Only applicable for container-based job systems (e.g. Kubernetes).  
   
-Type: strng  
+Type: string  
 Default: `  `
   
 #### **launcher-sessions-container-run-as-root** {.pro-header}  
@@ -331,7 +331,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **launcher-adhoc-container-images** {.pro-header}  
-Specifies a comma-separated list of available container images for launching ad-hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.  
+Specifies a comma-separated list of available container images for launching adhoc jobs (or all cluster images if empty). Only applicable for container-based job systems.  
   
 Type: string  
 Default: `<empty string>  `
@@ -388,13 +388,13 @@ Type: bool
 Default: `1  `
   
 #### **www-same-site**   
-The value of the 'SameSite' attribute on the cookies issued by RStudio Server. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iFrame. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by RStudio Server when 'none' is used.  
+The value of the 'SameSite' attribute on the cookies issued by RStudio Server. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iframe. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by RStudio Server when 'none' is used.  
   
 Type: string  
 Default: `<empty string>  `
   
 #### **www-frame-origin**   
-Specifies the allowed origin for the iFrame hosting RStudio if iFrame embedding is enabled.  
+Specifies the allowed origin for the iframe hosting RStudio if iframe embedding is enabled.  
   
 Type: string  
 Default: `none  `
@@ -656,7 +656,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **auth-cookies-force-secure**   
-Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator infront of RStudio Server. Otherwise, cookies will be marked secure if SSL is configured.  
+Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator in front of RStudio Server. Otherwise, cookies will be marked secure if SSL is configured.  
   
 Type: bool  
 Default: `0  `
@@ -722,7 +722,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **auth-saml-metadata-url** {.pro-header}  
-Specifies the location of the XML SAML metadata on the Identity Provider. Requires backend connectivity.  
+Specifies the location of the XML SAML metadata on the Identity Provider. Requires back-end connectivity.  
   
 Type: string  
 Default: `<empty string>  `

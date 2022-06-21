@@ -43,7 +43,7 @@ RStudio will redirect to the sign in URL under the following conditions:
 
 - When the user clicks the "Sign out" button in the RStudio IDE user interface and there is no Sign Out URL available.
 
-The sign out URL should host a page responsible for finishing the user session in the authentication proxy. If such a URL is URL available in your proxy, the absolute URL should be configured in RStudio using the setting `auth-proxy-sign-out-url`. When the user clicks the "Sign out" button in the RStudio IDE user interface the browser will be taken to the configured sign out URL.
+The sign out URL should host a page responsible for finishing the user session in the authentication proxy. If such a URL is available in your proxy, the absolute URL should be configured in RStudio using the setting `auth-proxy-sign-out-url`. When the user clicks the "Sign out" button in the RStudio IDE user interface the browser will be taken to the configured sign out URL.
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -99,7 +99,7 @@ When using proxied authentication, RStudio trusts that the proxy server is the o
 
 Using the default header name `X-RStudio-Username` may create a security problem if code running behind the proxy (e.g., code within R sessions) can form requests directly back to the RStudio Workbench server. In that case, code running in the session from one trusted user could be used to impersonate another (by simply inserting the header in their request).
 
-To prevent these loopback requests see the [Preventing Internal Access] section below.
+To prevent these loopback requests, see the [Preventing Internal Access] section below.
 
 It's also recommended to specify a custom header name which is kept secret from end users. This is done by creating a special configuration file (`/etc/rstudio/secure-proxy-user-header`) that contains the name of the header, and then setting it's file permissions so that it's not readable by normal users. For example:
 

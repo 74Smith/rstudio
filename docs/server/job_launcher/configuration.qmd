@@ -36,7 +36,7 @@ launcher-sessions-container-images              | Comma-separated list of images
 launcher-adhoc-container-images                 | Comma-separated list of images which may be used for launching adhoc jobs. Used to filter out incompatible entries from the UI when a user is selecting an image to use for running an adhoc job. Leave blank to allow all images to be used. | **N**          |               |
 launcher-sessions-container-run-as-root         | Whether or not to run as root within the session container. We recommend you do not use this in most cases.                                     | **N**          | 0             |
 launcher-sessions-create-container-user         | Whether or not to create the session user within the container. Only applicable if using container sessions and not running containers as root. The created user will have the same UID, GID, home directory, and login shell as the user that launched the session. It is recommended that this option be used, unless your containers connect to an LDAP service to manage users and groups. The container starts as root so it can create the correct user and group ids, then drops privilege to use the created user account. If it cannot drop privilege the container will fail to start. | **N**          | 1             |
-launcher-sessions-forward-container-environment | Whether or not to forward any container environment variables to the session. This is useful for example, propogating Kubernetes secrets to the sesion. However, the variables `USER`, `HOME`, and `LOGNAME` are not forwarded, and are loaded from the user's passwd entry. | **N**          | 1             |
+launcher-sessions-forward-container-environment | Whether or not to forward any container environment variables to the session. This is useful for example, propagating Kubernetes secrets to the session. However, the variables `USER`, `HOME`, and `LOGNAME` are not forwarded, and are loaded from the user's passwd entry. | **N**          | 1             |
 launcher-sessions-connection-timeout-seconds    | Number of seconds to allow for making the initial connection to a launcher session. Connection failures are retried automatically - this is simply to prevent unreachable hosts from hanging the retry process as the default connection timeout on most systems is very high. Only change this if you are having trouble connecting to sessions. A value of 0 indicates that there should be no timeout (system default).                 | **N**          | 3             |
 launcher-sessions-container-forward-groups      | Whether or not to forward the user's supplemental groups to the created containers. This will only be done when not creating the container user, and when running the container as a non-root user, such as if integrating with LDAP. This is enabled by default, but if group lookups are very expensive in your environment and supplemental groups are not necessary, this can be disabled.                                 | **N**          | 1             |
 
@@ -382,7 +382,7 @@ Cluster: Kubernetes
 ENVIRONMENT: IS_KUBERNETES=1
 ```
 
-If you do not need to set different environment variables for different job types or different clusters, you may simply specify `KEY=VALUE` pairs, one per line, which will be applied to all launcher ad-hoc jobs and sessions. For example:
+If you do not need to set different environment variables for different job types or different clusters, you may simply specify `KEY=VALUE` pairs, one per line, which will be applied to all launcher adhoc jobs and sessions. For example:
 
 ```ini
 IS_LAUNCHER_JOB=1
@@ -418,7 +418,7 @@ Cluster: Kubernetes
 Ports: 4434
 ```
 
-If you do not need to set different exposed ports for different job types or different clusters, you may simply specify port values, one per line, which will be applied to all launcher ad-hoc jobs and sessions. For example:
+If you do not need to set different exposed ports for different job types or different clusters, you may simply specify port values, one per line, which will be applied to all launcher adhoc jobs and sessions. For example:
 
 ```ini
 # /etc/rstudio/launcher-ports
