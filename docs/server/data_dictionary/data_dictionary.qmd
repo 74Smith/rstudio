@@ -20,7 +20,7 @@ The `licensed_users` table tracks the last sign in time of every user of RStudio
 | locked          | Integer/Boolean |    No       | Whether or not the user is locked (disabled from signing in).             |
 | last_sign_in^†^ | Text            |    No       | The date and time (UTC) when the user last signed in.                     |
 | is_admin        | Integer/Boolean |    No       | Indicates if the user is an admin.                                        |
-| user_id         | Integer         |    No       | The Posix/Operating-System-Level ID of the user                           |
+| user_id         | Integer         |    No       | The POSIX/Operating-System-Level ID of the user                           |
 | id^⁕^           | Integer         |    No       | Auto incrementing ID for each user for internal foreign key relationships |
 
 <!-- Using Unicode 0x2005 em space for nicer formatting -->

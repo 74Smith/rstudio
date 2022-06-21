@@ -52,7 +52,7 @@ Besides the limits on package installation and CRAN repository editing described
 
 `allow-launcher-jobs`
 
-:    Allow running standalone adhoc Job Launcher jobs from the Jobs pane.
+:    Allow running standalone ad hoc Job Launcher jobs from the Jobs pane.
 
 All of these features are enabled by default. Specify `0` to disable access to the feature.
 
