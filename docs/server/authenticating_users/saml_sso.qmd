@@ -149,7 +149,7 @@ Some IdPs must be configured with RStudio's metadata before they will allow RStu
 Depending on your IdP capabilities you may need to add a few more options to your server:
 
 - `auth-saml-idp-post-binding`: By default RStudio Workbench will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
-- `auth-saml-sso-initiation`: By default RStudio Workbench will be able to initiate an authentication with SAML (SP-initiated) or to accept an adhoc assertion (IdP-initiated). If you prefer just one of these flows, use this options with either `sp` or `idp` values. When set to `idp` users will be sent to the configured IdP SSO URL if a SP-initiated flow is attempted.
+- `auth-saml-sso-initiation`: By default RStudio Workbench will be able to initiate an authentication with SAML (SP-initiated) or to accept an ad hoc assertion (IdP-initiated). If you prefer just one of these flows, use this options with either `sp` or `idp` values. When set to `idp` users will be sent to the configured IdP SSO URL if a SP-initiated flow is attempted.
 - `auth-saml-sp-name-id-format`: By default RStudio Workbench will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make RStudio Workbench request and expect a particular format from the IdP.
 
 ::: {.callout-warning}

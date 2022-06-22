@@ -319,7 +319,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **launcher-adhoc-clusters** {.pro-header}  
-Specifies a comma-separated list of available clusters for launching adhoc jobs (or all Launcher clusters if empty).  
+Specifies a comma-separated list of available clusters for launching ad hoc jobs (or all Launcher clusters if empty).  
   
 Type: string  
 Default: `<empty string>  `
@@ -331,7 +331,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **launcher-adhoc-container-images** {.pro-header}  
-Specifies a comma-separated list of available container images for launching adhoc jobs (or all cluster images if empty). Only applicable for container-based job systems.  
+Specifies a comma-separated list of available container images for launching ad hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.  
   
 Type: string  
 Default: `<empty string>  `
