@@ -39,8 +39,10 @@ class ProxiedServersProvider:
 
     def get_servers_json(self):
         json_str = '{"servers": ['
-        for index, s in enumerate(self.servers.values()):
-            for server in s:
+        for i, s in enumerate(self.servers.values()):
+            if i:
+                json_str += ','
+            for index, server in enumerate(s):
                 if index:
                     json_str += ','
                 json_str += server.to_json()
@@ -57,6 +59,9 @@ class ProxiedServersProvider:
             elif process.pid not in self.servers and process.pid:
                 if not self.ignore_process(process.pid, process.name):
                     name: str = resolve_pretty_name(process)
+                    if (name == SHINY_APP):
+                        process_shiny_app(process)
+
                     servers: List[Server] = []
                     for address in process.addresses:
                         servers.append(Server(process.pid, name, address))
@@ -100,3 +105,20 @@ def resolve_pretty_name(proc: net.ListeningProcess) -> str:
     if proc.wd != '':
         return f"{proc.wd.split('/').pop()} - {shortProcName} "
     return shortProcName
+
+def process_shiny_app(proc: net.ListeningProcess):
+    if len([arg for arg in proc.args if 'shiny' in arg]) > 0 and len(proc.addresses) > 1:
+        # locate and remove websocket address
+        port_arg = [arg for arg in proc.args if '--port' in arg]
+        if port_arg:
+            index = proc.args.index('--port')
+            try:
+                port = int(eval(proc.args[index + 1]))
+            except:
+                pass
+        if not port:
+            port = 8000
+
+        for a in proc.addresses:
+            if a.port == port:
+                proc.addresses.remove(a)
