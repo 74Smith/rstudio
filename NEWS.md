@@ -95,3 +95,7 @@
 - **BREAKING:** Block port proxy requests at `/proxy/<port>` for Jupyter sessions - previously only available if [Jupyter Server Proxy](https://github.com/jupyterhub/jupyter-server-proxy) was installed (Pro #3339)
 - No longer support Debian 9 ("stretch") for Desktop, Server, and Workbench (#10981)
 ## RStudio 2022-10.0 "Elsbeth Geranium" Release Notes
+
+### Deprecated / Removed
+
+- Removed the Tools / Shell command (#11253)
