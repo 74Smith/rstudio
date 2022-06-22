@@ -11,13 +11,11 @@ book:
     collapse-level: 1
     style: "docked"
     align: "center"
-    background: light
 
   navbar:
-    type: light
-    search: true
     pinned: true
     logo: images/RStudio-ball.svg
+    title: "RStudio Desktop Administration Guide {{< var buildType >}} {{< var version >}}"
     right:
       - text: "RStudio.com"
         url: 'https://www.rstudio.com/'
@@ -25,6 +23,9 @@ book:
         url: "https://support.rstudio.com/hc/en-us/articles/200716783-RStudio-Release-History"
       - text: "Help"
         url: "https://support.rstudio.com/hc/en-us"
+  search:
+    location: navbar
+    type: textbox
 
   chapters:
     - part: "Getting Started"
