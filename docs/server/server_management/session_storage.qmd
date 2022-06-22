@@ -1,5 +1,5 @@
 ---
-title: "Session Storage"
+title: "Session Storage (Beta)"
 aliases: 
   - /server-management.html#session-storage
 ---
@@ -11,6 +11,14 @@ RStudio Workbench needs to be able to find information about active sessions in 
 # /etc/rstudio/rserver.conf
 session-use-file-storage=0
 ```
+
+::: {.callout-note}
+This feature is in beta. In order to ensure that no unexpected behavior occurs, we recommend that the following procedure is followed:
+1. All users fully quit their sessions.
+2. Stop RStudio Workbench using `sudo rstudio-server stop`.
+3. Add `session-use-file-storage=0` to `/etc/rstudio/rserver.conf`.
+4. Start RStudio Workbench using `sudo rstudio-server start`.
+:::
 
 ### Networking Considerations
 
