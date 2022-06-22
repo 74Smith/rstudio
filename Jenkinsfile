@@ -536,7 +536,6 @@ try {
           trigger_external_build('IDE/pro-desktop-docs-pipeline')
           trigger_external_build('IDE/qa-automation')
           trigger_external_build('IDE/monitor-pipeline')
-          trigger_external_build('IDE/macos-pro-pipeline')
           trigger_external_build('IDE/macos-electron-pro-pipeline')
           trigger_external_build('IDE/session-pipeline')
         }
