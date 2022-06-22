@@ -21,7 +21,7 @@
 
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncClient.hpp>
-#include <core/http/HeaderConstantsOverlay.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 
 #include <core/DistributedEvents.hpp>
 #include <core/SocketRpc.hpp>

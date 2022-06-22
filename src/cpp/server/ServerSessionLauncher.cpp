@@ -25,7 +25,7 @@
 
 #include <core/activation/Activation.hpp>
 #include <core/http/Cookie.hpp>
-#include <core/http/HeaderConstantsOverlay.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/LogOptions.hpp>

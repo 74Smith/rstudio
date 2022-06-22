@@ -12,7 +12,7 @@
 #include <boost/format.hpp>
 
 #include <core/BoostThread.hpp>
-#include <core/http/HeaderConstants.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/text/TemplateFilter.hpp>
 
 #include <shared_core/Error.hpp>

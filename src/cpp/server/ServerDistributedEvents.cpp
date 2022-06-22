@@ -28,7 +28,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
-#include <core/http/HeaderConstantsOverlay.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>

@@ -32,7 +32,7 @@
 #include <core/system/System.hpp>
 #include <core/text/TemplateFilter.hpp>
 
-#include <core/http/HeaderConstants.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 #include <core/system/Environment.hpp>

@@ -38,7 +38,7 @@
 #include <core/WaitUtils.hpp>
 #include <core/RegexUtils.hpp>
 
-#include <core/http/HeaderConstants.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/http/CSRFToken.hpp>
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>

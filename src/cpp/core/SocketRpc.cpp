@@ -22,7 +22,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #endif
 
-#include <core/http/HeaderConstants.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/http/TcpIpBlockingClient.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>

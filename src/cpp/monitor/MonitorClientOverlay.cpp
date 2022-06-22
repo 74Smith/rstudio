@@ -25,7 +25,7 @@
 #include <core/SocketRpc.hpp>
 
 #include <core/http/Request.hpp>
-#include <core/http/HeaderConstantsOverlay.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 
 #include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>

@@ -21,7 +21,7 @@
 #include <core/DateTime.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/StringUtils.hpp>
-#include <core/http/HeaderConstants.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/Util.hpp>

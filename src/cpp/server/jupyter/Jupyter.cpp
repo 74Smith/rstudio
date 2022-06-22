@@ -16,7 +16,7 @@
 #include <server/jupyter/Jupyter.hpp>
 
 #include <core/RegexUtils.hpp>
-#include <core/http/HeaderConstants.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/system/PosixChildProcess.hpp>
 
 #include <shared_core/SafeConvert.hpp>
