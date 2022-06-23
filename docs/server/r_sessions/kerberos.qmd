@@ -12,7 +12,7 @@ You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki
 You should be sure to understand the previous section on [PAM Sessions](pam_sessions.qmd) before attempting to modify your configuration to support Kerberos.
 :::
 
-The following are simple examples of the `pam_sss` and `sssd.conf` configuration directives you would need to add to use Kerberos with RStudio. Note that the sssd Kerberos backend supports a large number of options, some of which may be required to get Kerberos working correctly in your environment. You should consult the [documentation](https://linux.die.net/man/5/sssd-krb5) before proceeding to ensure you've specified all options correctly.
+The following are simple examples of the `pam_sss` and `sssd.conf` configuration directives you would need to add to use Kerberos with RStudio. Note that the sssd Kerberos back end supports a large number of options, some of which may be required to get Kerberos working correctly in your environment. You should consult the [documentation](https://linux.die.net/man/5/sssd-krb5) before proceeding to ensure you've specified all options correctly.
 
 ::: {.callout-important}
 If you are migrating your Kerberos settings from the now deprecated `pam_krb5` to `pam_sss`, consult the [pam_krb5 migration documentation](https://sssd.io/docs/krb/krb-migration.html) for additional information.

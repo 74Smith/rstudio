@@ -110,7 +110,7 @@ The following table shows the meaning of the format sections.
 | mm                                          | 2 digit minutes (example: 15) |
 | ss                                          | 2 digit seconds (example: 59) |
 | zh                                          | Time zone hours offset (example: -06 for CST or -08 for PST) |
-| zm                                          | Time zone minutes offset (usually just 00, different for only a few timezones) |
+| zm                                          | Time zone minutes offset (usually just 00, different for only a few time zones) |
 
 
 If no time is specified, the time will be set to 00:00:00 in the current server time zone for start times and 23:59:59 in the current server time zone for end times.

@@ -207,7 +207,7 @@ The following fields are available on the `.Job` object:
 | mount.readOnly       | bool           | Whether or not the mount should be read-only.                                                                              |
 | mount.mountSource    | map            | The description of the mount itself.                                                                                       |
 | mount.mountSource.type | string       | The type of the mount (e.g. host, nfs, etc.).                                                                              |
-| mount.mountSource.source | map        | The underyling description of the type of the mount. Varies by mount type.                                                 |
+| mount.mountSource.source | map        | The underlying description of the type of the mount. Varies by mount type.                                                 |
 | config               | map array      | Job-specific config unique to the Kubernetes Launcher. Currently used to specify secret env vars.                          |
 | config.name          | string         | The name of the Job config.                                                                                                |
 | config.value         | string         | The value of the Job config.                                                                                               |
@@ -525,7 +525,7 @@ spec:
 
 Launcher supports configuring a [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/) with a type of `ClusterIP`, `LoadBalancer`, or `NodePort`.
 Launcher will create a Kubernetes Service only when a job definition includes one or more `exposedPorts`.
-Please reference the Launcher API documentatino for further details.
+Please reference the Launcher API documentation for further details.
 
 To make the Service only be reachable from within the cluster set the `type` field to `ClusterIP` as shown in the following example.
 
@@ -583,7 +583,7 @@ Using a larger instance and a smaller container image can result in a faster sta
 
   - The [Kubernetes Service type](#kube-service-type) must be one of `ClusterIP` or `LoadBalancer`. Fargate does not support `NodePort`.
 
-  - If your Fargate Profile specifies Kubernetes labels to match, you can use placment constraints to conditionally add these labels to the job template.
+  - If your Fargate Profile specifies Kubernetes labels to match, you can use placement constraints to conditionally add these labels to the job template.
 
     Configure a placement constraint in the appropriate [profiles configuration file](#kube-profiles)
 
@@ -694,7 +694,7 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 * The service account must have access to view the nodes list via the API (optional, but will restrict IP addresses returned for a job to the internal IP if not properly configured, as `/nodes` is needed to fetch a node's external IP address) 
 * The cluster must have the metrics-server addon running and working properly to provide job resource utilization streaming
 
-In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernete's placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
+In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernetes' placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
 
 The following sample script can be run to create a `job-launcher` service account and `rstudio` namespace, granting the service account (and thus, the launcher) full API access to manage RStudio jobs:
 

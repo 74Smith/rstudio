@@ -33,7 +33,7 @@ In order to effectively load balance the local plugin, the following must be tru
 
 * Each hostname of the systems running the local plugin must be unique
 * Each local plugin must be configured the same - the name of the local plugin must also match across all instances in the load balancer pool
-* The `scratch-path` directory above must be located on shared storage so that all instances of the plugin may see the presence of other nodes. It is recommended that you create the directory on NFS first, and change the owner to the `server-user` above so that the directory will be correctly writeable by the plugin. These steps can be performed as follows (assuming default values for configuration are used):
+* The `scratch-path` directory above must be located on shared storage so that all instances of the plugin may see the presence of other nodes. It is recommended that you create the directory on NFS first, and change the owner to the `server-user` above so that the directory will be correctly writable by the plugin. These steps can be performed as follows (assuming default values for configuration are used):
 
 ```bash
 sudo mkdir -p /var/lib/rstudio-launcher/Local

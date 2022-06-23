@@ -12,7 +12,7 @@ Several settings are available for tuning the terminal's use of WebSockets.
 
 ### IDE Settings
 
-In the IDE under Tools / Global Options / Terminal, there is a checkbox "Connect with WebSockets". Unchecking this will cause terminals to always connect with the HTTP-based protocol.
+In the IDE under Tools > Global Options > Terminal, there is a check box "Connect with WebSockets". Clearing it will cause terminals to always connect with the HTTP-based protocol.
 
 ### Feature Limit {.pro-header}
 

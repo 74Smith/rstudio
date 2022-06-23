@@ -20,7 +20,7 @@ This manual describes *RStudio Workbench*, which adds many enhancements to the o
 - Project sharing for easy collaboration within workgroups.
 - Load balancing for increased capacity and higher availability.
 - An administrative dashboard that provides insight into active sessions, server health, and monitoring of system-wide and per-user performance and resource metrics;
-- Authentication using system accounts, ActiveDirectory, LDAP, SAML, OpenID, or Google Accounts;
+- Authentication using system accounts, Active Directory, LDAP, SAML, OpenID, or Google Accounts;
 - Full support for PAM (including PAM sessions for dynamically provisioning user resources);
 - Ability to establish per-user or per-group CPU priorities and memory limits;
 - HTTP enhancements including support for SSL and keep-alive for improved performance;
