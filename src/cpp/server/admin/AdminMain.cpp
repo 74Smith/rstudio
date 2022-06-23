@@ -33,6 +33,7 @@
 #include <core/text/TemplateFilter.hpp>
 
 #include <core/http/HeaderCookieConstants.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 
 #include <core/system/Environment.hpp>
