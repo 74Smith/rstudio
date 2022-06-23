@@ -261,7 +261,7 @@ $ sudo rstudio-server set-admin <username> <0 or 1>
 
 ### Locking and unlocking users {.pro-header}
 
-If you are using RStudio Workbench under a named user license, you can lock and unlock specific users to disallow or reallow access to the server. Locking a user will prevent them from signing in to RStudio, but will preserve their files. Locked users do not count against the named user limit on your license.
+If you are using RStudio Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to RStudio, but will preserve their files. Locked users do not count against the named user limit on your license.
 
 This feature may be used when a user leaves the organization or otherwise no longer needs access to RStudio Workbench on a permanent basis.
 

@@ -117,7 +117,7 @@ If a user launches a JupyterLab Session without the extension installed, RStudio
 To read more about the extension and check the latest available version number, visit <https://pypi.org/project/jupyterlab-rsw/>.
 
 ::: callout-note
-If the extension hasn't been installed when the user launches a session, they can install it themselves using the same pip command. However, the install will not fully complete until they launch their next JupyterLab session. When the extension is installed within an active JupyterLab session, only its frontend components are installed for that session and server proxying will not work properly.
+If the extension hasn't been installed when the user launches a session, they can install it themselves using the same `pip` command. However, the install will not fully complete until they launch their next JupyterLab session. When the extension is installed within an active JupyterLab session, only its front-end components are installed for that session, and server proxying will not work properly.
 :::
 
 ### Adding Python Environments to Jupyter

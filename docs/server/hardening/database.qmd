@@ -8,7 +8,7 @@ This section describes how to secure information described in RStudio's internal
 
 ### Set permissions for SQLite
 
-If you are using SQLite, set the permissions such that users cannot access the database. For example, run the command: `chmod 600 /var/lib/rstudio-server/rstudio.sqlite` or wherever the the SQLite database is stored.
+If you are using SQLite, set the permissions such that users cannot access the database. For example, run the command: `chmod 600 /var/lib/rstudio-server/rstudio.sqlite` or wherever the SQLite database is stored.
 
 ### Set permissions of the configuration file
 
