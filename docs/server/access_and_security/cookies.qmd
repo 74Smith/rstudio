@@ -19,7 +19,7 @@ auth-cookies-force-secure=1
 
 Most browsers have adopted recently a new attribute for cookies called `SameSite` which enforces additional security requirements around the cookie. RStudio does not define this attribute by default but you can use the option `www-same-site` for that purpose.
 
-For example, the value `SameSite=None` is required by certain browsers (i.e. Chrome 84+) for embedding sites into an iframe or frameset. To ensuring the delivery of RStudio cookies in this scenario, use the value `www-same-site=none`.
+For example, the value `SameSite=None` is required by certain browsers (i.e., Chrome 84+) for embedding sites into an iframe or frameset. To ensure the delivery of RStudio cookies in this scenario, use the value `www-same-site=none`.
 
 ```ini
 # /etc/rstudio/rserver.conf
