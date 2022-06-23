@@ -6,3 +6,4 @@ aliases:
 
 ## License Management {.pro-header}
 
+Once the evaluation period is over, RStudio Desktop Professional Edition requires a license. This section describes how to activate using a license file, and other details around license management.
