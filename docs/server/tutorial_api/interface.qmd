@@ -23,11 +23,11 @@ var RStudio = new RStudio(document.getElementById("rstudio"),
                           });
 ```
 
-The third argument is a callback that will be invoked once the RStudio API is ready to be called (i.e. once the IDE has loaded). Note that you should be sure to instantiate this object before the iframe containing the IDE is fully loaded (if you don't then you might miss the onReady callback). The best way to do this is to either:
+The third argument is a callback that will be invoked once the RStudio API is ready to be called (i.e., once the IDE has loaded). Note that you should be sure to instantiate this object before the iframe containing the IDE is fully loaded (if you don't then you might miss the onReady callback). The best way to do this is to either:
 
 1. Create the object immediately after defining the iframe within the host page; or
 
-2. More conservatively, create the iframe, then create the object, then provide the src to the iframe (this is however almost certainly not necessary and #1 should suffice). 
+2. More conservatively, create the iframe, then create the object, then provide the src to the iframe (this is however almost certainly not necessary and step 1 should suffice). 
 
 The fourth argument is a callback that will be invoked when certain events described in [Tutorial API Callbacks](tutorial_api_callbacks.qmd) are emitted by the IDE. These are only emitted if `tutorial-api-parent-notify-enabled=1` was set as described earlier. The response will be a text string in JSON format, also described in [Tutorial API Callbacks](tutorial_api_callbacks.qmd).
 

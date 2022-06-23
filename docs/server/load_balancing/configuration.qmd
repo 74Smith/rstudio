@@ -14,7 +14,7 @@ There are several requirements for nodes within RStudio clusters:
 
 4.  The clocks on all nodes must be synchronized.
 
-5.  User home directories must be accessible via **shared storage** (e.g. all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
+5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
 
 6.  An explicit server-wide shared storage path also must be defined. See the [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details.
 
