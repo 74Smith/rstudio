@@ -364,7 +364,7 @@ Error Config::read()
          }
          else
          {
-            balancer_ = BalancerSessions;
+            balancer_ = BalancerLoad;
          }
 
          if (!diagnostics.empty())
