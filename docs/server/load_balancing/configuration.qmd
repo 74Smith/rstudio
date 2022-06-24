@@ -97,7 +97,7 @@ The following table lists the various configuration options that are available t
 +==================+======================================================================================================+====================+==============================================================================+
 | www-host-name    | The hostname or IP address that other nodes in the cluster should use to communicate with this node. |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
 +------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| balancer         | The balancing method used by the cluster.                                                            | `sessions`         | `sessions`                                                                   |
+| balancer         | The balancing method used by the cluster.                                                            | `sessions`         | `system-load`                                                                   |
 |                  |                                                                                                      |                    |                                                                              |
 |                  | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                      | `system-load`      |                                                                              |
 |                  |                                                                                                      |                    |                                                                              |
@@ -166,13 +166,13 @@ If you are running RStudio Workbench load balancing in addition to using Launche
 
 For more information, see [RStudio Workbench Integration](../job_launcher/configuration.html#rstudio-workbench-integration).
 
+::: {.callout-note}
+Note that the `sessions` balancer type is not supported with the Launcher. For the Local Launcher Plugin, we strongly recommend you use `system-load` or a custom balancing algorithm. For the other Plugins, either `system-load`, `user-hash`, or a custom balancing algorithm will work well.
+:::
+
 #### Local Launcher Plugin
 
 When the Job Launcher is configured to use Local sessions, RStudio Workbench chooses the server to start the session using the configured load balancing strategy.
-
-::: {.callout-note}
-Note that currently VS Code and Jupyter sessions are not counted when balancing by sessions with Local Launcher Sessions.
-:::
 
 Follow these additional steps to configure load balancing with Local Launcher Sessions:
 
