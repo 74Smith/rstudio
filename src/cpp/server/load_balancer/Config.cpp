@@ -99,7 +99,6 @@ Error Config::read()
       cluster_ = Cluster();
       localNode_ = Node();
       nodes_.clear();
-      balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
 
