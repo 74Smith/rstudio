@@ -16,9 +16,9 @@ pipeline {
 
   parameters {
     booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') 
-    string name: 'RSW_JL_EXT_MAJOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Major Version'
-    string name: 'RSW_JL_EXT_MINOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Minor Version'
-    string name: 'RSW_JL_EXT_PATCH', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Patch Version'
+    string name: 'JL_EXT_MAJOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Major Version'
+    string name: 'JL_EXT_MINOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Minor Version'
+    string name: 'JL_EXT_PATCH', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Patch Version'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack Channel'
   }
 
@@ -53,11 +53,11 @@ pipeline {
         script {
           dir(srcDir) {
             extVersion = sh(
-              script: "./jenkins/version.sh bump ${params.RSW_JL_EXT_MAJOR}.${params.RSW_JL_EXT_MINOR}",
+              script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR}",
               returnStdout: true).trim()
           }
           dir(extDir) {
-            sh "RSW_EXT_VERSION=${extVersion} ./configure"
+            sh "EXT_VERSION=${extVersion} ./configure"
           }
         }
       }
