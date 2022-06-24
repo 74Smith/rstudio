@@ -280,7 +280,7 @@ void onSessionInfo(json::Object* pSessionInfo)
 
    r_util::ActiveSessions sessions(storage, userScratchPath());
    size_t count = sessions.list(userHomePath(),
-                                options().projectSharingEnabled()).size();
+                                options().projectSharingEnabled(), true).size();
    (*pSessionInfo)["active_session_count"] =  numberTo<int>(count, 1);
 
    if (session::options().showUserHomePage())
