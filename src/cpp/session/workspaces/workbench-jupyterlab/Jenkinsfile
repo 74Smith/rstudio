@@ -1,0 +1,140 @@
+#!/usr/bin/env groovy
+
+def srcDir = 'src/cpp/session/workspaces/workbench-jupyterlab'
+def extDir = 'src/cpp/session/workspaces/workbench-jupyterlab/extensions'
+def testDir = 'src/cpp/session/workspaces/workbench-jupyterlab/extensions/ui-tests'
+
+def run_tests() {
+  try {
+    sh 'npx playwright test'
+  } catch(err) {
+    unstable("Playwright tests failed")
+  }
+}
+
+pipeline {
+
+  parameters {
+    booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') 
+    string name: 'JL_EXT_MAJOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Major Version'
+    string name: 'JL_EXT_MINOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Minor Version'
+    string name: 'JL_EXT_PATCH', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Patch Version'
+    string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack Channel'
+  }
+
+  environment {
+    PYTHON_VERSION = '3.7.7'
+  }
+
+  agent {
+    dockerfile {
+      dir srcDir
+      additionalBuildArgs "--build-arg JENKINS_UID=\$(id -u jenkins) --build-arg JENKINS_GID=\$(id -g jenkins)"
+    }
+  }
+
+  stages {
+
+    stage('Checkout') {
+      steps {
+        checkout scm
+      }
+    }
+
+    stage('Clean') {
+      steps {
+        sh 'git reset --hard'
+        sh 'git clean -ffdx'
+      }
+    }
+
+    stage('Bump version') {
+      steps {
+        script {
+          dir(srcDir) {
+            extVersion = sh(
+              script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR}",
+              returnStdout: true).trim()
+          }
+          dir(extDir) {
+            sh "EXT_VERSION=${extVersion} ./configure"
+          }
+        }
+      }
+    }
+
+    stage('Build') {
+      steps {
+        dir(extDir) {
+          sh 'jlpm install'
+          sh 'jlpm build'
+          sh '/opt/python/${PYTHON_VERSION}/bin/python -m build'
+        }
+      }
+    }
+
+    stage('Install') {
+      steps {
+        dir(extDir) {
+          sh 'pip install ./dist/*.whl'
+        }
+      }
+    }
+
+    stage('Tests') {
+        steps {
+          dir(testDir) {
+            sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
+            sh 'sudo chmod -R 777 /ms-playwright'
+            sh 'npx playwright install'
+            run_tests()
+          }
+        }
+    }
+
+    stage('Artifacts') {
+      steps {
+        dir(extDir) {
+          archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
+          stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
+        }
+      }
+    }
+
+    stage('Upload to S3') {
+      steps {
+        dir(srcDir) {
+          unstash 'wheel'
+          sh 'aws s3 sync dist s3://rstudio-ide-build/workbench-jupyterlab/'
+        }
+      }
+    }
+
+    stage('Publish to PyPI') {
+      when { expression { params.PYPI_UPLOAD } }
+      environment { PYPI_CREDS = credentials('pypi') }
+      steps {
+        dir(srcDir) {
+          sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}-py3-none-any.whl ."
+          sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}.tar.gz ."
+          sh """twine upload \
+             --verbose \
+             -u ${PYPI_CREDS_USR} \
+             -p ${PYPI_CREDS_PSW} \
+             workbench_jupyterlab-${extVersion}-py3-none-any.whl \
+             workbench_jupyterlab-${extVersion}.tar.gz \
+             """
+        }
+      }
+    }
+
+  } // stages
+
+  post {
+       always {
+          sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}> ${currentBuild.result ?: 'SUCCESS'}"
+       }
+  } // post
+
+} // pipeline
+
