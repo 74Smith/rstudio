@@ -362,10 +362,6 @@ Error Config::read()
                    ERROR_LOCATION);
             }
          }
-         else
-         {
-            balancer_ = BalancerLoad;
-         }
 
          if (!diagnostics.empty())
          {
