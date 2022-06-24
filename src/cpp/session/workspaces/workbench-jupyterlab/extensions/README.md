@@ -1,6 +1,6 @@
-# jupyterlab_rsw
+# workbench_jupyterlab
 
-The jupyterlab_rsw JupyterLab plugin provides features for integrating JupyterLab with RStudio Workbench. 
+The workbench_jupyterlab JupyterLab plugin provides features for integrating JupyterLab with RStudio Workbench. 
 
 ## Features
 
@@ -17,7 +17,7 @@ The jupyterlab_rsw JupyterLab plugin provides features for integrating JupyterLa
 To install the extension, execute:
 
 ```bash
-pip install jupyterlab_rsw
+pip install workbench_jupyterlab
 ```
 
 ## Uninstall
@@ -25,5 +25,5 @@ pip install jupyterlab_rsw
 To remove the extension, execute:
 
 ```bash
-pip uninstall jupyterlab_rsw
+pip uninstall workbench_jupyterlab
 ```

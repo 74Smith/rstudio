@@ -6,9 +6,9 @@
 '''
 
 import re
-import jupyterlab_rsw.network as net
-import jupyterlab_rsw.process as ps
-from jupyterlab_rsw.constants import PORT_TOKEN, QUARTO_APP, SHINY_APP
+import workbench_jupyterlab.network as net
+import workbench_jupyterlab.process as ps
+from workbench_jupyterlab.constants import PORT_TOKEN, QUARTO_APP, SHINY_APP
 
 import json
 import subprocess

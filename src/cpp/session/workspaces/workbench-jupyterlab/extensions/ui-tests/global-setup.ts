@@ -5,7 +5,7 @@
  *
  */
 
-// This file shares variables with './jupyterlab_rsw/constants.py'
+// This file shares variables with './workbench_jupyterlab/constants.py'
 import { chromium, FullConfig } from '@playwright/test';
 
 async function globalSetup(config: FullConfig) {

@@ -5,7 +5,7 @@
 
 '''
 
-from jupyterlab_rsw.constants import PROC_DIR, COMMANDS_TO_SKIP, ARGS_TO_SKIP
+from workbench_jupyterlab.constants import PROC_DIR, COMMANDS_TO_SKIP, ARGS_TO_SKIP
 
 import os
 import re

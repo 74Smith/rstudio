@@ -26,7 +26,7 @@ services:
     ports:
       - 8888:8888
     volumes:
-      - ../jupyterlab_rsw/labextension:/opt/labextension/jupyterlab_rsw
+      - ../workbench_jupyterlab/labextension:/opt/labextension/workbench_jupyterlab
       - ../..:/opt/serverextension
       - ../../jupyter-config/server-config:/etc/jupyter/jupyter_server_config.d
       

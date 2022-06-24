@@ -4,7 +4,7 @@
   Copyright (C) 2022 by RStudio, PBC
  
 """
-import jupyterlab_rsw.process as ps
+import workbench_jupyterlab.process as ps
 
 import os
 import re

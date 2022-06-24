@@ -29,7 +29,7 @@ SERVER_ENDPOINT = 'servers'
 URL_ENDPOINT = 'url'
 
 # constants for processing processes
-COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server', 'jupyterlab_rsw']
+COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server', 'workbench_jupyterlab']
 PROC_DIR: str = '/proc/'
 ARGS_TO_SKIP: List[str] = [
     'jupyter-lab',

@@ -24,7 +24,7 @@ export async function requestAPI<T>(
   const settings = ServerConnection.makeSettings();
   const requestUrl = URLExt.join(
     settings.baseUrl,
-    'jupyterlab-rsw', // API Namespace
+    'workbench-jupyterlab', // API Namespace
     endPoint
   );
 

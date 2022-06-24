@@ -12,7 +12,7 @@ import tornado
 from notebook.notebookapp import NotebookApp
 
 from jupyter_server.serverapp import ServerApp
-from jupyterlab_rsw import load_jupyter_server_extension
+from workbench_jupyterlab import load_jupyter_server_extension
 
 # Starts a local server, used to attach a debugger
 if __name__ == "__main__":

@@ -5,7 +5,7 @@
  *
  */
 
-// This file shares variables with './jupyterlab_rsw/constants.py'
+// This file shares variables with './workbench_jupyterlab/constants.py'
 import { kServerEndpoint, kUrlEndpoint } from './constants';
 import { requestAPI } from './handler';
 import { ProxiedServersComponent, Server } from './proxiedServersComponent';
@@ -36,10 +36,10 @@ export class RStudioWorkbenchWidget extends ReactWidget {
       try {
         this._sessionUrl = response.baseSessionUrl;
       } catch (error) {
-        console.log(`Received invalid response on GET /jupyterlab-rsw/url. \n${error}`);
+        console.log(`Received invalid response on GET /workbench-jupyterlab/url. \n${error}`);
       }
     }, (error) => {
-      console.log(`Error on GET /jupyterlab-rsw/url. \n${error}`);
+      console.log(`Error on GET /workbench-jupyterlab/url. \n${error}`);
     });
   }
 
@@ -54,12 +54,12 @@ export class RStudioWorkbenchWidget extends ReactWidget {
           });
           this._signal.emit(this.getServers());
         } catch (error) {
-          console.log(`Received invalid response on GET /jupyterlab-rsw/servers. \n${response}`);
+          console.log(`Received invalid response on GET /workbench-jupyterlab/servers. \n${response}`);
           return;
         }
       }
     }, (error)=> {
-      console.log(`Error on GET /jupyterlab-rsw/servers. \n${error}`);
+      console.log(`Error on GET /workbench-jupyterlab/servers. \n${error}`);
     });
   }
 

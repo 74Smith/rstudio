@@ -5,8 +5,8 @@
  
 """
 
-from jupyterlab_rsw.constants import SERVER_ENDPOINT, SERVER_URL, URI_SCHEME, SESSION_URL, URL_ENDPOINT
-from jupyterlab_rsw.proxiedServersProvider import ProxiedServersProvider
+from workbench_jupyterlab.constants import SERVER_ENDPOINT, SERVER_URL, URI_SCHEME, SESSION_URL, URL_ENDPOINT
+from workbench_jupyterlab.proxiedServersProvider import ProxiedServersProvider
 
 from jupyter_server.base.handlers import APIHandler
 from jupyter_server.utils import url_path_join

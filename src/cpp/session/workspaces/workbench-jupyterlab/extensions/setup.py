@@ -3,7 +3,7 @@
 
     Copyright (C) 2022 by RStudio, PBC
 
-    jupyterlab_rsw setup
+    workbench_jupyterlab setup
 
 """
 
@@ -19,7 +19,7 @@ HERE = Path(__file__).parent.resolve()
 pkg_json = json.loads((HERE / "package.json").read_bytes())
 
 # The name of the project
-name = "jupyterlab_rsw"
+name = "workbench_jupyterlab"
 
 lab_path = (HERE / name.replace("-", "_")/"labextension")
 
@@ -35,10 +35,10 @@ data_files_spec = [
     ("share/jupyter/labextensions/%s" % labext_name, str(lab_path.relative_to(HERE)), "**"),
     ("share/jupyter/labextensions/%s" % labext_name, str("."), "install.json"),
     ("etc/jupyter/jupyter_server_config.d",
-     "jupyter-config/server-config", "jupyterlab_rsw.json"),
+     "jupyter-config/server-config", "workbench_jupyterlab.json"),
     # For backward compatibility with notebook server
     ("etc/jupyter/jupyter_notebook_config.d",
-     "jupyter-config/nb-config", "jupyterlab_rsw.json"),
+     "jupyter-config/nb-config", "workbench_jupyterlab.json"),
 ]
 
 long_description = (HERE / "README.md").read_text()

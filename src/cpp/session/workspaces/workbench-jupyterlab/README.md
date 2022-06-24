@@ -1,4 +1,4 @@
-# rsw-jupyterlab
+# workbench-jupyterlab
 
 This directory contains the JupyterLab plugins for integrating JupyterLab with various RSW functions. View `./extension/README.md` for detailed information about the plugin's features and requirements.
 
@@ -16,7 +16,7 @@ pip install -ve .
 jupyter labextension develop --overwrite .
 
 # enable the server component
-jupyter server extension enable jupyterlab_rsw
+jupyter server extension enable workbench_jupyterlab
 
 # Rebuild the extension Typescript
 jlpm run build
@@ -30,7 +30,7 @@ After running the above commands, you can iterate on the frontend of the extensi
 The frontend portion of this extension can be debugged using the browser's developer tools.
 
 To debug the server extension, you can use VS Code and VS Code's Python extension:
-* Create a symlink from `./tools/__main.py` to `./extensions/jupyterlab_rsw/.`
+* Create a symlink from `./tools/__main.py` to `./extensions/workbench_jupyterlab/.`
 * Open `__main.py` in VS Code and run the file with the debugger
 
 ### Packaging
@@ -41,17 +41,17 @@ To package the build, you'll need to install the `build` Python package:
 pip install build
 ```
 
-From the extension's source directory, create `dist/jupyterlab_rsw-*.whl` and install it by running:
+From the extension's source directory, create `dist/workbench_jupyterlab-*.whl` and install it by running:
 
 ```
 ./configure
 python -m build
-sudo pip install dist/jupyterlab_rsw-0.1.0-py3-none-any.whl
+sudo pip install dist/workbench_jupyterlab-0.1.0-py3-none-any.whl
 ```
 > `sudo` is used with pip to install the extension system wide
 > it can be omitted to install on a per-user basis
 
-Official release and packaging will be handled by the Jenkins job `rsw-jupyterlab`. To test your changes against a similiar environment before commiting, navigate to this directory and run the following commands:
+Official release and packaging will be handled by the Jenkins job `workbench-jupyterlab`. To test your changes against a similiar environment before commiting, navigate to this directory and run the following commands:
 
 ```
 git clean -ffdx

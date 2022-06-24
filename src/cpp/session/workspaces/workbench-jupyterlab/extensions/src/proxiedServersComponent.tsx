@@ -5,7 +5,7 @@
  *
  */
 
-// This file shares variables with './jupyterlab_rsw/constants.py'
+// This file shares variables with './workbench_jupyterlab/constants.py'
 import React, { Component, Fragment } from 'react';
 import { launcherIcon } from '@jupyterlab/ui-components';
 

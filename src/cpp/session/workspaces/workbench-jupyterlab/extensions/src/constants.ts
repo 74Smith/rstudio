@@ -5,13 +5,13 @@
  *
  */
 
-// This file shares variables with './jupyterlab_rsw/constants.py'
+// This file shares variables with './workbench_jupyterlab/constants.py'
 // Changes made to this file may need to be duplicated there.
 
 // default process names
 export const kShinyApp = 'Shiny Project';
 export const kQuartoApp = 'Quarto Project';
 
-// jupyterlab_rsw server extension endpoints
+// workbench_jupyterlab server extension endpoints
 export const kServerEndpoint = 'servers';
 export const kUrlEndpoint = 'url';

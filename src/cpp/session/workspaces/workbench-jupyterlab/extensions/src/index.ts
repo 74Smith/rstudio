@@ -19,12 +19,12 @@ import { ServerConnection } from '@jupyterlab/services';
 let homeUrl: string = '/home';
 
 const rstudioIcon = new LabIcon({
-  name: 'jupyterlab_rsw:home-icon',
+  name: 'workbench_jupyterlab:home-icon',
   svgstr: rstudioHome,
 });
 
 const rstudioPanelIcon = new LabIcon({
-  name: 'jupyterlab_rsw:panel-icon',
+  name: 'workbench_jupyterlab:panel-icon',
   svgstr: rstudioPanel,
 });
 
@@ -38,7 +38,7 @@ function registerCommands(app: JupyterFrontEnd, palette: ICommandPalette): void 
   homeUrl = settings.baseUrl.replace(regex, 'home/');
 
   // Register command to return to RStudio Workbench home
-  const command = 'jupyterlab_rsw:return-home';
+  const command = 'workbench_jupyterlab:return-home';
   app.commands.addCommand(command, {
     label: 'Return to RStudio Workbench Home',
     caption: 'Return to RStudio Workbench Home',
@@ -79,8 +79,8 @@ function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
 }
 
 const plugin: JupyterFrontEndPlugin<void> = {
-  // Initialization data for the jupyterlab_rsw extension.
-  id: 'jupyterlab-rsw',
+  // Initialization data for the workbench_jupyterlab extension.
+  id: 'workbench-jupyterlab',
   autoStart: true,
   requires: [ICommandPalette],
   activate: activate,
