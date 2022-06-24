@@ -695,7 +695,7 @@ std::set<std::string> Config::hosts() const
 
 Balancer Config::balancer() const
 {
-   Balancer balancer = BalancerSessions;
+   Balancer balancer = BalancerLoad;
    LOCK_MUTEX(mutex_) 
    {
       balancer = balancer_;
