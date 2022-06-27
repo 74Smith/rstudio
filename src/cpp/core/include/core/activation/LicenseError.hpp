@@ -27,6 +27,7 @@ namespace core {
 namespace activation {
 
 // Licensing HRESULTs; mapped from internal LimeLM results by license-manager
+// Note: keep synced with src/node/desktop/src/core/activation/license-error.ts
 enum class LicError
 {
    OK                         = 0,

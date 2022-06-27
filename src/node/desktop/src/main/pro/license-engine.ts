@@ -1,0 +1,196 @@
+/*
+ * license-engine.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+import { BrowserWindow } from 'electron';
+import { FilePath } from '../../core/file-path';
+
+import { LicError } from '../../core/activation/license-error';
+import { LicenseManager, LicenseMode } from '../../core/activation/license-manager';
+import { Err } from '../../core/err';
+
+export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
+
+/**
+ * LicenseEngine: responsible for detecting and monitoring license status by launching
+ * license-manager and parsing the results.
+ */
+export class LicenseEngine
+{
+  licenseManager: LicenseManager = new LicenseManager();
+  licenseKey = '';
+  licenseFile = '';
+  licensee = '';
+  mainWindow: BrowserWindow | null = null;
+  daysLeft = 0;
+
+  // if true, there is no trial (expired or otherwise)
+  hasNoTrial = false;
+
+  trialType_: TrialType = 'NONE';
+
+  //std::shared_ptr<LicenseCommand> pLicenseInvoker_;
+  //std::unique_ptr<License> pLicense_;
+
+  /**
+   * Kick off license-system initialization and detection; when this completes it will
+   * do one of the following:
+   *
+   * - show the Manage License dialog (i.e. no license or trial was detected)
+   * - show an error message dialog then quit (something seriously broken)
+   * - launch the first session (if there isn't already a main window)
+   * - resume normal operation of the application (i.e. a license was detected and we
+   *   already have a main window)
+   */
+  detectLicense() {
+    // TODO - implement
+  }
+
+  /**
+   * 
+   * @param installPath 
+   * @param devMode 
+   * @returns 
+   */
+  locateLicenseManager(installPath : FilePath, devMode: boolean): boolean {
+    // TODO - implement
+    return false;
+  }
+
+  allowProductUsage(): LicError {
+    // TODO - implement
+    return LicError.OK;
+  }
+
+  
+  currentLicenseStateMessage(includeNonAlert = false) : string {
+    // TODO - implement
+    return '';
+  }
+
+  licenseStatus(): string {
+    // TODO - implement
+    return '';
+  }
+
+  licenseManagerPath(): FilePath {
+    // TODO - implement
+    return new FilePath();
+  }
+
+  /**
+   * License engine tracks if we have a main window; used to know if we're performing a
+   * licensing operation in the context of starting up, or in the context where we've already
+   * got a window/session.
+   */
+  setMainWindow(mainWindow: BrowserWindow) {
+    this.mainWindow = mainWindow;
+  }
+
+  getLicenseMode(): LicenseMode {
+    // TODO - implement
+    return LicenseMode.LICENSE_UNKNOWN;
+  }
+
+  getLicenseKey(): string {
+    // TODO - implement
+    return '';
+  }
+
+  getLicensee(): string {
+    // TODO - implement
+    return '';
+  }
+
+  getLicenseFile(): string {
+    // TODO - implement
+    return '';
+  }
+
+  getTrialType(): TrialType {
+    // TODO - implement
+    return 'NONE';
+  }
+
+  releaseLicense() {
+    // TODO - implement
+  }
+
+  /**
+   * Install a license file
+   */
+  installLicenseFile(
+    parentWidget: BrowserWindow,
+    licenseFilePath: FilePath,
+    onInstalled: () => void,
+    onError: () => void,
+    onCancel: () => void): Err {
+
+    // TODO - implement
+    return null;
+  }
+
+  /**
+   * Remove license file
+   */
+  removeLicenseFile(
+    parentWidget: BrowserWindow,
+    onRemoved: () => void,
+    onError: () => void,
+    onCancel: () => void): Err {
+
+    // TODO - implement
+    return null;
+  }
+
+  getMainWindow(): BrowserWindow | null {
+    return this.mainWindow;
+  }
+
+  showLicenseDialog(showQuitButton: boolean) {
+    // TODO - implement
+  }
+
+  getLicenseManager(): LicenseManager {
+    return this.licenseManager;
+  }
+
+  // steps performed to initialize license system and check for a license
+
+  // license-manager initialize (if needed)
+  private initializeLicenseSystem() {
+    // TODO - implement
+  }
+
+  // look for a license key
+  private checkForLicenseKey() {
+    // TODO - implement
+  }
+
+  // determine trial type, if any
+  private determineTrialType() {
+    // TODO - implement
+  }
+
+  // finally, see if we have a valid license based on detected configuration
+  private checkLicenseStatus() {
+    // TODO - implement
+  }
+
+  // show a messagebox (if message length > 0) then exit the program
+  private emitLaunchError(message = '') {
+    // TODO - implement
+  }
+
+}
