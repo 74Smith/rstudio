@@ -172,6 +172,7 @@ export interface IJobResourceUtilization {
 }
 
 export interface ISessionJobResult {
+  session: ISession;
   jobs: IJob[];
 }
 
