@@ -675,7 +675,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
    }
 
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-       sessionsObj->list(options().userHomePath(), options().allowProjectSharing());
+       sessionsObj->list(options().userHomePath(), options().allowProjectSharing(), true);
 
    bool anyChanges = false;
 
@@ -914,7 +914,7 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
       return error;
 
    std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
-        sessionsObj->list(options().userHomePath(), options().allowProjectSharing());
+        sessionsObj->list(options().userHomePath(), options().allowProjectSharing(), true);
 
    BOOST_FOREACH(const boost::shared_ptr<r_util::ActiveSession>& session, sessions)
    {
