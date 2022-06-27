@@ -5,7 +5,7 @@ import Modal from './comps/Modal';
 
 import HomepageClient, { ServerDisconnectEvent } from './client/HomepageClient';
 
-const title = 'Disconnected from RServer';
+const title = 'Disconnected from Workbench';
 const description = 'The server cannot be reached. Attempting to reconnect...';
 
   
@@ -42,7 +42,7 @@ export function ServerDisconnectModal({ client }: { client: HomepageClient }): J
 
   return (
     <Modal
-      title="Disconnected from RServer"
+      title="Disconnected from Workbench"
       cancellable
       cancelText="Retry Now"
       visible={ visible }
