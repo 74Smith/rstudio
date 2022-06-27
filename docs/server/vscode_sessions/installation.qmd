@@ -87,7 +87,7 @@ Extensions being installed from Open VSX will not be re-installed unless they ar
 
 #### Manually Installing `code-server`
 
-If you'd like to install `code-server` manually, simply download the `code-server` Linux distributable (available at <https://rstd.io/vs-code-server-3-9-3>) and extract it to the desired location on the RStudio Workbench host(s).
+If you'd like to install `code-server` manually, simply download the `code-server` Linux distributable (available at <https://rsw-vscode-extension.s3.amazonaws.com/code-server/code-server-4.4.0-linux-amd64.tar.gz>) and extract it to the desired location on the RStudio Workbench host(s).
 
 For example, to manually install `code-server` under `/opt`:
 
@@ -97,7 +97,7 @@ mkdir /opt/code-server
 cd /opt/code-server
 
 # download the code server package
-wget https://rstd.io/vs-code-server-3-9-3 -O vs-code-server.tar.gz
+wget https://rsw-vscode-extension.s3.amazonaws.com/code-server/code-server-4.4.0-linux-amd64.tar.gz -O vs-code-server.tar.gz
 
 # extract code-server binary
 tar zxvf vs-code-server.tar.gz --strip 1

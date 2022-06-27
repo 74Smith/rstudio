@@ -3,12 +3,38 @@
 
 set -e
 
-export RSW_JLAB_EXT_VERSION=1.0.5
-export RSW_JLAB_EXT_NAME="jupyterlab_rsw"
+export JLAB_EXT_VERSION=1.0.1
+export JLAB_EXT_NAME="workbench_jupyterlab"
+
+setJupyterExecutable() {
+   exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+   if [[ -z "$exe" ]]; then
+      exe='/usr/local/bin/jupyter' # use default value
+   fi
+}
 
 echoInstallWarning() {
-   echo "WARNING An RStudio Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile, and you most likely must run the command with sudo:
-   sudo pip install $${EMPTY}{RSW_JLAB_EXT_NAME}"
+   echo -e "\nWARNING An RStudio Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile, and you most likely must run the command with sudo:
+   sudo pip install $${EMPTY}{JLAB_EXT_NAME}"
+}
+
+echoUninstallOldVersionWarning() {
+   echo -e "\nWARNING An outdated vesion of the Jupyterlab extension has been discovered on your system. This version should be removed and the extension should be reinstalled following the instructions above. To remove the extension, use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile, and use sudo if necessary:
+   sudo pip uninstall $${EMPTY}{OLD_JLAB_EXT_NAME}"
+}
+
+# the extension used a different name prior to its official release, if this version is installed
+# we need to warn the user of the name change
+export OLD_JLAB_EXT_NAME="jupyterlab_rsw"
+
+testForOldExtension() {
+   if [ -z "$exe" ]; then
+      setJupyterExecutable
+   fi
+
+   if [ "$(echo $($${EMPTY}{exe} labextension list 2>&1) | grep -c $${EMPTY}{OLD_JLAB_EXT_NAME})" -eq 1 ]; then
+      echoUninstallOldVersionWarning
+   fi
 }
 
 newExtensionNotification() {
@@ -35,11 +61,7 @@ newExtensionNotification() {
       exit 0
    fi
    
-   # locate the jupyter executable
-   exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
-   if [[ -z $${EMPTY}exe ]]; then
-      exe='/usr/local/bin/jupyter' # use default value 
-   fi
+   setJupyterExecutable
    
    # the executable may not exist here, but since JupyterLab is enabled we still display the warning
    if [ ! -f "$exe" ]; then
@@ -47,9 +69,12 @@ newExtensionNotification() {
       exit 0
    fi
    
-   if [ "$(echo $($${EMPTY}{exe} labextension list 2>&1) | grep -c $${EMPTY}{RSW_JLAB_EXT_NAME})" -lt 1 ]; then
+   if [ "$(echo $($${EMPTY}{exe} labextension list 2>&1) | grep -c $${EMPTY}{JLAB_EXT_NAME})" -lt 1 ]; then
       echoInstallWarning
-      exit 0
    fi
+ 
+   testForOldExtension
+
+   exit 0
 }
 
