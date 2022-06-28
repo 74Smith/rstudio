@@ -118,6 +118,8 @@ export default class HttpStream<Type> {
    }
 
    public isStreaming(): boolean {
-     return this.request.readyState === XMLHttpRequest.LOADING;
+     return this.request.readyState === XMLHttpRequest.OPENED ||
+            this.request.readyState === XMLHttpRequest.HEADERS_RECEIVED ||
+            this.request.readyState === XMLHttpRequest.LOADING;
    }
 }

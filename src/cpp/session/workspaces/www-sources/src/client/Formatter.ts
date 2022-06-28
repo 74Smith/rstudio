@@ -167,7 +167,7 @@ export default class Formatter {
       Type extends Formatted<Type>,
       Key extends string & keyof Type,
       ValType extends Type[Key]
-   >(inData: Array<Type>, key: Key, formatter: (value: ValType) => Primitive) {
+   >(inData: Array<Type> = [], key: Key, formatter: (value: ValType) => Primitive) {
      for (const entry of inData) {
        const value = (entry as Indexable)[key];
        if (!(entry.formatted instanceof Map)) {
