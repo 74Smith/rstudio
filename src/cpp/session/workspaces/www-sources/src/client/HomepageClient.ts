@@ -343,8 +343,8 @@ export default class HomepageClient extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
       
-
       if (result !== null) {
+        result.session = session;
         result.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
         onSuccess(result);
         this.dispatchEvent(new GetSessionJobsEvent(result));
@@ -1146,10 +1146,12 @@ export class ErrorEvent extends Event {
 }
 
 export class GetSessionJobsEvent extends Event {
-  jobs: ISessionJobResult;
-  constructor(jobs: ISessionJobResult) {
-    super('get-jobs');
-    this.jobs = jobs;
+  jobs: IJob[];
+  session: ISession
+  constructor(result: ISessionJobResult) {
+    super('get-session-jobs');
+    this.session = result.session;
+    this.jobs = result.jobs;
   }
 }
 
@@ -1265,7 +1267,7 @@ export class OfflineModel extends HomepageClient {
     session: ISession,
     onSuccess: (result: ISessionJobResult) => void
   ) {
-    const result = { jobs: session.jobs };
+    const result = { session, jobs: session.jobs };
     onSuccess(result);
     this.dispatchEvent(new GetSessionJobsEvent(result));
   }

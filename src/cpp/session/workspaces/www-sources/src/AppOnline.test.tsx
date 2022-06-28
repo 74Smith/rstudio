@@ -22,9 +22,11 @@ import HomepageClient, { LoadModelEvent } from './client/HomepageClient';
 import { createJob, createLaunchSpec, createSession, parseSessionUrl, randHex } from './client/DataFactories';
 import 'isomorphic-fetch';
 import { MockServerParams } from './client/MockServer';
-import { IModel } from 'client/Interface';
+import { IModel } from './client/Interface';
 import userEvent from '@testing-library/user-event';
+import { AUTO_JOIN_TRAN_DELAY } from './client/Timing';
 
+import { navigate } from './client/Navigation';
 jest.mock('./client/Navigation');
 jest.setTimeout(5000);
 
@@ -477,5 +479,145 @@ test('session info modal automatically updates when model refreshes', async () =
 
   // check the status tag in the Launcher Diagnostics tab -- it should say 'Running'
   expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-launcher"] .status-tag')?.textContent).toBe('Running');
+
+});
+
+test('enable auto-join and verify navigation for new sessions', async () => {
+  const mockServer = newServer({ launchDelay: 0.5, operationDelay: 0.5 });
+
+  const port = PORT++;
+  const prefix = `http://localhost:${port}`;
+  await mockServer.setPort(port, true);
+
+  const client = newClient(prefix, undefined, prefix);
+
+  const newSession = await client.newSessionUrl({
+    launch_parameters: createLaunchSpec(),
+    project_id: '',
+    workbench: '',
+    working_directory: '~'
+  }, () => { /* do nothing */ });
+
+  // launchSession with auto-join
+  await act(async () => {
+    await client.launchSession({
+      ...newSession
+    }, createLaunchSpec(), 'k8s', 'RStudio', false);
+  });
+
+  await act(async () => {
+
+    client.reloadModelNow();
+
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('load-model', evt => {
+        const { model } = evt as LoadModelEvent;
+        try {
+          expect(model.sessions.length).toBe(1);
+          expect(model.sessions[0].activity_state).toBe('pending');
+          resolve();
+        } catch (e) {
+          reject(e);
+        }
+      }, { once: true });
+    });
+  });
+
+  expect(client.getAutoJoin()).toBe(true);
+  expect(client.isSessionPendingAutoJoin(mockServer.model.sessions[0].id)).toBe(true);
+
+  // wait for the session to "launch"
+  await act(async () => {
+
+    client.reloadModelNow();
+
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('load-model', evt => {
+        const { model } = evt as LoadModelEvent;
+        try {
+          expect(model.sessions.length).toBe(1);
+          expect(model.sessions[0].activity_state).toBe('running');
+          resolve();
+        } catch (e) {
+          reject(e);
+        }
+      }, { once: true });
+    });
+  });
+
+  // navigation should have been attempted but AFTER a delay
+  await new Promise(resolve => setTimeout(resolve, AUTO_JOIN_TRAN_DELAY + 100));
+  expect(navigate).toHaveBeenCalledWith(`${mockServer.model.sessions[0].url}?launcher=1`, expect.anything());
+  
+
+});
+
+test('disable auto-join and verify no navigation for new sessions', async () => {
+  const mockServer = newServer({ launchDelay: 0.5, operationDelay: 0.5 });
+
+  const port = PORT++;
+  const prefix = `http://localhost:${port}`;
+  await mockServer.setPort(port, true);
+
+  const client = newClient(prefix, undefined, prefix);
+
+  const newSession = await client.newSessionUrl({
+    launch_parameters: createLaunchSpec(),
+    project_id: '',
+    workbench: '',
+    working_directory: '~'
+  }, () => { /* do nothing */ });
+
+  // launchSession with auto-join
+  await act(async () => {
+    await client.launchSession({
+      ...newSession
+    }, createLaunchSpec(), 'k8s', 'RStudio', false, false, false);
+  });
+
+  await act(async () => {
+
+    client.reloadModelNow();
+
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('load-model', evt => {
+        const { model } = evt as LoadModelEvent;
+        try {
+          expect(model.sessions.length).toBe(1);
+          expect(model.sessions[0].activity_state).toBe('pending');
+          resolve();
+        } catch (e) {
+          reject(e);
+        }
+      }, { once: true });
+    });
+  });
+
+  expect(client.getAutoJoin()).toBe(false);
+  expect(client.isSessionPendingAutoJoin(mockServer.model.sessions[0].id)).toBe(false);
+
+  // wait for the session to "launch"
+  await act(async () => {
+
+    client.reloadModelNow();
+
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('load-model', evt => {
+        const { model } = evt as LoadModelEvent;
+        try {
+          expect(model.sessions.length).toBe(1);
+          expect(model.sessions[0].activity_state).toBe('running');
+          resolve();
+        } catch (e) {
+          reject(e);
+        }
+      }, { once: true });
+    });
+  });
+
+  // navigation should have been attempted but AFTER a delay
+  await new Promise(resolve => setTimeout(resolve, AUTO_JOIN_TRAN_DELAY + 100));
+  expect(navigate).not.toHaveBeenCalled();
+  
 
 });
