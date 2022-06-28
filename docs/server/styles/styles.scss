@@ -56,6 +56,17 @@ pre.sourceCode.code-with-copy {
   padding-bottom: 0.2rem; /* double the default */
 }
 
+.sidebar nav[role=doc-toc] ul > li a.active {
+  color: #295b89 !important;
+  font-weight: normal;
+  letter-spacing: -0.01em;
+}
+
+/* yes this is actually a default selector and needs to be overridden to improve contrast ratio */
+.sidebar nav[role=doc-toc] ul > li > ul > li > a.active { 
+  color: #295b89 !important;
+}
+
 /* the PRO header */
 .pro-header > h1:after,
 .pro-header > h2:after,
@@ -104,7 +115,7 @@ div span.pro-feature {
 }
 
 .sidebar.sidebar-navigation a.active {
-  border-left: 2px solid #3779b6;
+  border-left: 2px solid #2a5c8a;
   padding-left: 0.5em;
 }
 
