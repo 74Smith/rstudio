@@ -15,10 +15,12 @@
 
 import { BrowserWindow } from 'electron';
 import { EventEmitter } from 'events';
+import { LicenseEngine } from './pro/license-engine';
 
 export class DesktopActivation extends EventEmitter {
   static LAUNCH_FIRST_SESSION = 'desktop-activation-launch_first_session';
   static LAUNCH_ERROR = 'desktop-activation-launch_error';
+  private licenseEngine: LicenseEngine = new LicenseEngine();
 
   getInitialLicense(): void {
     this.emitLaunchFirstSession();
@@ -88,4 +90,8 @@ export class DesktopActivation extends EventEmitter {
    * detect (or re-detect) license status
    */
   emitDetectLicense(): void {}
+
+  getLicenseEngine(): LicenseEngine {
+    return this.licenseEngine;
+  }
 }

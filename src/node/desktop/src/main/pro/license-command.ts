@@ -13,111 +13,51 @@
  *
  */
 
-import { BrowserWindow } from 'electron';
-import { LicError } from '../../core/activation/license-error';
-import { Err } from '../../core/err';
+import { execFile } from 'child_process';
+import util from 'util';
 
-/**
- * Runs license-manager, waits for completion, and invokes a callback with the response.
- * Shows a modal dialog with option to cancel (after a specified delay) so user knows something
- * is happening and can stop a stalled license-manager operation.
- */
+import { LicError } from '../../core/activation/license-error';
+import { logger } from '../../core/logger';
+import { appState } from '../app-state';
+
 export class LicenseCommand {
 
-  private parentWidget: BrowserWindow | null = null;
-  private title = '';
-  private message = '';
-  private onDone: ((msg: string) => void) | null = null;
-  private onCancel: (() => void) | null = null;
-  //QProcess licenseManagerProcess_;
-  //QTimer stalledTimer_;
-  //std::unique_ptr<QMessageBox> pWaitingMsgBox_;
-  private commandFinished = false;
-  private aborting = false;
-
-  // Run command, get raw response text. Invokes onDone when completed, onCancel if the user
-  // cancels the operation. Shows a cancelable progress dialog after specified showDialogDelayMs
-  // interval has gone by.
-  runLicenseCommand(
-    parent: BrowserWindow,
-    command: string,
-    args: string[],
-    title: string,
-    message: string,
-    showDialogDelayMs: number,
-    onDone: (doneMessage: string) => void,
-    onCancel: () => void): Err {
+  /**
+   * Run license-manager command and return get raw response text. Throws on errors related to
+   * starting license-manager.
+   */
+  async runLicenseCommand(command: string, args: string[]): Promise<string> {
   
-    // TODO - implement
-    return new Error('NYI');
+    const execFilePromise = util.promisify(execFile);
+
+    const argList = [command, ...args];
+    const licenseManagerPath = appState().activation().getLicenseEngine().licenseManagerPath();
+    const workingDir = licenseManagerPath.getParent().getAbsolutePath();
+
+    const { stdout, stderr } = await execFilePromise(
+      licenseManagerPath.getAbsolutePath(), argList, { cwd: workingDir });
+    
+    if (stderr.length > 0) {
+      logger().logWarning(`stderr from license-manager: ${stderr}`);
+    }
+    return stdout;
   }
 
-  // Run license-manager command, expects JSON response.
-  //
-  // If license-manager returns valid JSON, it will invoke the onDone callback with the JSON
-  // object as well as the extracted LicError code (including OK) and error message, if any.
-  // That is, if the license-manager returns a failure code via proper JSON, onDone is called,
-  // not onError. Caller should inspect the returned LicError code to determine success/failure.
-  //
-  // If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)
-  // will always show a modal error dialog, then fire the onError callback.
-  //
-  // If the user cancels the operation (via the dialog shown if the license-manager is taking
-  // longer than showMsgOnErrorMs to respond), the onCancel callback is invoked.
-  runLicenseJSONCommand(
-    parent: BrowserWindow,
-    command: string,
-    args: string[],
-    title: string,
-    message: string,
-    showDialogDelayMs: number,
-    onDone: (json: object, code: LicError) => void,
-    onError: () => void,
-    onCancel: () => void): Err {
-
-    // TODO - implement
-    return new Error('NYI');
+  /**
+   * Run license-manager command, expects JSON response.
+   * 
+   * If license-manager returns valid JSON, this function fulfills the promise with the JSON
+   * object as well as the extracted LicError code (including OK) and error message, if any.
+   * That is, if the license-manager returns a failure code via proper JSON, the promise is
+   * fulfilled and caller must inspect the returned LicError code to determine success/failure.
+   * 
+   * If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)
+   * an error is thrown. Errors are also thrown if license-manager cannot be executed.
+   */
+  async runLicenseJSONCommand(command: string, args: string[]): Promise<{ json: object, code: LicError }> {
+    interface JSONWithResult { result: number }
+    const rawResult = await this.runLicenseCommand(command, args);
+    const json: JSONWithResult = JSON.parse(rawResult);
+    return { json: json, code: json.result };
   }
-
-  // license-manager still running?
-  isRunning(): boolean {
-    // TODO - implement
-    return false;
-  }
-
-  // kill license-manager, take down ui if visible, don't fire callbacks; safe to call even if
-  // not currently running a command or showing ui
-  abort() {
-    // TODO - implement
-  }
-
-  // parse a string into JSON; returns error if not valid JSON
-  // TODO - do we need this?
-  //static core::Error parseJsonResponse(const std::string& response, core::json::Object* pJsonObject);
-
-  // Show error message for un-parseable response from license-manager
-  static showInvalidResponseMsgBox(
-    parent: BrowserWindow,
-    response: string,
-    title: string,
-    operation: string,
-    errorMsg: string) {
-
-    // TODO - implement
-  }
-
-  // Show a detailed error message box for a non-successful license-manager response
-  static showDetailedErrorMsgBox(
-    parent: BrowserWindow,
-    statusJson: object,
-    title: string,
-    msg: string) {
-
-    // TODO - implement
-  }
-
-  //void onLicenseManagerExited(int exitCode, QProcess::ExitStatus exitStatus);
-  //void onStalled();
-  //void onWaitingDialogFinished(int result);
-  //void checkForStalled();
 }

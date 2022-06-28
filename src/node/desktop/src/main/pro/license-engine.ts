@@ -86,7 +86,7 @@ export class LicenseEngine
 
   licenseManagerPath(): FilePath {
     // TODO - implement
-    return new FilePath();
+    return new FilePath('/Users/gary/rstudio-pro/src/cpp/cmake-build-debug/activation/license-manager');
   }
 
   /**
