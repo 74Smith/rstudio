@@ -127,9 +127,7 @@ sudo rstudio-server reload
 RStudio will always scan for and attempt to use R versions that are:
 
 -   on `PATH`
-
 -   included in `/etc/rstudio/profiles`
-
 -   listed in `/etc/rstudio/r-versions`
 
 Additionally, RStudio will optionally scan the directories listed in [Determining Available Versions].
@@ -137,9 +135,7 @@ Additionally, RStudio will optionally scan the directories listed in [Determinin
 If you have multiple versions of R on your system that would normally be picked up by automatic scanning but you'd only like to use a subset of those versions, the most straightforward thing to do is to:
 
 -   disable R version scanning as described in [Determining Available Versions]
-
 -   remove any R versions that show up in `PATH` or in `/etc/rstudio/profiles`
-
 -   explicitly specify all R versions you'd like to use in `/etc/rstudio/r-versions`
 
 ### Switching Between Versions
