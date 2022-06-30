@@ -35,7 +35,7 @@ rstudio-server upload-minidump /path/to/minidump
 
 ### Locally Collecting Crash Dumps
 
-In some environments it may not be possible to upload crash dumps, or support has requested a crash dump be provided, in these situations crash dumps can be collected locally. When locally collecting crash dumps inside a container, make sure that the `crash-db-path` is a directory that is persisted outside of the container.
+In some environments it may not be possible to automatically upload crash dump or a crash dump may have been requested by RStudio Support to assist in investigating an issue. In these situations crash dumps can be collected locally. When locally collecting crash dumps inside a container, make sure that the `crash-db-path` is a directory that will persist outside of the container.
 
 ```ini
 # /etc/rstudio/crash-handler.conf
@@ -44,6 +44,6 @@ crash-db-path=<some path>
 uploads-enabled=0
 ```
 
-The `crash-db-path` must be readable and writable by all rstudio user and processes. If a shared storage is in use, creating a `crash-dumps` subfolder would be a good option.
+The `crash-db-path` must be readable and writable by all RStudio Workbench users and processes. If shared storage is in use creating a `crash-dumps` subfolder below it may be a good option.
 
-Crash dumps will be created in the `<crash-db-path>/completed` directory. Once one or more crash dumps have been recorded, the entire `crash-db-path` directory should be archived with a tool like `tar` or `zip` and provieded to support for analysis.
+Crash dumps will be created in the `<crash-db-path>/completed` directory. Once one or more crash dumps have been recorded, the entire `crash-db-path` directory should be archived with a tool like `tar` or `zip` and provieded to RStudio Support for analysis.
