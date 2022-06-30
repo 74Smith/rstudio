@@ -10,15 +10,6 @@ Each session monitors for changes in the `notifications.conf` file, and if a new
 
 Modifying a notification will cause it to count as a new notification, so make sure to only save changes to the file when you've confirmed what you want the message to be and what time it should be displayed. Otherwise, the same message could be shown multiple times.
 
-::: callout-note
-The `notifications.conf` file must be in an accessible location because the session directly accesses it. If you use Launcher with a plugin, then check that one of the following requirements are satisfied:
-
-* For Slurm: an accessible location on an NFS mount is required
-* For Kubernetes:
-  * Either the file must be built into the image, so that the session containers will contain it ([Use Custom Docker Images](https://docs.rstudio.com/rsw/integration/launcher-kubernetes/#use-custom-docker-images))
-  * Or the file must be available inside a volume mount when the container is first launched ([Kubernetes Object Templating](https://docs.rstudio.com/job-launcher/kube.html#kube-templating))
-:::
-
 ### notifications.conf format
 
 The `notifications.conf` file is a file consisting of multiple notification entries separated by a blank line. The following table lists the fields that are available for each notification entry in the file.
