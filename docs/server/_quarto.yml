@@ -188,6 +188,7 @@ book:
     - r_package_dependencies/r_package_dependencies.qmd
     - rstudio_server_cli/rstudio_server_cli.qmd
     - data_dictionary/data_dictionary.qmd
+    - access_and_security/header_cookie_dictionary.qmd
     - part: "RStudio Configuration"
       chapters:
         - rstudio_server_configuration/rstudio_server_configuration.qmd
