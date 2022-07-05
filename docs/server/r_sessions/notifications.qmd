@@ -10,7 +10,6 @@ Each session monitors for changes in the `notifications.conf` file, and if a new
 
 Modifying a notification will cause it to count as a new notification, so make sure to only save changes to the file when you've confirmed what you want the message to be and what time it should be displayed. Otherwise, the same message could be shown multiple times.
 
-
 ### notifications.conf format
 
 The `notifications.conf` file is a file consisting of multiple notification entries separated by a blank line. The following table lists the fields that are available for each notification entry in the file.
