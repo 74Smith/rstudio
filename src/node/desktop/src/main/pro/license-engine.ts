@@ -19,6 +19,7 @@ import { FilePath } from '../../core/file-path';
 import { LicError } from '../../core/activation/license-error';
 import { LicenseManager, LicenseMode } from '../../core/activation/license-manager';
 import { Err } from '../../core/err';
+import { LicenseCommand } from './license-command';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -28,7 +29,8 @@ export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
  */
 export class LicenseEngine
 {
-  licenseManager: LicenseManager = new LicenseManager();
+  private licenseManager = new LicenseManager();
+  private licenseInvoker = new LicenseCommand();
   licenseKey = '';
   licenseFile = '';
   licensee = '';
