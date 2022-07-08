@@ -97,6 +97,7 @@ book:
         - text: "Notifications"
           file: r_sessions/notifications.qmd
         - r_sessions/rstudio_connect_server.qmd
+        - r_sessions/rstudio_desktop_pro.qmd
         - r_sessions/terminal_websockets.qmd
         - r_sessions/customizing_session_settings.qmd
     - part: "R Versions"
