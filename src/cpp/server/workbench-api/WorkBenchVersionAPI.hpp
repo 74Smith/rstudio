@@ -1,5 +1,5 @@
 /*
- * ServerHealthCheck.hpp
+ * WorkBenchVersionAPI.hpp
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -16,13 +16,17 @@
 #ifndef WORKBENCH_VERSION_API
 #define WORKBENCH_VERSION_API
 
-void writeV1Response(const std::string& versionContent,
-                     boost::shared_ptr<http::AsyncConnection> ptrConnection);
 
-void writeV2Response(const std::string& versionContent,
-                     boost::shared_ptr<http::AsyncConnection> ptrConnection);
+namespace rstudio {
+namespace server {
+namespace workbench_external_api {
+namespace version{
 
-void writeV3Response(const std::string& versionContent,
-                     boost::shared_ptr<http::AsyncConnection> ptrConnection);
-   
+void handleRequest(const std::vector<std::string>& URIs,
+                   boost::shared_ptr<http::AsyncConnection> ptrConnection);
+
+}
+}
+}
+}
 #endif

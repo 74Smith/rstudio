@@ -16,99 +16,55 @@
 #include "WorkBenchExternalAPI.hpp"
 #include "WorkBenchVersionAPI.hpp"
 
-/*
-Errors including header files here: 
-#include errors detected based on information provided by the configurationProvider setting. 
-Squiggles are disabled for this translation unit 
-(/home/parallels/Rstudio/rstudio-pro/src/cpp/server/workbench-api/WorkBenchExternalAPI.cpp).
-*/
-#include <boost/format.hpp>
-#include <boost/foreach.hpp>
-#include <boost/algorithm/string/predicate.hpp>
-#include <boost/date_time/posix_time/posix_time.hpp>
-
-#include <core/activation/Activation.hpp>
-#include <shared_core/SafeConvert.hpp>
-#include <core/FileSerializer.hpp>
-#include <core/PeriodicCommand.hpp>
-
-#include <core/text/TemplateFilter.hpp>
-
-#include <core/system/Process.hpp>
-#include <core/system/Xdg.hpp>
-
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
-
-#include <monitor/metrics/Utilization.hpp>
-#include <monitor/metrics/ProcessInfo.hpp>
-
-#include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerUriHandlers.hpp>
-#include <server/ServerScheduler.hpp>
-
-#include "monitor/MonitorConstants.hpp"
-#include "ServerJobLauncher.hpp"
-#include "ServerActivation.hpp"
+#include <sstream>
 
 using namespace rstudio::core;
+using namespace boost::placeholders;
+
 
 namespace rstudio {
 namespace server {
 namespace workbench_external_api {
 
-struct Version
-{
-   Version()
-      : path("/external/version"),
-        contents("version: #version#\n"
-                 "version_major: #version_major#\n"
-                 "version_minor: #version_minor#\n"
-                 "version_patch: #version_patch#\n"
-                 "version_suffix: #version_suffix#\n"
-                 "build_type: #build_type#")
-   {
-   }
+void handleRequest(const std::string& endpoint,boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{   
+    //split URI and getthe endpoint
+    std::vector<std::string> URIs;
+    std::istringstream iss(endpoint);
+    std::string token;
 
-   Version(const std::string& path, const std::string& contents)
-      : path(path), contents(contents)
-   {
-   }
-   std::string path;
-   std::string contents;
-};
+    while(getline(iss,token,'/'))
+    {
+         URIs.push_back(token);
+    }
+    
+    //check the endpoint
+    std::string endpointBack = URIs.back();
+    URIs.pop_back();
 
-void handleRequest(const std::string& versionPath,
-                   const std::string& versionContents,
-                   boost::shared_ptr<http::AsyncConnection> ptrConnection)
-{
-   //so what else do we need except v1,v2 and v3?
-   if(versionPath == "/external/v1/version")
-   {
-      writeV1Response(versionContents,ptrConnection);
-   }
-   if(versionPath == "/external/v2/version")
-   {
-      writeV2Response(versionContents,ptrConnection);
-   }
-   if(versionPath == "/external/v3/version")
-   {
-      writeV3Response(versionContents,ptrConnection);  
-   }
+    if (endpointBack == "version")
+    {   
+        version::handleRequest(URIs,ptrConnection);
+    }
 }
-
 
 Error initialize()
 {  
+   
    //For Auth part, will start implementing after discussing with Maria.
+   /*
+       if(!Auth()) return Error;
+   */
+
    if (!server::options().serverOffline() &&
        server::getServerBoolOption(kServerHealthCheckEnabled))
    {  
-      //for URI endpoint, we need to read in from file or just use the default one?
-      Version version;  
+
       uri_handlers::add(
-               version.path,
-               boost::bind(handleRequest,version.path,version.contents,_1));
+               "external/",
+               boost::bind(handleRequest,_1));
       
    }
 

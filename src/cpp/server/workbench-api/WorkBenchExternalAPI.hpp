@@ -1,5 +1,5 @@
 /*
- * ServerHealthCheck.hpp
+ * WorkBenchExternalAPI.hpp
  *
  * Copyright (C) 2022 by RStudio, PBC
  *

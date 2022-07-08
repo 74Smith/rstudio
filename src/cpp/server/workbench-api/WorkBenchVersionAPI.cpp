@@ -1,5 +1,5 @@
 /*
- * ServerHealthCheck.hpp
+ * WorkBenchVersionAPI.cpp
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -26,44 +26,38 @@ Squiggles are disabled for this translation unit
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
 
+#include <shared_core/json/Json.hpp>
+
 using namespace rstudio::core;
 
 
-void writeV1Response(const std::string& versionContent,
-                     boost::shared_ptr<http::AsyncConnection> ptrConnection)
-{
-   http::Response* pResponse = &ptrConnection->response();
-
-   std::map<std::string,std::string> vars;
-   
-   vars["version"] = formatStat(RSTUDIO_VERSION);
-   vars["version_major"] = formatStat(RSTUDIO_VERSION_MAJOR);
-   vars["version_minor"] = formatStat(RSTUDIO_VERSION_MINOR);
-   vars["version_patch"] = formatStat(RSTUDIO_VERSION_PATCH);
-   vars["version_suffix"] = formatStat(RSTUDIO_VERSION_SUFFIX);
-   vars["build_type"] = formatStat(RSTUDIO_BUILD_TYPE);
-   
-   // get the health check template
-   if (boost::algorithm::starts_with(versionContent, "<?xml"))
-      pResponse->setContentType("text/xml");
-   else
-      pResponse->setContentType("text/plain");
-
-   // return the status
-   pResponse->setNoCacheHeaders();
-   pResponse->setBody(versionContent, text::TemplateFilter(vars));
-
-   ptrConnection->writeResponse();
+void handleRequest(const std::vector<std::string>& URIs,
+                   boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{   
+    //check the version
+    if(URIS.back() == "v1")
+    {
+        writeV1Response(ptrConnection);
+    }
 }
 
-void writeV2Response(const std::string& versionContent,
-                     boost::shared_ptr<http::AsyncConnection> ptrConnection)
-{
-
-}
+void writeV1Response(boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{ 
+   json::Object responseJson;
    
-void writeV3Response(const std::string& versionContent,
-                     boost::shared_ptr<http::AsyncConnection> ptrConnection)
-{
-         
+   // Add fields that match the spec
+   responseJson["version"] = formatStat(RSTUDIO_VERSION);
+   responseJson["version_major"] = formatStat(RSTUDIO_VERSION_MAJOR);
+   responseJson["version_minor"] = formatStat(RSTUDIO_VERSION_MINOR);
+   responseJson["version_patch"] = formatStat(RSTUDIO_VERSION_PATCH);
+   responseJson["version_suffix"] = formatStat(RSTUDIO_VERSION_SUFFIX);
+   responseJson["build_type"] = formatStat(RSTUDIO_BUILD_TYPE);
+   
+   // Put JSON object into response and send
+   pConnection->response().setNoCacheHeaders();
+   pConnection->response().setContentType("application/json");
+   std::stringstream str;
+   responseJson.writeFormatted(str);
+   pConnection->response().setBody(str);
+   pConnection->writeResponse();
 }
