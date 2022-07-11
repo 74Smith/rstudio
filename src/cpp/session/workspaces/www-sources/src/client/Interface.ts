@@ -17,221 +17,222 @@
 
 // perform an interface merge with the existing Window interface
 declare global {
-   interface Window {
-      JOB_WINDOW_HANDLE: Window | null
-   }
+  interface Window {
+    JOB_WINDOW_HANDLE: Window | null;
+  }
 }
 
-export type JSONPrimitive = Record<string, any>
+export type JSONPrimitive = Record<string, any>;
 
 export type Indexable = {
-   [key: string | number | symbol]: any
-}
+  [key: string | number | symbol]: any;
+};
 
-export type Primitive = string | number | boolean | null | undefined | symbol | bigint
+export type Primitive = string | number | boolean | null | undefined | symbol | bigint;
 
 export interface Formatted<Type> {
-   formatted: Map<string & keyof Type, Primitive>
+  formatted: Map<string & keyof Type, Primitive>;
 }
 
 export interface ISessionPrimitive extends Indexable {
-   display_name: string;
-   id: string;
-   url: string;
-   job_name: string;
-   label: string;
-   running: boolean;
-   executing: boolean;
-   suspend_size: number;
-   r_version: string;
-   r_version_label: string;
-   r_version_home: string;
-   project_id: string;
-   working_dir: string;
-   created: number;
-   last_used: number;
-   workbench: string;
-   pending: boolean;
-   job_status: string;
-   job_id: string;
-   job_start_time: string;
-   activity_state: string;
-   last_state_updated: number;
+  display_name: string;
+  id: string;
+  url: string;
+  job_name: string;
+  label: string;
+  running: boolean;
+  executing: boolean;
+  suspend_size: number;
+  r_version: string;
+  r_version_label: string;
+  r_version_home: string;
+  project_id: string;
+  working_dir: string;
+  created: number;
+  last_used: number;
+  workbench: string;
+  pending: boolean;
+  job_status: string;
+  job_id: string;
+  job_start_time: string;
+  activity_state: string;
+  last_state_updated: number;
 }
 
 export interface ISession extends ISessionPrimitive, Formatted<ISession> {
-   launch_parameters: LaunchSpec;
-   jobs: IJob[];
+  launch_parameters: LaunchSpec;
+  jobs: IJob[];
 }
 
 export interface INewSessionRequest {
-   project_id: string;
-   working_directory: string;
-   workbench: string;
-   launch_parameters: LaunchSpec | null;
+  project_id: string;
+  working_directory: string;
+  workbench: string;
+  launch_parameters: LaunchSpec | null;
 }
 
 export interface INewSession {
-   url: string;
-   id: string;
-   project_id: string;
-   when: number;
-   name: string;
+  url: string;
+  id: string;
+  project_id: string;
+  when: number;
+  name: string;
 }
 
 export interface IRecentProject extends Formatted<IRecentProject> {
-   name: string;
-   path: string;
-   id: string;
-   original_id: string;
-   is_shared: boolean;
-   last_used: number;
-   last_used_today: boolean;
-   owner: string;
-   url: string;
-   canonical_path: string;
+  name: string;
+  path: string;
+  id: string;
+  original_id: string;
+  is_shared: boolean;
+  last_used: number;
+  last_used_today: boolean;
+  owner: string;
+  url: string;
+  canonical_path: string;
 }
 
 export interface IRecentNotebook {
-   name: string;
-   path: string;
-   last_used: number;
+  name: string;
+  path: string;
+  last_used: number;
 }
 
 export interface IShareTime {
-   user: string;
-   time: number;
+  user: string;
+  time: number;
 }
 
 export interface ISharedProject {
-   shared_at: number;
-   project_dir: string;
-   project_id: string;
-   original_project_id: string;
-   shared_with: string[];
-   share_times: IShareTime[];
-   project_owner: string;
-   url: string;
-   canonical_path: string;
+  shared_at: number;
+  project_dir: string;
+  project_id: string;
+  original_project_id: string;
+  shared_with: string[];
+  share_times: IShareTime[];
+  project_owner: string;
+  url: string;
+  canonical_path: string;
 }
 
 export interface IPublishRecord extends Formatted<IPublishRecord> {
-   appPath: string;
-   edit_url: string;
-   name: string;
-   url: string;
-   when: string;
+  appPath: string;
+  edit_url: string;
+  name: string;
+  url: string;
+  when: string;
 }
 
 export interface IEnvVar {
-   name: string;
-   value: string;
+  name: string;
+  value: string;
 }
 
 export interface IContainer {
-   image: string;
+  image: string;
 }
 
 export interface IJob extends Formatted<IJob> {
-   args: string[];
-   command: string;
-   cluster: string;
-   environment: IEnvVar[];
-   exe: string;
-   exitCode?: number;
-   host: string;
-   id: string;
-   lastUpdateTime: string;
-   name: string;
-   pid?: number;
-   queues: string[];
-   status: string;
-   statusMessage?: string;
-   stdin: string;
-   submissionTime: string;
-   tags: string[];
-   user: string;
-   workingDirectory: string;
-   container?: IContainer;
-   resourceLimits: ResourceLimit[];
-   placementConstraints: PlacementConstraint[];
+  args: string[];
+  command: string;
+  cluster: string;
+  environment: IEnvVar[];
+  exe: string;
+  exitCode?: number;
+  host: string;
+  id: string;
+  lastUpdateTime: string;
+  name: string;
+  pid?: number;
+  queues: string[];
+  status: string;
+  statusMessage?: string;
+  stdin: string;
+  submissionTime: string;
+  tags: string[];
+  user: string;
+  workingDirectory: string;
+  container?: IContainer;
+  resourceLimits: ResourceLimit[];
+  placementConstraints: PlacementConstraint[];
 }
 
 export interface IJobStatusUpdate {
-   jobId: string;
-   status: string;
-   statusMessage?: string;
+  jobId: string;
+  status: string;
+  statusMessage?: string;
 }
 
 export interface IJobResourceUtilization {
-   jobId: string;
-   cpuPercent: number;
-   cpuTime: number;
-   residentMemory: number;
-   virtualMemory: number;
+  jobId: string;
+  cpuPercent: number;
+  cpuTime: number;
+  residentMemory: number;
+  virtualMemory: number;
 }
 
 export interface ISessionJobResult {
-   jobs: IJob[];
+  session: ISession;
+  jobs: IJob[];
 }
 
 export interface IJobResult {
-   job: IJob;
+  job: IJob;
 }
 
 export interface IJobOutput {
-   output: string;
-   outputType: string;
-   jobId: string;
+  output: string;
+  outputType: string;
+  jobId: string;
 }
 
 export interface IError {
-   code: number;
-   message: string;
-   location?: string;
-   error?: IError;
+  code: number;
+  message: string;
+  location?: string;
+  error?: IError;
 }
 
 export interface IRpcError {
-   error: IError;
+  error: IError;
 }
 
 export interface IModel {
-   username: string;
-   systemUsername: string;
-   sessions: ISession[];
-   remaining_sessions: number;
-   shared_projects: ISharedProject[];
-   projects: IRecentProject[];
-   notebooks: IRecentNotebook[];
-   recently_published: IPublishRecord[];
-   published_apps: IPublishRecord[];
-   published_reports: IPublishRecord[];
-   jobs: IJob[];
-   jobs_error: IRpcError | null;
-   launcher_sessions: boolean;
-   commit: string;
-   version: string;
-   release_name: string;
-   copyright_year: number;
-   debug_build: boolean;
-   build: string;
-   timestamp: number;
-   empty_project_id: string;
-   workspaces_project_id: string;
-   new_project_url: string;
-   new_session_url: string;
-   open_project_url: string;
-   has_sessions: boolean;
-   has_projects: boolean;
-   has_apps: boolean;
-   has_reports: boolean;
-   has_published: boolean;
-   has_active_jobs: boolean;
-   has_completed_jobs: boolean;
-   active_jobs: IJob[];
-   completed_jobs: IJob[];
-   short_commit: string;
-   workbenches: string[];
-   error?: string;
+  username: string;
+  systemUsername: string;
+  sessions: ISession[];
+  remaining_sessions: number;
+  shared_projects: ISharedProject[];
+  projects: IRecentProject[];
+  notebooks: IRecentNotebook[];
+  recently_published: IPublishRecord[];
+  published_apps: IPublishRecord[];
+  published_reports: IPublishRecord[];
+  jobs: IJob[];
+  jobs_error: IRpcError | null;
+  launcher_sessions: boolean;
+  commit: string;
+  version: string;
+  release_name: string;
+  copyright_year: number;
+  debug_build: boolean;
+  build: string;
+  timestamp: number;
+  empty_project_id: string;
+  workspaces_project_id: string;
+  new_project_url: string;
+  new_session_url: string;
+  open_project_url: string;
+  has_sessions: boolean;
+  has_projects: boolean;
+  has_apps: boolean;
+  has_reports: boolean;
+  has_published: boolean;
+  has_active_jobs: boolean;
+  has_completed_jobs: boolean;
+  active_jobs: IJob[];
+  completed_jobs: IJob[];
+  short_commit: string;
+  workbenches: string[];
+  error?: string;
 }

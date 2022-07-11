@@ -13,7 +13,7 @@ A separate RStudio process is responsible for handling crashes, and may be confi
 Config Option | Description | Required (Y/N) | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
 crash-handling-enabled | Enables/disables automatic capturing of crash dumps for all RStudio processes. | **N** | 0 (disabled)
-crash-db-path | Location of the path where crash dumps should be stored on disk. This path must be readable and writeable by all RStudio users. | **N** | /tmp/crashpad_database
+crash-db-path | Location of the path where crash dumps should be stored on disk. This path must be readable and writable by all RStudio users. | **N** | /tmp/crashpad_database
 uploads-enabled | Enables/disables automatic uploading of crash dumps to our crash reporting service. If this is disabled, you will have to manually upload crash dumps. | **N** | 1 (enabled)
 upload-url | Web URL where crash reports are uploaded. You should likely not change this setting unless RStudio Support instructs you to do so. | **N** |
 upload-proxy | Proxy server to connect to when submitting the minidump. Only applicable on Linux - uses the default system-wide setting on OSX. If left blank, any system-wide setting specified will be used. This should be in the form of [scheme]://[host]:[port], where scheme may be one of the following: `http` `https` `socks4` `socks4a` `socks5` or `socks5h`. For more information, see https://curl.haxx.se/libcurl/c/CURLOPT_PROXY.html | **N** | 
@@ -32,3 +32,18 @@ In some cases, you may be unable to automatically upload crash dumps to the cras
 ```ini
 rstudio-server upload-minidump /path/to/minidump
 ```
+
+### Locally Collecting Crash Dumps
+
+In some environments it may not be possible to automatically upload crash dump or a crash dump may have been requested by RStudio Support to assist in investigating an issue. In these situations crash dumps can be collected locally. When locally collecting crash dumps inside a container, make sure that the `crash-db-path` is a directory that will persist outside of the container.
+
+```ini
+# /etc/rstudio/crash-handler.conf
+crash-handling-enabled=1
+crash-db-path=<some path>
+uploads-enabled=0
+```
+
+The `crash-db-path` must be readable and writable by all RStudio Workbench users and processes. If [shared storage](../r_sessions/project_sharing.html#shared-storage) is in use creating a `crash-dumps` subfolder below it may be a good option.
+
+Crash dumps will be created in the `<crash-db-path>/completed` directory. Once one or more crash dumps have been recorded, the entire `crash-db-path` directory should be archived with a tool like `tar` or `zip` and provieded to RStudio Support for analysis.

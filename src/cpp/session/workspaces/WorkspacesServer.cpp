@@ -301,7 +301,8 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    ActiveSessions activeSessions(activeSessionsStorage(), options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
                                activeSessions.list(options().userHomePath(),
-                                                   options().allowProjectSharing());
+                                                   options().allowProjectSharing(),
+                                                   true);
 
    TRACE("Sessions: " + safe_convert::numberToString(sessions.size()));
 

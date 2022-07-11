@@ -33,7 +33,8 @@ import HttpStream from './HttpStream';
 import { navigate } from './Navigation';
 import { 
   AUTO_JOIN_SHOW,
-  AUTO_JOIN_TRAN_DELAY
+  AUTO_JOIN_TRAN_DELAY,
+  USER_ACTION_STALE
 } from './Timing';
 
 interface IErrorProperties {
@@ -103,6 +104,8 @@ export default class HomepageClient extends EventTarget {
   // When an op like suspend session is in progress, disable model updates to avoid using a stale model response
   private inProgressOp = false;
 
+  protected haltPolling = false;
+
   // store last-loaded job id list as a string for comparison between loads
   protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
   
@@ -122,12 +125,12 @@ export default class HomepageClient extends EventTarget {
   // <root> URL may be behind a reverse-proxied path, such that the ultimate RPC url path is
   // something like:
   // https://servername/rstudio/job_launcher_rpc.
-  protected rpcUrlPrefix = '../../..';
+  protected rpcUrlPrefix = '../../../';
   public onError = (error: string) => {
     console.warn(error);
   };
 
-  constructor(urlPrefix?: string, csrfToken?: string) {
+  constructor(urlPrefix?: string, csrfToken?: string, rpcUrlPrefix?: string) {
     super();
     this.timestamp = 0;
     this.activeUpdate = null;
@@ -158,6 +161,10 @@ export default class HomepageClient extends EventTarget {
       this.urlPrefix = urlPrefix.replace(/\/$/, '') + '/';
     }
 
+    if (rpcUrlPrefix) {
+      this.rpcUrlPrefix = rpcUrlPrefix.replace(/\/$/, '') + '/';
+    }
+
     if (csrfToken) {
       this.csrfToken = csrfToken;
     } else {
@@ -184,39 +191,47 @@ export default class HomepageClient extends EventTarget {
     req: INewSessionRequest,
     onSuccess: (newSession: INewSession) => void,
     onFailure?: (error: string) => void
-  ) {
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `${this.urlPrefix}new_session_url`);
-    xhr.setRequestHeader('Content-Type', 'application/json');
-    xhr.onload = () => {
-      let result: INewSession | null = null;
-      try {
-        result = JSON.parse(xhr.responseText);
-      } catch (e) {
-        const message = 'Could not create new session: unable to parse \'' + xhr.responseText + '\'';
-        onFailure?.(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
-        return;
-      }
-
-      if (result !== null) {
-        if (typeof result.url === 'undefined') {
-          const message = 'Could not create new session: ' + xhr.responseText;
+  ): Promise<INewSession> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${this.urlPrefix}new_session_url`);
+      xhr.setRequestHeader('Content-Type', 'application/json');
+      xhr.onload = () => {
+        let result: INewSession | null = null;
+        try {
+          result = JSON.parse(xhr.responseText);
+        } catch (e) {
+          const message = 'Could not create new session: unable to parse \'' + xhr.responseText + '\'';
           onFailure?.(message);
+          reject(message);
+          this.dispatchEvent(new ErrorEvent(new Error(message)));
+          return;
+        }
+
+        if (result !== null) {
+          if (typeof result.url === 'undefined') {
+            const message = 'Could not create new session: ' + xhr.responseText;
+            onFailure?.(message);
+            reject(message);
+            this.dispatchEvent(new ErrorEvent(new Error(message)));
+            return;
+          }
+
+          onSuccess(result);
+          resolve(result);
+          this.dispatchEvent(new NewSessionUrlEvent(result));
+        }
+      };
+      xhr.onerror = () => {
+        if (xhr.statusText !== 'abort') {
+          const message = 'Error creating new session: ' + xhr.statusText;
+          onFailure?.(message);
+          reject(message);
           this.dispatchEvent(new ErrorEvent(new Error(message)));
         }
-        onSuccess(result);
-        this.dispatchEvent(new NewSessionUrlEvent(result));
-      }
-    };
-    xhr.onerror = () => {
-      if (xhr.statusText !== 'abort') {
-        const message = 'Error creating new session: ' + xhr.statusText;
-        onFailure?.(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
-      }
-    };
-    this.sendRequest(xhr, JSON.stringify(req));
+      };
+      this.sendRequest(xhr, JSON.stringify(req));
+    });
   }
 
   /**
@@ -315,7 +330,7 @@ export default class HomepageClient extends EventTarget {
     onError: (error: string) => void
   ) {
     const xhr = new XMLHttpRequest();
-    xhr.open('post', `${this.rpcUrlPrefix}/job_launcher_rpc/get_jobs`);
+    xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_jobs`);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
       let result: ISessionJobResult | null = null;
@@ -328,8 +343,8 @@ export default class HomepageClient extends EventTarget {
         this.dispatchEvent(new ErrorEvent(new Error(message)));
       }
       
-
       if (result !== null) {
+        result.session = session;
         result.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
         onSuccess(result);
         this.dispatchEvent(new GetSessionJobsEvent(result));
@@ -363,7 +378,7 @@ export default class HomepageClient extends EventTarget {
     onError: (error: string) => void
   ) {
     const xhr = new XMLHttpRequest();
-    xhr.open('post', `${this.rpcUrlPrefix}/job_launcher_rpc/get_job`);
+    xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_job`);
     xhr.onload = () => {
       let result: IJobResult | null = null;
       try {
@@ -403,7 +418,7 @@ export default class HomepageClient extends EventTarget {
     onError: (error: string) => void
   ) {
     const xhr = new XMLHttpRequest();
-    xhr.open('post', `${this.rpcUrlPrefix}/job_launcher_rpc/get_jobs`);
+    xhr.open('post', `${this.rpcUrlPrefix}job_launcher_rpc/get_jobs`);
     xhr.setRequestHeader('Content-Type', 'application/json');
     xhr.onload = () => {
       let result: ISessionJobResult | null = null;
@@ -461,7 +476,7 @@ export default class HomepageClient extends EventTarget {
    */
   public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
     const stream = new HttpStream<IJobOutput>(
-      `${this.rpcUrlPrefix}/job_launcher_rpc/output_stream`,
+      `${this.rpcUrlPrefix}job_launcher_rpc/output_stream`,
       this.csrfToken,
       callback,
       (error: string) => {
@@ -484,7 +499,7 @@ export default class HomepageClient extends EventTarget {
    */
   public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
     const stream = new HttpStream<IJobStatusUpdate>(
-      `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
+      `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
       this.csrfToken,
       callback,
       (error: string) => {
@@ -510,7 +525,7 @@ export default class HomepageClient extends EventTarget {
     callback: (update: IJobResourceUtilization) => void
   ) {
     const stream = new HttpStream<IJobResourceUtilization>(
-      `${this.rpcUrlPrefix}/job_launcher_rpc/resource_utilization_stream`,
+      `${this.rpcUrlPrefix}job_launcher_rpc/resource_utilization_stream`,
       this.csrfToken,
       callback,
       (error: string) => {
@@ -614,7 +629,7 @@ export default class HomepageClient extends EventTarget {
       method: 'launch_session'
     });
 
-    const response = await fetch(`${this.rpcUrlPrefix}/job_launcher_rpc/launch_session`, {
+    const response = await fetch(`${this.rpcUrlPrefix}job_launcher_rpc/launch_session`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
@@ -794,7 +809,7 @@ export default class HomepageClient extends EventTarget {
    */
   private poll(timestamp: number, forceRefresh = false) {
 
-    if (this.inProgressOp) {
+    if (this.inProgressOp || this.haltPolling) {
       // console.log('Cancelling model return because of in progress op');
       return;
     }
@@ -868,7 +883,7 @@ export default class HomepageClient extends EventTarget {
         const now = Date.now(); 
         for (const lastUserAction of this.lastUserActions.values()) {
           const then = new Date(lastUserAction.timestamp).valueOf();
-          if (now - then > 30_000) {
+          if (now - then > USER_ACTION_STALE) {
             forceRefresh = true;
             break;
           }
@@ -969,6 +984,22 @@ export default class HomepageClient extends EventTarget {
     }
   }
 
+  public disconnect() {
+    this.cancelActiveUpdate();
+    this.haltPolling = true;
+    this.statusStream?.close();
+  }
+
+  public reconnect() {
+    this.haltPolling = false;
+    this.inProgressOp = false;
+    this.poll(0, true);
+  }
+
+  public isStreaming(): boolean {
+    return this.statusStream?.isStreaming() ?? false;
+  }
+
   /**
    * Deletes the directory associated with the given session ID.
    */
@@ -1016,7 +1047,7 @@ export default class HomepageClient extends EventTarget {
     }
 
     this.statusStream = new HttpStream<IJobStatusUpdate>(
-      `${this.rpcUrlPrefix}/job_launcher_rpc/status_stream`,
+      `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
       this.csrfToken,
       (update: IJobStatusUpdate) => {
         if (update && this.displayModel) {
@@ -1115,10 +1146,12 @@ export class ErrorEvent extends Event {
 }
 
 export class GetSessionJobsEvent extends Event {
-  jobs: ISessionJobResult;
-  constructor(jobs: ISessionJobResult) {
-    super('get-jobs');
-    this.jobs = jobs;
+  jobs: IJob[];
+  session: ISession
+  constructor(result: ISessionJobResult) {
+    super('get-session-jobs');
+    this.session = result.session;
+    this.jobs = result.jobs;
   }
 }
 
@@ -1234,7 +1267,7 @@ export class OfflineModel extends HomepageClient {
     session: ISession,
     onSuccess: (result: ISessionJobResult) => void
   ) {
-    const result = { jobs: session.jobs };
+    const result = { session, jobs: session.jobs };
     onSuccess(result);
     this.dispatchEvent(new GetSessionJobsEvent(result));
   }

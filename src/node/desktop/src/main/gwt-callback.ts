@@ -13,6 +13,7 @@
  *
  */
 
+import { exec } from 'child_process';
 import {
   app,
   BrowserWindow,
@@ -23,15 +24,15 @@ import {
   screen,
   shell,
   webContents,
-  webFrameMain,
+  webFrameMain
 } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
-import { mkdtempSync, writeFileSync } from 'fs';
-import { pathToFileURL } from 'url';
+import { existsSync, mkdtempSync, writeFileSync } from 'fs';
 import i18next from 'i18next';
 import { findFontsSync } from 'node-system-fonts';
 import path, { dirname } from 'path';
+import { pathToFileURL } from 'url';
 import { FilePath, normalizeSeparatorsNative } from '../core/file-path';
 import { logger } from '../core/logger';
 import { isCentOS } from '../core/system';
@@ -45,11 +46,8 @@ import { MainWindow } from './main-window';
 import { openMinimalWindow } from './minimal-window';
 import { defaultFonts, ElectronDesktopOptions } from './preferences/electron-desktop-options';
 import {
-  findRepoRoot,
-  getAppPath,
-  filterFromQFileDialogFilter,
-  resolveAliasedPath,
-  handleLocaleCookies,
+  filterFromQFileDialogFilter, findRepoRoot,
+  getAppPath, handleLocaleCookies, resolveAliasedPath
 } from './utils';
 import { activateWindow } from './window-utils';
 
@@ -360,23 +358,36 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_show_word_doc', (event, wordDoc: string) => {
-      GwtCallback.unimpl('desktop_show_word_doc');
+      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(wordDoc))).catch((value) => {
+        console.log('error:', value);
+        logger().logErrorMessage(value);
+      });
     });
 
     ipcMain.on('desktop_show_ppt_presentation', (event, pptDoc: string) => {
-      GwtCallback.unimpl('desktop_show_ppt_presentation');
+      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(pptDoc))).catch((value) => {
+        console.log('error:', value);
+        logger().logErrorMessage(value);
+      });
     });
 
     ipcMain.on('desktop_show_pdf', (event, path: string, pdfPage: string) => {
-      GwtCallback.unimpl('desktop_show_pdf');
+      // TODO: when desktop_external_synctex_view is implemented, use synctex viewer as appropriate
+      // pdfPage is only relevant for synctex
+      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(path))).catch((value) => {
+        console.log('error:', value);
+        logger().logErrorMessage(value);
+      });
     });
 
     ipcMain.on('desktop_prepare_show_word_doc', () => {
-      GwtCallback.unimpl('desktop_prepare_show_word_doc');
+      // if possible, close most recently rendered docx item
+      return '';
     });
 
     ipcMain.on('desktop_prepare_show_ppt_presentation', () => {
-      GwtCallback.unimpl('desktop_prepare_show_ppt_presentation');
+      // if possible, close most recently rendered pptx item
+      return '';
     });
 
     ipcMain.handle('desktop_get_r_version', () => {
@@ -531,10 +542,19 @@ export class GwtCallback extends EventEmitter {
       },
     );
 
-    ipcMain.on('desktop_bring_main_frame_to_front', () => {});
+    ipcMain.on('desktop_bring_main_frame_to_front', () => {
+      this.mainWindow.window.focus();
+    });
 
     ipcMain.on('desktop_bring_main_frame_behind_active', () => {
-      GwtCallback.unimpl('desktop_bring_main_frame_behind_active');
+      const mainWindow = this.mainWindow.window;
+      const activeWindow = BrowserWindow.getFocusedWindow();
+
+      // bring main window under active window by focusing main window then back to active
+      if (activeWindow && mainWindow !== activeWindow) {
+        mainWindow.focus();
+        activeWindow.focus();
+      }
     });
 
     ipcMain.handle('desktop_rendering_engine', () => {
@@ -573,10 +593,6 @@ export class GwtCallback extends EventEmitter {
         // start the new session on the currently connected server
         this.mainWindow.launchRemoteRStudio();
       }
-    });
-
-    ipcMain.on('desktop_open_terminal', (event, terminalPath, workingDirectory, extraPathEntries, shellType) => {
-      GwtCallback.unimpl('desktop_open_terminal');
     });
 
     ipcMain.on('desktop_get_fixed_width_font_list', (event) => {
@@ -778,12 +794,26 @@ export class GwtCallback extends EventEmitter {
       this.mainWindow.window.setTitle(`${title} - ${appState().activation().editionName()}`);
     });
 
-    ipcMain.on('desktop_install_rtools', (event, version, installerPath) => {
-      GwtCallback.unimpl('desktop_install_rtools');
+    ipcMain.on('desktop_install_rtools', (_event, version, installerPath) => {
+      let command = `${installerPath} /SP- /SILENT`;
+      const systemDrive = process.env.SYSTEMDRIVE;
+
+      if (systemDrive?.length && existsSync(systemDrive)) {
+        command = `${command} /DIR=${systemDrive}\\RBuildTools\\${version}`;
+      }
+
+      exec(command, (error, _stdout, stderr) => {
+        if (error) {
+          logger().logError(stderr);
+        }
+      });
     });
 
     ipcMain.handle('desktop_get_display_dpi', () => {
-      return '72';
+      const primaryDisplay = screen.getPrimaryDisplay();
+      // scaling factor of 1 = 96 dpi
+      const dpi = primaryDisplay.scaleFactor * 96;
+      return dpi.toString();
     });
 
     ipcMain.on('desktop_on_session_quit', () => {
