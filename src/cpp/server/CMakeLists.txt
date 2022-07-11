@@ -106,6 +106,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp
    workbench-api/WorkBenchExternalAPI.cpp
+   workbench-api/WorkBenchVersionAPI.cpp
    workspaces/Workspaces.cpp
 )
 

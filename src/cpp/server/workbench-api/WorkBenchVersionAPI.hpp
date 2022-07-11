@@ -15,15 +15,17 @@
 
 #ifndef WORKBENCH_VERSION_API
 #define WORKBENCH_VERSION_API
-
+#include <core/http/AsyncConnection.hpp>
+#include <string>
 
 namespace rstudio {
 namespace server {
 namespace workbench_external_api {
 namespace version{
 
-void handleRequest(const std::vector<std::string>& URIs,
-                   boost::shared_ptr<http::AsyncConnection> ptrConnection);
+
+void handleRequest(const std::string& current_version,
+                   boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
 }
 }

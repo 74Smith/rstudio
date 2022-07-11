@@ -20,6 +20,10 @@
 #include <core/http/Response.hpp>
 #include <sstream>
 
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/ServerUriHandlers.hpp>
+#include <server/ServerScheduler.hpp>
+
 using namespace rstudio::core;
 using namespace boost::placeholders;
 
@@ -45,8 +49,8 @@ void handleRequest(const std::string& endpoint,boost::shared_ptr<http::AsyncConn
     URIs.pop_back();
 
     if (endpointBack == "version")
-    {   
-        version::handleRequest(URIs,ptrConnection);
+    {   std::string currentVersion = URIs.back();
+        version::handleRequest(currentVersion,ptrConnection);
     }
 }
 

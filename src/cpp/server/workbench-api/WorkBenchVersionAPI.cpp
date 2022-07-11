@@ -20,44 +20,41 @@ Squiggles are disabled for this translation unit
 (/home/parallels/Rstudio/rstudio-pro/src/cpp/server/workbench-api/WorkBenchExternalAPI.cpp).
 */
 #include "WorkBenchVersionAPI.hpp"
+#include "server-config.h"
 
-#include <boost/format.hpp>
-#include <boost/foreach.hpp>
-#include <boost/algorithm/string/predicate.hpp>
-#include <boost/date_time/posix_time/posix_time.hpp>
+#include <server/ServerUriHandlers.hpp>
 
 #include <shared_core/json/Json.hpp>
 
 using namespace rstudio::core;
-
-
-void handleRequest(const std::vector<std::string>& URIs,
-                   boost::shared_ptr<http::AsyncConnection> ptrConnection)
-{   
-    //check the version
-    if(URIS.back() == "v1")
-    {
-        writeV1Response(ptrConnection);
-    }
-}
 
 void writeV1Response(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 { 
    json::Object responseJson;
    
    // Add fields that match the spec
-   responseJson["version"] = formatStat(RSTUDIO_VERSION);
-   responseJson["version_major"] = formatStat(RSTUDIO_VERSION_MAJOR);
-   responseJson["version_minor"] = formatStat(RSTUDIO_VERSION_MINOR);
-   responseJson["version_patch"] = formatStat(RSTUDIO_VERSION_PATCH);
-   responseJson["version_suffix"] = formatStat(RSTUDIO_VERSION_SUFFIX);
-   responseJson["build_type"] = formatStat(RSTUDIO_BUILD_TYPE);
+   responseJson["version"] = RSTUDIO_VERSION;
+   responseJson["version_major"] = RSTUDIO_VERSION_MAJOR;
+   responseJson["version_minor"] = RSTUDIO_VERSION_MINOR;
+   responseJson["version_patch"] = RSTUDIO_VERSION_PATCH;
+   responseJson["version_suffix"] = RSTUDIO_VERSION_SUFFIX;
+   responseJson["build_type"] = RSTUDIO_BUILD_TYPE;
    
    // Put JSON object into response and send
-   pConnection->response().setNoCacheHeaders();
-   pConnection->response().setContentType("application/json");
+   ptrConnection->response().setNoCacheHeaders();
+   ptrConnection->response().setContentType("application/json");
    std::stringstream str;
    responseJson.writeFormatted(str);
-   pConnection->response().setBody(str);
-   pConnection->writeResponse();
+   ptrConnection->response().setBody(str);
+   ptrConnection->writeResponse();
+}
+
+void handleRequest(const std::string& current_version,
+                   boost::shared_ptr<http::AsyncConnection> ptrConnection)
+{   
+    //check the version
+    if(current_version == "v1")
+    {
+        writeV1Response(ptrConnection);
+    }
 }
