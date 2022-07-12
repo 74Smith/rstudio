@@ -23,8 +23,8 @@ import { appState } from '../app-state';
 export class LicenseCommand {
 
   /**
-   * Run license-manager command and return get raw response text. Throws on errors related to
-   * starting license-manager.
+   * Run license-manager command and return raw response text. Throws exceptions for errors 
+   * related to starting license-manager.
    */
   async runLicenseCommand(command: string, args: string[]): Promise<string> {
   
@@ -48,7 +48,8 @@ export class LicenseCommand {
    * 
    * If license-manager returns valid JSON, this function fulfills the promise with the JSON
    * object as well as the extracted LicError code (including OK) and error message, if any.
-   * That is, if the license-manager returns a failure code via proper JSON, the promise is
+   *
+   * If the license-manager returns a failure code via proper JSON, the promise is
    * fulfilled and caller must inspect the returned LicError code to determine success/failure.
    * 
    * If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)

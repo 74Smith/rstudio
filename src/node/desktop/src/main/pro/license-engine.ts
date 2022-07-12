@@ -20,6 +20,9 @@ import { LicError } from '../../core/activation/license-error';
 import { LicenseManager, LicenseMode } from '../../core/activation/license-manager';
 import { Err } from '../../core/err';
 import { LicenseCommand } from './license-command';
+import { appState } from '../app-state';
+import { findLicenseManagerPath } from './utils-pro';
+import EventEmitter from 'events';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -27,7 +30,7 @@ export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
  * LicenseEngine: responsible for detecting and monitoring license status by launching
  * license-manager and parsing the results.
  */
-export class LicenseEngine
+export class LicenseEngine extends EventEmitter
 {
   private licenseManager = new LicenseManager();
   private licenseInvoker = new LicenseCommand();
@@ -40,9 +43,8 @@ export class LicenseEngine
   // if true, there is no trial (expired or otherwise)
   hasNoTrial = false;
 
-  trialType_: TrialType = 'NONE';
+  trialType: TrialType = 'NONE';
 
-  //std::shared_ptr<LicenseCommand> pLicenseInvoker_;
   //std::unique_ptr<License> pLicense_;
 
   /**
@@ -54,6 +56,7 @@ export class LicenseEngine
    * - launch the first session (if there isn't already a main window)
    * - resume normal operation of the application (i.e. a license was detected and we
    *   already have a main window)
+   * - can be invoked via emit(DesktopActivation.DETECT_LICENSE)
    */
   detectLicense() {
     // TODO - implement
@@ -66,8 +69,14 @@ export class LicenseEngine
    * @returns 
    */
   locateLicenseManager(installPath : FilePath, devMode: boolean): boolean {
-    // TODO - implement
-    return false;
+    // populate licenseManager values
+    this.licenseManager.mode = LicenseMode.LICENSE_UNKNOWN;
+    this.licenseManager.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
+    if (!this.licenseManager.licenseManagerPath.existsSync()) {
+      this.emitLaunchError('Required product component not found.');
+      return false;
+    }
+    return true;
   }
 
   allowProductUsage(): LicError {
@@ -75,7 +84,6 @@ export class LicenseEngine
     return LicError.OK;
   }
 
-  
   currentLicenseStateMessage(includeNonAlert = false) : string {
     // TODO - implement
     return '';
@@ -192,7 +200,7 @@ export class LicenseEngine
 
   // show a messagebox (if message length > 0) then exit the program
   private emitLaunchError(message = '') {
-    // TODO - implement
+    appState().activation().emitLaunchError(message);
   }
 
 }

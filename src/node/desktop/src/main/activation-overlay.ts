@@ -15,15 +15,22 @@
 
 import { BrowserWindow } from 'electron';
 import { EventEmitter } from 'events';
+import { FilePath } from '../core/file-path';
 import { LicenseEngine } from './pro/license-engine';
 
 export class DesktopActivation extends EventEmitter {
+  static LICENSE_LOST = 'desktop-activation-license_lost';
   static LAUNCH_FIRST_SESSION = 'desktop-activation-launch_first_session';
   static LAUNCH_ERROR = 'desktop-activation-launch_error';
+  static DETECT_LICENSE = 'desktop-activation-detect_license';
   private licenseEngine: LicenseEngine = new LicenseEngine();
 
-  getInitialLicense(): void {
-    this.emitLaunchFirstSession();
+  getInitialLicense(installPath: FilePath, devMode: boolean): void {
+    this.licenseEngine.on(DesktopActivation.DETECT_LICENSE, this.licenseEngine.detectLicense.bind(this.licenseEngine));
+
+    if (this.licenseEngine.locateLicenseManager(installPath, devMode)) {
+      this.emit(DesktopActivation.DETECT_LICENSE);
+    }
   }
 
   allowProductUsage(): boolean {
@@ -50,8 +57,9 @@ export class DesktopActivation extends EventEmitter {
   /**
    * Set main window, so we can supply it as default parent of message boxes
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  setMainWindow(window: BrowserWindow): void {}
+  setMainWindow(window: BrowserWindow): void {
+    this.licenseEngine.setMainWindow(window);
+  }
 
   /**
    * @returns Name of product edition, for use in UI
