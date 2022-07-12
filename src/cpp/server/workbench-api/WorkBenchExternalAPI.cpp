@@ -32,8 +32,10 @@ namespace rstudio {
 namespace server {
 namespace workbench_external_api {
 
-void handleRequest(const std::string& endpoint,boost::shared_ptr<http::AsyncConnection> ptrConnection)
+namespace {
+void handleRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {   
+    std::string endpoint = ptrConnection->request().uri();
     //split URI and getthe endpoint
     std::vector<std::string> URIs;
     std::istringstream iss(endpoint);
@@ -49,9 +51,12 @@ void handleRequest(const std::string& endpoint,boost::shared_ptr<http::AsyncConn
     URIs.pop_back();
 
     if (endpointBack == "version")
-    {   std::string currentVersion = URIs.back();
+    {   
+        std::string currentVersion = URIs.back();
         version::handleRequest(currentVersion,ptrConnection);
     }
+
+}
 }
 
 Error initialize()
@@ -67,8 +72,8 @@ Error initialize()
    {  
 
       uri_handlers::add(
-               "external/",
-               boost::bind(handleRequest,_1));
+               "/external",
+               boost::bind(handleRequest, _1));
       
    }
 

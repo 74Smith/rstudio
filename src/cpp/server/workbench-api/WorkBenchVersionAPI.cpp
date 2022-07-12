@@ -28,16 +28,26 @@ Squiggles are disabled for this translation unit
 
 using namespace rstudio::core;
 
+namespace rstudio {
+namespace server {
+namespace workbench_external_api {
+namespace version{
+
 void writeV1Response(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 { 
    json::Object responseJson;
-   
+   std::string RStudioBuildName = RSTUDIO_VERSION_SUFFIX;
+   //Is "-dev+" a fixed format here?
+   int prefix = 5;
+   RStudioBuildName = RStudioBuildName.substr(prefix,RStudioBuildName.size()-prefix);
+
    // Add fields that match the spec
    responseJson["version"] = RSTUDIO_VERSION;
    responseJson["version_major"] = RSTUDIO_VERSION_MAJOR;
    responseJson["version_minor"] = RSTUDIO_VERSION_MINOR;
    responseJson["version_patch"] = RSTUDIO_VERSION_PATCH;
-   responseJson["version_suffix"] = RSTUDIO_VERSION_SUFFIX;
+   responseJson["version_build_name"] = RStudioBuildName;
+   responseJson["version_release_name"] = RSTUDIO_RELEASE_NAME;
    responseJson["build_type"] = RSTUDIO_BUILD_TYPE;
    
    // Put JSON object into response and send
@@ -57,4 +67,9 @@ void handleRequest(const std::string& current_version,
     {
         writeV1Response(ptrConnection);
     }
+}
+
+}
+}
+}
 }

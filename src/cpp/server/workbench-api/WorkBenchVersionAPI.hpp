@@ -23,7 +23,6 @@ namespace server {
 namespace workbench_external_api {
 namespace version{
 
-
 void handleRequest(const std::string& current_version,
                    boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
