@@ -612,6 +612,9 @@ var LauncherUI = (function () {
     LauncherUI.prototype.setOnLaunchSpecModified = function (value) {
         this.onLaunchSpecModified = value;
     };
+    LauncherUI.prototype.setOnUiRender = function (value) {
+        this.onUiRender = value;
+    };
     LauncherUI.prototype.renderError = function (error) {
         this.host.innerHTML = "";
         var bar = document.createElement('div');
@@ -625,6 +628,7 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.renderUI = function (info, uiOptions) {
         var _this = this;
+        var _a;
         this.info = info;
         this.host.innerHTML = "";
         var form = document.createElement('form');
@@ -655,8 +659,8 @@ var LauncherUI = (function () {
             workbenchControl.host.style.display = "none";
         }
         this.workbench.className = this.uiOptions.select_class;
-        for (var _i = 0, _a = this.input.workbenches; _i < _a.length; _i++) {
-            var workbench = _a[_i];
+        for (var _i = 0, _b = this.input.workbenches; _i < _b.length; _i++) {
+            var workbench = _b[_i];
             var option = document.createElement('option');
             option.value = workbench;
             option.text = workbench;
@@ -703,6 +707,7 @@ var LauncherUI = (function () {
         form.appendChild(this.options);
         this.host.appendChild(form);
         this.showClusterOptions(this.cluster.selectedIndex);
+        (_a = this.onUiRender) === null || _a === void 0 ? void 0 : _a.call(this, info, uiOptions);
     };
     LauncherUI.prototype.hasCollection = function (collection) {
         return typeof collection !== "undefined" &&
@@ -764,6 +769,9 @@ var LauncherUI = (function () {
         this.limits = new Array();
         this.constraints = new Array();
         var cluster = this.availableClusters[index];
+        if (!cluster) {
+            return;
+        }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
         var filterFunc = function (property, item) {
             var workbenchInfo = item.workbenches[workbench];
@@ -875,7 +883,7 @@ var LauncherUI = (function () {
         var spec = {};
         spec.name = this.name.value;
         var selected = this.cluster.options[this.cluster.selectedIndex];
-        spec.cluster = selected.value;
+        spec.cluster = (selected === null || selected === void 0 ? void 0 : selected.value) || '';
         var ok = true;
         for (var _i = 0, _a = this.limits; _i < _a.length; _i++) {
             var limit = _a[_i];

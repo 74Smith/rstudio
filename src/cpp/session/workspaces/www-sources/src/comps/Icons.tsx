@@ -1,0 +1,68 @@
+/*
+ * Icons.tsx
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+import rstudioLogo from '../images/logoRStudioIcon.svg';
+import jupyterLabLogo from '../images/jupyterLab.svg';
+import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
+import vsCodeLogo from '../images/vsCode.svg';
+import React from 'react';
+
+import './Icons.css';
+
+export interface IconProps extends React.HTMLAttributes<HTMLDivElement> {
+  width?: number,
+  height?: number,
+  text?: string
+  href: string
+}
+
+export default function Icon({
+  width = 40,
+  height = width,
+  className = '',
+  text,
+  href,
+  ...rest
+}: IconProps): JSX.Element {
+  return <div 
+    title={ text } 
+    className={ `icon-container${ className ? ` ${className}` : ''}` }
+    { ...rest }
+  >
+    <img className="icon-image" src={ href } style= { { height, width } }/>
+    { !text ? null
+      :
+      <div className="icon-text">{ text }</div>
+    }
+  </div>;
+}
+
+export type LogoProps = Omit<IconProps, 'href' | 'text'> & { text?: boolean }
+
+export function RStudioLogo({ text, ...props }: LogoProps): JSX.Element {
+  return <Icon { ...props } text={ text ? 'RStudio' : '' } href={ rstudioLogo } />;
+}
+
+export function JupyterLabLogo({ text, ...props }: LogoProps): JSX.Element {
+  return <Icon { ...props } text={ text ? 'JupyterLab' : '' } href={ jupyterLabLogo } />;
+}
+
+export function JupyterNotebookLogo({ text, ...props }: LogoProps): JSX.Element {
+  return <Icon { ...props } text={ text ? 'Jupyter Notebook' : '' } href={ jupyterNotebookLogo } />;
+}
+
+export function VSCodeLogo({ text, ...props }: LogoProps): JSX.Element {
+  return <Icon { ...props } text={ text ? 'VS Code' : '' } href={ vsCodeLogo } />;
+}

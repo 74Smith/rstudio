@@ -15,8 +15,7 @@
 
 import { 
   IJob,
-  ISession,
-  ISessionJobResult 
+  ISession
 } from './client/Interface';
 import React from 'react';
 import { useState, useEffect } from 'react';

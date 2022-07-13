@@ -24,6 +24,7 @@
 class LauncherUI {
 
    private onLaunchSpecModified: (spec: LaunchSpec) => void;
+   private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
 
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string,
@@ -131,6 +132,10 @@ class LauncherUI {
 
    public setOnLaunchSpecModified(value: (spec: LaunchSpec) => void) {
       this.onLaunchSpecModified = value;
+   }
+
+   public setOnUiRender(value: (info: InfoResult, uiOptions: LauncherUIOptions) => void) {
+      this.onUiRender = value;
    }
 
    /**
@@ -278,6 +283,7 @@ class LauncherUI {
 
       // Load the options for the first cluster
       this.showClusterOptions(this.cluster.selectedIndex);
+      this.onUiRender?.(info, uiOptions); 
    }
 
    hasCollection(collection: Array<any>): boolean {
@@ -363,6 +369,7 @@ class LauncherUI {
       this.constraints = new Array<PlacementControl>();
 
       let cluster = this.availableClusters[index];
+      if (!cluster) { return; }
 
       // Populate the allowed list of images for the selected workbench
       const workbench = this.input.workbenches[this.workbench.selectedIndex];
@@ -517,7 +524,7 @@ class LauncherUI {
       spec.name = this.name.value;
 
       let selected = this.cluster.options[this.cluster.selectedIndex];
-      spec.cluster = selected.value;
+      spec.cluster = selected?.value || '';
 
       // Validate all resource limits, and return a null spec if invalid
       let ok = true;
