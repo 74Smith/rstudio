@@ -1837,8 +1837,7 @@ void initMonitorClient()
 
 void beforeResume()
 {
-   LOG_DEBUG_MESSAGE("Setting activityState to resuming from: " + module_context::activeSession().activityState());
-   module_context::activeSession().setActivityState(r_util::kActivityStateResuming, true);
+   LOG_DEBUG_MESSAGE("Resuming session");
 }
 
 void afterResume()

@@ -778,7 +778,7 @@ private:
       json::Array sessionsJson;
 
       // When launcher sessions are enabled, we'll compute the sessions list when we have the jobs later
-      if (!options().launcherSessionsEnabled() ||options().launcherJobsEnabled())
+      if (!options().launcherSessionsEnabled())
       {
          // active sessions
          sessionsJson = api::getActiveSessions(hostPageUrl);
