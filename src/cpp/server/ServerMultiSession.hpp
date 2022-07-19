@@ -17,7 +17,6 @@
 #ifndef SERVER_MULTI_SESSION_HPP
 #define SERVER_MULTI_SESSION_HPP
 
-#define kBaseAddressCookie    "rs-base-address"
 #define kServerHomepagePath   "/home"
 
 namespace rstudio {

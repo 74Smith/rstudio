@@ -25,6 +25,8 @@
 #define kAdminLoginAsUserHeader               "X-RStudio-Admin-LoginAsUser"
 #define kAdminSuperuserHeader               "X-RStudio-Admin-Superuser"
 #define kAdminUsernameHeader               "X-RStudio-Admin-Username"
+#define kBaseAddressCookie "rs-base-address"
+#define kRouteCookie "session-host-route"
 #define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
 #define kEventTimestampHeader   "X-RS-Distributed-Event-Timestamp"
 #define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
