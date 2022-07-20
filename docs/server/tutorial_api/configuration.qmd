@@ -85,7 +85,13 @@ The `server-multiple-sessions` setting is automatically forced on when Job Launc
 Serve the folder `/usr/lib/rstudio-server/extras/tutorial` with a web server. For example, change to that directory in a terminal and run this command:
 
 ```bash
-python -m SimpleHTTPServer 8080
+python2 -m SimpleHTTPServer 8080
+```
+
+or
+
+```bash
+python3 -m http.server 8080
 ```
 
 Load <http://localhost:8080/demo.htm> in a web browser and you should see the page shown earlier.
