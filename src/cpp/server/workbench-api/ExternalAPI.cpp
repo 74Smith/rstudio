@@ -15,6 +15,7 @@
 
 #include "ExternalAPI.hpp"
 #include "VersionEndpoint.hpp"
+#include "ActiveSession.hpp"
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
@@ -29,18 +30,11 @@ using namespace boost::placeholders;
 
 
 namespace rstudio {
-
 namespace server {
-
 namespace external_api {
 
 Error initialize()
 {  
-   
-   //For Auth part, will start implementing after discussing with Maria.
-   /*
-       if(!Auth()) return Error;
-   */
 
    if (!server::options().serverOffline())
    {  

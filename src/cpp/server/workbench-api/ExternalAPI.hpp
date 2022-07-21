@@ -24,9 +24,7 @@ namespace core {
 }
 
 namespace rstudio {
-
 namespace server {
-
 namespace external_api {
   
 core::Error initialize();
