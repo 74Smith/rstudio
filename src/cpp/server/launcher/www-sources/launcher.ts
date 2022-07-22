@@ -40,7 +40,7 @@ class LauncherUI {
       // Indicate that we're waiting for the server to return info (also
       // clears out any previous copy of the launcher UI from the host
       // element)
-      this.host.innerText = "Loading...";
+      this.host.textContent = "Loading...";
 
       // set default UI options (bootstrap layout/session launching)
       if (this.uiOptions == undefined) {
@@ -100,7 +100,7 @@ class LauncherUI {
          try {
             result = JSON.parse(xhr.responseText);
          } catch (e) {
-            this.host.innerText = "Failed to parse result: " + xhr.responseText;
+            this.host.textContent = "Failed to parse result: " + xhr.responseText;
             return;
          }
 
@@ -121,11 +121,11 @@ class LauncherUI {
             this.renderUI(<InfoResult> result, this.uiOptions);
             this.onLaunchSpecModified?.(this.getLaunchSpec());
          } catch (e) {
-            this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
+            this.host.textContent = "Failed to render UI from server result: " + xhr.responseText;
          }
       }
       xhr.onerror = () => {
-         this.host.innerText = xhr.statusText;
+         this.host.textContent = xhr.statusText;
       }
       xhr.send(JSON.stringify({method: "get_info"}));
    }
@@ -148,12 +148,12 @@ class LauncherUI {
       // Draw a bar with the server error
       let bar = document.createElement('div');
       bar.className = "alert alert-danger";
-      bar.innerText = "Error " + error.code + ": " + error.message;
+      bar.textContent = "Error " + error.code + ": " + error.message;
       this.host.appendChild(bar);
 
       // Show the detailed error beneath
       let msg = document.createElement('p');
-      msg.innerText = error.error.category + " error " + error.error.code + ": " +
+      msg.textContent = error.error.category + " error " + error.error.code + ": " +
          error.error.message;
       this.host.appendChild(msg);
    }
@@ -282,6 +282,7 @@ class LauncherUI {
       this.host.appendChild(form);
 
       // Load the options for the first cluster
+      debugger;
       this.showClusterOptions(this.cluster.selectedIndex);
       this.onUiRender?.(info, uiOptions); 
    }
@@ -409,7 +410,7 @@ class LauncherUI {
       // Add legend
       if (this.uiOptions.show_legend) {
          let legend = document.createElement('legend');
-         legend.innerText = 'Options';
+         legend.textContent = 'Options';
          legend.className = 'options';
          this.options.appendChild(legend);
       }

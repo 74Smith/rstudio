@@ -7,12 +7,12 @@ export class LaunchSpecModifiedEvent extends Event {
   }
 }
 
-export class UiRenderEvent extends Event {
+export class UiRenderedEvent extends Event {
   public info: InfoResult
   public uiOptions: LauncherUIOptions
 
   constructor(info: InfoResult, uiOptions: LauncherUIOptions) {
-    super('ui-render');
+    super('ui-rendered');
     this.info = info;
     this.uiOptions = uiOptions;
   }
@@ -20,7 +20,7 @@ export class UiRenderEvent extends Event {
 
 export class HomepageLauncherUI extends EventTarget {
 
-  public launcher: LauncherUI;
+  public launcher?: LauncherUI;
   
   constructor(
     host: HTMLElement,
@@ -28,21 +28,25 @@ export class HomepageLauncherUI extends EventTarget {
     input: LaunchInput,
     uiOptions?: LauncherUIOptions) {
     super();
-    this.launcher = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
+    try {
+      // new LauncherUI could fail if LauncherUI has, for whatever reason
+      // not been put onto the global scope (like during testing)
+      this.launcher = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
 
-    this.launcher.setOnLaunchSpecModified(spec => {
-      this.dispatchEvent(new LaunchSpecModifiedEvent(spec));
-    });
+      this.launcher.setOnLaunchSpecModified(spec => {
+        this.dispatchEvent(new LaunchSpecModifiedEvent(spec));
+      });
 
-    this.launcher.setOnUiRender((info, uiOptions) => {
-      this.dispatchEvent(new UiRenderEvent(info, uiOptions));
-    });
-
-    this.initialize();
+      this.launcher.setOnUiRender((info, uiOptions) => {
+        this.dispatchEvent(new UiRenderedEvent(info, uiOptions));
+      });
+    } catch (err) {
+      /* do nothing */
+    }
   }
 
   initialize() {
-    this.launcher.initialize();
+    this.launcher?.initialize();
     return this;
   }
 }

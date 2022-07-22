@@ -24,8 +24,8 @@ import SessionLauncher from './client/SessionLauncher';
 import { error as alertError } from './Alerts';
 
 import './LaunchModal.css';
-import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderEvent } from 'client/Launcher';
-import WorkbenchSelection from 'WorkbenchSelection';
+import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from './client/Launcher';
+import WorkbenchSelection from './WorkbenchSelection';
 
 export interface ILaunchModalProps extends IModalProps {
   remote: HomepageClient;
@@ -35,7 +35,7 @@ export interface ILaunchModalProps extends IModalProps {
   onError: (error: string) => void;
   onCancel?: () => void;
   rpcUrlPrefix?: string;
-  onLauncherUiRender?: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
+  onLauncherUiRendered?: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
   onLaunchSpecModified?: (spec: LaunchSpec) => void;
 }
 
@@ -260,7 +260,15 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       title: verb + ' Session'
     });
     this.setModalVisible();
+
+    this.setState({ 
+      hideWorkbenchSelection: true,
+      workbenches: [],
+      activeWorkbench: 'RStudio'
+    });
+
     this.session = session;
+
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: [ this.session.display_name ],
       launch_spec: this.session.launch_parameters,
@@ -269,12 +277,14 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       workbenches: [ 'RStudio' ] // only R sessions may be resumed
     });
 
-    this.setState({ 
-      hideWorkbenchSelection: true,
-      workbenches: [],
-      activeWorkbench: 'RStudio'
-    });
     resetSize(this.plugin.parentElement);
+
+    this.homepageLauncher.addEventListener('ui-rendered', evt => {
+      const { info, uiOptions } = (evt as UiRenderedEvent);
+      this.props.onLauncherUiRendered?.(info, uiOptions);
+    });
+
+    this.homepageLauncher.initialize();
   }
 
   public launchProjectSession(
@@ -302,6 +312,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       allowedWorkbenches = workbenches.filter(value => value.startsWith('Jupyter'));
     }
 
+    this.setState({ activeWorkbench: '' });
+
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
       launch_spec: null,
@@ -310,17 +322,15 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       workbenches: allowedWorkbenches
     });
 
-    this.setState({ activeWorkbench: '' });
-
-    this.homepageLauncher.addEventListener('ui-render', evt => {
-      const { info, uiOptions } = (evt as UiRenderEvent);
-      this.props.onLauncherUiRender?.(info, uiOptions);
-
+    this.homepageLauncher.addEventListener('ui-rendered', evt => {
+      const { info, uiOptions } = (evt as UiRenderedEvent);
       this.setState({ 
         hideWorkbenchSelection: false,
         workbenches: Object.keys(info.workbenches),
         activeWorkbench: ''
       });
+
+      this.props.onLauncherUiRendered?.(info, uiOptions);
 
       // add the modified event listener AFTER the initial render
       this.homepageLauncher?.addEventListener('launch-spec-modified', evt => {
@@ -329,5 +339,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         this.props.onLaunchSpecModified?.(spec);
       });
     });
+
+    this.homepageLauncher.initialize();
   }
 }

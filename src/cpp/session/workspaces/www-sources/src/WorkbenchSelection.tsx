@@ -6,7 +6,7 @@ import {
   JupyterNotebookLogo,
   RStudioLogo,
   VSCodeLogo 
-} from 'comps/Icons';
+} from './comps/Icons';
 
 import './WorkbenchSelection.css';
 
@@ -30,30 +30,35 @@ export default function WorkbenchSelection({
 
   // create new visuals for availableEditors
   // sort them by alpha (default for string arrays with no comparator)
-  const items = workbenches.sort().map(workbench => {
-    if (!workbench) { return null; }
+  let items: React.ReactNode[];
+  if (!workbenches.length) { 
+    items = [ <div key="no-wb-available">No Workbenches available</div> ];
+  } else {
+    items = workbenches.sort().map(workbench => {
+      if (!workbench) { return null; }
 
-    const props: LogoProps = {
-      onClick: () => { setActiveWorkbench(workbench); onSelectActiveWorkbench(workbench); },
-      text: true,
-      ...activeWorkbench === workbench && { className: 'selected' }
-    };
+      const props: LogoProps = {
+        onClick: () => { setActiveWorkbench(workbench); onSelectActiveWorkbench(workbench); },
+        text: true,
+        ...activeWorkbench === workbench && { className: 'selected' }
+      };
 
-    let comp = RStudioLogo;
-    switch(workbench) {
-    case 'JupyterLab':
-      comp = JupyterLabLogo;
-      break;
-    case 'Jupyter Notebook':
-      comp = JupyterNotebookLogo;
-      break;
-    case 'VS Code':
-      comp = VSCodeLogo;
-      break;
-    }
+      let comp = RStudioLogo;
+      switch(workbench) {
+      case 'JupyterLab':
+        comp = JupyterLabLogo;
+        break;
+      case 'Jupyter Notebook':
+        comp = JupyterNotebookLogo;
+        break;
+      case 'VS Code':
+        comp = VSCodeLogo;
+        break;
+      }
 
-    return React.createElement(comp, { key: workbench, ...props });
-  });
+      return React.createElement(comp, { key: workbench, ...props });
+    });
+  }
 
   return (
     <div className="workbench-selection" data-active-workbench={ activeWorkbench }>

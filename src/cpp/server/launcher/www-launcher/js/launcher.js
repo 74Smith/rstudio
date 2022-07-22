@@ -112,7 +112,7 @@ var ImageControl = (function (_super) {
         if (this.images && this.images.length > 0) {
             var more = document.createElement('a');
             more.className = this.uiOptions.link_label_class;
-            more.innerText = "Show list";
+            more.textContent = "Show list";
             more.addEventListener('click', function () {
                 _this.buildSelect();
             });
@@ -132,11 +132,11 @@ var ImageControl = (function (_super) {
         fixed.id = this.controlId;
         if (this.defaultImage) {
             this.fixed = this.defaultImage;
-            fixed.innerText = this.defaultImage;
+            fixed.textContent = this.defaultImage;
         }
         else {
             this.fixed = "";
-            fixed.innerText = "Default";
+            fixed.textContent = "Default";
         }
         this.group.appendChild(fixed);
     };
@@ -543,7 +543,7 @@ var LauncherUI = (function () {
     }
     LauncherUI.prototype.initialize = function () {
         var _this = this;
-        this.host.innerText = "Loading...";
+        this.host.textContent = "Loading...";
         if (this.uiOptions == undefined) {
             this.uiOptions = {
                 fieldset_class: "",
@@ -587,7 +587,7 @@ var LauncherUI = (function () {
                 result = JSON.parse(xhr.responseText);
             }
             catch (e) {
-                _this.host.innerText = "Failed to parse result: " + xhr.responseText;
+                _this.host.textContent = "Failed to parse result: " + xhr.responseText;
                 return;
             }
             if (result.hasOwnProperty("error")) {
@@ -601,11 +601,11 @@ var LauncherUI = (function () {
                 (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
             }
             catch (e) {
-                _this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
+                _this.host.textContent = "Failed to render UI from server result: " + xhr.responseText;
             }
         };
         xhr.onerror = function () {
-            _this.host.innerText = xhr.statusText;
+            _this.host.textContent = xhr.statusText;
         };
         xhr.send(JSON.stringify({ method: "get_info" }));
     };
@@ -619,10 +619,10 @@ var LauncherUI = (function () {
         this.host.innerHTML = "";
         var bar = document.createElement('div');
         bar.className = "alert alert-danger";
-        bar.innerText = "Error " + error.code + ": " + error.message;
+        bar.textContent = "Error " + error.code + ": " + error.message;
         this.host.appendChild(bar);
         var msg = document.createElement('p');
-        msg.innerText = error.error.category + " error " + error.error.code + ": " +
+        msg.textContent = error.error.category + " error " + error.error.code + ": " +
             error.error.message;
         this.host.appendChild(msg);
     };
@@ -706,6 +706,7 @@ var LauncherUI = (function () {
             this.options.className = this.uiOptions.fieldset_class;
         form.appendChild(this.options);
         this.host.appendChild(form);
+        debugger;
         this.showClusterOptions(this.cluster.selectedIndex);
         (_a = this.onUiRender) === null || _a === void 0 ? void 0 : _a.call(this, info, uiOptions);
     };
@@ -803,7 +804,7 @@ var LauncherUI = (function () {
         }
         if (this.uiOptions.show_legend) {
             var legend = document.createElement('legend');
-            legend.innerText = 'Options';
+            legend.textContent = 'Options';
             legend.className = 'options';
             this.options.appendChild(legend);
         }
