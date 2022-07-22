@@ -19,34 +19,34 @@
 // Core constanats
 //// Core cookies
 
-#define kCSRFTokenCookie              "rs-csrf-token"
-#define kLegacyCookieSuffix           "-legacy"
-#define kPortTokenCookie              "port-token"
-#define kUserIdCookie                 "user-id"
-#define kUserListCookie               "user-list-id"
-#define kPersistAuthCookie            "persist-auth"
+constexpr const char* kCSRFTokenCookie = "rs-csrf-token";
+constexpr const char* kLegacyCookieSuffix = "-legacy";
+constexpr const char* kPortTokenCookie = "port-token";
+constexpr const char* kUserIdCookie = "user-id";
+constexpr const char* kUserListCookie = "user-list-id";
+constexpr const char* kPersistAuthCookie = "persist-auth";
 
 //// Core headers
-#define kCSRFTokenHeader              "X-RS-CSRF-Token"
-#define kRStudioRpcCookieHeader       "X-RS-Session-Server-RPC-Cookie"
-#define kServerRpcSecretHeader        "X-RS-Session-Server-RPC-Secret"
-#define kVirtualPathHeader            "X-RStudio-Virtual-Path"
+constexpr const char* kCSRFTokenHeader = "X-RS-CSRF-Token";
+constexpr const char* kRStudioRpcCookieHeader = "X-RS-Session-Server-RPC-Cookie";
+constexpr const char* kServerRpcSecretHeader = "X-RS-Session-Server-RPC-Secret";
+constexpr const char* kVirtualPathHeader = "X-RStudio-Virtual-Path";
 
 // NOTE: Remove block when Ghost Orchid 2021.09 is not supported ===================================
-#define kOldCSRFTokenCookie           "csrf-token"
-#define kOldCSRFTokenHeader           "X-CSRF-Token"
+constexpr const char* kOldCSRFTokenCookie = "csrf-token";
+constexpr const char* kOldCSRFTokenHeader = "X-CSRF-Token";
 // =================================================================================================
 
 // Desktop constants
-#define kPostbackExitCodeHeader       "X-Postback-ExitCode"
+constexpr const char* kPostbackExitCodeHeader = "X-Postback-ExitCode";
 
 // Session constants
-//#define kPostbackExitCodeHeader       "X-Postback-ExitCode"
+//constexpr const char* kPostbackExitCodeHeader = "X-Postback-ExitCode";
 
 // Server constants
-#define kRStudioRpcRefreshAuthCreds   "X-RStudio-Refresh-Auth-Creds"
-#define kRStudioSessionRequiredHeader "X-RStudio-Session-Required"
-#define kSessionOriginalUri           "X-RStudio-Session-Original-Uri"
+constexpr const char* kRStudioRpcRefreshAuthCreds = "X-RStudio-Refresh-Auth-Creds";
+constexpr const char* kRStudioSessionRequiredHeader = "X-RStudio-Session-Required";
+constexpr const char* kSessionOriginalUri = "X-RStudio-Session-Original-Uri";
 
 #endif // SERVER_CORE_HTTP_HEADER_CONSTANTS_HPP
 

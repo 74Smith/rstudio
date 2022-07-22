@@ -18,20 +18,20 @@
 
 // Launcher headers
 
-#define kLauncherSharedSecretHeader "X-RS_Launcher-Secret"
+constexpr const char* kLauncherSharedSecretHeader = "X-RS_Launcher-Secret";
 
 // Server headers
 
-#define kAdminLoginAsUserHeader               "X-RStudio-Admin-LoginAsUser"
-#define kAdminSuperuserHeader               "X-RStudio-Admin-Superuser"
-#define kAdminUsernameHeader               "X-RStudio-Admin-Username"
-#define kBaseAddressCookie "rs-base-address"
-#define kRouteCookie "session-host-route"
-#define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
-#define kEventTimestampHeader   "X-RS-Distributed-Event-Timestamp"
-#define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
-#define kSessionBaseUrlHeader "X-RStudio-Base-Address"
-#define kViaHeader             "Via"
+constexpr const char* kAdminLoginAsUserHeader = "X-RStudio-Admin-LoginAsUser";
+constexpr const char* kAdminSuperuserHeader = "X-RStudio-Admin-Superuser";
+constexpr const char* kAdminUsernameHeader = "X-RStudio-Admin-Username";
+constexpr const char* kBaseAddressCookie = "rs-base-address";
+constexpr const char* kRouteCookie = "session-host-route";
+constexpr const char* kEventChecksumHeader = "X-RS-Distributed-Event-Checksum";
+constexpr const char* kEventTimestampHeader = "X-RS-Distributed-Event-Timestamp";
+constexpr const char* kMonitorSharedSecretHeader = "X-RS-Monitor-Shared-Secret";
+constexpr const char* kSessionBaseUrlHeader = "X-RStudio-Base-Address";
+constexpr const char* kViaHeader = "Via";
 
 
 #endif // SERVER_CORE_HTTP_HEADER_CONSTANTS_OVERLAY_HPP
