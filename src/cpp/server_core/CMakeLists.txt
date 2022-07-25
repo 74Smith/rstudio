@@ -27,7 +27,6 @@ set (SERVER_CORE_SOURCE_FILES
    ServerLicense.cpp
    sessions/SessionSignature.cpp
    sessions/SessionEvents.cpp
-   system/Pam.cpp
    UrlPorts.cpp
 )
 
@@ -42,6 +41,10 @@ set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    sessions/ActiveSessions.cpp
    system/User.cpp
 )
+
+if (RSTUDIO_USE_PAM)
+   list(APPEND SERVER_CORE_SOURCE_FILES system/Pam.cpp)
+endif()
 
 # define server core include dir
 set(SERVER_CORE_INCLUDE_DIRS ${SERVER_CORE_INCLUDE_DIRS} include)

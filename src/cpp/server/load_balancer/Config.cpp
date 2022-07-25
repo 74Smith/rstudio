@@ -99,7 +99,6 @@ Error Config::read()
       cluster_ = Cluster();
       localNode_ = Node();
       nodes_.clear();
-      balancer_ = BalancerSessions;
       balancerScript_ = FilePath();
       diagnostics_ = DiagnosticsNone;
 
@@ -361,10 +360,6 @@ Error Config::read()
                        "'system-load', 'user-hash', or 'custom')",
                    ERROR_LOCATION);
             }
-         }
-         else
-         {
-            balancer_ = BalancerSessions;
          }
 
          if (!diagnostics.empty())
@@ -699,7 +694,7 @@ std::set<std::string> Config::hosts() const
 
 Balancer Config::balancer() const
 {
-   Balancer balancer = BalancerSessions;
+   Balancer balancer = BalancerLoad;
    LOCK_MUTEX(mutex_) 
    {
       balancer = balancer_;

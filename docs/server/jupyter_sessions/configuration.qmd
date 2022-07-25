@@ -110,14 +110,14 @@ RStudio Workbench JupyterLab Sessions are intended to be run with the RStudio Wo
 
 The JupyterLab extension can be installed using `pip`, but it must be installed within the same Python environment that Jupyter is installed in. Additionally, the extension must be installed on the node that hosts the users sessions (e.g. the docker image used by a pod in a Kubernetes cluster). To install the extension with `pip`, an admin with write permissions to the Python directory can run the following command:
 
-    pip install jupyterlab_rsw
+    pip install workbench_jupyterlab
 
 If a user launches a JupyterLab Session without the extension installed, RStudio Workbench will attempt to install the extension while launching the session. In the most common scenario, the user will not have write access to the Python environment, and the extension will only be installed for that individual user. To perform this install, RStudio Workbench must be able to access [www.pypi.org](https://pypi.org/). To provide the best user experience, it is recommended that an admin pre-installs the RStudio Workbench JupyterLab extension before users run JupyterLab sessions.
 
-To read more about the extension and check the latest available version number, visit <https://pypi.org/project/jupyterlab-rsw/>.
+To read more about the extension and check the latest available version number, visit <https://pypi.org/project/workbench-jupyterlab/>.
 
 ::: callout-note
-If the extension hasn't been installed when the user launches a session, they can install it themselves using the same pip command. However, the install will not fully complete until they launch their next JupyterLab session. When the extension is installed within an active JupyterLab session, only its frontend components are installed for that session and server proxying will not work properly.
+If the extension hasn't been installed when the user launches a session, they can install it themselves using the same `pip` command. However, the install will not fully complete until they launch their next JupyterLab session. When the extension is installed within an active JupyterLab session, only its front-end components are installed for that session, and server proxying will not work properly.
 :::
 
 ### Adding Python Environments to Jupyter

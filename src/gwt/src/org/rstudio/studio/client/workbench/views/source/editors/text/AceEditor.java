@@ -2439,6 +2439,12 @@ public class AceEditor implements DocDisplay,
       widget_.getEditor().retokenizeDocument();
    }
 
+   public void setColorPreview(boolean show)
+   {
+      _setColorPreviewImpl(show);
+      widget_.getEditor().retokenizeDocument();
+   }
+
    public void setRainbowParentheses(boolean rainbow)
    {
       _setRainbowParenthesesImpl(rainbow);
@@ -2470,6 +2476,12 @@ public class AceEditor implements DocDisplay,
    /*-{
       var Mode = $wnd.require("mode/r_highlight_rules");
       Mode.setHighlightRFunctionCalls(highlight);
+   }-*/;
+
+   private native final void _setColorPreviewImpl(boolean show)
+   /*-{
+      var Mode = $wnd.require("mode/r_highlight_rules");
+      Mode.setColorPreview(show);
    }-*/;
 
    private native final void _setRainbowParenthesesImpl(boolean rainbow)
@@ -2537,10 +2549,33 @@ public class AceEditor implements DocDisplay,
       widget_.getEditor().getRenderer().setShowInvisibles(show);
    }
 
-   public void setShowIndentGuides(boolean show)
+   public void setIndentGuides(String choice)
    {
-      widget_.getEditor().getRenderer().setShowIndentGuides(show);
+      if (StringUtil.equals(choice, "none"))
+      {
+         widget_.getEditor().getRenderer().setShowIndentGuides(false);
+      } 
+      else 
+      {
+         if (StringUtil.equals(choice, "gray"))
+         {
+            widget_.removeStyleName("rstudio_rainbow_indent_guides");
+            widget_.removeStyleName("rstudio_rainbow_indent_fills");
+         }
+         else if (StringUtil.equals(choice, "rainbowlines"))
+         {
+            widget_.removeStyleName("rstudio_rainbow_indent_fills");
+            widget_.addStyleName("rstudio_rainbow_indent_guides");
+         }
+         else if (StringUtil.equals(choice, "rainbowfills"))
+         {
+            widget_.addStyleName("rstudio_rainbow_indent_fills");
+            widget_.removeStyleName("rstudio_rainbow_indent_guides");
+         }
+         widget_.getEditor().getRenderer().setShowIndentGuides(true);
+      }
    }
+
 
    public void setBlinkingCursor(boolean blinking)
    {
@@ -3904,7 +3939,7 @@ public class AceEditor implements DocDisplay,
 
       }
       while (false);
-
+      
       // check for lines of the form:
       //
       //     ) foo +
@@ -4009,7 +4044,7 @@ public class AceEditor implements DocDisplay,
 
          // keep going if we're in a multiline string
          String state = getSession().getState(prevRow);
-         if (state == "qstring" || state == "qqstring")
+         if (state == "qstring" || state == "qqstring" || state == "rawstring")
          {
             startRow--;
             continue;
@@ -4022,7 +4057,7 @@ public class AceEditor implements DocDisplay,
       // discover end of current statement -- we search from the inferred statement
       // start, so that we can perform counting of matching pairs of brackets
       endRow = startRow;
-
+      
       // NOTE: '[[' is not tokenized as a single token in our Ace tokenizer,
       // so it is not included here (this shouldn't cause issues in practice
       // since balanced pairs of '[' and '[[' would still imply a correct count
@@ -4033,15 +4068,6 @@ public class AceEditor implements DocDisplay,
 
       while (endRow <= endRowLimit)
       {
-         // continue search if we're in a multi-line string
-         // (forego updating our bracket counts)
-         String state = getSession().getState(endRow);
-         if (state == "qstring" || state == "qqstring")
-         {
-            endRow++;
-            continue;
-         }
-
          // update bracket token counts
          JsArray<Token> tokens = getTokens(endRow);
          for (Token token : JsUtil.asIterable(tokens))
@@ -4072,10 +4098,18 @@ public class AceEditor implements DocDisplay,
             continue;
          }
 
+         // continue search if end of row is in a multiline string
+         String state = getSession().getState(endRow);
+         if (state == "qstring" || state == "qqstring" || state == "rawstring")
+         {
+            endRow++;
+            continue;
+         }
+
          // we had balanced brackets and no trailing binary operator; bail
          break;
       }
-
+      
       // if we're unbalanced at this point, that means we tried to
       // expand in an unclosed expression -- just execute the current
       // line rather than potentially executing unintended code
@@ -4110,11 +4144,11 @@ public class AceEditor implements DocDisplay,
          if (fn != null)
             return Range.fromPoints(fn.getPreamble(), fn.getEnd());
       }
-
+ 
       // construct range
       int endColumn = getSession().getLine(endRow).length();
       Range range = Range.create(startRow, 0, endRow, endColumn);
-
+      
       // return empty range if nothing to execute
       if (getTextForRange(range).trim().isEmpty())
          range = Range.fromPoints(pos, pos);

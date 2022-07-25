@@ -42,11 +42,13 @@ class App extends React.Component <IAppProps, IAppState> {
    constructor(props: IAppProps) {
      super(props);
      this.model = props.model || new HomepageClient();
+
      if (!!DEVELOPMENT) {
        window.client = this.model;
      } else {
        window.downloadModel = () => { this.model.downloadModelContents(); };
      }
+
      this.page = props.page;
      this.resumeSession = props.resumeSession;
      this.projectId = props.projectId;
@@ -99,7 +101,7 @@ class App extends React.Component <IAppProps, IAppState> {
            }
          }
    
-         return { 'display': display };
+         return { display };
        });
      });
    }
