@@ -21,7 +21,7 @@
 namespace rstudio {
 namespace server {
 namespace external_api {
-namespace version{
+namespace version {
 
 void handleVersionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
