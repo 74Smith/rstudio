@@ -13,12 +13,6 @@
  *
  */
 
-/*
-Errors including header files here: 
-#include errors detected based on information provided by the configurationProvider setting. 
-Squiggles are disabled for this translation unit 
-(/home/parallels/Rstudio/rstudio-pro/src/cpp/server/workbench-api/WorkBenchExternalAPI.cpp).
-*/
 #include "VersionEndpoint.hpp"
 #include "server-config.h"
 
@@ -26,31 +20,30 @@ Squiggles are disabled for this translation unit
 
 #include <shared_core/json/Json.hpp>
 
+#include <core/Log.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
-
 namespace server {
-
 namespace external_api {
-
 namespace version{
 
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 { 
-
    json::Object responseJson;
-   std::string RStudioBuildName = RSTUDIO_VERSION_SUFFIX;
+   std::string buildNumber = RSTUDIO_VERSION_SUFFIX;
+
    // split on +
-   int prefix = RStudioBuildName.find('+')+1;
-   RStudioBuildName = RStudioBuildName.substr(prefix,RStudioBuildName.size()-prefix);
+   int prefix = buildNumber.find('+')+1;
+   buildNumber = buildNumber.substr(prefix,buildNumber.size()-prefix);
 
    // Add fields that match the spec
    responseJson["version"] = RSTUDIO_VERSION;
    responseJson["version_major"] = RSTUDIO_VERSION_MAJOR;
    responseJson["version_minor"] = RSTUDIO_VERSION_MINOR;
    responseJson["version_patch"] = RSTUDIO_VERSION_PATCH;
-   responseJson["version_build_name"] = RStudioBuildName;
+   responseJson["version_build_number"] = buildNumber;
    responseJson["version_release_name"] = RSTUDIO_RELEASE_NAME;
    responseJson["build_type"] = RSTUDIO_BUILD_TYPE;
    
@@ -61,21 +54,23 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    responseJson.writeFormatted(str);
    ptrConnection->response().setBody(str);
    ptrConnection->writeResponse();
-   
 }
 
 void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {   
-    
-   writeResponse(ptrConnection);
-   
+   handleV1VersionRequest(ptrConnection);
 }
 
 void handleV1VersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
+   //auth part
+   //if(!auth())
+   //{
+   //   write error
+   //   return;
+   //}
 
    writeResponse(ptrConnection);
-
 }
 
 } // namespace version
