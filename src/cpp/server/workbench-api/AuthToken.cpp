@@ -1,0 +1,303 @@
+/*
+ * AuthAPI.cpp
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "AuthToken.hpp"
+
+#include <server/ServerUriHandlers.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+
+#include <shared_core/json/Json.hpp>
+
+#include <sstream>
+#include <vector>
+
+#include <server_core/http/SecureCookie.hpp>
+#include <core/DateTime.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <core/Base64.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server{
+namespace external_api{
+
+//constructor
+AuthToken::AuthToken()
+{
+
+}
+
+//Destructor
+AuthToken::~AuthToken()
+{
+
+}
+
+Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, AuthToken* pAuthToken)
+{
+   //Fetch the headers of ptrConnection
+   http::Headers headers = ptrConnection->request().headers();
+
+   //Iterate the Headers to get name and value,and then extract the token
+   std::string name = "Authorization";
+   std::string token = http::headerValue(headers,name);
+
+   //etract bearer part from token
+   std::vector<std::string> bearerParts;
+   boost::split(bearerParts,token,boost::is_any_of(" "));
+
+   if (bearerParts.size() != 2)
+   {
+      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   }
+
+   token = bearerParts[1];
+
+   //Extract the parts from token
+   std::vector<std::string> parts;
+   boost::split(parts,token,boost::is_any_of("."));
+
+   if (parts.size() < 3)
+   {
+      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   }
+
+   std::string header = parts[0];
+   std::string payload = parts[1];
+   std::string signature = parts[2];
+
+   std::string tokenBody = header+"."+payload;
+   std::string calculatedChecksum;
+
+   Error error = core::http::secure_cookie::hashWithSecureKey(tokenBody,&calculatedChecksum);
+   if (error)
+   {
+      return error;
+   }
+   
+   //can't be authorized
+   if (calculatedChecksum != signature)
+   {
+      return Error(json::errc::Unauthorized, ERROR_LOCATION);
+   }
+   
+   //decode the headers
+   std::string headerOutput;
+   base64::decode(header,&headerOutput);
+   std::string payloadOutput;
+   base64::decode(payload,&payloadOutput);
+   
+   //parse the json into string format
+   json::Value headerVar;
+   if (headerVar.parse(headerOutput) || !headerVar.isObject())
+   {
+      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   }
+   json::Object headerObj = headerVar.getObject();
+
+   json::Value payloadVar;
+   if (payloadVar.parse(payloadOutput) || !payloadVar.isObject())
+   {
+      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+   }
+   json::Object payloadObj = payloadVar.getObject();
+
+   //decide is expired or not
+   std::string expTime;
+   for (json::Object::Iterator it =
+             payloadObj.begin(); it != payloadObj.end(); ++it)
+   {
+      std::string fieldName = (*it).getName();
+      json::Value fieldValue = (*it).getValue();
+
+      if(fieldName == "exp")
+      {
+         expTime = fieldValue.getString();
+      }
+   }
+
+   double now = core::date_time::millisecondsSinceEpoch();
+   if (std::stod(expTime) < now)
+   {
+      return Error(json::errc::ParamInvalid, ERROR_LOCATION);
+   }
+   
+   //set the authtoken
+   std::string scopeToken;
+   for (json::Object::Iterator it =
+             payloadObj.begin(); it != payloadObj.end(); ++it)
+   {
+      std::string fieldName = (*it).getName();
+      json::Value fieldValue = (*it).getValue();
+
+      //maybe there will be more scopes in the future
+      if (fieldName == "scope")
+      {
+         scopeToken = fieldValue.getString();
+      }
+      else if (fieldName == "sub")
+      { 
+         pAuthToken->sub_ = fieldValue.getString();
+      }
+      else if (fieldName == "aud")
+      {
+         pAuthToken->aud_ = fieldValue.getString();
+      }
+      else if (fieldName == "iss")
+      {
+         pAuthToken->iss_ = fieldValue.getString();
+      }
+      else if (fieldName == "iat")
+      {
+         pAuthToken->iat_ = fieldValue.getString();
+      }
+      else if (fieldName == "jti")
+      {
+         pAuthToken->jti_ = fieldValue.getString();
+      }
+   }
+   
+   //Compare with kLauncherAddress
+   if(pAuthToken->aud_ != getServerStringOption(kLauncherAddress))
+   {
+      return Error(json::errc::Unauthorized, ERROR_LOCATION);
+   }
+   
+   //Extract the scope token
+   std::vector<std::string> scopeTokenParts;
+   boost::split(scopeTokenParts,scopeToken,boost::is_any_of(" "));
+
+   Scope scope;
+   for (std::string& part : scopeTokenParts)
+   {
+      std::vector<std::string> uriAndAuthParts;
+      std::vector<std::string> authAndUserParts;
+      boost::split(uriAndAuthParts,part,boost::is_any_of(":"));
+
+      if (uriAndAuthParts.size() != 2)
+      {
+         return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+      }
+      
+      std::string uri = uriAndAuthParts[0];
+      std::string authAndUser = uriAndAuthParts[1];
+      //try to extract the username
+      boost::split(authAndUserParts,authAndUser,boost::is_any_of("."));
+      
+      std::string authStatus = authAndUserParts[0];
+      std::string authUser = "";
+      if (authAndUserParts.size() == 2)
+      {
+         authUser = authAndUserParts[1];
+      }
+      
+      if (uri == "version")
+      {
+         scope.version_ = Scope::status::READ;
+         if (!authUser.empty())
+         {
+            system::User user;
+            system::User::getUserFromIdentifier(authUser,user);
+            scope.versionUser_ = user;
+         }
+      }
+      else if (uri == "session_info")
+      {
+         scope.sessionInfo_ = Scope::status::READ;
+         if (!authUser.empty())
+         {
+            system::User user;
+            system::User::getUserFromIdentifier(authUser,user);
+            scope.sessionInfoUser_ = user;
+         }
+      }
+      else if (uri == "job_info")
+      {
+         scope.jobInfo_ = Scope::status::READ;
+         if (!authUser.empty())
+         {
+            system::User user;
+            system::User::getUserFromIdentifier(authUser,user);
+            scope.jobInfoUser_ = user;
+         }
+      }
+      else if (uri == "configuration_info")
+      {
+         scope.configurationInfo_ = Scope::status::READ;
+         if (!authUser.empty())
+         {
+            system::User user;
+            system::User::getUserFromIdentifier(authUser,user);
+            scope.configurationInfoUser_ = user;
+         }
+      }
+      else if (uri == "environment_info")
+      {
+         scope.environmentInfo_ = Scope::status::READ;
+         if (!authUser.empty())
+         {
+            system::User user;
+            system::User::getUserFromIdentifier(authUser,user);
+            scope.environmentInfoUser_ = user;
+         }
+      }
+      else if (uri == "r_python_version")
+      {
+         scope.rPythonVersion_ = Scope::status::READ;
+         if (!authUser.empty())
+         {
+            system::User user;
+            system::User::getUserFromIdentifier(authUser,user);
+            scope.rPythonVersionUser_ = user;
+         }
+      }
+      else if (uri == "historical_info")
+      {
+         scope.historicalInfo_ = Scope::status::READ;
+         if (!authUser.empty())
+         {
+            system::User user;
+            system::User::getUserFromIdentifier(authUser,user);
+            scope.historicalInfoUser_ = user;
+         }
+      }
+   }
+
+   pAuthToken->scopes.push_back(scope);
+
+   return Success();
+}
+
+bool AuthToken::isAuthorized(const std::string& uri)
+{
+   //get the first one:maybe there will be more scopes in the future
+   Scope scope = scopes[0];
+
+   //how I suppose to fetch user name here?
+   if (uri == "version")
+   {
+      if (scope.version_ == Scope::status::READ)
+      {
+         return true;
+      }
+   }
+
+   return false;
+}
+
+} // namespace auth_api
+} // namespace server
+} // namespace rstudio

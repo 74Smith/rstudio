@@ -35,7 +35,6 @@ namespace external_api {
 
 Error initialize()
 {  
-
    if (!server::options().serverOffline())
    {  
 
