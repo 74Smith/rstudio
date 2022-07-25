@@ -80,7 +80,7 @@ private:
    std::string jti_;
    double exp_;
 
-   std::vector<Scope> scopes;  
+   std::vector<Scope> scopes_;  
 };
 
 } // namespace auth_api

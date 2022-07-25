@@ -67,7 +67,7 @@ void handleV1VersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnecti
    AuthToken auth;
    Error error = AuthToken::parseAuthToken(ptrConnection,&auth);
 
-   if(error)
+   if (error)
    {
       LOG_ERROR(error);
       ptrConnection->writeError(error);
@@ -75,7 +75,7 @@ void handleV1VersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnecti
       return;
    }
 
-   if(!auth.isAuthorized("version"))
+   if (!auth.isAuthorized("version"))
    {
       ptrConnection->response().setStatusCode(http::status::Unauthorized);
       ptrConnection->writeResponse();

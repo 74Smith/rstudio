@@ -171,10 +171,10 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
    }
    
    // TODO: We need to change the way of aud verification eventually
-   if(pAuthToken->aud_ != getServerStringOption(kLauncherAddress))
-   {
-      return Error(json::errc::Unauthorized, ERROR_LOCATION);
-   }
+   //if (pAuthToken->aud_ != getServerStringOption(kLauncherAddress))
+   //{
+   //   return Error(json::errc::Unauthorized, ERROR_LOCATION);
+   //}
    
    //Extract the scope token
    std::vector<std::string> scopeTokenParts;
@@ -276,7 +276,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
    }
 
-   pAuthToken->scopes.push_back(scope);
+   pAuthToken->scopes_.push_back(scope);
 
    return Success();
 }
@@ -284,7 +284,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
 bool AuthToken::isAuthorized(const std::string& uri)
 {
    //get the first one:maybe there will be more scopes in the future
-   Scope scope = scopes[0];
+   Scope scope = scopes_[0];
 
    //how I suppose to fetch user name here?
    if (uri == "version")
