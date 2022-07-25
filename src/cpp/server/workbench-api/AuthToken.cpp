@@ -88,7 +88,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       return error;
    }
    
-   //can't be authorized
+   //compare signature with calculatedChecksum to decide whether authorized or not
    if (calculatedChecksum != signature)
    {
       return Error(json::errc::Unauthorized, ERROR_LOCATION);
@@ -170,7 +170,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
    }
    
-   //Compare with kLauncherAddress
+   // TODO: We need to change the way of aud verification eventually
    if(pAuthToken->aud_ != getServerStringOption(kLauncherAddress))
    {
       return Error(json::errc::Unauthorized, ERROR_LOCATION);
