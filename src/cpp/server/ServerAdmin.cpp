@@ -16,7 +16,6 @@
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
-#include <core/http/HeaderCookieConstants.hpp>
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/LogOptions.hpp>

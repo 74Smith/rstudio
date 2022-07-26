@@ -17,7 +17,6 @@
 #include <core/FileSerializer.hpp>
 #include <core/DateTime.hpp>
 #include <core/http/AsyncConnection.hpp>
-#include <core/http/HeaderCookieConstants.hpp>
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/Request.hpp>
 #include <core/text/TemplateFilter.hpp>

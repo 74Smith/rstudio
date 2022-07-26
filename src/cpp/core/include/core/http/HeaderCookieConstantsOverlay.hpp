@@ -16,6 +16,8 @@
 #ifndef CORE_HTTP_HEADER_CONSTANTS_OVERLAY_HPP
 #define CORE_HTTP_HEADER_CONSTANTS_OVERLAY_HPP
 
+#include <core/http/HeaderCookieConstants.hpp>
+
 // NOTE: All cookie and header constants should be defined in this file. When making changes to this
 // file, keep cookies and headers grouped together and alphabetized within each section. Be sure to
 // document all changes in the Header and Cookie Dictionary at
