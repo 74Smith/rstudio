@@ -19,6 +19,7 @@
 #include <shared_core/json/Json.hpp>
 #include <core/json/JsonRpc.hpp>
 
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
 

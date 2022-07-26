@@ -23,6 +23,7 @@
 
 #include <core/http/ChunkProxy.hpp>
 #include <core/http/Header.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/SocketUtils.hpp>

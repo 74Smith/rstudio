@@ -16,6 +16,7 @@
 #include <server/vscode/VSCode.hpp>
 
 #include <core/RegexUtils.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/ShellUtils.hpp>
@@ -26,7 +27,6 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 
-#include <server_core/http/HeaderConstants.hpp>
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/SafeConvert.hpp>
