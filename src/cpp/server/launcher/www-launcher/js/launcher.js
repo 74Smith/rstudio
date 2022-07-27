@@ -706,7 +706,6 @@ var LauncherUI = (function () {
             this.options.className = this.uiOptions.fieldset_class;
         form.appendChild(this.options);
         this.host.appendChild(form);
-        debugger;
         this.showClusterOptions(this.cluster.selectedIndex);
         (_a = this.onUiRender) === null || _a === void 0 ? void 0 : _a.call(this, info, uiOptions);
     };

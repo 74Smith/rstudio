@@ -282,7 +282,6 @@ class LauncherUI {
       this.host.appendChild(form);
 
       // Load the options for the first cluster
-      debugger;
       this.showClusterOptions(this.cluster.selectedIndex);
       this.onUiRender?.(info, uiOptions); 
    }

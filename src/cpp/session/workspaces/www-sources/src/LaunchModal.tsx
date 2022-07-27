@@ -170,7 +170,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
           ref={ el => {
             if (this.state.activeWorkbench) {
               el?.appendChild(this.plugin);
-              sizeToContent(el, false);
+              sizeToContent(el, this.state.workbenches.length === 1);
             } else {
               sizeToContent(el, true);
             }
@@ -324,10 +324,11 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     this.homepageLauncher.addEventListener('ui-rendered', evt => {
       const { info, uiOptions } = (evt as UiRenderedEvent);
+      const workbenches = Object.keys(info.workbenches);
       this.setState({ 
         hideWorkbenchSelection: false,
         workbenches: Object.keys(info.workbenches),
-        activeWorkbench: ''
+        activeWorkbench: workbenches.length === 1 ? workbenches[0] : ''
       });
 
       this.props.onLauncherUiRendered?.(info, uiOptions);
@@ -335,7 +336,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       // add the modified event listener AFTER the initial render
       this.homepageLauncher?.addEventListener('launch-spec-modified', evt => {
         const { spec } = (evt as LaunchSpecModifiedEvent);
-        sizeToContent(this.plugin.parentElement, false);
+        sizeToContent(this.plugin.parentElement, workbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
       });
     });
