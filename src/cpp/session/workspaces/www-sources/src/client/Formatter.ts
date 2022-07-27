@@ -146,6 +146,8 @@ export default class Formatter {
 
    public formatSize(): (bytes: number) => string {
      return bytes => {
+       if (typeof bytes !== 'number') { return ''; }
+
        const labels = [ 'B', 'KB', 'MB', 'GB', 'TB', 'PB' ];
        let i = 0;
        let divisor = 1;
