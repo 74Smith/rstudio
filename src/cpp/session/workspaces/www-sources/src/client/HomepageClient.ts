@@ -1,10 +1,10 @@
 /*
- * Model.ts
+ * HomepageClient.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -36,6 +36,7 @@ import {
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
+import { RStudioPro } from './Workbenches';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -606,7 +607,7 @@ export default class HomepageClient extends EventTarget {
     const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
 
     this.lastUserActions.set(newSession.id, {
-      name: existingSession?.workbench === 'RStudio' ? 'resume' : 'launch',
+      name: existingSession?.workbench === RStudioPro ? 'resume' : 'launch',
       sessionName: params.name,
       sessionId: newSession.id,
       timestamp 
@@ -658,7 +659,7 @@ export default class HomepageClient extends EventTarget {
       }
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
-      if (this.pendingAutoJoin && workbench === 'RStudio') {
+      if (this.pendingAutoJoin && workbench === RStudioPro) {
         this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 

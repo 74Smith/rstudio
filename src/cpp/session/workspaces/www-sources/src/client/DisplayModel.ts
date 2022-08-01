@@ -1,10 +1,10 @@
 /*
  * DisplayModel.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -22,6 +22,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 import HomepageClient from './HomepageClient';
+import { RStudioPro } from './Workbenches';
 
 export default class DisplayModel extends EventTarget {
 
@@ -188,11 +189,11 @@ export default class DisplayModel extends EventTarget {
 
     // initialize empty job status on all sessions
     // modify session URLs to include launcher argument
-    // if the model has launcher_sessions flag and session workbench is RStudio
+    // if the model has launcher_sessions flag and session workbench is RStudio Pro
     for (const session of model.sessions) {
       session.job_status = '';
       session.jobs = session.jobs || [];
-      if (model.launcher_sessions && session.workbench === 'RStudio' && session.url) {
+      if (model.launcher_sessions && session.workbench === RStudioPro && session.url) {
         try {
           const url = new URL(session.url);
           url.searchParams.set('launcher', '1');

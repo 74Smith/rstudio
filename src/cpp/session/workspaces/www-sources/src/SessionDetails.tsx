@@ -1,10 +1,10 @@
 /*
  * SessionDetails.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -16,6 +16,7 @@
 import { ISession } from './client/Interface';
 import React from 'react';
 import { sessionStatus } from './client/Status';
+import { RStudioDesktopPro, RStudioPro } from './client/Workbenches';
 
 interface ISessionDetailsProps {
    session: ISession;
@@ -29,7 +30,7 @@ export default class Session extends React.Component <ISessionDetailsProps> {
     const suspended = !session.running && !session.executing;
     const status = sessionStatus(session);
 
-    const renderOpenInRDPLink = session.workbench === 'RStudio';
+    const renderOpenInRDPLink = session.workbench === RStudioPro;
 
     // pass the sessionURL within the query string by encoding it
     const sessionUrl = encodeURIComponent(session.url);
@@ -105,7 +106,7 @@ export default class Session extends React.Component <ISessionDetailsProps> {
                   download={ (session.formatted.get('display_name') as string) +
                           '_session.rdprsp' }
                 >
-                       Open session in RStudio Desktop Pro
+                       Open session in { RStudioDesktopPro }
                 </a>
               </th>
             </tr>

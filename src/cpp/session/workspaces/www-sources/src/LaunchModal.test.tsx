@@ -1,3 +1,29 @@
+/*
+ * LaunchModal.test.tsx
+ *
+ * Copyright (C) 2022 by Posit, PBC
+ *
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+import '@testing-library/jest-dom';
+import MockServer from './client/MockServer';
+import { promises as fsp, createReadStream } from 'fs';
+import path from 'path';
+import DisplayModel from './client/DisplayModel';
+import { OfflineModel } from './client/HomepageClient';
+import { IModel } from './client/Interface';
+import loadTestModels from './client/TestModelLoader';
+import React from 'react';
+import { act, render } from '@testing-library/react';
+import LaunchModal from './LaunchModal';
 import '@testing-library/jest-dom';
 import MockServer from './client/MockServer';
 import { promises as fsp, createReadStream } from 'fs';
@@ -10,6 +36,7 @@ import React from 'react';
 import { act, render } from '@testing-library/react';
 import LaunchModal from './LaunchModal';
 import userEvent from '@testing-library/user-event';
+import { RStudioPro, Workbenches } from './client/Workbenches';
 
 const modelData: IModel[] = [];
 
@@ -17,12 +44,7 @@ let scriptCode = '';
 
 const PORT = 65100;
 const URL_PREFIX = `http://localhost:${PORT}`;
-const WORKBENCHES = [ 
-  'Jupyter Notebook',
-  'JupyterLab',
-  'RStudio',
-  'VS Code'
-];
+const WORKBENCHES = Workbenches.slice();
 
 const DEFAULT_NAMES = WORKBENCHES.map(workbench => `${workbench} Session`);
 
@@ -217,7 +239,7 @@ test('test that launcherUi can handle zero available images for a cluster', done
           try {
             // according to this particular model, there are no availableImages to select
             // The UI will should present a fixed value with the default image of the default workbench (Which is RStudio)
-            expect(imageField.textContent).toBe(info.workbenches['RStudio'].default_image);
+            expect(imageField.textContent).toBe(info.workbenches[RStudioPro].default_image);
 
             done();
           } catch (err) {
@@ -317,14 +339,14 @@ test('test that launcher switches images after user has manually changed name', 
               expect(nameField.value).toBe('Custom Name');
 
               switch(workbenchField.value) {
-              case 'RStudio':
+              case RStudioPro:
                 expect(imageField.textContent).toBe('rstudio-image (default)');
                 break;
-              case 'Jupyter Notebook':
-              case 'JupyterLab':
+              case JupyterNotebook:
+              case JupyterLab:
                 expect(imageField.textContent).toBe('jupyter-image');
                 break;
-              case 'VS Code':
+              case VSCode:
                 expect(imageField.textContent).toBe('vscode-image');
                 break;
               }
@@ -384,14 +406,14 @@ test('test that launcher switches images and auto-generates names', done => {
               expect(nameField.value).toBe(`${workbenchField.value} Session`);
 
               switch(workbenchField.value) {
-              case 'RStudio':
+              case RStudioPro:
                 expect(imageField.textContent).toBe('rstudio-image (default)');
                 break;
-              case 'Jupyter Notebook':
-              case 'JupyterLab':
+              case JupyterNotebook:
+              case JupyterLab:
                 expect(imageField.textContent).toBe('jupyter-image');
                 break;
-              case 'VS Code':
+              case VSCode:
                 expect(imageField.textContent).toBe('vscode-image');
                 break;
               }

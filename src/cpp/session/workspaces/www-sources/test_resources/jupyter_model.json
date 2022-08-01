@@ -74,7 +74,7 @@
   "empty_project_id": "cfc78a31",
   "workspaces_project_id": "3c286bd3",
   "workbenches": [
-    "RStudio",
+    "RStudio Pro",
     "JupyterLab",
     "Jupyter Notebook",
     "VS Code"

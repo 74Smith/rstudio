@@ -1,8 +1,24 @@
+/*
+ * Status.test.ts
+ *
+ * Copyright (C) 2022 by Posit, PBC
+ *
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import { IJob, ISession, Primitive } from './Interface';
 import { sessionStatus } from './Status';
+import { RStudioPro } from './Workbenches';
 
 const now = new Date().getTime();
-const R_WORKBENCH = 'RStudio';
+const R_WORKBENCH = RStudioPro;
 const NON_R_WORKBENCH = 'Anything Else';
 
 // this default session is not running and not executing
@@ -69,7 +85,7 @@ const defaultJob: IJob = {
 
 test('Session displays pending status description correctly', () => {
 
-  // must be RStudio workbench
+  // must be RStudio Pro workbench
   // this isn't really a possible state, but it should still display properly
   // with two pending jobs in the description
   const session: ISession = {

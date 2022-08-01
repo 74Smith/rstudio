@@ -20,7 +20,7 @@
       "suspend_size": 0,
       "launch_parameters": null,
       "created": 1638309013156,
-      "workbench": "RStudio",
+      "workbench": "RStudio Pro",
       "formatted": {},
       "job_status": ""
     }
@@ -46,7 +46,7 @@
   "empty_project_id": "cfc78a31",
   "workspaces_project_id": "3c286bd3",
   "workbenches": [
-    "RStudio",
+    "RStudio Pro",
     "VS Code"
   ],
   "published_apps": [],

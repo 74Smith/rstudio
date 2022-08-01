@@ -33,7 +33,7 @@
 #define kWorkspacesId              "3c286bd3"
 #define kVSCodeId                  "3c9ab5a7"
 
-#define kWorkbenchRStudio          "RStudio"
+#define kWorkbenchRStudio          "RStudio Pro"
 #define kWorkbenchJupyterLab       "JupyterLab"
 #define kWorkbenchJupyterNotebook  "Jupyter Notebook"
 #define kWorkbenchVSCode           "VS Code"

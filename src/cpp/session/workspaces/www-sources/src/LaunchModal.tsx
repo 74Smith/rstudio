@@ -1,10 +1,10 @@
 /*
  * LaunchModal.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -26,6 +26,7 @@ import { error as alertError } from './Alerts';
 import './LaunchModal.css';
 import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from './client/Launcher';
 import WorkbenchSelection from './WorkbenchSelection';
+import { RStudioPro } from './client/Workbenches';
 
 export interface ILaunchModalProps extends IModalProps {
   remote: HomepageClient;
@@ -264,7 +265,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.setState({ 
       hideWorkbenchSelection: true,
       workbenches: [],
-      activeWorkbench: 'RStudio'
+      activeWorkbench: RStudioPro
     });
 
     this.session = session;
@@ -274,7 +275,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       launch_spec: this.session.launch_parameters,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: [ 'RStudio' ] // only R sessions may be resumed
+      workbenches: [ RStudioPro ] // only R sessions may be resumed
     });
 
     resetSize(this.plugin.parentElement);

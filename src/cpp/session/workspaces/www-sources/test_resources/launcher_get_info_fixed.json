@@ -7,7 +7,7 @@
       "name": "Kubernetes",
       "type": "Kubernetes",
       "workbenches": {
-        "RStudio": {
+        "RStudio Pro": {
           "supports_interactive_sessions": true,
           "supports_adhoc_jobs": true
         },
@@ -39,7 +39,7 @@
         {
           "image": "rstudio-launcher-images/jupyterlab2x:1.26.1",
           "workbenches": {
-            "RStudio": {
+            "RStudio Pro": {
               "supports_interactive_sessions": false,
               "supports_adhoc_jobs": false
             },
@@ -56,7 +56,7 @@
         {
           "image": "rstudio-launcher-images/rstudio-server:1.26.1",
           "workbenches": {
-            "RStudio": {
+            "RStudio Pro": {
               "supports_interactive_sessions": false,
               "supports_adhoc_jobs": false
             },
@@ -73,7 +73,7 @@
         {
           "image": "rstudio-launcher-images/vs-code:1.26.1",
           "workbenches": {
-            "RStudio": {
+            "RStudio Pro": {
               "supports_interactive_sessions": false,
               "supports_adhoc_jobs": false
             },
@@ -98,7 +98,7 @@
     "revision": "2021-06-29T15:41:18Z.cdf6af235a"
   },
   "workbenches": {
-    "RStudio": {
+    "RStudio Pro": {
       "default_cluster": "Kubernetes",
       "default_image": "rstudio-launcher-images/rstudio-server:1.26.1"
     },
