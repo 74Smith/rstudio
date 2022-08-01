@@ -24,6 +24,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/ChunkProxy.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>

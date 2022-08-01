@@ -28,7 +28,6 @@
 using namespace rstudio::core;
 using namespace boost::placeholders;
 
-
 namespace rstudio {
 namespace server {
 namespace external_api {

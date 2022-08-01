@@ -28,18 +28,16 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace server {
 namespace external_api {
-namespace version{
+namespace version {
 
 void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 { 
    json::Object responseJson;
    std::string buildNumber = RSTUDIO_VERSION_SUFFIX;
 
-   // split on +
    int prefix = buildNumber.find('+')+1;
    buildNumber = buildNumber.substr(prefix,buildNumber.size()-prefix);
 
-   // Add fields that match the spec
    responseJson["version"] = RSTUDIO_VERSION;
    responseJson["version_major"] = RSTUDIO_VERSION_MAJOR;
    responseJson["version_minor"] = RSTUDIO_VERSION_MINOR;
@@ -48,7 +46,6 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    responseJson["version_release_name"] = RSTUDIO_RELEASE_NAME;
    responseJson["build_type"] = RSTUDIO_BUILD_TYPE;
    
-   // Put JSON object into response and send
    ptrConnection->response().setNoCacheHeaders();
    ptrConnection->response().setContentType("application/json");
    std::stringstream str;
@@ -65,7 +62,7 @@ void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection
 void handleV1VersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    AuthToken auth;
-   Error error = AuthToken::parseAuthToken(ptrConnection,&auth);
+   Error error = AuthToken::parseAuthToken(ptrConnection, &auth);
 
    if (error)
    {

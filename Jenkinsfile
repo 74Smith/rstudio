@@ -1,5 +1,7 @@
 #!groovy
 
+import org.jenkinsci.plugins.workflow.steps.FlowInterruptedException
+
 properties([
     disableConcurrentBuilds(),
     buildDiscarder(logRotator(artifactDaysToKeepStr: '',
@@ -444,7 +446,7 @@ try {
                                     def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
                                     packageVersion = packageVersion.replace('+', '-')
 
-                                    def packageName = "RStudio-${packageVersion}-RelWithDebInfo"
+                                    def packageName = "RStudio-pro-${packageVersion}-RelWithDebInfo"
 
                                     withCredentials([file(credentialsId: 'ide-windows-signing-pfx', variable: 'pfx-file'), string(credentialsId: 'ide-pfx-passphrase', variable: 'pfx-passphrase')]) {
                                         bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.19041.0\\x86\\signtool\" sign /f %pfx-file% /p %pfx-passphrase% /v /debug /n \"RStudio PBC\" /t http://timestamp.digicert.com  package\\win32\\build\\${packageName}.exe"
@@ -457,7 +459,7 @@ try {
                                     packageVersion = packageVersion.replace('+', '-')
 
                                     def buildDest = "s3://rstudio-ide-build/${current_container.flavor}/windows"
-                                    def packageName = "RStudio-${packageVersion}"
+                                    def packageName = "RStudio-pro-${packageVersion}"
 
                                     // strip unhelpful suffixes from filenames
                                     bat "move package\\win32\\build\\${packageName}-RelWithDebInfo.exe package\\win32\\build\\${packageName}.exe"
@@ -477,7 +479,7 @@ try {
                                     def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
                                     packageVersion = packageVersion.replace('+', '-')
 
-                                    def packageName = "RStudio-${packageVersion}"
+                                    def packageName = "RStudio-pro-${packageVersion}"
                                     withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
 
                                         // derive product
@@ -546,6 +548,9 @@ try {
         slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'good', message: "${messagePrefix} passed (${currentBuild.result})"
     }
 
+} catch(FlowInterruptedException interrupted) {
+   slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${interrupted.getCause()}"
+   error("failed: ${interrupted.getCause()}")
 } catch(err) {
    slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${err}"
    error("failed: ${err}")

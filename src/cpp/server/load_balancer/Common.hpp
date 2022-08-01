@@ -16,9 +16,7 @@
 #ifndef SERVER_LOAD_BALANCER_COMMON_HPP
 #define SERVER_LOAD_BALANCER_COMMON_HPP
 
-#define kViaHeader             "Via"
 #define kViaHeaderValue        "1.1 RStudio"
-#define kRouteCookie           "session-host-route"
 
 #include <string>
 
