@@ -1,5 +1,5 @@
 /*
- * AuthAPI.hpp
+ * ActiveSession.hpp
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -13,51 +13,24 @@
  *
  */
 
-#ifndef AUTH_API
-#define AUTH_API
-
-#include <map>
-#include <string>
-#include <ctime>
-
-#include <boost/date_time/posix_time/posix_time.hpp>
-
-#include <shared_core/DateTime.hpp>
-
+#ifndef ACTIVE_SESSION_API
+#define ACTIVE_SESSION_API
 #include <core/http/AsyncConnection.hpp>
-
 #include <shared_core/json/Json.hpp>
 
-using namespace rstudio::core;
-
-namespace rstudio {
-
-namespace core {
-   class Error;
-}
-}
+#include <core/r_util/RActiveSessions.hpp>
 
 namespace rstudio {
 namespace server {
-namespace auth_api {
+namespace external_api {
+namespace active_session{
 
-class Auth
-{
-public:
-   Auth();
-   virtual ~Auth();
+void handleActiveSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
-   void setAuthToken(std::string token);
-   const std::string& getAuthToken() const;
+void handleV1ActiveSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
 
-   bool isAuthorized(const std::string& uri);
-   static Error createAuthToken(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, Auth* pAuthToken);
-private:
-   std::string authToken;
-};
-
-} // namespace auth_api
+} // namespace active_session
+} // namespace external_api
 } // namespace server
 } // namespace rstudio
-
 #endif
