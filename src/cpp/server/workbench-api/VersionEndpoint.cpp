@@ -60,12 +60,6 @@ void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection
 
 void handleV1VersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
-   //if(!auth())
-   //{
-   //   write error
-   //   return;
-   //}
-
    writeResponse(ptrConnection);
 }
 
