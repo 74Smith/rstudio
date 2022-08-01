@@ -94,6 +94,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/CityHash.cpp
    load_balancer/Common.cpp
    load_balancer/Config.cpp
+   load_balancer/LauncherLoadBalancer.cpp
    load_balancer/LoadBalancer.cpp
    load_balancer/LoadBalancerDb.cpp
    load_balancer/NodeResolver.cpp

@@ -59,6 +59,7 @@
 
 #include "Common.hpp"
 #include "Config.hpp"
+#include "LauncherLoadBalancer.hpp"
 #include "LoadBalancerDb.hpp"
 #include "NodeStatus.hpp"
 #include "NodeSelector.hpp"
@@ -375,6 +376,8 @@ Error distributeNodeStatus(const Node& node)
 {
    if (!node.empty())
    {
+      syncLauncherLoadBalancerNodeState();
+
       // create and send update node event
       json::Object data = nodeAsJson(node);
       DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
@@ -518,6 +521,8 @@ void handleDistributedEvent(const DistributedEvent& event)
 
       Node node(id, host, ipv4, port, lastSeen, status);
       config().readNodeUpdate(node);
+
+      syncLauncherLoadBalancerNodeState();
    }
 }
 
@@ -558,26 +563,39 @@ Error initialize()
       // that happen after the initial database read
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
 
-      // schedule distributed event to announce ourselves to the other nodes
-      // once the http server is started
-      // scheduling this during verifyInstallation will cause rsession to hang
       if (!options().verifyInstallation())
       {
-        scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-           boost::posix_time::seconds(5), 
-           []()
-           {
-              Error error = distributeNodeStatus();
-              if (error)
-              {
-                 error.addProperty("description",
-                    "Attempt to notify other nodes of this node's status failed.");
-                 LOG_ERROR(error);
-              }
-              return false;
-           },
-           true
-        )));
+         // schedule distributed event to announce ourselves to the other nodes
+         // once the http server is started
+         // scheduling this during verifyInstallation will cause rsession to hang
+         scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+            boost::posix_time::seconds(5),
+            []()
+            {
+               Error error = distributeNodeStatus();
+               if (error)
+               {
+                  error.addProperty("description",
+                     "Attempt to notify other nodes of this node's status failed.");
+                  LOG_ERROR(error);
+               }
+               return false;
+            },
+            true
+         )));
+
+         // schedule a periodic command to make sure we update load balance state
+         // of the local launcher to make sure the state does not stay out of sync
+         // if it changes process IDs (such as after a crash)
+         scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+            boost::posix_time::seconds(60),
+            []()
+            {
+               syncLauncherLoadBalancerNodeState();
+               return true;
+            },
+            true
+         )));
       }
    }
 

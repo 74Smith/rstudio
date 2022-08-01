@@ -194,6 +194,8 @@ Error Config::read()
          std::string diagnostics;
          std::string connectionTimeout;
          std::string verifySslCerts;
+         std::string launcherBalancingEnabled;
+         std::string launcherBalancingCluster;
          std::vector<Node> legacyNodes;
          for (const std::string& line: lines)
          {
@@ -252,6 +254,14 @@ Error Config::read()
                   else if (name == "diagnostics")
                   {
                      diagnostics = matches[2];
+                  }
+                  else if (name == kLauncherBalancingEnabled)
+                  {
+                     launcherBalancingEnabled = matches[2];
+                  }
+                  else if (name == kLauncherBalancingCluster)
+                  {
+                     launcherBalancingCluster = matches[2];
                   }
                   else if (name == "timeout")
                   {
@@ -404,6 +414,13 @@ Error Config::read()
             verifySslCerts_ = true;
          else
             verifySslCerts_ = (verifySslCerts != "0");
+
+         if (launcherBalancingEnabled.empty())
+            launcherBalancingEnabled_ = true;
+         else
+            launcherBalancingEnabled_ = (launcherBalancingEnabled != "0");
+
+         launcherBalancingCluster_ = launcherBalancingCluster;
       }
 
       // validate that there is a secure-cookie-key and that it
@@ -755,6 +772,31 @@ bool Config::verifySslCerts() const
    return verifySslCerts;
 }
 
+bool Config::launcherBalancingEnabled() const
+{
+   bool launcherBalancingEnabled = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      launcherBalancingEnabled = launcherBalancingEnabled_;
+   }
+   END_LOCK_MUTEX
+
+   return launcherBalancingEnabled;
+}
+
+std::string Config::launcherBalancingCluster() const
+{
+   std::string launcherBalancingCluster;
+
+   LOCK_MUTEX(mutex_)
+   {
+      launcherBalancingCluster = launcherBalancingCluster_;
+   }
+   END_LOCK_MUTEX
+
+   return launcherBalancingCluster;
+}
 
 Error Config::initCluster(boost::shared_ptr<IConnection> dbConnection)
 {
