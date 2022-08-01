@@ -105,6 +105,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp
+   workbench-api/ExternalAPI.cpp
+   workbench-api/VersionEndpoint.cpp
    workspaces/Workspaces.cpp
 )
 
