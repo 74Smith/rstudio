@@ -20,6 +20,7 @@
 #include <core/system/System.hpp>
 #include <shared_core/Error.hpp>
 #include <server_core/UrlPorts.hpp>
+#include "UrlPorts.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -35,80 +36,38 @@ using namespace rstudio::core;
  * @return The obfuscated port value
  */
 
-void printExitError()
-{
-   std::cerr << "\nrserver-url: invalid options\n\n"
-      "Usage: rserver-url -<OPTIONAL FLAGS> <PORT> <TOKEN>\n"
-      "TOKEN is optional when the environment variable RS_PORT_TOKEN is set.\n\n" 
-      "Optional flags:\n"
-      "   l: long - displays the complete URL.\n\n";
-}
-
 int main(int argc, char * const argv[])
 {
-   if (argc < 2)
+   int port;
+   bool longOutput = false;
+   std::string portToken;
+   if (!parseArguments(argc, argv, longOutput, &port, &portToken))
    {
-      printExitError();
+      std::cerr << "\nrserver-url: invalid options\n\n"
+         "Usage: rserver-url -<OPTIONAL FLAGS> <PORT> <TOKEN>\n"
+         "TOKEN is optional when the environment variable RS_PORT_TOKEN is set.\n\n" 
+         "Optional flags:\n"
+         "   l: long - displays the complete URL.\n\n";
+
       return EXIT_FAILURE;
    }
 
-   bool longOutput = false;
-   int port;
-   std::string portToken = std::getenv("RS_PORT_TOKEN");
-
-   if (std::string(argv[1]).at(0) == '-')
-   {
-      if (std::string(argv[1]).at(1) != 'l')
-      {
-         printExitError();
-         return EXIT_FAILURE;
-      }
-
-      longOutput = true;
-      if (argc < 3 || argc > 4 || (argc == 3 && portToken.empty()))
-      {
-         printExitError();
-         return EXIT_FAILURE;
-      }
-      if (argc != 3)
-      {
-         portToken = argv[3];
-      }
-      try
-      {
-         port = std::stoi(argv[2]);
-      }
-      CATCH_UNEXPECTED_EXCEPTION
-   }
-   else
-   {
-      if (argc > 3 || (argc == 2 && portToken.empty()))
-      {
-         printExitError();
-         return EXIT_FAILURE;
-      }
-      if (argc > 2)
-      {
-         portToken = argv[2];
-      }
-      try
-      {
-         port = std::stoi(argv[1]);
-      }
-      CATCH_UNEXPECTED_EXCEPTION
-   }
-
+   std::string transformedPort = server_core::transformPort(portToken, port);
    if (!longOutput)
    {
-      std::cout << server_core::transformPort(portToken, port);
-      return EXIT_SUCCESS;
+      std::cout << transformedPort;
    }
    else
    {
-      std::string url = std::string(std::getenv("RS_SERVER_URL")) + std::string(std::getenv("RS_SESSION_URL")) + "p/";
-      url += server_core::transformPort(portToken, port) + "/";
-      std::cout << url << std::endl;
-      return EXIT_SUCCESS;
+      char* pSessionPath = std::getenv("RS_SESSION_URL");
+      std::string sessionPath = pSessionPath != NULL ? std::string(pSessionPath) : std::string();
+
+      char* pServerPath = std::getenv("RS_SERVER_URL");
+      std::string serverPath = pServerPath != NULL ? std::string(pServerPath) : std::string();
+
+      std::cout << serverPath + sessionPath + "p/" + transformedPort + "/" << std::endl;
    }
-   return EXIT_FAILURE;
+   return EXIT_SUCCESS;
 }
+
+

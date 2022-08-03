@@ -20,6 +20,7 @@ project (RSERVER_URLS)
 
 # source files
 set(URL_SOURCE_FILES
+    UrlPorts.hpp
     UrlPortsMain.cpp
 )
 
@@ -31,8 +32,7 @@ include_directories(
    ${SERVER_CORE_SOURCE_DIR}/include
    ${SHARED_CORE_SOURCE_DIR}/include
    ${CORE_SOURCE_DIR}/include
-   #${URL_INCLUDE_DIR}
-   include
+   ${TESTS_INCLUDE_DIR}
 )
 
 # define executable
@@ -45,3 +45,25 @@ target_link_libraries(rserver-url
 
 # installation rules
 install(TARGETS rserver-url DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+# test files
+if (RSTUDIO_UNIT_TESTS_ENABLED)
+
+   set(URL_TEST_FILES
+       UrlPorts.hpp
+       UrlPortsMainTests.cpp)
+
+   add_executable(rserver-url-tests
+      TestMain.cpp
+      ${URL_TEST_FILES}
+   )
+
+   target_link_libraries(rserver-url-tests
+      rstudio-server-core
+      rstudio-core
+      rstudio-server-core
+      ${CRASHPAD_LIBRARIES}
+      ${SOCI_LIBRARIES}
+      ${SERVER_SYSTEM_LIBRARIES}
+   )
+endif()
