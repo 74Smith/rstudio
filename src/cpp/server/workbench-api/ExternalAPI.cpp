@@ -44,7 +44,14 @@ Error initialize()
       uri_handlers::add(
                "/external/v1/version",
                boost::bind(version::handleV1VersionRequest, _1));
-      
+
+      uri_handlers::add(
+               "/external/session",
+               boost::bind(active_session::handleActiveSessionRequest, _1));
+
+      uri_handlers::add(
+               "/external/v1/session",
+               boost::bind(active_session::handleV1ActiveSessionRequest, _1));
    }
 
    return Success();

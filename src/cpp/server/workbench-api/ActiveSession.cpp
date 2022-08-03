@@ -16,6 +16,7 @@
 #include "ActiveSession.hpp"
 
 #include <boost/algorithm/string.hpp>
+#include <boost/regex.hpp>
 
 #include <server/ServerUriHandlers.hpp>
 
@@ -28,6 +29,7 @@
 #include "../ServerJobLauncher.hpp"
 #include "../ServerJobLauncherParams.hpp"
 #include "../ServerSessionLauncher.hpp"
+#include "../ServerJobLauncherParams.hpp"
 
 #include <core/FileSerializer.hpp>
 #include <core/system/Environment.hpp>
@@ -54,21 +56,19 @@ namespace server {
 namespace external_api {
 namespace active_session{
 
-bool allIsNum(const std::string& id)
+bool isId(const std::string& id)
 {
-   for(size_t i = 0; i < id.size(); ++i)
-   {
-      int num = (int)id[i];
-      if(num >= 48 && num <= 57) continue;
-      else return false;
-   }
-   return true; 
+   boost::regex expr("session\\/[a-d0-9]{8}");
+   return boost::regex_match(id, expr);
 }
 
-Error parseJsonRquest(const std::string& input,std::string& user,json::Array& fields)
+Error parseJsonRquest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                     std::string& user,json::Array& fields)
 {
    json::Value var;
-   if (var.parse(input) || !var.isObject())
+   auto testLine = ptrConnection->request().body();
+   
+   if (var.parse(ptrConnection->request().body()) || !var.isObject())
    {
       return Error(json::errc::InvalidRequest, ERROR_LOCATION);
    }
@@ -118,70 +118,34 @@ json::Object fetchActiveSessionInfoPartial(const std::string& id,boost::shared_p
              fields.begin(); it != fields.end(); ++it)
    {
       std::string fieldName = (*it).getString();
-
-      if (fieldName == "id")
+      if (fieldName == r_util::ActiveSession::kWorkbench)
       {
-         responseJson["id"] = id;
+         responseJson[fieldName] = session->editor();
       }
-      else if (fieldName == "launch_parameters")
-      { 
-         responseJson["launch_parameters"] = session->kLaunchParameters;
-      }
-      else if (fieldName == "created")
+      else if(fieldName == r_util::ActiveSession::kLaunchParameters)
       {
-         responseJson["created"] = session->kCreated;
+         json::Value launchParamsValue = session->launchParameters();
+         if (!launchParamsValue.isNull() && launchParamsValue.isObject()) 
+         {
+            job_launcher::LaunchParameters launchParams;
+            Error error = job_launcher::LaunchParameters::fromJson(launchParamsValue.getObject(), &launchParams);
+            if (error)
+            {
+               LOG_ERROR(error);
+            }
+            else
+            {
+               responseJson[r_util::ActiveSession::kLaunchParameters] = launchParams.toJson();
+            }   
+         }
       }
-      else if (fieldName == "activity_state")
+      else
       {
-         responseJson["activity_state"] = session->kActivityState;
-      }
-      else if (fieldName == "last_state_updated")
-      {
-         responseJson["last_state_updated"] = session->kLastStateUpdated;
-      }
-      else if (fieldName == "label")
-      {
-         responseJson["label"] = session->kLabel;
-      }
-      else if (fieldName == "display_name")
-      {
-         responseJson["display_name"] = "RStudio Session";
-      }
-      else if (fieldName == "project")
-      {
-         responseJson["project"] = session->kProject;
-      }
-      else if (fieldName == "running")
-      {
-         responseJson["running"] = session->kRunning;
-      }
-      else if (fieldName == "working_dir")
-      {
-         responseJson["working_dir"] = session->kWorkingDir;
-      }
-      else if (fieldName == "executing")
-      {
-         responseJson["executing"] = session->kExecuting;
-      }
-      else if (fieldName == "save_prompt_required")
-      {
-         responseJson["save_prompt_required"] = session->kSavePromptRequired;
-      }
-      else if (fieldName == "last_used")
-      {
-         responseJson["last_used"] = session->kLastUsed;
-      }
-      else if (fieldName == "r_version")
-      {
-         responseJson["r_version"] = session->kRVersion;
-      }
-      else if (fieldName == "r_version_label")
-      {
-         responseJson["r_version_label"] = session->kRVersionLabel;
-      }
-      else if(fieldName == "r_version_home")
-      {
-         responseJson["r_version_home"] = session->kRVersionHome;
+         std::string fieldValue = session->readProperty(fieldName);
+         if (!fieldValue.empty())
+         {
+            responseJson[fieldName] = fieldValue;
+         }
       }
    }
 
@@ -192,41 +156,58 @@ json::Object fetchActiveSessionInfoAll(const std::string& id,boost::shared_ptr<r
 {
    json::Object responseJson;
 
-   responseJson["id"] = id;
-   responseJson["launch_parameters"] = session->kLaunchParameters;
-   responseJson["created"] = session->kCreated;
-   responseJson["activity_state"] = session->kActivityState;
-   responseJson["last_state_updated"] = session->kLastStateUpdated;
-   responseJson["label"] = session->kLabel;
-   responseJson["display_name"] = "RStudio Session";
-   responseJson["project"] = session->kProject;
-   responseJson["running"] = session->kRunning;
-   responseJson["working_dir"] = session->kWorkingDir;
-   responseJson["executing"] = session->kExecuting;
-   responseJson["save_prompt_required"] = session->kSavePromptRequired;
-   responseJson["last_used"] = session->kLastUsed;
-   responseJson["r_version"] = session->kRVersion;
-   responseJson["r_version_label"] = session->kRVersionLabel;
-   responseJson["r_version_home"] = session->kRVersionHome;
+   responseJson[r_util::ActiveSession::kId] = id;
 
+   json::Value launchParamsValue = session->launchParameters();
+   if (!launchParamsValue.isNull() && launchParamsValue.isObject()) 
+   {
+      job_launcher::LaunchParameters launchParams;
+      Error error = job_launcher::LaunchParameters::fromJson(launchParamsValue.getObject(), &launchParams);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         responseJson[r_util::ActiveSession::kLaunchParameters] = launchParams.toJson();
+      }   
+   }
+
+   responseJson[r_util::ActiveSession::kCreated] = session->created();
+   responseJson[r_util::ActiveSession::kActivityState] = session->activityState();
+   responseJson[r_util::ActiveSession::kLastStateUpdated] = session->lastStateUpdated();
+   responseJson[r_util::ActiveSession::kLabel] = session->label();
+   responseJson[r_util::ActiveSession::kDisplayName] = session->label();
+   responseJson[r_util::ActiveSession::kProject] = session->project();
+   responseJson[r_util::ActiveSession::kRunning] = session->running();
+   responseJson[r_util::ActiveSession::kWorkingDir] = session->workingDir();
+   responseJson[r_util::ActiveSession::kExecuting] = session->executing();
+   responseJson[r_util::ActiveSession::kSavePromptRequired] = session->savePromptRequired();
+   responseJson[r_util::ActiveSession::kLastUsed] = session->lastUsed();
+   responseJson[r_util::ActiveSession::kRVersion] = session->rVersion();
+   responseJson[r_util::ActiveSession::kRVersionLabel] = session->rVersionLabel();
+   responseJson[r_util::ActiveSession::kRVersionHome] = session->rVersionHome();
+   responseJson[r_util::ActiveSession::kSuspendSize] = session->suspendSize();
+   responseJson[r_util::ActiveSession::kWorkbench] = session->editor();
+   
    return responseJson;
 }
 
 void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
    //get uri
-   const std::string& uri = ptrConnection->request().uri();
+   const std::string& uri = ptrConnection->request().uri(); 
 
    std::vector<std::string> uriParts;
    boost::split(uriParts, uri, boost::is_any_of("/"));
 
    //extract the id from uriParts
-   std::string id = uriParts.back();
+   std::string id = "session/"+uriParts.back();
 
    //parse the request body
    std::string user;
    json::Array fields;
-   Error errorParse = parseJsonRquest(ptrConnection->request().body(),user,fields);
+   Error errorParse = parseJsonRquest(ptrConnection,user,fields);
    if (errorParse)
    {
       json::setJsonRpcError(errorParse, &ptrConnection->response());
@@ -248,7 +229,7 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    boost::shared_ptr<r_util::ActiveSessions> sessions;
    activeSessions(&sessions,userInfo);
 
-   if(allIsNum(id))
+   if(isId(id))
    {
       boost::shared_ptr<r_util::ActiveSession> session = sessions->get(id);
 
