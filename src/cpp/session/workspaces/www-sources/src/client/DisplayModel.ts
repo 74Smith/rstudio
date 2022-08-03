@@ -83,7 +83,8 @@ export default class DisplayModel extends EventTarget {
         owner:          project.project_owner,
         path:           project.project_dir, 
         url:            project.url,
-        formatted:      new Map<string & keyof IRecentProject, Primitive>()
+        formatted:      new Map<string & keyof IRecentProject, Primitive>(),
+        workbench:      'RStudio'
       });
     }
 
@@ -103,7 +104,8 @@ export default class DisplayModel extends EventTarget {
           owner:          'Me',
           path:           notebook.path, 
           url:            '',
-          formatted:      new Map<string & keyof IRecentProject, Primitive>()
+          formatted:      new Map<string & keyof IRecentProject, Primitive>(),
+          workbench:      'Jupyter Notebook'
         });
       }
     }  

@@ -298,21 +298,18 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     });
     this.setModalVisible();
     this.project = project;
-    const isJupyterProject = project && !project.id;
 
-    // filter available workbenches based on project type
-    // if this is an RStudio project, then we can only launch with RStudio
-    // otherwise, if this is a Jupyter notebook, we can only launch with Jupyter Notebook
-    let allowedWorkbenches = [];
-    if (project === null) {
-      allowedWorkbenches = workbenches;
-    } else if (!isJupyterProject) {
-      allowedWorkbenches = [ 'RStudio' ];
-    } else {
-      allowedWorkbenches = workbenches.filter(value => value.startsWith('Jupyter'));
+    const workbench = project?.workbench || '';
+    let allowedWorkbenches = workbenches.slice();
+
+    if (workbench) {
+      allowedWorkbenches = [ workbench ];
     }
 
-    this.setState({ activeWorkbench: '' });
+    this.setState({ 
+      activeWorkbench: '',
+      workbenches: allowedWorkbenches
+    });
 
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
@@ -324,11 +321,11 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     this.homepageLauncher.addEventListener('ui-rendered', evt => {
       const { info, uiOptions } = (evt as UiRenderedEvent);
-      const workbenches = Object.keys(info.workbenches);
+      // make sure to set the active workbench automatically if there 
+      // is only one available selection
       this.setState({ 
         hideWorkbenchSelection: false,
-        workbenches: Object.keys(info.workbenches),
-        activeWorkbench: workbenches.length === 1 ? workbenches[0] : ''
+        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : ''
       });
 
       this.props.onLauncherUiRendered?.(info, uiOptions);

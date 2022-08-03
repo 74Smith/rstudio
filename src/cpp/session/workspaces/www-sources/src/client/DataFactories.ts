@@ -108,7 +108,8 @@ export function createRecentProject(model?: IModel): IRecentProject {
     owner: 'k8s',
     url: LOCAL_URL,
     canonical_path: PATH,
-    formatted: new Map<string & keyof IRecentProject, Primitive>()
+    formatted: new Map<string & keyof IRecentProject, Primitive>(),
+    workbench: 'RStudio'
   };
 }
 

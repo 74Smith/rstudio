@@ -836,6 +836,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    private launchProjectSession(project: IRecentProject | null) {
      const model = this.props.display.model;
 
+     const workbench = project?.workbench || 'RStudio';
+
      // Infer ID and working directory for project
      let projectId = model.empty_project_id;
      let workingDir = '~';
@@ -852,7 +854,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        this.launchModal.current.launchProjectSession(
          project,
          this.props.display.newSessionName(projectId, model.workbenches),
-         model.workbenches
+         project ? [ workbench ] : model.workbenches
        );
      } else {
        // We aren't using the launcher for sessions, so allocate a new session URL and navigate
@@ -861,7 +863,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          {
            launch_parameters: null,
            project_id: projectId,
-           workbench: 'RStudio', // external workbench sessions require the launcher
+           workbench, // external workbench sessions require the launcher
            working_directory: workingDir
          },
          (newSession: INewSession) => {
