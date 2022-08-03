@@ -1803,6 +1803,9 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string shortSessionId = profile.context.scope.id();
       std::string sessionIdentifier = project + profile.context.scope.id();
 
+      // Just in case we are resuming a session, make sure the old endpoint is removed first
+      removeCachedSessionEndpoint(sessionIdentifier, profile.context.username);
+
       Error profileError = setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
                                   isSecureRequest, &profile);
       if (profileError)
@@ -2026,6 +2029,13 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
 {
    std::string key = sessionId + "." + username;
    return s_endpointCache.get(key, pOutEndpoint);
+}
+
+void removeCachedSessionEndpoint(const std::string& sessionId,
+                                 const std::string& username)
+{
+   std::string key = sessionId + "." + username;
+   s_endpointCache.remove(key);
 }
 
 void cacheSessionEndpoint(const std::string& sessionId,
