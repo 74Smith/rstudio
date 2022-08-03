@@ -605,6 +605,13 @@ Error initialize()
 void stopNode()
 {
    config().stopLocalNode();
+   Error error = distributeNodeStatus();
+   if (error)
+   {
+      error.addProperty("description",
+         "Attempt to notify other nodes of this node going offline failed.");
+      LOG_ERROR(error);
+   }
 }
 
 } // namespace load_balancer

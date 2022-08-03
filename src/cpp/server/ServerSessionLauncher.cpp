@@ -625,11 +625,18 @@ void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 
 void stopNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   load_balancer::stopNode();
-   json::JsonRpcResponse response;
+   // we have to run this asynchronously on a main server thread since the stopNode
+   // code synchronously sends a distributed event - without post(), the call to stopNode
+   // will hang because of some weird interactions with handler threads (the thread we
+   // are currently in, servicing an RPC request) and executing io_service::run()
+   server()->ioService().post([pConnection]()
+   {
+      load_balancer::stopNode();
 
-   json::setJsonRpcResponse(response, &(pConnection->response()));
-   pConnection->writeResponse();
+      json::JsonRpcResponse response;
+      json::setJsonRpcResponse(response, &(pConnection->response()));
+      pConnection->writeResponse();
+   });
 }
 
 void resetCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
