@@ -233,7 +233,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       // launcher parameters
       if (launcherSessions_)
       {
-         Label launcherLabel = new Label("Launcher Options");
+         Label launcherLabel = new Label("Workbench Job Options");
          launcherLabel.addStyleName(styles.header());
          innerContainer.add(launcherLabel);
          HTMLPanel launcherPanel = new HTMLPanel("<div>Loading...</div>");
@@ -299,8 +299,8 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       else if (launcherSessions_ && input.getLaunchSpec() == null)
       {
          RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
-               "Launcher Options Incomplete",
-               "You must specify job launcher options for the new session.");
+               "Workbench Job Options Incomplete",
+               "You must specify Workbench Job options for the new session.");
          return false;
       }
       else
