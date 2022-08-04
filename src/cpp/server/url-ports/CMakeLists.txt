@@ -60,10 +60,5 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    target_link_libraries(rserver-url-tests
       rstudio-server-core
-      rstudio-core
-      rstudio-server-core
-      ${CRASHPAD_LIBRARIES}
-      ${SOCI_LIBRARIES}
-      ${SERVER_SYSTEM_LIBRARIES}
    )
 endif()

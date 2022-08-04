@@ -4,13 +4,23 @@
 
 namespace {
 
-
-std::string getPortTokenEnvVar()
+char* getPort()
 {
-   return "91c63048efb0";
+   return (char*) "8050";
+}
+
+char* getPortTokenEnvVarSetter()
+{
+   return (char*) "RS_PORT_TOKEN=91c63048efb0";
+}
+
+char* getPortTokenEnvVar()
+{
+   return (char*) "91c63048efb0";
 }
 
 } // anonymous namespace
+
 TEST_CASE("Url Ports Main")
 {
 
@@ -19,20 +29,19 @@ TEST_CASE("Url Ports Main")
       int argc = 2;
       char *args[] = {
          (char*)"",
-         (char*)"8050",
+         getPort(),
          NULL
       };
+      putenv(getPortTokenEnvVarSetter());
+
       bool longOutput = false;
       int port;
       std::string portToken;
-
-      char mypath[]="RS_PORT_TOKEN=91c63048efb0"; 
-      putenv(mypath);
-
       bool pass = parseArguments(argc, args, longOutput, &port, &portToken);
+
       CHECK(pass == true);
       CHECK(longOutput == false);
-      CHECK(port == 8050);
+      CHECK(std::to_string(port) == getPort());
       CHECK(portToken == getPortTokenEnvVar());
    }
 
@@ -42,19 +51,19 @@ TEST_CASE("Url Ports Main")
       char *args[] = {
          (char*)"",
          (char*)"-l",
-         (char*)"8000",
+         getPort(),
          NULL
       };
+      putenv(getPortTokenEnvVarSetter());
+
       bool longOutput = false;
       int port;
       std::string portToken;
-
-      char envVars[]="RS_PORT_TOKEN=91c63048efb0"; 
-      putenv(envVars);
       bool pass = parseArguments(argc, args, longOutput, &port, &portToken);
+
       CHECK(pass == true);
       CHECK(longOutput == true);
-      CHECK(port == 8000);
+      CHECK(std::to_string(port) == getPort());
       CHECK(portToken == getPortTokenEnvVar());
    }
 
@@ -63,8 +72,8 @@ TEST_CASE("Url Ports Main")
       int argc = 3;
       char *args[] = {
          (char*)"",
-         (char*)"8050",
-         (char*)"91c63048efb0",
+         getPort(),
+         getPortTokenEnvVar(),
          NULL
       };
 
@@ -75,7 +84,7 @@ TEST_CASE("Url Ports Main")
       bool pass = parseArguments(argc, args, longOutput, &port, &portToken);
       CHECK(pass == true);
       CHECK(longOutput == false);
-      CHECK(port == 8050);
+      CHECK(std::to_string(port) == getPort());
       CHECK(portToken == getPortTokenEnvVar());
    }
 
@@ -85,8 +94,8 @@ TEST_CASE("Url Ports Main")
       char *args[] = {
          (char*)"",
          (char*)"-l",
-         (char*)"8050",
-         (char*)"91c63048efb0",
+         getPort(),
+         getPortTokenEnvVar(),
          NULL
       };
 
@@ -97,7 +106,7 @@ TEST_CASE("Url Ports Main")
       bool pass = parseArguments(argc, args, longOutput, &port, &portToken);
       CHECK(pass == true);
       CHECK(longOutput == true);
-      CHECK(port == 8050);
+      CHECK(std::to_string(port) == getPort());
       CHECK(portToken == getPortTokenEnvVar());
    }
 }
