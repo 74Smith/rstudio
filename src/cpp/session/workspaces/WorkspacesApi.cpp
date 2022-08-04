@@ -371,14 +371,16 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    else if (jobStatus == "Running")
    {
       std::string newState = activityState == kActivityStateRunning || (isRSession && activeSession.running()) ? kActivityStateRunning : kActivityStateStarting;
+      std::string curState = activityState;
       // Move the state forward from Launching/Pending/Suspended to Starting or Running when the job launcher says the session process is running
-      // Don't switch it from Suspended to Running unless at least 2 secs has passed, because the job runs for a bit after the session
-      // exits. When resume is chosen from the homepage, we set the state to Resuming to avoid this tricky Suspended to Started transition.
+      // Don't switch it from Suspended to Running unless at least 5 secs has passed, because the job runs for a bit after the session
+      // exits. When resume is chosen from the homepage, we set the state to Resuming to avoid this tricky Suspended to Started transition but leaving in
+      // this time delay in case the session is resumed some other way
       if (activityState != newState &&
           !ActiveSession::isTransitionState(activityState) &&
           (!isRSession ||
            !ActiveSession::isSessionEndedState(activityState) ||
-           activeSession.lastStateUpdatedTime() + boost::posix_time::seconds(2) < boost::posix_time::microsec_clock::universal_time()))
+           activeSession.lastStateUpdatedTime() + boost::posix_time::seconds(5) < boost::posix_time::microsec_clock::universal_time()))
       {
          if (activityState != kActivityStatePending &&
              activityState != kActivityStateLaunching &&
@@ -389,6 +391,7 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
 
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
+         curState = newState;
       }
 
       if (options().launcherSessionsEnabled())
@@ -398,7 +401,7 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          // This is required for jupyter/vscode to go from starting/running. For R sessions we may detect
          // the session as running from the flag in the metadata.
          bool initInProgress = s_initInProgressSessions.find(activeSession.id()) != s_initInProgressSessions.end();
-         if (newState == kActivityStateStarting && !initInProgress)
+         if (newState == kActivityStateStarting && !initInProgress && !ActiveSession::isSessionEndedState(curState))
          {
             emitInitSessionEvent(activeSession);
          }
@@ -433,7 +436,10 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             newState = kActivityStateSuspended;
       }
 
-      anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
+      if (activityState != kActivityStateResuming)
+         anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
+      else
+         LOG_DEBUG_MESSAGE("Ignoring job status 'Finished' when activityState is 'resuming'");
    }
    else if (jobStatus == "Canceled")
    {
@@ -781,11 +787,19 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
             continue;
          }
 
-         // Handle suspended R sessions that pre-date the addition of activityState, lastStateUpdated, and editor
-         if (pSession->lastStateUpdated() == 0.0 && pSession->activityState() == "")
+         // Handle suspended R sessions that pre-date the addition of activityState, lastStateUpdated, and editor or marked themselves as suspending
+         // when rworkspaces was not running and long enough ago that the job launcher removed the finished job.
+         std::string curActivityState = pSession->activityState();
+         if (curActivityState == kActivityStateSuspending || (pSession->lastStateUpdated() == 0.0 && curActivityState == ""))
          {
-            LOG_DEBUG_MESSAGE("Updating old R session activityState to 'suspended'");
+            LOG_DEBUG_MESSAGE("Updating R session with no job from activityState to 'suspended' from: " + curActivityState);
             pSession->setActivityState(kActivityStateSuspended, true);
+         }
+         // The rworkspaces was not running when the job exited and now the job is gone
+         else if (curActivityState == kActivityStateRunning)
+         {
+            LOG_DEBUG_MESSAGE("Updating R session with no job from activityState 'running' to 'finished'");
+            pSession->setActivityState(kActivityStateFinished, true);
          }
          else
             LOG_DEBUG_MESSAGE("Not updating R session with no job: " + editor + ":" + pSession->activityState() + " lastStateUpdated: " + std::to_string(pSession->lastStateUpdated()));
@@ -793,11 +807,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
 
       sessionJson["id"] = sessionId;
       sessionJson["launch_parameters"] = pSession->launchParameters();
-      // Historically this is passed as a double for RSessions passing through the job launcher time otherwise
-      if (submissionTime.empty())
-         sessionJson["created"] = pSession->created();
-      else
-         sessionJson["created"] = submissionTime;
+      sessionJson["created"] = pSession->created();
       sessionJson["activity_state"] = pSession->activityState();
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
       sessionJson["label"] = pSession->label();
@@ -832,7 +842,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       {
          sessionJson["running"] = jobIsRunning;
          sessionJson["working_dir"] = jobWorkingDir;
-         sessionJson["created"] = submissionTime;
          sessionJson["workbench"] = editor;
       }
 
@@ -1163,11 +1172,12 @@ Error doLauncherSessionOperation(const std::string& sessionId,
 
       // send suspend method
       boost::shared_ptr<SessionInfo> state;
+      bool wrongState = false;
       if (pInfoPtr)
       {
 
          state.reset(new SessionInfo(*pInfoPtr));
-         if (!r_util::ActiveSession::isExitedState(pInfoPtr->session->activityState()))
+         if (!r_util::ActiveSession::isSessionEndedState(pInfoPtr->session->activityState()))
          {
             curActivityState = pInfoPtr->session->activityState();
             LOG_DEBUG_MESSAGE("Session activityState changed to suspending from: " + curActivityState + " for session: " + sessionId);
@@ -1175,18 +1185,22 @@ Error doLauncherSessionOperation(const std::string& sessionId,
             *pAnySessionChanges = true;
          }
          else
+         {
             LOG_DEBUG_MESSAGE("Suspending while already in state: " + pInfoPtr->session->activityState());
+            wrongState = true;
+         }
       }
 
-      server_core::sessions::sendMethodToLauncherSession(
-               pConnection->ioService(),
-               sessionId,
-               username,
-               "suspend_session",
-               params,
-               options().rpcSharedSecret(),
-               boost::bind(handleLauncherSessionRpcResponse, pConnection, _1, state, opType, curActivityState),
-               boost::bind(handleSessionRpcError, pConnection, "suspend", sessionId, curActivityState, _1));
+      if (!wrongState)
+         server_core::sessions::sendMethodToLauncherSession(
+                  pConnection->ioService(),
+                  sessionId,
+                  username,
+                  "suspend_session",
+                  params,
+                  options().rpcSharedSecret(),
+                  boost::bind(handleLauncherSessionRpcResponse, pConnection, _1, state, opType, curActivityState),
+                  boost::bind(handleSessionRpcError, pConnection, "suspend", sessionId, curActivityState, _1));
    }
 
    return Success();
@@ -1272,22 +1286,29 @@ Error doSessionOperation(const std::string& sessionId,
 
          // send suspend method asynchronously
          boost::shared_ptr<SessionInfo> state;
+         bool wrongState = false;
          if (pInfoPtr)
          {
-            state.reset(new SessionInfo(*pInfoPtr));
-            LOG_DEBUG_MESSAGE("Session activityState changed to suspending from: " + pInfoPtr->session->activityState() + " for session: " + sessionId);
-            pInfoPtr->session->setActivityState(r_util::kActivityStateSuspending, true);
-            *pAnySessionChanges = true;
+            if (!r_util::ActiveSession::isSessionEndedState(pInfoPtr->session->activityState()))
+            {
+               state.reset(new SessionInfo(*pInfoPtr));
+               LOG_DEBUG_MESSAGE("Session activityState changed to suspending from: " + pInfoPtr->session->activityState() + " for session: " + sessionId);
+               pInfoPtr->session->setActivityState(r_util::kActivityStateSuspending, true);
+               *pAnySessionChanges = true;
+            }
+            else
+               wrongState = true;
          }
 
-         server_core::sessions::sendMethodToSession(
-                  pConnection->ioService(),
-                  username,
-                  "suspend_session",
-                  params,
-                  pid,
-                  boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
-                  boost::bind(handleSessionRpcError, pConnection, "suspend", sessionId, curActivityState, _1));
+         if (!wrongState)
+            server_core::sessions::sendMethodToSession(
+                     pConnection->ioService(),
+                     username,
+                     "suspend_session",
+                     params,
+                     pid,
+                     boost::bind(handleSessionRpcResponse, pConnection, _1, pid, state, opType),
+                     boost::bind(handleSessionRpcError, pConnection, "suspend", sessionId, curActivityState, _1));
       }
    }
    else if (pInfoPtr)
@@ -2037,6 +2058,10 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
          else
             LOG_DEBUG_MESSAGE("Ignoring session status update to 'failed' when in: " + oldState);
       }
+      else if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::NoJobForSession)
+         LOG_DEBUG_MESSAGE("InitSession - no job found for session");
+      else if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::RequestError)
+         LOG_ERROR_MESSAGE("InitSession - server received error from job launcher to retrieve endpoints");
       else
          LOG_DEBUG_MESSAGE("Unrecognized session status update: " + sessionStatus + " for session: " + pSession->id());
    }
