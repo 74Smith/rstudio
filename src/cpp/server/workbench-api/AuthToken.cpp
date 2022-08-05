@@ -61,7 +61,9 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
 
    if (bearerParts.size() != 2)
    {
-      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+      return Error(json::errc::InvalidRequest, 
+                   "Wrong encoded string format.",
+                   ERROR_LOCATION);
    }
 
    token = bearerParts[1];
@@ -72,7 +74,9 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
 
    if (parts.size() < 3)
    {
-      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+      return Error(json::errc::InvalidRequest, 
+                   "the encoded token size should be 3.",
+                   ERROR_LOCATION);
    }
 
    std::string header = parts[0];
@@ -91,7 +95,9 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
    //compare signature with calculatedChecksum to decide whether authorized or not
    if (calculatedChecksum != signature)
    {
-      return Error(json::errc::Unauthorized, ERROR_LOCATION);
+      return Error(json::errc::Unauthorized, 
+                   "signature not valid.",
+                   ERROR_LOCATION);
    }
    
    //decode the headers
@@ -104,18 +110,53 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
    json::Value headerVar;
    if (headerVar.parse(headerOutput) || !headerVar.isObject())
    {
-      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+      return Error(json::errc::Unauthorized, 
+                   "header parse failed.",
+                   ERROR_LOCATION);
    }
    json::Object headerObj = headerVar.getObject();
 
    json::Value payloadVar;
    if (payloadVar.parse(payloadOutput) || !payloadVar.isObject())
    {
-      return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+      return Error(json::errc::Unauthorized, 
+                   "signature parse failed.",
+                   ERROR_LOCATION);
    }
    json::Object payloadObj = payloadVar.getObject();
 
-   //decide is expired or not
+   // validation of headers 
+   for (json::Object::Iterator it =
+             headerObj.begin(); it != headerObj.end(); ++it)
+   {
+      std::string fieldName = (*it).getName();
+      json::Value fieldValue = (*it).getValue();
+
+      if (fieldName == "alg")
+      {
+         pAuthToken->alg_ = fieldValue.getString();
+      }
+      else if (fieldName == "kid")
+      {
+         pAuthToken->kid_ = fieldValue.getString();
+      }
+   }
+
+   if (pAuthToken->alg_ != "HS256")
+   {
+      return Error(json::errc::InvalidRequest, 
+                   "Wrong alg specified, expected HS256, got " + pAuthToken->alg_,
+                   ERROR_LOCATION);
+   }
+   
+   if (pAuthToken->kid_ != "1")
+   {
+      return Error(json::errc::InvalidRequest, 
+                   "Wrong kid specified, expected 1, got " + pAuthToken->kid_,
+                   ERROR_LOCATION);
+   }
+   
+   // decide is expired or not
    std::string expTime;
    for (json::Object::Iterator it =
              payloadObj.begin(); it != payloadObj.end(); ++it)
@@ -123,16 +164,19 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       std::string fieldName = (*it).getName();
       json::Value fieldValue = (*it).getValue();
 
-      if(fieldName == "exp")
+      if (fieldName == "exp")
       {
          expTime = fieldValue.getString();
       }
    }
 
    double now = core::date_time::millisecondsSinceEpoch();
-   if (std::stod(expTime) < now)
+   double wiggleTime = 5000;
+   if (std::stod(expTime) < now + wiggleTime)
    {
-      return Error(json::errc::ParamInvalid, ERROR_LOCATION);
+      return Error(json::errc::ParamInvalid, 
+                   "JWT has expired.",
+                   ERROR_LOCATION);
    }
    
    //set the authtoken
@@ -170,11 +214,19 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
    }
    
-   // TODO: We need to change the way of aud verification eventually
-   //if (pAuthToken->aud_ != getServerStringOption(kLauncherAddress))
-   //{
-   //   return Error(json::errc::Unauthorized, ERROR_LOCATION);
-   //}
+   // For now, we should enforce that aud and iss are both workbench
+   if (pAuthToken->aud_ != "workbench")
+   {
+      return Error(json::errc::Unauthorized, 
+                  "Wrong aud specified, expected workbench, got " + pAuthToken->aud_,
+                  ERROR_LOCATION);
+   }
+   if (pAuthToken->iss_ != "workbench")
+   {
+      return Error(json::errc::Unauthorized, 
+                  "Wrong iss specified, expected workbench, got " + pAuthToken->iss_,
+                  ERROR_LOCATION);
+   }
    
    //Extract the scope token
    std::vector<std::string> scopeTokenParts;
@@ -189,7 +241,9 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
 
       if (uriAndAuthParts.size() != 2)
       {
-         return Error(json::errc::InvalidRequest, ERROR_LOCATION);
+         return Error(json::errc::InvalidRequest, 
+                  "size of Auth parts should be 2.",
+                  ERROR_LOCATION);
       }
       
       std::string uri = uriAndAuthParts[0];
@@ -286,9 +340,12 @@ bool AuthToken::isAuthorized(const std::string& uri)
    //get the first one:maybe there will be more scopes in the future
    Scope scope = scopes_[0];
 
-   //how I suppose to fetch user name here?
    if (uri == "version")
    {
+      if (scope.versionUser_.has_value() && iss_ != scope.versionUser_.value().getUsername())
+      {
+         return false;
+      }
       if (scope.version_ == Scope::status::READ)
       {
          return true;

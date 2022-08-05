@@ -72,7 +72,9 @@ private:
       boost::optional<system::User> rPythonVersionUser_;
       boost::optional<system::User> historicalInfoUser_;
    };
-
+   
+   std::string kid_;
+   std::string alg_;
    std::string sub_;
    std::string aud_;
    std::string iss_;
