@@ -4,17 +4,18 @@ aliases:
   - /job-launcher.html#launcher-configuration
 ---
 
-Before the Job Launcher can be run, it must be properly configured via the config file `/etc/rstudio/launcher.conf`; see the [Server Configuration](#server-configuration) for supported configuration options. If the Launcher was installed with RStudio Workbench, a default working configuration that uses the Local plugin is installed for your convenience.
 
-The Launcher configuration parameter `admin-group` should be configured to the group value of the RStudio Workbench server user, specified in the `server-user` configuration parameter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
+By default, a fresh installation of Posit Workbench comes with the Job Launcher and the Local Plugin enabled. No additional configuration is necessary to enable the use of Launcher Sessions or Workbench Jobs with the Local Plugin. If you wish to enable another Launcher Plugin to integrate with a container orchestration system (e.g., Kubernetes) or a batch processing system (e.g., Slurm), configuration changes will be necessary. Additionally, if you wish to enable load balancing for your Posit Workbench installation there will be some extra configuration considerations. See the [Launcher Considerations section of the Load Balancing chapter](../load_balancing/configuration.html#launcher-considerations) for more information.
 
-### RStudio Workbench Integration
+The Launcher configuration parameter `admin-group` should be configured to the group value of the Posit Workbench server user, specified in the `server-user` configuration parameter in `rserver.conf` (which defaults to  rstudio-server). This makes the server user a Job Launcher admin, which is necessary to properly launch sessions on behalf of other users.
 
-RStudio Workbench must be configured in order to integrate with the Job Launcher. There are several files which house the configuration, and they are described within subsequent sections.
+### Posit Workbench Integration
+
+Posit Workbench must be configured in order to integrate with the Job Launcher. There are several files which house the configuration, and they are described within subsequent sections.
 
 ### Server Configuration
 
-The RStudio Workbench process `rserver` must be configured to communicate with the Job Launcher in order to enable session launching. The following table lists the various configuration options that are available to be specified in the `rserver.conf` configuration file:
+The Posit Workbench process `rserver` must be configured to communicate with the Job Launcher in order to enable session launching. The following table lists the various configuration options that are available to be specified in the `rserver.conf` configuration file:
 
 #### Server Options
 **/etc/rstudio/rserver.conf**
@@ -22,10 +23,10 @@ The RStudio Workbench process `rserver` must be configured to communicate with t
 | Config Option                                 | Description                                                                                                                                     | Required (Y/N) | Default Value |
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------| -------------- | ------------- |
 launcher-sessions-enabled                       | Enables launching of rsession processes via the Job Launcher. This must be enabled to use the Job Launcher.                                     | **N**          | 0             |
-launcher-address                                | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value). If using the default launcher configuration that ships with RStudio, this should be `localhost` (assuming you run the launcher side-by-side with RStudio Workbench). | **Y**          |               |
+launcher-address                                | TCP host/IP of the launcher host, or unix domain socket path (must match `/etc/rstudio/launcher.conf` configuration value). If using the default launcher configuration that ships with RStudio, this should be `localhost` (assuming you run the launcher side-by-side with Posit Workbench). | **Y**          |               |
 launcher-port                                   | Port that the launcher is listening on. Only required if not using unix domain sockets. If using the default launcher configuration that ships with RStudio, this should be `5559`. | **Y** |
 launcher-default-cluster                        | Name of the cluster to use when launching sessions. Can be overridden by the launching user.                                                    | **N**          |               |
-launcher-sessions-callback-address              | Address (HTTP or HTTPS) of RStudio Workbench that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. If RStudio is configured to use SSL, you must also ensure that the callback address hostname matches the FQDN of the Common Name or one of the Subject Alternate Names on the HTTPS certificate. See the example configuration below for more details. | **Y**          |               |
+launcher-sessions-callback-address              | Address (HTTP or HTTPS) of Posit Workbench that will be used by launcher sessions to communicate back for project sharing and launcher features. The address must be the reachable address of the `rserver` process from the host that will be running `rsession`, which in the case of launcher sessions can be on a different network segment entirely. If RStudio is configured to use SSL, you must also ensure that the callback address hostname matches the FQDN of the Common Name or one of the Subject Alternate Names on the HTTPS certificate. See the example configuration below for more details. | **Y**          |               |
 launcher-sessions-callback-verify-ssl-certs     | Whether or not to verify SSL certificates when Launcher sessions are connecting to RStudio. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N**          | 1             |
 launcher-use-ssl                                | Whether or not to connect to the launcher over HTTPS. Only supported for connections that do not use unix domain sockets.                       | **N**          | 0             |
 launcher-verify-ssl-certs                       | Whether or not to verify SSL certificates when connecting to the launcher. Only applicable if connecting over HTTPS. For production use, you should always leave the default or have this set to true, but it can be disabled for testing purposes. | **N**          | 1             |
@@ -78,7 +79,7 @@ To configure the Job Launcher, create and modify the `/etc/rstudio/launcher.conf
 | certificate-key-file    | Certificate private key file used for encryption. Must be readable by the `server-user` user.                                         | **Y**          | (Only required when SSL is enabled) |
 | server-user             | Service user. The Launcher should be started as root, and will lower its privilege to this user for normal execution. | **N**          | rstudio-server|
 | authorization-enabled   | Enables/disables authorization - this is required for all but test systems. Can be 1 (enabled) or 0 (disabled)                        | **N**          | 1             |
-| admin-group             | Group name of users that are able to see/control all jobs in the system, including jobs belonging to other users. If using with RStudio Workbench, this must match the `rserver.conf`'s `server-user`'s group value. | **N**  | Empty |
+| admin-group             | Group name of users that are able to see/control all jobs in the system, including jobs belonging to other users. If using with Posit Workbench, this must match the `rserver.conf`'s `server-user`'s group value. | **N**  | Empty |
 | thread-pool-size        | Size of the thread pools used by the launcher                                                                                          | **N**          | Number of CPUs * 2 |
 | request-timeout-seconds | Number of seconds a plugin has to process a request before it is considered timed out                                                 | **N**          | 120           |
 | bootstrap-timeout-seconds | Number of seconds a plugin has to bootstrap before it is considered a failure                                                       | **N**          | 120           |
@@ -125,7 +126,7 @@ allowed-groups=devs,admins
 
 The Job Launcher can be configured to use SSL via the use of the `certificate-file` and `certificate-key-file` options above. When the Launcher is configured to use SSL, any node(s) connecting to the Launcher must ensure that the hostname configured in their address field matches the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by the Launcher. If the hostnames do not match exactly, SSL verification will fail, preventing connections to the Job Launcher.
 
-Similarly, if RStudio Workbench is configured to use SSL, the hostname configured in the `launcher-sessions-callback-address` field must match the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by RStudio. Failure to do so will cause certificate verification to fail when sessions attempt to connect to RStudio, preventing you from using Job Launcher functionality such as starting Launcher jobs.
+Similarly, if Posit Workbench is configured to use SSL, the hostname configured in the `launcher-sessions-callback-address` field must match the FQDN of the Common Name or Subject Alternate Name of the certificate that is presented by RStudio. Failure to do so will cause certificate verification to fail when sessions attempt to connect to RStudio, preventing you from using Job Launcher functionality such as starting Launcher jobs.
 
 The certificate files must be readable by the `server-user` user account, and it is recommended that the permissions be very restrictive to prevent leaking of the private key. This can be accomplished by setting the permissions to `600` and changing the owner to the `server-user` account. For example, if the `server-user` is set to the default `rstudio-server` account:
 
@@ -144,7 +145,7 @@ sudo chown rstudio-server /etc/rstudio/launcher.crt
 sudo chown rstudio-server /etc/rstudio/launcher.key
 ```
 
-Additionally, both the RStudio Workbench and Job Launcher root certificates need to be imported into the trusted root certificate store on the systems that are accessing those addresses. For example, the Workbench server nodes need to have the Job Launcher root certificate installed in their trusted certificate store to ensure that certificate verification works correctly. The exact steps for importing a certificate into the trusted root store are operating system specific and outside of the scope of this document.
+Additionally, both the Posit Workbench and Job Launcher root certificates need to be imported into the trusted root certificate store on the systems that are accessing those addresses. For example, the Workbench server nodes need to have the Job Launcher root certificate installed in their trusted certificate store to ensure that certificate verification works correctly. The exact steps for importing a certificate into the trusted root store are operating system specific and outside of the scope of this document.
 
 ### Job Launcher and PAM Sessions
 
@@ -152,7 +153,7 @@ PAM Sessions work slightly differently when used with Launcher sessions. See [PA
 
 ### Authentication
 
-RStudio Workbench authenticates with the Job Launcher via the `secure-cookie-key` file, a secret key that is read on startup of both the launcher and RStudio which is only readable by the root account. The file is present at `/etc/rstudio/secure-cookie-key`. If the Job Launcher is running on a different machine than RStudio Workbench, you will need to make sure that the exact same `secure-cookie-key` file is present on both machines.
+Posit Workbench authenticates with the Job Launcher via the `secure-cookie-key` file, a secret key that is read on startup of both the launcher and RStudio which is only readable by the root account. The file is present at `/etc/rstudio/secure-cookie-key`. If the Job Launcher is running on a different machine than Posit Workbench, you will need to make sure that the exact same `secure-cookie-key` file is present on both machines.
 
 To do this, create a secure cookie key file on one of the nodes like so:
 
@@ -195,7 +196,7 @@ Once the files are created, simply copy them to each RStudio node in your cluste
 
 ### Launcher Sessions
 
-It is recommended that you configure the Shared Storage path (see [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) for configuration) in a location that will be reachable both by the RStudio Workbench instance and each Launcher Session in order to support various RStudio features. Failure to do so could cause subtle, unintended issues.
+It is recommended that you configure the Shared Storage path (see [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) for configuration) in a location that will be reachable both by the Posit Workbench instance and each Launcher Session in order to support various RStudio features. Failure to do so could cause subtle, unintended issues.
 
 See the [Launcher Mounts](../job_launcher/configuration.qmd#launcher-mounts) section for more details about how to configure this correctly with [Containerized Sessions](configuration.qmd#containerized-sessions).
 
@@ -225,7 +226,7 @@ See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more i
 
 #### Launcher Mounts
 
-When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers, as well as any directories containing per-user state (e.g., a customized `XDG_DATA_HOME`). The home mount path within the container must be the same as the user's home path as seen by the RStudio Workbench instance itself (generally, `/home/{USER}`).
+When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers, as well as any directories containing per-user state (e.g., a customized `XDG_DATA_HOME`). The home mount path within the container must be the same as the user's home path as seen by the Posit Workbench instance itself (generally, `/home/{USER}`).
 
 ::: {.callout-note}
 When using project sharing, all user home directories must be mounted in each cluster, so the `{USER}` tag should not be included in the mount, or a dedicated project shared directory must be configured and mounted. See [Shared Projects Root Directory](../r_sessions/project_sharing.html#shared-projects-root-directory) for more information.
