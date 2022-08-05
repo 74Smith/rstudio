@@ -100,7 +100,6 @@ Error parseJsonRquest(boost::shared_ptr<core::http::AsyncConnection> ptrConnecti
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions,core::system::User userinfo)
 {
    FilePath scratchPath = core::system::xdg::userDataDir(userinfo.getUsername(), userinfo.getHomePath());
-
    std::shared_ptr<r_util::IActiveSessionsStorage> storage;
    if(options().sessionUseFileStorage())
       storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
@@ -141,7 +140,7 @@ json::Object fetchActiveSessionInfoPartial(const std::string& id,boost::shared_p
       }
       else
       {
-         std::string fieldValue = session->readProperty(fieldName);
+         std::string fieldValue = session->readProperty(fieldName);         
          if (!fieldValue.empty())
          {
             responseJson[fieldName] = fieldValue;
@@ -155,9 +154,7 @@ json::Object fetchActiveSessionInfoPartial(const std::string& id,boost::shared_p
 json::Object fetchActiveSessionInfoAll(const std::string& id,boost::shared_ptr<r_util::ActiveSession> session)
 {
    json::Object responseJson;
-
    responseJson[r_util::ActiveSession::kId] = id;
-
    json::Value launchParamsValue = session->launchParameters();
    if (!launchParamsValue.isNull() && launchParamsValue.isObject()) 
    {
@@ -202,7 +199,8 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    boost::split(uriParts, uri, boost::is_any_of("/"));
 
    //extract the id from uriParts
-   std::string id = "session/"+uriParts.back();
+   std::string regId = "session/"+uriParts.back();
+   std::string id = uriParts.back();
 
    //parse the request body
    std::string user;
@@ -214,7 +212,6 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
       ptrConnection->writeResponse();
       return;
    }
-
    //we have specific id and username, create the user name
    core::system::User userInfo;
    Error errorGetUser = core::system::User::getUserFromIdentifier(user, userInfo);
@@ -229,10 +226,9 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    boost::shared_ptr<r_util::ActiveSessions> sessions;
    activeSessions(&sessions,userInfo);
 
-   if(isId(id))
+   if(isId(regId))
    {
       boost::shared_ptr<r_util::ActiveSession> session = sessions->get(id);
-
       json::Object responseJson;
       if(fields.isEmpty())
       {
@@ -242,7 +238,7 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
       {
          responseJson = fetchActiveSessionInfoPartial(id,session,fields);
       }
-      
+
       // Put JSON object into response and send
       ptrConnection->response().setNoCacheHeaders();
       ptrConnection->response().setContentType("application/json");
