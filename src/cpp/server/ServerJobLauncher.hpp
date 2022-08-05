@@ -154,6 +154,9 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
                               rstudio::job_launcher::client::SessionEndpoint* pOutEndpoint);
 
+void removeCachedSessionEndpoint(const std::string& sessionId,
+                                 const std::string& username);
+
 void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
                           const rstudio::job_launcher::client::SessionEndpoint& endpoint);
