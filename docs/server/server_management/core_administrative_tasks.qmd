@@ -11,7 +11,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
 | rserver.conf         | Core server settings |
-| rsession.conf        | Settings related to individual R sessions |
+| rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
 | notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
 | logging.conf         | Configuration of the logging system including logger type, location, and level |
 | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
@@ -20,12 +20,20 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | nginx.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
 | nginx.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
 | nginx.site           | Extra site configuration for nginx [Pro]{.pro-feature} |
-| profiles             | User and group resource limits  [Pro]{.pro-feature}|
-| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature}|
-| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature}|
-| load-balancer        | Load balancing configuration  [Pro]{.pro-feature}|
-| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature}|
-| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
+| profiles             | User and group resource limits  [Pro]{.pro-feature} |
+| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature} |
+| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature} |
+| load-balancer        | Load balancing configuration  [Pro]{.pro-feature} |
+| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature} |
+| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature} |
+| launcher.conf        | Configuration of the Launcher [Pro]{.pro-feature} |
+| launcher.local.conf  | Configuration of the Local Launcher Plugin [Pro]{.pro-feature} |
+| launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
+| launcher.kubernetes.profiles.conf | Configuration of resource limits by user and group when using the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
+| launcher.slurm.conf | Configuration of the Slurm Launcher Plugin [Pro]{.pro-feature} |
+| launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin [Pro]{.pro-feature} |
+| jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions [Pro]{.pro-feature} |
+| vscode.conf          | Configuration of VS Code sessions [Pro]{.pro-feature} |
 | file-locks           | Configuration for file locking |
 | env-vars             | Additional environment variables to set during server startup |
 | login.html           | Custom HTML for login page |
@@ -231,7 +239,7 @@ Note that these commands should be exclusively reserved for situations where sus
 
 ### Listing users {.pro-header}
 
-You can list all of the users that have signed in to RStudio Workbench by running the following command:
+You can list all of the users that have signed in to Posit Workbench by running the following command:
 
 ```bash
 $ sudo rstudio-server list-users
@@ -239,7 +247,7 @@ $ sudo rstudio-server list-users
 
 ### Adding users to the user database {.pro-header}
 
-Normally, when users sign in to RStudio Workbench for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
+Normally, when users sign in to Posit Workbench for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
 
 ```bash
 $ sudo rstudio-server add-user <username> <0 or 1>
@@ -261,9 +269,9 @@ $ sudo rstudio-server set-admin <username> <0 or 1>
 
 ### Locking and unlocking users {.pro-header}
 
-If you are using RStudio Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to RStudio, but will preserve their files. Locked users do not count against the named user limit on your license.
+If you are using Posit Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to RStudio, but will preserve their files. Locked users do not count against the named user limit on your license.
 
-This feature may be used when a user leaves the organization or otherwise no longer needs access to RStudio Workbench on a permanent basis.
+This feature may be used when a user leaves the organization or otherwise no longer needs access to Posit Workbench on a permanent basis.
 
 To lock a user, click on the user on the *Users* admin page, and then click the *Lock* button in the upper right-hand corner of the screen.
 
