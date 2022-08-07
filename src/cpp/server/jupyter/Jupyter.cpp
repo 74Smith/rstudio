@@ -314,6 +314,11 @@ JupyterVersion notebookVersion()
    return version;
 }
 
+bool validInstallation()
+{
+   return FilePath(options().jupyterExe()).exists();
+}
+
 Error initialize()
 {
    ProgramStatus status = jupyter::options().read();
