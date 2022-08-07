@@ -25,6 +25,7 @@
 
 #include <core/DistributedEvents.hpp>
 #include <core/SocketRpc.hpp>
+#include <core/r_util/RVersionsPosix.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -46,6 +47,7 @@
 #include "ServerJobLauncher.hpp"
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
+#include "ServerRVersions.hpp"
 
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
@@ -960,10 +962,28 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
       response.setField("clusters", clusters);
       response.setField("version", version);
 
+      json::Object rLang;
+      rLang["name"] = "R";
+      rLang["available"] = !r_versions::getCachedVersions().empty();
+
+      json::Object jupyterLab;
+      jupyterLab["name"] = "JupyterLab";
+      jupyterLab["available"] = jupyter::validInstallation();
+
+      json::Object jupyterNotebook;
+      jupyterNotebook["name"] = "Jupyter Notebooks";
+      jupyterNotebook["available"] = jupyter::validInstallation();
+
+      json::Object vsCode;
+      vsCode["name"] = "code-server";
+      vsCode["available"] = vscode::validInstallation();
+
+
       json::Object workbenches;
       json::Object rWorkbench;
       rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
       rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
+      rWorkbench["lang"] = rLang;
       workbenches[kWorkbenchRStudio] = rWorkbench;
 
       if (jupyter::options().labsEnabled() ||
@@ -974,9 +994,15 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          jupyterWorkbench["default_image"] = jupyter::options().defaultSessionContainerImage();
 
          if (jupyter::options().labsEnabled())
+         {
             workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
+            workbenches[kWorkbenchJupyterLab].getObject()["lang"]= jupyterLab;
+         }
          if (jupyter::options().notebooksEnabled())
+         {
             workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+            workbenches[kWorkbenchJupyterNotebook].getObject()["lang"]= jupyterNotebook;
+         }
       }
 
       if (vscode::options().enabled())
@@ -984,6 +1010,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          json::Object vscodeWorkbench;
          vscodeWorkbench["default_cluster"] = vscode::options().defaultSessionCluster();
          vscodeWorkbench["default_image"] = vscode::options().defaultSessionContainerImage();
+         vscodeWorkbench["lang"] = vsCode;
          workbenches[kWorkbenchVSCode] = vscodeWorkbench;
       }
 
