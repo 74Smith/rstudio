@@ -475,6 +475,11 @@ CodeServerVersion::CodeServerVersion()
    initialize(info);
 }
 
+bool validInstallation()
+{
+   return FilePath(options().exe()).exists();
+}
+
 CodeServerVersion codeServerVersion()
 {
    static CodeServerVersion version;
