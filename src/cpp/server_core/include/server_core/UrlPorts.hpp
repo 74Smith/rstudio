@@ -19,7 +19,8 @@
 // See notes in UrlPorts.cpp for an explanation of how these methods are used to obscure ports in
 // URLs.
 
-#define kDefaultPortToken "a433e59dc087"
+constexpr const char* kDefaultPortToken =  "a433e59dc087";
+constexpr const int kUvicornDefaultPort = 8000;
 
 #include <string>
 
@@ -34,6 +35,10 @@ bool portmapPathForLocalhostUrl(const std::string& url, const std::string& token
       std::string* pPath);
 
 std::string generateNewPortToken();
+void getUvicornRootPathEnvVarValue(const std::string& serverUrl,
+                                   const std::string& sessionUrl,
+                                   const std::string& portToken,
+                                   std::string* pUvicornRootPath);
 
 }  // namespace server_core
 }  // namespace rstudio
