@@ -13,6 +13,9 @@
  *
  */
 
+#ifndef URL_PORTS_URL_PORTS_HPP
+#define URL_PORTS_URL_PORTS_HPP
+
 #include <iostream> 
 #include <cstdlib>
 
@@ -63,3 +66,5 @@ bool parseArguments(const int argc, char * const argv[], bool& longOutput, int* 
    CATCH_UNEXPECTED_EXCEPTION
    return false;
 }
+
+#endif

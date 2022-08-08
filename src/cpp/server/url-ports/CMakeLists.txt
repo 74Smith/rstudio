@@ -20,12 +20,12 @@ project (RSERVER_URLS)
 
 # source files
 set(URL_SOURCE_FILES
-    UrlPorts.hpp
     UrlPortsMain.cpp
 )
 
 # set include directories
 include_directories(
+   include
    ${Boost_INCLUDE_DIRS}
    ${SERVER_SYSTEM_INCLUDE_DIRS}
    ${CORE_INCLUDE_DIRS}
@@ -50,7 +50,6 @@ install(TARGETS rserver-url DESTINATION ${RSTUDIO_INSTALL_BIN})
 if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    set(URL_TEST_FILES
-       UrlPorts.hpp
        UrlPortsMainTests.cpp)
 
    add_executable(rserver-url-tests

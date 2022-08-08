@@ -20,7 +20,7 @@
 #include <core/system/System.hpp>
 #include <shared_core/Error.hpp>
 #include <server_core/UrlPorts.hpp>
-#include "UrlPorts.hpp"
+#include <url-ports/UrlPorts.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
