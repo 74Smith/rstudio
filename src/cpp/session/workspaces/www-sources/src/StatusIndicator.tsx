@@ -72,7 +72,7 @@ export default function StatusIndicator({ status }: StatusIndicatorProps): JSX.E
           </MenuItem>
         </FloatingMenu>
       }
-      { status.title }
+      <span>{ status.title }</span>
       { !status.decoration ? null :
         <div className={ `decoration ${status.decoration}` }/>
       }

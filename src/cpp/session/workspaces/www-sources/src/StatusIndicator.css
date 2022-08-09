@@ -27,6 +27,11 @@
    cursor: default;
    overflow: hidden;
 }
+
+.status-tag > * {
+  z-index: 100;
+}
+
 .status-tag::before {
    content: "";
    display: inline-block;
@@ -36,6 +41,7 @@
    border-radius: 5px;
   background-color: var(--status-col);
 }
+
 .status-tag::after {
   content: "";
   background-color: var(--status-col);

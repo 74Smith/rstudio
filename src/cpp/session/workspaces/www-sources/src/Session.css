@@ -56,6 +56,10 @@
   position: relative;
 }
 
+.listItem.new-session > * {
+  z-index: 100;
+}
+
 .join-hint {
   opacity: 0;
   pointer-events: none;

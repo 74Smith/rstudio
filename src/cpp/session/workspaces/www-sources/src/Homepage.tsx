@@ -45,6 +45,7 @@ import { showAutoJoinAlert } from './AutoJoinSession';
 import { ISessionState, sessionStatus } from './client/Status';
 import { navigate } from './client/Navigation';
 import { RStudioPro } from './client/Workbenches';
+import WorkbenchIcon from './comps/WorkbenchIcon';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -252,10 +253,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        <div id="rStudioHeader" role="banner">
          <div className="band">
            <div className="innards bandContent">
-             <div id="logoContainer">
-               <span className="productLogo" />
-             </div>
-
+             <WorkbenchIcon/>
              <div id="rightSideContainer">
                <div className="flexCenter">
                  { !!DEVELOPMENT ? <a onClick={ downloadModelContents }>DEVELOPMENT</a> : null }
@@ -347,10 +345,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          { model.remaining_sessions > 0 && (
            <button
              id="newSessionBtn"
-             className="action newSession emphasize"
+             className="action emphasize"
              type="button"
              onClick={ launchEmptyLambda }
+             style={ { padding: '0 0.3em' } }
            >
+             <span className="bi bi-plus" style={ { color: 'var(--fg-primary)', fontSize: '18pt' } }></span>
              <span className="actionTitle">New Session</span>
            </button>
          ) }

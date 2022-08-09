@@ -16,7 +16,7 @@ module.exports = (env, options) => {
       }
     }),
     // new webpack.ProgressPlugin()
-    new HtmlWebpackPlugin({  // Also generate index.html
+    new HtmlWebpackPlugin({  // Also generate index.htm
       filename: path.resolve(__dirname, '../www-workspaces', 'index.htm'),
       template: path.resolve(__dirname, 'public/index.html')
     }),

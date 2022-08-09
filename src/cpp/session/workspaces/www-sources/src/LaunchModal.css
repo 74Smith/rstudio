@@ -39,6 +39,10 @@
   transition: all 150ms var(--ease-out);;
 }
 
+.auto-join > * {
+  z-index: 100;
+}
+
 .auto-join.checked {
   border-color: var(--primary);
 }
