@@ -241,12 +241,12 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
       return;
    }
 
-   json::Object params;
-   params["user"] = user;
-   if(isId(regId))
-   {
-      params["id"] = id;
-   }
+   json::Array params;
+   // params["user"] = user;
+   // if(isId(regId))
+   // {
+   //    params["id"] = id;
+   // }
 
    server::workspaces::sendMethodToWorkspaces(
                   ptrConnection->ioService(),
