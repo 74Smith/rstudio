@@ -656,35 +656,52 @@ void handleRpcRequest(
    else if (request.method == kWorkspacesGetSessionInfoMethod)
    {
       //send back the reponse
+      
       json::Object eventJson;
       Error errorGetParams = json::readParam(request.params, 0, &eventJson);
       if(errorGetParams)
       {
          LOG_ERROR(errorGetParams);
          json::setJsonRpcError(errorGetParams, &(ptrConnection->response()));
+         
       }
-
-      std::string user = eventJson["user"];
-      
-      system::User userInfo;
-      Error errorGetUser = core::system::User::getUserFromIdentifier(user,userInfo);
-      if(errorGetUser)
+      else
       {
-         LOG_ERROR(errorGetUser);
-         json::setJsonRpcError(errorGetUser, &(ptrConnection->response()));
+         Error methodError = Error(json::errc::ServerOffline, ERROR_LOCATION);
+         methodError.addProperty("msg", "We made it");
+         LOG_ERROR(methodError);
+         json::setJsonRpcError(methodError, &(ptrConnection->response()));
       }
 
-      json::Array result = session::workspaces::getActiveSessions(
-               options().sessionUseFileStorage(),
-               userInfo,
-               options().userHomePath(),
-               options().userScratchPath(),
-               options().sharedStoragePath(),
-               options().allowProjectSharing(),
-               r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
-               "asdf");
+      // std::string user, id;
+      // Error error = json::readObject(eventJson, 
+      //                             "user", user,
+      //                             "id", id);
+      // if (error)
+      // {
+      //    LOG_ERROR(error);
+      //    json::setJsonRpcError(error, &(ptrConnection->response()));
+      // }
       
-      ptrConnection->response().setBody(result.getString());
+      // system::User userInfo;
+      // Error errorGetUser = core::system::User::getUserFromIdentifier(user,userInfo);
+      // if(errorGetUser)
+      // {
+      //    LOG_ERROR(errorGetUser);
+      //    json::setJsonRpcError(errorGetUser, &(ptrConnection->response()));
+      // }
+
+      // json::Array result = session::workspaces::getActiveSessions(
+      //          options().sessionUseFileStorage(),
+      //          userInfo,
+      //          options().userHomePath(),
+      //          options().userScratchPath(),
+      //          options().sharedStoragePath(),
+      //          options().allowProjectSharing(),
+      //          r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
+      //          "asdf");
+      
+      // ptrConnection->response().setBody(result.getString());
    }
    
    else
