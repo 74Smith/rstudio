@@ -16,6 +16,7 @@
 #include <shared_core/Error.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/StringUtils.hpp>
 
 #include <core/system/System.hpp>
 #include <core/system/Process.hpp>
@@ -127,10 +128,7 @@ int main(int argc, char * const argv[])
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
 
       // read standard input
-      std::string input;
-      char ch;
-      while((ch = ::fgetc(stdin)) != EOF)
-         input.push_back(ch);
+      std::string input = string_utils::consumeStdin(string_utils::StdinMultiLine);
 
       // parse input to json object
       json::Value inputJsonValue;
