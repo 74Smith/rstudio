@@ -299,12 +299,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.setModalVisible();
     this.project = project;
 
-    const workbench = project?.workbench || '';
-    let allowedWorkbenches = workbenches.slice();
-
-    if (workbench) {
-      allowedWorkbenches = [ workbench ];
-    }
+    const allowedWorkbenches = (project?.workbenches || workbenches).slice();
 
     this.setState({ 
       activeWorkbench: '',

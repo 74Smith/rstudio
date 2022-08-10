@@ -109,7 +109,7 @@ export function createRecentProject(model?: IModel): IRecentProject {
     url: LOCAL_URL,
     canonical_path: PATH,
     formatted: new Map<string & keyof IRecentProject, Primitive>(),
-    workbench: 'RStudio'
+    workbenches: [ 'RStudio' ]
   };
 }
 

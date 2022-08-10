@@ -84,7 +84,7 @@ export default class DisplayModel extends EventTarget {
         path:           project.project_dir, 
         url:            project.url,
         formatted:      new Map<string & keyof IRecentProject, Primitive>(),
-        workbench:      'RStudio'
+        workbenches:      [ 'RStudio' ]
       });
     }
 
@@ -105,7 +105,7 @@ export default class DisplayModel extends EventTarget {
           path:           notebook.path, 
           url:            '',
           formatted:      new Map<string & keyof IRecentProject, Primitive>(),
-          workbench:      'Jupyter Notebook'
+          workbenches:      [ 'JupyterLab', 'Jupyter Notebook' ]
         });
       }
     }  

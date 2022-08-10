@@ -34,7 +34,7 @@ export default function WorkbenchSelection({
   if (!workbenches.length) { 
     items = [ <div key="no-wb-available">No Workbenches available</div> ];
   } else {
-    items = workbenches.sort().map(workbench => {
+    items = workbenches.slice().sort().map(workbench => {
       if (!workbench) { return null; }
 
       const props: LogoProps = {
