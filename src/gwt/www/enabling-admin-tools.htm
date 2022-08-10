@@ -1,80 +1,91 @@
 <html lang="en">
-
 <head>
-<title>RStudio: Enabling Admin Tools</title>
+  <title>Posit Workbench: Enabling Admin Tools</title>
 
-<link rel="stylesheet" href="rstudio.css" type="text/css"/>
-<link rel="shortcut icon" href="images/favicon.ico" />
+  <link rel="stylesheet" href="rstudio.css" type="text/css" />
+  <link rel="shortcut icon" href="images/favicon.ico" />
 
-<style type="text/css">
+  <style type="text/css">
+    #banner {
+      margin-bottom: 0;
+    }
 
-#banner {
-  margin-bottom: 0;
-}
+    p,
+    pre {
+      margin: 20px 20px 10px 20px;
+    }
 
-p,
-pre {
-  margin: 20px 20px 10px 20px;
-}
+    p {
+      width: 90%;
+    }
 
-p {
-   width: 90%;
-}
+    code {
+      font-family: Monaco, "DejaVu Sans Mono", Consolas, "Lucida Console",
+        Courier, monospace;
+      font-size: 11px;
+    }
 
-code {
-   font-family: Monaco, "DejaVu Sans Mono", Consolas, "Lucida Console", Courier, monospace;
-   font-size: 11px;
-}
+    pre {
+      background-color: #f5f5f5;
+      border: 1px solid #ccc;
+      padding: 4px;
+      width: 85%;
+    }
 
-pre {
-   background-color: #f5f5f5;
-   border: 1px solid #ccc;
-   padding: 4px;
-   width: 85%;
-}
-
-@media (prefers-color-scheme: dark) {
-   pre {
-       background-color: #303030;
-   }
-}
-
-</style>
-
+    @media (prefers-color-scheme: dark) {
+      pre {
+        background-color: #303030;
+      }
+    }
+  </style>
 </head>
 
 <body>
-
-<header role="banner">
+  <header role="banner">
     <h1 id="banner">
-        <picture>
-           <source srcset="images/rstudio-dark.png" media="(prefers-color-scheme: dark)">
-           <img src="images/rstudio.png" width="78" height="27" alt="RStudio Logo">
-        </picture>
+      <picture>
+        <source
+          srcset="images/logo-workbench-reverse.svg"
+          media="(prefers-color-scheme: dark)"
+        />
+        <img
+          src="images/logo-workbench-full-color.svg"
+          height="27"
+          alt="Posit Workbench Logo"
+        />
+      </picture>
     </h1>
-</header>
-<main role="main">
-<p>RStudio Server Administrative tools are not currently enabled.
-To enable these tools you should add the <code>admin-enabled</code> setting
-to the server configuration file:</p>
+  </header>
 
-<p><strong>/etc/rstudio/rserver.conf</strong></p>
+  <main role="main">
+    <p>
+      Posit Workbench Server Administrative tools are not currently enabled.
+      To enable these tools you should add the
+      <code>admin-enabled</code> setting to the server configuration file:
+    </p>
 
-<pre><code>admin-enabled=1</code></pre>
+    <p><strong>/etc/rstudio/rserver.conf</strong></p>
 
-<p> You can also specify that only a specific user or group have access to the
-administrative tools using the <code>admin-group</code> setting. For example:
+    <pre><code>admin-enabled=1</code></pre>
 
-<p><strong>/etc/rstudio/rserver.conf</strong></p>
+    <p>
+      You can also specify that only a specific user or group have access to
+      the administrative tools using the <code>admin-group</code> setting. For
+      example:
+    </p>
 
-<pre><code>admin-enabled=1
+    <p><strong>/etc/rstudio/rserver.conf</strong></p>
+
+    <pre><code>admin-enabled=1
 admin-group=rstudio-admins</code></pre>
 
-<p>After making the appropriate changes to the configuration you need to
-restart RStudio Server in order to access the admin tools. You can do this as follows:</p>
+    <p>
+      After making the appropriate changes to the configuration you need to
+      restart Posit Workbench Server in order to access the admin tools. You
+      can do this as follows:
+    </p>
 
-<pre><code>$ sudo rstudio-server restart</code></pre>
-</main>
+    <pre><code>$ sudo rstudio-server restart</code></pre>
+  </main>
 </body>
-
 </html>
