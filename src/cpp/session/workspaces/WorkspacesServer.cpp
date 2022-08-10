@@ -652,12 +652,41 @@ void handleRpcRequest(
 
       }
    }
-   /* handle methods here
-   else if (request.method == kFooMethod)
+   //handle methods here add k method
+   else if (request.method == kWorkspacesGetSessionInfoMethod)
    {
+      //send back the reponse
+      json::Object eventJson;
+      Error errorGetParams = json::readParam(request.params, 0, &eventJson);
+      if(errorGetParams)
+      {
+         LOG_ERROR(errorGetParams);
+         json::setJsonRpcError(errorGetParams, &(ptrConnection->response()));
+      }
 
+      std::string user = eventJson["user"];
+      
+      system::User userInfo;
+      Error errorGetUser = core::system::User::getUserFromIdentifier(user,userInfo);
+      if(errorGetUser)
+      {
+         LOG_ERROR(errorGetUser);
+         json::setJsonRpcError(errorGetUser, &(ptrConnection->response()));
+      }
+
+      json::Array result = session::workspaces::getActiveSessions(
+               options().sessionUseFileStorage(),
+               userInfo,
+               options().userHomePath(),
+               options().userScratchPath(),
+               options().sharedStoragePath(),
+               options().allowProjectSharing(),
+               r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
+               "asdf");
+      
+      ptrConnection->response().setBody(result.getString());
    }
-   */
+   
    else
    {
       Error methodError = Error(json::errc::MethodNotFound, ERROR_LOCATION);

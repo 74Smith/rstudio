@@ -47,6 +47,8 @@
 #include <server/session/ServerSessionProxy.hpp>
 
 #include <session/SessionConstants.hpp>
+#include "../workspaces/Workspaces.hpp"
+#include <session/SessionWorkspaces.hpp>
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -56,9 +58,23 @@ namespace server {
 namespace external_api {
 namespace active_session{
 
+void handleSessionRpcResponse(const http::Response& response)
+{
+   // do nothing, success!
+   LOG_ERROR_MESSAGE(response.body());
+}
+
+void handleSessionRpcError(const Error& error)
+{
+   // simply log the error if we couldn't perform the session operation
+   // this will not make it back to the UI since this call
+   // was fire-and-forget
+   LOG_ERROR(error);
+}
+
 bool isId(const std::string& id)
 {
-   boost::regex expr("session\\/[a-d0-9]{8}");
+   boost::regex expr("session\\/[a-z0-9]{8}");
    return boost::regex_match(id, expr);
 }
 
@@ -100,13 +116,14 @@ Error parseJsonRquest(boost::shared_ptr<core::http::AsyncConnection> ptrConnecti
 void activeSessions(boost::shared_ptr<r_util::ActiveSessions>* ppActiveSessions,core::system::User userinfo)
 {
    FilePath scratchPath = core::system::xdg::userDataDir(userinfo.getUsername(), userinfo.getHomePath());
+
    std::shared_ptr<r_util::IActiveSessionsStorage> storage;
    if(options().sessionUseFileStorage())
       storage.reset(new r_util::FileActiveSessionsStorage(scratchPath));
    else
-      storage.reset(new storage::DBActiveSessionsStorage(userinfo));
+      storage.reset(new r_util::RpcActiveSessionsStorage(userinfo, scratchPath, r_util::RpcActiveSessionsStorage::getDefaultRpcFunc()));
 
-   *ppActiveSessions = boost::shared_ptr<r_util::ActiveSessions>(new r_util::ActiveSessions(storage, scratchPath));
+   ppActiveSessions->reset(new r_util::ActiveSessions(storage, scratchPath));
 }
 
 json::Object fetchActiveSessionInfoPartial(const std::string& id,boost::shared_ptr<r_util::ActiveSession> session,json::Array& fields)
@@ -151,6 +168,9 @@ json::Object fetchActiveSessionInfoPartial(const std::string& id,boost::shared_p
    return responseJson;
 }
 
+// WorkspacesServer.cpp - add new request.method == kWorkspacesGetSessionInfoMethod
+// ./session/include/session/SessionWorkspaces.hpp:#define kWorkspacesSessionStatusEventMethod "session_status_event"
+// ./session/include/session/SessionWorkspaces.hpp:#define kWorkspacesSessionStatusUpdateMethod "session_status_update"
 json::Object fetchActiveSessionInfoAll(const std::string& id,boost::shared_ptr<r_util::ActiveSession> session)
 {
    json::Object responseJson;
@@ -192,7 +212,6 @@ json::Object fetchActiveSessionInfoAll(const std::string& id,boost::shared_ptr<r
 
 void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
-   //get uri
    const std::string& uri = ptrConnection->request().uri(); 
 
    std::vector<std::string> uriParts;
@@ -222,30 +241,47 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
       return;
    }
 
+   json::Object params;
+   params["user"] = user;
+   if(isId(regId))
+   {
+      params["id"] = id;
+   }
+
+   server::workspaces::sendMethodToWorkspaces(
+                  ptrConnection->ioService(),
+                  user,
+                  kWorkspacesGetSessionInfoMethod,
+                  params,
+                  boost::bind(handleSessionRpcResponse, _1),
+                  boost::bind(handleSessionRpcError, _1));
+
+   ptrConnection->writeResponse();
+   return;
+
    //active session
    boost::shared_ptr<r_util::ActiveSessions> sessions;
    activeSessions(&sessions,userInfo);
 
    if(isId(regId))
    {
-      boost::shared_ptr<r_util::ActiveSession> session = sessions->get(id);
-      json::Object responseJson;
-      if(fields.isEmpty())
-      {
-         responseJson = fetchActiveSessionInfoAll(id,session);
-      }
-      else
-      {
-         responseJson = fetchActiveSessionInfoPartial(id,session,fields);
-      }
+      // // boost::shared_ptr<r_util::ActiveSession> session = sessions->get(id);
+      // json::Object responseJson;
+      // // if(fields.isEmpty())
+      // // {
+      // //    responseJson = fetchActiveSessionInfoAll(id,session);
+      // // }
+      // // else
+      // // {
+      // //    responseJson = fetchActiveSessionInfoPartial(id,session,fields);
+      // // }
 
-      // Put JSON object into response and send
-      ptrConnection->response().setNoCacheHeaders();
-      ptrConnection->response().setContentType("application/json");
-      std::stringstream str;
-      responseJson.writeFormatted(str);
-      ptrConnection->response().setBody(str);
-      ptrConnection->writeResponse();
+      // ptrConnection->response().setNoCacheHeaders();
+      // ptrConnection->response().setContentType("application/json");
+      // std::stringstream str;
+      // responseJson.writeFormatted(str);
+      // ptrConnection->response().setBody(str);
+      // ptrConnection->writeResponse();
    }
    else
    {
