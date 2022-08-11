@@ -104,7 +104,7 @@
 * Code editor can show previews of color in strings (R named colors e.g. "tomato3" or of the forms "#rgb", "#rrggbb", "#rrggbbaa")
   when `Options > Code > Display > [ ] Show color preview` is checked. 
 * Fixes the bug introduced with `rlang` >= 1.03 where Rmd documents show the error message `object 'partition_yaml_front_matter' not found` upon project startup (#11552)
-* $ completion now correctly quotes names that start with underscore followed by a number.
+* Name autocompletion following a `$` now correctly quotes names that start with underscore followed by alphanumeric characters (#11689)
   
 ### Python
 
@@ -119,3 +119,4 @@
 - Fixed visual mode outline missing nested R code chunks (#11410)
 - Fixed an issue where chunks containing multibyte characters was not executed correctly (#10632)
 - Fixed bringing main window under active secondary window when executing background command (#11407)
+- Fix for schema version comparison that breaks db in downgrade -> upgrade scenarios (rstudio-pro#3572)

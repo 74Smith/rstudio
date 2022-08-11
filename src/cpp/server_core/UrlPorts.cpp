@@ -210,5 +210,14 @@ bool portmapPathForLocalhostUrl(const std::string& url, const std::string& token
    }
 }
 
+void getUvicornRootPathEnvVarValue(const std::string& serverUrl,
+                                   const std::string& sessionUrl,
+                                   const std::string& portToken,
+                                   std::string* pUvicornRootPath)
+{
+   std::string portId = server_core::transformPort(portToken, kUvicornDefaultPort);
+   *pUvicornRootPath = serverUrl + sessionUrl + "/p/" + portId + "/";
+}
+
 }  // namespace server_core
 }  // namespace rstudio

@@ -1253,10 +1253,17 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    // add env variables required for Jupyter and VS Code port proxying to profile
    r_util::parseSessionUrl(sessionUrl, nullptr, pSessionPrefix, pUrlWithoutPrefix, pBaseUrl);
    pProfile->config.environment.push_back({kUriSchemeEnvVar, isSecureRequest ? "https" : "http"});
-   pProfile->config.environment.push_back({kSessionUrlEnvVar, *pBaseUrl + *pSessionPrefix});
-   pProfile->config.environment.push_back({kServerUrlEnvVar,
-      boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "")});
-   pProfile->config.environment.push_back({kPortTokenEnvVar, server_core::generateNewPortToken()});
+
+   std::string rsServerUrl = boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "");
+   std::string rsSessionUrl = *pBaseUrl + *pSessionPrefix;
+   std::string rsPortToken = server_core::generateNewPortToken();
+   std::string uvicornRootPath;
+   server_core::getUvicornRootPathEnvVarValue(rsServerUrl, rsSessionUrl, rsPortToken, &uvicornRootPath);
+
+   pProfile->config.environment.push_back({kServerUrlEnvVar, rsServerUrl});
+   pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
+   pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
+   pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
 }
 
 Error setProfile(const std::string& sessionUrl,

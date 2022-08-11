@@ -67,7 +67,7 @@ interface InfoResult {
    clusters: Cluster[];
    result: boolean;
    version: Version;
-   workbenches: Map<string, WorkbenchDefaults>;
+   workbenches: Record<string, WorkbenchDefaults>;
 }
 
 interface InternalError {

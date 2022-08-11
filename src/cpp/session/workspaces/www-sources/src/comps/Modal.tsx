@@ -38,6 +38,7 @@ export interface IModalProps {
   cancelText?: string;
   acceptText?: string;
   onDismiss?: DismissFn;
+  disableDismiss?: boolean;
   visible?: boolean;
   children?: React.ReactNode;
   maxHeight?: string;
@@ -80,7 +81,8 @@ export default function Modal({
   visible: propVisible,
   children,
   maxHeight,
-  actions
+  actions,
+  disableDismiss = false
 }: IModalProps): JSX.Element | null {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -114,6 +116,7 @@ export default function Modal({
   useEffect(() => {
     setInput(propInput || '');
   }, [ propInput, propVisible ]);
+
 
   const toggleCheckbox = () => {
     setChecked(!checked);
@@ -218,7 +221,7 @@ export default function Modal({
                 { cancelText }
               </button>
             ) }
-            <button id="modalOkBtn" type="button" className="btn btn-primary" onClick={ onAccept }>
+            <button id="modalOkBtn" type="button" className={ `btn btn-primary${ disableDismiss ? ' disabled' : ''}` } onClick={ onAccept }>
               { acceptText || 'Close' }
             </button>
           </div>
