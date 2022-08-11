@@ -179,14 +179,17 @@ export function sessionStatus(session: ISession): ISessionState {
     result.name = 'failed';
     result.color = 'var(--red-orange)';
     result.description = 'An error has caused this session to fail unexpectedly.';
+    result.navigationEnabled = true;
     break;
   case 'canceled':
     result.color = 'var(--red-orange)';
     result.description = 'This session has been canceled ';
+    result.navigationEnabled = true;
     break;
   case 'finished':
     result.color = 'var(--olive)';
     result.description = 'All processes are finished for this session.';
+    result.navigationEnabled = true;
     break;
   }
 
