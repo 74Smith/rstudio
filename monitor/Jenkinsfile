@@ -87,7 +87,7 @@ try {
                         prepareWorkspace()
                         pullBuildPush(image_name: 'jenkins/ide',
                             image_tag: "monitor-${current_image.os}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
-                            dockerfile: "monitor/docker/Dockerfile.${current_image.os}-${current_image.arch}",
+                            dockerfile: "monitor/docker/Dockerfile.${current_image.os}",
                             build_args: jenkins_user_build_args(current_image.arch),
                             retry_image_pull: 5)
                     }
