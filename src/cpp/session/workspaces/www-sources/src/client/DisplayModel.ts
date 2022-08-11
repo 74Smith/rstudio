@@ -22,7 +22,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 import HomepageClient from './HomepageClient';
-import { RStudioPro } from './Workbenches';
+import { JupyterLab, JupyterNotebook, RStudioPro } from './Workbenches';
 
 export default class DisplayModel extends EventTarget {
 
@@ -85,7 +85,7 @@ export default class DisplayModel extends EventTarget {
         path:           project.project_dir, 
         url:            project.url,
         formatted:      new Map<string & keyof IRecentProject, Primitive>(),
-        workbenches:      [ 'RStudio' ]
+        workbenches:      [ RStudioPro ]
       });
     }
 
@@ -106,7 +106,7 @@ export default class DisplayModel extends EventTarget {
           path:           notebook.path, 
           url:            '',
           formatted:      new Map<string & keyof IRecentProject, Primitive>(),
-          workbenches:      [ 'JupyterLab', 'Jupyter Notebook' ]
+          workbenches:      [ JupyterLab, JupyterNotebook ]
         });
       }
     }  
