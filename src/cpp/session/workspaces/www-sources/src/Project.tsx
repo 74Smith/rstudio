@@ -22,7 +22,7 @@ interface IProjectProps {
    onNavigate: () => void;
 }
 
-export default class Session extends React.Component <IProjectProps> {
+export default class Project extends React.Component <IProjectProps> {
   constructor(props: IProjectProps) {
     super(props);
     this.navigate = this.navigate.bind(this);
