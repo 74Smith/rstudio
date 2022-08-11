@@ -90,6 +90,7 @@ export interface IRecentProject extends Formatted<IRecentProject> {
   owner: string;
   url: string;
   canonical_path: string;
+  workbenches: string[];
 }
 
 export interface IRecentNotebook {

@@ -51,4 +51,13 @@ div.modal-dialog h4.modal-title {
 
 .rstudio-modal .modal-body {
   overflow: auto;
+  transition: height 300ms var(--ease-out);
+}
+
+.rstudio-modal .modal-content .btn.disabled {
+  pointer-events: none;
+  color: var(--grey78);
+  background-color: var(--white);
+  border-color: var(--grey78);
+  opacity: 90%;
 }
