@@ -79,13 +79,7 @@ int main(int argc, char* const argv[])
       // when running via script, just reads the input directly
       else
       {
-         char ch;
-         while((ch = ::fgetc(stdin)) != EOF)
-         {
-            if (ch == '\n')
-               break;
-            password.push_back(ch);
-         }
+         password = string_utils::consumeStdin(string_utils::StdinSingleLine);
       }
 
       OBFUSCATE_KEY(secureKey);
