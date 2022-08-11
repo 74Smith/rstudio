@@ -8,7 +8,7 @@ aliases:
 
 The default working directory for both new R sessions and new R projects is the user's home directory (`~`). You can change this behavior via the `session-default-working-dir` and `session-default-new-project-dir` configuration parameters within the `rsession.conf` config file.
 
-For example, the set the default values to "\~/working" and "\~/projects" you'd use the following configuration:
+For example, to set the default values to "\~/working" and "\~/projects" you'd use the following configuration:
 
 ``` ini
 # /etc/rstudio/rsession.conf
