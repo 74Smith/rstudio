@@ -24,19 +24,8 @@ import loadTestModels from './client/TestModelLoader';
 import React from 'react';
 import { act, render } from '@testing-library/react';
 import LaunchModal from './LaunchModal';
-import '@testing-library/jest-dom';
-import MockServer from './client/MockServer';
-import { promises as fsp, createReadStream } from 'fs';
-import path from 'path';
-import DisplayModel from './client/DisplayModel';
-import { OfflineModel } from './client/HomepageClient';
-import { IModel } from './client/Interface';
-import loadTestModels from './client/TestModelLoader';
-import React from 'react';
-import { act, render } from '@testing-library/react';
-import LaunchModal from './LaunchModal';
 import userEvent from '@testing-library/user-event';
-import { RStudioPro, Workbenches } from './client/Workbenches';
+import { JupyterLab, JupyterNotebook, RStudioPro, VSCode, Workbenches } from './client/Workbenches';
 
 const modelData: IModel[] = [];
 
