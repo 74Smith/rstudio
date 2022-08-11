@@ -66,7 +66,7 @@ interface InfoResult {
     clusters: Cluster[];
     result: boolean;
     version: Version;
-    workbenches: Map<string, WorkbenchDefaults>;
+    workbenches: Record<string, WorkbenchDefaults>;
 }
 interface InternalError {
     category: string;
@@ -183,9 +183,11 @@ declare class LauncherUI {
     readonly input: LaunchInput;
     uiOptions?: LauncherUIOptions;
     private onLaunchSpecModified;
+    private onUiRender;
     constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
     initialize(): void;
     setOnLaunchSpecModified(value: (spec: LaunchSpec) => void): void;
+    setOnUiRender(value: (info: InfoResult, uiOptions: LauncherUIOptions) => void): void;
     renderError(error: ServerError): void;
     renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void;
     hasCollection(collection: Array<any>): boolean;

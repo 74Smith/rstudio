@@ -129,7 +129,7 @@ class ImageControl extends LauncherControl {
          // to let users undo "Other..."
          const more = document.createElement('a');
          more.className = this.uiOptions.link_label_class;
-         more.innerText = "Show list";
+         more.textContent = "Show list";
          more.addEventListener('click', () => {
             this.buildSelect();
          });
@@ -150,11 +150,11 @@ class ImageControl extends LauncherControl {
       if (this.defaultImage) {
          // We know the default image; list it
          this.fixed = this.defaultImage;
-         fixed.innerText = this.defaultImage;
+         fixed.textContent = this.defaultImage;
       } else {
          // We don't know the default image; just show "Default"
          this.fixed = "";
-         fixed.innerText = "Default";
+         fixed.textContent = "Default";
       }
       this.group.appendChild(fixed);
    }

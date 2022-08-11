@@ -849,10 +849,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        if (this.launchModal.current === null) {
          return;
        }
+       const workbenches = project ? (project.workbenches || [ 'RStudio' ]) : model.workbenches;
        this.launchModal.current.launchProjectSession(
          project,
-         this.props.display.newSessionName(projectId, model.workbenches),
-         model.workbenches
+         this.props.display.newSessionName(projectId, workbenches),
+         workbenches
        );
      } else {
        // We aren't using the launcher for sessions, so allocate a new session URL and navigate
