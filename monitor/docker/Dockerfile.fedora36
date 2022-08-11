@@ -1,4 +1,6 @@
-FROM fedora:36
+ARG ARCH=amd64
+FROM --platform=linux/$ARCH fedora:36
+ARG ARCH
 
 RUN dnf install -y \
     bzip2 \

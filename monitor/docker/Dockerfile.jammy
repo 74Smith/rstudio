@@ -1,4 +1,6 @@
-FROM ubuntu:jammy
+ARG ARCH=amd64
+FROM --platform=linux/$ARCH ubuntu:jammy
+ARG ARCH
 
 ARG AWS_REGION=us-east-1
 

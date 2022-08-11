@@ -1,4 +1,6 @@
-FROM ubuntu:bionic
+ARG ARCH=amd64
+FROM --platform=linux/$ARCH ubuntu:bionic
+ARG ARCH
 
 ARG AWS_REGION=us-east-1
 
