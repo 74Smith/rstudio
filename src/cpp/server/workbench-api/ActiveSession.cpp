@@ -58,18 +58,26 @@ namespace server {
 namespace external_api {
 namespace active_session{
 
-void handleSessionRpcResponse(const http::Response& response)
+void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
+                              const http::Response& response)
 {
    // do nothing, success!
-   LOG_ERROR_MESSAGE(response.body());
+   // LOG_ERROR_MESSAGE(response.body());
+   //json::Array testArray;
+   ptrConnection->response().setNoCacheHeaders();
+   ptrConnection->response().setContentType("application/json");
+   ptrConnection->response().setBody(response.body());
+   ptrConnection->writeResponse();
 }
 
-void handleSessionRpcError(const Error& error)
+void handleSessionRpcError(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                           const Error& error)
 {
    // simply log the error if we couldn't perform the session operation
    // this will not make it back to the UI since this call
    // was fire-and-forget
-   LOG_ERROR(error);
+   // LOG_ERROR(error);
+   ptrConnection->writeResponse();
 }
 
 bool isId(const std::string& id)
@@ -241,22 +249,22 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
       return;
    }
 
-   json::Array params;
-   // params["user"] = user;
-   // if(isId(regId))
-   // {
-   //    params["id"] = id;
-   // }
+   json::Object params;
+   params["user"] = user;
+   if(isId(regId))
+   {
+      params["id"] = id;
+   }
 
    server::workspaces::sendMethodToWorkspaces(
                   ptrConnection->ioService(),
                   user,
                   kWorkspacesGetSessionInfoMethod,
                   params,
-                  boost::bind(handleSessionRpcResponse, _1),
-                  boost::bind(handleSessionRpcError, _1));
+                  boost::bind(handleSessionRpcResponse, ptrConnection, _1),
+                  boost::bind(handleSessionRpcError, ptrConnection, _1));
 
-   ptrConnection->writeResponse();
+   //ptrConnection->writeResponse();
    return;
 
    //active session
