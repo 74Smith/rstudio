@@ -1,5 +1,5 @@
 ---
-title: Launching sessions
+title: Session Management
 ---
 
 Posit Workbench allows users to launch sessions in one of the four supported IDEs. Users can have multiple sessions running at the same. To l

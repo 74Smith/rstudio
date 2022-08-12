@@ -31,10 +31,10 @@ website:
       - section: "Guide"
         contents:
           - docs/posit-workbench/guide/extensions.qmd
-          - docs/posit-workbench/launching-sessions.qmd
+          - docs/posit-workbench/session-management.qmd
       - section: "Reference"
         contents:
-          - docs/posit-workbench/reference/external-resources.qmd
+          - docs/posit-workbench/reference/other-resources.qmd
 
       # RStudio IDE ------------------------------------------------------------
       - text: "<br><b>Rstudio IDE</b>"
@@ -46,7 +46,7 @@ website:
           - docs/rstudio-ide/guide/extensions.qmd
       - section: "Reference"
         contents:
-          - docs/rstudio-ide/reference/external-resources.qmd
+          - docs/rstudio-ide/reference/other-resources.qmd
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
@@ -58,7 +58,7 @@ website:
           - docs/vs-code/guide/extensions.qmd
       - section: "Reference"
         contents:
-          - docs/vs-code/reference/external-resources.qmd
+          - docs/vs-code/reference/other-resources.qmd
 
       # Jupyter Lab ------------------------------------------------------------
       - text: "<br><b>Jupyter Lab</b>"
@@ -70,7 +70,7 @@ website:
           - docs/jupyter-lab/guide/extensions.qmd
       - section: "Reference"
         contents:
-          - docs/jupyter-lab/reference/external-resources.qmd
+          - docs/jupyter-lab/reference/other-resources.qmd
       
       # Jupyter notebook -------------------------------------------------------
       - text: "<br><b>Jupyter Notebook</b>"
@@ -82,7 +82,7 @@ website:
           - docs/jupyter-notebook/guide/extensions.qmd
       - section: "Reference"
         contents:
-          - docs/jupyter-notebook/reference/external-resources.qmd
+          - docs/jupyter-notebook/reference/other-resources.qmd
 
   page-footer:
     left: |
