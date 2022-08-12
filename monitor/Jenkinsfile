@@ -64,17 +64,19 @@ try {
            userspace: 'rstudio-workbench',
            install: 'rstudio-workbench/bin']
         ]
+        // arm64 builds require a very recent compiler toolchain due to
+        // dependencies embedded in the linked LimeLM aarch64 binaries;
+        // currently only available on jammy and fedora36/rhel9 in this build
+        // matrix
         def containers = [
           [os: 'bionic', arch: 'amd64', node: 'docker'],
-          [os: 'bionic', arch: 'arm64', node: 'arm64'],
           [os: 'jammy', arch: 'amd64', node: 'docker'],
           [os: 'jammy', arch: 'arm64', node: 'arm64'],
           [os: 'centos7', arch: 'amd64', node: 'docker'],
           [os: 'opensuse15', arch: 'amd64', node: 'docker'],
           [os: 'fedora36', arch: 'amd64', node: 'docker'],
           [os: 'fedora36', arch: 'arm64', node: 'arm64'],
-          [os: 'rhel8', arch: 'amd64', node: 'docker'],
-          [os: 'rhel8', arch: 'arm64', node: 'arm64']
+          [os: 'rhel8', arch: 'amd64', node: 'docker']
         ]
 
         // build each container image
