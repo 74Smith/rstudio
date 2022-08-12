@@ -1275,7 +1275,6 @@ Error setProfile(const std::string& sessionUrl,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
 {
-
    bool isJupyter = pProfile->context.scope.isJupyter();
    bool isVSCode = pProfile->context.scope.isVSCode();
    // create an auth cookie for use by the job launcher session to pass back
@@ -1597,10 +1596,6 @@ void constructJob(const std::string& sessionUrl,
    pJob->user = profile.context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
-
-   // Set the server address
-   pJob->args.push_back("--" kRServerAddress);
-   pJob->args.push_back(options().getOverlayOption(kLauncherSessionsCallbackAddress));
 
    // Set the session storage type
    pJob->args.push_back("--session-use-file-storage");
