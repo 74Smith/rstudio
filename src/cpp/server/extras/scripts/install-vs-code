@@ -11,6 +11,11 @@ fi
 
 installDirectory=$(readlink -f "$1")
 
+# Move up 3-levels (from extras/scripts/install-vs-code) to get the rsw install dir
+rswDirectory=$(dirname ${BASH_SOURCE[0]})
+rswDirectory=$(dirname $rswDirectory)
+rswDirectory=$(dirname $rswDirectory)
+
 # ensure installation directory exists and has necessary permissions
 mkdir -p "$installDirectory"
 
@@ -147,4 +152,20 @@ fi
 if [[ "${@:2}" =~ "--extensions-dir" ]]
 then
    rstudio-server install-vs-code-ext -d "$1"
+fi
+
+HTML_DIR=${installDirectory}/lib/vscode/out/vs/code/browser/workbench
+INDEX_FILE="${HTML_DIR}/workbench.html"
+LOGIN_SCRIPT_CODE="<script src=\"{{VS_BASE}}/static/out/vs/code/browser/workbench/rsLoginCheck.js\"></script>"
+JS_FILENAME="rsLoginCheck.js"
+
+if cp -f ${rswDirectory}/extras/scripts/${JS_FILENAME} $HTML_DIR/$JS_FILENAME ; then
+   if grep -q $JS_FILENAME $INDEX_FILE ; then
+      echo "Workbench login check already installed"
+   else
+      echo "Installing workbench login script"
+      sed -i "s?</html>?\t${LOGIN_SCRIPT_CODE}\n</html>?" $INDEX_FILE
+   fi
+else
+   echo "Error installing login check file with command: 'cp ${rswDirectory}/extras/scripts/${JS_FILENAME} $HTML_DIR/$JS_FILENAME'"
 fi
