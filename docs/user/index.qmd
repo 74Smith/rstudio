@@ -1,0 +1,18 @@
+--- 
+title: "Posit Workbench {{< var buildType >}} {{< var version >}}"
+subtitle: "User Guide"
+alias:
+    - /
+date: "`r Sys.Date()`"
+---
+
+Posit Workbench is a browser based IDE that allows users to perform their work in a remote server environment. Users can choose between four different IDEs:
+
+1. [RStudio IDE](https://www.rstudio.com/products/rstudio/download/)
+1. [VS Code](https://code.visualstudio.com)
+1. [Jupyter Lab](https://jupyterlab.readthedocs.io/en/stable/)
+1. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
+
+This guide is intended for Posit Workbench users (e.g. data scientists). If you are a Posit Workbench administrator please also refer to the [Posit Workbench Administrator Guide](https://docs.rstudio.com/ide/server-pro/).
+
+For more information on running RStudio Connect in your organization please visit <https://www.rstudio.com/products/workbench/>.

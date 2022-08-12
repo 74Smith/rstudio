@@ -1,0 +1,114 @@
+project:
+  type: website
+website:
+  title: "Posit Workbench User Guide"
+  subtitle: "{{< var buildType >}} Version {{< var version >}}"
+  favicon: "images/favicon.ico"
+  page-navigation: true
+  site-url: https://docs.rstudio.com/ide/user/
+  navbar:
+    pinned: true
+    logo: images/RStudio-ball.svg
+    title: "Posit Workbench User Guide {{< var buildType >}} {{< var version >}}"
+    right:
+      - text: "RStudio.com"
+        url: 'https://www.rstudio.com/'
+      - text: "Release Notes"
+        url: "https://www.rstudio.com/products/rstudio/release-notes/"
+      - text: "Help"
+        url: "https://support.rstudio.com/hc/en-us"
+  sidebar:
+    style: "docked"
+    collapse-level: 1
+    search: true
+    contents:
+      
+      # Posit Workbench --------------------------------------------------------
+      - text: "<b>Posit Workbench</b>"
+      - section: "Getting Started"
+        contents:
+          - docs/posit-workbench/getting-started/overview.qmd
+      - section: "Guide"
+        contents:
+          - docs/posit-workbench/guide/extensions.qmd
+          - docs/posit-workbench/launching-sessions.qmd
+      - section: "Reference"
+        contents:
+          - docs/posit-workbench/reference/external-resources.qmd
+
+      # RStudio IDE ------------------------------------------------------------
+      - text: "<br><b>Rstudio IDE</b>"
+      - section: "Getting Started"
+        contents:
+          - docs/rstudio-ide/getting-started/overview.qmd
+      - section: "Guide"
+        contents:
+          - docs/rstudio-ide/guide/extensions.qmd
+      - section: "Reference"
+        contents:
+          - docs/rstudio-ide/reference/external-resources.qmd
+      
+      # VS code ----------------------------------------------------------------
+      - text: "<br><b>VS Code</b>"
+      - section: "Getting Started"
+        contents:
+          - docs/vs-code/getting-started/overview.qmd
+      - section: "Guide"
+        contents:
+          - docs/vs-code/guide/extensions.qmd
+      - section: "Reference"
+        contents:
+          - docs/vs-code/reference/external-resources.qmd
+
+      # Jupyter Lab ------------------------------------------------------------
+      - text: "<br><b>Jupyter Lab</b>"
+      - section: "Getting Started"
+        contents:
+          - docs/jupyter-lab/getting-started/overview.qmd
+      - section: "Guide"
+        contents:
+          - docs/jupyter-lab/guide/extensions.qmd
+      - section: "Reference"
+        contents:
+          - docs/jupyter-lab/reference/external-resources.qmd
+      
+      # Jupyter notebook -------------------------------------------------------
+      - text: "<br><b>Jupyter Notebook</b>"
+      - section: "Getting Started"
+        contents:
+          - docs/jupyter-notebook/getting-started/overview.qmd
+      - section: "Guide"
+        contents:
+          - docs/jupyter-notebook/guide/extensions.qmd
+      - section: "Reference"
+        contents:
+          - docs/jupyter-notebook/reference/external-resources.qmd
+
+  page-footer:
+    left: |
+      Copyright © 2022 RStudio, PBC. All Rights Reserved.
+    right:
+      - icon: house-fill
+        href: https://www.rstudio.com
+      - icon: question-circle-fill
+        href: https://support.rstudio.com/hc/en-us
+      - icon: lightbulb-fill
+        href: https://solutions.rstudio.com
+      - icon: twitter
+        href: https://twitter.com/rstudio
+format:
+  html:
+    # Controls whether external links open in new windows
+    link-external-newwindow: true
+    # Controls whether an icon adorns external links (either true or the bootstrap icon name)
+    link-external-icon: true
+    number-sections: false
+    theme:
+      - cosmo
+      - styles/styles.scss
+    toc: true
+    code-overflow: scroll
+  pdf:
+    toc: true
+  docx:
+    toc: true
