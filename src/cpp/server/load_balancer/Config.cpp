@@ -193,6 +193,7 @@ Error Config::read()
          std::string balancer;
          std::string diagnostics;
          std::string connectionTimeout;
+         std::string dbConnectionTimeout;
          std::string verifySslCerts;
          std::vector<Node> legacyNodes;
          for (const std::string& line: lines)
@@ -257,6 +258,10 @@ Error Config::read()
                   {
                      connectionTimeout = matches[2];
                   }
+                  else if (name == "db-connection-timeout")
+                  {
+                     dbConnectionTimeout = matches[2];
+                  }
                   else if (name == "verify-ssl-certs")
                   {
                      verifySslCerts = matches[2];
@@ -309,14 +314,14 @@ Error Config::read()
                   // (not the temporary node) since it will have the external
                   // hostname
                   wwwHostName = clusterNode->host + ":" + clusterNode->port;
-                  LOG_INFO_MESSAGE("Attempting to initialize node from legacy configuration with " + wwwHostName);
+                  LOG_INFO_MESSAGE("Load balanced node name configured from legacy nodes list: " + wwwHostName);
                   break;
                }
             }
          }
          else if (!wwwHostName.empty())
          {
-            LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
+            LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
          }
 
          error = initLocalNode(wwwHostName, dbConnection);
@@ -398,6 +403,22 @@ Error Config::read()
          else
          {
             connectionTimeout_ = boost::posix_time::seconds(10);
+         }
+
+         if (!dbConnectionTimeout.empty())
+         {
+            int timeout = safe_convert::stringTo<int>(dbConnectionTimeout, 15);
+            if (timeout > 0)
+            {
+               dbConnectionTimeout_ = boost::posix_time::seconds(timeout);
+               LOG_DEBUG_MESSAGE("Using configured load-balancer db-connection-timeout: " + dbConnectionTimeout + " secs");
+            }
+            else
+               LOG_ERROR_MESSAGE("Invalid value for load-balancer db-connection-timeout: " + dbConnectionTimeout + " ignored");
+         }
+         else
+         {
+            dbConnectionTimeout_ = boost::posix_time::seconds(15);
          }
 
          if (verifySslCerts.empty())
@@ -499,6 +520,8 @@ Error Config::read()
                      Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
                      if (error)
                         LOG_ERROR(error);
+                     else
+                        LOG_DEBUG_MESSAGE("Updated last seen time in DB for load balanced node");
                   }
                   return true;
                }
@@ -740,6 +763,11 @@ boost::posix_time::time_duration Config::connectionTimeout() const
    END_LOCK_MUTEX
 
    return connectionTimeout;
+}
+
+boost::posix_time::time_duration Config::dbConnectionTimeout() const
+{
+   return dbConnectionTimeout_;
 }
 
 bool Config::verifySslCerts() const
