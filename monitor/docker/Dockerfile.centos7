@@ -1,22 +1,46 @@
-FROM fedora:36
+ARG ARCH=amd64
+FROM --platform=linux/$ARCH centos:7
+ARG ARCH
 
-RUN dnf install -y \
+RUN set -x \
+    && yum install epel-release -y
+
+RUN yum install -y \
     bzip2 \
+    bzip2-devel \
     gcc \
     gcc-c++ \
     git \
-    libuser-devel \
     libuuid-devel \
     make \
     openssl-devel \
     pam-devel \
-    pango-devel \
     patchelf \
     postgresql-devel \
     sqlite-devel \
     sudo \
+    which \
     wget \
-    zlib-devel
+    zlib-devel \
+    libuser-devel
+
+# add scl repo and install additional dependencies
+RUN yum install -y \
+    centos-release-scl
+
+RUN yum install -y \
+    llvm-toolset-7 \
+    devtoolset-3-gcc \
+    devtoolset-3-gcc-c++
+
+# update environment to use new compiler
+ENV PATH="/opt/rh/devtoolset-7/root/usr/bin:${PATH}"
+ENV CC="/opt/rh/devtoolset-7/root/usr/bin/gcc"
+ENV CXX="/opt/rh/devtoolset-7/root/usr/bin/c++"
+ENV CPP="/opt/rh/devtoolset-7/root/usr/bin/cpp"
+
+# sudo defaults to requiretty on centos7
+RUN sed -i  's/Defaults    requiretty/Defaults !requiretty/' /etc/sudoers
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools
@@ -36,19 +60,21 @@ RUN bash /tmp/install-boost || bash /tmp/install-boost
 
 # install SOCI
 COPY dependencies/common/install-soci /tmp/
-RUN bash /tmp/install-soci
+RUN bash /tmp/install-soci 
 
 # install yaml-cpp
 COPY dependencies/common/install-yaml-cpp /tmp/
 RUN bash /tmp/install-yaml-cpp
 
-# create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
+# remove any previous users with conflicting IDs
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999
 COPY docker/jenkins/*.sh /tmp/
 RUN /tmp/clean-uid.sh $JENKINS_UID && \
     /tmp/clean-gid.sh $JENKINS_GID
 
+# create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+

@@ -29,7 +29,14 @@ fi
 # perform the compilation
 make
 
-OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
+# form filename based on system architecture
+if [ $(uname -m) = "aarch64" ]; then
+  ARCH=arm64
+else
+  ARCH=amd64
+fi
+
+OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${ARCH}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
   OUTPUT_FOLDER="$OUTPUT_FOLDER$RSTUDIO_VERSION_SUFFIX"
 fi

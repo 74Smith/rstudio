@@ -788,10 +788,7 @@ int main(int argc, char * const argv[])
          // spawn the rsession process from information obtained via stdin
 
          // read profile json from stdin
-         std::string input;
-         char ch;
-         while((ch = ::fgetc(stdin)) != EOF)
-            input.push_back(ch);
+         std::string input = string_utils::consumeStdin(string_utils::StdinMultiLine);
 
          // parse input to json object
          json::Value inputJsonValue;

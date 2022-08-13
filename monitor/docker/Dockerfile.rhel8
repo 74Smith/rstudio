@@ -1,37 +1,29 @@
-FROM ubuntu:bionic
+ARG ARCH=amd64
+FROM --platform=linux/$ARCH rockylinux:8
+ARG ARCH
 
-ARG AWS_REGION=us-east-1
-
-# install needed packages. replace httpredir apt source with cloudfront
 RUN set -x \
-    && sed -i "s/archive.ubuntu.com/$AWS_REGION.ec2.archive.ubuntu.com/" /etc/apt/sources.list \
-    && export DEBIAN_FRONTEND=noninteractive \
-    && apt-get update \
-    && apt-get install -y gnupg1 \
-    && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu bionic-cran35/' >> /etc/apt/sources.list \
-    && apt-get update
+      && yum install epel-release -y \
+      && yum install dnf-plugins-core -y \
+      && yum config-manager --set-enabled powertools \
+      && yum update -y
 
-# install packages 
-RUN apt-get update && \
-    apt-get install -y \
+RUN yum install -y \
     bzip2 \
-    curl \
-    g++ \
+    gcc \
+    gcc-c++ \
     git \
+    glib2-devel \
+    libpq-devel \
+    libuuid-devel \
     make \
-    libpam-dev \
-    libpq-dev \
-    libsqlite3-dev \
-    libssl-dev \
+    openssl-devel \
+    pam-devel \
+    sqlite-devel \
     sudo \
-    uuid-dev \
+    which \
     wget \
-    zlib1g-dev \
-    gcc-4.8 \
-    g++-4.8 \
-    libuser1-dev \
-    libglib2.0-dev
+    zlib-devel
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools
@@ -57,9 +49,19 @@ RUN bash /tmp/install-soci
 COPY dependencies/common/install-yaml-cpp /tmp/
 RUN bash /tmp/install-yaml-cpp
 
+# get libuser header files (libuser-devel not currently available on rhel8)
+RUN wget https://pagure.io/libuser/archive/libuser-0.62/libuser-libuser-0.62.tar.gz
+RUN tar zxvf libuser-libuser-0.62.tar.gz
+RUN mkdir -p /usr/include/libuser
+RUN cp libuser-libuser-0.62/lib/*.h /usr/include/libuser
+
 # create jenkins user, make sudo. try to keep this toward the bottom for less cache busting
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999
+COPY docker/jenkins/*.sh /tmp/
+RUN /tmp/clean-uid.sh $JENKINS_UID && \
+    /tmp/clean-gid.sh $JENKINS_GID
+
 RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
