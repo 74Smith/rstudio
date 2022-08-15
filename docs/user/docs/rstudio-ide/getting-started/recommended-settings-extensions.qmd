@@ -1,0 +1,54 @@
+---
+title: "Recommended Settings & Extensions"
+---
+
+VS Code has a deep set of customizable settings and a rich library of installable extensions. This pages contains the settings and extensions that we recommend using to have the best VS Code experience on Posit Workbench.
+
+## Extensions
+
+
+::: columns
+::: {.column width="50%"}
+Python (version [v2021.9.1246542782](https://open-vsx.org/extension/ms-python/python/2021.9.1246542782))
+
+![](https://open-vsx.org/api/ms-python/python/2021.9.1246542782/file/icon.png){width="100px"}
+:::
+
+::: {.column width="50%"}
+Jupyter (version [2021.8.12](https://open-vsx.org/extension/ms-toolsai/jupyter/2021.8.12))
+
+![](https://openvsxorg.blob.core.windows.net/resources/ms-toolsai/jupyter/2021.8.12/icon.png){width="100px"}
+:::
+:::
+
+::: callout-warning
+It was really tricky to get the python extension installed. Through trial and error I had to find versions of the extension that worked with our version of *code-server*.
+
+These extensions could not be installed through the VS Code GUI, but instead were manually downloaded and installed.
+
+Can we improve this?
+:::
+
+
+::: columns
+::: {.column width="33%"}
+[Project Manager](https://open-vsx.org/extension/alefragnani/project-manager): easily switch between projects, similar to .Rproj.
+
+![](https://open-vsx.org/api/alefragnani/project-manager/12.0.1/file/icon.png){width="100px"}
+:::
+
+::: {.column width="33%"}
+[File utils](https://open-vsx.org/extension/sleistner/vscode-fileutils): manage files from the command pallet (e.g. rename, delete, move, etc.)
+
+![](https://open-vsx.org/api/sleistner/vscode-fileutils/3.4.2/file/icon.png){width="100px"}
+:::
+
+::: {.column width="33%"}
+[Path Intellisense](https://open-vsx.org/extension/christian-kohler/path-intellisense): auto complete paths, similar to what is built into RStudio IDE.
+
+![](https://open-vsx.org/api/christian-kohler/path-intellisense/2.8.0/file/path-intellisense.png){width="100px"}
+:::
+:::
+
+
+The RStudio IDE is an open source IDE. The [RStudio IDE User Guide](#) is the best reference to learn about using the RStudio IDE. The focus of the RStudio IDE section in this Posit Workbench guide will be solely on the features that are unique to running RStudio IDE in Posit Workbench.

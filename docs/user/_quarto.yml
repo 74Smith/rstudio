@@ -53,6 +53,7 @@ website:
       - section: "Getting Started"
         contents:
           - docs/vs-code/getting-started/overview.qmd
+          - docs/vs-code/getting-started/recommended-settings-extensions.qmd
       - section: "Guide"
         contents:
           - docs/vs-code/guide/extensions.qmd
