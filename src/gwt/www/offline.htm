@@ -18,10 +18,8 @@
   <meta charset="utf-8" />
   <title>Posit Workbench Offline</title>
   <link rel="stylesheet" href="rstudio.css" type="text/css" />
-  <link rel="shortcut icon" href="images/favicon.ico" />
 
-  <style>
-
+  <style id="page-style">
     #border {
       border: 4px solid var(--lt-grey);
       padding: 8px;
@@ -39,7 +37,7 @@
     }
 
     @media (prefers-color-scheme: dark) {
-    #image {
+      #image {
         filter:
           invert(1)
           hue-rotate(180deg)
@@ -49,45 +47,27 @@
           drop-shadow(-1px 0 0 var(--lt-grey));
       }
     }
-
   </style>
 
-  <script>
-    function getBaseUri() {
-      var baseUri = "#!base_uri#";
-      if (!baseUri) {
-        baseUri = window.location.href;
-      }
-      var index = baseUri.lastIndexOf("#!request_uri#");
-      if (index > 0) {
-        return baseUri.substring(0, index);
-      }
-      return "/";
-    }
-
-    var iconLink = document.createElement("link");
-    iconLink.href = getBaseUri() + "/images/favicon.ico";
-    iconLink.rel = "shortcut icon";
-
-    document.getElementsByTagName("head")[0].appendChild(iconLink);
-  </script>
 </head>
 
 <body>
   <header role="banner">
-    <h1 id="banner">
+    <div id="banner">
       <picture>
         <source
+          id="logo-reverse"
           srcset="images/logo-workbench-reverse.svg"
           media="(prefers-color-scheme: dark)"
         />
         <img
+          id="logo-full-color"
           src="images/logo-workbench-full-color.svg"
           height="27"
           alt="Posit Workbench Logo"
         />
       </picture>
-    </h1>
+    </div>
   </header>
 
   <div id="border">
@@ -102,8 +82,29 @@
       </div>
     </div>
   </div>
-
   <script>
+    function getBaseUri() {
+      var baseUri = "#!base_uri#";
+      if (!baseUri) {
+        baseUri = window.location.href;
+      }
+      var index = baseUri.lastIndexOf("#!request_uri#");
+      if (index > 0) {
+        return baseUri.substring(0, index);
+      }
+      return "";
+    }
+
+    var style = document.getElementById("page-style");
+
+    var iconLink = document.createElement("link");
+    iconLink.href = getBaseUri() + "/images/favicon-posit.ico";
+    iconLink.rel = "shortcut icon";
+    style.insertAdjacentElement("beforebegin", iconLink);
+
+    document.getElementById("logo-reverse").srcset = getBaseUri() + "/images/logo-workbench-reverse.svg";
+    document.getElementById("logo-full-color").src = getBaseUri() + "/images/logo-workbench-full-color.svg";
+
     document.getElementById("image").src = getBaseUri() + "/images/offline.png";
   </script>
 </body>
