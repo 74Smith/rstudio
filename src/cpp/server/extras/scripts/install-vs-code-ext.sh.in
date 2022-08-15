@@ -78,10 +78,10 @@ latestCodeServerMinor=4
 latestCodeServerPatch=0
 
 # compare installed version of code-server with the minimum required
-minCodeServerVersion=3.9.3
-minCodeServerMajor=3
-minCodeServerMinor=9
-minCodeServerPatch=3
+minCodeServerVersion=1.70.0
+minCodeServerMajor=1
+minCodeServerMinor=70
+minCodeServerPatch=0
 
 # retrieve installed code-server version
 codeServerVersion=$($cs_exe -v | grep -o '^[0-9]\+\.[0-9]\+\.[0-9]\+')
