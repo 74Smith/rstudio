@@ -20,7 +20,7 @@ import vsCodeLogo from '../images/vsCode.svg';
 import React from 'react';
 
 import './Icons.css';
-import { JupyterLab, JupyterNotebook, RStudioPro, VSCode } from 'client/Workbenches';
+import { JupyterLab, JupyterNotebook, RStudio, VSCode } from '../client/Workbenches';
 
 export interface IconProps extends React.HTMLAttributes<HTMLDivElement> {
   width?: number,
@@ -53,7 +53,7 @@ export default function Icon({
 export type LogoProps = Omit<IconProps, 'href' | 'text'> & { text?: boolean }
 
 export function RStudioLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? RStudioPro : '' } href={ rstudioLogo } />;
+  return <Icon { ...props } text={ text ? `${RStudio} Pro` : '' } href={ rstudioLogo } />;
 }
 
 export function JupyterLabLogo({ text, ...props }: LogoProps): JSX.Element {

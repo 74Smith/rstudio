@@ -21,7 +21,7 @@ import {
   IRecentProject,
   ISession, ISharedProject, Primitive
 } from './Interface';
-import { RStudioPro } from './Workbenches';
+import { RStudio } from './Workbenches';
 
 export function randHex(size = 8): string {
   return new Array<number>(size).fill(0).map(() => Math.floor(Math.random() * 16).toString(16)).join('').toLowerCase();
@@ -77,11 +77,11 @@ export function createSession(model?: IModel): ISession {
   const now = date.valueOf();
 
   const session = {
-    display_name: `${RStudioPro} Session`,
+    display_name: `${RStudio} Session`,
     id: randHex(16),
     url: LOCAL_URL,
     job_name: '',
-    label: `${RStudioPro} Session`,
+    label: `${RStudio} Session`,
     running: false,
     executing: false,
     suspend_size: 0,
@@ -92,7 +92,7 @@ export function createSession(model?: IModel): ISession {
     working_dir: PATH,
     created: now,
     last_used: now,
-    workbench: RStudioPro,
+    workbench: RStudio,
     pending: false,
     job_status: '',
     job_id: '',
@@ -165,12 +165,12 @@ export function createPublishRecord(): IPublishRecord {
 export function createJob(session?: ISession): IJob {
   const date = new Date();
   const id = randHex(16);
-  let name = `${RStudioPro} Session`;
+  let name = `${RStudio} Session`;
   const tags = [
     id,
     id.slice(0, 12),
     'rstudio-r-session',
-    `rstudio-r-session-name:${RStudioPro} Session`
+    `rstudio-r-session-name:${RStudio} Session`
   ];
   if (session) {
     const url = new URL(session.url);
@@ -179,7 +179,7 @@ export function createJob(session?: ISession): IJob {
     tags[1] = tags[0].slice(0, 12);
     tags.push(session.id);
     tags.push(`rstudio-r-session-id:${session.id}`);
-    name = `Session ${urlId} (${USER}) - ${RStudioPro} Session`;
+    name = `Session ${urlId} (${USER}) - ${RStudio} Session`;
   }
   return {
     args: [],
@@ -243,6 +243,6 @@ export function createModel(): IModel {
     active_jobs: [],
     completed_jobs: [],
     short_commit: '99999999',
-    workbenches: [ RStudioPro ]
+    workbenches: [ RStudio ]
   };
 }

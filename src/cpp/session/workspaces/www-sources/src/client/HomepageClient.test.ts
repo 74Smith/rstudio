@@ -19,7 +19,7 @@ import { IModel } from './Interface';
 import loadTestModels from './TestModelLoader';
 import DisplayModel from './DisplayModel';
 import { enableFetchMocks } from 'jest-fetch-mock';
-import { RStudioPro } from './Workbenches';
+import { RStudio } from './Workbenches';
 
 const modelData: IModel[] = [];
 // let authResult: AuthResult;
@@ -94,7 +94,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
   const displayModel = new DisplayModel(rawModel, model);
 
   const projectId = '1234abcd';
-  const workbench = RStudioPro;
+  const workbench = RStudio;
 
   fetchMock.mockResponse(JSON.stringify({ result: true }));
 
@@ -104,7 +104,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     id: '1',
     project_id: projectId,
     when: Date.now(),
-    name: `${RStudioPro} Session`
+    name: `${RStudio} Pro Session`
   }, {
     cluster: 'Kubernetes',
     container_image: '',
@@ -112,7 +112,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     container_images: [],
     placement_constraints: [],
     queues: [],
-    name: `${RStudioPro} Session`,
+    name: `${RStudio} Pro Session`,
     resource_limits:  []
   }, 'k8s', workbench, false);
 
@@ -124,7 +124,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     id: '2',
     project_id: projectId,
     when: Date.now(),
-    name: `${RStudioPro} Session`
+    name: `${RStudio} Pro Session`
   }, {
     cluster: 'Kubernetes',
     container_image: '',
@@ -138,7 +138,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
 
   // neither of these calls will return anything, and the session map will not be cleared as a result
   expect(model.getLastUserActions().size).toBe(2);
-  expect(nextName).toBe(`${workbench} Session 2`);
-  expect(displayModel.newSessionName(projectId, [ workbench ])[0]).toBe(`${workbench} Session 3`);
+  expect(nextName).toBe(`${workbench} Pro Session 2`);
+  expect(displayModel.newSessionName(projectId, [ workbench ])[0]).toBe(`${workbench} Pro Session 3`);
 
 });

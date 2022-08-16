@@ -44,7 +44,7 @@ import { showAbnormalExitsAlert } from './AbnormalExits';
 import { showAutoJoinAlert } from './AutoJoinSession';
 import { ISessionState, sessionStatus } from './client/Status';
 import { navigate } from './client/Navigation';
-import { RStudioPro } from './client/Workbenches';
+import { RStudio } from './client/Workbenches';
 import WorkbenchIcon from './comps/WorkbenchIcon';
 
 interface IHomepageProps {
@@ -782,13 +782,13 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    }
 
    private getIsRSession(session: ISession): boolean {
-     return !session.workbench || session.workbench === RStudioPro;
+     return !session.workbench || session.workbench === RStudio;
    }
 
    private navigateSession(session: ISession, newTab = true): void {
      // In the case of RStudio Pro sessions we need to check whether
      // the session needs to be resumed
-     if (session.workbench === RStudioPro && this.props.display.model.launcher_sessions) {
+     if (session.workbench === RStudio && this.props.display.model.launcher_sessions) {
        // this is all launcher-specific behavior
        this.props.remote.isSessionJobActive(
          session,
@@ -850,7 +850,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        if (this.launchModal.current === null) {
          return;
        }
-       const workbenches = project ? (project.workbenches || [ RStudioPro ]) : model.workbenches;
+       const workbenches = project ? (project.workbenches || [ RStudio ]) : model.workbenches;
        this.launchModal.current.launchProjectSession(
          project,
          this.props.display.newSessionName(projectId, workbenches),
@@ -863,7 +863,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          {
            launch_parameters: null,
            project_id: projectId,
-           workbench: RStudioPro, // external workbench sessions require the launcher
+           workbench: RStudio, // external workbench sessions require the launcher
            working_directory: workingDir
          },
          (newSession: INewSession) => {

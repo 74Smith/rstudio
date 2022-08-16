@@ -36,7 +36,7 @@ import {
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
-import { RStudioPro } from './Workbenches';
+import { RStudio } from './Workbenches';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -607,7 +607,7 @@ export default class HomepageClient extends EventTarget {
     const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
 
     this.lastUserActions.set(newSession.id, {
-      name: existingSession?.workbench === RStudioPro ? 'resume' : 'launch',
+      name: existingSession?.workbench === RStudio ? 'resume' : 'launch',
       sessionName: params.name,
       sessionId: newSession.id,
       timestamp 
@@ -659,7 +659,7 @@ export default class HomepageClient extends EventTarget {
       }
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
-      if (this.pendingAutoJoin && workbench === RStudioPro) {
+      if (this.pendingAutoJoin && workbench === RStudio) {
         this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 

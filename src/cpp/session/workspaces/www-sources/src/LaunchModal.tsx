@@ -26,7 +26,7 @@ import { error as alertError } from './Alerts';
 import './LaunchModal.css';
 import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from './client/Launcher';
 import WorkbenchSelection from './WorkbenchSelection';
-import { RStudioPro } from './client/Workbenches';
+import { RStudio } from './client/Workbenches';
 
 export interface ILaunchModalProps extends IModalProps {
   remote: HomepageClient;
@@ -265,7 +265,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.setState({ 
       hideWorkbenchSelection: true,
       workbenches: [],
-      activeWorkbench: RStudioPro
+      activeWorkbench: RStudio
     });
 
     this.session = session;
@@ -275,7 +275,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       launch_spec: this.session.launch_parameters,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: [ RStudioPro ] // only R sessions may be resumed
+      workbenches: [ RStudio ] // only R sessions may be resumed
     });
 
     resetSize(this.plugin.parentElement);

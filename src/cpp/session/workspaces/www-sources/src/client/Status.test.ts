@@ -15,10 +15,10 @@
 
 import { IJob, ISession, Primitive } from './Interface';
 import { sessionStatus } from './Status';
-import { RStudioPro } from './Workbenches';
+import { RStudio } from './Workbenches';
 
 const now = new Date().getTime();
-const R_WORKBENCH = RStudioPro;
+const R_WORKBENCH = RStudio;
 const NON_R_WORKBENCH = 'Anything Else';
 
 // this default session is not running and not executing

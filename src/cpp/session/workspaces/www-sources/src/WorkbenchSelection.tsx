@@ -1,6 +1,6 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
-import { JupyterLab, JupyterNotebook, VSCode } from 'client/Workbenches';
+import { JupyterLab, JupyterNotebook, VSCode } from './client/Workbenches';
 import { 
   LogoProps,
   JupyterLabLogo,

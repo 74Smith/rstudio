@@ -25,7 +25,7 @@ import React from 'react';
 import { act, render } from '@testing-library/react';
 import LaunchModal from './LaunchModal';
 import userEvent from '@testing-library/user-event';
-import { JupyterLab, JupyterNotebook, RStudioPro, VSCode, Workbenches } from './client/Workbenches';
+import { JupyterLab, JupyterNotebook, RStudio, VSCode, Workbenches } from './client/Workbenches';
 
 const modelData: IModel[] = [];
 
@@ -116,7 +116,7 @@ test('test that launcherUi uses container_image instead of default_image, contai
         forceNav={ false } 
         ref={ ref }
         onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
+        onLauncherUiRendered={ info => { 
           const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
           if (!imageField) {
             done('no image field found');
@@ -228,7 +228,7 @@ test('test that launcherUi can handle zero available images for a cluster', done
           try {
             // according to this particular model, there are no availableImages to select
             // The UI will should present a fixed value with the default image of the default workbench (Which is RStudio)
-            expect(imageField.textContent).toBe(info.workbenches[RStudioPro].default_image);
+            expect(imageField.textContent).toBe(info.workbenches[RStudio].default_image);
 
             done();
           } catch (err) {
@@ -328,7 +328,7 @@ test('test that launcher switches images after user has manually changed name', 
               expect(nameField.value).toBe('Custom Name');
 
               switch(workbenchField.value) {
-              case RStudioPro:
+              case RStudio:
                 expect(imageField.textContent).toBe('rstudio-image (default)');
                 break;
               case JupyterNotebook:
@@ -395,7 +395,7 @@ test('test that launcher switches images and auto-generates names', done => {
               expect(nameField.value).toBe(`${workbenchField.value} Session`);
 
               switch(workbenchField.value) {
-              case RStudioPro:
+              case RStudio:
                 expect(imageField.textContent).toBe('rstudio-image (default)');
                 break;
               case JupyterNotebook:

@@ -22,7 +22,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 import HomepageClient from './HomepageClient';
-import { JupyterLab, JupyterNotebook, RStudioPro } from './Workbenches';
+import { JupyterLab, JupyterNotebook, RStudio } from './Workbenches';
 
 export default class DisplayModel extends EventTarget {
 
@@ -85,7 +85,7 @@ export default class DisplayModel extends EventTarget {
         path:           project.project_dir, 
         url:            project.url,
         formatted:      new Map<string & keyof IRecentProject, Primitive>(),
-        workbenches:      [ RStudioPro ]
+        workbenches:      [ RStudio ]
       });
     }
 
@@ -193,7 +193,7 @@ export default class DisplayModel extends EventTarget {
     for (const session of model.sessions) {
       session.job_status = '';
       session.jobs = session.jobs || [];
-      if (model.launcher_sessions && session.workbench === RStudioPro && session.url) {
+      if (model.launcher_sessions && session.workbench === RStudio && session.url) {
         try {
           const url = new URL(session.url);
           url.searchParams.set('launcher', '1');
@@ -418,7 +418,13 @@ export default class DisplayModel extends EventTarget {
       // types do not support projects
       const names = [];
       for (const workbench of workbenches) {
-        const name = workbench + ' ' + base;
+        let name = `${workbench} ${base}`;
+        if (workbench === RStudio) { 
+          // perform a translation for RStudio workbench to show
+          // "RStudio Pro Session" rather than "RStudio Session"
+          // This is for compatibility with existing metadata
+          name = `${workbench} Pro ${base}`;
+        }
         names.push(generateSuffix(name));
       }
 

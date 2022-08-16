@@ -21,7 +21,7 @@ import {
   JSONPrimitive 
 } from './Interface';
 import HomepageClient from './HomepageClient';
-import { RStudioPro } from './Workbenches';
+import { RStudio } from './Workbenches';
 
 export interface SessionLauncherParams {
   remote: HomepageClient
@@ -123,7 +123,7 @@ export default class SessionLauncher {
         when: Date.now(),
         name: this.name
       },
-      RStudioPro,
+      RStudio,
       false,
       forceNav
     );

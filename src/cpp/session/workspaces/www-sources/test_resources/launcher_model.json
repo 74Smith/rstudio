@@ -27,7 +27,7 @@
         "container_image": ""
       },
       "created": 1636755483282,
-      "workbench": "RStudio Pro",
+      "workbench": "RStudio",
       "formatted": {},
       "job_status": "Running",
       "jobs": [
@@ -91,7 +91,7 @@
   "empty_project_id": "cfc78a31",
   "workspaces_project_id": "3c286bd3",
   "workbenches": [
-    "RStudio Pro",
+    "RStudio",
     "VS Code"
   ],
   "published_apps": [],

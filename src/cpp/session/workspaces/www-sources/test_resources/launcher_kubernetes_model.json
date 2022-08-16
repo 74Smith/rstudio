@@ -42,7 +42,7 @@
                 ]
             },
             "created": 1648689773019.0,
-            "workbench": "RStudio Pro"
+            "workbench": "RStudio"
         }
     ],
     "remaining_sessions": 2147483647,
@@ -102,7 +102,7 @@
     "empty_project_id": "cfc78a31",
     "workspaces_project_id": "3c286bd3",
     "workbenches": [
-        "RStudio Pro",
+        "RStudio",
         "JupyterLab",
         "Jupyter Notebook",
         "VS Code"

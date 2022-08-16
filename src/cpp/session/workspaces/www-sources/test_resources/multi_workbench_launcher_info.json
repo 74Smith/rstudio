@@ -21,7 +21,7 @@
         {
           "image": "rstudio-image",
           "workbenches": {
-            "RStudio Pro": {
+            "RStudio": {
               "supports_interactive_sessions": true,
               "supports_adhoc_jobs": true
             },
@@ -45,7 +45,7 @@
       "name": "Kubernetes",
       "type": "Kubernetes",
       "workbenches": {
-        "RStudio Pro": {
+        "RStudio": {
           "supports_interactive_sessions": true,
           "supports_adhoc_jobs": true
         },
@@ -76,7 +76,7 @@
       "name": "Local",
       "type": "Local",
       "workbenches": {
-        "RStudio Pro": {
+        "RStudio": {
           "supports_interactive_sessions": true,
           "supports_adhoc_jobs": true
         },
@@ -104,7 +104,7 @@
     "revision": "2022-04-25T23:38:42Z.91e93fe7f9"
   },
   "workbenches": {
-    "RStudio Pro": {
+    "RStudio": {
       "default_cluster": "Kubernetes",
       "default_image": "" 
     },

@@ -43,7 +43,7 @@
           ]
         },
         "created": 1648074752981.0,
-        "workbench": "RStudio Pro"
+        "workbench": "RStudio"
       }
     ],
     "remaining_sessions": 2147483647,
@@ -139,7 +139,7 @@
     "empty_project_id": "cfc78a31",
     "workspaces_project_id": "3c286bd3",
     "workbenches": [
-      "RStudio Pro",
+      "RStudio",
       "VS Code"
     ]
   },
@@ -187,7 +187,7 @@
           ]
         },
         "created": 1648074752981.0,
-        "workbench": "RStudio Pro"
+        "workbench": "RStudio"
       }
     ],
     "remaining_sessions": 2147483647,
@@ -283,7 +283,7 @@
     "empty_project_id": "cfc78a31",
     "workspaces_project_id": "3c286bd3",
     "workbenches": [
-      "RStudio Pro",
+      "RStudio",
       "VS Code"
     ]
   },
@@ -305,7 +305,7 @@
         "r_version": "4.1.0",
         "r_version_label": "",
         "r_version_home": "/opt/R/4.1.0/lib/R",
-        "label": "RStudio ProSession",
+        "label": "RStudio Pro Session",
         "suspend_size": 0,
         "launch_parameters": {
           "name": "RStudio Pro Session",
@@ -331,7 +331,7 @@
           ]
         },
         "created": 1648074752981.0,
-        "workbench": "RStudio Pro"
+        "workbench": "RStudio"
       }
     ],
     "remaining_sessions": 2147483647,
@@ -427,7 +427,7 @@
     "empty_project_id": "cfc78a31",
     "workspaces_project_id": "3c286bd3",
     "workbenches": [
-      "RStudio Pro",
+      "RStudio",
       "VS Code"
     ]
   }

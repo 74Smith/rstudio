@@ -16,7 +16,7 @@
 import React from 'react';
 import App from './App';
 
-import { IModel, INewSession } from 'client/Interface';
+import { IModel, INewSession } from './client/Interface';
 import { FoundAbnormalExitsEvent, OfflineModel, SetPendingAutoJoinEvent } from './client/HomepageClient';
 import Formatter from './client/Formatter';
 
@@ -28,7 +28,7 @@ import { act } from 'react-dom/test-utils';
 import '@testing-library/jest-dom';
 
 import { navigate } from './client/Navigation';
-import { RStudioPro } from './client/Workbenches';
+import { RStudio } from './client/Workbenches';
 jest.mock('./client/Navigation');
 
 // disable the artificial auth and online tests for now. They will be used later
@@ -81,7 +81,7 @@ test('render full app with launcher model', done => {
       const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
 
       // this model should only ever have one single session
-      expect(output.queryAllByText(`${RStudioPro} Session`).length).toBe(1);
+      expect(output.queryAllByText(`${RStudio} Pro Session`).length).toBe(1);
 
       // check that the session has rendered all the elements that it needs to
       // created date
@@ -99,7 +99,7 @@ test('render full app with launcher model', done => {
       matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
       expect(output.getByText(matchString)).toBeTruthy();
 
-      const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudioPro} Session"]`);
+      const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Pro Session"]`);
       // session should render with an "Info" button
       expect(infoButton).toBeTruthy();
 
@@ -110,7 +110,7 @@ test('render full app with launcher model', done => {
 
         try {
           const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
-          expect(h4?.textContent).toBe(`${RStudioPro} Session`);
+          expect(h4?.textContent).toBe(`${RStudio} Pro Session`);
           done();
         } catch (err) {
           done(err);
@@ -133,8 +133,8 @@ test('test that only one unique modal can be (effectively) visible at a time', d
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
     const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
-    const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudioPro} Session"]`);
-    const renameButton = output.container.querySelector(`button[aria-label="Rename ${RStudioPro} Session"]`);
+    const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Pro Session"]`);
+    const renameButton = output.container.querySelector(`button[aria-label="Rename ${RStudio} Pro Session"]`);
     if (infoButton && renameButton) {
 
       // ultra-hack to get the visibility timer to work properly without triggering
@@ -228,9 +228,9 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
     }
 
     // get the RStudio Pro session
-    sessionItem = output.getByLabelText(`${RStudioPro} Session`)?.querySelector?.('.listItem.navigable');
+    sessionItem = output.getByLabelText(`${RStudio} Pro Session`)?.querySelector?.('.listItem.navigable');
     if (!sessionItem) {
-      done(Error(`could not locate the ${RStudioPro} session item to click on`));
+      done(Error(`could not locate the ${RStudio} Pro session item to click on`));
       return;
     }
 
@@ -314,7 +314,7 @@ test('test the alerts for pending auto join', done => {
       id: '1234',
       project_id: '1234',
       when: Date.now(),
-      name: `${RStudioPro} Session`
+      name: `${RStudio} Pro Session`
     };
 
     // check that the alert appears when this event is fired and the
@@ -332,7 +332,7 @@ test('test the alerts for pending auto join', done => {
 
     try {
       expect(alert).not.toBeNull();
-      expect(alert?.textContent?.toLowerCase()).toContain(`"${RStudioPro.toLowerCase()} session" will be auto-joined when ready.`);
+      expect(alert?.textContent?.toLowerCase()).toContain(`"${RStudio.toLowerCase()} pro session" will be auto-joined when ready.`);
     } catch (err) {
       done(err);
       return;

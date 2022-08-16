@@ -21,7 +21,7 @@ import HomepageClient from './client/HomepageClient';
 import RdpLaunch from './RdpLaunch';
 import CSSLoader from './CSSLoader';
 import { DEVELOPMENT } from './dev_switch';
-import { RStudioPro } from './client/Workbenches';
+import { RStudio } from './client/Workbenches';
 
 interface IAppProps {
    page: string;
@@ -94,7 +94,7 @@ class App extends React.Component <IAppProps, IAppState> {
            // latest model if a Job Launcher job is quit - this is only done when an RStudio Pro
            // session on disk is destroyed
            const externalWorkbenchUpdated = 
-                  display.model.sessions.find(elem => elem.workbench !== RStudioPro && 
+                  display.model.sessions.find(elem => elem.workbench !== RStudio && 
                      updatedSessions.find(id => id === elem.id) !== undefined) !== undefined;
            if (externalWorkbenchUpdated) {
              this.model.reloadModelNow();

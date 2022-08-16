@@ -16,7 +16,7 @@
 import { ISession } from './client/Interface';
 import React from 'react';
 import { sessionStatus } from './client/Status';
-import { RStudioDesktopPro, RStudioPro } from './client/Workbenches';
+import { RStudioDesktopPro, RStudio } from './client/Workbenches';
 
 interface ISessionDetailsProps {
    session: ISession;
@@ -30,7 +30,7 @@ export default class Session extends React.Component <ISessionDetailsProps> {
     const suspended = !session.running && !session.executing;
     const status = sessionStatus(session);
 
-    const renderOpenInRDPLink = session.workbench === RStudioPro;
+    const renderOpenInRDPLink = session.workbench === RStudio;
 
     // pass the sessionURL within the query string by encoding it
     const sessionUrl = encodeURIComponent(session.url);
