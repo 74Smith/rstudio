@@ -453,7 +453,7 @@ Error addUser(boost::asio::io_service& ioService,
               bool isAdmin)
 {
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
       return dbUnavailableError("Cannot add user", username, ERROR_LOCATION);
    }
@@ -504,7 +504,7 @@ Error addUser(boost::asio::io_service& ioService,
 json::Array getAllUsers()
 {
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
       LOG_ERROR_MESSAGE("Could not get licensed users - "
                         "timed out while attempting to get database connection");
@@ -627,7 +627,7 @@ Error isUserLicensed(const system::User& user,
    const unsigned int userLimit = overlay::getNamedUserLimit();
 
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(10), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
       return dbUnavailableError("Cannot check user license state", user.getUsername(), ERROR_LOCATION);
 
    // check to see if the user is in the list of named users
@@ -729,7 +729,7 @@ unsigned int getActiveUserCount()
       return 0;
 
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
       LOG_ERROR(systemError(boost::system::errc::timed_out,
                             "Could not determine active user count - named user "

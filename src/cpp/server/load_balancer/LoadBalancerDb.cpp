@@ -61,7 +61,7 @@ namespace
 
 Error verifyConnection(boost::shared_ptr<IConnection>* pConnection, const std::string& message)
 {
-   if (!server_core::database::getConnection(config().dbConnectionTimeout(), pConnection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), pConnection))
    {
       LOG_DEBUG_MESSAGE("Load-balancer verify connection failed");
 
@@ -154,7 +154,10 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    Query query = pConnection->query(queryStr);
    Error error = pConnection->execute(query);
    if (error)
+   {
+      error.addProperty("description", "Updating cluster table");
       return error;
+   }
    return Success();
 }
 

@@ -174,7 +174,10 @@ protected:
       "If set, overrides the path to the /etc/rstudio/database.conf configuration file.")
       ("db-command",
       value<std::string>(&dbCommand_)->default_value(std::string()),
-      "Executes the shell command specified injecting the current database configuration in the command.");
+      "Executes the shell command specified injecting the current database configuration in the command.")
+      ("db-connection-timeout",
+      value<int>(&dbConnectionTimeout_)->default_value(15),
+      "Specifies the number of seconds to wait for making a new db connection");
 
    pAuth->add_options()
       ("auth-none",
@@ -265,6 +268,7 @@ public:
    int rsessionProxyMaxWaitSeconds() const { return rsessionProxyMaxWaitSeconds_; }
    std::string databaseConfigFile() const { return databaseConfigFile_; }
    std::string dbCommand() const { return dbCommand_; }
+   int dbConnectionTimeout() const { return dbConnectionTimeout_; }
    bool authNone() const { return authNone_; }
    bool authValidateUsers() const { return authValidateUsers_; }
    int authStaySignedInDays() const { return authStaySignedInDays_; }
@@ -318,6 +322,7 @@ protected:
    int deprecatedUserProcessLimit_;
    std::string databaseConfigFile_;
    std::string dbCommand_;
+   int dbConnectionTimeout_;
    bool authNone_;
    bool authValidateUsers_;
    int authStaySignedInDays_;

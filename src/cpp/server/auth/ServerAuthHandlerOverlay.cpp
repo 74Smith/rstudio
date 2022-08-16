@@ -423,7 +423,7 @@ Error lockUser(boost::asio::io_service& ioService,
       return Success();
 
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
       return dbUnavailableError("Cannot lock user", username, ERROR_LOCATION);
    }
@@ -468,7 +468,7 @@ Error unlockUser(boost::asio::io_service& ioService,
       return Success();
 
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
       return dbUnavailableError("Cannot unlock user", username, ERROR_LOCATION);
    }
@@ -536,7 +536,7 @@ Error userExists(const boost::shared_ptr<IConnection>& connection,
 bool isUserAdmin(const std::string& username)
 {
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
       LOG_ERROR(dbUnavailableError("Cannot determine if user is admin", username, ERROR_LOCATION));
       return false;
@@ -567,7 +567,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
                bool isAdmin)
 {
    boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), &connection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
       return dbUnavailableError("Cannot update user admin property", username, ERROR_LOCATION);
    }
