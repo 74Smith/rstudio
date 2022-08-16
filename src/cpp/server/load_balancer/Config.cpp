@@ -193,7 +193,6 @@ Error Config::read()
          std::string balancer;
          std::string diagnostics;
          std::string connectionTimeout;
-         std::string dbConnectionTimeout;
          std::string verifySslCerts;
          std::vector<Node> legacyNodes;
          for (const std::string& line: lines)
@@ -257,10 +256,6 @@ Error Config::read()
                   else if (name == "timeout")
                   {
                      connectionTimeout = matches[2];
-                  }
-                  else if (name == "db-connection-timeout")
-                  {
-                     dbConnectionTimeout = matches[2];
                   }
                   else if (name == "verify-ssl-certs")
                   {
@@ -403,22 +398,6 @@ Error Config::read()
          else
          {
             connectionTimeout_ = boost::posix_time::seconds(10);
-         }
-
-         if (!dbConnectionTimeout.empty())
-         {
-            int timeout = safe_convert::stringTo<int>(dbConnectionTimeout, 15);
-            if (timeout > 0)
-            {
-               dbConnectionTimeout_ = boost::posix_time::seconds(timeout);
-               LOG_DEBUG_MESSAGE("Using configured load-balancer db-connection-timeout: " + dbConnectionTimeout + " secs");
-            }
-            else
-               LOG_ERROR_MESSAGE("Invalid value for load-balancer db-connection-timeout: " + dbConnectionTimeout + " ignored");
-         }
-         else
-         {
-            dbConnectionTimeout_ = boost::posix_time::seconds(15);
          }
 
          if (verifySslCerts.empty())
@@ -763,11 +742,6 @@ boost::posix_time::time_duration Config::connectionTimeout() const
    END_LOCK_MUTEX
 
    return connectionTimeout;
-}
-
-boost::posix_time::time_duration Config::dbConnectionTimeout() const
-{
-   return dbConnectionTimeout_;
 }
 
 bool Config::verifySslCerts() const
