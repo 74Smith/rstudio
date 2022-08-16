@@ -34,7 +34,6 @@
 using namespace rstudio::core;
 
 namespace rstudio {
-
 namespace core {
    class Error;
 }
