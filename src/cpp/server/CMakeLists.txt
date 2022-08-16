@@ -107,7 +107,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    vscode/VSCodeOptions.cpp
    workbench-api/ExternalAPI.cpp
    workbench-api/VersionEndpoint.cpp
-   workbench-api/ActiveSession.cpp
    workbench-api/AuthToken.cpp
    workspaces/Workspaces.cpp
 )
