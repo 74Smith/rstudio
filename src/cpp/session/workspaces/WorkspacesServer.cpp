@@ -656,19 +656,17 @@ void handleRpcRequest(
    else if (request.method == kWorkspacesGetSessionInfoMethod)
    {
       //send back the reponse
-      
       json::Object eventJson;
       Error errorGetParams = json::readParam(request.params, 0, &eventJson);
-      if(errorGetParams)
+      if (errorGetParams)
       {
          LOG_ERROR(errorGetParams);
          json::setJsonRpcError(errorGetParams, &(ptrConnection->response()));         
       }
 
-      std::string user, id;
+      std::string user;
       Error error = json::readObject(eventJson, 
-                                  "user", user,
-                                  "id", id);
+                                  "user", user);
       if (error)
       {
          LOG_ERROR(error);
@@ -677,7 +675,7 @@ void handleRpcRequest(
       
       system::User userInfo;
       Error errorGetUser = core::system::User::getUserFromIdentifier(user,userInfo);
-      if(errorGetUser)
+      if (errorGetUser)
       {
          LOG_ERROR(errorGetUser);
          json::setJsonRpcError(errorGetUser, &(ptrConnection->response()));
@@ -699,7 +697,6 @@ void handleRpcRequest(
       result.writeFormatted(str);
       ptrConnection->response().setBody(str);
    }
-   
    else
    {
       Error methodError = Error(json::errc::MethodNotFound, ERROR_LOCATION);
