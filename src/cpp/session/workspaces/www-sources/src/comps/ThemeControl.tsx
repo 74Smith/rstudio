@@ -16,7 +16,7 @@ const themes: ThemeDefinition = {
 
 let currentTheme = 'default';
 
-const setCurrentTheme = (newTheme: string) => {
+const setCurrentTheme = (newTheme: string, doNotStore = false) => {
   if (!(newTheme in themes)) {
     return;
   }
@@ -30,7 +30,9 @@ const setCurrentTheme = (newTheme: string) => {
     if (newThemeObject.className) {
       document.body.classList.add(newThemeObject.className);
     }
-    window.localStorage.setItem('theme', newTheme);
+    if (!doNotStore) {
+      window.localStorage.setItem('theme', newTheme);
+    }
   }
   currentTheme = newTheme;
 };

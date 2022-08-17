@@ -27,5 +27,5 @@
     "baseUrl": "src"
   },
   "include": [ "./src/**/*", "../../../server/launcher/www-launcher/js/launcher.d.ts" ],
-  "exclude": [ "node_modules", "auto-deploy", "test_resources" ]
+  "exclude": [ "node_modules", "test_resources" ]
 }
