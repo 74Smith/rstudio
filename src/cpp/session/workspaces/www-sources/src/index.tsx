@@ -14,6 +14,9 @@ const theme = window.localStorage.getItem('theme');
 
 if (theme) {
   setCurrentTheme(theme || 'default');
+} else {
+  // if no stored preference can be found, query the media for dark-mode preference
+  setCurrentTheme(window.matchMedia('(prefers-color-scheme: dark)').matches ? 'darkMode' : 'default', true);
 }
 
 ReactDOM.render(<AppRoute />, document.getElementById('app') as HTMLElement);

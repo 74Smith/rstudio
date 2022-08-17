@@ -209,8 +209,12 @@ class LauncherUI {
         workbenchControl.host.style.display = "none";
       }
 
+      const allWorkbenches = Object.keys(info.workbenches);
+      const filteredWorkbenches = this.input.workbenches.filter(workbench => allWorkbenches.indexOf(workbench) !== -1 );
+      this.input.workbenches = filteredWorkbenches;
+
       this.workbench.className = this.uiOptions.select_class;
-      for (let workbench of this.input.workbenches) {
+      for (let workbench of filteredWorkbenches) {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = workbench;
          option.text = workbench;
@@ -227,7 +231,7 @@ class LauncherUI {
         }
 
         // Repopulate the available clusters based on selected workbench
-        this.populateAvailableClusters(this.input.workbenches[target.selectedIndex]);
+        this.populateAvailableClusters(filteredWorkbenches[target.selectedIndex]);
 
         // redraw the cluster info
         this.showClusterOptions(this.cluster.selectedIndex);
@@ -235,14 +239,9 @@ class LauncherUI {
         this.onLaunchSpecModified?.(this.getLaunchSpec());
      });
 
-      // Default the workbench to RStudio if it is available
-      let index = this.input.workbenches.indexOf("RStudio");
-      if (index == -1) {
-         index = 0;
-      }
-      this.workbench.selectedIndex = index;
-
-      const workbenchName = this.input.workbenches[index];
+      // default to index 0
+      this.workbench.selectedIndex = 0;
+      const workbenchName = this.input.workbenches[0];
 
       // Add workbench selector to form
       workbenchHost.appendChild(this.workbench);

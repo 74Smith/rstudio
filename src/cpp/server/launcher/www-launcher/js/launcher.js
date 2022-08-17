@@ -658,9 +658,12 @@ var LauncherUI = (function () {
         if (!this.input.show_workbenches) {
             workbenchControl.host.style.display = "none";
         }
+        var allWorkbenches = Object.keys(info.workbenches);
+        var filteredWorkbenches = this.input.workbenches.filter(function (workbench) { return allWorkbenches.indexOf(workbench) !== -1; });
+        this.input.workbenches = filteredWorkbenches;
         this.workbench.className = this.uiOptions.select_class;
-        for (var _i = 0, _b = this.input.workbenches; _i < _b.length; _i++) {
-            var workbench = _b[_i];
+        for (var _i = 0, filteredWorkbenches_1 = filteredWorkbenches; _i < filteredWorkbenches_1.length; _i++) {
+            var workbench = filteredWorkbenches_1[_i];
             var option = document.createElement('option');
             option.value = workbench;
             option.text = workbench;
@@ -673,16 +676,12 @@ var LauncherUI = (function () {
             if (!dirty) {
                 nameInput.value = _this.input.default_names[target.selectedIndex] || _this.input.default_names[0];
             }
-            _this.populateAvailableClusters(_this.input.workbenches[target.selectedIndex]);
+            _this.populateAvailableClusters(filteredWorkbenches[target.selectedIndex]);
             _this.showClusterOptions(_this.cluster.selectedIndex);
             (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
         });
-        var index = this.input.workbenches.indexOf("RStudio");
-        if (index == -1) {
-            index = 0;
-        }
-        this.workbench.selectedIndex = index;
-        var workbenchName = this.input.workbenches[index];
+        this.workbench.selectedIndex = 0;
+        var workbenchName = this.input.workbenches[0];
         workbenchHost.appendChild(this.workbench);
         workbenchControl.addControl(workbenchHost);
         form.appendChild(workbenchControl.host);
