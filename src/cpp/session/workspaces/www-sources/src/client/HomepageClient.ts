@@ -37,6 +37,7 @@ import {
   USER_ACTION_STALE
 } from './Timing';
 import { RStudio } from './Workbenches';
+import { actionAllowed } from './Status';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -278,12 +279,18 @@ export default class HomepageClient extends EventTarget {
 
     const timestamp = new Date().getTime();
     for (const sessionId of sessionIds) {
-      this.lastUserActions.set(sessionId, {
-        name: op,
-        sessionId,
-        timestamp 
-      });
-      this.markNewSessionUsed(sessionId, true);
+      // do not set the last user action if the session state is a derivative of the target action
+      const session = this.displayModel?.model?.sessions?.find?.(session => session.id === sessionId);
+      if (!session || 
+          (session && actionAllowed(op, session))
+      ) {
+        this.lastUserActions.set(sessionId, {
+          name: op,
+          sessionId,
+          timestamp 
+        });
+        this.markNewSessionUsed(sessionId, true);
+      }
     }
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));

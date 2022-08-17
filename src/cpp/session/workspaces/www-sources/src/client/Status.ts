@@ -192,6 +192,20 @@ export function sessionStatus(session: ISession): ISessionState {
   return result;
 }
 
+export function actionAllowed(action: string, session: ISession): boolean {
+  switch (action) {
+  case 'suspend':
+    return session.activity_state !== 'suspended';
+  case 'resume':
+    return session.activity_state !== 'running';
+  case 'shutdown':
+  case 'kill':
+    return ![ 'killed', 'failed', 'canceled', 'finished' ].includes(session.activity_state);
+  default:
+    return true;
+  }
+}
+
 export function jobStatus(job: IJob): IJobState {
   const result: IJobState = {
     name: job.status,
