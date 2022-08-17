@@ -62,18 +62,16 @@ private:
       status environmentInfo_;
       status rPythonVersion_;
       status historicalInfo_;
-
-      boost::optional<system::User> versionUser_;
-      boost::optional<system::User> sessionInfoUser_;
-      boost::optional<system::User> jobInfoUser_;
-      boost::optional<system::User> configurationInfoUser_;
-      boost::optional<system::User> environmentInfoUser_;
-      boost::optional<system::User> rPythonVersionUser_;
-      boost::optional<system::User> historicalInfoUser_;
    };
    
-   std::string kid_;
-   std::string alg_;
+   bool versionAuth_;
+   bool sessionAuth_;
+   bool jobInfoAuth_;
+   bool configurationInfoAuth_;
+   bool environmentInfoAuth_;
+   bool rPythonVersionAuth_;
+   bool historicalInfoAuth_;
+
    std::string sub_;
    std::string aud_;
    std::string iss_;

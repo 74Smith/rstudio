@@ -96,7 +96,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
    if (calculatedChecksum != signature)
    {
       return Error(json::errc::Unauthorized, 
-                   "signature not valid.",
+                   "Invalid signature.",
                    ERROR_LOCATION);
    }
    
@@ -132,42 +132,28 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       std::string fieldName = (*it).getName();
       json::Value fieldValue = (*it).getValue();
 
-      if (fieldName == "alg")
+      if ((fieldName == "alg") && (fieldValue.getString()  != "HS256") )
       {
-         pAuthToken->alg_ = fieldValue.getString();
+         return Error(
+            json::errc::InvalidRequest, 
+            " Wrong alg specified, expected HS256, got " + fieldValue.getString(),
+            ERROR_LOCATION);
       }
-      else if (fieldName == "kid")
+      else if ((fieldName == "kid") && (fieldValue.getString()  != "1") )
       {
-         pAuthToken->kid_ = fieldValue.getString();
+         return Error(
+            json::errc::InvalidRequest, 
+            " Wrong kid specified, expected 1, got " + fieldValue.getString(),
+            ERROR_LOCATION);
       }
-   }
-
-   if (pAuthToken->alg_ != "HS256")
-   {
-      return Error(json::errc::InvalidRequest, 
-                   "Wrong alg specified, expected HS256, got " + pAuthToken->alg_,
-                   ERROR_LOCATION);
-   }
-   
-   if (pAuthToken->kid_ != "1")
-   {
-      return Error(json::errc::InvalidRequest, 
-                   "Wrong kid specified, expected 1, got " + pAuthToken->kid_,
-                   ERROR_LOCATION);
    }
    
    // decide is expired or not
    std::string expTime;
-   for (json::Object::Iterator it =
-             payloadObj.begin(); it != payloadObj.end(); ++it)
+   Error errorExpTime = readObject(payloadObj, "exp", expTime);
+   if(errorExpTime)
    {
-      std::string fieldName = (*it).getName();
-      json::Value fieldValue = (*it).getValue();
-
-      if (fieldName == "exp")
-      {
-         expTime = fieldValue.getString();
-      }
+      return errorExpTime;
    }
 
    double now = core::date_time::millisecondsSinceEpoch();
@@ -252,7 +238,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       boost::split(authAndUserParts,authAndUser,boost::is_any_of("."));
       
       std::string authStatus = authAndUserParts[0];
-      std::string authUser = "";
+      std::string authUser;
       if (authAndUserParts.size() == 2)
       {
          authUser = authAndUserParts[1];
@@ -260,72 +246,79 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       
       if (uri == "version")
       {
-         scope.version_ = Scope::status::READ;
-         if (!authUser.empty())
+         if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
-            system::User user;
-            system::User::getUserFromIdentifier(authUser,user);
-            scope.versionUser_ = user;
+            pAuthToken->versionAuth_ = true;
+         }
+         else
+         {
+            pAuthToken->versionAuth_ = false;
          }
       }
       else if (uri == "session_info")
       {
-         scope.sessionInfo_ = Scope::status::READ;
-         if (!authUser.empty())
+         if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
-            system::User user;
-            system::User::getUserFromIdentifier(authUser,user);
-            scope.sessionInfoUser_ = user;
+            pAuthToken->sessionAuth_ = true;
+         }
+         else
+         {
+            pAuthToken->sessionAuth_ = false;
          }
       }
       else if (uri == "job_info")
       {
-         scope.jobInfo_ = Scope::status::READ;
-         if (!authUser.empty())
+         if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
-            system::User user;
-            system::User::getUserFromIdentifier(authUser,user);
-            scope.jobInfoUser_ = user;
+            pAuthToken->jobInfoAuth_ = true;
+         }
+         else
+         {
+            pAuthToken->jobInfoAuth_ = false;
          }
       }
       else if (uri == "configuration_info")
       {
-         scope.configurationInfo_ = Scope::status::READ;
-         if (!authUser.empty())
+         if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
-            system::User user;
-            system::User::getUserFromIdentifier(authUser,user);
-            scope.configurationInfoUser_ = user;
+            pAuthToken->configurationInfoAuth_ = true;
+         }
+         else
+         {
+            pAuthToken->configurationInfoAuth_ = false;
          }
       }
       else if (uri == "environment_info")
       {
-         scope.environmentInfo_ = Scope::status::READ;
-         if (!authUser.empty())
+         if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
-            system::User user;
-            system::User::getUserFromIdentifier(authUser,user);
-            scope.environmentInfoUser_ = user;
+            pAuthToken->environmentInfoAuth_ = true;
+         }
+         else
+         {
+            pAuthToken->environmentInfoAuth_ = false;
          }
       }
       else if (uri == "r_python_version")
       {
-         scope.rPythonVersion_ = Scope::status::READ;
-         if (!authUser.empty())
+         if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
-            system::User user;
-            system::User::getUserFromIdentifier(authUser,user);
-            scope.rPythonVersionUser_ = user;
+            pAuthToken->rPythonVersionAuth_ = true;
+         }
+         else
+         {
+            pAuthToken->rPythonVersionAuth_ = false;
          }
       }
       else if (uri == "historical_info")
       {
-         scope.historicalInfo_ = Scope::status::READ;
-         if (!authUser.empty())
+         if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
-            system::User user;
-            system::User::getUserFromIdentifier(authUser,user);
-            scope.historicalInfoUser_ = user;
+            pAuthToken->historicalInfoAuth_ = true;
+         }
+         else
+         {
+            pAuthToken->historicalInfoAuth_ = false;
          }
       }
    }
@@ -342,7 +335,7 @@ bool AuthToken::isAuthorized(const std::string& uri)
 
    if (uri == "version")
    {
-      if (scope.versionUser_.has_value() && iss_ != scope.versionUser_.value().getUsername())
+      if (!versionAuth_)
       {
          return false;
       }
