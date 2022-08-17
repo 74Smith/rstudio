@@ -96,6 +96,8 @@ public:
 
    boost::posix_time::time_duration connectionTimeout() const;
 
+   boost::posix_time::time_duration dbConnectionTimeout() const;
+
    bool verifySslCerts() const;
 
    bool isValidNode(const std::string hostName) const;
@@ -119,6 +121,7 @@ private:
    core::FilePath balancerScript_;
    Diagnostics diagnostics_;
    boost::posix_time::time_duration connectionTimeout_;
+   boost::posix_time::time_duration dbConnectionTimeout_;
    bool verifySslCerts_;
 };
 
