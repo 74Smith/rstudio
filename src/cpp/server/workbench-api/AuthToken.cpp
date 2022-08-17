@@ -246,6 +246,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       
       if (uri == "version")
       {
+         scope.version_ = Scope::status::READ;
          if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
             pAuthToken->versionAuth_ = true;
@@ -257,6 +258,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
       else if (uri == "session_info")
       {
+         scope.sessionInfo_ = Scope::status::READ;
          if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
             pAuthToken->sessionAuth_ = true;
@@ -268,6 +270,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
       else if (uri == "job_info")
       {
+         scope.jobInfo_ = Scope::status::READ;
          if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
             pAuthToken->jobInfoAuth_ = true;
@@ -279,6 +282,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
       else if (uri == "configuration_info")
       {
+         scope.configurationInfo_ = Scope::status::READ;
          if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
             pAuthToken->configurationInfoAuth_ = true;
@@ -290,6 +294,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
       else if (uri == "environment_info")
       {
+         scope.environmentInfo_ = Scope::status::READ;
          if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
             pAuthToken->environmentInfoAuth_ = true;
@@ -301,6 +306,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
       else if (uri == "r_python_version")
       {
+         scope.rPythonVersion_ = Scope::status::READ;
          if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
             pAuthToken->rPythonVersionAuth_ = true;
@@ -312,6 +318,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       }
       else if (uri == "historical_info")
       {
+         scope.historicalInfo_ = Scope::status::READ;
          if (!authUser.empty() && ( pAuthToken->sub_ == authUser || authUser == "all") )
          {
             pAuthToken->historicalInfoAuth_ = true;
