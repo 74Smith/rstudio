@@ -54,23 +54,16 @@ public:
 private:
    class Scope{
    public:
-      enum status {UNAUTHORIZED, READ, WRITE};
-      status version_;
-      status sessionInfo_;
-      status jobInfo_;
-      status configurationInfo_;
-      status environmentInfo_;
-      status rPythonVersion_;
-      status historicalInfo_;
+      enum AccessLevel {UNAUTHORIZED, READ, WRITE};
+      AccessLevel version_;
+      AccessLevel sessionInfo_;
+      AccessLevel jobInfo_;
+      AccessLevel configurationInfo_;
+      AccessLevel environmentInfo_;
+      AccessLevel rPythonVersion_;
+      AccessLevel historicalInfo_;
+      
    };
-   
-   bool versionAuth_;
-   bool sessionAuth_;
-   bool jobInfoAuth_;
-   bool configurationInfoAuth_;
-   bool environmentInfoAuth_;
-   bool rPythonVersionAuth_;
-   bool historicalInfoAuth_;
 
    std::string sub_;
    std::string aud_;
