@@ -55,14 +55,8 @@ private:
    class Scope{
    public:
       enum AccessLevel {UNAUTHORIZED, READ, WRITE};
-      AccessLevel version_;
-      AccessLevel sessionInfo_;
-      AccessLevel jobInfo_;
-      AccessLevel configurationInfo_;
-      AccessLevel environmentInfo_;
-      AccessLevel rPythonVersion_;
-      AccessLevel historicalInfo_;
-      
+      AccessLevel permission_;
+      std::string endpoint_;
    };
 
    std::string sub_;

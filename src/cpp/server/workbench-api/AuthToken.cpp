@@ -222,19 +222,9 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
       
       std::string uri = uriAndAuthParts[0];
       authStatus = uriAndAuthParts[1];
-     
-      if (uri == "version")
-      {
-         scope.version_ = Scope::AccessLevel::READ;
-      }
-      else if (uri == "session_info")
-      {
-         scope.sessionInfo_ = Scope::AccessLevel::READ;
-      }
-      else if (uri == "job_info")
-      {
-         scope.jobInfo_ = Scope::AccessLevel::READ;
-      }
+
+      scope.endpoint_ = uri;
+      scope.permission_ = Scope::AccessLevel::READ;
    }
 
    pAuthToken->scopes_.push_back(scope);
@@ -247,7 +237,7 @@ bool AuthToken::isAuthorized(const std::string& uri)
    //get the first one:maybe there will be more scopes in the future
    Scope scope = scopes_[0];
 
-   if ((uri == "version") && (scope.version_ == Scope::AccessLevel::READ))
+   if ((scope.endpoint_ == uri) && (scope.permission_ == Scope::AccessLevel::READ))
       return true;
 
    return false;
