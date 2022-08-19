@@ -29,27 +29,22 @@ website:
         contents:
           - text: "Overview"
             file: "index.qmd"
-        # contents:
-        #   - item:
-        #     title: "ssss"
-        #     href: "index.qmd"
       - section: "Guide"
         contents:
-          - docs/posit-workbench/guide/extensions.qmd
           - docs/posit-workbench/guide/session-management.qmd
       - section: "Best Practices"
         contents:
           - section: "R"
             contents:
-              - text: Multiple Versions
-              - text: renv
+              - text: Multiple Versions (stub)
+              - text: renv (stub)
           - section: "Python"
             contents:
-              - text: Multiple Versions
-              - text: venv
-          - text: Workbench Jobs
-          - text: Connecting to Connect
-          - text: Being a Good Server Citizen
+              - text: Multiple Versions (stub)
+              - text: venv (stub)
+          - text: Workbench Jobs (stub)
+          - text: Connecting to Connect (stub)
+          - text: Being a Good Server Citizen (stub)
       - section: "Reference"
         contents:
           - docs/posit-workbench/reference/other-resources.qmd
