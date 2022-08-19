@@ -13,75 +13,20 @@
  *
  */
 
-import { IJob, ISession, Primitive } from './Interface';
-import { sessionStatus } from './Status';
+import { createJob, createSession } from './DataFactories';
+import { ISession } from './Interface';
+import { actionAllowed, sessionStatus } from './Status';
 import { RStudio } from './Workbenches';
 
-const now = new Date().getTime();
 const R_WORKBENCH = RStudio;
 const NON_R_WORKBENCH = 'Anything Else';
 
 // this default session is not running and not executing
-const defaultSession: ISession = {
-  created: now,
-  display_name: '~',
-  executing: false,
-  activity_state: '',
-  last_state_updated: 0,
-  id: '12345678',
-  job_name: '',
-  label: '',
-  last_used: now,
-  launch_parameters: {
-    cluster: '',
-    container_image: '',
-    name: 'R Session',
-    placement_constraints: [],
-    queues: [],
-    resource_limits: [],
-    default_image: '',
-    container_images: []
-  },
-  project_id: 'none',
-  r_version: '4.1.3',
-  r_version_home: '/usr/lib/R',
-  r_version_label: '',
-  running: false,
-  suspend_size: 1000,
-  url: 'http://localhost:8787/',
-  workbench: NON_R_WORKBENCH,
-  working_dir: '~',
-  pending: false,
-  jobs: [],
-  job_status: '',
-  job_id: '',
-  job_start_time: '',
-  formatted: new Map<string & keyof ISession, Primitive>()
-};
+const defaultSession = createSession();
+defaultSession.workbench = NON_R_WORKBENCH;
 
 // the default job is finished
-const defaultJob: IJob = {
-  id: '',
-  pid: 0,
-  cluster: '',
-  name: '',
-  user: 'temp1',
-  queues: [],
-  workingDirectory: '',
-  host: '',
-  status: 'Finished',
-  command: '',
-  exe: '',
-  args: [],
-  stdin: '',
-  environment: [],
-  placementConstraints: [],
-  lastUpdateTime: new Date().toLocaleString('en-us'),
-  submissionTime: new Date().toISOString(),
-  resourceLimits: [],
-  tags: [],
-  formatted: new Map<string & keyof IJob, Primitive>()
-};
+const defaultJob = createJob(); 
 
 test('Session displays pending status description correctly', () => {
 
@@ -105,4 +50,11 @@ test('Session displays pending status description correctly', () => {
   expect(description.endsWith('2 processes are in a pending state.')).toBe(true);
   expect(interactionEnabled).toBe(true);
 
+});
+
+test('Already-suspended session cannot be set to suspending by a user action', () => {
+  const session = createSession();
+  session.activity_state = 'suspended';
+
+  expect(actionAllowed('suspend', session)).toBe(false);
 });

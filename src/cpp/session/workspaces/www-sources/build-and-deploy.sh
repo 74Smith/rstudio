@@ -23,4 +23,4 @@ then
 fi
 
 printf "Copying new files to $LIB_WWW_WORKSPACES\n\n"
-sudo cp -R ../../www-workspaces "$LIB_RSTUDIO"
+sudo cp -R ../www-workspaces "$LIB_RSTUDIO"
