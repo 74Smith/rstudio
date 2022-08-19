@@ -27,26 +27,44 @@ website:
       - text: "<b>Posit Workbench</b>"
       - section: "Getting Started"
         contents:
-          - docs/posit-workbench/getting-started/overview.qmd
+          - text: "Overview"
+            file: "index.qmd"
+        # contents:
+        #   - item:
+        #     title: "ssss"
+        #     href: "index.qmd"
       - section: "Guide"
         contents:
           - docs/posit-workbench/guide/extensions.qmd
-          - docs/posit-workbench/session-management.qmd
+          - docs/posit-workbench/guide/session-management.qmd
+      - section: "Best Practices"
+        contents:
+          - section: "R"
+            contents:
+              - text: Multiple Versions
+              - text: renv
+          - section: "Python"
+            contents:
+              - text: Multiple Versions
+              - text: venv
+          - text: Workbench Jobs
+          - text: Connecting to Connect
+          - text: Being a Good Server Citizen
       - section: "Reference"
         contents:
           - docs/posit-workbench/reference/other-resources.qmd
 
-      # RStudio IDE ------------------------------------------------------------
-      - text: "<br><b>Rstudio IDE</b>"
+      # RStudio Pro ------------------------------------------------------------
+      - text: "<br><b>Rstudio Pro</b>"
       - section: "Getting Started"
         contents:
-          - docs/rstudio-ide/getting-started/overview.qmd
+          - docs/rstudio-pro/getting-started/overview.qmd
       - section: "Guide"
         contents:
-          - docs/rstudio-ide/guide/extensions.qmd
+          - docs/rstudio-pro/guide/extensions.qmd
       - section: "Reference"
         contents:
-          - docs/rstudio-ide/reference/other-resources.qmd
+          - docs/rstudio-pro/reference/other-resources.qmd
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
