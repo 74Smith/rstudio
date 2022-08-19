@@ -1,2 +1,6 @@
 /.quarto/
 _site
+*.aux
+*.log
+*.tex
+*.toc
