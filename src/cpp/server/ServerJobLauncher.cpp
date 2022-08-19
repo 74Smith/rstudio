@@ -1941,6 +1941,16 @@ Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std:
    return Success();
 }
 
+bool jobHasTag(const rstudio::job_launcher::impls::JobPtr& pJob, const std::string& tagToFind)
+{
+   std::vector<std::string>::const_iterator iter = std::find_if(pJob->tags.begin(), pJob->tags.end(),
+    [=](const std::string& tag)
+    {
+      return tag == tagToFind;
+    });
+   return iter != pJob->tags.end();
+}
+
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
@@ -1984,6 +1994,13 @@ Error sendJobSessionRequest(const http::Request& request,
    }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   // For k8s, we can get the port from the job info and don't need to scan the output unless session ssl is enabled. Then
+   // we need to use the output method to get the protocol. Also, to be consistent with the proxy code, if session-ssl-enabled
+   // is true, we'll override the default protocol with https.
+   bool requirePortBound = getServerBoolOption(kSessionSslEnabled);
+   bool forceSslEndpoints = requirePortBound &&
+               // Same logic as in isSessionSslEnabled(context) but we have no context
+               (!jobHasTag(pJob, kLauncherVSCodeSessionTag) || vscode::codeServerVersion() > vscode::CodeServerVersion(3, 9, 3));
    if (getCachedSessionEndpoint(sessionId, pJob->user, &sessionEndpoint))
    {
       rstudio::job_launcher::client::SessionEndpoints endpoints;
@@ -1994,10 +2011,16 @@ Error sendJobSessionRequest(const http::Request& request,
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
            pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
-           [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+           [=](const rstudio::job_launcher::client::SessionEndpoints& inEndpoints)
            {
+              rstudio::job_launcher::client::SessionEndpoints endpoints = inEndpoints;
+              if (forceSslEndpoints)
+              {
+                 for (rstudio::job_launcher::client::SessionEndpoint& endpoint: endpoints)
+                    endpoint.protocol = "https";
+              }
               sendRequest(endpoints, sessionId, sessionSslCert, onError);
-           }, onError);
+           }, onError, requirePortBound);
           if (error)
              LOG_ERROR(error);
        });
@@ -2007,10 +2030,16 @@ Error sendJobSessionRequest(const http::Request& request,
       // no cached endpoint so go fetch it
       error = launcherClient()->getJobEndpoints(
        pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
-       [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+       [=](const rstudio::job_launcher::client::SessionEndpoints& inEndpoints)
        {
+          rstudio::job_launcher::client::SessionEndpoints endpoints = inEndpoints;
+          if (forceSslEndpoints)
+          {
+             for (rstudio::job_launcher::client::SessionEndpoint& endpoint: endpoints)
+                endpoint.protocol = "https";
+          }
           sendRequest(endpoints, sessionId, sessionSslCert, onError);
-       }, onError);
+       }, onError, requirePortBound);
    }
    return error;
 }
