@@ -8,7 +8,7 @@
 
 .workbench-selection .icon-container {
   border: 1px solid var(--grey68);
-  flex: 1 1 auto;
+  flex: 1;
   position: relative;
   overflow: hidden;
   cursor: pointer;

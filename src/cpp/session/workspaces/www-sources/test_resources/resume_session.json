@@ -7,7 +7,7 @@
         "url": "http://10.10.30.10/s/0da29cfc78a31cac88ce3/",
         "project": null,
         "project_id": "none",
-        "display_name": "RStudio Session",
+        "display_name": "RStudio Pro Session",
         "id": "cac88ce3",
         "working_dir": "/srv/nfs4/homes/k8s",
         "running": false,
@@ -17,10 +17,10 @@
         "r_version": "4.1.0",
         "r_version_label": "",
         "r_version_home": "/opt/R/4.1.0/lib/R",
-        "label": "RStudio Session",
+        "label": "RStudio Pro Session",
         "suspend_size": 1119345,
         "launch_parameters": {
-          "name": "RStudio Session",
+          "name": "RStudio Pro Session",
           "cluster": "Kubernetes",
           "placement_constraints": [],
           "resource_limits": [
@@ -60,7 +60,7 @@
       {
         "id": "S3ViZXJuZXRlczpzZXNzaW9uLTBkYTI5Y2ZjNzhhMzFjYWM4OGNlMy1rOHMtLS1yc3R1ZGlvLXNlc3Npb24tNXJjd2s=",
         "cluster": "Kubernetes",
-        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Session",
+        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Pro Session",
         "user": "k8s",
         "queues": [],
         "workingDirectory": "",
@@ -88,14 +88,14 @@
           "0da29cfc78a31",
           "cac88ce3",
           "rstudio-r-session",
-          "rstudio-r-session-name:RStudio Session",
+          "rstudio-r-session-name:RStudio Pro Session",
           "rstudio-r-session-id:0da29cfc78a31cac88ce3"
         ]
       },
       {
         "id": "S3ViZXJuZXRlczpzZXNzaW9uLTBkYTI5Y2ZjNzhhMzFjYWM4OGNlMy1rOHMtLS1yc3R1ZGlvLXNlc3Npb24tOXo4bmI=",
         "cluster": "Kubernetes",
-        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Session",
+        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Pro Session",
         "user": "k8s",
         "queues": [],
         "workingDirectory": "",
@@ -124,7 +124,7 @@
           "0da29cfc78a31",
           "cac88ce3",
           "rstudio-r-session",
-          "rstudio-r-session-name:RStudio Session",
+          "rstudio-r-session-name:RStudio Pro Session",
           "rstudio-r-session-id:0da29cfc78a31cac88ce3"
         ]
       }
@@ -151,7 +151,7 @@
         "url": "http://10.10.30.10/s/0da29cfc78a31cac88ce3/",
         "project": null,
         "project_id": "none",
-        "display_name": "RStudio Session",
+        "display_name": "RStudio Pro Session",
         "id": "cac88ce3",
         "working_dir": "/srv/nfs4/homes/k8s",
         "running": true,
@@ -161,10 +161,10 @@
         "r_version": "4.1.0",
         "r_version_label": "",
         "r_version_home": "/opt/R/4.1.0/lib/R",
-        "label": "RStudio Session",
+        "label": "RStudio Pro Session",
         "suspend_size": 0,
         "launch_parameters": {
-          "name": "RStudio Session",
+          "name": "RStudio Pro Session",
           "cluster": "Kubernetes",
           "placement_constraints": [],
           "resource_limits": [
@@ -204,7 +204,7 @@
       {
         "id": "S3ViZXJuZXRlczpzZXNzaW9uLTBkYTI5Y2ZjNzhhMzFjYWM4OGNlMy1rOHMtLS1yc3R1ZGlvLXNlc3Npb24tNXJjd2s=",
         "cluster": "Kubernetes",
-        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Session",
+        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Pro Session",
         "user": "k8s",
         "queues": [],
         "workingDirectory": "",
@@ -232,14 +232,14 @@
           "0da29cfc78a31",
           "cac88ce3",
           "rstudio-r-session",
-          "rstudio-r-session-name:RStudio Session",
+          "rstudio-r-session-name:RStudio Pro Session",
           "rstudio-r-session-id:0da29cfc78a31cac88ce3"
         ]
       },
       {
         "id": "S3ViZXJuZXRlczpzZXNzaW9uLTBkYTI5Y2ZjNzhhMzFjYWM4OGNlMy1rOHMtLS1yc3R1ZGlvLXNlc3Npb24tOXo4bmI=",
         "cluster": "Kubernetes",
-        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Session",
+        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Pro Session",
         "user": "k8s",
         "queues": [],
         "workingDirectory": "",
@@ -268,7 +268,7 @@
           "0da29cfc78a31",
           "cac88ce3",
           "rstudio-r-session",
-          "rstudio-r-session-name:RStudio Session",
+          "rstudio-r-session-name:RStudio Pro Session",
           "rstudio-r-session-id:0da29cfc78a31cac88ce3"
         ]
       }
@@ -295,7 +295,7 @@
         "url": "http://10.10.30.10/s/0da29cfc78a31cac88ce3/",
         "project": null,
         "project_id": "none",
-        "display_name": "RStudio Session",
+        "display_name": "RStudio Pro Session",
         "id": "cac88ce3",
         "working_dir": "/srv/nfs4/homes/k8s",
         "running": true,
@@ -305,10 +305,10 @@
         "r_version": "4.1.0",
         "r_version_label": "",
         "r_version_home": "/opt/R/4.1.0/lib/R",
-        "label": "RStudio Session",
+        "label": "RStudio Pro Session",
         "suspend_size": 0,
         "launch_parameters": {
-          "name": "RStudio Session",
+          "name": "RStudio Pro Session",
           "cluster": "Kubernetes",
           "placement_constraints": [],
           "resource_limits": [
@@ -348,7 +348,7 @@
       {
         "id": "S3ViZXJuZXRlczpzZXNzaW9uLTBkYTI5Y2ZjNzhhMzFjYWM4OGNlMy1rOHMtLS1yc3R1ZGlvLXNlc3Npb24tNXJjd2s=",
         "cluster": "Kubernetes",
-        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Session",
+        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Pro Session",
         "user": "k8s",
         "queues": [],
         "workingDirectory": "",
@@ -376,14 +376,14 @@
           "0da29cfc78a31",
           "cac88ce3",
           "rstudio-r-session",
-          "rstudio-r-session-name:RStudio Session",
+          "rstudio-r-session-name:RStudio Pro Session",
           "rstudio-r-session-id:0da29cfc78a31cac88ce3"
         ]
       },
       {
         "id": "S3ViZXJuZXRlczpzZXNzaW9uLTBkYTI5Y2ZjNzhhMzFjYWM4OGNlMy1rOHMtLS1yc3R1ZGlvLXNlc3Npb24tOXo4bmI=",
         "cluster": "Kubernetes",
-        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Session",
+        "name": "Session 0da29cfc78a31cac88ce3 (k8s) - RStudio Pro Session",
         "user": "k8s",
         "queues": [],
         "workingDirectory": "",
@@ -412,7 +412,7 @@
           "0da29cfc78a31",
           "cac88ce3",
           "rstudio-r-session",
-          "rstudio-r-session-name:RStudio Session",
+          "rstudio-r-session-name:RStudio Pro Session",
           "rstudio-r-session-id:0da29cfc78a31cac88ce3"
         ]
       }

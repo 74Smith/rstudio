@@ -1,7 +1,7 @@
 /*
  * rstudio.css
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit, PBC
  *
  * This program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
@@ -11,68 +11,110 @@
  *
  */
 
-body {
-  background-color: #fff;
+:root {
+  --bg-col: #fff;
+  --fg-col: #000;
+  --slt-grey: #e6e8ea;
+  --lt-grey: #cecfd4;
+  --shadow-amt: 10%;
+  --primary: #ee6331;
+  --d-primary: #c7481a;
+  --primary-fg: white;
+}
+
+html, body {
+  background-color: var(--bg-col);
+  color: var(--fg-col);
+  position: fixed;
+  inset: 0;
+  height: 100vh;
+  margin: 0;
+}
+
+#posit-logo {
+  fill: var(--fg-col);
 }
 
 @media (prefers-color-scheme: dark) {
   body {
-    background-color: #000;
-    color: #fff;
+    --bg-col: #191919;
+    --fg-col: #fff;
+    --slt-grey: #292929;
+    --lt-grey: #404040;
+    --shadow-amt: 45%;
   }
 
-  a, a:visited {
+  a,
+  a:visited {
     color: #bb86fc;
+  }
+
+  img[src^="images/progress_large.gif"] {
+    filter: invert(1) hue-rotate(180deg);
   }
 }
 
-body, td {
+body,
+td {
   font-family: Lucida Grande, Lucida Sans Unicode, Helvetica, sans-serif;
   font-size: 11pt;
 }
 
 #banner {
-  background-color: #e0e2e5;
-  margin: 30px 20px 70px 20px;
+  background-color: var(--slt-grey);
+  margin: 30px 30px 70px;
   padding: 8px;
-  -moz-border-radius: 5px;
-  -webkit-border-radius: 5px;
+  border-radius: 4px;
   overflow: hidden;
+  display: flex;
+  align-items: center;
+  position: relative;
 }
 
-@media (prefers-color-scheme: dark) {
-  #banner {
-    background-color: #202225;
-  }
+#banner picture {
+  height: 27px;
 }
 
-#logo {
-  width: 50%;
-  float: left;
+#logo, #logo > a {
+  display: flex;
 }
+
 #licensed-to {
-  width: 50%;
-  float: right;
-  margin-top: 0.5em;
+  position: absolute;
+  right: 1em;
   text-align: right;
 }
+
 #license-prefix {
   opacity: 0.6;
   font-weight: normal;
 }
+
 #border {
-  width: 300px;
-  padding: 15px;
-  background-color: #f7f8f9;
+  width: 550px;
+  min-height: 150px;
+  padding: 1.5em;
+  background-color: var(--slt-grey);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  box-shadow: 0 2px 12px 0 rgb(0 0 0 / var(--shadow-amt));
+  border: 1px solid var(--lt-grey);
+  border-radius: 4px;
 }
-@media (prefers-color-scheme: dark) {
-  #border {
-    background-color: #202225;
-    color: #fff;
-  }
+
+#border > :last-child {
+  flex: 1;
 }
-#image {
-  margin-right: -18px;
+
+#image-container {
+  margin-right: 1em;
+  width: 140px;
+  height: 140px;
+  display: flex;
+  align-items: stretch;
+  position: relative;
+  overflow: hidden;
 }
 
 #iewarn {
@@ -91,11 +133,9 @@ body, td {
   margin-right: 10px;
   font-size: 16px;
   font-weight: normal;
-  width: 250px;
 }
 
 #detail {
-  color: #aaa;
   margin-top: 8px;
   margin-right: 10px;
 }
@@ -110,41 +150,41 @@ a img {
 }
 
 #skipnav a {
-    position: absolute;
-    clip: rect(0 0 0 0);
-    border: 0;
-    height: 1px; margin: -1px;
-    overflow: hidden;
-    padding: 0;
-    width: 1px;
-    white-space: nowrap;
+  position: absolute;
+  clip: rect(0 0 0 0);
+  border: 0;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  width: 1px;
+  white-space: nowrap;
 }
 
 #skipnav a:focus {
-    clip:auto;
-    left:0;
-    top:0;
-    width:100%;
-    height:auto;
-    margin:0;
-    padding:10px 0;
-    background:#fdf6e7;
-    border:2px solid #990000;
-    border-left:none;
-    border-right:none;
-    text-align:center;
-    font-weight:bold;
-    color:#990000;
+  clip: auto;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 10px 0;
+  background: #fdf6e7;
+  border: 2px solid #990000;
+  border-left: none;
+  border-right: none;
+  text-align: center;
+  font-weight: bold;
+  color: #990000;
 }
 
 .visuallyhidden {
-    position: absolute;
-    clip: rect(0 0 0 0);
-    border: 0;
-    width: 1px;
-    height: 1px;
-    margin: -1px;
-    overflow: hidden;
-    padding: 0;
+  position: absolute;
+  clip: rect(0 0 0 0);
+  border: 0;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
 }
-

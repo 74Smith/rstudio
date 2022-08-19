@@ -1,10 +1,10 @@
 /*
  * Session.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -29,6 +29,7 @@ import StatusIndicator from './StatusIndicator';
 
 import './Session.css';
 import { CSSTransition } from 'react-transition-group';
+import { RStudio } from './client/Workbenches';
 
 interface ISessionProps {
    launcher: boolean;
@@ -194,7 +195,7 @@ export default function Session({
   const running = statusName === 'running';
 
   const transitionClass = !showAutoJoinOverlay && status.interactionEnabled ? '' : 'transitioning';
-  const suspendResumeButton = session.workbench === 'RStudio' && [ 'running', 'suspended' ].includes(statusName) ?
+  const suspendResumeButton = session.workbench === RStudio && [ 'running', 'suspended' ].includes(statusName) ?
     <button
       aria-label={ 'Suspend ' + nameFormatted }
       className={ `action ${transitionClass}` }

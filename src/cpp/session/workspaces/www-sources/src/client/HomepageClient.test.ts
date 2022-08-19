@@ -1,9 +1,25 @@
+/*
+ * HomepageClient.test.ts
+ *
+ * Copyright (C) 2022 by Posit, PBC
+ *
+ * Unless you have received this program directly from Posit pursuant
+ * to the terms of a commercial license agreement with Posit, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import { OfflineModel } from './HomepageClient';
 
 import { IModel } from './Interface';
 import loadTestModels from './TestModelLoader';
 import DisplayModel from './DisplayModel';
 import { enableFetchMocks } from 'jest-fetch-mock';
+import { RStudio } from './Workbenches';
 
 const modelData: IModel[] = [];
 // let authResult: AuthResult;
@@ -78,7 +94,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
   const displayModel = new DisplayModel(rawModel, model);
 
   const projectId = '1234abcd';
-  const workbench = 'RStudio';
+  const workbench = RStudio;
 
   fetchMock.mockResponse(JSON.stringify({ result: true }));
 
@@ -88,7 +104,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     id: '1',
     project_id: projectId,
     when: Date.now(),
-    name: 'RStudio Session'
+    name: `${RStudio} Pro Session`
   }, {
     cluster: 'Kubernetes',
     container_image: '',
@@ -96,7 +112,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     container_images: [],
     placement_constraints: [],
     queues: [],
-    name: 'RStudio Session',
+    name: `${RStudio} Pro Session`,
     resource_limits:  []
   }, 'k8s', workbench, false);
 
@@ -108,7 +124,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
     id: '2',
     project_id: projectId,
     when: Date.now(),
-    name: 'RStudio Session'
+    name: `${RStudio} Pro Session`
   }, {
     cluster: 'Kubernetes',
     container_image: '',
@@ -122,7 +138,7 @@ test('Names are guaranteed to be unique even during latent posts to the server',
 
   // neither of these calls will return anything, and the session map will not be cleared as a result
   expect(model.getLastUserActions().size).toBe(2);
-  expect(nextName).toBe(`${workbench} Session 2`);
-  expect(displayModel.newSessionName(projectId, [ workbench ])[0]).toBe(`${workbench} Session 3`);
+  expect(nextName).toBe(`${workbench} Pro Session 2`);
+  expect(displayModel.newSessionName(projectId, [ workbench ])[0]).toBe(`${workbench} Pro Session 3`);
 
 });

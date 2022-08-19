@@ -30,7 +30,7 @@ div.rstudio-modal.modal-layer.visible {
 
 div.modal-dialog {
    display: none;
-   width: 86ch;
+   width: 94ch;
    min-width: 400px;
    max-width: calc(100vw - 128px);
    max-height: calc(100vh - 128px);

@@ -11,6 +11,7 @@ interface ThemeDefinition {
 const themes: ThemeDefinition = {
   default: { title: 'Light', className: '', icon: 'bi-sun' },
   darkMode: { title: 'Dark', className: 'dark-mode', icon: 'bi-moon' },
+  posit: { title: 'Posit', className: 'dark-mode-posit', icon: 'bi-icon-posit' },
   highContrast: { title: 'High Contrast', className: 'high-contrast', icon: 'bi-eyeglasses' }
 };
 
