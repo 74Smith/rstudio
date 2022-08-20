@@ -1,10 +1,10 @@
 /*
  * Homepage.tsx
  *
- * Copyright (C) 2022 by Posit, PBC
+ * Copyright (C) 2022 by RStudio, PBC
  *
- * Unless you have received this program directly from Posit pursuant
- * to the terms of a commercial license agreement with Posit, then
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -523,7 +523,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              <div id="copyright">
                &copy; 2009 &ndash; { model.copyright_year } &nbsp;
                <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">
-                 Posit, PBC
+                 RStudio, PBC
                </a>
              </div>
            </div>
