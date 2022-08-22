@@ -82,7 +82,7 @@ esac
 # set container architecture from system architecture (if unspecified)
 SYSTEM_ARCH=$(uname -m)
 if [ -z "$CONTAINER_ARCH" ]; then
-   if [ "$SYSTEM_ARCH" = "aarch64" ] || [ "$SYSTEM_ARCH" = "arm64"]; then
+   if [ "$SYSTEM_ARCH" = "aarch64" ] || [ "$SYSTEM_ARCH" = "arm64" ]; then
       CONTAINER_ARCH="arm64"
    else
       CONTAINER_ARCH="amd64"
