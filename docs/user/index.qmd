@@ -14,7 +14,7 @@ Posit Workbench is a browser-based IDE that allows users to perform their work i
 Posit Workbench also allows users to:
 
 - Launch jobs into remote or local clusters using Workbench Jobs.
-- Run multiple-concurent sessions.
+- Run multiple-concurrent sessions.
 - Use multiple different versions of R and Python.
 - Collaborate on projects.
 - Easily connect to shared resources such as databases or mounted file systems.
