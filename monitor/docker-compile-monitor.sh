@@ -133,6 +133,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "shiny-server"
     echo -e "rstudio-pm"
     echo -e "\nUse the CONTAINER_ARCH environment variable to override processor architecture (amd64 or arm64)."
+    echo -e "Use the REBUILD=t environment variable to avoid rebuilding from clean after an initial build."
     exit 1
 fi
 
@@ -184,7 +185,12 @@ ENV="$ENV GIT_COMMIT=$(git rev-parse HEAD)"
 ENV="$ENV BUILD_ID=local"
 
 # if we have an nproc command, use it to infer make parallelism
-if hash nproc 2>/dev/null; then
+# infer make parallelism
+if [ "$(uname)" = "Darwin" ]; then
+    # macos; Docker for Mac defaults to half of host's cores
+    JVALUE=$(( `sysctl -n hw.ncpu` / 2 ))
+    ENV="$ENV MAKEFLAGS=-j${JVALUE}"
+elif hash nproc 2>/dev/null; then
     # linux
     ENV="$ENV MAKEFLAGS=-j$(nproc --all)"
 fi
@@ -192,6 +198,10 @@ fi
 # forward build type if set
 if [ ! -z "$CMAKE_BUILD_TYPE" ]; then
     ENV="$ENV CMAKE_BUILD_TYPE=$CMAKE_BUILD_TYPE"
+fi
+
+if [ ! -z "$REBUILD" ]; then
+    ENV="$ENV REBUILD=$REBUILD"
 fi
 
 # adjust folder path when building debug
