@@ -19,4 +19,4 @@ Posit Workbench also allows users to:
 - Collaborate on projects.
 - Easily connect to shared resources such as databases or mounted file systems.
 
-This guide is intended for Posit Workbench users (e.g. data scientists). If you are a Posit Workbench administrator please also refer to the [Posit Workbench Administrator Guide](https://docs.rstudio.com/ide/server-pro/). For more information on running Posit Workbench in your organization please visit <https://www.rstudio.com/products/workbench/>.
+This guide is intended for Posit Workbench users (e.g., data scientists). If you are a Posit Workbench administrator, then please also refer to the [Posit Workbench Administrator Guide](https://docs.rstudio.com/ide/server-pro/). For more information on running Posit Workbench in your organization, please visit <https://www.rstudio.com/products/workbench/>.
