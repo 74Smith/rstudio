@@ -14,7 +14,7 @@ If you have administrative privileges and would like users to be able to manage 
 
 ## Why are there so many pop-ups in the corner?
 
-VS Code provides information and warnings to the user through pop-ups in the lower right corner of the screen. These pop-ups may come from VS Code, the Posit Workbench Extension, or third-party extensions. Users may see more of them on their first session launch or after installing a new extension. In general, this is the VS Code way of communicating non-urgent messages to users. 
+VS Code provides information and warnings to the user through pop-ups in the lower-right corner of the screen. These pop-ups may come from VS Code, the Posit Workbench Extension, or third-party extensions. Users may see more of them on their first session launch or after installing a new extension. In general, this is the VS Code way of communicating non-urgent messages to users. 
 
 ## Why am I being warned that my domain is untrusted?
 
