@@ -88,31 +88,17 @@ namespace { // anonymous namespace
       }
    }
 
-   // Permanently drops privileges to a named user and marks that the child
-   // should die when the parent dies.
-   void onAfterFork(std::string username, std::string groupname)
+   // Mark that processes should die when our parent dies.
+   void onAfterFork()
    {
-      // determine if we are root
-      // if not, we will not log any errors related to attempting to change users
-      bool isRoot = rstudio::core::system::realUserIsRoot();
-
-      Error error = rstudio::core::system::restorePriv();
-      if (error && isRoot) {
-         LOG_ERROR(error);
-      }
-
-      error = rstudio::core::system::permanentlyDropPriv(username, groupname);
-      if (error && isRoot) {
-         LOG_ERROR(error);
-      }
-
       // Set a bit indicating we want to die when our parent dies.
       //
       // SIGTERM is a softer option, but SIGKILL ensures that user code won't
       // trap & prevent death.
       int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
-      if (res == -1)
+      if (res == -1) {
          LOG_ERROR(systemError(errno, ERROR_LOCATION));
+      }
    }
 } // anonymous name space
 
@@ -130,19 +116,22 @@ int main(int argc, char * const argv[])
       if (status.exit())
          return status.exitCode();
 
-      // must have priv to run if not running in unprivileged mode
-      if (rstudio::core::system::realUserIsRoot())
-      {
-         if (!rstudio::core::system::effectiveUserIsRoot())
-         {
-            // restore effective root privilege
-            Error error = rstudio::core::system::restoreRoot();
-            if (error)
-               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      bool privilegedUser = false;
+      if (rstudio::core::system::effectiveUserIsRoot()) {
+         privilegedUser = true;
+         
+      } else if (rstudio::core::system::realUserIsRoot()) {
+         privilegedUser = true;
+         
+         // restore effective root privilege
+         Error error = rstudio::core::system::restoreRoot();
+         if (error) {
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
-      else if (!options.unprivileged())
-      {
+
+      if (!rstudio::core::system::effectiveUserIsRoot() && !options.unprivileged()) {
+         // must have priv to run if not running in unprivileged mode
          Error error = systemError(permission_denied, ERROR_LOCATION);
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
@@ -288,6 +277,26 @@ int main(int argc, char * const argv[])
          }
       }
 
+      // permanently switch to our target user as we prepare to run the target command and pipe its
+      // STDIN via a child process.
+      if (privilegedUser) {
+         error = rstudio::core::system::restorePriv();
+         if (error) {
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
+
+         error = rstudio::core::system::permanentlyDropPriv(options.username(), options.groupname());
+         if (error) {
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
+      }
+
+      // Never run another program / sub-process with a root real or effective uid.
+      if (rstudio::core::system::realUserIsRoot() || rstudio::core::system::effectiveUserIsRoot()) {
+         Error error = systemError(permission_denied, ERROR_LOCATION);
+         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      }
+
       // A bit of process dancing so THIS process ends up being the one
       // running our sandboxed command and still receiving the STDIN contained
       // in the profile that we _just_ received on STDIN.
@@ -311,8 +320,8 @@ int main(int argc, char * const argv[])
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // After forking, both processes permanently drop privs and configure their death.
-      onAfterFork(options.username(), options.groupname());
+      // After forking, configure process death.
+      onAfterFork();
 
       if (pid==0) {
          // Child. Write STDIN for our parent to STDOUT.
