@@ -108,6 +108,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    workbench-api/ExternalAPI.cpp
    workbench-api/VersionEndpoint.cpp
    workbench-api/AuthToken.cpp
+   workbench-api/ActiveSession.cpp
    workspaces/Workspaces.cpp
 )
 

@@ -14,6 +14,7 @@
  */
 
 #include "ActiveSession.hpp"
+#include "AuthToken.hpp"
 
 #include <boost/algorithm/string.hpp>
 #include <boost/regex.hpp>
@@ -263,6 +264,24 @@ void handleActiveSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
 
 void handleV1ActiveSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
+   AuthToken auth;
+   Error error = AuthToken::parseAuthToken(ptrConnection, &auth);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      ptrConnection->writeError(error);
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   if (!auth.isAuthorized("session"))
+   {
+      ptrConnection->response().setStatusCode(http::status::Unauthorized);
+      ptrConnection->writeResponse();
+      return;
+   }
+
    writeResponse(ptrConnection);
 }
 

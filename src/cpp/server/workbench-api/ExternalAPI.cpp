@@ -15,6 +15,7 @@
 
 #include "ExternalAPI.hpp"
 #include "VersionEndpoint.hpp"
+#include "ActiveSession.hpp"
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
