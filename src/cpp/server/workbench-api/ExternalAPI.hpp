@@ -17,7 +17,6 @@
 #define WORKBENCH_EXTERNAL_API
 
 namespace rstudio {
-
 namespace core {
    class Error;
 }

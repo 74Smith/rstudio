@@ -35,7 +35,6 @@ Error initialize()
 {  
    if (!server::options().serverOffline())
    {  
-
       uri_handlers::add(
                "/external/version",
                boost::bind(version::handleVersionRequest, _1));
@@ -43,7 +42,6 @@ Error initialize()
       uri_handlers::add(
                "/external/v1/version",
                boost::bind(version::handleV1VersionRequest, _1));
-      
    }
 
    return Success();
