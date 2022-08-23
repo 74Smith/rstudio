@@ -50,7 +50,7 @@ website:
           - docs/posit-workbench/reference/other-resources.qmd
 
       # RStudio Pro ------------------------------------------------------------
-      - text: "<br><b>Rstudio Pro</b>"
+<br><b>RStudio Pro</b>"
       - section: "Getting Started"
         contents:
           - docs/rstudio-pro/getting-started/overview.qmd
