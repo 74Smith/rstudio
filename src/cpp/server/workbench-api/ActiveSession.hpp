@@ -16,9 +16,6 @@
 #ifndef ACTIVE_SESSION_API
 #define ACTIVE_SESSION_API
 #include <core/http/AsyncConnection.hpp>
-#include <shared_core/json/Json.hpp>
-
-#include <core/r_util/RActiveSessions.hpp>
 
 namespace rstudio {
 namespace server {

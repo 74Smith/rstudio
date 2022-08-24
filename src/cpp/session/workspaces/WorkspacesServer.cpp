@@ -652,20 +652,19 @@ void handleRpcRequest(
 
       }
    }
-   //handle methods here add k method
    else if (request.method == kWorkspacesGetSessionInfoMethod)
    {
       //send back the reponse
       json::Object eventJson;
-      Error errorGetParams = json::readParam(request.params, 0, &eventJson);
-      if (errorGetParams)
+      Error error = json::readParam(request.params, 0, &eventJson);
+      if (error)
       {
-         LOG_ERROR(errorGetParams);
-         json::setJsonRpcError(errorGetParams, &(ptrConnection->response()));         
+         LOG_ERROR(error);
+         json::setJsonRpcError(error, &(ptrConnection->response()));         
       }
 
       std::string user;
-      Error error = json::readObject(eventJson, 
+      error = json::readObject(eventJson, 
                                   "user", user);
       if (error)
       {
@@ -674,11 +673,11 @@ void handleRpcRequest(
       }
       
       system::User userInfo;
-      Error errorGetUser = core::system::User::getUserFromIdentifier(user,userInfo);
-      if (errorGetUser)
+      error = core::system::User::getUserFromIdentifier(user,userInfo);
+      if (error)
       {
-         LOG_ERROR(errorGetUser);
-         json::setJsonRpcError(errorGetUser, &(ptrConnection->response()));
+         LOG_ERROR(error);
+         json::setJsonRpcError(error, &(ptrConnection->response()));
       }
 
       json::Array result = session::workspaces::getActiveSessions(
@@ -689,7 +688,7 @@ void handleRpcRequest(
                options().sharedStoragePath(),
                options().allowProjectSharing(),
                r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
-               "asdf");
+               "");
       
       ptrConnection->response().setNoCacheHeaders();
       ptrConnection->response().setContentType("application/json");
@@ -699,13 +698,12 @@ void handleRpcRequest(
    }
    else
    {
-      Error methodError = Error(json::errc::MethodNotFound, ERROR_LOCATION);
-      methodError.addProperty("method", request.method);
-      LOG_ERROR(methodError);
-      json::setJsonRpcError(methodError, &(ptrConnection->response()));
+      error = Error(json::errc::MethodNotFound, ERROR_LOCATION);
+      error.addProperty("method", request.method);
+      LOG_ERROR(error);
+      json::setJsonRpcError(error, &(ptrConnection->response()));
    }
 
-   // write response
    ptrConnection->writeResponse();
 }
 

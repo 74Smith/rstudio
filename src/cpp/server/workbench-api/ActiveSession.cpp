@@ -16,38 +16,8 @@
 #include "ActiveSession.hpp"
 #include "AuthToken.hpp"
 
-#include <boost/algorithm/string.hpp>
 #include <boost/regex.hpp>
 
-#include <server/ServerUriHandlers.hpp>
-
-#include <core/json/JsonRpc.hpp>
-
-#include <core/http/Request.hpp>
-#include <core/http/Response.hpp>
-
-#include "../JobLauncherVerification.hpp"
-#include "../ServerJobLauncher.hpp"
-#include "../ServerJobLauncherParams.hpp"
-#include "../ServerSessionLauncher.hpp"
-#include "../ServerJobLauncherParams.hpp"
-
-#include <core/FileSerializer.hpp>
-#include <core/system/Environment.hpp>
-#include <core/system/PosixUser.hpp>
-#include <core/system/Xdg.hpp>
-
-#include <server/DBActiveSessionsStorage.hpp>
-#include <server/jupyter/Jupyter.hpp>
-#include <server/vscode/VSCode.hpp>
-#include <server/ServerObject.hpp>
-#include <server/ServerOptionsOverlay.hpp>
-#include <server/ServerProcessMonitor.hpp>
-
-#include <server/session/ServerSessionManager.hpp>
-#include <server/session/ServerSessionProxy.hpp>
-
-#include <session/SessionConstants.hpp>
 #include "../workspaces/Workspaces.hpp"
 #include <session/SessionWorkspaces.hpp>
 
@@ -179,18 +149,18 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
       return;
    }
    json::Array sessions = responseVar.getArray();   
-   json::Array cSessions;
+   json::Array activeSessions;
    if (!uid.empty())
    {
       json::Object session = getSpecificSession(sessions, uid);
-      cSessions.push_back(session);
+      activeSessions.push_back(session);
    }
    else
    {
-      cSessions = sessions;
+      activeSessions = sessions;
    }
    
-   json::Array result = fetchActiveSessionInfo(cSessions, fields);
+   json::Array result = fetchActiveSessionInfo(activeSessions, fields);
    
    ptrConnection->response().setNoCacheHeaders();
    ptrConnection->response().setContentType("application/json");
@@ -204,6 +174,7 @@ void handleSessionRpcError(boost::shared_ptr<core::http::AsyncConnection> ptrCon
                            const Error& error)
 {
    LOG_ERROR(error);
+   ptrConnection->writeError(error);
    ptrConnection->writeResponse();
 }
 
@@ -221,19 +192,19 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    //parse the request body
    std::string user;
    json::Array fields;
-   Error errorParse = parseJsonRquest(ptrConnection, user, fields);
-   if (errorParse)
+   Error error = parseJsonRquest(ptrConnection, user, fields);
+   if (error)
    {
-      json::setJsonRpcError(errorParse, &ptrConnection->response());
+      json::setJsonRpcError(error, &ptrConnection->response());
       ptrConnection->writeResponse();
       return;
    }
    //we have specific id and username, create the user name
    core::system::User userInfo;
-   Error errorGetUser = core::system::User::getUserFromIdentifier(user, userInfo);
-   if (errorGetUser)
+   error = core::system::User::getUserFromIdentifier(user, userInfo);
+   if (error)
    {
-      json::setJsonRpcError(errorGetUser, &ptrConnection->response());
+      json::setJsonRpcError(error, &ptrConnection->response());
       ptrConnection->writeResponse();
       return;
    }
