@@ -8,7 +8,7 @@ website:
   site-url: https://docs.rstudio.com/ide/user/
   navbar:
     pinned: true
-    logo: images/RStudio-ball.svg
+    logo: images/brand/posit-logo-fullcolor-TM.svg
     title: "Posit Workbench User Guide {{< var buildType >}} {{< var version >}}"
     right:
       - text: "RStudio.com"
