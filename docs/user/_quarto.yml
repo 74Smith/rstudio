@@ -28,78 +28,36 @@ website:
       - text: "Getting Started"
         href: "index.qmd"
       - section: "Guide"
-        contents:
-          - text: Session Management (STUB)
-            href: docs/posit-workbench/guide/session-management.qmd
       - section: "Best Practices"
-        contents:
-          - section: "R (STUB)"
-            contents:
-              - text: Multiple Versions (STUB)
-              - text: renv (STUB)
-          - section: "Python (STUB)"
-            contents:
-              - text: Multiple Versions (STUB)
-              - text: venv (STUB)
-          - text: Workbench Jobs (STUB)
-          - text: Connecting to Connect (STUB)
-          - text: Being a Good Server Citizen (STUB)
       - section: "Reference"
-        contents:
-          - text: "Other Resources (STUB)"
-            href: docs/posit-workbench/reference/other-resources.qmd
 
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
       - text: "Getting Started"
         href: docs/rstudio-pro/getting-started/overview.qmd
       - section: "Guide"
-        contents:
-          - text: "Using Extensions (STUB)"
-            href: docs/rstudio-pro/guide/extensions.qmd
       - section: "Reference"
-        contents:
-          - text: "Other Resources (STUB)"
-            href: docs/rstudio-pro/reference/other-resources.qmd
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
       - text: "Getting Started"
         href: docs/vs-code/getting-started/overview.qmd
       - section: "Guide"
-        contents:
-          - text: "Extensions (STUB)"
-            href: docs/vs-code/guide/extensions.qmd
-          - text: "Recommended Settings and Extensions (STUB)"
       - section: "Reference"
-        contents:
-          - text: "External Resources (STUB)"
 
       # Jupyter Lab ------------------------------------------------------------
       - text: "<br><b>Jupyter Lab</b>"
       - text: "Getting Started"
         href: docs/jupyter-lab/getting-started/overview.qmd
       - section: "Guide"
-        contents:
-          - text: "Extensions (STUB)"
-            href: docs/jupyter-lab/guide/extensions.qmd
       - section: "Reference"
-        contents:
-          - text: "External Resources (STUB)"
-            href: docs/jupyter-lab/reference/other-resources.qmd
-      
+
       # Jupyter notebook -------------------------------------------------------
       - text: "<br><b>Jupyter Notebook</b>"
       - text: "Getting Started"
         href: docs/jupyter-notebook/getting-started/overview.qmd
       - section: "Guide"
-        contents:
-          - text: "Extensions (STUB)"
-            href: ocs/jupyter-notebook/guide/extensions.qmd
       - section: "Reference"
-        contents:
-          - text: "External Resources (STUB)"
-            href: docs/jupyter-notebook/reference/other-resources.qmd
 
   page-footer:
     left: |
