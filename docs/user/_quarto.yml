@@ -44,6 +44,8 @@ website:
         href: docs/vs-code/getting-started/overview.qmd
       - section: "Guide"
       - section: "Reference"
+        contents:
+          - docs/vs-code/reference/faq.qmd
 
       # Jupyter Lab ------------------------------------------------------------
       - text: "<br><b>Jupyter Lab</b>"

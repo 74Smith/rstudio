@@ -2,4 +2,4 @@
 title: "Overview"
 ---
 
-The RStudio IDE is an open source IDE. The [RStudio IDE User Guide](#) is the best reference to learn about using the RStudio IDE. The focus of the RStudio IDE section in this Posit Workbench guide will be solely on the features that are unique to running RStudio IDE in Posit Workbench.
+Getting started...
