@@ -280,6 +280,7 @@ docker run -i --init --rm \
     test-rsandbox \
     /rsp-monitor/rsandbox \
     -U bob \
+    --unprivileged \
     -- /data/program.py < eol.json
 ```
 
@@ -291,6 +292,29 @@ rgid=1001, sgid=1001
 USER=bob
 USERNAME=bob
 LOGNAME=bob
+```
+
+### Root can switch to root (OK)
+
+The root user can run a command as root.
+
+```bash
+docker run -i --init --rm \
+    test-rsandbox \
+    /rsp-monitor/rsandbox \
+    -U root \
+    --unprivileged \
+    -- /data/program.py < eol.json
+```
+
+This output shows that we are running as `root` with 0.
+
+```
+ruid=0, suid=0
+rgid=0, sgid=0
+USER=root
+USERNAME=root
+LOGNAME=root
 ```
 
 ### Root can mount volumes with privileges (OK)

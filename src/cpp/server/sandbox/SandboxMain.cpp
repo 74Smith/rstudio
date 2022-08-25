@@ -291,12 +291,6 @@ int main(int argc, char * const argv[])
          }
       }
 
-      // Never run another program / sub-process with a root real or effective uid.
-      if (rstudio::core::system::realUserIsRoot() || rstudio::core::system::effectiveUserIsRoot()) {
-         Error error = systemError(permission_denied, ERROR_LOCATION);
-         return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-      }
-
       // A bit of process dancing so THIS process ends up being the one
       // running our sandboxed command and still receiving the STDIN contained
       // in the profile that we _just_ received on STDIN.
