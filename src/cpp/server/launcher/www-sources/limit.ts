@@ -31,7 +31,7 @@ class LimitInput {
       }
 
       // Validate when focus leaves the input element
-      this.input.addEventListener("blur", evt => {
+      this.input.addEventListener("blur", () => {
          this.validateInput();
       });
 
