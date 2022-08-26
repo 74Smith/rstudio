@@ -232,7 +232,7 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
    return Success();
 }
 
-bool AuthToken::isAuthorized(const std::string& uri,const std::string& userName)
+bool AuthToken::isAuthorized(const std::string& uri, const std::string& userName)
 {
    // get the first one:maybe there will be more scopes in the future
    Scope scope = scopes_[0];

@@ -1,5 +1,5 @@
 /*
- * ActiveSession.cpp
+ * ActiveSessionApi.cpp
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "ActiveSession.hpp"
+#include "ActiveSessionApi.hpp"
 #include "AuthToken.hpp"
 
 #include <boost/regex.hpp>
@@ -74,38 +74,31 @@ Error parseJsonRquest(boost::shared_ptr<core::http::AsyncConnection> ptrConnecti
 std::string getSessionID(json::Object& session)
 {
    std::string id;
-   for (json::Object::Iterator it =
-         session.begin(); it != session.end(); ++it)
+   if (session.hasMember("id"))
    {
-      std::string fieldName = (*it).getName();
-      json::Value fieldValue = (*it).getValue();
-      
-      if (fieldName == "id")
-      {
-         id = fieldValue.getString();
-      }
+      json::Value idValue = session["id"];
+      if (idValue.isString())
+         id = idValue.getString();
    }
 
    return id;
 }
 
-json::Object getSpecificSession(json::Array& sessions,const std::string& uid)
+json::Object getSpecificSession(json::Array& sessions, const std::string& sessionId)
 {
    for (json::Array::Iterator it =
              sessions.begin(); it != sessions.end(); ++it)
    {
       json::Object session = (*it).getObject();
       std::string cId = getSessionID(session);
-      if (cId == uid)
-      {
+      if (cId == sessionId)
          return session;
-      }
    }
    
    return json::Object();
 }
 
-json::Array fetchActiveSessionInfo(json::Array& sessions,json::Array& fields)
+json::Array fetchActiveSessionInfo(json::Array& sessions, json::Array& fields)
 {
    if (fields.isEmpty())
    {
@@ -136,7 +129,7 @@ json::Array fetchActiveSessionInfo(json::Array& sessions,json::Array& fields)
 }
 
 void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, 
-                              json::Array& fields, const std::string& uid,const http::Response& response)
+                              json::Array& fields, const std::string& sessionId,const http::Response& response)
 {
    std::string responseBody = response.body();
    json::Array responseVar;
@@ -148,11 +141,12 @@ void handleSessionRpcResponse(boost::shared_ptr<core::http::AsyncConnection> ptr
       LOG_ERROR(error);
       return;
    }
+
    json::Array sessions = responseVar.getArray();   
    json::Array activeSessions;
-   if (!uid.empty())
+   if (!sessionId.empty())
    {
-      json::Object session = getSpecificSession(sessions, uid);
+      json::Object session = getSpecificSession(sessions, sessionId);
       activeSessions.push_back(session);
    }
    else
@@ -175,7 +169,6 @@ void handleSessionRpcError(boost::shared_ptr<core::http::AsyncConnection> ptrCon
 {
    LOG_ERROR(error);
    ptrConnection->writeError(error);
-   ptrConnection->writeResponse();
 }
 
 void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
@@ -199,7 +192,25 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
       ptrConnection->writeResponse();
       return;
    }
-   //we have specific id and username, create the user name
+
+   // ensure that the calling user is allowed to view this information.
+   AuthToken auth;
+   error = AuthToken::parseAuthToken(ptrConnection, &auth);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      ptrConnection->writeError(error);
+      return;
+   }
+
+   if (!auth.isAuthorized("session", user))
+   {
+      ptrConnection->response().setStatusCode(http::status::Unauthorized);
+      ptrConnection->writeResponse();
+      return;
+   }
+
    core::system::User userInfo;
    error = core::system::User::getUserFromIdentifier(user, userInfo);
    if (error)
@@ -210,12 +221,12 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
    }
 
    json::Object params;
-   std::string uid;
+   std::string sessionId;
    params["user"] = user;
 
    if (isId(regId))
    {
-      uid = id;
+      sessionId = id;
    }
 
    server::workspaces::sendMethodToWorkspaces(
@@ -223,7 +234,7 @@ void writeResponse(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
                   user,
                   kWorkspacesGetSessionInfoMethod,
                   params,
-                  boost::bind(handleSessionRpcResponse, ptrConnection, fields, uid, _1),
+                  boost::bind(handleSessionRpcResponse, ptrConnection, fields, sessionId, _1),
                   boost::bind(handleSessionRpcError, ptrConnection, _1));
 
 }
@@ -235,24 +246,6 @@ void handleActiveSessionRequest(boost::shared_ptr<core::http::AsyncConnection> p
 
 void handleV1ActiveSessionRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
 {
-   AuthToken auth;
-   Error error = AuthToken::parseAuthToken(ptrConnection, &auth);
-
-   if (error)
-   {
-      LOG_ERROR(error);
-      ptrConnection->writeError(error);
-      ptrConnection->writeResponse();
-      return;
-   }
-
-   if (!auth.isAuthorized("session"))
-   {
-      ptrConnection->response().setStatusCode(http::status::Unauthorized);
-      ptrConnection->writeResponse();
-      return;
-   }
-
    writeResponse(ptrConnection);
 }
 
