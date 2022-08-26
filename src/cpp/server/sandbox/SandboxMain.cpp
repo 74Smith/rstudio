@@ -113,8 +113,9 @@ int main(int argc, char * const argv[])
       // read options
       rstudio::sandbox::Options& options = rstudio::sandbox::options();
       ProgramStatus status = options.read(argc, argv);
-      if (status.exit())
+      if (status.exit()) {
          return status.exitCode();
+      }
 
       bool privilegedUser = false;
       if (rstudio::core::system::effectiveUserIsRoot()) {
@@ -167,8 +168,9 @@ int main(int argc, char * const argv[])
          BOOST_FOREACH(const rstudio::sandbox::Mount& mount, options.mounts())
          {
             Error error = bindMount(mount);
-            if (error)
+            if (error) {
                return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
          }
       }
 
@@ -179,8 +181,9 @@ int main(int argc, char * const argv[])
 
       // restrict core dumps and ptrace
       Error error = rstudio::core::system::restrictCoreDumps();
-      if (error)
+      if (error) {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+      }
 
       // NOTE: additional resource related restrictions can be placed
       // on the process by calling:
@@ -192,8 +195,9 @@ int main(int argc, char * const argv[])
       if (rstudio::core::system::effectiveUserIsRoot())
       {
          error = rstudio::core::system::temporarilyDropPriv(options.username(), options.groupname(), false);
-         if (error)
+         if (error) {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
       }
 
       // determine if we need to set a working directory, defaulting to '/'
@@ -207,8 +211,9 @@ int main(int argc, char * const argv[])
       if (!workingDir.isEmpty())
       {
          Error error = workingDir.makeCurrentPath();
-         if (error)
+         if (error) {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
       }
 
       // read standard input
@@ -403,16 +408,18 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
 
    // App-specific dirs shouldn't need devices or setuid binaries
    unsigned long flags = MS_BIND | MS_REC | MS_NODEV | MS_NOSUID;
-   if (!mount.writeable)
+   if (!mount.writeable) {
       flags |= MS_RDONLY;
+   }
 
    int res = ::mount(mount.from.getAbsolutePath().c_str(),
                      mount.to.getAbsolutePath().c_str(),
                      NULL,
                      flags,
                      NULL);
-   if (res == -1)
+   if (res == -1) {
       return mountError(errno, mount, ERROR_LOCATION);
+   }
 
    // re-mount for readonly
    if (!mount.writeable)
@@ -422,8 +429,9 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
                         NULL,
                         MS_REMOUNT | MS_BIND | MS_RDONLY,
                         NULL);
-      if (res == -1)
+      if (res == -1) {
          return mountError(errno, mount, ERROR_LOCATION);
+      }
    }
 
    return Success();
