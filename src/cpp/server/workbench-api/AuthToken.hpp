@@ -49,7 +49,7 @@ public:
    AuthToken();
    virtual ~AuthToken();
 
-   bool isAuthorized(const std::string& uri);
+   bool isAuthorized(const std::string& uri, const std::string& userName = "");
    static Error parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> ptrConnection, AuthToken* pAuthToken);
 private:
    class Scope{

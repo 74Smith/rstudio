@@ -232,11 +232,25 @@ Error AuthToken::parseAuthToken(boost::shared_ptr<core::http::AsyncConnection> p
    return Success();
 }
 
-bool AuthToken::isAuthorized(const std::string& uri)
+bool AuthToken::isAuthorized(const std::string& uri, const std::string& userName)
 {
-   //get the first one:maybe there will be more scopes in the future
+   // get the first one:maybe there will be more scopes in the future
    Scope scope = scopes_[0];
+   if((userName == "") && (scope.endpoint_ == uri) && (scope.permission_ == Scope::AccessLevel::READ))
+      return true;
+   
+   system::User tokenUser, callingUser;
+   Error error = core::system::User::getUserFromIdentifier(sub_, tokenUser);
+   if (error)
+      return false;
+   
+   error = core::system::User::getUserFromIdentifier(userName, callingUser);
+   if (error)
+      return false;
 
+   if (tokenUser.getUserId() != callingUser.getUserId())
+      return false;
+   
    if ((scope.endpoint_ == uri) && (scope.permission_ == Scope::AccessLevel::READ))
       return true;
 
