@@ -65,30 +65,32 @@ Error bindMount(const rstudio::sandbox::Mount& mount);
 namespace { // anonymous namespace
 
 // pipe handle indexes
-   const int kPipeRead = 0;
-   const int kPipeWrite = 1;
+const int kPipeRead = 0;
+const int kPipeWrite = 1;
 
-   // Special exit code indicating failure to establish the PAM session.
-   const int kAuthFailure = 70;
+// Special exit code indicating failure to establish the PAM session.
+const int kAuthFailure = 70;
 
-   // Execute a privileged operation before returning to a specified user.
-   void executePrivileged(std::string username, std::string groupname, boost::function<void()> func)
+// Execute a privileged operation before returning to a specified user.
+void executePrivileged(std::string username, std::string groupname, boost::function<void()> func)
+{
+   Error error = rstudio::core::system::restorePriv();
+   if (error)
    {
-      Error error = rstudio::core::system::restorePriv();
-      if (error) {
-         LOG_ERROR(error);
-      }
-
-      func();
-
-      // The log dir should be owned by the server user, not the sandbox user.
-      error = rstudio::core::system::temporarilyDropPriv(username, groupname, false);
-      if (error) {
-         LOG_ERROR(error);
-      }
+      LOG_ERROR(error);
    }
 
-   // Mark that processes should die when our parent dies.
+   func();
+
+   // The log dir should be owned by the server user, not the sandbox user.
+   error = rstudio::core::system::temporarilyDropPriv(username, groupname, false);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+}
+
+// Mark that processes should die when our parent dies.
    void onAfterFork()
    {
       // Set a bit indicating we want to die when our parent dies.
@@ -96,10 +98,12 @@ namespace { // anonymous namespace
       // SIGTERM is a softer option, but SIGKILL ensures that user code won't
       // trap & prevent death.
       int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
-      if (res == -1) {
+      if (res == -1)
+      {
          LOG_ERROR(systemError(errno, ERROR_LOCATION));
       }
    }
+
 } // anonymous name space
 
 int main(int argc, char * const argv[])
@@ -113,25 +117,31 @@ int main(int argc, char * const argv[])
       // read options
       rstudio::sandbox::Options& options = rstudio::sandbox::options();
       ProgramStatus status = options.read(argc, argv);
-      if (status.exit()) {
+      if (status.exit())
+      {
          return status.exitCode();
       }
 
       bool privilegedUser = false;
-      if (rstudio::core::system::effectiveUserIsRoot()) {
+      if (rstudio::core::system::effectiveUserIsRoot())
+      {
          privilegedUser = true;
-         
-      } else if (rstudio::core::system::realUserIsRoot()) {
+
+      }
+      else if (rstudio::core::system::realUserIsRoot())
+      {
          privilegedUser = true;
-         
+
          // restore effective root privilege
          Error error = rstudio::core::system::restoreRoot();
-         if (error) {
+         if (error)
+         {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
 
-      if (!rstudio::core::system::effectiveUserIsRoot() && !options.unprivileged()) {
+      if (!rstudio::core::system::effectiveUserIsRoot() && !options.unprivileged())
+      {
          // must have priv to run if not running in unprivileged mode
          Error error = systemError(permission_denied, ERROR_LOCATION);
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
@@ -159,7 +169,8 @@ int main(int argc, char * const argv[])
          // https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/sect-Using_the_mount_Command-Mounting-Bind.html
          // From the command line, you can cat /proc/self/mountinfo to see if any
          // mounts are shared.
-         if (mount("none", "/", NULL, MS_SLAVE | MS_REC , NULL) < 0) {
+         if (mount("none", "/", NULL, MS_SLAVE | MS_REC , NULL) < 0)
+         {
             Error error = systemError(errno, ERROR_LOCATION);
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
@@ -168,7 +179,8 @@ int main(int argc, char * const argv[])
          BOOST_FOREACH(const rstudio::sandbox::Mount& mount, options.mounts())
          {
             Error error = bindMount(mount);
-            if (error) {
+            if (error)
+            {
                return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
             }
          }
@@ -181,7 +193,8 @@ int main(int argc, char * const argv[])
 
       // restrict core dumps and ptrace
       Error error = rstudio::core::system::restrictCoreDumps();
-      if (error) {
+      if (error)
+      {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
@@ -195,7 +208,8 @@ int main(int argc, char * const argv[])
       if (rstudio::core::system::effectiveUserIsRoot())
       {
          error = rstudio::core::system::temporarilyDropPriv(options.username(), options.groupname(), false);
-         if (error) {
+         if (error)
+         {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
@@ -211,7 +225,8 @@ int main(int argc, char * const argv[])
       if (!workingDir.isEmpty())
       {
          Error error = workingDir.makeCurrentPath();
-         if (error) {
+         if (error)
+         {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
@@ -245,13 +260,15 @@ int main(int argc, char * const argv[])
                             false,
                             false,
                             options.pamRequirePasswordPrompt());
-      if (!options.pamProfile().empty()) {
+      if (!options.pamProfile().empty())
+      {
          // login (assume priv first)
          executePrivileged(options.username(),
                            options.groupname(),
                            boost::bind(&PAMSession::login, &pamSession,
                                        profile.context.username, profile.password));
-         if (pamSession.status() != PAM_SUCCESS) {
+         if (pamSession.status() != PAM_SUCCESS)
+         {
             return kAuthFailure;
          }
 
@@ -260,7 +277,8 @@ int main(int argc, char * const argv[])
          for (rstudio::core::system::Options::const_iterator
                  it = pamEnv.begin();
               it != pamEnv.end();
-              ++it) {
+              ++it)
+         {
             rstudio::core::system::setenv(&profile.config.environment,
                                           it->first,
                                           it->second);
@@ -271,27 +289,32 @@ int main(int argc, char * const argv[])
       rstudio::core::system::Options globalEnv;
       rstudio::core::system::environment(&globalEnv);
       for (rstudio::core::system::Options::const_iterator it = globalEnv.begin();
-              it != globalEnv.end();
-              it++) {
+           it != globalEnv.end();
+           it++)
+      {
          if(rstudio::core::system::getenv(
-                 profile.config.environment,
-                 it->first) == std::string()) {
-             rstudio::core::system::setenv(&profile.config.environment,
-             it->first,
-             it->second);
+               profile.config.environment,
+               it->first) == std::string())
+         {
+            rstudio::core::system::setenv(&profile.config.environment,
+                                          it->first,
+                                          it->second);
          }
       }
 
       // permanently switch to our target user as we prepare to run the target command and pipe its
       // STDIN via a child process.
-      if (privilegedUser) {
+      if (privilegedUser)
+      {
          error = rstudio::core::system::restorePriv();
-         if (error) {
+         if (error)
+         {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
 
          error = rstudio::core::system::permanentlyDropPriv(options.username(), options.groupname());
-         if (error) {
+         if (error)
+         {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
@@ -310,34 +333,39 @@ int main(int argc, char * const argv[])
       pid_t pid = 0;
       int fdInput[2] = {0,0};
       error = rstudio::core::system::posix::posixCall<int>(boost::bind(::pipe, fdInput), ERROR_LOCATION);
-      if (error) {
+      if (error)
+      {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       error = rstudio::core::system::posix::posixCall<pid_t>(::fork, ERROR_LOCATION, &pid);
-      if (error) {
+      if (error)
+      {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       // After forking, configure process death.
       onAfterFork();
 
-      if (pid==0) {
+      if (pid==0)
+      {
          // Child. Write STDIN for our parent to STDOUT.
 
          rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeRead]), ERROR_LOCATION);
          rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[kPipeWrite], STDOUT_FILENO),
-                            ERROR_LOCATION);
+                                                   ERROR_LOCATION);
          std::cout << profile.config.stdInput;
          std::cout.flush();
 
-      } else {
+      }
+      else
+      {
          // Parent.
 
          // STDIN comes from the STDOUT of our child.
          rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeWrite]), ERROR_LOCATION);
          rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[kPipeRead], STDIN_FILENO),
-                            ERROR_LOCATION);
+                                                   ERROR_LOCATION);
 
          // We obtain our embedded command from the remainder of our command-line
          // and ignore what might be specified in the launch profile.
@@ -356,15 +384,17 @@ int main(int argc, char * const argv[])
          rstudio::core::system::ProcessArgs *environment;
          std::vector<std::string> env;
          for(rstudio::core::system::Options::const_iterator it = profile.config.environment.begin();
-                 it != profile.config.environment.end();
-                 it++) {
-             env.push_back(it->first + "=" + it->second);
+             it != profile.config.environment.end();
+             it++)
+         {
+            env.push_back(it->first + "=" + it->second);
          }
          environment = new rstudio::core::system::ProcessArgs(env);
 
          rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
          int res = ::execvpe(options.command().c_str(), processArgs.args(), environment->args());
-         if (res == -1) {
+         if (res == -1)
+         {
             Error error = systemError(errno, ERROR_LOCATION);
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
@@ -374,8 +404,8 @@ int main(int argc, char * const argv[])
    }
    CATCH_UNEXPECTED_EXCEPTION
 
-   // if we got this far we had an unexpected exception
-   return EXIT_FAILURE;
+      // if we got this far we had an unexpected exception
+      return EXIT_FAILURE;
 }
 
 
@@ -408,7 +438,8 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
 
    // App-specific dirs shouldn't need devices or setuid binaries
    unsigned long flags = MS_BIND | MS_REC | MS_NODEV | MS_NOSUID;
-   if (!mount.writeable) {
+   if (!mount.writeable)
+   {
       flags |= MS_RDONLY;
    }
 
@@ -417,7 +448,8 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
                      NULL,
                      flags,
                      NULL);
-   if (res == -1) {
+   if (res == -1)
+   {
       return mountError(errno, mount, ERROR_LOCATION);
    }
 
@@ -429,7 +461,8 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
                         NULL,
                         MS_REMOUNT | MS_BIND | MS_RDONLY,
                         NULL);
-      if (res == -1) {
+      if (res == -1)
+      {
          return mountError(errno, mount, ERROR_LOCATION);
       }
    }
