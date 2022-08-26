@@ -5,7 +5,7 @@ website:
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
   favicon: "images/favicon.ico"
   page-navigation: true
-  site-url: https://docs.rstudio.com/ide/user/
+  site-url: https://docs.rstudio.com/ide/server-pro/user/
   navbar:
     pinned: true
     logo: images/brand/posit-logo-fullcolor-TM.svg
@@ -34,30 +34,30 @@ website:
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
       - text: "Getting Started"
-        href: docs/rstudio-pro/getting-started/overview.qmd
+        href: rstudio-pro/getting-started/overview.qmd
       - section: "Guide"
       - section: "Reference"
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
       - text: "Getting Started"
-        href: docs/vs-code/getting-started/overview.qmd
+        href: vs-code/getting-started/overview.qmd
       - section: "Guide"
       - section: "Reference"
         contents:
-          - docs/vs-code/reference/faq.qmd
+          - vs-code/reference/faq.qmd
 
       # Jupyter Lab ------------------------------------------------------------
       - text: "<br><b>Jupyter Lab</b>"
       - text: "Getting Started"
-        href: docs/jupyter-lab/getting-started/overview.qmd
+        href: jupyter-lab/getting-started/overview.qmd
       - section: "Guide"
       - section: "Reference"
 
       # Jupyter notebook -------------------------------------------------------
       - text: "<br><b>Jupyter Notebook</b>"
       - text: "Getting Started"
-        href: docs/jupyter-notebook/getting-started/overview.qmd
+        href: jupyter-notebook/getting-started/overview.qmd
       - section: "Guide"
       - section: "Reference"
 
