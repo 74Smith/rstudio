@@ -229,7 +229,7 @@ void LauncherClient::getEndpoints(const JobPtr& pJob,
          return;
       }
 
-      getJobSessionEndpoints(pJob->id,
+      getJobSessionEndpoints(pJob,
                              safe_convert::numberToString(publishedPort.get()),
                              username,
                              portRegex,
@@ -239,7 +239,7 @@ void LauncherClient::getEndpoints(const JobPtr& pJob,
    }
    else
    {
-      getJobSessionEndpoints(pJob->id, username, portRegex, onComplete, onError);
+      getJobSessionEndpoints(pJob, username, portRegex, onComplete, onError);
    }
 }
 
@@ -278,13 +278,14 @@ Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
     }, onError);
 }
 
-Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
+Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
                                              const std::string& username,
                                              const boost::regex& portRegex,
                                              const GetSessionEndpointsCompletionHandler& onComplete,
                                              const ErrorHandler& onError)
 {
    SharedThis instance = shared_from_this();
+   const std::string& jobId = pJob->id;
 
    return getJobNetwork(jobId, username,
     [=](const std::vector<std::string>& ipAddresses)
@@ -317,12 +318,12 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
               endpoints.push_back(SessionEndpoint{ipAddress, port, https ? "https" : "http"});
            }
 
-           onComplete(endpoints);
+           onComplete(endpoints, pJob);
        }, onError);
     }, onError);
 }
 
-Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
+Error LauncherClient::getJobSessionEndpoints(const JobPtr& pJob,
                                              const std::string& publishedPort,
                                              const std::string& username,
                                              const boost::regex& portRegex,
@@ -331,6 +332,7 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
                                              bool requirePortBound)
 {
    SharedThis instance = shared_from_this();
+   const std::string& jobId = pJob->id;
 
    return getJobNetwork(jobId, username,
     [=](const std::vector<std::string>& ipAddresses)
@@ -378,12 +380,12 @@ Error LauncherClient::getJobSessionEndpoints(const std::string& jobId,
                     endpoint.protocol = "https";
               }
 
-              onComplete(modifiedEndpoints);
+              onComplete(modifiedEndpoints, pJob);
            }, onError);
        }
        else
        {
-         onComplete(endpoints);
+         onComplete(endpoints, pJob);
        }
     }, onError);
 }

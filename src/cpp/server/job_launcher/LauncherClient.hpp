@@ -43,7 +43,7 @@ typedef boost::function<void(const std::vector<std::string>&)> GetJobNetworkComp
 typedef boost::function<void(const std::string&, bool)> GetSessionPortCompletionHandler;
 typedef boost::function<void(const impls::JobPtr&)> GetJobCompletionHandler;
 typedef boost::function<void(const std::vector<impls::JobPtr>&)> GetJobsCompletionHandler;
-typedef boost::function<void(const SessionEndpoints&)> GetSessionEndpointsCompletionHandler;
+typedef boost::function<void(const SessionEndpoints&, const impls::JobPtr&)> GetSessionEndpointsCompletionHandler;
 typedef boost::function<void(int)> GetSessionExitCodeCompletionHandler;
 typedef boost::function<void()> ControlJobCompletionHandler;
 typedef boost::function<bool(const std::string&, const std::string&)> OnJobStatusHandler;
@@ -331,13 +331,13 @@ private:
                               const GetSessionPortCompletionHandler& onComplete,
                               const ErrorHandler& onError);
 
-   core::Error getJobSessionEndpoints(const std::string& jobId,
+   core::Error getJobSessionEndpoints(const job_launcher::impls::JobPtr& pJob,
                                       const std::string& username,
                                       const boost::regex& portRegex,
                                       const GetSessionEndpointsCompletionHandler& onComplete,
                                       const ErrorHandler& onError);
 
-   core::Error getJobSessionEndpoints(const std::string& jobId,
+   core::Error getJobSessionEndpoints(const job_launcher::impls::JobPtr& pJob,
                                       const std::string& publishedPort,
                                       const std::string& username,
                                       const boost::regex& portRegex,

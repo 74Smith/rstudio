@@ -552,6 +552,25 @@ bool isSslShutdownError(const boost::system::error_code& ec)
 }
 #endif
 
+#ifndef _WIN32
+
+bool isSslCertificateVerifyFailedError(const core::Error& error)
+{
+   bool res = error.getName() == boost::asio::error::get_ssl_category().name() &&
+              ERR_GET_LIB(error.getCode()) == ERR_LIB_SSL &&
+              ERR_GET_REASON(error.getCode()) == SSL_R_CERTIFICATE_VERIFY_FAILED;
+   if (res)
+      LOG_DEBUG_MESSAGE("Returning true from isSslCertificateVerifyError");
+   else
+   {
+      LOG_DEBUG_MESSAGE("Returning false from isSslCertificateVerifyError with -lib:" + std::to_string(ERR_GET_LIB(error.getCode())) + " error code: " + std::to_string(ERR_LIB_SSL));
+      LOG_DEBUG_MESSAGE("Returning false from isSslCertificateVerifyError with -lib:" + std::to_string(ERR_GET_REASON(error.getCode())) + " error code: " + std::to_string(SSL_R_CERTIFICATE_VERIFY_FAILED));
+   }
+   return res;
+}
+
+#endif
+
 std::string addQueryParam(const std::string& uri,
                           const std::string& queryParam)
 {
