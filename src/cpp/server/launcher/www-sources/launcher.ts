@@ -27,7 +27,7 @@ class LauncherUI {
    private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
 
    constructor(readonly host: HTMLElement,
-               readonly rpcUrlPrefix: string,
+               readonly rpcUrlPrefix: string | (() => Promise<string>),
                readonly input: LaunchInput,
                public uiOptions?: LauncherUIOptions) {
    }
@@ -36,33 +36,32 @@ class LauncherUI {
     * Initialize the launcher UI by loading the cluster information from the
     * server. 
     */
-   initialize(): void {
+   async initialize() {
       // Indicate that we're waiting for the server to return info (also
       // clears out any previous copy of the launcher UI from the host
       // element)
       this.host.textContent = "Loading...";
 
       // set default UI options (bootstrap layout/session launching)
-      if (this.uiOptions == undefined) {
-         this.uiOptions = {
-            fieldset_class: "",
-            form_group_class: "form-group",
-            input_addon_class: "input-group-addon",
-            input_hint_class: "form-text text-muted",
-            input_hint_error_class: "form-text text-muted input-error",
-            job_name_label: "Session Name",
-            job_name_placeholder: "New Session",
-            label_class: "col-sm-3 control-label",
-            link_label_class: "",
-            select_class: "form-control",
-            show_legend: true,
-            table_layout: false,
-            textbox_class: "form-control",
-            textbox_error_class: "form-control input-error"
-         };
+      this.availableClusters = [];
 
-         this.availableClusters = [];
-      }
+      this.uiOptions = {
+        fieldset_class: "",
+        form_group_class: "form-group",
+        input_addon_class: "input-group-addon",
+        input_hint_class: "form-text text-muted",
+        input_hint_error_class: "form-text text-muted input-error",
+        job_name_label: "Session Name",
+        job_name_placeholder: "New Session",
+        label_class: "col-sm-3 control-label",
+        link_label_class: "",
+        select_class: "form-control",
+        show_legend: true,
+        table_layout: false,
+        textbox_class: "form-control",
+        textbox_error_class: "form-control input-error",
+        ...this.uiOptions,
+      };
 
       // Read the CSRF token from the document head
       const metas = document.getElementsByTagName("meta");
@@ -80,52 +79,73 @@ class LauncherUI {
          }
       }
 
+      if (typeof this.rpcUrlPrefix === 'function') {
+        const resultText = await this.rpcUrlPrefix();
+        let result: Object = null;
+        try {
+          result = JSON.parse(resultText);
+        } catch (e) {
+          this.host.textContent = "Failed to parse result: " + resultText;
+          console.error(e);
+          return;
+        }
+
+        try {
+          this.renderUI(<InfoResult> result, this.uiOptions);
+          this.onLaunchSpecModified?.(this.getLaunchSpec());
+        } catch (e) {
+          this.host.textContent = "Failed to render UI from server result: " + JSON.stringify(result, null, 2);
+          console.error(e);
+        }
+        return;
+      } 
+
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
       xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.timeout = 5000;
-      
+
       // only set CSRF token header if we successfully read a token
       // if this page was requested cross-origin (e.g. Desktop Pro),
       // it is possible that no CSRF token is available
       if (csrfToken !== "") {
-         xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
+        xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
       }
 
       xhr.onload = () => {
-         let result: Object = null;
+        let result: Object = null;
 
-         // Parse the result
-         try {
-            result = JSON.parse(xhr.responseText);
-         } catch (e) {
-            this.host.textContent = "Failed to parse result: " + xhr.responseText;
-            return;
-         }
+        // Parse the result
+        try {
+          result = JSON.parse(xhr.responseText);
+        } catch (e) {
+          this.host.textContent = "Failed to parse result: " + xhr.responseText;
+          return;
+        }
 
-         // If it looks like an error, show the error in a reasonable way
-         if (result.hasOwnProperty("error")) {
+        // If it looks like an error, show the error in a reasonable way
+        if (result.hasOwnProperty("error")) {
 
-            // Log the result to the debug console
-            console.log("Failed to execute job_launcher_rpc/get_info");
-            console.log(result);
+          // Log the result to the debug console
+          console.log("Failed to execute job_launcher_rpc/get_info");
+          console.log(result);
 
-            // Show error details to user
-            this.renderError((<ErrorResult>result).error);
-            return;
-         }
+          // Show error details to user
+          this.renderError((<ErrorResult>result).error);
+          return;
+        }
 
-         // Otherwise, render the result
-         try {
-            this.renderUI(<InfoResult> result, this.uiOptions);
-            this.onLaunchSpecModified?.(this.getLaunchSpec());
-         } catch (e) {
-            this.host.textContent = "Failed to render UI from server result: " + xhr.responseText;
-         }
+        // Otherwise, render the result
+        try {
+          this.renderUI(<InfoResult> result, this.uiOptions);
+          this.onLaunchSpecModified?.(this.getLaunchSpec());
+        } catch (e) {
+          this.host.textContent = "Failed to render UI from server result: " + xhr.responseText;
+        }
       }
       xhr.onerror = () => {
-         this.host.textContent = xhr.statusText;
+        this.host.textContent = xhr.statusText;
       }
       xhr.send(JSON.stringify({method: "get_info"}));
    }
@@ -408,7 +428,7 @@ class LauncherUI {
       // Add legend
       if (this.uiOptions.show_legend) {
          let legend = document.createElement('legend');
-         legend.textContent = 'Options';
+         legend.textContent = 'Cluster Options';
          legend.className = 'options';
          this.options.appendChild(legend);
       }
@@ -417,6 +437,9 @@ class LauncherUI {
       if (this.hasCollection(cluster.resourceLimits)) {
          for (let limit of cluster.resourceLimits) {
             let control = new ResourceControl(limit);
+            control.onChange = () => {
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+            };
             this.limits.push(control);
             this.options.appendChild(control.make(this.uiOptions));
 
@@ -449,6 +472,9 @@ class LauncherUI {
          // Add each constraint
          for (let constraint in constraints) {
             let control = new PlacementControl(constraint, constraints[constraint]);
+            control.onChange = () => {
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+            };
             this.constraints.push(control);
             this.options.appendChild(control.make(this.uiOptions));
 
@@ -617,7 +643,7 @@ class LauncherUI {
    availableClusters: Array<Cluster>;
 }
 
-function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions) {
+function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions) {
    let ui = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
    ui.initialize();
    return ui;
