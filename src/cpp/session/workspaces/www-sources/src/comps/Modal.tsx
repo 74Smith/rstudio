@@ -142,9 +142,7 @@ export default function Modal({
       }
     };
     if (propVisible) {
-      if (propVisible) {
-        dismissOthers(onDismiss);
-      }
+      dismissOthers(onDismiss);
       addDismissal(onDismiss);
       window.addEventListener('keyup', onKeyUp);
     } else {

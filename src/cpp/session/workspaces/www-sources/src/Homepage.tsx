@@ -30,20 +30,22 @@ import Modal, { IModalProps } from './comps/Modal';
 import HomepageClient, { 
   LoadModelEvent,
   FoundAbnormalExitsEvent,
-  SetPendingAutoJoinEvent
+  SetPendingAutoJoinEvent,
+  ServerDisconnectEvent
 } from './client/HomepageClient';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
 import Session from './Session';
 import SessionTutorial from './SessionTutorial';
-import { Alerts, error as alertError } from './Alerts';
+import { Alerts, dismissAlert, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
 import { showAutoJoinAlert } from './AutoJoinSession';
 import { ISessionState, sessionStatus } from './client/Status';
 import { navigate } from './client/Navigation';
+import { showServerDisconnectAlert } from './ServerDisconnectAlert';
 import { RStudio } from './client/Workbenches';
 import WorkbenchIcon from './comps/WorkbenchIcon';
 
@@ -114,6 +116,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      };
 
      props.remote.addEventListener('load-model', evt => {
+       dismissAlert('server-disconnect');
        const sessions = (evt as LoadModelEvent).model.sessions;
        const sortedSessions = sessions.sort((x, y) => {
          return new Date(y.created).valueOf() - new Date(x.created).valueOf();
@@ -149,6 +152,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
        window.addEventListener('keyup', onEscape);
 
+     });
+
+     props.remote.addEventListener('server-disconnect', evt => {
+       const severe = (evt as ServerDisconnectEvent).severe;
+       showServerDisconnectAlert(this.props.remote, severe);
      });
    }
 
