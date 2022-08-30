@@ -29,7 +29,10 @@ To test changes or produce a Monitor Package locally (without configuring your m
 The command takes (1) an Linux flavor, (2) the product for which to build binaries, and (3) the version to give the resultant package. For example, to produce the Monitor Package for RStudio Connect and give it the version 2021-07.0.200:
 
 ```bash
-$ ./docker-compile-monitor bionic connect 2021-07.0.200
+./docker-compile-monitor bionic connect 2021-07.0.200
+
+# After an initial build, you can iterate with:
+REBUILD=t ./docker-compile-monitor bionic connect 2021-07.0.200
 ```
 
 
