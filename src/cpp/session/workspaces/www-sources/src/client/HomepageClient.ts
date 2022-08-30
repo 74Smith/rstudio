@@ -717,23 +717,26 @@ export default class HomepageClient extends EventTarget {
     this.dispatchEvent(new LoadModelEvent(displayModel.model));
 
     // process pending session, if any
-    if (this.pendingAutoJoin !== null) {
-      for (const session of this.displayModel.model.sessions) {
-        if (session.id !== this.pendingAutoJoin.id) { continue; }
+    for (const session of this.displayModel.model.sessions) {
+      if ([ 'canceled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
+        this.markNewSessionUsed(session.id);
+      }
 
-        if (session.activity_state === 'running' || this.forceNav) {
-          // that event's handlers should not cause a navigation
-          this.dispatchEvent(new AutoJoinSessionEvent(session));
-          window.clearTimeout(this.autoJoinTimer);
-          this.autoJoinTimer = window.setTimeout(() => {
-            // this delay is aesthetic almost guaranteed to cause issues with jest
-            this.markNewSessionUsed(session.id);
-            navigate(session.url, true);
-          }, AUTO_JOIN_TRAN_DELAY);
-          return;
-        } else if (session.activity_state === 'failed') {
-          this.setPendingAutoJoin(null);
-        }
+      if (!this.pendingAutoJoin) { continue; }
+      if (session.id !== this.pendingAutoJoin.id) { continue; }
+
+      if (session.activity_state === 'running' || this.forceNav) {
+        // that event's handlers should not cause a navigation
+        this.dispatchEvent(new AutoJoinSessionEvent(session));
+        window.clearTimeout(this.autoJoinTimer);
+        this.autoJoinTimer = window.setTimeout(() => {
+          // this delay is aesthetic almost guaranteed to cause issues with jest
+          this.markNewSessionUsed(session.id);
+          navigate(session.url, true);
+        }, AUTO_JOIN_TRAN_DELAY);
+        return;
+      } else if (session.activity_state === 'failed') {
+        this.setPendingAutoJoin(null);
       }
     }
   }

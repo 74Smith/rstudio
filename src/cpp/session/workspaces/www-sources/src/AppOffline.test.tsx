@@ -191,7 +191,7 @@ test('test that suspended, non-launcher R sessions will navigate the window when
   model.beginPoll(callback);
 });
 
-test('test that non-R-sessions will navigate the window when clicked, suspended R sessions show "Resume Session" modal', done => {
+test('test that non-R sessions will navigate the window when clicked, suspended R sessions show "Resume Session" modal', done => {
   // non-R-sessions (like VSCode) do not have a concept of suspending or
   // resuming. They should simply attempt to navigate to the url when clicked
   // without displaying any kind of resume dialog

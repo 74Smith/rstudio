@@ -157,6 +157,7 @@ export default function Session({
   const handleOnNavigate = noProp((e: React.MouseEvent<HTMLElement>) => {
     if (!showAutoJoinOverlay && 
         status.interactionEnabled &&
+        status.navigationEnabled &&
         e.button !== 1) {
       onNavigate(propSession); 
     }
@@ -213,7 +214,7 @@ export default function Session({
     <a 
       className={ transitionClass }
       rstudio-session-link={ session.url }
-      href={ session.url } 
+      href={ status.navigationEnabled ? session.url : '#' } 
       rel="noreferrer" 
       target="_blank"
       onClick={ e => { e.preventDefault(); } }
