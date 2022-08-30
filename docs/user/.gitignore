@@ -4,3 +4,12 @@ _site
 *.log
 *.tex
 *.toc
+
+.Rproj.user
+Makefile
+CMake*
+!CMakeLists.txt
+build-site.sh
+cmake_install.cmake
+posit-workbench-*-user-guide.*
+_variables.yml
