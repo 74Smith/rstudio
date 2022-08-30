@@ -1178,7 +1178,8 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
                   if (!sessionSslCert.empty())
                      proxyRequestToSession(pContext, errorHandler);
                },
-               [pContext, errorHandler](const core::Error& error) {
+               [pContext, errorHandler](const core::Error& error)
+               {
                   Error lookupErr = error;
                   lookupErr.addProperty("description", "Error in job lookup for uncached sessionSslCert for session: " + pContext->sessionIdentifier());
                   LOG_ERROR(lookupErr);
@@ -1221,7 +1222,7 @@ collection::LruCache<std::string, std::string> s_sessionSslCertCache(1000);
 std::string cacheJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob,
                                    const std::string sessionIdentifier,
                                    const std::string username,
-                            const http::ErrorHandler& errorHandler)
+                                   const http::ErrorHandler& errorHandler)
 {
    std::string sslCert = rstudio::job_launcher::client::getJobEnvVar(pJob, kSessionSslCertEnvVar);
    if (sslCert.empty())
