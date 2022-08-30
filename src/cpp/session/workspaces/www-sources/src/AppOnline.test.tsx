@@ -27,6 +27,7 @@ import userEvent from '@testing-library/user-event';
 import { AUTO_JOIN_TRAN_DELAY } from './client/Timing';
 
 import { navigate } from './client/Navigation';
+import { RStudio } from './client/Workbenches';
 jest.mock('./client/Navigation');
 jest.setTimeout(5000);
 
@@ -103,7 +104,7 @@ test('hide auto-join indicator on session start failure', async () => {
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false);
+    }, createLaunchSpec(), 'k8s', RStudio, false);
   });
 
   await act(async () => {
@@ -189,7 +190,7 @@ test('start status stream on session launch', async () => {
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false);
+    }, createLaunchSpec(), 'k8s', RStudio, false);
   });
 
   expect(mockStreamHandler).toHaveBeenCalled();
@@ -368,7 +369,7 @@ test('session info modal automatically hides when session is removed from model'
     });
   });
 
-  const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
+  const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Session"]`);
   expect(infoButton).not.toBeNull();
 
   await act(async () => {
@@ -435,7 +436,7 @@ test('session info modal automatically updates when model refreshes', async () =
     });
   });
 
-  const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
+  const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Session"]`);
   expect(infoButton).not.toBeNull();
 
   await act(async () => {
@@ -502,7 +503,7 @@ test('enable auto-join and verify navigation for new sessions', async () => {
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false);
+    }, createLaunchSpec(), 'k8s', RStudio, false);
   });
 
   await act(async () => {
@@ -572,7 +573,7 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false, false, false);
+    }, createLaunchSpec(), 'k8s', RStudio, false, false, false);
   });
 
   await act(async () => {

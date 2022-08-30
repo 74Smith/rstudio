@@ -1,3 +1,18 @@
+/*
+ * Status.ts
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import { IJob, ISession } from './Interface';
 
 export type SessionType = 'all' | 'other' | 'r'
@@ -175,6 +190,20 @@ export function sessionStatus(session: ISession): ISessionState {
     result.title = result.name[0].toUpperCase() + result.name.slice(1);
   }
   return result;
+}
+
+export function actionAllowed(action: string, session: ISession): boolean {
+  switch (action) {
+  case 'suspend':
+    return session.activity_state !== 'suspended';
+  case 'resume':
+    return session.activity_state !== 'running';
+  case 'shutdown':
+  case 'kill':
+    return ![ 'killed', 'failed', 'canceled', 'finished' ].includes(session.activity_state);
+  default:
+    return true;
+  }
 }
 
 export function jobStatus(job: IJob): IJobState {

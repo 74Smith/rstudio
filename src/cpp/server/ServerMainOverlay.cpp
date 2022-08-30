@@ -56,6 +56,7 @@
 #include "ServerJobLauncher.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
+#include "workbench-api/ExternalAPI.hpp"
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
@@ -225,6 +226,7 @@ Error initialize()
       (server::collab::initialize)
       (server::job_launcher::initialize)
       (server::jupyter::initialize)
+      (server::external_api::initialize)
       (server::vscode::initialize);
    return exec.execute();
 }

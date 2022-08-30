@@ -1,5 +1,5 @@
 /*
- * Model.ts
+ * HomepageClient.ts
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -36,6 +36,8 @@ import {
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
+import { RStudio } from './Workbenches';
+import { actionAllowed } from './Status';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -280,12 +282,18 @@ export default class HomepageClient extends EventTarget {
 
     const timestamp = new Date().getTime();
     for (const sessionId of sessionIds) {
-      this.lastUserActions.set(sessionId, {
-        name: op,
-        sessionId,
-        timestamp 
-      });
-      this.markNewSessionUsed(sessionId, true);
+      // do not set the last user action if the session state is a derivative of the target action
+      const session = this.displayModel?.model?.sessions?.find?.(session => session.id === sessionId);
+      if (!session || 
+          (session && actionAllowed(op, session))
+      ) {
+        this.lastUserActions.set(sessionId, {
+          name: op,
+          sessionId,
+          timestamp 
+        });
+        this.markNewSessionUsed(sessionId, true);
+      }
     }
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
@@ -609,7 +617,7 @@ export default class HomepageClient extends EventTarget {
     const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
 
     this.lastUserActions.set(newSession.id, {
-      name: existingSession?.workbench === 'RStudio' ? 'resume' : 'launch',
+      name: existingSession?.workbench === RStudio ? 'resume' : 'launch',
       sessionName: params.name,
       sessionId: newSession.id,
       timestamp 
@@ -661,7 +669,7 @@ export default class HomepageClient extends EventTarget {
       }
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
-      if (this.pendingAutoJoin && workbench === 'RStudio') {
+      if (this.pendingAutoJoin && workbench === RStudio) {
         this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 

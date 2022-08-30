@@ -21,7 +21,17 @@ export default class Session extends React.Component {
     return (
       <div>
         <div className="listItem navigable">
-          <div className="itemImage rstudio" />
+          <div className="itemImage flex-center" style = { { 
+            backgroundColor: 'var(--primary)',
+            borderRadius: '100%',
+            fontSize: '20pt',
+            fontWeight: 900
+          } }
+          >
+            <span className="bi bi-plus" style={ {
+              color: 'var(--primary-fg)'
+            } }/>
+          </div>
           <div className="itemDetails">
 
             <div className="itemHeader">

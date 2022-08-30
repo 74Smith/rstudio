@@ -75,7 +75,7 @@ bool isLogFileAtLimit(const core::FilePath& logFilePath, int limit)
    {
       limitMb = numeric_cast<boost::uintmax_t>(limit);
    }
-   catch(numeric::bad_numeric_cast e)
+   catch (numeric::bad_numeric_cast& e)
    {
       format fmt("Bad console log file limit: %1% (%2%)");
       std::string msg = str(fmt % limit % e.what());

@@ -1,14 +1,31 @@
+/*
+ * LaunchModal.test.tsx
+ *
+ * Copyright (C) 2022 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import '@testing-library/jest-dom';
-import { act, render } from '@testing-library/react';
 import MockServer from './client/MockServer';
 import { promises as fsp, createReadStream } from 'fs';
 import path from 'path';
-import React from 'react';
 import DisplayModel from './client/DisplayModel';
 import { OfflineModel } from './client/HomepageClient';
 import { IModel } from './client/Interface';
 import loadTestModels from './client/TestModelLoader';
+import React from 'react';
+import { act, render } from '@testing-library/react';
 import LaunchModal from './LaunchModal';
+import userEvent from '@testing-library/user-event';
+import { JupyterLab, JupyterNotebook, RStudio, VSCode, Workbenches } from './client/Workbenches';
 
 const modelData: IModel[] = [];
 
@@ -16,6 +33,11 @@ let scriptCode = '';
 
 const PORT = 65100;
 const URL_PREFIX = `http://localhost:${PORT}`;
+const WORKBENCHES = Workbenches.slice();
+
+const DEFAULT_NAMES = WORKBENCHES.map(workbench => `${workbench} Session`);
+
+URL_PREFIX;
 
 const mockServer = new MockServer({ port: PORT });
 
@@ -23,7 +45,6 @@ beforeAll(async () => {
   Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]));
 
   // load in the launcher UI
-
   scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
 
   // Use a get_info response that allows unknown images
@@ -54,6 +75,26 @@ beforeAll(async () => {
     });
   });
 
+  const script = document.createElement('script');
+  script.innerHTML = scriptCode;
+  script.type = 'text/javascript';
+
+  document.head.appendChild(script);
+
+  Range.prototype.getBoundingClientRect = jest.fn(() => {
+    return {
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      toJSON: jest.fn()
+    };
+  });
+
   await mockServer.listen();
 });
 
@@ -61,87 +102,51 @@ afterAll(async () => {
   await mockServer.close();
 });
 
-beforeEach(() => {
-  const script = document.createElement('script');
-  script.innerHTML = scriptCode;
-  script.type = 'text/javascript';
-
-  document.head.appendChild(script);
-});
-
 test('test that launcherUi uses container_image instead of default_image, container_image at index 0', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async (displayModel: DisplayModel) => {
-    try {
-      const ref = React.createRef<LaunchModal>();
-      render(
-        <LaunchModal
-          remote={ model }
-          display={ displayModel }
-          hideCancel={ false }
-          ref={ ref }
-          forceNav={ false }
-          onError={ done }
-        />,
-      );
+    displayModel;
 
-      // save existing launcherUi function
-      // it exists on the global scope after the beforeEach function runs
-      const launcherUi = window.launcherUi;
+    const ref = React.createRef<LaunchModal>();
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ info => { 
+          const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+          if (!imageField) {
+            done('no image field found');
+            return;
+          }
 
-      let launcherUiInstance: LauncherUI;
-
-      // replace with our own function
-      window.launcherUi = jest.fn((...args) => { 
-        // args[1] is the rpcUrlPrefix in launcher.ts
-        args[1] = URL_PREFIX;
-
-        // construct our own version with overridden URL_PREFIX
-        launcherUiInstance = launcherUi(...args); 
-
-        // set our own callback
-        // This function is called immediately after the launcherUi renders and
-        // following any user-made field changes
-        launcherUiInstance.setOnLaunchSpecModified(() => {
           try {
-            const spec = launcherUiInstance.getLaunchSpec();
+            // there should always be an option that displays the container_image from the 
+            // launch parameters for a resuming session
+            expect(document.querySelector('#rstudio_label_image > option[value="test-image3"]')).not.toBe(null);
 
-            // This code gets called multiple times over this test
-            // We only care when the container_image has been updated
-            // to match the container the session is using
-            if (spec.container_image !== 'test-image3')
-              return;
+            // the first item in the list should be the same as the container_image
+            expect((imageField.children[0] as HTMLOptionElement).value).toBe('test-image3');
 
-            launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
-              
-            const imageControl = launcherUiInstance.image;
-            expect(spec.container_image).not.toEqual(imageControl.defaultImage);
-            expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value);
-            
-            // the (current) image from the launch spec should always be at index 0
-            // or the start of the options list visually.
-            const index = 0;
-            const selectedImage = imageControl.select.options[index].value;
-            const text = imageControl.select.options[index].text;
-            
-            expect(selectedImage).toEqual(spec.container_image);
-            expect(text).toEqual(selectedImage + ' (current)');
-            
+            // a (current) hint should be appended to the display of this option
+            expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (current)');
+            expect(imageField.value).toBe('test-image3');
             done();
           } catch (err) {
             done(err);
           }
-        });
-        return launcherUiInstance;
-      });
 
-      act(() => {
-        ref.current?.resumeSession(modelData[0].sessions[0]);
-      });
+        } }
+        rpcUrlPrefix={ URL_PREFIX }
+      />);
 
-    } catch (err) {
-      done(err);
-    }
+    act(() => {
+      ref.current?.resumeSession(modelData[0].sessions[0]);
+    });
+
   };
   model.beginPoll(callback);
 });
@@ -150,112 +155,132 @@ test('test that launcherUi uses container_image instead of default_image, contai
 test('test that launcherUi uses default_image when unknown images are not allowed', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async (displayModel: DisplayModel) => {
-    try {
-      const ref = React.createRef<LaunchModal>();
-      render(
-        <LaunchModal
-          remote={ model }
-          display={ displayModel }
-          hideCancel={ false }
-          ref={ ref }
-          forceNav={ false }
-          onError={ done }
-        />,
-      );
+    displayModel;
 
-      const launcherUi = window.launcherUi;
-      let launcherUiInstance: LauncherUI;
-      window.launcherUi = jest.fn((...args) => { 
-        // args[1] is the rpcUrlPrefix in launcher.ts
-        // differentiate the URL here from the test above
-        // the handler will serve a different file
-        args[1] = `${URL_PREFIX}/no-unknown`;
-        launcherUiInstance = launcherUi(...args); 
-        launcherUiInstance.setOnLaunchSpecModified(() => {
+    const ref = React.createRef<LaunchModal>();
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ info => { 
+          const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+          if (!imageField) {
+            done('no image field found');
+            return;
+          }
+
           try {
-            const spec = launcherUiInstance.getLaunchSpec();
+            // for unknown images not allowed, the "test-image3" is not included,
+            // so it SHOULD be null when queried
+            expect(document.querySelector('#rstudio_label_image > option[value="test-image3"]')).toBe(null);
 
-            // Disable any potential future callbacks
-            launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
-              
-            const imageControl = launcherUiInstance.image;
-            expect(spec.container_image).not.toEqual('test-image3');
-            expect(spec.container_image).toEqual(imageControl.defaultImage);
-            expect(spec.container_image).toEqual(imageControl.select.options[imageControl.select.selectedIndex].value);
-            
-            const index = imageControl.select.selectedIndex;
-            const selectedImage = imageControl.select.options[index].value;
-            const text = imageControl.select.options[index].text;
-            
-            expect(selectedImage).toEqual(spec.container_image);
-            expect(text).toEqual(selectedImage + ' (default)');
+            const defaultImageValue = info.clusters[0].defaultImage;
 
+            // the first item in the list should be the default image for 
+            // the only cluster in this get_info result
+            expect((imageField.children[0] as HTMLOptionElement).value).toBe(defaultImageValue);
+
+            // a (current) hint should be appended to the display of this option
+            expect((imageField.children[0] as HTMLOptionElement).textContent).toBe(`${defaultImageValue} (default)`);
+            expect(imageField.value).toBe(defaultImageValue);
             done();
           } catch (err) {
             done(err);
           }
-        });
-        return launcherUiInstance;
-      });
 
-      act(() => {
-        ref.current?.resumeSession(modelData[0].sessions[0]);
-      });
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/no-unknown` }
+      />);
 
-    } catch (err) {
-      done(err);
-    }
+    act(() => {
+      ref.current?.resumeSession(modelData[0].sessions[0]);
+    });
   };
+
   model.beginPoll(callback);
 });
 
 test('test that launcherUi can handle zero available images for a cluster', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async (displayModel: DisplayModel) => {
-    try {
-      const ref = React.createRef<LaunchModal>();
-      render(
-        <LaunchModal
-          remote={ model }
-          display={ displayModel }
-          hideCancel={ false }
-          ref={ ref }
-          forceNav={ false }
-          onError={ done }
-        />,
-      );
+    displayModel;
 
-      const launcherUi = window.launcherUi;
-      let launcherUiInstance: LauncherUI;
-      window.launcherUi = jest.fn((...args) => { 
-        args[1] = `${URL_PREFIX}/info-failure`;
-        launcherUiInstance = launcherUi(...args); 
-        launcherUiInstance.setOnLaunchSpecModified(() => {
+    const ref = React.createRef<LaunchModal>();
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ info => { 
+          const imageField = document.querySelector('#rstudio_label_image') as HTMLParagraphElement;
+          if (!imageField) {
+            done('no image field found');
+            return;
+          }
+
           try {
-            launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
-
             // according to this particular model, there are no availableImages to select
             // The UI will should present a fixed value with the default image of the default workbench (Which is RStudio)
-            expect(launcherUiInstance.image.fixed?.endsWith('rstudio-server:1.26.1')).toBeTruthy();
+            expect(imageField.textContent).toBe(info.workbenches[RStudio].default_image);
 
-            // this will handle null or undefined cases -- select should not be set 
-            expect(launcherUiInstance.image.select).toBeFalsy();
-              
             done();
           } catch (err) {
             done(err);
           }
-        });
-        return launcherUiInstance;
-      });
 
-      act(() => {
-        ref.current?.resumeSession(modelData[0].sessions[0]);
-      });
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/info-failure` }
+      />);
 
-    } catch (err) {
-      done(err);
-    }
+    act(() => {
+      ref.current?.resumeSession(modelData[0].sessions[0]);
+    });
+
+  };
+  model.beginPoll(callback);
+});
+
+test('no launcher options appear when no workbench is selected', done => {
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          const launcherUi = document.querySelector('.launcher-ui') as HTMLDivElement;
+          try {
+            // launcherUi is the container for the launcher UI loaded from the
+            // launcher script. This should have nothing in it when there is
+            // no active workbench selected.
+            expect(launcherUi?.children?.length).toBe(0);
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/info-multi-workbench` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
   };
   model.beginPoll(callback);
 });
@@ -263,93 +288,72 @@ test('test that launcherUi can handle zero available images for a cluster', done
 test('test that launcher switches images after user has manually changed name', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async (displayModel: DisplayModel) => {
-    try {
-      const ref = React.createRef<LaunchModal>();
-      render(
-        <LaunchModal
-          remote={ model }
-          display={ displayModel }
-          hideCancel={ false }
-          ref={ ref }
-          forceNav={ false }
-          onError={ done }
-        />,
-      );
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
 
-      const launcherUi = window.launcherUi;
-      let launcherUiInstance: LauncherUI;
-      window.launcherUi = jest.fn((...args) => { 
-        args[1] = `${URL_PREFIX}/info-multi-workbench`;
-        args[2].default_names = [ 'RStudio Session', 'JupyterLab Session', 'Jupyter Notebook Session', 'VS Code Session' ];
-        args[2].workbenches = [ 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code' ];
-        launcherUiInstance = launcherUi(...args); 
-        launcherUiInstance.setOnLaunchSpecModified(() => {
+            const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
 
-          // we need options to be populated. There should be four
-          if (launcherUiInstance.workbench.options.length !== 4) { return; }
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(imageSelector.children[0] as HTMLDivElement);
+            });
 
-          launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
+            const workbenchField = document.querySelector('#rstudio_label_editor') as HTMLSelectElement;
+            const nameField = document.querySelector('#rstudio_label_session_name') as HTMLInputElement;
 
-          // set up a chain of listeners, with each adding then firing the next
-          // this is necessary to properly observe the state change of the workbench field
-          // otherwise, the expect statements would be running on non-updated values
-          const changeSequence = [
-            () => {
-              try {
-                // RStudio
-                expect(launcherUiInstance.image.value()).toBe('rstudio-image');
-                launcherUiInstance.workbench.value = launcherUiInstance.workbench.options[1].value;
-                launcherUiInstance.workbench.addEventListener('change', changeSequence[1], { once: true });
-                launcherUiInstance.workbench.dispatchEvent(new Event('change'));
-              } catch (err) { done(err); }
-            },
-            () => { 
-              try {
-                // JupyterLab
-                expect(launcherUiInstance.image.value()).toBe('jupyter-image');
-                launcherUiInstance.workbench.value = launcherUiInstance.workbench.options[2].value;
-                launcherUiInstance.workbench.addEventListener('change', changeSequence[2], { once: true });
-                launcherUiInstance.workbench.dispatchEvent(new Event('change'));
-              } catch (err) { done(err); }
-            },
-            () => { 
-              try {
-                // Jupyter Notebook
-                expect(launcherUiInstance.image.value()).toBe('jupyter-image');
-                launcherUiInstance.workbench.value = launcherUiInstance.workbench.options[3].value;
-                launcherUiInstance.workbench.addEventListener('change', changeSequence[3], { once: true });
-                launcherUiInstance.workbench.dispatchEvent(new Event('change'));
-              } catch (err) { done(err); }
-            },
-            () => { 
-              try {
-                // VS Code
-                expect(launcherUiInstance.image.value()).toBe('vscode-image');
-                expect(launcherUiInstance.name.value).toBe('New name');
-                done();
-              } catch (err) { done(err); }
+            // manually change the name field value so that it will no longer update
+            // when the user switches through the available workbenches
+            nameField.value = 'Custom Name';
+            nameField.dispatchEvent(new Event('change'));
+
+            for(let c = 0; c < imageSelector.children.length; c++) {
+              const workbenchButton = imageSelector.children[c] as HTMLDivElement;
+              act(() => {
+                userEvent.click(workbenchButton);
+              });
+              const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+
+              // user manually changed name, so it should never change
+              expect(nameField.value).toBe('Custom Name');
+
+              switch(workbenchField.value) {
+              case RStudio:
+                expect(imageField.textContent).toBe('rstudio-image (default)');
+                break;
+              case JupyterNotebook:
+              case JupyterLab:
+                expect(imageField.textContent).toBe('jupyter-image');
+                break;
+              case VSCode:
+                expect(imageField.textContent).toBe('vscode-image');
+                break;
+              }
             }
-          ];
 
-          // changing the name should not affect the behavior of the rest of the launcherUi
-          //
-          // the function that auto-generates the name suggestion should not be called
-          // following a user input to the name field
-          launcherUiInstance.name.value = 'New name';
-          launcherUiInstance.name.dispatchEvent(new Event('change'));
+            done();
 
-          changeSequence[0]();
-        });
-        return launcherUiInstance;
-      });
+          } catch (err) {
+            done(err);
+          }
 
-      act(() => {
-        ref.current?.resumeSession(modelData[0].sessions[0]);
-      });
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/info-multi-workbench` }
+      />);
 
-    } catch (err) {
-      done(err);
-    }
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
   };
   model.beginPoll(callback);
 });
@@ -357,90 +361,66 @@ test('test that launcher switches images after user has manually changed name', 
 test('test that launcher switches images and auto-generates names', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async (displayModel: DisplayModel) => {
-    try {
-      const ref = React.createRef<LaunchModal>();
-      render(
-        <LaunchModal
-          remote={ model }
-          display={ displayModel }
-          hideCancel={ false }
-          ref={ ref }
-          forceNav={ false }
-          onError={ done }
-        />,
-      );
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
 
-      const launcherUi = window.launcherUi;
-      let launcherUiInstance: LauncherUI;
-      window.launcherUi = jest.fn((...args) => { 
-        args[1] = `${URL_PREFIX}/info-multi-workbench`;
-        args[2].default_names = [ 'RStudio Session', 'JupyterLab Session', 'Jupyter Notebook Session', 'VS Code Session' ];
-        args[2].workbenches = [ 'RStudio', 'JupyterLab', 'Jupyter Notebook', 'VS Code' ];
-        launcherUiInstance = launcherUi(...args); 
-        launcherUiInstance.setOnLaunchSpecModified(() => {
+            const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
 
-          // we need options to be populated. There should be four
-          if (launcherUiInstance.workbench.options.length !== 4) { return; }
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(imageSelector.children[0] as HTMLDivElement);
+            });
 
-          launcherUiInstance.setOnLaunchSpecModified(() => { /* do nothing */ });
+            const workbenchField = document.querySelector('#rstudio_label_editor') as HTMLSelectElement;
+            const nameField = document.querySelector('#rstudio_label_session_name') as HTMLInputElement;
 
-          // set up a chain of listeners, with each adding then firing the next
-          // this is necessary to properly observe the state change of the workbench field
-          // otherwise, the expect statements would be running on non-updated values
-          const changeSequence = [
-            () => {
-              try {
-                // RStudio
-                expect(launcherUiInstance.image.value()).toBe('rstudio-image');
-                expect(launcherUiInstance.name.value).toBe('RStudio Session');
-                launcherUiInstance.workbench.value = launcherUiInstance.workbench.options[1].value;
-                launcherUiInstance.workbench.addEventListener('change', changeSequence[1], { once: true });
-                launcherUiInstance.workbench.dispatchEvent(new Event('change'));
-              } catch (err) { done(err); }
-            },
-            () => { 
-              try {
-                // JupyterLab
-                expect(launcherUiInstance.image.value()).toBe('jupyter-image');
-                expect(launcherUiInstance.name.value).toBe('JupyterLab Session');
-                launcherUiInstance.workbench.value = launcherUiInstance.workbench.options[2].value;
-                launcherUiInstance.workbench.addEventListener('change', changeSequence[2], { once: true });
-                launcherUiInstance.workbench.dispatchEvent(new Event('change'));
-              } catch (err) { done(err); }
-            },
-            () => { 
-              try {
-                // Jupyter Notebook
-                expect(launcherUiInstance.image.value()).toBe('jupyter-image');
-                expect(launcherUiInstance.name.value).toBe('Jupyter Notebook Session');
-                launcherUiInstance.workbench.value = launcherUiInstance.workbench.options[3].value;
-                launcherUiInstance.workbench.addEventListener('change', changeSequence[3], { once: true });
-                launcherUiInstance.workbench.dispatchEvent(new Event('change'));
-              } catch (err) { done(err); }
-            },
-            () => { 
-              try {
-                // VS Code
-                expect(launcherUiInstance.image.value()).toBe('vscode-image');
-                expect(launcherUiInstance.name.value).toBe('VS Code Session');
-                done();
-              } catch (err) { done(err); }
+            for(let c = 0; c < imageSelector.children.length; c++) {
+              const workbenchButton = imageSelector.children[c] as HTMLDivElement;
+              act(() => {
+                userEvent.click(workbenchButton);
+              });
+              const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+
+              expect(nameField.value).toBe(`${workbenchField.value} Session`);
+
+              switch(workbenchField.value) {
+              case RStudio:
+                expect(imageField.textContent).toBe('rstudio-image (default)');
+                break;
+              case JupyterNotebook:
+              case JupyterLab:
+                expect(imageField.textContent).toBe('jupyter-image');
+                break;
+              case VSCode:
+                expect(imageField.textContent).toBe('vscode-image');
+                break;
+              }
             }
-          ];
 
-          // do not change the name -- proceed with image changes
-          changeSequence[0]();
-        });
-        return launcherUiInstance;
-      });
+            done();
 
-      act(() => {
-        ref.current?.resumeSession(modelData[0].sessions[0]);
-      });
+          } catch (err) {
+            done(err);
+          }
 
-    } catch (err) {
-      done(err);
-    }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/info-multi-workbench` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
   };
   model.beginPoll(callback);
 });

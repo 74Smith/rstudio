@@ -49,6 +49,7 @@
 #include <core/system/Process.hpp>
 #include <server_core/system/PAMSession.hpp>
 #include <core/system/System.hpp>
+#include <core/StringUtils.hpp>
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
@@ -222,10 +223,7 @@ int main(int argc, char * const argv[])
       }
 
       // read standard input
-      std::string input;
-      char ch;
-      while((ch = ::fgetc(stdin)) != EOF)
-         input.push_back(ch);
+      std::string input = string_utils::consumeStdin(string_utils::StdinMultiLine);
 
       // parse input to json object
       json::Value inputJsonValue;

@@ -129,6 +129,10 @@ public:
    static const std::string kSuspendTimestamp;
    static const std::string kBlockingSuspend;
    static const std::string kLaunchParameters;
+   static const std::string kSuspendSize;
+   static const std::string kWorkbench;
+   static const std::string kId;
+   static const std::string kDisplayName;
 
    // The rsession process has exited with an exit code
    static bool isExitedState(const std::string& state)
@@ -349,6 +353,11 @@ public:
       return timestampProperty(kLastStateUpdated);
    }
 
+   boost::posix_time::ptime lastStateUpdatedTime() const
+   {
+      return timestampToPtime(lastStateUpdated());
+   }
+
    void setLastStateUpdated()
    {
       setTimestampProperty(kLastStateUpdated);
@@ -361,7 +370,7 @@ public:
 
    boost::posix_time::ptime createdTime() const
    {
-      return ptimeTimestampProperty(kCreated);
+      return timestampToPtime(created());
    }
 
    void setCreated()
@@ -621,6 +630,13 @@ public:
    {
       double now = date_time::millisecondsSinceEpoch();
       return safe_convert::numberToString(now);
+   }
+
+   static boost::posix_time::ptime timestampToPtime(double millisTime)
+   {
+      long time = (long) millisTime;
+      return boost::posix_time::from_time_t(time / 1000) +
+             boost::posix_time::millisec(time % 1000);
    }
 
    double timestampProperty(const std::string& property) const

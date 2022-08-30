@@ -22,16 +22,23 @@ import { safeError } from './err';
 import { FilePath } from './file-path';
 import { Logger, showDiagnosticsOutput } from './logger';
 
+const { combine, printf, timestamp } = winston.format;
+
 /**
  * A Logger using winston package: https://www.npmjs.com/package/winston
  */
 export class WinstonLogger implements Logger {
   logger: winston.Logger;
 
-  constructor(logFile: FilePath, level: winston.level) {
-
+  constructor(logFile: FilePath, level: string) {
     level = this.readLogLevelOverride(level);
-    this.logger = winston.createLogger({ level: level });
+    this.logger = winston.createLogger({
+      level: level,
+      format: combine(
+        timestamp(),
+        printf((info) => `${info.timestamp} ${info.level}: ${info.message}`)
+      ),
+    });
 
     if (!logFile.isEmpty()) {
       const logName = `${logFile.getStem()}.%DATE%${logFile.getExtension()}`;
@@ -41,36 +48,32 @@ export class WinstonLogger implements Logger {
           dirname: logFile.getParent().getAbsolutePath(),
           datePattern: 'YYYY-MM-DD',
           frequency: '1d',
-        }),
+        })
       );
     }
-
   }
 
-  readLogLevelOverride(defaultLevel: winston.level): winston.level {
-
+  readLogLevelOverride(defaultLevel: string): string {
     const envvars = ['RSTUDIO_DESKTOP_LOG_LEVEL', 'RS_LOG_LEVEL'];
     for (const envvar of envvars) {
       const envval = getenv(envvar);
       if (envval.length !== 0) {
-        return envval as winston.level;
+        return envval as string;
       }
     }
 
     return defaultLevel;
-
   }
 
-  logLevel(): winston.level {
+  logLevel(): string {
     return this.logger.level;
   }
 
-  setLogLevel(level: winston.level): void {
+  setLogLevel(level: string): void {
     this.logger.level = level;
   }
 
-  log(level: winston.level, message: string): void {
-
+  log(level: string, message: string): void {
     // log to default log locations
     this.logger.log(level, message);
 
@@ -82,14 +85,13 @@ export class WinstonLogger implements Logger {
       const tmessage = message.replace(/\n/g, '|||') + '\n';
       process.stderr.write(`${ts} ${tlevel} ${tmessage}`);
     }
-
   }
 
   logError(err: unknown): void {
     this.logErrorAtLevel('error', err);
   }
 
-  logErrorAtLevel(level: winston.level, err: unknown): void {
+  logErrorAtLevel(level: string, err: unknown): void {
     this.log(level, safeError(err).message);
   }
 

@@ -61,6 +61,10 @@ Administrators can configure a list of extensions that will be installed for all
     quarto.quarto
     Ikuyadeu.r@2.3.8
 
+::: callout-note
+When no version is specified, RStudio Workbench attempts to install the most recent release, which may or may not be compatible with the active code-server version. To ensure compatibility between extensions and code-server, we recommend specifying a version for each extension and updating the version(s) with each upgrade of code-server.
+:::
+
 Alternatively, paths to local extension files (`.vsix`) can be included:
 
     /opt/code-server/company-extensions/company-extension-1.0.1.vsix

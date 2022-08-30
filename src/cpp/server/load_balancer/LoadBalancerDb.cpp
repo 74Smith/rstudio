@@ -25,6 +25,7 @@
 
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
+#include "Config.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -60,8 +61,10 @@ namespace
 
 Error verifyConnection(boost::shared_ptr<IConnection>* pConnection, const std::string& message)
 {
-   if (!server_core::database::getConnection(boost::posix_time::seconds(5), pConnection))
+   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), pConnection))
    {
+      LOG_DEBUG_MESSAGE("Load-balancer verify connection failed");
+
       return Error(boost::system::errc::timed_out,
                    "Timeout occured while trying to connect to database: " + message,
                    ERROR_LOCATION);
@@ -144,7 +147,6 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
 
 Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnection)
 {
-   Transaction transaction(pConnection);
    std::string queryStr("UPDATE " + kClusterTable +
                         " SET " + kClusterKeyHash + " = '" + cluster.keyHash + "', "
                                 + kClusterProtocol + " = '" + cluster.getProtocolAsString() + "'");
@@ -152,14 +154,15 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
    Query query = pConnection->query(queryStr);
    Error error = pConnection->execute(query);
    if (error)
+   {
+      error.addProperty("description", "Updating cluster table");
       return error;
-   transaction.commit();
+   }
    return Success();
 }
 
 Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection> pConnection)
 {
-   Transaction transaction(pConnection);
    Query query = pConnection->query(
       "UPDATE " + kNodeTable +
       " SET " + kNodeLastSeen + " = '"  + 
@@ -169,22 +172,22 @@ Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection>
    Error error = pConnection->execute(query);
 
    if (error)
+   {
+      error.addProperty("description", "Updating node's last seen time");
       return error;
+   }
    
    if (!query.getAffectedRows())
    {
       LOG_ERROR_MESSAGE("Attempt to set Last Seen value for node " + id +
          " but node was not found in database. Server restart or reload required.");
    }
-   transaction.commit();
-
    return Success();
 }
 
 Error deleteNodeDb(const std::string& id,
                    boost::shared_ptr<database::IConnection> pConnection)
 {
-   Transaction transaction(pConnection);
    Query query = pConnection->query("DELETE FROM " + kNodeTable + " WHERE ID = '" + id + "'");
    Error error = pConnection->execute(query);
 
@@ -198,7 +201,6 @@ Error deleteNodeDb(const std::string& id,
    {
       LOG_ERROR_MESSAGE("Attempted to delete node " + id + " from the database, but the node was not found.");
    }
-   transaction.commit();
 
    return Success();
 }

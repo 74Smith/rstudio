@@ -1,0 +1,91 @@
+project:
+  type: website
+website:
+  title: "Posit Workbench User Guide"
+  subtitle: "{{< var buildType >}} Version {{< var version >}}"
+  favicon: "images/favicon.ico"
+  page-navigation: true
+  site-url: https://docs.rstudio.com/ide/user/
+  navbar:
+    pinned: true
+    logo: images/brand/posit-logo-fullcolor-TM.svg
+    title: "Posit Workbench User Guide {{< var buildType >}} {{< var version >}}"
+    right:
+      - text: "RStudio.com"
+        url: 'https://www.rstudio.com/'
+      - text: "Release Notes"
+        url: "https://www.rstudio.com/products/rstudio/release-notes/"
+      - text: "Help"
+        url: "https://support.rstudio.com/hc/en-us"
+  sidebar:
+    style: "docked"
+    collapse-level: 1
+    search: true
+    contents:
+      
+      # Posit Workbench --------------------------------------------------------
+      - text: "<b>Posit Workbench</b>"
+      - text: "Getting Started"
+        href: "index.qmd"
+      - section: "Guide"
+      - section: "Best Practices"
+      - section: "Reference"
+
+      # RStudio Pro ------------------------------------------------------------
+      - text: <br><b>RStudio Pro</b>
+      - text: "Getting Started"
+        href: docs/rstudio-pro/getting-started/overview.qmd
+      - section: "Guide"
+      - section: "Reference"
+      
+      # VS code ----------------------------------------------------------------
+      - text: "<br><b>VS Code</b>"
+      - text: "Getting Started"
+        href: docs/vs-code/getting-started/overview.qmd
+      - section: "Guide"
+      - section: "Reference"
+        contents:
+          - docs/vs-code/reference/faq.qmd
+
+      # Jupyter Lab ------------------------------------------------------------
+      - text: "<br><b>Jupyter Lab</b>"
+      - text: "Getting Started"
+        href: docs/jupyter-lab/getting-started/overview.qmd
+      - section: "Guide"
+      - section: "Reference"
+
+      # Jupyter notebook -------------------------------------------------------
+      - text: "<br><b>Jupyter Notebook</b>"
+      - text: "Getting Started"
+        href: docs/jupyter-notebook/getting-started/overview.qmd
+      - section: "Guide"
+      - section: "Reference"
+
+  page-footer:
+    left: |
+      Copyright © 2022 RStudio, PBC. All Rights Reserved.
+    right:
+      - icon: house-fill
+        href: https://www.rstudio.com
+      - icon: question-circle-fill
+        href: https://support.rstudio.com/hc/en-us
+      - icon: lightbulb-fill
+        href: https://solutions.rstudio.com
+      - icon: twitter
+        href: https://twitter.com/rstudio
+format:
+  html:
+    # Controls whether external links open in new windows
+    link-external-newwindow: true
+    # Controls whether an icon adorns external links (either true or the bootstrap icon name)
+    link-external-icon: true
+    number-sections: false
+    theme:
+      - cosmo
+      - styles/styles.scss
+    toc: true
+    code-overflow: scroll
+  pdf:
+    toc: true
+  docx:
+    toc: true

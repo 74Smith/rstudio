@@ -1,5 +1,5 @@
 /*
- * format.ts
+ * Formatter.ts
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -36,7 +36,7 @@ export default class Formatter {
    public formatPath(font: string, width: number): (path: string) => string {
      // non-strings are formatted as empty strings
      return path => {
-       // easy shortcut: if the path is a tilde, use (Home) to align with RStudio proper
+       // easy shortcut: if the path is a tilde, use (Home) to align with RStudio Pro proper
        if (path === '~') {
          return '(Home)';
        }

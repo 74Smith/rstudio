@@ -29,6 +29,7 @@ import StatusIndicator from './StatusIndicator';
 
 import './Session.css';
 import { CSSTransition } from 'react-transition-group';
+import { RStudio } from './client/Workbenches';
 
 interface ISessionProps {
    launcher: boolean;
@@ -194,7 +195,7 @@ export default function Session({
   const running = statusName === 'running';
 
   const transitionClass = !showAutoJoinOverlay && status.interactionEnabled ? '' : 'transitioning';
-  const suspendResumeButton = session.workbench === 'RStudio' && [ 'running', 'suspended' ].includes(statusName) ?
+  const suspendResumeButton = session.workbench === RStudio && [ 'running', 'suspended' ].includes(statusName) ?
     <button
       aria-label={ 'Suspend ' + nameFormatted }
       className={ `action ${transitionClass}` }

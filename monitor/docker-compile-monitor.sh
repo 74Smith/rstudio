@@ -27,6 +27,11 @@
 # want to use "docker build" directly until you're happy with the
 # configuration, then use this script to test a build under the new config.
 #
+# By default, the script will build packages that match the architecture of the
+# host machine -- i.e. you will get AMD64 builds or ARM64 builds depending on 
+# your processor's architecture. To force a mismatch, set the environment 
+# variable CONTAINER_ARCH to "amd64" or "arm64".
+#
 # To produce a debug build, set the environment variable CMAKE_BUILD_TYPE to
 # "Debug" before invoking the script.
 
@@ -74,31 +79,37 @@ case "$PRODUCT" in
       ;;
 esac
 
+# set container architecture from system architecture (if unspecified)
+SYSTEM_ARCH=$(uname -m)
+if [ -z "$CONTAINER_ARCH" ]; then
+   if [ "$SYSTEM_ARCH" = "aarch64" ] || [ "$SYSTEM_ARCH" = "arm64" ]; then
+      CONTAINER_ARCH="arm64"
+   else
+      CONTAINER_ARCH="amd64"
+   fi
+else
+   echo "Building package for ${CONTAINER_ARCH} (system architecture is ${SYSTEM_ARCH})"
+fi
+
 # configure container-specific values
 case "$IMAGE_SHORT" in
    bionic)
       CONTAINER_OS="bionic"
-      CONTAINER_ARCH="x86_64"
       ;;
    jammy)
       CONTAINER_OS="jammy"
-      CONTAINER_ARCH="x86_64"
       ;;
    centos7)
       CONTAINER_OS="centos7"
-      CONTAINER_ARCH="x86_64"
       ;;
    rhel8)
       CONTAINER_OS="rhel8"
-      CONTAINER_ARCH="x86_64"
       ;;
    fedora36)
       CONTAINER_OS="fedora36"
-      CONTAINER_ARCH="x86_64"
       ;;
    opensuse15)
       CONTAINER_OS="opensuse15"
-      CONTAINER_ARCH="x86_64"
       ;;
    *) IMAGE_SHORT=""
       ;;
@@ -110,7 +121,7 @@ IMAGE="${CONTAINER_OS}-${CONTAINER_ARCH}"
 if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Compiles RStudio Monitor inside a Docker container."
     echo -e "Usage: docker-compile-monitor.sh distro-name product-name [version] [variant]\n"
-    echo -e "Valid distros (all are x86_64):\n"
+    echo -e "Valid distros:\n"
     echo -e "bionic"
     echo -e "jammy"
     echo -e "fedora36"
@@ -121,6 +132,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "connect"
     echo -e "shiny-server"
     echo -e "rstudio-pm"
+    echo -e "\nUse the CONTAINER_ARCH environment variable to override processor architecture (amd64 or arm64)."
     exit 1
 fi
 
@@ -132,13 +144,16 @@ else
     echo "Found image $IMAGEID for $REPO:$IMAGE."
 fi
 
+# add architecture to build arguments
+BUILD_ARGS="--build-arg ARCH=${CONTAINER_ARCH}"
+
 # get build arg env vars, if any
 if [ ! -z "${DOCKER_GITHUB_LOGIN}" ]; then
-   BUILD_ARGS="--build-arg GITHUB_LOGIN=${DOCKER_GITHUB_LOGIN}"
+   BUILD_ARGS="${BUILD_ARGS} GITHUB_LOGIN=${DOCKER_GITHUB_LOGIN}"
 fi
 
 # rebuild the image if necessary
-docker build --tag "$REPO:$IMAGE" --file "monitor/docker/Dockerfile.$IMAGE" $BUILD_ARGS .
+docker build --tag "$REPO:$IMAGE" --file "monitor/docker/Dockerfile.$CONTAINER_OS" ${BUILD_ARGS} .
 
 if [ -n "$VERSION" ]; then 
     SPLIT=(${VERSION//\./ })

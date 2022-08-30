@@ -23,7 +23,6 @@ import {
   Rectangle,
   screen,
   shell,
-  webContents,
   webFrameMain
 } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
@@ -49,7 +48,7 @@ import {
   filterFromQFileDialogFilter, findRepoRoot,
   getAppPath, handleLocaleCookies, resolveAliasedPath
 } from './utils';
-import { activateWindow } from './window-utils';
+import { activateWindow, focusedWebContents } from './window-utils';
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -71,20 +70,6 @@ function formatSelectedVersionForUi(rBinDir: string) {
   } else {
     return rHome;
   }
-}
-
-// The documentation for getFocusedWebContents() has:
-//
-// /**
-//  * The web contents that is focused in this application, otherwise returns `null`.
-//  */
-//
-//  static getFocusedWebContents(): WebContents;
-//
-// and so the documentation appears to state that the return value may be 'null',
-// but the type definition doesn't propagate that reality. Hence, this wrapper function.
-function focusedWebContents(): Electron.WebContents | null {
-  return webContents.getFocusedWebContents();
 }
 
 /**
@@ -178,7 +163,6 @@ export class GwtCallback extends EventEmitter {
         forceDefaultExtension: boolean,
         focusOwner: boolean,
       ) => {
-        console.log('desktop_get_save_file_name');
         const saveDialogOptions: SaveDialogOptions = {
           title: caption,
           defaultPath: resolveAliasedPath(dir),
@@ -353,28 +337,39 @@ export class GwtCallback extends EventEmitter {
       });
     });
 
+    function showFileInSystemViewer(file: string) {
+      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(file))).catch((value) => {
+        console.log('error:', value);
+        logger().logErrorMessage(value);
+      });
+    }
+
     ipcMain.on('desktop_show_file', (event, file: string) => {
-      shell.showItemInFolder(file);
+      showFileInSystemViewer(file);
     });
 
     ipcMain.on('desktop_show_word_doc', (event, wordDoc: string) => {
-      GwtCallback.unimpl('desktop_show_word_doc');
+      showFileInSystemViewer(wordDoc);
     });
 
     ipcMain.on('desktop_show_ppt_presentation', (event, pptDoc: string) => {
-      GwtCallback.unimpl('desktop_show_ppt_presentation');
+      showFileInSystemViewer(pptDoc);
     });
 
     ipcMain.on('desktop_show_pdf', (event, path: string, pdfPage: string) => {
-      GwtCallback.unimpl('desktop_show_pdf');
+      // TODO: when desktop_external_synctex_view is implemented, use synctex viewer as appropriate
+      // pdfPage is only relevant for synctex
+      showFileInSystemViewer(path);
     });
 
     ipcMain.on('desktop_prepare_show_word_doc', () => {
-      GwtCallback.unimpl('desktop_prepare_show_word_doc');
+      // if possible, close most recently rendered docx item
+      return '';
     });
 
     ipcMain.on('desktop_prepare_show_ppt_presentation', () => {
-      GwtCallback.unimpl('desktop_prepare_show_ppt_presentation');
+      // if possible, close most recently rendered pptx item
+      return '';
     });
 
     ipcMain.handle('desktop_get_r_version', () => {
@@ -483,6 +478,7 @@ export class GwtCallback extends EventEmitter {
           name: name,
           allowExternalNavigate: allowExternalNavigate,
           showToolbar: showToolbar,
+          mainWindow: this.mainWindow,
         });
       },
     );
@@ -502,9 +498,26 @@ export class GwtCallback extends EventEmitter {
       },
     );
 
-    ipcMain.on('desktop_export_page_region_to_file', (event, targetPath, format, left, top, width, height) => {
-      GwtCallback.unimpl('desktop_export_page_region_to_file');
-    });
+    ipcMain.on('desktop_export_page_region_to_file', 
+      (event, targetPath, format, left, top, width, height) => {
+        const rect: Rectangle = { x: left, y: top, width, height };
+        targetPath = resolveAliasedPath(targetPath);
+        this.mainWindow.window
+          .capturePage(rect)
+          .then((image) => {
+            let buffer: Buffer;
+            if (format == 'jpeg') {
+              buffer = image.toJPEG(100);
+            } else {
+              buffer = image.toPNG();
+            }
+            writeFileSync(targetPath, buffer);
+          })
+          .catch((error) => {
+            logger().logError(error);
+          });
+      },
+    );
 
     ipcMain.handle('desktop_supports_clipboard_metafile', () => {
       return process.platform === 'win32';
@@ -534,7 +547,14 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_bring_main_frame_behind_active', () => {
-      GwtCallback.unimpl('desktop_bring_main_frame_behind_active');
+      const mainWindow = this.mainWindow.window;
+      const activeWindow = BrowserWindow.getFocusedWindow();
+
+      // bring main window under active window by focusing main window then back to active
+      if (activeWindow && mainWindow !== activeWindow) {
+        mainWindow.show();
+        activeWindow.focus();
+      }
     });
 
     ipcMain.handle('desktop_rendering_engine', () => {
@@ -742,14 +762,18 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_set_tutorial_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_tutorial_url');
+      this.getSender('desktop_set_tutorial_url', event.processId, event.frameId).setTutorialUrl(url);
     });
 
     ipcMain.on('desktop_set_viewer_url', (event, url) => {
       this.getSender('desktop_set_viewer_url', event.processId, event.frameId).setViewerUrl(url);
     });
 
-    ipcMain.on('desktop_reload_viewer_zoom_window', (event, url) => {
+    ipcMain.on('desktop_set_presentation_url', (event, url) => {
+      this.getSender('desktop_set_presentation_url', event.processId, event.frameId).setPresentationUrl(url);
+    });
+
+    ipcMain.on('desktop_reload_viewer_zoom_window', (_event, url) => {
       const browser = appState().windowTracker.getWindow('_rstudio_viewer_zoom');
       if (browser) {
         void browser.window.webContents.loadURL(url);
@@ -757,7 +781,11 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_set_shiny_dialog_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_shiny_dialog_url');
+      this.getSender('desktop_set_shiny_dialog_url', event.processId, event.frameId).setShinyDialogUrl(url);
+    });
+
+    ipcMain.handle('desktop_allow_navigation', (event, url) => {
+      return this.getSender('desktop_allow_navigation', event.processId, event.frameId).allowNavigation(url);
     });
 
     ipcMain.handle('desktop_is_macos', () => {
@@ -790,7 +818,10 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_display_dpi', () => {
-      return '72';
+      const primaryDisplay = screen.getPrimaryDisplay();
+      // scaling factor of 1 = 96 dpi
+      const dpi = primaryDisplay.scaleFactor * 96;
+      return dpi.toString();
     });
 
     ipcMain.on('desktop_on_session_quit', () => {

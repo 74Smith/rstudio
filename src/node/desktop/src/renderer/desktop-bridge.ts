@@ -537,12 +537,22 @@ export function getDesktopBridge() {
       ipcRenderer.send('desktop_set_viewer_url', url);
     },
 
+    setPresentationUrl: (url: string) => {
+      ipcRenderer.send('desktop_set_presentation_url', url);
+    },
+
     reloadViewerZoomWindow: (url: string) => {
       ipcRenderer.send('desktop_reload_viewer_zoom_window', url);
     },
 
     setShinyDialogUrl: (url: string) => {
       ipcRenderer.send('desktop_set_shiny_dialog_url', url);
+    },
+
+    allowNavigation: (url: string, callback: VoidCallback<boolean>) => {
+      ipcRenderer.invoke('desktop_allow_navigation', url)
+        .then((isSafe) => callback(isSafe))
+        .catch((error) => reportIpcError('desktop_allow_navigation', error));
     },
 
     isMacOS: (callback: VoidCallback<boolean>) => {

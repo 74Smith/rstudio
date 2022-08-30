@@ -93,6 +93,9 @@
 #'
 #' @param ... Optional arguments passed to `system2()`.
 #' 
+#' @return The return value of the callback will be returned. Any returned
+#'   values should be cheap to serialize with RDS.
+#' 
 .rs.addFunction("executeFunctionInChildProcess", function(callback, 
                                                           data = list(),
                                                           workingDir = NULL,
@@ -130,6 +133,9 @@
    # define runner script (will load data and execute user-defined callback)
    script <- quote({
       
+      # save the original working directory
+      originalWorkingDir <- getwd()
+      
       # read side-car data file
       bundle <- readRDS("bundle.rds")
       
@@ -146,7 +152,11 @@
       data     <- bundle[["data"]]
       
       # execute callback
-      do.call(callback, data)
+      result <- do.call(callback, data)
+      
+      # return to original directory
+      setwd(originalWorkingDir)
+      saveRDS(object = result, file = "output.rds")
       
    })
    
@@ -167,6 +177,9 @@
    # run the script
    system2(r, args, ...)
    
+   # read in the serialized return value of the callback and return it
+   if (file.exists("output.rds"))
+      readRDS("output.rds")
 })
 
 # NOTE: this uses a bundled YAML library in the IDE as opposed to the R
@@ -177,4 +190,14 @@
 {
    yamlCode <- paste(yamlCode, collapse = "\n")
    .Call("rs_fromYAML", yamlCode, PACKAGE = "(embedding)")
+})
+
+.rs.addFunction("systemToUtf8", function(text)
+{
+   .Call("rs_systemToUtf8", as.character(text), PACKAGE = "(embedding)")
+})
+
+.rs.addFunction("utf8ToSystem", function(text)
+{
+   .Call("rs_utf8ToSystem", as.character(text), PACKAGE = "(embedding)")
 })

@@ -1,0 +1,13 @@
+name: user
+title: user
+username: sam.edwardes
+account: sam.edwardes
+server: colorado.rstudio.com
+hostUrl: https://colorado.rstudio.com/rsc/__api__
+appId: 12238
+bundleId: 60619
+url: https://colorado.rstudio.com/rsc/content/d6728356-49e5-4731-b7ba-b688aaf277b2/
+when: 1660922807.4298
+lastSyncTime: 1660922807.42982
+asMultiple: FALSE
+asStatic: TRUE

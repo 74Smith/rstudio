@@ -23,6 +23,7 @@
 #include <shared_core/json/Json.hpp>
 
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
 

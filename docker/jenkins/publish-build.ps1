@@ -71,6 +71,7 @@ type: build
 date: $timestamp
 link: "$url"
 filename: "$filename"
+architecture: x86_64
 sha256: "$sha256"
 channel: "$channel"
 version: "$version"
@@ -88,7 +89,7 @@ $base64 = [System.Convert]::ToBase64String($bytes)
 
 # Prepare the payload for the Github API
 $payload = @"
-{ "message": "Add $flower build $version in $build", "content": "$base64" }
+{ "message": "Add $flower build $version in $build", "content": "$base64", "sha": "$sha256" }
 "@
 Write-Host "Sending to Github: $payload"
 

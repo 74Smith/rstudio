@@ -25,6 +25,7 @@ class LabeledFormControl {
       // div that holds the control (including optional table)
       this.host = document.createElement('div');
       this.host.className = uiOptions.form_group_class;
+      this.host.id = LabeledFormControl.idFromLabel(labelText).replace('rstudio_label_', 'rstudio_group_'); 
 
       // where is next control element inserted?
       this.controlParent = this.host;

@@ -108,6 +108,11 @@ class ResourceControl extends LauncherControl {
 
       // Create the limit
       this.input = new LimitInput(input, hint, this.uiOptions, this.limit, units);
+      input.addEventListener('blur', () => {
+        if (!this.input.validateInput()) { return; }
+
+        this.onChange?.(this.input.value());
+      })
    }
 
    value(): ResourceLimit {

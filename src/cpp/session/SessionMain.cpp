@@ -779,7 +779,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
    // begin session
    using namespace module_context;
    activeSession().beginSession(rVersion(), rHomeDir(), rVersionLabel());
-   LOG_DEBUG_MESSAGE("Beginning session: " + activeSession().id() + " with activityState: " + activeSession().activityState());
+   LOG_DEBUG_MESSAGE("Beginning session: " + activeSession().id() + " with activityState: " + activeSession().activityState() + " for username: " + core::system::username() + " effective uid: " + std::to_string(core::system::effectiveUserId()));
 
    // setup fork handlers
    main_process::setupForkHandlers();
@@ -1837,8 +1837,7 @@ void initMonitorClient()
 
 void beforeResume()
 {
-   LOG_DEBUG_MESSAGE("Setting activityState to resuming from: " + module_context::activeSession().activityState());
-   module_context::activeSession().setActivityState(r_util::kActivityStateResuming, true);
+   LOG_DEBUG_MESSAGE("Resuming session");
 }
 
 void afterResume()
@@ -1885,6 +1884,18 @@ int main(int argc, char * const argv[])
 {
    try
    {
+      // create and use a job object -- this is necessary on Electron as node
+      // creates processes with JOB_OBJECT_LIMIT_SILENT_BREAKAWAY_OK, and we want
+      // to make sure child processes for the rsession are terminated if the rsession
+      // process itself is shut down.
+      //
+      // the downside here is that the desktop front-end and the session will no
+      // longer be part of the same job, but because rsession is not detached from
+      // the desktop frontend, it will still be closed if the frontend is closed
+#ifdef _WIN32
+      core::system::initHook();
+#endif
+
       // save fallback library path
       s_fallbackLibraryPath = core::system::getenv("RSTUDIO_FALLBACK_LIBRARY_PATH");
       
@@ -1971,6 +1982,8 @@ int main(int argc, char * const argv[])
 
       // Initialize rpc to rserver before options. Rpc validates session scope with db session storage
       error = socket_rpc::initialize();
+      if (error)
+         return sessionExitFailure(error, ERROR_LOCATION);
 
       // read program options
       std::ostringstream osWarnings;
@@ -2052,9 +2065,6 @@ int main(int argc, char * const argv[])
                                         true); // force log dir to be under user's home directory
          }
       }
-
-      if (error)
-         return sessionExitFailure(error, ERROR_LOCATION);
 
       error = rpc::initialize();
       if (error)
