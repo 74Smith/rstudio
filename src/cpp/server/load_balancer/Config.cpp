@@ -416,9 +416,19 @@ Error Config::read()
             verifySslCerts_ = (verifySslCerts != "0");
 
          if (launcherBalancingEnabled.empty())
-            launcherBalancingEnabled_ = true;
+         {
+            // only enable local launcher load balancing node synchronization if we
+            // are configured to point to our local launcher - incompatible complicated setups
+            // would be configured to point to an off-node address
+            // (such as the hostname of a load balancer)
+            std::string launcherAddress = getServerStringOption(kLauncherAddress);
+            launcherBalancingEnabled_ =
+                  launcherAddress == "localhost" || launcherAddress == "127.0.0.1";
+         }
          else
+         {
             launcherBalancingEnabled_ = (launcherBalancingEnabled != "0");
+         }
 
          launcherBalancingCluster_ = launcherBalancingCluster;
       }
