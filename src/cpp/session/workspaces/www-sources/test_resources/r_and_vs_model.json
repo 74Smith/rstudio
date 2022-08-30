@@ -71,6 +71,7 @@
       "job_name": "RStudio Pro Session"
     },
     {
+      "activity_state": "running",
       "url": "http://10.10.20.91/s/d5de83c9ab5a7f3cf6ee6/",
       "running": true,
       "id": "f3cf6ee6",

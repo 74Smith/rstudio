@@ -3,6 +3,7 @@
   "systemUsername": "temp1",
   "sessions": [
     {
+      "activity_state": "suspended",
       "url": "http://10.10.20.91/s/d5de8cfc78a31298842fc/",
       "project": null,
       "project_id": "none",
