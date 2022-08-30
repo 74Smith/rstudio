@@ -4,9 +4,9 @@ aliases:
   - /authenticating-users.html#proxied-authentication
 ---
 
-You can configure RStudio Workbench to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to RStudio Workbench is handled by a proxy server which also handles user authentication. You must configure a firewall or other mechanism to ensure end-user traffic cannot reach RStudio Workbench directly. 
+You can configure Posit Workbench to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to Posit Workbench is handled by a proxy server which also handles user authentication. You must configure a firewall or other mechanism to ensure end-user traffic cannot reach Posit Workbench directly. 
 
-The fact that RStudio Workbench can only receive traffic from the aforementioned proxied server allows it to trust a special HTTP header indicating the username making requests. It will launch and direct traffic to an R session owned by that user.
+The fact that Posit Workbench can only receive traffic from the aforementioned proxied server allows it to trust a special HTTP header indicating the username making requests. It will launch and direct traffic to an R session owned by that user.
 
 The user must have a local system account on the server. You should set up local system accounts manually and then map authenticating users to these accounts.
 
@@ -35,7 +35,7 @@ Proxied authentication still requires [PAM Sessions](../r_sessions/pam_sessions.
 
 #### Sign In and Sign Out URLs
 
-The sign in URL should host a page where the user specifies their credentials (this might be for example the main page for an existing web-based authentication system). After collecting and authorizing the credentials the sign in URL should then redirect back to the URL hosting RStudio Workbench.
+The sign in URL should host a page where the user specifies their credentials (this might be for example the main page for an existing web-based authentication system). After collecting and authorizing the credentials the sign in URL should then redirect back to the URL hosting Posit Workbench.
 
 RStudio will redirect to the sign in URL under the following conditions:
 
@@ -50,7 +50,7 @@ The sign out URL should host a page responsible for finishing the user session i
 auth-proxy-sign-out-url=http://example.com/sign-out
 ```
 
-You should be sure in setting up the proxy server that traffic bound for the sign-in and sign-out URLs is excluded from forwarding to RStudio Workbench (otherwise it will end up in an infinite redirect loop).
+You should be sure in setting up the proxy server that traffic bound for the sign-in and sign-out URLs is excluded from forwarding to Posit Workbench (otherwise it will end up in an infinite redirect loop).
 
 #### Sign-In Delay
 
@@ -65,7 +65,7 @@ auth-proxy-sign-in-delay=4
 
 #### Forwarding the Username
 
-When proxying pre-authenticated traffic to RStudio Workbench you need to include a special HTTP header (by default `X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
+When proxying pre-authenticated traffic to Posit Workbench you need to include a special HTTP header (by default `X-RStudio-Username`) with each request indicating which user the request is associated with. For example:
 
 ```ini
 X-RStudio-Username: jsmith
@@ -97,7 +97,7 @@ When using proxied authentication, RStudio trusts that the proxy server is the o
 
 #### Keeping the Header Name Secret
 
-Using the default header name `X-RStudio-Username` may create a security problem if code running behind the proxy (e.g., code within R sessions) can form requests directly back to the RStudio Workbench server. In that case, code running in the session from one trusted user could be used to impersonate another (by simply inserting the header in their request).
+Using the default header name `X-RStudio-Username` may create a security problem if code running behind the proxy (e.g., code within R sessions) can form requests directly back to the Posit Workbench server. In that case, code running in the session from one trusted user could be used to impersonate another (by simply inserting the header in their request).
 
 To prevent these loopback requests, see the [Preventing Internal Access] section below.
 
@@ -110,7 +110,7 @@ sudo chmod 0600 /etc/rstudio/secure-proxy-user-header
 
 #### Preventing Remote Use of the Header
 
-When implementing the proxy it's important to remember that RStudio Workbench will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client). RStudio will reject requests containing multiple conflicting occurrences of the username header.
+When implementing the proxy it's important to remember that Posit Workbench will always trust the username header to authenticate users. It's therefore critical from the standpoint of security that all requests originating from the proxy have this header set explicitly by the proxy (as opposed to allowing the header to be specified by a remote client). RStudio will reject requests containing multiple conflicting occurrences of the username header.
 
 #### Preventing Internal Access
 

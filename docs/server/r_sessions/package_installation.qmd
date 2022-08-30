@@ -36,7 +36,7 @@ You can read more about package library considerations when upgrading R in the f
 
 ### Discouraging User Installations {.pro-header}
 
-It may be that you've configured RStudio Workbench with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio IDE. To do this you use the `allow-package-installation` setting. For example:
+It may be that you've configured Posit Workbench with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio IDE. To do this you use the `allow-package-installation` setting. For example:
 
 ```ini
 # /etc/rstudio/rsession.conf

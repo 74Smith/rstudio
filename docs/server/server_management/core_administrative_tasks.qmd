@@ -231,7 +231,7 @@ Note that these commands should be exclusively reserved for situations where sus
 
 ### Listing users {.pro-header}
 
-You can list all of the users that have signed in to RStudio Workbench by running the following command:
+You can list all of the users that have signed in to Posit Workbench by running the following command:
 
 ```bash
 $ sudo rstudio-server list-users
@@ -239,7 +239,7 @@ $ sudo rstudio-server list-users
 
 ### Adding users to the user database {.pro-header}
 
-Normally, when users sign in to RStudio Workbench for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
+Normally, when users sign in to Posit Workbench for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
 
 ```bash
 $ sudo rstudio-server add-user <username> <0 or 1>
@@ -261,9 +261,9 @@ $ sudo rstudio-server set-admin <username> <0 or 1>
 
 ### Locking and unlocking users {.pro-header}
 
-If you are using RStudio Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to RStudio, but will preserve their files. Locked users do not count against the named user limit on your license.
+If you are using Posit Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to RStudio, but will preserve their files. Locked users do not count against the named user limit on your license.
 
-This feature may be used when a user leaves the organization or otherwise no longer needs access to RStudio Workbench on a permanent basis.
+This feature may be used when a user leaves the organization or otherwise no longer needs access to Posit Workbench on a permanent basis.
 
 To lock a user, click on the user on the *Users* admin page, and then click the *Lock* button in the upper right-hand corner of the screen.
 

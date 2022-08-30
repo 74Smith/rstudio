@@ -6,7 +6,7 @@ aliases:
 
 ### Overview
 
-Project Sharing is a feature of RStudio Workbench that enables users to work together on RStudio projects. When enabled, a project owner may select any number of other RStudio Workbench users as project collaborators. RStudio Workbench manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
+Project Sharing is a feature of Posit Workbench that enables users to work together on RStudio projects. When enabled, a project owner may select any number of other Posit Workbench users as project collaborators. Posit Workbench manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
 
 ### Prerequisites
 
@@ -43,7 +43,7 @@ If you plan to use Project Sharing with NFS-mounted volumes, there are several c
 
 ##### Determining NFS Version
 
-Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your RStudio Workbench instance:
+Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your Posit Workbench instance:
 
 ```bash
 $ nfsstat -m
@@ -108,7 +108,7 @@ nfs4-domain=mydomain.com
 
 **Using user ID security principals**
 
-In some environments, it may not be possible to resolve fully qualified `user@domain` security principals on all of the nodes running RStudio Workbench. This is common on e.g., Kubernetes nodes which are not domain-joined. In this case, it's possible to use raw User ID (UID) values as security principals in the access control list. You can tell RStudio to write raw UIDs as security principals in NFSv4 access control lists as follows:
+In some environments, it may not be possible to resolve fully qualified `user@domain` security principals on all of the nodes running Posit Workbench. This is common on e.g., Kubernetes nodes which are not domain-joined. In this case, it's possible to use raw User ID (UID) values as security principals in the access control list. You can tell RStudio to write raw UIDs as security principals in NFSv4 access control lists as follows:
 
 ```ini
 nfs-acl-version=nfsv4
@@ -126,20 +126,20 @@ The RStudio user database is scanned to list Project Sharing users. This method 
 project-sharing-enumerate-server-users=1
 ```
 
-When scanning via the system password database, if you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that RStudio Workbench can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
+When scanning via the system password database, if you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that Posit Workbench can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
 ```ini
 [domain/<domainname>]
 enumerate = true
 ```
 
-Alternatively, the `auth-required-user-group` setting can be used. This setting allows RStudio Workbench to enumerate only the members of the named groups rather than the entire user directory. Therefore, if you cannot enable user enumeration on your LDAP provider, you can instead create a group containing all RStudio users and supply it as the `auth-required-user-group`.
+Alternatively, the `auth-required-user-group` setting can be used. This setting allows Posit Workbench to enumerate only the members of the named groups rather than the entire user directory. Therefore, if you cannot enable user enumeration on your LDAP provider, you can instead create a group containing all RStudio users and supply it as the `auth-required-user-group`.
 
 You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.org/sssd.sssd/users/faq.html#when-should-i-enable-enumeration-in-sssd-or-why-is-enumeration-disabled-by-default).
 
 #### User Display Names
 
-Inside a shared project, RStudio Workbench displays a list of other user sessions that are active inside the shared project. In order to determine the name of each user, the following fields are examined; the first non-empty one will be used.
+Inside a shared project, Posit Workbench displays a list of other user sessions that are active inside the shared project. In order to determine the name of each user, the following fields are examined; the first non-empty one will be used.
 
 1. The first record in the user's [GECOS field](https://en.wikipedia.org/wiki/Gecos_field), representing the user's full name.
 2. The user's display username, as supplied by [Proxied Authentication](../authenticating_users/proxied_authentication.qmd).
@@ -153,7 +153,7 @@ To use Project Sharing, a directory must be specified to which all users on the 
 /var/lib/rstudio-server/shared-storage
 ```
 
-In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to RStudio Workbench via the `server-shared-storage-path` option, for example:
+In a load-balanced configuration, however, RStudio does not provide a default, so it is necessary to provision a path both visible to and writable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to Posit Workbench via the `server-shared-storage-path` option, for example:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -164,11 +164,11 @@ The `server-shared-storage-path` option (described above) configures the path us
 
 ##### Launcher Considerations
 
-When configuring RStudio Workbench to work with the RStudio Job Launcher, it is recommended to configure the [Shared Storage] path in a location that will be reachable both by the RStudio Workbench instance and each Launcher Session. See the [Launcher Sessions](../job_launcher/configuration.qmd#launcher-sessions) section for more details.
+When configuring Posit Workbench to work with the RStudio Job Launcher, it is recommended to configure the [Shared Storage] path in a location that will be reachable both by the Posit Workbench instance and each Launcher Session. See the [Launcher Sessions](../job_launcher/configuration.qmd#launcher-sessions) section for more details.
 
 #### Proxy Settings
 
-If you are running RStudio Workbench with a proxy, you'll need to make sure that your proxy is correctly configured to pass websocket connections through in order for all Project Sharing features to work. See the [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) section for more on this.
+If you are running Posit Workbench with a proxy, you'll need to make sure that your proxy is correctly configured to pass websocket connections through in order for all Project Sharing features to work. See the [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) section for more on this.
 
 ### Disabling Project Sharing
 

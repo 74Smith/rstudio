@@ -4,7 +4,7 @@ aliases:
   - /authenticating-users.html#saml-single-sign-on-authentication
 ---
 
-RStudio Workbench can be configured to authenticate users via SAML. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio whenever they are already logged into their Identity Provider (IdP) account.
+Posit Workbench can be configured to authenticate users via SAML. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio whenever they are already logged into their Identity Provider (IdP) account.
 
 ### Enabling SAML SSO
 
@@ -32,7 +32,7 @@ The easiest way to setup SAML authentication is to:
 2. Configure the IdP to point to the RStudio server's URL
 3. Configure additional settings
 
-The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in RStudio Workbench
+The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in Posit Workbench
 ](https://docs.rstudio.com/rsw/configuration/authentication/saml/).
 
 For other IdPs that require more than basic interoperable SAML, see the [Advanced Options] section to be sure your IdP is supported.
@@ -58,7 +58,7 @@ For all three approaches, after a successful login the IdP will provide RStudio 
 Your IdP must return at least one attribute (or `NameID`) matching the user's account username in the assertion. See [PAM Basics](pam_authentication.html) for details on username handling.
 :::
 
-By default, RStudio Workbench will look for an attribute called `Username` (case-sensitive). If your IdP uses a different attribute, for example `NameID`, add the option `auth-saml-sp-attribute-username` with the appropriate value.
+By default, Posit Workbench will look for an attribute called `Username` (case-sensitive). If your IdP uses a different attribute, for example `NameID`, add the option `auth-saml-sp-attribute-username` with the appropriate value.
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -66,12 +66,12 @@ auth-saml-sp-attribute-username=NameID
 ```
 
 ::: {.callout-note}
-RStudio Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
+Posit Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 :::
 
 ##### Option 1. Online - IdP Metadata URL
 
-The easiest way to configure RStudio Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option has the advantage of automatically renewing the metadata when it expires but to use it, you'll need to allow RStudio to access the IdP URL directly.
+The easiest way to configure Posit Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option has the advantage of automatically renewing the metadata when it expires but to use it, you'll need to allow RStudio to access the IdP URL directly.
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -119,7 +119,7 @@ Once RStudio knows about your IdP, use the administration UI of your IdP to add 
 
 #### Preconfigured Setups
 
-RStudio Workbench has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
+Posit Workbench has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
 
 #### Service Provider Metadata Setup
 
@@ -148,9 +148,9 @@ Some IdPs must be configured with RStudio's metadata before they will allow RStu
 
 Depending on your IdP capabilities you may need to add a few more options to your server:
 
-- `auth-saml-idp-post-binding`: By default RStudio Workbench will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
-`auth-saml-sso-initiation`: By default, RStudio Workbench will be able to initiate authentication with SAML (SP-initiated) or to accept an ad hoc assertion (IdP-initiated). If you prefer just one of these flows, use this option with either `sp` or `idp` values. When set to `idp`, users will be sent to the configured IdP SSO URL if an SP-initiated flow is attempted.
-- `auth-saml-sp-name-id-format`: By default RStudio Workbench will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make RStudio Workbench request and expect a particular format from the IdP.
+- `auth-saml-idp-post-binding`: By default Posit Workbench will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
+`auth-saml-sso-initiation`: By default, Posit Workbench will be able to initiate authentication with SAML (SP-initiated) or to accept an ad hoc assertion (IdP-initiated). If you prefer just one of these flows, use this option with either `sp` or `idp` values. When set to `idp`, users will be sent to the configured IdP SSO URL if an SP-initiated flow is attempted.
+- `auth-saml-sp-name-id-format`: By default Posit Workbench will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make Posit Workbench request and expect a particular format from the IdP.
 
 ::: {.callout-warning}
 `auth-saml-sp-name-id-format=transient` and `auth-saml-sp-attribute-username=NameID` will not be accepted as a valid combination. It would lead to undetermined usernames in each attempt.
@@ -253,7 +253,7 @@ openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -no
 
 ### Unsupported SAML Options
 
-RStudio Workbench supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
+Posit Workbench supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
 Notably, certain functionalities are currently absent:
 
 - Single Logout

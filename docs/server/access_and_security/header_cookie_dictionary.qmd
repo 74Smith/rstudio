@@ -4,7 +4,7 @@ aliases:
   - /header-and-cookie-dictionary.html
 ---
 
-RStudio Workbench relies on non-standard HTTP headers and browser cookies to pass and store information for several product features. Customers using external proxy services may restrict which headers and cookies pass through their proxy, and when doing so should allow the following headers and cookies to pass through to prevent unexpected results and failures.
+Posit Workbench relies on non-standard HTTP headers and browser cookies to pass and store information for several product features. Customers using external proxy services may restrict which headers and cookies pass through their proxy, and when doing so should allow the following headers and cookies to pass through to prevent unexpected results and failures.
 
 ### Headers
 
@@ -41,5 +41,5 @@ RStudio Workbench relies on non-standard HTTP headers and browser cookies to pas
 | user-list-id       | Authentication with named user licensing                                                           |
 
 ::: callout-note
-When `www-same-site=none` is set in `rserver.conf`, RStudio Workbench emits each cookie alongside an additional cookie containing a `-legacy` suffix. See [Same Site Cookies](cookies.qmd#same-site-cookies) for details.
+When `www-same-site=none` is set in `rserver.conf`, Posit Workbench emits each cookie alongside an additional cookie containing a `-legacy` suffix. See [Same Site Cookies](cookies.qmd#same-site-cookies) for details.
 :::
