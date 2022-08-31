@@ -845,10 +845,6 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                }
             }
 
-            const std::string& exposedPort = endpoints.front().port;
-            std::string key = pContext->sessionIdentifier() + "." + pContext->context().username;
-            s_sessionProxyPortCache.insert(key, exposedPort);
-
             // attempt to proxy to the session endpoints (one at a time)
             // failing out if all of them fail
             proxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
