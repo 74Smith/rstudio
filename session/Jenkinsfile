@@ -22,10 +22,15 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
-def jenkins_user_build_args() {
+def jenkins_user_build_args(arch) {
+  // all builds run on AMD64 (x86_64) architecture except ARM64 builds
+  def container_arch = 'amd64'
+  if (arch == 'arm64') {
+    container_arch = 'arm64'
+  }
   def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
   def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid} --build-arg ARCH=${container_arch}"
 }
 
 def sentry_upload(os) {
@@ -58,13 +63,13 @@ try {
             def index = j
             parallel_containers["${containers[j].os}-${containers[j].arch}"] = {
                 def current_container = containers[index]
-                node('docker') {
+                node(current_image.arch) {
                     stage('prepare ws/container') {
                         prepareWorkspace()
                         container = pullBuildPush(image_name: 'jenkins/ide',
                                                   image_tag: "session-${current_container.os}",
-                                                  dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}",
-                                                  build_args: jenkins_user_build_args(),
+                                                  dockerfile: "docker/jenkins/Dockerfile.${current_container.os},
+                                                  build_args: jenkins_user_build_args(${current_container.arch}),
                                                   retry_image_pull: 5)
                         container.inside() {
                             stage('build session package') {
