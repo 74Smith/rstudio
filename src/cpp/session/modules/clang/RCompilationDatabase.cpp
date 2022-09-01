@@ -50,7 +50,7 @@ using namespace rstudio::core;
 using namespace rstudio::core::libclang;
 using namespace boost::placeholders;
 
-#define kCompilationDatabaseVersion 1
+#define kCompilationDatabaseVersion 2
 
 namespace rstudio {
 namespace session {
@@ -436,32 +436,37 @@ std::string packagePCH(const std::string& linkingTo)
 
 bool packageIsCpp(const std::string& linkingTo, const FilePath& srcDir)
 {
+   // check first for LinkingTo with C++ package
    if (boost::algorithm::contains(linkingTo, "Rcpp") || boost::algorithm::contains(linkingTo, "cpp11"))
-   {
       return true;
-   }
-   else
-   {
-      if (!srcDir.exists())
-         return false;
+   
+   // otherwise, check the src directory for C++ files
+   if (!srcDir.exists())
+      return false;
       
-      std::vector<FilePath> allSrcFiles;
-      Error error = srcDir.getChildren(allSrcFiles);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return false;
-      }
-
-      for (const FilePath& srcFile : allSrcFiles)
-      {
-         std::string ext = srcFile.getExtensionLowerCase();
-         if (ext == ".cpp" || ext == ".cc")
-            return true;
-      }
-
+   std::vector<FilePath> allSrcFiles;
+   Error error = srcDir.getChildren(allSrcFiles);
+   if (error)
+   {
+      LOG_ERROR(error);
       return false;
    }
+
+   for (const FilePath& srcFile : allSrcFiles)
+   {
+      // some projects that are otherwise pure C might depend on some
+      // C++ extensions from rlang; ignore those if they exist
+      std::string name = srcFile.getFilename();
+      if (name == "rlang-rcc.cpp")
+         continue;
+      
+      // otherwise, check for a file containing a C++ extension
+      std::string ext = srcFile.getExtensionLowerCase();
+      if (ext == ".cpp" || ext == ".cc")
+         return true;
+   }
+
+   return false;
 }
 
 std::vector<std::string> includesForLinkingTo(const std::string& linkingTo)
@@ -559,11 +564,16 @@ std::vector<std::string> RCompilationDatabase::compileArgsForPackage(
       return {};
    }
 
+   static const boost::regex objectsRegex("^OBJECTS *=");
+
    // copy Makevars to tempdir if it exists
    FilePath makevarsPath = srcDir.completeChildPath("Makevars");
    if (makevarsPath.exists())
    {
-      Error error = makevarsPath.copy(tempDir.completeChildPath("Makevars"));
+      std::string Makevars = file_utils::readFile(makevarsPath);
+      Makevars = boost::regex_replace(Makevars, objectsRegex, "zzzOBJECTS =");
+      
+      error = file_utils::writeFile(tempDir.completeChildPath("Makevars"), Makevars);
       if (error)
       {
          LOG_ERROR(error);
@@ -574,7 +584,10 @@ std::vector<std::string> RCompilationDatabase::compileArgsForPackage(
    FilePath makevarsWinPath = srcDir.completeChildPath("Makevars.win");
    if (makevarsWinPath.exists())
    {
-      Error error = makevarsWinPath.copy(tempDir.completeChildPath("Makevars.win"));
+      std::string MakevarsWin = file_utils::readFile(makevarsWinPath);
+      MakevarsWin = boost::regex_replace(MakevarsWin, objectsRegex, "zzzOBJECTS =");
+      
+      error = file_utils::writeFile(tempDir.completeChildPath("Makevars.win"), MakevarsWin);
       if (error)
       {
          LOG_ERROR(error);
@@ -582,26 +595,9 @@ std::vector<std::string> RCompilationDatabase::compileArgsForPackage(
       }
    }
 
-   // try to generate an appropriate name for the C++ source file.
-   // if we have Makevars / Makevars.site, they may define OBJECT
-   // targets; if we pick a file name not matching any OBJECT target
-   // then R CMD SHLIB will fail. (technically this implies that we
-   // need OBJECT-specific compilation configs but in practice one
-   // often just enumerates each OBJECT explicitly and re-uses the
-   // same compilation config for each file)
+   // generate an appropriate name for the C++ source file.
    std::string ext = isCpp ? ".cpp" : ".c";
    std::string filename = kCompilationDbPrefix + core::system::generateUuid() + ext;
-
-   std::vector<FilePath> children;
-   srcDir.getChildren(children);
-   for (const FilePath& child : children)
-   {
-      if (child.getExtension() == ext)
-      {
-         filename = child.getFilename();
-         break;
-      }
-   }
 
    // call R CMD SHLIB on a temp file to capture the compilation args
    FilePath tempSrcFile = tempDir.completeChildPath(filename);
