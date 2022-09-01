@@ -596,6 +596,10 @@ Error initialize()
             },
             true
          )));
+
+         // maintain a persistent connection with Launcher to resync node state
+         // quickly if it restarts for whatever reason
+         monitorLauncher();
       }
    }
 

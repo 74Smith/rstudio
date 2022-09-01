@@ -224,7 +224,8 @@ public:
    core::Error getJobsStatus(const std::string& username,
                              const OnJobsStatusHandler& onJobStatus,
                              const ErrorHandler& onError,
-                             StreamHandlePtr* pStreamHandle = nullptr);
+                             StreamHandlePtr* pStreamHandle = nullptr,
+                             const core::http::ConnectHandler& onConnect = core::http::ConnectHandler());
 
    core::Error getJobStatus(const std::string& jobId,
                             const std::string& username,

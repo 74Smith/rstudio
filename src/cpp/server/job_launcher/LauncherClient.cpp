@@ -555,7 +555,8 @@ Error LauncherClient::getJobs(const std::vector<std::string>& fields,
 Error LauncherClient::getJobsStatus(const std::string& username,
                                     const OnJobsStatusHandler& onJobStatus,
                                     const ErrorHandler& onError,
-                                    StreamHandlePtr* pStreamHandle)
+                                    StreamHandlePtr* pStreamHandle,
+                                    const http::ConnectHandler& connectHandler)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
 
@@ -586,6 +587,8 @@ Error LauncherClient::getJobsStatus(const std::string& username,
       pStreamHandle->reset(new StreamHandle(pWeakClient));
 
    LOG_DEBUG_MESSAGE("- Launcher start job status request for: " + username);
+   if (connectHandler)
+      pClient->setConnectHandler(connectHandler);
 
    pClient->execute(
     [=](const http::Response& response)

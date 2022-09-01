@@ -16,6 +16,9 @@
 #ifndef SERVER_LAUNCHER_LOAD_BALANCER_HPP
 #define SERVER_LAUNCHER_LOAD_BALANCER_HPP
 
+#include <boost/function.hpp>
+#include <core/http/AsyncClient.hpp>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -26,7 +29,9 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-void syncLauncherLoadBalancerNodeState();
+void monitorLauncher();
+void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess = boost::function<void()>(),
+                                       const core::http::ErrorHandler& onError = core::http::ErrorHandler());
 
 } // namespace load_balancer
 } // namespace server
