@@ -52,9 +52,11 @@ try {
         def containers = [
           [os: 'bionic', arch: 'amd64'],
           [os: 'jammy', arch: 'amd64'],
+          [os: 'jammy', arch: 'arm64'],
           [os: 'centos7', arch: 'x86_64'],
           [os: 'rhel8', arch: 'x86_64'],
-          [os: 'fedora36', arch: 'x86_64'],
+          [os: 'rhel9', arch: 'x86_64'],
+          [os: 'rhel9', arch: 'arm64'],
           [os: 'opensuse15', arch: 'x86_64']
         ]
 
@@ -63,13 +65,13 @@ try {
             def index = j
             parallel_containers["${containers[j].os}-${containers[j].arch}"] = {
                 def current_container = containers[index]
-                node(current_image.arch) {
+                node("${current_container.arch} && linux") {
                     stage('prepare ws/container') {
                         prepareWorkspace()
                         container = pullBuildPush(image_name: 'jenkins/ide',
                                                   image_tag: "session-${current_container.os}",
-                                                  dockerfile: "docker/jenkins/Dockerfile.${current_container.os},
-                                                  build_args: jenkins_user_build_args(${current_container.arch}),
+                                                  dockerfile: "docker/jenkins/Dockerfile.${current_container.os}",
+                                                  build_args: jenkins_user_build_args(current_container.arch),
                                                   retry_image_pull: 5)
                         container.inside() {
                             stage('build session package') {
@@ -104,7 +106,7 @@ try {
 
                         // Publish the tarball on the dailies build page
                         withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
-                            sh "docker/jenkins/publish-build.sh --build session/${current_container.os} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
+                            sh "docker/jenkins/publish-build.sh --build session/${current_container.os}-${current_container.arch} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${current_container.arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
                         }
                     }
                 }
