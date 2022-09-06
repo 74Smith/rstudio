@@ -101,7 +101,7 @@ try {
 
                         // Copy the tarball to S3
                         retry(5) {
-                            sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/session/${current_container.os}/"
+                            sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/session/${current_container.os}/${current_container.arch}/"
                         }
 
                         // Publish the tarball on the dailies build page
