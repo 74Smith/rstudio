@@ -36,6 +36,9 @@ OUTPUT_FOLDER=rsp-session-${DISTRO}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_M
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
   OUTPUT_FOLDER="$OUTPUT_FOLDER$RSTUDIO_VERSION_SUFFIX"
 fi
+if [ -n "$ARCH" ]; then
+  OUTPUT_FOLDER="${OUTPUT_FOLDER}-${ARCH}"
+fi
 OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
 # make output directories
