@@ -191,8 +191,11 @@ public:
 
 protected:
 
-   virtual bool authenticate(boost::shared_ptr<HttpConnection>)
+   virtual bool authenticate(boost::shared_ptr<HttpConnection> ptrConnection)
    {
+      // ensure request signature is valid
+      if (!http_methods::verifyRequestSignature(ptrConnection->request()))
+         return false;
       return true;
    }
 

@@ -35,6 +35,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <server_core/http/SecureCookie.hpp>

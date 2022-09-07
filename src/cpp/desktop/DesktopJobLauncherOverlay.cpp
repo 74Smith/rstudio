@@ -922,10 +922,10 @@ void JobLauncherImpl::onCookieAdded(const QNetworkCookie& cookie)
        cookieName == kCSRFTokenCookie ||
        cookieName == kPersistAuthCookie ||
        cookieName == kUserListCookie ||
-       cookieName == kUserIdCookie kLegacyCookieSuffix ||
-       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
-       cookieName == kUserListCookie kLegacyCookieSuffix ||
-       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
+       cookieName == std::string(kUserIdCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kCSRFTokenCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kUserListCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kPersistAuthCookie) + std::string(kLegacyCookieSuffix))
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
@@ -962,10 +962,10 @@ void JobLauncherImpl::onLocalCookieAdded(const QNetworkCookie& cookie)
        cookieName == kCSRFTokenCookie ||
        cookieName == kPersistAuthCookie ||
        cookieName == kUserListCookie ||
-       cookieName == kUserIdCookie kLegacyCookieSuffix ||
-       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
-       cookieName == kUserListCookie kLegacyCookieSuffix ||
-       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
+       cookieName == std::string(kUserIdCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kCSRFTokenCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kUserListCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kPersistAuthCookie) + std::string(kLegacyCookieSuffix))
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {

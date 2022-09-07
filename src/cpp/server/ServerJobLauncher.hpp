@@ -31,6 +31,7 @@ constexpr const char* kPortTokenEnvVar = "RS_PORT_TOKEN";
 constexpr const char* kUriSchemeEnvVar = "RS_URI_SCHEME";
 constexpr const char* kSessionUrlEnvVar = "RS_SESSION_URL";
 constexpr const char* kServerUrlEnvVar = "RS_SERVER_URL";
+constexpr const char* kUvicornRootPathEnvVar = "UVICORN_ROOT_PATH";
 
 // VS Code session environment variables
 constexpr const char* kHomeUrlEnvVar = "RS_HOME_URL";
@@ -153,6 +154,9 @@ boost::shared_ptr<rstudio::job_launcher::client::LauncherClient> launcherClient(
 bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
                               rstudio::job_launcher::client::SessionEndpoint* pOutEndpoint);
+
+void removeCachedSessionEndpoint(const std::string& sessionId,
+                                 const std::string& username);
 
 void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,

@@ -1,3 +1,18 @@
+/*
+ * DataFactories.ts
+ *
+ * Copyright (C) 2022 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import { 
   IJob,
   IModel,
@@ -6,6 +21,7 @@ import {
   IRecentProject,
   ISession, ISharedProject, Primitive
 } from './Interface';
+import { RStudio } from './Workbenches';
 
 export function randHex(size = 8): string {
   return new Array<number>(size).fill(0).map(() => Math.floor(Math.random() * 16).toString(16)).join('').toLowerCase();
@@ -61,11 +77,11 @@ export function createSession(model?: IModel): ISession {
   const now = date.valueOf();
 
   const session = {
-    display_name: 'RStudio Session',
+    display_name: `${RStudio} Session`,
     id: randHex(16),
     url: LOCAL_URL,
     job_name: '',
-    label: 'RStudio Session',
+    label: `${RStudio} Session`,
     running: false,
     executing: false,
     suspend_size: 0,
@@ -76,7 +92,7 @@ export function createSession(model?: IModel): ISession {
     working_dir: PATH,
     created: now,
     last_used: now,
-    workbench: 'RStudio',
+    workbench: RStudio,
     pending: false,
     job_status: '',
     job_id: '',
@@ -108,7 +124,8 @@ export function createRecentProject(model?: IModel): IRecentProject {
     owner: 'k8s',
     url: LOCAL_URL,
     canonical_path: PATH,
-    formatted: new Map<string & keyof IRecentProject, Primitive>()
+    formatted: new Map<string & keyof IRecentProject, Primitive>(),
+    workbenches: [ 'RStudio' ]
   };
 }
 
@@ -148,12 +165,12 @@ export function createPublishRecord(): IPublishRecord {
 export function createJob(session?: ISession): IJob {
   const date = new Date();
   const id = randHex(16);
-  let name = 'RStudio Session';
+  let name = `${RStudio} Session`;
   const tags = [
     id,
     id.slice(0, 12),
     'rstudio-r-session',
-    'rstudio-r-session-name:RStudio Session'
+    `rstudio-r-session-name:${RStudio} Session`
   ];
   if (session) {
     const url = new URL(session.url);
@@ -162,7 +179,7 @@ export function createJob(session?: ISession): IJob {
     tags[1] = tags[0].slice(0, 12);
     tags.push(session.id);
     tags.push(`rstudio-r-session-id:${session.id}`);
-    name = `Session ${urlId} (${USER}) - RStudio Session`;
+    name = `Session ${urlId} (${USER}) - ${RStudio} Session`;
   }
   return {
     args: [],
@@ -226,6 +243,6 @@ export function createModel(): IModel {
     active_jobs: [],
     completed_jobs: [],
     short_commit: '99999999',
-    workbenches: [ 'RStudio' ]
+    workbenches: [ RStudio ]
   };
 }

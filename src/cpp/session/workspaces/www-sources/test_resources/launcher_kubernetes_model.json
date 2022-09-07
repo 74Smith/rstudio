@@ -6,7 +6,7 @@
             "url": "http://34.220.46.246/s/730f4cfc78a31e51df78a/",
             "project": null,
             "project_id": "none",
-            "display_name": "RStudio Session",
+            "display_name": "RStudio Pro Session",
             "id": "e51df78a",
             "working_dir": "~",
             "running": false,
@@ -16,10 +16,10 @@
             "r_version": "4.1.0",
             "r_version_label": "",
             "r_version_home": "/opt/R/4.1.0/lib/R",
-            "label": "RStudio Session",
+            "label": "RStudio Pro Session",
             "suspend_size": 1135573,
             "launch_parameters": {
-                "name": "RStudio Session",
+                "name": "RStudio Pro Session",
                 "cluster": "Kubernetes",
                 "placement_constraints": [],
                 "resource_limits": [
@@ -59,7 +59,7 @@
         {
             "id": "S3ViZXJuZXRlczpzZXNzaW9uLTczMGY0Y2ZjNzhhMzFlNTFkZjc4YS1jcmFpZy0tLXJzdHVkaW8tc2Vzc2lvbi04cW5uYw==",
             "cluster": "Kubernetes",
-            "name": "Session 730f4cfc78a31e51df78a (test1) - RStudio Session",
+            "name": "Session 730f4cfc78a31e51df78a (test1) - RStudio Pro Session",
             "user": "test1",
             "queues": [],
             "workingDirectory": "",
@@ -87,7 +87,7 @@
                 "730f4cfc78a31",
                 "e51df78a",
                 "rstudio-r-session",
-                "rstudio-r-session-name:RStudio Session",
+                "rstudio-r-session-name:RStudio Pro Session",
                 "rstudio-r-session-id:730f4cfc78a31e51df78a"
             ]
         }

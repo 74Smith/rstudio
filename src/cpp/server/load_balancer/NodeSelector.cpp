@@ -139,7 +139,7 @@ bool compareBySessions(const NodeStatus& node1, const NodeStatus& node2)
 
 bool compareByLoad(const NodeStatus& node1, const NodeStatus& node2)
 {
-   return (node1.load5 / node1.cores) < (node2.load5 / node2.cores);
+   return (node1.load5 / std::max(node1.cores, 1)) < (node2.load5 / std::max(node2.cores, 1));
 }
 
 std::string selectedNode(std::vector<Node> nodes)
@@ -190,6 +190,13 @@ std::vector<Node> balanceByLoad(std::vector<NodeStatus> nodeStatus)
 std::vector<Node> balanceByHash(const std::string& username,
                                 std::vector<NodeStatus> nodeStatus)
 {
+   // Avoid divide-by-zero for modulo operator in the unlikely case there are no nodes
+   if (nodeStatus.size() == 0)
+   {
+      LOG_WARNING_MESSAGE("No available nodes to balance request");
+      return toNodes(nodeStatus);
+   }
+
    // compute a hash on the username
    uint64 hash = CityHash64(username.data(), username.length());
 

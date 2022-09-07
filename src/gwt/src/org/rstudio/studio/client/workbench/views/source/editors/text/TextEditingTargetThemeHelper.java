@@ -16,12 +16,14 @@ package org.rstudio.studio.client.workbench.views.source.editors.text;
 
 import java.util.ArrayList;
 
+import org.rstudio.core.client.ColorUtil;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.Timers;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorThemeChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorThemeStyleChangedEvent;
 
+import com.google.gwt.core.client.Scheduler;
 import com.google.gwt.dom.client.Element;
 import com.google.gwt.dom.client.Style;
 import com.google.gwt.event.shared.HandlerManager;
@@ -69,15 +71,26 @@ public class TextEditingTargetThemeHelper
  
    private void syncToEditorTheme(TextEditingTarget editingTarget)
    {
+      // delay execution so that the browser has a chance to apply styles
+      // https://github.com/rstudio/rstudio/issues/11868
+      Scheduler.get().scheduleDeferred(() ->
+      {
+         syncToEditorThemeImpl(editingTarget);
+      });
+   }
+   
+   private void syncToEditorThemeImpl(TextEditingTarget editingTarget)
+   {
       // ensure we're passed a real widget
       Widget editingWidget = editingTarget.asWidget();
       if (editingWidget == null)
          return;
       
+      // get the element containing the editor
       Element editorContainer = editingWidget.getElement();
       Element[] aceContentElements =
             DomUtils.getElementsByClassName(editorContainer, "ace_scroller");
-      
+
       int n = aceContentElements.length;
       if (editingTarget.isVisualModeActivated())
       {
@@ -98,6 +111,9 @@ public class TextEditingTargetThemeHelper
       currentStyle_ = DomUtils.getComputedStyles(content);
       currentContent_ = content;
       
+      String bg = ColorUtil.RGBColor.fromCss(currentStyle_.getBackgroundColor()).asHex();
+      editingTarget.getDocDisplay().setBackgroundColor(bg);
+
       // call all registered handlers
       handlers_.fireEvent(new EditorThemeStyleChangedEvent(content, currentStyle_));
    }

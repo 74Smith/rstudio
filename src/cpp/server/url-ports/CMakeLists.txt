@@ -25,14 +25,14 @@ set(URL_SOURCE_FILES
 
 # set include directories
 include_directories(
+   include
    ${Boost_INCLUDE_DIRS}
    ${SERVER_SYSTEM_INCLUDE_DIRS}
    ${CORE_INCLUDE_DIRS}
    ${SERVER_CORE_SOURCE_DIR}/include
    ${SHARED_CORE_SOURCE_DIR}/include
    ${CORE_SOURCE_DIR}/include
-   #${URL_INCLUDE_DIR}
-   include
+   ${TESTS_INCLUDE_DIR}
 )
 
 # define executable
@@ -45,3 +45,19 @@ target_link_libraries(rserver-url
 
 # installation rules
 install(TARGETS rserver-url DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+# test files
+if (RSTUDIO_UNIT_TESTS_ENABLED)
+
+   set(URL_TEST_FILES
+       UrlPortsMainTests.cpp)
+
+   add_executable(rserver-url-tests
+      TestMain.cpp
+      ${URL_TEST_FILES}
+   )
+
+   target_link_libraries(rserver-url-tests
+      rstudio-server-core
+   )
+endif()

@@ -129,6 +129,10 @@ public:
    static const std::string kSuspendTimestamp;
    static const std::string kBlockingSuspend;
    static const std::string kLaunchParameters;
+   static const std::string kSuspendSize;
+   static const std::string kWorkbench;
+   static const std::string kId;
+   static const std::string kDisplayName;
 
    // The rsession process has exited with an exit code
    static bool isExitedState(const std::string& state)

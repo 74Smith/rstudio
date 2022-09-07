@@ -76,7 +76,10 @@ const std::string ActiveSession::kLastResumed = "last_resumed";
 const std::string ActiveSession::kSuspendTimestamp = "suspend_timestamp";
 const std::string ActiveSession::kBlockingSuspend = "blocking_suspend";
 const std::string ActiveSession::kLaunchParameters = "launch_parameters";
-
+const std::string ActiveSession::kSuspendSize = "suspend_size";
+const std::string ActiveSession::kWorkbench = "workbench";
+const std::string ActiveSession::kId = "id";
+const std::string ActiveSession::kDisplayName = "display_name";
 
 ActiveSessions::ActiveSessions(std::shared_ptr<IActiveSessionsStorage> storage, const FilePath& rootStoragePath) :
    storage_(storage)

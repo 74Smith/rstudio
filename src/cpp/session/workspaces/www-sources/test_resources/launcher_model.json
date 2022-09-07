@@ -6,7 +6,7 @@
       "url": "http://localhost:8787/s/d5de8cfc78a31209a3849/",
       "project": null,
       "project_id": "none",
-      "display_name": "RStudio Session",
+      "display_name": "RStudio Pro Session",
       "id": "209a3849",
       "working_dir": "~",
       "running": true,
@@ -16,10 +16,10 @@
       "r_version": "4.1.2",
       "r_version_label": "",
       "r_version_home": "/usr/lib/R",
-      "label": "RStudio Session",
+      "label": "RStudio Pro Session",
       "suspend_size": 0,
       "launch_parameters": {
-        "name": "RStudio Session",
+        "name": "RStudio Pro Session",
         "cluster": "Local",
         "placement_constraints": [],
         "resource_limits": [],
@@ -34,7 +34,7 @@
         {
           "id": "TG9jYWw6LVFpMkdMb2lQajE2cnpyUXpjWTludz09",
           "cluster": "Local",
-          "name": "Session d5de8cfc78a31209a3849 (temp1) - RStudio Session",
+          "name": "Session d5de8cfc78a31209a3849 (temp1) - RStudio Pro Session",
           "user": "temp1",
           "queues": [],
           "workingDirectory": "",
@@ -59,7 +59,7 @@
             "d5de8cfc78a31",
             "209a3849",
             "rstudio-r-session",
-            "rstudio-r-session-name:RStudio Session",
+            "rstudio-r-session-name:RStudio Pro Session",
             "rstudio-r-session-id:d5de8cfc78a31209a3849"
           ],
           "formatted": {}
@@ -67,7 +67,7 @@
       ],
       "job_id": "TG9jYWw6LVFpMkdMb2lQajE2cnpyUXpjWTludz09",
       "job_start_time": "2021-11-12T22:18:03.287309Z",
-      "job_name": "RStudio Session"
+      "job_name": "RStudio Pro Session"
     }
   ],
   "remaining_sessions": 2147483647,

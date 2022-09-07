@@ -1764,6 +1764,14 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, "read_config_json", params, requestCallback);
    }
 
+   public void getIssueUrl(String id, 
+                           ServerRequestCallback<String> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(id));
+      sendRequest(RPC_SCOPE, GET_ISSUE_URL, params, requestCallback);
+   }
+
    public String getFileExportUrl(String name,
                                   FileSystemItem parentDirectory,
                                   ArrayList<String> filenames)
@@ -2499,6 +2507,14 @@ public class RemoteServer implements Server
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(path));
       sendRequest(RPC_SCOPE, ENSURE_FILE_EXISTS, params, requestCallback);
+   }
+
+   public void createAliasedPath(String path,
+                                 ServerRequestCallback<String> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(path));
+      sendRequest(RPC_SCOPE, CREATE_ALIASED_PATH, params, requestCallback);
    }
 
    public void detectFreeVars(String code,
@@ -4510,6 +4526,7 @@ public class RemoteServer implements Server
    @Override
    public void beginFind(String searchString,
                          boolean regex,
+                         boolean isWholeWord,
                          boolean ignoreCase,
                          FileSystemItem directory,
                          JsArrayString includeFilePatterns,
@@ -4521,13 +4538,14 @@ public class RemoteServer implements Server
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(searchString));
       params.set(1, JSONBoolean.getInstance(regex));
-      params.set(2, JSONBoolean.getInstance(ignoreCase));
-      params.set(3, new JSONString(directory == null ? ""
+      params.set(2, JSONBoolean.getInstance(isWholeWord));
+      params.set(3, JSONBoolean.getInstance(ignoreCase));
+      params.set(4, new JSONString(directory == null ? ""
                                                      : directory.getPath()));
-      params.set(4, new JSONArray(includeFilePatterns));
-      params.set(5, JSONBoolean.getInstance(useGitGrep));
-      params.set(6, JSONBoolean.getInstance(excludeGitIgnore));
-      params.set(7, new JSONArray(excludeFilePatterns));
+      params.set(5, new JSONArray(includeFilePatterns));
+      params.set(6, JSONBoolean.getInstance(useGitGrep));
+      params.set(7, JSONBoolean.getInstance(excludeGitIgnore));
+      params.set(8, new JSONArray(excludeFilePatterns));
       sendRequest(RPC_SCOPE, BEGIN_FIND, params, requestCallback);
    }
 
@@ -4574,6 +4592,7 @@ public class RemoteServer implements Server
    @Override
    public void completeReplace(String searchString,
                                boolean regex,
+                               boolean isWholeWord,
                                boolean searchIgnoreCase,
                                FileSystemItem directory,
                                JsArrayString includeFilePatterns,
@@ -4587,15 +4606,16 @@ public class RemoteServer implements Server
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(searchString));
       params.set(1, JSONBoolean.getInstance(regex));
-      params.set(2, JSONBoolean.getInstance(searchIgnoreCase));
-      params.set(3, new JSONString(directory == null ? ""
+      params.set(2, JSONBoolean.getInstance(isWholeWord));
+      params.set(3, JSONBoolean.getInstance(searchIgnoreCase));
+      params.set(4, new JSONString(directory == null ? ""
                                                      : directory.getPath()));
-      params.set(4, new JSONArray(includeFilePatterns));
-      params.set(5, JSONBoolean.getInstance(useGitGrep));
-      params.set(6, JSONBoolean.getInstance(excludeGitIgnore));
-      params.set(7, new JSONArray(excludeFilePatterns));
-      params.set(8, new JSONNumber(searchResults));
-      params.set(9, new JSONString(replaceString));
+      params.set(5, new JSONArray(includeFilePatterns));
+      params.set(6, JSONBoolean.getInstance(useGitGrep));
+      params.set(7, JSONBoolean.getInstance(excludeGitIgnore));
+      params.set(8, new JSONArray(excludeFilePatterns));
+      params.set(9, new JSONNumber(searchResults));
+      params.set(10, new JSONString(replaceString));
 
       sendRequest(RPC_SCOPE, COMPLETE_REPLACE, params, requestCallback);
    }
@@ -6719,6 +6739,7 @@ public class RemoteServer implements Server
    private static final String RENAME_FILE = "rename_file";
    private static final String TOUCH_FILE = "touch_file";
    private static final String COMPLETE_UPLOAD = "complete_upload";
+   private static final String GET_ISSUE_URL = "get_issue_url";
 
    private static final String GET_PLOT_TEMPDIR = "get_plot_tempdir";
    private static final String NEXT_PLOT = "next_plot";
@@ -6779,6 +6800,7 @@ public class RemoteServer implements Server
    private static final String SET_DOC_ORDER = "set_doc_order";
    private static final String REMOVE_CACHED_DATA = "remove_cached_data";
    private static final String ENSURE_FILE_EXISTS = "ensure_file_exists";
+   private static final String CREATE_ALIASED_PATH = "create_aliased_path";
    private static final String GET_SOURCE_DOCUMENT = "get_source_document";
 
    private static final String EXPLORER_INSPECT_OBJECT = "explorer_inspect_object";

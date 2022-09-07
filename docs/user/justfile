@@ -1,0 +1,6 @@
+preview:
+    quarto preview
+
+clean:
+    rm -r _site
+    rm -r .quarto

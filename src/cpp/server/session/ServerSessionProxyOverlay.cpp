@@ -24,6 +24,7 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/Cookie.hpp>
 #include <core/http/ChunkProxy.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/SocketProxy.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
@@ -178,7 +179,7 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // if it's not possible to get https in the same output line, override the protocol based on the
 // rserver session-ssl-enabled configuration
 const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
-const char* s_vscodePortRegex = "[S|s]erver listening on (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
+const char* s_vscodePortRegex = "(?:[Ss]erver listening on|Web UI available at) (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
 boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");

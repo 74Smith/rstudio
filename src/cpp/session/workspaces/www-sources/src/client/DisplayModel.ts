@@ -1,10 +1,10 @@
 /*
  * DisplayModel.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -22,6 +22,7 @@ import {
 } from './Interface';
 import Formatter from './Formatter';
 import HomepageClient from './HomepageClient';
+import { JupyterLab, JupyterNotebook, RStudio } from './Workbenches';
 
 export default class DisplayModel extends EventTarget {
 
@@ -83,7 +84,8 @@ export default class DisplayModel extends EventTarget {
         owner:          project.project_owner,
         path:           project.project_dir, 
         url:            project.url,
-        formatted:      new Map<string & keyof IRecentProject, Primitive>()
+        formatted:      new Map<string & keyof IRecentProject, Primitive>(),
+        workbenches:      [ RStudio ]
       });
     }
 
@@ -103,7 +105,8 @@ export default class DisplayModel extends EventTarget {
           owner:          'Me',
           path:           notebook.path, 
           url:            '',
-          formatted:      new Map<string & keyof IRecentProject, Primitive>()
+          formatted:      new Map<string & keyof IRecentProject, Primitive>(),
+          workbenches:      [ JupyterLab, JupyterNotebook ]
         });
       }
     }  
@@ -186,11 +189,11 @@ export default class DisplayModel extends EventTarget {
 
     // initialize empty job status on all sessions
     // modify session URLs to include launcher argument
-    // if the model has launcher_sessions flag and session workbench is RStudio
+    // if the model has launcher_sessions flag and session workbench is RStudio Pro
     for (const session of model.sessions) {
       session.job_status = '';
       session.jobs = session.jobs || [];
-      if (model.launcher_sessions && session.workbench === 'RStudio' && session.url) {
+      if (model.launcher_sessions && session.workbench === RStudio && session.url) {
         try {
           const url = new URL(session.url);
           url.searchParams.set('launcher', '1');
@@ -415,7 +418,13 @@ export default class DisplayModel extends EventTarget {
       // types do not support projects
       const names = [];
       for (const workbench of workbenches) {
-        const name = workbench + ' ' + base;
+        let name = `${workbench} ${base}`;
+        if (workbench === RStudio) { 
+          // perform a translation for RStudio workbench to show
+          // "RStudio Pro Session" rather than "RStudio Session"
+          // This is for compatibility with existing metadata
+          name = `${workbench} Pro ${base}`;
+        }
         names.push(generateSuffix(name));
       }
 

@@ -57,6 +57,7 @@
 
 #define kWorkspacesSessionStatusEventMethod "session_status_event"
 #define kWorkspacesSessionStatusUpdateMethod "session_status_update"
+#define kWorkspacesGetSessionInfoMethod "get_session_info"
 
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"

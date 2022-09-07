@@ -779,7 +779,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
    // begin session
    using namespace module_context;
    activeSession().beginSession(rVersion(), rHomeDir(), rVersionLabel());
-   LOG_DEBUG_MESSAGE("Beginning session: " + activeSession().id() + " with activityState: " + activeSession().activityState());
+   LOG_DEBUG_MESSAGE("Beginning session: " + activeSession().id() + " with activityState: " + activeSession().activityState() + " for username: " + core::system::username() + " effective uid: " + std::to_string(core::system::effectiveUserId()));
 
    // setup fork handlers
    main_process::setupForkHandlers();
@@ -1982,6 +1982,8 @@ int main(int argc, char * const argv[])
 
       // Initialize rpc to rserver before options. Rpc validates session scope with db session storage
       error = socket_rpc::initialize();
+      if (error)
+         return sessionExitFailure(error, ERROR_LOCATION);
 
       // read program options
       std::ostringstream osWarnings;
@@ -2063,9 +2065,6 @@ int main(int argc, char * const argv[])
                                         true); // force log dir to be under user's home directory
          }
       }
-
-      if (error)
-         return sessionExitFailure(error, ERROR_LOCATION);
 
       error = rpc::initialize();
       if (error)

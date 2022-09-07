@@ -16,6 +16,7 @@
 #include <server/jupyter/Jupyter.hpp>
 
 #include <core/RegexUtils.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/system/PosixChildProcess.hpp>
 
 #include <shared_core/SafeConvert.hpp>
@@ -24,8 +25,6 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
-
-#include <server_core/http/HeaderConstants.hpp>
 
 #include <session/SessionConstants.hpp>
 

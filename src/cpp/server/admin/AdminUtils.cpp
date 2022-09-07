@@ -17,11 +17,11 @@
 #include <core/FileSerializer.hpp>
 #include <core/DateTime.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/Request.hpp>
 #include <core/text/TemplateFilter.hpp>
 #include <core/json/JsonRpc.hpp>
 
-#include <server_core/http/HeaderConstants.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 

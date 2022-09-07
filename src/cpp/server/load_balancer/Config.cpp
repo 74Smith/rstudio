@@ -319,14 +319,14 @@ Error Config::read()
                   // (not the temporary node) since it will have the external
                   // hostname
                   wwwHostName = clusterNode->host + ":" + clusterNode->port;
-                  LOG_INFO_MESSAGE("Attempting to initialize node from legacy configuration with " + wwwHostName);
+                  LOG_INFO_MESSAGE("Load balanced node name configured from legacy nodes list: " + wwwHostName);
                   break;
                }
             }
          }
          else if (!wwwHostName.empty())
          {
-            LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
+            LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
          }
 
          error = initLocalNode(wwwHostName, dbConnection);
@@ -526,6 +526,8 @@ Error Config::read()
                      Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
                      if (error)
                         LOG_ERROR(error);
+                     else
+                        LOG_DEBUG_MESSAGE("Updated last seen time in DB for load balanced node");
                   }
                   return true;
                }

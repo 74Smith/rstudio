@@ -1,10 +1,10 @@
 /*
  * SessionTutorial.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -21,7 +21,17 @@ export default class Session extends React.Component {
     return (
       <div>
         <div className="listItem navigable">
-          <div className="itemImage rstudio" />
+          <div className="itemImage flex-center" style = { { 
+            backgroundColor: 'var(--primary)',
+            borderRadius: '100%',
+            fontSize: '20pt',
+            fontWeight: 900
+          } }
+          >
+            <span className="bi bi-plus" style={ {
+              color: 'var(--primary-fg)'
+            } }/>
+          </div>
           <div className="itemDetails">
 
             <div className="itemHeader">

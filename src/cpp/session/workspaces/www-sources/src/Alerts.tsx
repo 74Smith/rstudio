@@ -1,10 +1,10 @@
 /*
  * Alerts.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -35,12 +35,21 @@ const alerts = new Map<string, IAlertProps>();
 const alertOrder = new Array<string>();
 
 function dismissAlert(hash: string) {
-  alerts.delete(hash);
-  const ind = alertOrder.findIndex(key => key === hash);
-  if (ind > -1) {
-    alertOrder.splice(ind, 1);
-  }
-  hooks.forEach(fn => fn());
+  // run the dismissal hook for the individual alert first
+  dismissals.get(hash)?.();
+  dismissals.delete(hash);
+
+  // update the visuals after 500ms of transition time
+  setTimeout(() => {
+    alerts.delete(hash);
+    const ind = alertOrder.findIndex(key => key === hash);
+    if (ind > -1) {
+      alertOrder.splice(ind, 1);
+    }
+
+    // update the state of any rendered Alert stacks
+    hooks.forEach(fn => fn());
+  }, 500);
 }
 
 /* CSSTransition updates */
@@ -61,6 +70,8 @@ interface IAlertPropsInternal extends IAlertProps {
    hash: string;
 }
 
+const dismissals = new Map<string, () => void>();
+
 function Alert({ 
   children,
   actions,
@@ -76,6 +87,18 @@ function Alert({
   const [ show, setShow ] = useState(true);
 
   const alertRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const dismissal = () => {
+      setShow(false);
+    };
+
+    dismissals.set(hash, dismissal);
+
+    return () => {
+      dismissals.delete(hash);
+    };
+  }, [ hash ]);
 
   return (
     <CSSTransition
@@ -103,10 +126,7 @@ function Alert({
               <button 
                 className="dismiss btn-primary"
                 onClick={ () => {
-                  setShow(false);
-                  setTimeout(() => {
-                    dismissAlert(hash);
-                  }, 500);
+                  dismissAlert(hash);
                   onDismiss?.(hash);
                 } }
               >
