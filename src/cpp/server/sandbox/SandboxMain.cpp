@@ -368,7 +368,8 @@ int main(int argc, char * const argv[])
          //
          // Standard input for this process comes from the launch profile.
 
-         // configure resource limits from the profile
+         // configure the soft resource limits from the profile after having dropped privs
+         // Note: if needed, we could support privileged limits as well by making this call earlier. 
          rstudio::core::system::setProcessLimits(profile.config.limits);
 
 
