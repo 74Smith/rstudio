@@ -198,12 +198,6 @@ int main(int argc, char * const argv[])
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // NOTE: additional resource related restrictions can be placed
-      // on the process by calling:
-      //
-      //  rstudio::core::system::setProcessLimits
-      //
-
       // drop privilege
       if (rstudio::core::system::effectiveUserIsRoot())
       {
@@ -374,11 +368,9 @@ int main(int argc, char * const argv[])
          //
          // Standard input for this process comes from the launch profile.
 
-         // NOTE: additional resource related restrictions can be placed
-         // on the process by calling:
-         //
-         //  rstudio::core::system::setProcessLimits
-         //
+         // configure resource limits from the profile
+         rstudio::core::system::setProcessLimits(profile.config.limits);
+
 
          // Unroll environment config
          rstudio::core::system::ProcessArgs *environment;
