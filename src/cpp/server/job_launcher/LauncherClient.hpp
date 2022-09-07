@@ -50,6 +50,7 @@ typedef boost::function<bool(const std::string&, const std::string&)> OnJobStatu
 typedef boost::function<bool(const core::json::Object&)> OnJobsStatusHandler;
 typedef boost::function<bool(const core::json::Object&)> OnJobOutputHandler;
 typedef boost::function<bool(const core::json::Object&)> OnJobResourceUtilizationHandler;
+typedef boost::function<void()> SetLoadBalancerNodesCompletionHandler;
 
 static const std::string JobOperationCancel   = "cancel";
 static const std::string JobOperationKill     = "kill";
@@ -223,7 +224,8 @@ public:
    core::Error getJobsStatus(const std::string& username,
                              const OnJobsStatusHandler& onJobStatus,
                              const ErrorHandler& onError,
-                             StreamHandlePtr* pStreamHandle = nullptr);
+                             StreamHandlePtr* pStreamHandle = nullptr,
+                             const core::http::ConnectHandler& onConnect = core::http::ConnectHandler());
 
    core::Error getJobStatus(const std::string& jobId,
                             const std::string& username,
@@ -276,6 +278,12 @@ public:
                                          const ErrorHandler& onError,
                                          StreamHandlePtr* pStreamHandle = nullptr);
 
+   core::Error setLoadBalancerNodes(const std::string& username,
+                                    const std::string& cluster,
+                                    const core::json::Array& nodes,
+                                    const SetLoadBalancerNodesCompletionHandler& onComplete,
+                                    const ErrorHandler& onError);
+
 private:
    std::string createLauncherAuthCookie(const std::string& username,
                                         const core::http::Request& request);
@@ -324,6 +332,10 @@ private:
                                  const std::string& jobId,
                                  const ControlJobCompletionHandler& onComplete,
                                  const ErrorHandler& onError);
+
+   void handleSetLoadBalancerNodesResponse(const core::http::Response& response,
+                                           const SetLoadBalancerNodesCompletionHandler& onComplete,
+                                           const ErrorHandler& onError);
 
    core::Error getSessionPort(const std::string& jobId,
                               const std::string& username,
