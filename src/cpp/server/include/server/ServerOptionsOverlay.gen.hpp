@@ -88,6 +88,8 @@
 #define kLauncherAdhocJobsContainerImages            "launcher-adhoc-container-images"
 #define kLauncherSessionsForwardContainerEnvironment "launcher-sessions-forward-container-environment"
 #define kLauncherSessionsContainerForwardGroups      "launcher-sessions-container-forward-groups"
+#define kLocalLauncherCluster                        "local-launcher-cluster"
+#define kLauncherDirectLoadBalancing                 "launcher-direct-load-balancing"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"

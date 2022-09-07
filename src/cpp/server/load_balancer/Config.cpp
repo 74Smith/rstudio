@@ -1014,6 +1014,33 @@ bool Config::isValidNode(const std::string hostName) const
    return false;
 }
 
+bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode)
+{
+   bool found = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      for(const Node& node : nodes_)
+      {
+         for (job_launcher::client::SessionEndpoint endpoint : jobInfo.endpoints)
+         {
+            if (node.host == endpoint.host || node.ipv4 == endpoint.host)
+            {
+               *pNode = node;
+               found = true;
+               // prefer the local node if there is more than one in the list with the same host
+               if (node == localNode())
+                  return true;
+            }
+         }
+      }
+   }
+   END_LOCK_MUTEX
+
+   return found;
+}
+
+
 std::ostream& operator<<(std::ostream& os, const Config& config)
 {
    os << "local-node = " << config.localNode().toString() << std::endl;

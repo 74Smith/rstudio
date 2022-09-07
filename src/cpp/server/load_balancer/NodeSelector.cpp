@@ -65,11 +65,11 @@ public:
 
       LOCK_MUTEX(mutex_)
       {
-         NodeSelectionMap::iterator it = cache_.find(context);
-         if (it != cache_.end())
+         using namespace boost::posix_time;
+         NodeSelectionMap::iterator it = ctxCache_.find(context);
+         ptime now = second_clock::universal_time();
+         if (it != ctxCache_.end())
          {
-            using namespace boost::posix_time;
-            ptime now = second_clock::universal_time();
             ptime ts = it->second.timestamp;
             if ( (now - ts) < boost::posix_time::seconds(30) )
             {
@@ -78,8 +78,17 @@ public:
             }
             else
             {
-               cache_.erase(context);
+               ctxCache_.erase(context);
             }
+         }
+         // If there's no specific cached value for this session, check the global cache for a recent node status
+         // this is to limit the total number of node status requests sent in the cluster since they are expensive
+         // and can be generated when errors occur proxying a request, i.e. to start a new rworkspaces on the least
+         // busy node.
+         if (nodes.empty())
+         {
+            if (!timeCache_.nodes.empty() && (now - timeCache_.timestamp) < boost::posix_time::seconds(5))
+               nodes = timeCache_.nodes;
          }
       }
       END_LOCK_MUTEX
@@ -95,7 +104,9 @@ public:
 
       LOCK_MUTEX(mutex_)
       {
-         cache_[context] = selection;
+         ctxCache_[context] = selection;
+
+         timeCache_ = selection;
       }
       END_LOCK_MUTEX
    }
@@ -108,7 +119,8 @@ private:
       std::vector<Node> nodes;
    };
    typedef std::map<core::r_util::SessionContext, NodeSelection> NodeSelectionMap;
-   NodeSelectionMap cache_;
+   NodeSelectionMap ctxCache_;
+   NodeSelection timeCache_;
 };
 
 NodeSelectionCache& cache()

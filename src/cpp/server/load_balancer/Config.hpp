@@ -26,6 +26,7 @@
 #include <core/Thread.hpp>
 #include <shared_core/FilePath.hpp>
 #include <server_core/ServerDatabase.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
 
 #include "Node.hpp"
 
@@ -101,6 +102,8 @@ public:
    bool verifySslCerts() const;
 
    bool isValidNode(const std::string hostName) const;
+
+   bool findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode);
 
 private:
    core::Error initCluster(boost::shared_ptr<database::IConnection> dbConnection);

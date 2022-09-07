@@ -809,5 +809,11 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
             std::make_pair(kMonitorSocketPathEnvVar, monitorSocketPath().getAbsolutePath()));
 }
 
+bool isLocalLauncherCluster()
+{
+   std::string launcherAddress = getServerStringOption(kLauncherAddress);
+   return getServerBoolOption(kLocalLauncherCluster) || launcherAddress == "localhost" || launcherAddress == "127.0.0.1";
+}
+
 } // namespace server
 } // namespace rstudio

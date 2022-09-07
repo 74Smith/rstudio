@@ -1307,11 +1307,6 @@ Error setProfile(const std::string& sessionUrl,
             // Need to pass the session cert and key to the session via the environment
             pProfile->config.environment.push_back(std::make_pair(kSessionSslCertEnvVar, sessionSslCert));
             pProfile->config.environment.push_back(std::make_pair(kSessionSslCertKeyEnvVar, sessionSslCertKey));
-
-            // Cache this cert in this server for the session. If a subsequent request fails over to a different rserver
-            // it will get this value from the job's environment
-            LOG_DEBUG_MESSAGE("Caching initial sessionSslCert for session: " + sessionIdentifier + " and username: " + pProfile->context.username);
-            session_proxy::overlay::cacheSessionSslCert(sessionIdentifier, pProfile->context.username, sessionSslCert);
          }
       }
       else
@@ -1807,7 +1802,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       // Just in case we are resuming a session, make sure the old endpoint ssl, and proxy port caches are removed first
       removeCachedSessionEndpoint(sessionIdentifier, profile.context.username);
-      session_proxy::overlay::removeCachedSessionSslCert(sessionIdentifier, profile.context.username);
+      session_proxy::overlay::removeCachedSessionJobInfo(sessionIdentifier, profile.context.username);
       session_proxy::overlay::removeCachedSessionProxyPort(sessionIdentifier, profile.context.username);
 
       Error profileError = setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
@@ -2010,6 +2005,10 @@ Error sendJobSessionRequest(const http::Request& request,
       sendRequest(cachedEndpoints, sessionId, sessionSslCert,
        [=](const Error&)
        {
+          removeCachedSessionEndpoint(sessionId, pJob->user);
+          session_proxy::overlay::removeCachedSessionJobInfo(sessionId, pJob->user);
+          session_proxy::overlay::removeCachedSessionProxyPort(sessionId, pJob->user);
+
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
            pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),

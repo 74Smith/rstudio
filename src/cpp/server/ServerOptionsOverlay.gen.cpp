@@ -84,7 +84,7 @@ void Options::addOverlayOptions(
       "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.")
       (kResolveLoadBalancerNodes,
       value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
-      "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN.")
+      "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.")
       (kServerBalancerPath,
       value<std::string>(&overlayOptions_[kServerBalancerPath])->default_value("bin/rserver-balancer"),
       "The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located.")
@@ -189,19 +189,25 @@ void Options::addOverlayOptions(
       "Specifies a comma-separated list of available clusters for launching interactive sessions (or all Launcher clusters if empty).")
       (kLauncherAdhocJobsClusters,
       value<std::string>(&overlayOptions_[kLauncherAdhocJobsClusters])->default_value(""),
-      "Specifies a comma-separated list of available clusters for launching adhoc jobs (or all Launcher clusters if empty).")
+      "Specifies a comma-separated list of available clusters for launching ad hoc jobs (or all Launcher clusters if empty).")
       (kLauncherSessionsContainerImages,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerImages])->default_value(""),
       "Specifies a comma-separated list of available container images for launching interactive sessions (or all cluster images if empty). Only applicable for container-based job systems.")
       (kLauncherAdhocJobsContainerImages,
       value<std::string>(&overlayOptions_[kLauncherAdhocJobsContainerImages])->default_value(""),
-      "Specifies a comma-separated list of available container images for launching ad-hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.")
+      "Specifies a comma-separated list of available container images for launching ad hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.")
       (kLauncherSessionsForwardContainerEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardContainerEnvironment])->default_value("1"),
       "Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems.")
       (kLauncherSessionsContainerForwardGroups,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])->default_value("1"),
-      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.");
+      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.")
+      (kLocalLauncherCluster,
+      value<std::string>(&overlayOptions_[kLocalLauncherCluster])->default_value("0"),
+      "When launcher-sessions are enabled in a load balanced environment, indicates whether the job launcher instances are local to rserver (i.e. the job launcher is running on the same node, using the same cluster). Defaults to true when launcher-address=localhost or 127.0.0.1.")
+      (kLauncherDirectLoadBalancing,
+      value<std::string>(&overlayOptions_[kLauncherDirectLoadBalancing])->default_value("1"),
+      "When local-launcher-cluster is true, indicates whether each rserver should proxy requests to the job launcher node before proxying to the session. This ensures each rserver only connects to local sessions on the same node, eliminating the need for rservers to expose session ports to each other when a firewall is used.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -320,7 +326,7 @@ void Options::addOverlayOptions(
       "Specifies the path to the XML SAML metadata file. Overrides the metadata URL option if present.")
       (kAuthSamlMetadataUrl,
       value<std::string>(&overlayOptions_[kAuthSamlMetadataUrl])->default_value(""),
-      "Specifies the location of the XML SAML metadata on the Identity Provider. Requires backend connectivity.")
+      "Specifies the location of the XML SAML metadata on the Identity Provider. Requires back-end connectivity.")
       (kAuthSamlIdpEntityId,
       value<std::string>(&overlayOptions_[kAuthSamlIdpEntityId])->default_value(""),
       "Specifies the entity identifier (name or URI) of the Identity Provider. Only used if no metadata is defined.")

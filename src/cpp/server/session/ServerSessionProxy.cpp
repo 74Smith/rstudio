@@ -1059,6 +1059,10 @@ void proxyJupyterRequest(
    if (!sessionContextForRequest(ptrConnection, username, &context))
       return;
 
+   // apply optional proxy filter - this may load balance this request to another server
+   if (applyProxyFilter(ptrConnection, context))
+      return;
+
    overlay::proxyJupyterRequest(context,
                                 ptrConnection,
                                 boost::bind(handleContentError, ptrConnection, context, _1));
@@ -1071,6 +1075,10 @@ void proxyVSCodeRequest(
    // get session context
    r_util::SessionContext context;
    if (!sessionContextForRequest(ptrConnection, username, &context))
+      return;
+
+   // apply optional proxy filter - this may load balance this request to another server
+   if (applyProxyFilter(ptrConnection, context))
       return;
 
    overlay::proxyVSCodeRequest(context,
