@@ -24,6 +24,8 @@
 
 #include <boost/function.hpp>
 
+#include <core/http/Util.hpp>
+
 #define kProjectNone               "none"
 #define kUserIdLen                 5
 #define kProjectIdLen              8
@@ -197,6 +199,11 @@ public:
               (project_ == other.project_ && id_ < other.id_);
    }
 
+   const std::string sessionId() const
+   {
+      return core::http::util::urlEncode(projectId().asString()) + id();
+   }
+
 private:
    ProjectId project_;
    std::string id_;
@@ -250,6 +257,7 @@ struct SessionContext
        return username < other.username ||
               (username == other.username && scope < other.scope);
    }
+
 };
 
 
