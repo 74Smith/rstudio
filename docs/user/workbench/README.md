@@ -1,6 +1,6 @@
 # Posit Workbench User Guide
 
-- Source code: <https://github.com/rstudio/rstudio-pro/tree/main/docs/user>
+- Source code: <https://github.com/rstudio/rstudio-pro/tree/main/docs/user/workbench>
 - Deployment preview: <https://colorado.rstudio.com/rsc/posit-workbench-user-guide-preview/>
 
 ## Development
@@ -9,11 +9,11 @@
  * Download the CLI [here](https://github.com/~/latest)
  * Install the Quarto R Package with install.packages("quarto")
 2. Clone [rstudio-pro](https://github.com/~/rstudio-pro)
-3. Open up rstudio-pro/docs/user in your favorite IDE.
- * There is an Rproj file in rstudio-pro/docs/user.
+3. Open up rstudio-pro/docs/user/workbench in your favorite IDE.
+ * There is an Rproj file in rstudio-pro/docs/user/workbench.
 4. Serve the project.
  * From RStudio, enter quarto::quarto_preview()
- * From the command line, quarto preview from within the rstudio-pro/docs/user directory
+ * From the command line, quarto preview from within the rstudio-pro/docs/user/workbench directory
 This will serve the site to your web browser. Quarto will detect when you make changes to any of the `qmd` files and rerender that page.
 An exception to this is if the page contains code - Quarto will not rerender this during `quarto serve`.
 You need to render it manually with `quarto render file_name.qmd` (on the command line) or `quarto_render("file_name.qmd")` (in R).
@@ -30,12 +30,12 @@ In order to test that the Jenkinsfile build works properly, do the following.
 ```
 cd docs
 docker build --tag rstudio/docs .
-cd user
+cd user/workbench
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 cd app
 RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2022 RSTUDIO_VERSION_MINOR=11 RSTUDIO_VERSION_PATCH=0 RSTUDIO_VERSION_SUFFIX=-dev+999.pro1 cmake .
 ```
-Note that the `cmake` command needs to be run in the `docs/user` folder.
+Note that the `cmake` command needs to be run in the `docs/user/workbench` folder.
 
 This command populates the version number that appears in the final docs. 
 Feel free to change the various `RSTUDIO_*` variables.
@@ -47,9 +47,9 @@ Afterwards, exit the container, reenter the container from the project root dire
 
 ```
 ## Exit container & cd to root directory in order to test build in proper directory
-cd ../..
+cd ../../..
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
-cd app/docs/user
+cd app/docs/user/workbench
 make
 ```
 
@@ -63,9 +63,9 @@ The user guide site is built using Quarto. Download the latest version of Quarto
 
 ### Preview locally
 
-To preview the user guide locally first make sure you are in the `./docs/user/` directory. Then preview the site using the `quarto preview` command.
+To preview the user guide locally first make sure you are in the `./docs/user/workbench` directory. Then preview the site using the `quarto preview` command.
 
 ```bash
-cd docs/user
+cd docs/user/workbench
 quarto preview
 ```
