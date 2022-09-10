@@ -29,6 +29,7 @@
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <core/http/URL.hpp>
+#include <core/http/Util.hpp>
 #include <core/collection/LruCache.hpp>
 #include <shared_core/SafeConvert.hpp>
 #include <core/Thread.hpp>
@@ -814,7 +815,8 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
    auto fetchEndpoints = [=](ExponentialBackoffPtr pBackoff)
    {
-      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                                    const rstudio::job_launcher::impls::JobPtr& pJob)
       {
          if (endpoints.size() != 0)
          {
@@ -822,12 +824,25 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                      new rstudio::job_launcher::client::SessionEndpoints());
             *pSessionEndpoints = endpoints;
 
-            // It's awkward to figure out the HTTPs status from the output for vscode/jupyter and for rsessions,
-            // if ssl is enabled, we should connect with ssl even if we could not parse the output
             if (isSessionSslEnabled(pContext->context()))
             {
+               // It's awkward to figure out the HTTPs status from the output for vscode/jupyter and for rsessions,
+               // if ssl is enabled, we should connect with ssl even if we could not parse the output
                for (rstudio::job_launcher::client::SessionEndpoint& endpoint: *pSessionEndpoints)
                   endpoint.protocol = "https";
+
+               // If we configured this job with an auto sessionSsl cert, update the cache when we get the new endpoints.
+               // Although the certs are cached when the job is created, we might have started the job from another
+               // server in the cluster. This ensures we don't use stale cached session ssl certs.
+               if (useSessionSslAutoCert())
+               {
+                  std::string sessionSslCert = cacheJobSessionSslCert(pJob, pContext->sessionIdentifier(),
+                                                                      pContext->context().username, errorHandler);
+                  if (!sessionSslCert.empty())
+                     pContext->setSessionSslCert(sessionSslCert);
+                  else
+                     return; // error handler was called if there's no cert in the job
+               }
             }
 
             // attempt to proxy to the session endpoints (one at a time)
@@ -1036,9 +1051,13 @@ void implicitlyProxyToLauncherSession(const boost::shared_ptr<AsyncConnectionCon
    proxyToLauncherSession(pContext, pSessionEndpoints,
     [=](const Error& error)
     {
+       // Check for errors related to the endpoint/session ssl caches being stale and retry if so.
+       // This can happen when resuming a session in with load balancing enabled because we do not yet have cluster-wide
+       // session start or exit events
        if (error.getCode() == boost::system::errc::connection_refused ||
            error.getCode() == boost::system::errc::timed_out ||
-           error.getCode() == boost::system::errc::host_unreachable)
+           error.getCode() == boost::system::errc::host_unreachable ||
+           http::util::isSslCertificateVerifyFailedError(error))
        {
           LOG_DEBUG_MESSAGE("Error proxying request to cached launcher session - retrying: " + error.getSummary());
 
@@ -1126,32 +1145,12 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
       LOG_DEBUG_MESSAGE("getJobConnectionStatus - waiting for status of: " + sessionIdentifier + " clientInitId: " + clientInitId + " for user: " + username);
 }
 
-bool cacheJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob,
-                            const std::string sessionIdentifier,
-                            const std::string username,
-                            const http::ErrorHandler& errorHandler)
-{
-   std::string sslCert = rstudio::job_launcher::client::getJobEnvVar(pJob, kSessionSslCertEnvVar);
-   if (sslCert.empty())
-   {
-      LOG_WARNING_MESSAGE("Ssl cert for session: " + sessionIdentifier + " not found for job");
-
-      errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
-
-      return false;
-   }
-   else
-   {
-      LOG_DEBUG_MESSAGE("Caching sessionSslCert for session: " + sessionIdentifier);
-      cacheSessionSslCert(sessionIdentifier, username, sslCert);
-
-      return true;
-   }
-}
-
 void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
                            const http::ErrorHandler& errorHandler)
 {
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   bool hasCachedEndpoint = job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), pContext->context().username, &sessionEndpoint);
+
    // For Ssl, if we've already populated the cert, skip fetching it again just in case our cached entry has already expired
    if (isSessionSslEnabled(pContext->context()) && pContext->sessionSslCert().empty())
    {
@@ -1160,23 +1159,32 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
          std::string sessionSslCert;
          if (!getCachedSessionSslCert(pContext->sessionIdentifier(), pContext->context().username, &sessionSslCert))
          {
-            Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
-                                                                        pContext->context().username, true, false,
-            [pContext, errorHandler](const rstudio::job_launcher::impls::JobPtr& pJob)
+            if (hasCachedEndpoint)
             {
-               if (cacheJobSessionSslCert(pJob, pContext->sessionIdentifier(),
-                                          pContext->context().username, errorHandler))
-                  proxyRequestToSession(pContext, errorHandler);
-            },
-            [pContext, errorHandler](const core::Error& error) {
-               Error lookupErr = error;
-               lookupErr.addProperty("description", "Error in job lookup for uncached sessionSslCert for session: " + pContext->sessionIdentifier());
-               LOG_ERROR(lookupErr);
+               // The endpoint is cached, but not the session ssl cert. We used to always cache the session ssl cert before
+               // getting the endpoints but now update the session ssl cert with the endpoints. Because they are
+               // separate lru caches though, this is still a remote possibility.
+               LOG_DEBUG_MESSAGE("Cached endpoint but no cached ssl cert");
+               Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
+                                                                           pContext->context().username, true, false,
+               [pContext, errorHandler](const rstudio::job_launcher::impls::JobPtr& pJob)
+               {
+                  std::string sessionSslCert = cacheJobSessionSslCert(pJob, pContext->sessionIdentifier(),
+                                                                      pContext->context().username, errorHandler);
+                  if (!sessionSslCert.empty())
+                     proxyRequestToSession(pContext, errorHandler);
+               },
+               [pContext, errorHandler](const core::Error& error)
+               {
+                  Error lookupErr = error;
+                  lookupErr.addProperty("description", "Error in job lookup for uncached sessionSslCert for session: " + pContext->sessionIdentifier());
+                  LOG_ERROR(lookupErr);
 
-               errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
-            });
+                  errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+               });
 
-            return;
+               return;
+            }
          }
          else
          {
@@ -1187,8 +1195,7 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
          pContext->setSessionSslCert(getSessionSslCertAuthority());
    }
 
-   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (job_launcher::getCachedSessionEndpoint(pContext->sessionIdentifier(), pContext->context().username, &sessionEndpoint))
+   if (hasCachedEndpoint)
    {
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
@@ -1207,6 +1214,25 @@ collection::LruCache<std::string, std::string> s_sessionSslCertCache(1000);
 
 
 } // anonymous namespace
+
+std::string cacheJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob,
+                                   const std::string sessionIdentifier,
+                                   const std::string username,
+                                   const http::ErrorHandler& errorHandler)
+{
+   std::string sslCert = rstudio::job_launcher::client::getJobEnvVar(pJob, kSessionSslCertEnvVar);
+   if (sslCert.empty())
+   {
+      LOG_WARNING_MESSAGE("Ssl cert for session: " + sessionIdentifier + " not found for job");
+
+      errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+   }
+   else
+   {
+      cacheSessionSslCert(sessionIdentifier, username, sslCert);
+   }
+   return sslCert;
+}
 
 Error getLauncherSessionEndpoints(const std::string& sessionId,
                                   const std::string& username,
@@ -1282,7 +1308,8 @@ Error getSessionProxyPort(
       {
          Error error = job_launcher::launcherClient()->getSessionEndpoints(
           sessionId, kSessionProxyDefaultPort, username, s_proxyPortRegex,
-          [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+          [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+              const rstudio::job_launcher::impls::JobPtr& pEndpointsJob)
           {
              if (endpoints.size() == 0)
              {
@@ -1628,39 +1655,46 @@ bool proxyLocalhostRequest(
    const std::string sessionIdentifier = project + context.scope.id();
    std::string sessionSslCert;
 
+   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   bool hasCachedEndpoint = job_launcher::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint);
+
    if (isSessionSslEnabled(context))
    {
       if (useSessionSslAutoCert())
       {
          if (!getCachedSessionSslCert(sessionIdentifier, context.username, &sessionSslCert))
          {
-            LOG_DEBUG_MESSAGE("Proxy localhost port - fetching session Ssl cert: " + request.uri() + " and port: " + port);
-            boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
-            Error error = job_launcher::launcherClient()->getSessionJob(sessionIdentifier,
-                                                                        context.username, true, false,
-            [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+            if (hasCachedEndpoint)
             {
-               if (cacheJobSessionSslCert(pJob, sessionIdentifier, context.username, errorHandler))
-                  proxyLocalhostRequest(*pRequest, port, context, ptrConnection,
-                                        responseHandler, errorHandler);
-            },
-            [=](const core::Error& error) {
-               Error lookupErr = error;
-               lookupErr.addProperty("description", "Error in job lookup for uncached sessionSslCert for session: " + sessionIdentifier);
-               LOG_ERROR(lookupErr);
+               LOG_DEBUG_MESSAGE("Has cached endpoint but no sessionSslCert - proxy localhost port - fetching session Ssl cert: " + request.uri() + " and port: " + port);
+               boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+               Error error = job_launcher::launcherClient()->getSessionJob(sessionIdentifier,
+                                                                           context.username, true, false,
+               [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+               {
+                  if (!cacheJobSessionSslCert(pJob, sessionIdentifier, context.username, errorHandler).empty())
+                     proxyLocalhostRequest(*pRequest, port, context, ptrConnection,
+                                           responseHandler, errorHandler);
+               },
+               [=](const core::Error& error) {
+                  Error lookupErr = error;
+                  lookupErr.addProperty("description", "Error in job lookup for uncached sessionSslCert for session: " + sessionIdentifier);
+                  LOG_ERROR(lookupErr);
 
-               errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
-            });
+                  errorHandler(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+               });
 
-            return true;
+               return true;
+            }
+            else
+               LOG_DEBUG_MESSAGE("No cached endpoint or sessionSslCert");
          }
       }
       else
          sessionSslCert = getSessionSslCertAuthority();
    }
 
-   rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
-   if (job_launcher::getCachedSessionEndpoint(sessionIdentifier, context.username, &sessionEndpoint))
+   if (hasCachedEndpoint)
    {
       // copy the request over to a new shared_ptr so we can capture it
       boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
@@ -1715,7 +1749,7 @@ bool proxyLocalhostRequest(
 
                 // the port was served from cache - it is possible that it could be stale
                 // in case of error, retry the proxy operation after removing the invalid entry
-                s_sessionProxyPortCache.remove(sessionIdentifier + "." + context.username);
+                removeCachedSessionProxyPort(sessionIdentifier, context.username);
                 proxyLocalhostRequest(*pRequest, port, context, ptrConnection, responseHandler, errorHandler);
              };
           }
@@ -1854,6 +1888,20 @@ Error runVerifyInstallationSession(core::system::User& user,
       return error;
 
    return Success();
+}
+
+void removeCachedSessionProxyPort(const std::string& sessionId,
+                                  const std::string& username)
+{
+   std::string key = sessionId + "." + username;
+   s_sessionProxyPortCache.remove(key);
+}
+
+void removeCachedSessionSslCert(const std::string& sessionId,
+                                const std::string& username)
+{
+   std::string key = sessionId + "." + username;
+   s_sessionSslCertCache.remove(key);
 }
 
 void cacheSessionSslCert(const std::string& sessionId,
