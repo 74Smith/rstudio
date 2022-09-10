@@ -557,7 +557,8 @@ Error LauncherClient::getJobs(const std::vector<std::string>& fields,
 Error LauncherClient::getJobsStatus(const std::string& username,
                                     const OnJobsStatusHandler& onJobStatus,
                                     const ErrorHandler& onError,
-                                    StreamHandlePtr* pStreamHandle)
+                                    StreamHandlePtr* pStreamHandle,
+                                    const http::ConnectHandler& connectHandler)
 {
    boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
 
@@ -588,6 +589,8 @@ Error LauncherClient::getJobsStatus(const std::string& username,
       pStreamHandle->reset(new StreamHandle(pWeakClient));
 
    LOG_DEBUG_MESSAGE("- Launcher start job status request for: " + username);
+   if (connectHandler)
+      pClient->setConnectHandler(connectHandler);
 
    pClient->execute(
     [=](const http::Response& response)
@@ -807,6 +810,39 @@ Error LauncherClient::submitJob(const std::string& username,
 
    // launch the session
    pClient->execute(onComplete, errorHandler);
+
+   return Success();
+}
+
+Error LauncherClient::setLoadBalancerNodes(const std::string& username,
+                                           const std::string& cluster,
+                                           const json::Array& nodes,
+                                           const SetLoadBalancerNodesCompletionHandler& onComplete,
+                                           const ErrorHandler& onError)
+{
+   boost::shared_ptr<http::IAsyncClient> pClient = launcherClient();
+
+   http::Request& req = pClient->request();
+   req.setMethod("POST");
+   req.setUri("/v2/loadBalancerNodes");
+
+   json::Object body;
+   if (!cluster.empty())
+      body["cluster"] = cluster;
+   body["nodes"] = nodes;
+
+   req.setBody(body.write());
+   req.setHeader("Cookie", createLauncherAuthCookie(username, req));
+
+   Error error = server_core::sessions::signRequest(launcherKey(), req, false);
+   if (error)
+      return error;
+
+   http::ResponseHandler onHttp =
+         boost::bind(&LauncherClient::handleSetLoadBalancerNodesResponse, shared_from_this(), _1,
+                     onComplete, onError);
+
+   pClient->execute(onHttp, onError);
 
    return Success();
 }
@@ -1374,6 +1410,16 @@ void LauncherClient::handleGetJobsResponse(const http::Response& response,
    }
 
    onComplete(jobs);
+}
+
+void LauncherClient::handleSetLoadBalancerNodesResponse(const http::Response& response,
+                                                        const SetLoadBalancerNodesCompletionHandler& onComplete,
+                                                        const ErrorHandler& onError)
+{
+   if (handleInvalidStatusResponse(response, ERROR_LOCATION, onError))
+      return;
+
+   onComplete();
 }
 
 void LauncherClient::handleControlJobResponse(const http::Response& response,

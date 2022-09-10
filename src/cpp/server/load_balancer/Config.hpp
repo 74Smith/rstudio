@@ -29,7 +29,9 @@
 
 #include "Node.hpp"
 
-#define kLoadBalancerConfig "load-balancer"
+#define kLoadBalancerConfig       "load-balancer"
+#define kLauncherBalancingEnabled "launcher-balancing-enabled"
+#define kLauncherBalancingCluster "launcher-balancing-cluster"
 
 namespace rstudio {
 namespace core {
@@ -100,6 +102,10 @@ public:
 
    bool verifySslCerts() const;
 
+   bool launcherBalancingEnabled() const;
+
+   std::string launcherBalancingCluster() const;
+
    bool isValidNode(const std::string hostName) const;
 
 private:
@@ -123,6 +129,8 @@ private:
    boost::posix_time::time_duration connectionTimeout_;
    boost::posix_time::time_duration dbConnectionTimeout_;
    bool verifySslCerts_;
+   bool launcherBalancingEnabled_;
+   std::string launcherBalancingCluster_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);
