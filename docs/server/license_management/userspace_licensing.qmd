@@ -4,7 +4,7 @@ aliases:
   - /license-management.html#userspace-licensing
 ---
 
-In a standard installation of Posit Workbench, licensing configuration operations require elevated access (e.g. via sudo). This is appropriate given the product will normally be installed and activated by an administrator on behalf of multiple user accounts.
+In a standard installation of Posit Workbench, licensing configuration operations require elevated access (e.g., via `sudo`). This is appropriate given the product will normally be installed and activated by an administrator on behalf of multiple user accounts.
 
 Alternatively, the licensing system may be switched to a "userspace" model where the licensing commands are available to a non-elevated user account. This is a system-wide setting; it is not possible to mix both models on a single system.
 

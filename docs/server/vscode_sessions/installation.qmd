@@ -11,7 +11,7 @@ In order to add VS Code integration to Posit Workbench, you must first install t
 To install, simply run the command `rstudio-server install-vs-code <path to installation directory>`. This will install the `code-server` binary, and automatically configure `/etc/rstudio/vscode.conf`.
 
 ::: callout-note
-When running RSW behind an external proxy, the `HTTPS_PROXY` environment variable must be set to the hostname or IP address of your proxy server when installing the VS Code wrapper and Posit Workbench VS Code extension.
+When running Posit Workbench behind an external proxy, the `HTTPS_PROXY` environment variable must be set to the hostname or IP address of your proxy server when installing the VS Code wrapper and Posit Workbench VS Code extension.
 :::
 
 The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then it may be passed as an option to the install-vs-code command. Alternatively, `vscode.conf` can be manually updated to include `--extensions-dir` after it has been created. For example, to install everything at `/opt/code-server` with per-user extensions directories:
@@ -30,7 +30,7 @@ sudo rstudio-server install-vs-code /opt/code-server --extensions-dir=/opt/code-
 
 Any arguments after the installation directory will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the Posit Workbench VS Code extension as described in the [Installing the Posit Workbench Extension] section.
 
-Once the installation completes, you'll need to restart the RStudio service for it to detect availability of VS Code sessions.
+Once the installation completes, you'll need to restart the Posit Workbench service for it to detect availability of VS Code sessions.
 
 ::: callout-note
 You must also install code-server on all Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes).
@@ -168,4 +168,4 @@ It is against VS Code's Terms of Service to use the official Marketplace extensi
 
 3.  Build the extension from source. There are several extensions freely available on GitHub that can be built into a VSIX file yourself and then installed via the `--install-extension` command. Building third party extensions from source is outside of the scope of this document.
 
-RStudio does not provide support for external extensions. If you have questions or issues we encourage you to check Stack Overflow, the extension's repository, or the `code-server` repository.
+Posit Workbench does not provide support for external extensions. If you have questions or issues we encourage you to check Stack Overflow, the extension's repository, or the `code-server` repository.

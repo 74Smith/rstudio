@@ -95,7 +95,9 @@ You only need to run the `license-server` command once; Posit Workbench saves th
 
 Depending on your system configuration, it is possible that the Posit Workbench service will be started before the service which allows hostname resolution (this is known to be the case for example on some Amazon EC2 systems). If this is the case, you'll want to specify the license server using a private IP address rather than a hostname, so that Posit Workbench can acquire a license immediately when starting up.
 
->**Note:** If you are renewing your floating license offline or if you want to move your floating license for Posit Workbench to another system, then you should first perform license deactivation offline.
+::: {.callout-note}
+If you are renewing your floating license offline or if you want to move your floating license for Posit Workbench to another system, then you should first perform license deactivation offline.
+:::
 
 To renew your floating license offline or to move your floating license, run the following to perform license deactivation offline:
     
