@@ -7,7 +7,7 @@
 1. [Install Quarto](https://quarto.org/docs/getting-started/installation.html).
  * Download the CLI [here](https://github.com/quarto-dev/quarto-cli/releases/latest)
  * Install the Quarto R Package with install.packages("quarto")
-2. Clone [rstudio-pro](https://github.com/~/rstudio-pro)
+2. Clone [rstudio-pro](https://github.com/rstudio/rstudio-pro)
 3. Open up rstudio-pro/docs/user/rstudio in your favorite IDE.
  * There is an Rproj file in rstudio-pro/docs/user/rstudio.
 4. Serve the project.
