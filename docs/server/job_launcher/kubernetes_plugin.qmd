@@ -59,7 +59,7 @@ If you are running the Launcher within a Kubernetes container, a few configurati
 
 ### User and Group Profiles {#kube-profiles}
 
-The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to RStudio Workbench's profiles, in the configuration file `/etc/rstudio/launcher.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
+The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to Posit Workbench's profiles, in the configuration file `/etc/rstudio/launcher.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
 
 Profiles are divided into sections of three different types:
 

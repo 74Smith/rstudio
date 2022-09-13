@@ -6,7 +6,7 @@ aliases:
 
 There are several requirements for nodes within RStudio clusters:
 
-1.  All nodes must run the same version of RStudio Workbench.
+1.  All nodes must run the same version of Posit Workbench.
 
 2.  Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical, with the exception of options related to the address of each node (`www-host-name` in `load-balancer`, `www-address` and `www-port` in `rserver.conf`).
 
@@ -53,7 +53,7 @@ Each setting in the load balancing configuration file has a default value, so th
 
 4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback, non-multicast address provided.
 
-Most users will want to configure RStudio Workbench to use one of the first two approaches.
+Most users will want to configure Posit Workbench to use one of the first two approaches.
 
 ::: {.callout-note}
 If `www-host-name` is provided without a port, but a port has been set with `www-port` in `rserver.conf`, `www-host-name` will be used with the custom `www-port` as the load balancing address.
@@ -87,7 +87,7 @@ a55e5dc0-d6ae-11e3-9334-000c29635f71
 The secure cookie key file above is only an example; you need to generate your own unique key to share among the nodes in your cluster.
 
 ::: {.callout-note}
-Previous versions of RStudio Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
+Previous versions of Posit Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
 :::
 
 The following table lists the various configuration options that are available to be specified in the `load-balancer` configuration file:
@@ -146,7 +146,7 @@ This secure cookie key will also be used for encrypting and decrypting the Postg
 
 #### Key File Location
 
-You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RStudio Workbench and Package Manager simultaneously. For example:
+You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both Posit Workbench and Package Manager simultaneously. For example:
 
 ``` {.ini}
 # /etc/rstudio/rserver.conf
@@ -164,9 +164,9 @@ For convenience, this path will often be located on the same volume used for sha
 
 ### Launcher Considerations
 
-If you are running RStudio Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
+If you are running Posit Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
 
-For more information, see [RStudio Workbench Integration](../job_launcher/configuration.html#rstudio-workbench-integration).
+For more information, see [Posit Workbench Integration](../job_launcher/configuration.html#rstudio-workbench-integration).
 
 ::: {.callout-note}
 Note that the `sessions` balancer type is not supported with the Launcher. For the Local Launcher Plugin, we strongly recommend you use `system-load` or a custom balancing algorithm. For the other Plugins, either `system-load`, `user-hash`, or a custom balancing algorithm will work well.
@@ -174,7 +174,7 @@ Note that the `sessions` balancer type is not supported with the Launcher. For t
 
 #### Local Launcher Plugin
 
-When the Job Launcher is configured to use Local sessions, RStudio Workbench chooses the server to start the session using the configured load balancing strategy.
+When the Job Launcher is configured to use Local sessions, Posit Workbench chooses the server to start the session using the configured load balancing strategy.
 
 Follow these additional steps to configure load balancing with Local Launcher Sessions:
 
@@ -195,7 +195,7 @@ For more information, see the [Local Plugin](https://docs.rstudio.com/job-launch
 
 ### File Locking
 
-In order to synchronize the creation of sessions across multiple nodes RStudio Workbench uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. RStudio Workbench includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
+In order to synchronize the creation of sessions across multiple nodes Posit Workbench uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. Posit Workbench includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
 
 ``` {.bash}
 $ /usr/lib/rstudio-server/bin/locktester
@@ -454,4 +454,4 @@ diagnostics=tmp
 
 Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
 
-The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Workbench instance runs non-daemonized.
+The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your Posit Workbench instance runs non-daemonized.

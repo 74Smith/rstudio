@@ -4,14 +4,14 @@ aliases:
   - /tutorial-api.html#configuration-1
 ---
 
-This section describes how to configure the example page, shown below. The upper-region has controls for experimenting with the Tutorial API calls, and the lower region is an `<iframe>` hosting RStudio Workbench.
+This section describes how to configure the example page, shown below. The upper-region has controls for experimenting with the Tutorial API calls, and the lower region is an `<iframe>` hosting Posit Workbench.
 
 ![Example Page](../images/TutorialAPIDemo.png)
 
 ### Allow IFrame
 For security reasons, RStudio will not load inside a browser frame (such as an iframe) by default. You can modify this behavior by using the `www-frame-origin` option. See [Frame Origin](../access_and_security/security_considerations.qmd#frame-origin) for full details.
 
-To enable the Tutorial API example page to host RStudio Workbench on a **non-production localhost server**, do the following:
+To enable the Tutorial API example page to host Posit Workbench on a **non-production localhost server**, do the following:
 
 
 
@@ -51,8 +51,8 @@ To enable callbacks:
 tutorial-api-parent-notify-enabled=1
 ```
 
-### Disable RStudio Workbench Home Page
-The Tutorial API cannot be used to manipulate the RStudio Workbench Home Page. To disable the home page:
+### Disable Posit Workbench Home Page
+The Tutorial API cannot be used to manipulate the Posit Workbench Home Page. To disable the home page:
 
 
 ```ini

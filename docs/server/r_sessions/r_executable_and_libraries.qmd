@@ -7,13 +7,13 @@ aliases:
 
 ### Locating R
 
-RStudio uses the version of R pointed to by the output of the following command:
+RStudio Pro uses the version of R pointed to by the output of the following command:
 
 ```bash
 $ which R
 ```
 
-The `which` command performs a search for the R executable using the system PATH. RStudio will therefore by default bind to the same version that is run when R is executed from a terminal.
+The `which` command performs a search for the R executable using the system PATH. RStudio Pro will therefore by default bind to the same version that is run when R is executed from a terminal.
 
 For versions of R installed by system package managers this will be `/usr/lib/R`. For versions of R installed from source this will typically (but not always) be `/usr/local/lib/R`.
 
@@ -28,7 +28,7 @@ Note that this change will not take effect until the server is restarted.
 
 #### Using Multiple Versions of R {.pro-header}
 
-The section above describes how RStudio locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R Versions](../r_versions/r_versions.qmd) section describes this in more detail.
+The section above describes how RStudio Pro locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R Versions](../r_versions/r_versions.qmd) section describes this in more detail.
 
 ### Locating Shared Libraries
 
@@ -45,7 +45,7 @@ Note that this change will not take effect until the server is restarted.
 
 #### Profile Script Execution
 
-RStudio launches R sessions under a bash login shell. This means that prior to the execution of the R session the bash shell will read and execute commands  from this file if it exists:
+RStudio Pro launches R sessions under a bash login shell. This means that prior to the execution of the R session the bash shell will read and execute commands  from this file if it exists:
 
 ```bash
 /etc/profile
@@ -59,13 +59,13 @@ After reading that file, it looks for the following files and reads and executes
 ~/.profile
 ```
 
-If you have further RStudio specific initialization logic (exporting environment variables, etc.) you can optionally create an R session specific profile script at:
+If you have further RStudio-Pro-specific initialization logic (exporting environment variables, etc.) you can optionally create an R session specific profile script at:
 
 ```bash
 /etc/rstudio/rsession-profile
 ```
 
-If it exists this script will be executed prior to the bash shell that launches the R session. This script must be executable by all RStudio users, so it is recommended that you set its file permissions to `755` via the following command:
+If it exists this script will be executed prior to the bash shell that launches the R session. This script must be executable by all Post Workbench users, so it is recommended that you set its file permissions to `755` via the following command:
 
 ```bash
 chmod 755 /etc/rstudio/rsession-profile
@@ -82,7 +82,7 @@ rsession-no-profile=1
 
 R sessions inherit environment variables that are explicitly exported from the  profile scripts described above. It's also possible to append paths to the `LD_LIBRARY_PATH` environment variable using the `rsession-ld-library-path` option (see previous section for details).
 
-Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by RStudio includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions](../r_sessions/pam_sessions.qmd) section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
+Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by Posit Workbench includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions](../r_sessions/pam_sessions.qmd) section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
 
 #### Program Supervisors
 
@@ -97,7 +97,7 @@ This example uses the `nice` command to run all R sessions with a lower scheduli
 
 ### Diagnosing Session Problems {.pro-header}
 
-RStudio Workbench allows you to launch sessions in a diagnostics mode to capture extended session trace information in the event that you run into problems. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
+Posit Workbench allows you to launch sessions in a diagnostics mode to capture extended session trace information in the event that you run into problems. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -111,7 +111,7 @@ When this setting is enabled, all sessions that are started will create a diagno
 rsession-diagnostics-dir=/tmp/diagnostics
 ```
 
-Be aware that this directory should be accessible by all users of the system. If it does not exist, RStudio will attempt to create it and set its permissions to Read/Write/Execute for everyone (file permissions of 777).
+Be aware that this directory should be accessible by all users of the system. If it does not exist, Posit Workbench will attempt to create it and set its permissions to Read/Write/Execute for everyone (file permissions of 777).
 
 Remember to turn the option off when you are done to prevent diagnostic information from accumulating in this directory.
 
@@ -125,13 +125,13 @@ rsession-diagnostics-enabled=1
 rsession-diagnostics-strace-enabled=1
 ```
 
-We recommend that you send these files to RStudio support to aid in troubleshooting any session launch issues should they arise.
+We recommend that you send these files to Posit support to aid in troubleshooting any session launch issues should they arise.
 
 #### Safe Mode
 
 Two of the most common session startup problems are (1) oversized global R environments, which take a long time to load into memory when the session is resumed, and (2) problematic code in `.Rprofile` which takes too long to run or throws errors during startup.
 
-In order to help eliminate these variables as the cause of session startup issues, RStudio can start sessions in Safe Mode. This mode starts the session without running `.Rprofile` or restoring the global environment. If a session takes too long to start, the user will be given the option to restart a session in Safe Mode.
+In order to help eliminate these variables as the cause of session startup issues, Posit Workbench can start sessions in Safe Mode. This mode starts the session without running `.Rprofile` or restoring the global environment. If a session takes too long to start, the user will be given the option to restart a session in Safe Mode.
 
 It is also possible to control these features independently, which can be helpful when troubleshooting issues.
 
@@ -151,5 +151,5 @@ To skip executing `.Rprofile`, append `run_rprofile=0` to the R session's full U
 
 Just like `restore_workspace`, this can only be used prior to the session starting.
 
-Note that Safe Mode is only available when RStudio itself is starting sessions, so it is not a useful troubleshooting technique when sessions are being run using the Job Launcher.
+Note that Safe Mode is only available when Posit Workbench itself is starting sessions, so it is not a useful troubleshooting technique when sessions are being run using the Job Launcher.
 

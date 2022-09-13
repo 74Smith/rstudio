@@ -4,7 +4,7 @@ aliases:
   - /server-management.html#administrative-dashboard
 ---
 
-RStudio Workbench includes an administrative dashboard with the following features:
+Posit Workbench includes an administrative dashboard with the following features:
 
 1) Monitoring of active sessions and their CPU and memory utilization;
 2) The ability to suspend, forcibly terminate, or assume control of any active session;

@@ -43,7 +43,7 @@ On RedHat/CentOS systems this will typically be located at:
 /var/log/messages
 ```
 
-For RStudio Workbench, you can also consult the server log to see if there are any errors reported there. This log is located at:
+For Posit Workbench, you can also consult the server log to see if there are any errors reported there. This log is located at:
 
 ```html
 /var/lib/rstudio-server/monitor/log/rstudio-server.log
