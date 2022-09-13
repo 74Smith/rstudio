@@ -1029,7 +1029,7 @@ bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo
                *pNode = node;
                found = true;
                // prefer the local node if there is more than one in the list with the same host
-               if (node == localNode())
+               if (node == localNode_)
                   return true;
             }
          }
