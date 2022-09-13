@@ -199,14 +199,28 @@ void jobLauncherProxyFailed(
    }
 }
 
-bool isCachedLocalJob(const core::r_util::SessionContext& context)
+// Can we tell from the cache whether it's ok to skip the load balancing proxy filter and handle this
+// request on this node as normal.
+bool isCachedSkipProxyJob(const core::r_util::SessionContext& context)
 {
    session_proxy::overlay::SessionJobInfo jobInfo;
    if (session_proxy::overlay::getCachedSessionJobInfo(context.scope.sessionId(), context.username, &jobInfo))
    {
       Node jobNode;
-      if (config().findNodeForJobEndpoint(jobInfo, &jobNode) && jobNode == config().localNode())
+      bool clusterNode = config().findNodeForJobEndpoint(jobInfo, &jobNode);
+      // It's not a local session so make a direct connection without proxying to another rserver
+      // Possibly we should add cluster-type to the JobInfo and base this on that?
+      if (!clusterNode)
+      {
+         LOG_DEBUG_MESSAGE("Not a local launcher job - skipping the load balancer proxy");
          return true;
+      }
+      // If it's a cluster node, we'll proxy to the local server unless it's for this node
+      if (clusterNode && jobNode == config().localNode())
+      {
+         LOG_DEBUG_MESSAGE("Local cluster job - skipping the load balancer proxy");
+         return true;
+      }
    }
    return false;
 }
@@ -219,6 +233,11 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    // leave the request alone if it came from us
    std::string via = ptrConnection->request().headerValue(kViaHeader);
    bool alreadyProxied = boost::algorithm::contains(via, kViaHeaderValue);
+
+   if (alreadyProxied)
+      LOG_DEBUG_MESSAGE("Already proxied in proxyFilter for: " + ptrConnection->request().uri());
+   else
+      LOG_DEBUG_MESSAGE("Start proxyFilter for: " + ptrConnection->request().uri());
 
    if (jobLauncherSession)
    {
@@ -237,15 +256,15 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       }
 
       // An optimization to avoid a loopback request if we need to lookup the job endpoint and find it's for this node
-      if (isCachedLocalJob(context))
-      {
-         LOG_DEBUG_MESSAGE("Not proxying job launcher local session request: " + ptrConnection->request().uri());
+      if (isCachedSkipProxyJob(context))
          return false;
-      }
+
+      LOG_DEBUG_MESSAGE("About to call getLauncherSessionJobInfo for: " + ptrConnection->request().uri());
 
       Error jobLauncherError = session_proxy::overlay::getLauncherSessionJobInfo(context,
          [=](const session_proxy::overlay::SessionJobInfo& jobInfo, bool cachedJobInfo)
          {
+            LOG_DEBUG_MESSAGE("getLauncherSessionJobInfo response for: " + ptrConnection->request().uri());
             std::string nodeDebug;
             // Look for an rserver cluster node that matches the job's ip/host - if we don't find one, send it directly
             Node jobNode;
@@ -257,7 +276,8 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
             }
             if (config().findNodeForJobEndpoint(jobInfo, &jobNode))
             {
-               if (alreadyProxied && jobNode != config().localNode())
+               bool isLocalNode = jobNode == config().localNode();
+               if (alreadyProxied && !isLocalNode)
                {
                    // It's not good that we've already proxied, and the node doesn't match
                    if (cachedJobInfo)
@@ -274,9 +294,9 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                    }
                    return;
                }
-               nodeDebug = "remote job endpoint: " + jobNode.host;
+               nodeDebug = (isLocalNode ? "loopback request to this node: " : "remote node job endpoint: ") + jobNode.host;
 
-               LOG_DEBUG_MESSAGE("Proxying job launcher session to another node in the cluster request: " + ptrConnection->request().uri() + ": " + nodeDebug);
+               LOG_DEBUG_MESSAGE("Proxying job launcher session to " + nodeDebug + " for: " + ptrConnection->request().uri());
             }
             else
             {
