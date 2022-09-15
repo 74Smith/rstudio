@@ -27,38 +27,69 @@ website:
       - text: "Getting Started"
         href: "index.qmd"
       - section: "Guide"
-      - section: "Best Practices"
-      - section: "Reference"
+        contents:
+          - text: Roles and Responsibilities
+            href: posit-workbench/guide/roles-and-responsibilities.qmd
 
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
       - text: "Getting Started"
-        href: rstudio-pro/getting-started/overview.qmd
       - section: "Guide"
       - section: "Reference"
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
       - text: "Getting Started"
-        href: vs-code/getting-started/overview.qmd
+        href: vs-code/getting-started/index.qmd
       - section: "Guide"
+        contents:
+          - text: Settings
+            href: vs-code/guide/settings.qmd
+          - text: Extensions
+            href: vs-code/guide/extensions.qmd
+          - text: Workbench Extension
+            href: vs-code/guide/posit-workbench-extension.qmd
+          - text: Recommended Settings & Extensions
+            href: vs-code/guide/recommended-settings-and-extensions.qmd
+          - text: Using Git
+            href: vs-code/guide/git.qmd
+          - text: Python Environments
+            href: vs-code/guide/python-environments.qmd
       - section: "Reference"
         contents:
           - vs-code/reference/faq.qmd
 
       # Jupyter Lab ------------------------------------------------------------
-      - text: "<br><b>Jupyter Lab</b>"
+      - text: "<br><b>JupyterLab</b>"
       - text: "Getting Started"
-        href: jupyter-lab/getting-started/overview.qmd
+        href: jupyter-lab/getting-started/index.qmd
       - section: "Guide"
+        contents:
+          - text: Settings
+            href: jupyter-lab/guide/settings.qmd
+          - text: Extensions
+            href: jupyter-lab/guide/extensions.qmd
+          - text: Workbench Extension
+            href: jupyter-lab/guide/posit-workbench-extension.qmd
+          - text: Recommended Settings & Extensions
+            href: jupyter-lab/guide/recommended-settings-and-extensions.qmd
+          - text: Using Git
+            href: jupyter-lab/guide/git.qmd
+          - text: Kernel Management
+            href: jupyter-lab/guide/jupyter-kernel-management.qmd
       - section: "Reference"
+        contents:
+          - text: FAQ
+            href: jupyter-lab/reference/faq.qmd
 
       # Jupyter notebook -------------------------------------------------------
       - text: "<br><b>Jupyter Notebook</b>"
       - text: "Getting Started"
-        href: jupyter-notebook/getting-started/overview.qmd
-      - section: "Guide"
-      - section: "Reference"
+        href: jupyter-notebook/getting-started/index.qmd
+      - text: "Guide"
+        href: jupyter-notebook/guide/index.qmd
+      - text: "Reference"
+        href: jupyter-notebook/reference/index.qmd
 
   page-footer:
     left: |
