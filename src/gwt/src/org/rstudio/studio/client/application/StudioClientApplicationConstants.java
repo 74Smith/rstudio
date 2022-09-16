@@ -1305,11 +1305,11 @@ public interface StudioClientApplicationConstants extends com.google.gwt.i18n.cl
     String usingNewestVersionMessage();
 
     /**
-     * Translated "Posit Workbench".
+     * Translated "RStudio Server Home".
      *
-     * @return translated "Posit Workbench"
+     * @return translated "RStudio Server Home"
      */
-    @DefaultMessage("Posit Workbench")
+    @DefaultMessage("RStudio Server Home")
     @Key("rStudioServerHomeTitle")
     String rStudioServerHomeTitle();
 

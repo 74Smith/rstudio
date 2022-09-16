@@ -22,7 +22,7 @@ public class ProductEditionInfoPro extends ProductEditionInfo
    @Override
    public String editionName()
    {
-      return "RStudio" + (Desktop.isDesktop() ? " Desktop" : "") + " Pro";
+      return "RStudio" + (Desktop.isDesktop() ? " Pro" : " Workbench");
    }
    
    @Override
