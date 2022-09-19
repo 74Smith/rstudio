@@ -61,7 +61,6 @@ book:
 
 
   page-footer:
-    pinned: true
     left: |
       Copyright © 2021 RStudio, PBC. All Rights Reserved.
     right:
