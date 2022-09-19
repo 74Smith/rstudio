@@ -60,7 +60,7 @@ book:
         - remote_desktop/session_servers.qmd
 
 
-  footer:
+  page-footer:
     pinned: true
     left: |
       Copyright © 2021 RStudio, PBC. All Rights Reserved.
