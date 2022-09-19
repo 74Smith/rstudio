@@ -213,5 +213,6 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
     availableClusters: Array<Cluster>;
+    canStartSession: boolean;
 }
 declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

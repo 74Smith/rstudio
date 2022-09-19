@@ -540,6 +540,7 @@ var LauncherUI = (function () {
         this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
         this.uiOptions = uiOptions;
+        this.canStartSession = true;
     }
     LauncherUI.prototype.initialize = function () {
         var _this = this;
@@ -773,6 +774,13 @@ var LauncherUI = (function () {
             return;
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
+        var workbenchObj = this.info.workbenches[workbench];
+        this.canStartSession = workbenchObj.lang.available;
+        if (!this.canStartSession) {
+            this.options.innerHTML = "</br><p>A necessary dependency for " + workbench + " Sessions is not installed: " + workbenchObj.lang.name +
+                " so they cannot be started. Please contact your system adminstrator for assistance.</p></br><p><i>There will be a link here to a relevant support article.</i></p>";
+            return;
+        }
         var filterFunc = function (property, item) {
             var workbenchInfo = item.workbenches[workbench];
             if (workbenchInfo) {
@@ -858,7 +866,6 @@ var LauncherUI = (function () {
                 control.set(this.input.launch_spec.queues[0]);
             }
         }
-        var workbenchObj = this.info.workbenches[workbench];
         var defaultImage = "";
         if (workbenchObj)
             defaultImage = workbenchObj.default_image;

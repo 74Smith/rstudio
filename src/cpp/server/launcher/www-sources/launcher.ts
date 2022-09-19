@@ -30,6 +30,7 @@ class LauncherUI {
                readonly rpcUrlPrefix: string,
                readonly input: LaunchInput,
                public uiOptions?: LauncherUIOptions) {
+      this.canStartSession = true;
    }
 
    /**
@@ -373,6 +374,17 @@ class LauncherUI {
 
       // Populate the allowed list of images for the selected workbench
       const workbench = this.input.workbenches[this.workbench.selectedIndex];
+
+      // Get the currently selected workbench's default cluster image
+      const workbenchObj = this.info.workbenches[workbench];
+      this.canStartSession = workbenchObj.lang.available;
+      if (!this.canStartSession)
+      {
+         this.options.innerHTML = "</br><p>A necessary dependency for " + workbench + " Sessions is not installed: " + workbenchObj.lang.name + 
+            " so they cannot be started. Please contact your system adminstrator for assistance.</p></br><p><i>There will be a link here to a relevant support article.</i></p>";
+         return;
+      }
+
       const filterFunc = (property, item) =>  {
          const workbenchInfo = item.workbenches[workbench];
          if (workbenchInfo) {
@@ -477,8 +489,6 @@ class LauncherUI {
          }
       }
 
-      // Get the currently selected workbench's default cluster image
-      let workbenchObj = this.info.workbenches[workbench];
       let defaultImage = "";
       if (workbenchObj)
          defaultImage = workbenchObj.default_image;
@@ -616,6 +626,8 @@ class LauncherUI {
    image: ImageControl;
    info: InfoResult;
    availableClusters: Array<Cluster>;
+
+   public canStartSession : boolean;
 }
 
 function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions) {
