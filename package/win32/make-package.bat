@@ -200,6 +200,15 @@ REM put these back to their original state at the end of the package build.
 :set-version
 if "%RSTUDIO_TARGET%" == "Electron" (
       pushd %ELECTRON_SOURCE_DIR%
+
+      echo ensure msvs_version=2019
+      call %NPM% set msvs_version 2019
+
+      echo ensure node-gyp installed for node %RSTUDIO_NODE_VERSION%
+      call %NPX% node-gyp install %RSTUDIO_NODE_VERSION%
+      echo %LOCALAPPDATA%\node-gyp\Cache\%RSTUDIO_NODE_VERSION%\include\node
+      dir %LOCALAPPDATA%\node-gyp\Cache\%RSTUDIO_NODE_VERSION%\include\node
+
       call %NPM% ci
 
       REM Set package.json info
