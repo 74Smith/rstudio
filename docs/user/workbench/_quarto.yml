@@ -28,6 +28,7 @@ website:
         href: "index.qmd"
       - section: "Guide"
         contents:
+          - posit-workbench/guide/session-management.qmd
           - text: Roles and Responsibilities
             href: posit-workbench/guide/roles-and-responsibilities.qmd
       - section: "Reference"
