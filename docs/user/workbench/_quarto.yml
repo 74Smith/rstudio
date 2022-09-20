@@ -30,6 +30,10 @@ website:
         contents:
           - text: Roles and Responsibilities
             href: posit-workbench/guide/roles-and-responsibilities.qmd
+      - section: "Reference"
+        contents:
+          - text: "FAQ"
+            href: posit-workbench/reference/faq.qmd
 
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
