@@ -224,7 +224,7 @@ public class WebApplicationHeaderOverlay
       {
          ToolbarButton homeButton = new ToolbarButton(
                ToolbarButton.NoText,
-               "RStudio Server Home",
+               "Posit Workbench",
                new ImageResource2x(RESOURCES.serverHome2x()),
                (event) -> WindowEx.get().setLocationHref(sessionInfo.getUserHomePageUrl()));
          context.addUserCommand(homeButton);
