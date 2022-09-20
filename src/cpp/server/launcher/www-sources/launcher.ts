@@ -369,7 +369,7 @@ class LauncherUI {
       this.limits = new Array<ResourceControl>();
       this.constraints = new Array<PlacementControl>();
 
-      let cluster = this.availableClusters[index];
+      const cluster = this.availableClusters[index];
       if (!cluster) { return; }
 
       // Populate the allowed list of images for the selected workbench
@@ -380,8 +380,18 @@ class LauncherUI {
       this.canStartSession = workbenchObj.lang.available;
       if (!this.canStartSession)
       {
-         this.options.innerHTML = "</br><p>A necessary dependency for " + workbench + " Sessions is not installed: " + workbenchObj.lang.name + 
-            " so they cannot be started. Please contact your system adminstrator for assistance.</p></br><p><i>There will be a link here to a relevant support article.</i></p>";
+         const lang = workbenchObj.lang.name;
+         let url = "";
+         if (lang === "Jupyter Notebooks" || lang == "JupyterLab") {
+             url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+         } else if (lang == "R") {
+             url = "https://docs.rstudio.com/resources/install-r/";
+         } else if (lang == "code-server") {
+             url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html"
+         }
+
+         this.options.innerHTML = "</br><p>A necessary dependency for " + workbench + " Sessions is not installed: " + lang +
+             " so they cannot be started. Please contact your system adminstrator for assistance.</p></br><p>More details about installing " + lang + ' can be found <a href="' + url + '" target="_blank">here</a>.</p>';
          return;
       }
 
