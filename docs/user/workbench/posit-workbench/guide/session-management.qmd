@@ -39,7 +39,7 @@ When sessions have been idle (no processing or user interaction) for a specified
 
 As a general rule, the larger the objects were the longer resuming a session that was suspended will take. 
  
-::: callout-note
+:::{.callout-note}
 Only objects that have been allocated within R's memory are written to disk and may be restored later. Generally this means that any object that could be saved as a .rds file will be safely suspended and restored later. Any R objects that cannot be saved to .rds, such as objects requiring de-serialization or relying on external pointers, may experience unexpected behavior when suspending and could be inaccessible upon restoration. 
 
 At this time only sessions using RStudio Pro have the capability to be suspended and restored from later. 
@@ -51,7 +51,7 @@ At this time only sessions using RStudio Pro have the capability to be suspended
 
 You can start a new Session using the **+ New Session** button from the **Sessions** section.
 
-![Creating a new session in Workbench](../../images/workbench/workbench_new_session.PNG){fig-alt="Creating a new session in Workbench"}
+![Creating a new session in Workbench](../../images/workbench/workbench_new_session.png){fig-alt="Creating a new session in Workbench"}
 
 When creating a new session you can choose from the different editor options that have been [configured by your administrator](https://docs.rstudio.com/ide/server-pro/job_launcher/job_launcher.html), including RStudio Pro, VS Code, JupyterLab, and Jupyter Notebook. 
 
@@ -63,11 +63,11 @@ Depending on how your server administrator has configured your Workbench deploym
 
 You can open existing sessions by clicking on the session name.
 
-![Opening an existing session in Workbench](../../images/workbench/workbench_sessions.PNG){fig-alt="Opening an existing session in Workbench"}
+![Opening an existing session in Workbench](../../images/workbench/workbench_sessions.png){fig-alt="Opening an existing session in Workbench"}
 
 You can open an existing or shared project in a new session by clicking on a project under the **Projects** pane or a recently published project under the **Recently Published** pane. This will cause a prompt to appear to create a session with that project already loaded for you using your preferred editor. 
 
-![Opening a project in Workbench](../../images/workbench/workbench_project.PNG){fig-alt="Opening a project in Workbench"}
+![Opening a project in Workbench](../../images/workbench/workbench_project.png){fig-alt="Opening a project in Workbench"}
 
 :::{.callout-note}
 When opening a project under the **Projects** and **Recently Published** columns on the right side, Workbench will attempt to match with the appropriate editor depending on the project type. R Projects will be prompted with the RStudio IDE as the preferred editor and Jupyter Notebooks will be prompted with the choice between JupyterLab and JupyterNotebook. At this time projects will not be matched with the VS Code editor. 
@@ -84,7 +84,7 @@ To quit a session:
 
 You can quit all open sessions with the **Quit All** button located at the top right of the **Sessions** section. Any unsaved work will be lost, so be sure to save work to your version control system of choice, or locally, before quitting. 
 
-![Quitting sessions in Workbench](../../images/workbench/workbench_quit.PNG){fig-alt="Quitting sessions in Workbench"}
+![Quitting sessions in Workbench](../../images/workbench/workbench_quit.png){fig-alt="Quitting sessions in Workbench"}
 
 In some rare cases, it might be necessary to force quit sessions. Typically this is done when a session is not responding to inputs and may be part of a larger troubleshooting effort. To forcefully quit your session:
 
@@ -94,7 +94,7 @@ In some rare cases, it might be necessary to force quit sessions. Typically this
 
 This will forcefully stop your process and all of its descendant processes. Force quitting does not allow them to attempt to gracefully quit on their own. Consider using this option only as a last resort. 
 
-::: callout-note
+:::{.callout-note}
 Automatic cleanup of forgotten, long running jobs is an optional setting, disabled by default, that may be configured by your server administrator. It is used to automatically reclaim temporary disk space used by a long-running session without user input **regardless of computation status** and to stop its processes and children. 
 
 If you are encountering unexpected session behavior that you suspect is due to this setting refer your Workbench administrator to the [Session Timeout Kill section of the Admin Guide](https://docs.rstudio.com/ide/server-pro/r_sessions/user_and_group_profiles.html#session-timeout-kill). 
