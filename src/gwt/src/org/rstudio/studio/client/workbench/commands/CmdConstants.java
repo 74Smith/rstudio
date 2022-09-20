@@ -3161,9 +3161,9 @@ public interface CmdConstants extends Constants {
     String showSessionServerOptionsDialogDesc();
     
     // showAboutDialog
-    @DefaultStringValue("About RStudio Pro...") // $NON-NLS-1$
+    @DefaultStringValue("About RStudio...") // $NON-NLS-1$
     String showAboutDialogLabel();
-    @DefaultStringValue("A_bout RStudio Pro") // $NON-NLS-1$
+    @DefaultStringValue("A_bout RStudio") // $NON-NLS-1$
     String showAboutDialogMenuLabel();
     
     // showLicenseDialog
