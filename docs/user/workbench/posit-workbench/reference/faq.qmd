@@ -1,5 +1,5 @@
 ---
-title: Frequently Asked Questions for Posit Workbench
+title: Frequently Asked Questions in Posit Workbench
 ---
 
 ### What is the difference between Posit Workbench and RStudio Workbench?

@@ -1,0 +1,29 @@
+---
+title: Frequently Asked Questions in VS Code
+---
+
+### What is the difference between code-server and Visual Studio Code?
+
+[Visual Studio Code](https://code.visualstudio.com/docs) (VS Code) is a source code editor built by Microsoft. [code-server](https://github.com/coder/code-server) is a server-based implementation of VS Code built by [Coder](https://coder.com). code-server allows you to run VS Code on a remote server and access it through a browser. Posit Workbench uses an implementation of code-server to allow users to access VS Code within Posit Workbench.
+
+### Why does the Extensions Marketplace say "No extensions found"?
+
+This is likely due to your server's configuration. The marketplace can be disabled for certain users by configuring a global extensions directory to which users have read but not write access. This prevents extensions from appearing in the marketplace.
+
+If you have administrative privileges and would like users to be able to manage their extensions, remove the `extensions-dir` argument from your `/etc/rstudio/vscode.conf` file and restart the server. 
+
+### Why are there so many pop-ups in the corner?
+
+VS Code provides information and warnings to the user through pop-ups in the lower-right corner of the screen. These pop-ups may come from VS Code, the Posit Workbench Extension, or third-party extensions. Users may see more of them on their first session launch or after installing a new extension. In general, this is the VS Code way of communicating non-urgent messages to users. 
+
+### Why am I being warned that my domain is untrusted?
+
+If SSL has not been configured in Posit Workbench, you may see the following warning when launching a VS Code session:
+
+"code-server is being accessed over an insecure domain. Web views, the clipboard, and other functionality will not work as expected."
+
+These limitations occur due to browser restrictions in insecure environments and primarily affect copy/paste functionality. More information regarding the problem, workaround, and improvement plan are available on the [code-server repository](https://github.com/coder/code-server/issues/1106). Instructions for configuring SSL in Posit Workbench are available in the [Admin Guide](https://docs.rstudio.com/ide/server-pro/access_and_security/secure_sockets.html). 
+
+### Why am I asked if I want to open an external website when clicking a link from the Posit Workbench Extension?
+
+As a security protection, VS Code prompts for confirmation whenever a link brings the user outside of their session, even when the destination exists on the same domain. Users can select **Configure Trusted Domains** to add the domain to their trusted domains list and not see these warnings again when prompted with this window. The warning includes the full URL for the address they are trying to navigate to. Trusted domains can only be configured on a per-user basis, and there is no global setting.

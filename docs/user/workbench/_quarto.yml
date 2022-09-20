@@ -35,6 +35,8 @@ website:
         contents:
           - text: "FAQ"
             href: posit-workbench/reference/faq.qmd
+          - text: "Other Resources"
+            href: posit-workbench/reference/other-resources.qmd
 
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
@@ -62,7 +64,10 @@ website:
             href: vs-code/guide/python-environments.qmd
       - section: "Reference"
         contents:
-          - vs-code/reference/faq.qmd
+          - text: "FAQ"
+            href: vs-code/reference/faq.qmd
+          - text: "Other Resources"
+            href: vs-code/reference/other-resources.qmd
 
       # Jupyter Lab ------------------------------------------------------------
       - text: "<br><b>JupyterLab</b>"
@@ -84,8 +89,10 @@ website:
             href: jupyter-lab/guide/jupyter-kernel-management.qmd
       - section: "Reference"
         contents:
-          - text: FAQ
+          - text: "FAQ"
             href: jupyter-lab/reference/faq.qmd
+          - text: "Other Resources"
+            href: jupyter-lab/reference/other-resources.qmd
 
       # Jupyter notebook -------------------------------------------------------
       - text: "<br><b>Jupyter Notebook</b>"
@@ -93,8 +100,12 @@ website:
         href: jupyter-notebook/getting-started/index.qmd
       - text: "Guide"
         href: jupyter-notebook/guide/index.qmd
-      - text: "Reference"
-        href: jupyter-notebook/reference/index.qmd
+      - section: "Reference"
+        contents:
+        - text: "FAQ"
+          href: jupyter-notebook/reference/faq.qmd
+        - text: "Other Resources"
+          href: jupyter-notebook/reference/other-resources.qmd
 
   page-footer:
     left: |
