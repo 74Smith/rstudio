@@ -41,8 +41,19 @@ website:
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
       - text: "Getting Started"
+        href: rstudio-pro/getting-started/index.qmd
       - section: "Guide"
+        contents:
+          - text: Workbench Jobs
+            href: rstudio-pro/guide/workbench-jobs.qmd
+          - text: Project Sharing
+            href: rstudio-pro/guide/project-sharing.qmd
+          - text: Multiple R Versions
+            href: rstudio-pro/guide/multiple-r-versions.qmd
       - section: "Reference"
+        contents:
+          - text: Keyboard Shortcuts
+            url: "https://docs.rstudio.com/ide/user/ide/reference/shortcuts.html"
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
