@@ -1,5 +1,31 @@
 ---
-title: "Getting Started"
+title: "Getting Started with RStudio Pro"
 ---
 
-Getting started.
+Posit Workbench supports launching RStudio Pro sessions from the Posit Workbench homepage. [RStudio Pro](https://www.posit.co/products/rstudio/) is a popular IDE built by Posit.
+
+This section of the Workbench User Guide contains information specific to using RStudio Pro within Posit Workbench. For complete details on using the RStudio IDE, please refer to the [RStudio User Guide](https://docs.rstudio.com/ide/user).
+
+## Start an RStudio Session
+
+To start a new session:
+
+- From the Posit Workbench homepage,  click **+ New Session**.
+- From the Editor drop-down, select **RStudio**.
+- Click the **Start Session** button.
+
+![](../../images/workbench/start-new-rstudio-session.png){fig-alt="Screenshot of starting a new RStudio session from the Posit Workbench homepage."}
+
+Once the session is ready, Posit Workbench automatically opens RStudio in your current browser window.
+
+## Switch RStudio Sessions
+
+From inside an RStudio session, switch to another running RStudio session by using the **Sessions** dropdown menu located at the top-right section of the browser window. From the dropdown menu, select a different session to be opened in the current browser tab.
+
+![](../../images/rstudio/rstudio-switch-sessions-workbench.png){fig-alt="Screenshot of switching between RStudio sessions from a running RStudio session."}
+
+## Return to the Posit Workbench Homepage
+
+To return to the Posit Workbench homepage, click the **Home Symbol** button located at the top-right section of the browser window. This opens the Posit Workbench homepage in the current browser tab.
+
+![](../../images/rstudio/rstudio-back-to-workbench.png){fig-alt="Screenshot of navigating back to the Posit Workbench homepage from RStudio."}
