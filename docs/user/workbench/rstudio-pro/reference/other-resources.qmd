@@ -1,5 +1,8 @@
 ---
-title: "Other Resources"
+title: "Other Resources for RStudio Pro"
 ---
 
-Other resources information...
+In addition to the resources on this site, you may find these helpful:
+
+- RStudio Open-Source User Guide: <https://docs.posit.co/ide/user>
+- RStudio Keyboard Shortcuts: <https://docs.posit.co/ide/user/ide/reference/shortcuts.html>
