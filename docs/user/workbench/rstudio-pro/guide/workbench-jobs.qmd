@@ -2,4 +2,20 @@
 title: "Workbench Jobs"
 ---
 
-Workbench jobs information...
+On Posit Workbench, you can run your R script on your company's computing infrastructure using the [Job Launcher](https://blog.rstudio.com/2018/11/05/rstudio-rsp-1.2-features/). To do this, select **Source as Workbench Job...**:
+
+![](../../images/rstudio/rstudio-workbench-job.png){fig-alt="Source script as Workbench Job" width="350"}
+
+Depending on how your Administrator has set up Posit Workbench, different options will be available when launching a job. Resource sizing and Docker image selection options will be available if Posit Workbench utilizes an external cluster such as Slurm or Kubernetes.
+
+![](../../images/rstudio/rstudio-workbench-job-option.png){fig-alt="Workbench job option dialog" width="550"}
+
+### Monitoring Workbench Jobs
+
+Unlike [Background Jobs](https://docs.rstudio.com/ide/user/ide/guide/tools/jobs.html#background-jobs), Workbench Jobs are independent from the R session. Once created, the status of a job can be monitored in the **Workbench Jobs** tab of any RStudio Pro session, which shows all of your jobs (not just those launched from the current session). You can safely quit your R session without affecting any currently running Workbench Jobs.
+
+![](../../images/rstudio/rstudio-workbench-job-progress.png){fig-alt="IDE tab showing status of Workbench jobs" width="550"}
+
+You can also monitor the status of running and completed Workbench Jobs on the Posit Workbench homepage:
+
+![](../../images/rstudio/rstudio-workbench-homepage-progress.png){fig-alt="Posit Workbench homepage section showing executing Workbench Jobs" width="450"}
