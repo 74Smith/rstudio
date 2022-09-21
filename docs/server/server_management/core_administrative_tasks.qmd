@@ -28,6 +28,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
 | file-locks           | Configuration for file locking |
 | env-vars             | Additional environment variables to set during server startup |
+| secure-cookie-key    | Private key used to sign authentication cookies |
 | login.html           | Custom HTML for login page |
 | themes/              | Custom editor color schemes |
 | fonts/               | Fonts for RStudio Desktop's / Pro's R console and code editor |
