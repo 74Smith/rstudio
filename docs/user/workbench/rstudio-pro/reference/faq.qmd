@@ -1,5 +1,9 @@
 ---
-title: "FAQ"
+title: Frequently Asked Questions in RStudio Pro
 ---
 
-Other resources information...
+### What is the difference between RStudio Pro and RStudio Open-Source?
+
+RStudio is an integrated development environment (IDE) for R. It includes a console, syntax-highlighting editor that supports direct code execution, as well as tools for plotting, history, debugging and workspace management. RStudio is available in open source and commercial editions.
+
+RStudio Open-Source is the open-source version of RStudio. RStudio Pro is the commercial version of RStudio, available when an RStudio session is launched from Posit Workbench. See the [Getting Started](../getting-started/index.qmd) section of this User Guide for more details.
