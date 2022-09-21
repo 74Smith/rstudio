@@ -4,7 +4,7 @@
 set -e
 
 s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
-default_ext_version=1.2.7
+default_ext_version=1.2.22
 
 while getopts d:flv: flag
 do
