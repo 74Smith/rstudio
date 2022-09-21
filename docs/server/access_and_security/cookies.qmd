@@ -60,7 +60,7 @@ The key file's contents must be a 32-digit hexadecimal value (only), as in the b
 
 The secret key is normally auto-generated from a secure random source the very first time the server starts up; it remains unchanged thereafter. It does not typically need to be manually changed. 
 
-However, if you need to generate a new value for any reason (for example if you have reason to believe the current value has been compromised), you can use the `uuidgen` utility to generate a new key value. 
+However, if you need to generate a new value for any reason (for example if you have reason to believe the current value has been compromised), you can use the `uuidgen` utility to generate a new key value.  For example, this command will generate a new UUID, remove the `-` characters, and update the value in the `secure-cookie-key`: `uuidgen -x | tr -d '-' > /etc/rstudio/secure-cookie-key`.
 
 Replace the contents of the `secure-cookie-key` file with your new key value, then restart the server to apply the change.
 
