@@ -7,11 +7,10 @@
 
 import { test, expect } from '@playwright/test';
 
-import * as cp from '../helpers/command-palette';
-import { s_launcherTab, s_rsHomeIcon } from '../helpers/selectors';
+import { s_rsHomeIcon } from '../helpers/selectors';
 import { passCommandToCommandPalette } from '../helpers/command-palette';
 
-test.describe('RStudio home tests', () => {
+test.describe('Posit Workbench home tests', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
@@ -19,16 +18,16 @@ test.describe('RStudio home tests', () => {
     await page.waitForSelector('#jp-MainLogo');
   });
 
-  test('RStudio home icon should be present', async({ page }) => {
+  test('Posit Workbench home icon should be present', async({ page }) => {
     expect(await page.waitForSelector(s_rsHomeIcon)).toBeTruthy();
   });
   
-  test('RStudio return home command should be present', async ({
+  test('Posit Workbench return home command should be present', async ({
     page,
   }) => {
     await page.waitForSelector(s_rsHomeIcon);
-    await passCommandToCommandPalette(page, 'RStudio Workbench');
-    expect(await page.waitForSelector('text=Return to RStudio Workbench Home')).toBeTruthy()
+    await passCommandToCommandPalette(page, 'Posit Workbench');
+    expect(await page.waitForSelector('text=Return to Posit Workbench Home')).toBeTruthy()
   });
 
 });

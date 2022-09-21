@@ -1,7 +1,7 @@
 {
   "name": "workbench_jupyterlab",
   "version": "{{VERSION}}",
-  "description": "Enhance experience of running JupyterLab in RStudio Workbench.",
+  "description": "Enhance experience of running JupyterLab in Posit Workbench.",
   "keywords": [
     "jupyter",
     "jupyterlab",
@@ -9,7 +9,7 @@
   ],
   "homepage": "https://github.com/rstudio/rstudio-pro/tree/main/src/cpp/session/workspaces/rsp-jupyter-lab",
   "author": {
-    "name": "RStudio, PBC",
+    "name": "Posit Software, PBC",
     "email": ""
   },
   "files": [
