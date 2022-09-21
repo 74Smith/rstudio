@@ -22,7 +22,7 @@ pipeline {
             }
             steps {
                 sh 'apt-get update && apt-get install -y wget'
-                sh 'cd scripts && ./private-repo-upload.sh $RSTUDIO_VERSION'
+                sh 'cd scripts && ./private-repo-upload_SW.sh $RSTUDIO_VERSION'
             }
         }
     }
