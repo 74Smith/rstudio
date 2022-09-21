@@ -31,7 +31,7 @@ The values are as follows:
 
 The cookie's signature makes it impossible to tamper with its value or expiration date; for example, you could not modify this cookie to refer to a user other than `janedoe` without invalidating the signature.
 
-Authorization cookies are further protected by the `secure` cookie attribute (described above), cannot be read by scripts (they are `HttpOnly`) and are encrypted over the network when SSL is used.
+Authorization cookies are further protected by the `secure` cookie attribute (described above), cannot be read by scripts as they are also marked `HttpOnly`, and are encrypted over the network when SSL is used.
 
 #### Secret Key
 
