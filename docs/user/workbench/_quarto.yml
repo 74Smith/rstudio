@@ -52,8 +52,10 @@ website:
             href: rstudio-pro/guide/multiple-r-versions.qmd
       - section: "Reference"
         contents:
-          - text: Keyboard Shortcuts
-            url: "https://docs.rstudio.com/ide/user/ide/reference/shortcuts.html"
+          - text: FAQ
+            href: rstudio-pro/reference/faq.qmd
+          - text: Other Resources
+            href: rstudio-pro/reference/other-resources.qmd
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
