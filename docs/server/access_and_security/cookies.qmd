@@ -26,7 +26,7 @@ janedoe|Sat, 24 Sep 2022 17:46:21 GMT|GrA/vSHTFZiXglz4rRuBvH7anv/iaI+GzswvCokHJJ
 The values are as follows:
 
 1. The **secure value** -- `janedoe` in this case.
-2. The **expiration date** -- `24 Sep 2022` in this case. This prevents the cookie from being used after it has expired and helps guard against replay attacks.
+2. The **expiration date** -- `24 Sep 2022 17:46:21 GMT` in this case. This prevents the cookie from being used after it has expired and helps guard against replay attacks.
 3. The **signature** -- `GrA/vSHTFZiXglz...` in this case. The signature is an HMAC formed by combining the cookie's secure value, the expiration date, and the secure cookie key secret (discussed below).
 
 The cookie's signature makes it impossible to tamper with its value or expiration date; for example, you could not modify this cookie to refer to a user other than `janedoe` without invalidating the signature.
