@@ -4,7 +4,7 @@ title: "Project Sharing in RStudio Pro"
 
 Posit Workbench allows you to share your projects with other users on the server with Project Sharing. 
 
-When sharing a project, RStudio Workbench securely grants other users access. When multiple users are active in the project, you can see each others' activity and work together in a shared editor.
+When sharing a project, Posit Workbench securely grants other users access. When multiple users are active in the project using RStudio Pro, you can see each others' activity and work together in a shared editor.
 
 ::: callout-note
 If you cannot access the Project Sharing features, please contact your server administrator and refer them to the [Project Sharing Prerequisites](https://docs.rstudio.com/ide/server-pro/r_sessions/project_sharing.html#prerequisites) section of the Administration Guide.
