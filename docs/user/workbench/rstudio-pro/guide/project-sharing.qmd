@@ -20,7 +20,7 @@ Sharing your project will open the Sharing section of project options. Add users
 
 ### Security Implications
 
-RStudio Pro gives all project users the same access you have when sharing a project. It also means that files in the project that were formerly readable only by you (a common configuration for sensitive files such as private keys) will now be readable by the users you choose to add, so make sure you trust the users you're sharing with. 
+Posit Workbench gives all project users the same access you have when sharing a project. It also means that files in the project that were formerly readable only by you (a common configuration for sensitive files such as private keys) will now be readable by the users you choose to add, so make sure you trust the users you're sharing with. 
 
 Sharing a project doesn't move the project on the file system or change the ownership of any files. Sharing your project won't expose it to anyone other than your chosen users. 
 
