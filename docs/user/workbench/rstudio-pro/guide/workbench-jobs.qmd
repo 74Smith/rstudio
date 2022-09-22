@@ -2,7 +2,7 @@
 title: "Workbench Jobs"
 ---
 
-Unlike [Background Jobs](https://docs.rstudio.com/ide/user/ide/guide/tools/jobs.html#background-jobs), Workbench Jobs are independent of RStudio Pro sessions and allow you to run R scripts on your company's computing infrastructure.
+Workbench Jobs allows you to run R scripts in new sessions independent of your current RStudio Pro session. These jobs are helpful for executing long-running scripts such as training models or running multiple jobs simultaneously. Users can also run [Background Jobs](https://docs.rstudio.com/ide/user/ide/guide/tools/jobs.html#background-jobs) on RStudio Pro. However, Background Jobs run in the same RStudio Pro session, whereas Workbench Jobs run independently of RStudio Pro sessions.
 
 ::: callout-note
 The ability to run Workbench Jobs requires your server administrator to configure Job Launcher. Contact your server administrator to change these defaults and refer them to the [Job Launcher](https://docs.posit.co/ide/server-pro/job_launcher/job_launcher.html) section of the Administration Guide.
