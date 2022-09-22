@@ -2156,9 +2156,15 @@ int main(int argc, char * const argv[])
          core::thread::safeLaunchThread(detectParentTermination);
 
       // set the rpostback absolute path
-      FilePath rpostback = options.rpostbackPath()
-                                  .getParent().getParent()
-                                  .completeChildPath("rpostback");
+      FilePath rpostback = options.rpostbackPath();
+   #ifndef __APPLE__
+      // package builds on Linux and Windows hoist the binary one level higher in the directory structure
+      if (rpostback.getAbsolutePath().find("session/postback") == std::string::npos) {
+         rpostback = rpostback.getParent().getParent();
+         rpostback = rpostback.completeChildPath("rpostback");
+      }
+   #endif
+
       core::system::setenv(
             "RS_RPOSTBACK_PATH",
             string_utils::utf8ToSystem(rpostback.getAbsolutePath()));
@@ -2297,6 +2303,7 @@ int main(int argc, char * const argv[])
 
       // r options
       rstudio::r::session::ROptions rOptions;
+      rOptions.projectPath = projects::projectContext().hasProject() ? projects::projectContext().directory() : FilePath();
       rOptions.userHomePath = options.userHomePath();
       rOptions.userScratchPath = options.userScratchPath();
       rOptions.scopedScratchPath = module_context::scopedScratchPath();
