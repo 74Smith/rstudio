@@ -333,7 +333,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       this.setState({ 
         hideWorkbenchSelection: false,
         workbenches: filteredWorkbenches,
-        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : ''
+        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : '',
         canStartSession: homepageLauncher.launcher?.canStartSession ?? true
       });
 
