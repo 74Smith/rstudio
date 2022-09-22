@@ -4,7 +4,9 @@ title: "Getting Started with RStudio Pro"
 
 Posit Workbench supports launching RStudio Pro sessions from the Posit Workbench homepage. [RStudio Pro](https://www.posit.co/products/rstudio/) is a popular IDE built by Posit.
 
+:::{.callout-note}
 This section of the Workbench User Guide contains information specific to using RStudio Pro within Posit Workbench. For complete details on using the RStudio IDE, please refer to the [RStudio Open-Source User Guide](https://docs.posit.co/ide/user).
+:::
 
 ## Start an RStudio Session
 
