@@ -1,10 +1,10 @@
 /*
  * SessionMain.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -980,7 +980,8 @@ void rConsoleHistoryReset()
 
 void rConsoleReset()
 {
-   rsession::console_input::clearConsoleInputBuffer();
+   if (prefs::userPrefs().discardPendingConsoleInputOnError())
+      rsession::console_input::clearConsoleInputBuffer();
 }
 
 bool rLocator(double* x, double* y)
@@ -1982,6 +1983,8 @@ int main(int argc, char * const argv[])
 
       // Initialize rpc to rserver before options. Rpc validates session scope with db session storage
       error = socket_rpc::initialize();
+      if (error)
+         return sessionExitFailure(error, ERROR_LOCATION);
 
       // read program options
       std::ostringstream osWarnings;
@@ -2063,9 +2066,6 @@ int main(int argc, char * const argv[])
                                         true); // force log dir to be under user's home directory
          }
       }
-
-      if (error)
-         return sessionExitFailure(error, ERROR_LOCATION);
 
       error = rpc::initialize();
       if (error)

@@ -1,10 +1,10 @@
 /*
  * DomUtils.java
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -958,7 +958,6 @@ public class DomUtils
       return parent;
    }
 
-   // NOTE: Not supported in IE8
    public static final native Style getComputedStyles(Element el)
    /*-{
       return $wnd.getComputedStyle(el);
@@ -1329,8 +1328,7 @@ public class DomUtils
    /*-{
       return el.getBoundingClientRect();
    }-*/;
-
-
+   
    public static final int ESTIMATED_SCROLLBAR_WIDTH = 19;
    private static int SCROLLBAR_WIDTH = -1;
 }

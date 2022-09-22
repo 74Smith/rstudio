@@ -1,5 +1,6 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
+import { JupyterLab, JupyterNotebook, VSCode } from './client/Workbenches';
 import { 
   LogoProps,
   JupyterLabLogo,
@@ -45,13 +46,13 @@ export default function WorkbenchSelection({
 
       let comp = RStudioLogo;
       switch(workbench) {
-      case 'JupyterLab':
+      case JupyterLab:
         comp = JupyterLabLogo;
         break;
-      case 'Jupyter Notebook':
+      case JupyterNotebook:
         comp = JupyterNotebookLogo;
         break;
-      case 'VS Code':
+      case VSCode:
         comp = VSCodeLogo;
         break;
       }

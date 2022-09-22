@@ -22,10 +22,15 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
-def jenkins_user_build_args() {
+def jenkins_user_build_args(arch) {
+  // all builds run on AMD64 (x86_64) architecture except ARM64 builds
+  def container_arch = 'amd64'
+  if (arch == 'arm64') {
+    container_arch = 'arm64'
+  }
   def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
   def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid} --build-arg ARCH=${container_arch}"
 }
 
 def sentry_upload(os) {
@@ -47,9 +52,11 @@ try {
         def containers = [
           [os: 'bionic', arch: 'amd64'],
           [os: 'jammy', arch: 'amd64'],
+          [os: 'jammy', arch: 'arm64'],
           [os: 'centos7', arch: 'x86_64'],
           [os: 'rhel8', arch: 'x86_64'],
-          [os: 'fedora36', arch: 'x86_64'],
+          [os: 'rhel9', arch: 'x86_64'],
+          [os: 'rhel9', arch: 'arm64'],
           [os: 'opensuse15', arch: 'x86_64']
         ]
 
@@ -58,17 +65,17 @@ try {
             def index = j
             parallel_containers["${containers[j].os}-${containers[j].arch}"] = {
                 def current_container = containers[index]
-                node('docker') {
+                node("${current_container.arch} && linux") {
                     stage('prepare ws/container') {
                         prepareWorkspace()
                         container = pullBuildPush(image_name: 'jenkins/ide',
                                                   image_tag: "session-${current_container.os}",
-                                                  dockerfile: "docker/jenkins/Dockerfile.${current_container.os}-${current_container.arch}",
-                                                  build_args: jenkins_user_build_args(),
+                                                  dockerfile: "docker/jenkins/Dockerfile.${current_container.os}",
+                                                  build_args: jenkins_user_build_args(current_container.arch),
                                                   retry_image_pull: 5)
                         container.inside() {
                             stage('build session package') {
-                                def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} "
+                                def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} ARCH=${current_container.arch}"
                                 // add version suffix if present
                                 if (params.RSTUDIO_VERSION_SUFFIX != 0) {
                                     env = "${env} RSTUDIO_VERSION_SUFFIX=${RSTUDIO_VERSION_SUFFIX}" 
@@ -94,12 +101,12 @@ try {
 
                         // Copy the tarball to S3
                         retry(5) {
-                            sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/session/${current_container.os}/"
+                            sh "aws s3 cp ${buildFolder}/${packageFile} s3://rstudio-ide-build/session/${current_container.os}/${current_container.arch}/"
                         }
 
                         // Publish the tarball on the dailies build page
                         withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
-                            sh "docker/jenkins/publish-build.sh --build session/${current_container.os} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
+                            sh "docker/jenkins/publish-build.sh --build session/${current_container.os}-${current_container.arch} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${current_container.arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
                         }
                     }
                 }

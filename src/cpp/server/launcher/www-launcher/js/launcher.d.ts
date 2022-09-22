@@ -185,13 +185,13 @@ declare class LabeledFormControl {
 }
 declare class LauncherUI {
     readonly host: HTMLElement;
-    readonly rpcUrlPrefix: string;
+    readonly rpcUrlPrefix: string | (() => Promise<string>);
     readonly input: LaunchInput;
     uiOptions?: LauncherUIOptions;
     private onLaunchSpecModified;
     private onUiRender;
-    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
-    initialize(): void;
+    constructor(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions);
+    initialize(): Promise<void>;
     setOnLaunchSpecModified(value: (spec: LaunchSpec) => void): void;
     setOnUiRender(value: (info: InfoResult, uiOptions: LauncherUIOptions) => void): void;
     renderError(error: ServerError): void;
@@ -216,4 +216,4 @@ declare class LauncherUI {
     availableClusters: Array<Cluster>;
     canStartSession: boolean;
 }
-declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;
+declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

@@ -3,10 +3,10 @@
 #
 # CMakeGlobals.txt
 #
-# Copyright (C) 2022 by RStudio, PBC
+# Copyright (C) 2022 by Posit Software, PBC
 #
-# Unless you have received this program directly from RStudio pursuant
-# to the terms of a commercial license agreement with RStudio, then
+# Unless you have received this program directly from Posit Software pursuant
+# to the terms of a commercial license agreement with Posit Software, then
 # this program is licensed to you under the terms of version 3 of the
 # GNU Affero General Public License. This program is distributed WITHOUT
 # ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -244,17 +244,22 @@ if(LINUX AND EXISTS "/etc/centos-release")
 endif()
 
 # quarto support
-if(LINUX AND UNAME_M STREQUAL aarch64)
-   # disabled on linux aarch64
-   message(STATUS "quarto does not yet support aarch64 builds of Linux; disabling quarto")
-   set(QUARTO_ENABLED FALSE CACHE INTERNAL "")
-elseif(IS_CENTOS7)
-   # disable quarto on Centos 7
-   message(STATUS "quarto is not supported on Centos7; disabling quarto")
-   set(QUARTO_ENABLED FALSE CACHE INTERNAL "")
-else()
-   # enable by default
-   set(QUARTO_ENABLED TRUE CACHE INTERNAL "")
+if(NOT DEFINED QUARTO_ENABLED)
+   if(LINUX AND UNAME_M STREQUAL aarch64)
+      # disabled on linux aarch64
+      message(STATUS "quarto does not yet support aarch64 builds of Linux; disabling quarto")
+      set(QUARTO_ENABLED FALSE CACHE INTERNAL "")
+   elseif(IS_CENTOS7)
+      # disable quarto on Centos 7
+      message(STATUS "quarto is not supported on Centos7; disabling quarto")
+      set(QUARTO_ENABLED FALSE CACHE INTERNAL "")
+   else()
+      # enable by default
+      set(QUARTO_ENABLED TRUE CACHE INTERNAL "")
+   endif()
+endif()
+
+if(QUARTO_ENABLED)
    add_definitions(-DQUARTO_ENABLED)
 endif()
 

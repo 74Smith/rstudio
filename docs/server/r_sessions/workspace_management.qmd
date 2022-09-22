@@ -191,14 +191,15 @@ Note that the user's default *umask* will be used to set permissions on this fol
 
 For example, RStudio 1.3 and prior stored user state in the folder `~/.rstudio`. If you wish to continue using this folder in RStudio 1.4 and later, you could use the following setting (again, in `sudo sysctl edit rstudio-server`):
 
-```ini
+``` ini
 [Service]
 Environment="RSTUDIO_DATA_HOME=$HOME/.rstudio"
 ```
 
-Note however that having two different RStudio installations with different versions of RStudio sharing a user state folder is unsupported and can lead to runtime errors or data corruption, as RStudio's internal state structure changes between versions. If you have multiple RStudio installations with different versions that are run by concurrently by users, we recommend using `RSTUDIO_DATA_HOME` to create distinct user state folders, ensuring that these installations don't corrupt each others' state.
+Note however that having two different non-load-balanced RStudio installations sharing the same user state folder is unsupported. Sharing a user state directory can lead to runtime errors or data corruption, as each installation may erroneously overwrite data in session directories it does not own. If you have multiple RStudio installations that are run concurrently, we recommend either:
 
-If `RSTUDIO_DATA_HOME` and `XDG_DATA_HOME` are both set, `RSTUDIO_DATA_HOME` takes precedence.
+1.  Enable load balancing to continue sharing the same user state folder, or
+2.  Use `RSTUDIO_DATA_HOME` to create distinct user state folders, ensuring that these installations don't corrupt each others' states.
 
 #### Job Launcher Mounts
 

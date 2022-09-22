@@ -103,6 +103,7 @@ class ImageControl extends LauncherControl {
             // When the last option is selected, show the UI for freeform entry
             if (this.select.selectedIndex === this.select.options.length - 1) {
                this.buildInput();
+               this.onChange?.(this.input.value);
             }
          });
       }
@@ -132,6 +133,7 @@ class ImageControl extends LauncherControl {
          more.textContent = "Show list";
          more.addEventListener('click', () => {
             this.buildSelect();
+            this.onChange?.(this.select.value);
          });
          this.group.appendChild(more);
       } else {

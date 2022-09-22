@@ -1,3 +1,18 @@
+/*
+ * Status.ts
+ *
+ * Copyright (C) 2022 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 import { IJob, ISession } from './Interface';
 
 export type SessionType = 'all' | 'other' | 'r'
@@ -10,6 +25,7 @@ export interface ISessionState {
   color?: string 
   promptRequired: boolean
   interactionEnabled: boolean
+  navigationEnabled: boolean
   decoration?: string
 }
 
@@ -52,6 +68,7 @@ export function sessionStatus(session: ISession): ISessionState {
     color: 'var(--grey50)',
     promptRequired: true,
     interactionEnabled: true,
+    navigationEnabled: false,
     decoration: ''
   };
 
@@ -123,6 +140,7 @@ export function sessionStatus(session: ISession): ISessionState {
       result.description = `A process in a pending state has returned a diagnostic message:\n"${pendingJobWithMessage.statusMessage}"`;
       result.decoration = `${Date.now() - new Date(pendingJobWithMessage.submissionTime).valueOf() < 7000 ? 'delay ' :''}warn`;
     }
+    result.navigationEnabled = true;
     break;
   }
   case 'running':
@@ -139,6 +157,7 @@ export function sessionStatus(session: ISession): ISessionState {
       result.description = 'The session is running.';
       result.promptRequired = false;
     }
+    result.navigationEnabled = true;
     break;
   case 'suspended':
   {
@@ -152,7 +171,7 @@ export function sessionStatus(session: ISession): ISessionState {
       result.description = result.description.slice(0, -1) + `, occupying ${formattedString}.`;
       result.title += ` (${formattedString})`;
     }
-
+    result.navigationEnabled = true;
     break;
   }
   case 'killed':
@@ -160,14 +179,17 @@ export function sessionStatus(session: ISession): ISessionState {
     result.name = 'failed';
     result.color = 'var(--red-orange)';
     result.description = 'An error has caused this session to fail unexpectedly.';
+    result.navigationEnabled = true;
     break;
   case 'canceled':
     result.color = 'var(--red-orange)';
     result.description = 'This session has been canceled ';
+    result.navigationEnabled = true;
     break;
   case 'finished':
     result.color = 'var(--olive)';
     result.description = 'All processes are finished for this session.';
+    result.navigationEnabled = true;
     break;
   }
 
@@ -175,6 +197,20 @@ export function sessionStatus(session: ISession): ISessionState {
     result.title = result.name[0].toUpperCase() + result.name.slice(1);
   }
   return result;
+}
+
+export function actionAllowed(action: string, session: ISession): boolean {
+  switch (action) {
+  case 'suspend':
+    return session.activity_state !== 'suspended';
+  case 'resume':
+    return session.activity_state !== 'running';
+  case 'shutdown':
+  case 'kill':
+    return ![ 'killed', 'failed', 'canceled', 'finished' ].includes(session.activity_state);
+  default:
+    return true;
+  }
 }
 
 export function jobStatus(job: IJob): IJobState {

@@ -10,7 +10,7 @@ Once configured, you can run the Job Launcher via service by executing the comma
 
 If the Job Launcher service fails to start and continue running, one of its plugins exited in failure and is likely not configured properly. It is often easier to run the Job Launcher in the terminal directly when getting it set up for the first time so you can more easily see any reported errors and more quickly test configuration changes. In order to run from the console, execute the command `sudo /usr/lib/rstudio-server/bin/rstudio-launcher`. If you are still having troubles starting the service, see [Logging and Troubleshooting].
 
-If the Launcher was installed from outside of RStudio Workbench, the Launcher service is not automatically configured to start on system startup, and you must enable this manually if desired by using the following commands:
+If the Launcher was installed from outside of Posit Workbench, the Launcher service is not automatically configured to start on system startup, and you must enable this manually if desired by using the following commands:
 
 *systemd*
 
@@ -28,7 +28,7 @@ chkconfig --add rstudio-launcher
 
 The Job Launcher runs as the system root user during startup and then drops this privilege and runs as a more restricted user.
 
-The user account that the Job Launcher runs under in normal course of operations is `rstudio-server`. This account is automatically added to the system when RStudio Workbench is installed, and is created as a system rather than end user account (i.e. the `--system` flag is passed to `useradd`).
+The user account that the Job Launcher runs under in normal course of operations is `rstudio-server`. This account is automatically added to the system when Posit Workbench is installed, and is created as a system rather than end user account (i.e., the `--system` flag is passed to `useradd`).
 
 You can configure the Job Launcher so that it will run from an alternate account with the following steps:
 

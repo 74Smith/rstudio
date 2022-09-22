@@ -38,8 +38,9 @@ fi
 # install compatible binaries when launcher does not generate a build for the given flavor
 if [[ "${FLAVOR}" == "focal" ]]; then
    FLAVOR="bionic"
-# TODO: "fedora36" will need its own build, but for now pull in centos8 so we can produce builds
-elif [[ "${FLAVOR}" == "rhel8" || "${FLAVOR}" == "fedora36" ]]; then
+# TODO: "rhel9" will need its own build, but for now pull in centos8 so we can
+# produce builds. Re-evaluate when we next bump the Launcher version.
+elif [[ "${FLAVOR}" == "rhel8" || "${FLAVOR}" == "rhel9" ]]; then
    FLAVOR="centos8"
 fi
 
@@ -52,7 +53,7 @@ fi
 
 # vars
 LAUNCHER_ROOT_URL=https://cdn.rstudio.com/launcher/releases
-LAUNCHER_VERSION=2.5.0-113
+LAUNCHER_VERSION=2.7.0-165
 LAUNCHER_BIN_DIR="launcher"
 LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-${LAUNCHER_ARCH}-${LAUNCHER_VERSION}"
 LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"

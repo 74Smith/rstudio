@@ -432,7 +432,7 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       if (isRSession && isRSessionSuccessCode(exitCode))
       {
          // The R session was successfully saved so go ahead and mark it suspended now
-         if (activityState == kActivityStateSaved || activityState == kActivityStateSuspending || activityState == kActivityStateSuspended)
+         if ((activityState == "" && activeSession.suspendSize() > 0) || activityState == kActivityStateSaved || activityState == kActivityStateSuspending || activityState == kActivityStateSuspended)
             newState = kActivityStateSuspended;
       }
 

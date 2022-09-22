@@ -8,5 +8,5 @@ RStudio makes ODBC connections available in the Connections Pane. ODBC connectio
 
 ### Professional Drivers {.pro-header}
 
-RStudio Workbench provides connectivity to data sources through RStudio Professional Drivers. See [Installing RStudio Professional Drivers](https://docs.rstudio.com/pro-drivers/installation/) and [Databases using R](http://db.rstudio.com/) for more information.
+Posit Workbench provides connectivity to data sources through RStudio Professional Drivers. See [Installing RStudio Professional Drivers](https://docs.rstudio.com/pro-drivers/installation/) and [Databases using R](http://db.rstudio.com/) for more information.
 

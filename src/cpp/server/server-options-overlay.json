@@ -131,7 +131,7 @@
             "name": {"constant": "kResolveLoadBalancerNodes", "value": "resolve-load-balancer-nodes"},
             "type": "bool",
             "defaultValue": false,
-            "description": "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN."
+            "description": "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN."
          },
          {
             "name": {"constant": "kServerBalancerPath", "value": "server-balancer-path"},
@@ -316,7 +316,7 @@
          },
          {
             "name": {"constant": "kLauncherSessionsContainerImage", "value": "launcher-sessions-container-image"},
-            "type": "strng",
+            "type": "string",
             "defaultValue": "",
             "description": "Specifies the default container image to use for Launcher sessions. Only applicable for container-based job systems (e.g. Kubernetes)."
          },
@@ -348,7 +348,7 @@
             "name": {"constant": "kLauncherAdhocJobsClusters", "value": "launcher-adhoc-clusters"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies a comma-separated list of available clusters for launching adhoc jobs (or all Launcher clusters if empty)."
+            "description": "Specifies a comma-separated list of available clusters for launching ad hoc jobs (or all Launcher clusters if empty)."
          },
          {
             "name": {"constant": "kLauncherSessionsContainerImages", "value": "launcher-sessions-container-images"},
@@ -360,7 +360,7 @@
             "name": {"constant": "kLauncherAdhocJobsContainerImages", "value": "launcher-adhoc-container-images"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies a comma-separated list of available container images for launching ad-hoc jobs (or all cluster images if empty). Only applicable for container-based job systems."
+            "description": "Specifies a comma-separated list of available container images for launching ad hoc jobs (or all cluster images if empty). Only applicable for container-based job systems."
          },
          {
             "name": {"constant": "kLauncherSessionsForwardContainerEnvironment", "value": "launcher-sessions-forward-container-environment"},
@@ -613,7 +613,7 @@
             "name": {"constant": "kAuthSamlMetadataUrl", "value": "auth-saml-metadata-url"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies the location of the XML SAML metadata on the Identity Provider. Requires backend connectivity."
+            "description": "Specifies the location of the XML SAML metadata on the Identity Provider. Requires back-end connectivity."
          },
          {
             "name": {"constant": "kAuthSamlIdpEntityId", "value": "auth-saml-idp-entity-id"},

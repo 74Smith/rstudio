@@ -6,7 +6,7 @@ aliases:
 
 ### R Console Auditing
 
-RStudio Workbench can be optionally configured to audit all R console activity by writing console input and output to a central location (the `/var/lib/rstudio-server/audit/r-console` directory by default). This feature can be enabled using the `audit-r-console` setting. For example:
+Posit Workbench can be optionally configured to audit all R console activity by writing console input and output to a central location (the `/var/lib/rstudio-server/audit/r-console` directory by default). This feature can be enabled using the `audit-r-console` setting. For example:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -49,7 +49,7 @@ Note that when using the JSON format the entire file is not a valid JSON object 
 
 ### R Session Auditing
 
-RStudio Workbench can be optionally configured to write an audit log of session related events (e.g. login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
+Posit Workbench can be optionally configured to write an audit log of session related events (e.g. login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -78,11 +78,11 @@ The following values are valid for the event `type` field:
 
 |       |      | 
 |:--------------------|:--------------------------------------------------|
-| auth_login    | User logged in to RStudio Workbench; `data` contains name of admin user if they are impersonating the user |
+| auth_login    | User logged in to Posit Workbench; `data` contains name of admin user if they are impersonating the user |
 | auth_throttled | User temporarily blocked due to multiple login attempts (as defined by the option `auth-sign-in-throttle-seconds`) |
 | auth_unlicensed | User is locked or there is no license available |
 | auth_license_failed | User blocked due to a failure in obtaining a license |
-| auth_logout    | User logged out of RStudio Workbench |
+| auth_logout    | User logged out of Posit Workbench |
 | auth_login_failed | User login attempt failed because a local account may not exist |
 | session_start    |  R session started   |
 | session_suicide    | R session exiting due to suicide (internal error)    |
@@ -111,10 +111,10 @@ You can customize both the location where audit data is written as well as the m
 audit-data-path=/audit-data
 ```
 
-Note that this path affects the location of both R console auditing and R session auditing data. When RStudio Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd). If it is unable to change the ownership on this directory, it may be unable to write audit data under it.
+Note that this path affects the location of both R console auditing and R session auditing data. When Posit Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd). If it is unable to change the ownership on this directory, it may be unable to write audit data under it.
 
 ::: {.callout-note}
-When running RStudio Workbench in a Load Balanced cluster (see [Load Balancing](../load_balancing/load_balancing.qmd) for more details), the `audit-data-path` should be distinct for each instance of RStudio Workbench to prevent the servers from overwriting each others' data.
+When running Posit Workbench in a Load Balanced cluster (see [Load Balancing](../load_balancing/load_balancing.qmd) for more details), the `audit-data-path` should be distinct for each instance of Posit Workbench to prevent the servers from overwriting each others' data.
 :::
 
 #### R Console Auditing Storage Options

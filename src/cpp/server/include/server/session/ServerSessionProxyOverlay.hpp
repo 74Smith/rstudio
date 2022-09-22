@@ -28,9 +28,20 @@ void cacheSessionSslCert(const std::string& sessionId,
                          const std::string& username,
                          const std::string& sessionSslCert);
 
+std::string cacheJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob,
+                                   const std::string sessionIdentifier,
+                                   const std::string username,
+                                   const core::http::ErrorHandler& errorHandler);
+
 bool getCachedSessionSslCert(const std::string& sessionId,
                              const std::string& username,
                              std::string* pOutSessionSslCert);
+
+void removeCachedSessionSslCert(const std::string& sessionId,
+                                const std::string& username);
+
+void removeCachedSessionProxyPort(const std::string& sessionId,
+                                 const std::string& username);
 
 core::Error getLauncherSessionEndpoints(
                 const std::string& sessionId,

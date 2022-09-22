@@ -16,7 +16,7 @@ RStudio provides email support to our professional products customers to help tr
 
 RStudio support is limited to our professional products. If your question is related to the open-source RStudio Server, R, R code, or specific R packages, please visit <https://community.rstudio.com>.
 
-If your question is related to RStudio Workbench, you can open a support ticket by:
+If your question is related to Posit Workbench, you can open a support ticket by:
 
 1. Running the diagnostics script:
 

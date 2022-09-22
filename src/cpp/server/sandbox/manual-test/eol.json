@@ -1,0 +1,23 @@
+{
+  "context": {
+    "username": "",
+    "project": "",
+    "id": ""
+  },
+  "password": "",
+  "executablePath": "",
+  "config": {
+    "args": [],
+    "environment": {},
+    "stdInput": "simple stdin with trailing eol\n",
+    "stdStreamBehavior": 2,
+    "priority": 1,
+    "memoryLimitBytes": 0.0,
+    "stackLimitBytes": 0.0,
+    "userProcessesLimit": 0.0,
+    "cpuLimit": 0.0,
+    "niceLimit": 0.0,
+    "filesLimit": 0.0,
+    "cpuAffinity": []
+  }
+}

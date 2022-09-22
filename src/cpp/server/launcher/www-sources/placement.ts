@@ -24,7 +24,7 @@ class PlacementControl extends LauncherControl {
    }
 
    label(): string {
-      return this.name.substr(0, 1).toUpperCase() + this.name.substr(1);
+      return this.name.slice(0, 1).toUpperCase() + this.name.slice(1);
    }
 
    create(column: HTMLElement, group: HTMLElement): void {
@@ -44,6 +44,11 @@ class PlacementControl extends LauncherControl {
             option.text = val;
             select.add(option);
          }
+
+         select.addEventListener('change', () => {
+           this.onChange?.(select.value);
+         });
+
          this.select = select;
          group.appendChild(select);
       } else {
@@ -52,6 +57,11 @@ class PlacementControl extends LauncherControl {
          this.input.type = "text";
          this.input.className = this.uiOptions.textbox_class;
          this.input.id = this.controlId;
+
+         this.input.addEventListener('change', () => {
+           this.onChange?.(this.input.value);
+         });
+
          group.appendChild(this.input);
       }
    }

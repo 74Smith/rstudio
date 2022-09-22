@@ -5,3 +5,14 @@
   }
 
 }
+
+.bi-icon-posit::before {
+  content: "";
+  display: inline-block;
+  background-color: var(--black);
+  -webkit-mask-image: url('../images/posit-icon-unstyled.svg');
+  mask-image: url('../images/posit-icon-unstyled.svg');
+  height: 16px;
+  width: 16px;
+  line-height: 16px;
+}

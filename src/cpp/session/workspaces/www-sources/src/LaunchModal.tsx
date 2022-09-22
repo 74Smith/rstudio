@@ -1,10 +1,10 @@
 /*
  * LaunchModal.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -26,6 +26,7 @@ import { error as alertError } from './Alerts';
 import './LaunchModal.css';
 import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from './client/Launcher';
 import WorkbenchSelection from './WorkbenchSelection';
+import { RStudio } from './client/Workbenches';
 
 export interface ILaunchModalProps extends IModalProps {
   remote: HomepageClient;
@@ -255,7 +256,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
   public resumeSession(session: ISession): void {
     // By default, we resume the session...
     let verb = 'Resume';
-    if (session.running) {
+    if (session.running || [ 'cancelled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
       // ... but if the session thinks it's running, we're actually doing a restore.
       verb = 'Restore';
     }
@@ -268,7 +269,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.setState({ 
       hideWorkbenchSelection: true,
       workbenches: [],
-      activeWorkbench: 'RStudio'
+      activeWorkbench: RStudio
     });
 
     this.session = session;
@@ -278,7 +279,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       launch_spec: this.session.launch_parameters,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: [ 'RStudio' ] // only R sessions may be resumed
+      workbenches: [ RStudio ] // only R sessions may be resumed
     });
 
     resetSize(this.plugin.parentElement);
@@ -322,11 +323,17 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     homepageLauncher.addEventListener('ui-rendered', evt => {
       const { info, uiOptions } = (evt as UiRenderedEvent);
+
+      // perform a union on the loaded workbenches list and the supplied, allowedWorkbenches list
+      const allWorkbenches = Object.keys(info.workbenches);
+      const filteredWorkbenches = allowedWorkbenches.filter(workbench => allWorkbenches.includes(workbench));
+
       // make sure to set the active workbench automatically if there 
       // is only one available selection
       this.setState({ 
         hideWorkbenchSelection: false,
-        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : '',
+        workbenches: filteredWorkbenches,
+        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : ''
         canStartSession: homepageLauncher.launcher?.canStartSession ?? true
       });
 
@@ -335,7 +342,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       // add the modified event listener AFTER the initial render
       homepageLauncher.addEventListener('launch-spec-modified', evt => {
         const { spec } = (evt as LaunchSpecModifiedEvent);
-        sizeToContent(this.plugin.parentElement, workbenches.length === 1);
+        sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
         this.setState({canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
       });

@@ -20,6 +20,7 @@ import vsCodeLogo from '../images/vsCode.svg';
 import React from 'react';
 
 import './Icons.css';
+import { JupyterLab, JupyterNotebook, RStudio, VSCode } from '../client/Workbenches';
 
 export interface IconProps extends React.HTMLAttributes<HTMLDivElement> {
   width?: number,
@@ -52,17 +53,17 @@ export default function Icon({
 export type LogoProps = Omit<IconProps, 'href' | 'text'> & { text?: boolean }
 
 export function RStudioLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? 'RStudio' : '' } href={ rstudioLogo } />;
+  return <Icon { ...props } text={ text ? `${RStudio} Pro` : '' } href={ rstudioLogo } />;
 }
 
 export function JupyterLabLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? 'JupyterLab' : '' } href={ jupyterLabLogo } />;
+  return <Icon { ...props } text={ text ? JupyterLab : '' } href={ jupyterLabLogo } />;
 }
 
 export function JupyterNotebookLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? 'Jupyter Notebook' : '' } href={ jupyterNotebookLogo } />;
+  return <Icon { ...props } text={ text ? JupyterNotebook : '' } href={ jupyterNotebookLogo } />;
 }
 
 export function VSCodeLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? 'VS Code' : '' } href={ vsCodeLogo } />;
+  return <Icon { ...props } text={ text ? VSCode : '' } href={ vsCodeLogo } />;
 }

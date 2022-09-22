@@ -1,10 +1,10 @@
 /*
  * desktop.cc
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -32,6 +32,7 @@
 
 #ifdef _WIN32
 # include <Windows.h>
+# include <shlobj.h>
 #endif
 
 #define RS_EXPORT_FUNCTION(__NAME__, __FUNCTION__) \
@@ -124,7 +125,7 @@ void cleanClipboardImpl(bool stripHtml)
 
    // read HTML data
    CFReleaseHandle<CFDataRef> htmlData;
-   if (stripHtml)
+   if (!stripHtml)
    {
       err = ::PasteboardCopyItemFlavorData(clipboard, itemId, CFSTR("public.html"), &htmlData);
       if (err && err != badPasteboardFlavorErr)
@@ -197,6 +198,81 @@ Napi::Value isCtrlKeyDown(const Napi::CallbackInfo& info)
    return Napi::Boolean::From(info.Env(), value);
 }
 
+
+namespace {
+
+std::wstring currentCSIDLPersonalHomePathImpl()
+{
+#ifdef _WIN32
+
+   wchar_t buffer[MAX_PATH] = {};
+
+   // query for My Documents directory
+   const DWORD SHGFP_TYPE_CURRENT = 0;
+   HRESULT hr = ::SHGetFolderPathW(nullptr,
+                                   CSIDL_PERSONAL,
+                                   nullptr,
+                                   SHGFP_TYPE_CURRENT,
+                                   buffer);
+
+   return std::wstring(buffer);
+
+#else
+
+   return std::wstring();
+
+#endif
+}
+
+} // end anonymous namespace
+
+Napi::Value currentCSIDLPersonalHomePath(const Napi::CallbackInfo& info)
+{
+   auto value = currentCSIDLPersonalHomePathImpl();
+
+   // convert wide to UTF-8
+   std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
+   std::string u8str = converter.to_bytes(value);
+   return Napi::String::New(info.Env(), u8str);
+}
+
+namespace {
+
+std::wstring defaultCSIDLPersonalHomePathImpl()
+{
+#ifdef _WIN32
+   wchar_t buffer[MAX_PATH];
+
+   // query for default and force creation (works around situations
+   // where redirected path is not available)
+   const DWORD SHGFP_TYPE_DEFAULT = 1;
+   HRESULT hr = ::SHGetFolderPathW(nullptr,
+                                   CSIDL_PERSONAL | CSIDL_FLAG_CREATE,
+                                   nullptr,
+                                   SHGFP_TYPE_DEFAULT,
+                                   buffer);
+
+   return std::wstring(buffer);
+
+#else
+
+   return std::wstring();
+
+#endif
+}
+
+} // end anonymous namespace
+
+Napi::Value defaultCSIDLPersonalHomePath(const Napi::CallbackInfo& info)
+{
+   auto value = defaultCSIDLPersonalHomePathImpl();
+
+   // convert wide to UTF-8
+   std::wstring_convert<std::codecvt_utf8<wchar_t>> converter;
+   std::string u8str = converter.to_bytes(value);
+   return Napi::String::New(info.Env(), u8str);
+}
+
 } // end namespace desktop
 } // end namespace rstudio
 
@@ -204,6 +280,8 @@ Napi::Object Init(Napi::Env env, Napi::Object exports) {
 
   RS_EXPORT_FUNCTION("cleanClipboard", rstudio::desktop::cleanClipboard);
   RS_EXPORT_FUNCTION("isCtrlKeyDown", rstudio::desktop::isCtrlKeyDown);
+  RS_EXPORT_FUNCTION("currentCSIDLPersonalHomePath", rstudio::desktop::currentCSIDLPersonalHomePath);
+  RS_EXPORT_FUNCTION("defaultCSIDLPersonalHomePath", rstudio::desktop::defaultCSIDLPersonalHomePath);
 
   return exports;
 

@@ -190,7 +190,8 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
          return;
       }
 
-      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                                    const rstudio::job_launcher::impls::JobPtr& pJob)
       {
          if (endpoints.size() != 0)
          {
