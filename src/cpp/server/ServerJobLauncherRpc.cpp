@@ -21,6 +21,7 @@
 
 #include <core/ExponentialBackoff.hpp>
 #include <core/http/AsyncClient.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 
 #include <core/DistributedEvents.hpp>
 #include <core/SocketRpc.hpp>
@@ -46,7 +47,6 @@
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 
-#define kMonitorSharedSecretHeader  "X-RS-Monitor-Shared-Secret"
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
 using namespace rstudio::core;

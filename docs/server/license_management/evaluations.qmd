@@ -6,17 +6,17 @@ aliases:
 
 ### Extending Evaluations
 
-If you are unable to complete your evaluation of RStudio Workbench during the
+If you are unable to complete your evaluation of Posit Workbench during the
 initial evaluation period, contact your Customer Success Representative or
 RStudio Sales (<sales@rstudio.com>) to speak about your evaluation process and how we may be able to help with the remaining items you need to test.
 
-Once you have the key, supply it to RStudio Workbench using the `extend-evaluation` command.
+Once you have the key, supply it to Posit Workbench using the `extend-evaluation` command.
 
 ```bash
 $ sudo rstudio-server license-manager extend-evaluation <key>
 ```
 
-If you are performing the evaluation on a physical machine (not on virtualized hardware or containers) without a network connection, you may also request an offline evaluation extension key, which does not require an internet connection. This key may be supplied to RStudio Workbench as follows:
+If you are performing the evaluation on a physical machine (not on virtualized hardware or containers) without a network connection, you may also request an offline evaluation extension key, which does not require an internet connection. This key may be supplied to Posit Workbench as follows:
 
 ```bash
 $ sudo rstudio-server license-manager extend-evaluation-offline <key>

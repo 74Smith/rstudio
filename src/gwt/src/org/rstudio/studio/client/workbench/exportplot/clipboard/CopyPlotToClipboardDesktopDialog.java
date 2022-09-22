@@ -1,10 +1,10 @@
 /*
  * CopyPlotToClipboardDesktopDialog.java
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -93,8 +93,8 @@ public class CopyPlotToClipboardDesktopDialog
                // NOTE: we use a one-pixel fudge factor here to avoid copying
                // bits of the border; see https://github.com/rstudio/rstudio/issues/4864
                frame.copyPageRegionToClipboard(
-                     ElementEx.clientLeft(img) + 1,
-                     ElementEx.clientTop(img) + 1,
+                     ElementEx.getClientLeft(img) + 1,
+                     ElementEx.getClientTop(img) + 1,
                      img.getClientWidth(),
                      img.getClientHeight(),
                      completed);

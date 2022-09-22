@@ -1,10 +1,10 @@
 /*
  * SessionClientInit.hpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -173,9 +173,12 @@ void handleClientInit(const boost::function<void()>& initFunction,
        !core::http::validateCSRFHeaders(ptrConnection->request()))
    {
       LOG_WARNING_MESSAGE("Client init request to " + ptrConnection->request().uri() + 
-            " has missing or mismatched " kCSRFTokenCookie " cookie or " kCSRFTokenHeader " header");
+            " has missing or mismatched " + std::string(kCSRFTokenCookie) + " cookie or " +
+            std::string(kCSRFTokenHeader) + " header");
       // Send an error that shows up in the alert box of the browser - if we send unauthorized here, it causes an infinite sign in loop
-      ptrConnection->sendJsonRpcError(Error("MissingCSRFToken", json::errc::ParamMissing, "Client /rpc/client_init request - missing " kCSRFTokenHeader " header", ERROR_LOCATION));
+      ptrConnection->sendJsonRpcError(Error("MissingCSRFToken", json::errc::ParamMissing,
+            "Client /rpc/client_init request - missing " + std::string(kCSRFTokenHeader) +
+            " header", ERROR_LOCATION));
       return;
    }
 

@@ -1253,10 +1253,17 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    // add env variables required for Jupyter and VS Code port proxying to profile
    r_util::parseSessionUrl(sessionUrl, nullptr, pSessionPrefix, pUrlWithoutPrefix, pBaseUrl);
    pProfile->config.environment.push_back({kUriSchemeEnvVar, isSecureRequest ? "https" : "http"});
-   pProfile->config.environment.push_back({kSessionUrlEnvVar, *pBaseUrl + *pSessionPrefix});
-   pProfile->config.environment.push_back({kServerUrlEnvVar,
-      boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "")});
-   pProfile->config.environment.push_back({kPortTokenEnvVar, server_core::generateNewPortToken()});
+
+   std::string rsServerUrl = boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "");
+   std::string rsSessionUrl = *pBaseUrl + *pSessionPrefix;
+   std::string rsPortToken = server_core::generateNewPortToken();
+   std::string uvicornRootPath;
+   server_core::getUvicornRootPathEnvVarValue(rsServerUrl, rsSessionUrl, rsPortToken, &uvicornRootPath);
+
+   pProfile->config.environment.push_back({kServerUrlEnvVar, rsServerUrl});
+   pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
+   pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
+   pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
 }
 
 Error setProfile(const std::string& sessionUrl,
@@ -1268,7 +1275,6 @@ Error setProfile(const std::string& sessionUrl,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
 {
-
    bool isJupyter = pProfile->context.scope.isJupyter();
    bool isVSCode = pProfile->context.scope.isVSCode();
    // create an auth cookie for use by the job launcher session to pass back
@@ -1413,6 +1419,9 @@ Error setProfile(const std::string& sessionUrl,
          args.push_back({"--disable-update-check", std::string()});
       else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
          args.push_back({"--disable-updates", std::string()});
+
+      // disable telemetry
+      args.push_back({"--disable-telemetry", std::string()});
 
       pProfile->config.args = args;
 
@@ -1590,10 +1599,6 @@ void constructJob(const std::string& sessionUrl,
    pJob->user = profile.context.username;
    pJob->exe = getServerStringOption(kLauncherPath);
    pJob->args = args;
-
-   // Set the server address
-   pJob->args.push_back("--" kRServerAddress);
-   pJob->args.push_back(options().getOverlayOption(kLauncherSessionsCallbackAddress));
 
    // Set the session storage type
    pJob->args.push_back("--session-use-file-storage");
@@ -1803,6 +1808,11 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string shortSessionId = profile.context.scope.id();
       std::string sessionIdentifier = project + profile.context.scope.id();
 
+      // Just in case we are resuming a session, make sure the old endpoint ssl, and proxy port caches are removed first
+      removeCachedSessionEndpoint(sessionIdentifier, profile.context.username);
+      session_proxy::overlay::removeCachedSessionSslCert(sessionIdentifier, profile.context.username);
+      session_proxy::overlay::removeCachedSessionProxyPort(sessionIdentifier, profile.context.username);
+
       Error profileError = setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
                                   isSecureRequest, &profile);
       if (profileError)
@@ -1936,6 +1946,16 @@ Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std:
    return Success();
 }
 
+bool jobHasTag(const rstudio::job_launcher::impls::JobPtr& pJob, const std::string& tagToFind)
+{
+   std::vector<std::string>::const_iterator iter = std::find_if(pJob->tags.begin(), pJob->tags.end(),
+    [=](const std::string& tag)
+    {
+      return tag == tagToFind;
+    });
+   return iter != pJob->tags.end();
+}
+
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
@@ -1979,20 +1999,33 @@ Error sendJobSessionRequest(const http::Request& request,
    }
 
    rstudio::job_launcher::client::SessionEndpoint sessionEndpoint;
+   // For k8s, we can get the port from the job info and don't need to scan the output unless session ssl is enabled. Then
+   // we need to use the output method to get the protocol. Also, to be consistent with the proxy code, if session-ssl-enabled
+   // is true, we'll override the default protocol with https.
+   bool requirePortBound = getServerBoolOption(kSessionSslEnabled);
+   bool forceSslEndpoints = requirePortBound &&
+               // Same logic as in isSessionSslEnabled(context) but we have no context
+               (!jobHasTag(pJob, kLauncherVSCodeSessionTag) || vscode::codeServerVersion() > vscode::CodeServerVersion(3, 9, 3));
    if (getCachedSessionEndpoint(sessionId, pJob->user, &sessionEndpoint))
    {
-      rstudio::job_launcher::client::SessionEndpoints endpoints;
-      endpoints.push_back(sessionEndpoint);
-      sendRequest(endpoints, sessionId, sessionSslCert,
+      rstudio::job_launcher::client::SessionEndpoints cachedEndpoints;
+      cachedEndpoints.push_back(sessionEndpoint);
+      sendRequest(cachedEndpoints, sessionId, sessionSslCert,
        [=](const Error&)
        {
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
            pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
-           [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+           [=](const rstudio::job_launcher::client::SessionEndpoints& jobEndpoints, const rstudio::job_launcher::impls::JobPtr& pEndpointsJob)
            {
-              sendRequest(endpoints, sessionId, sessionSslCert, onError);
-           }, onError);
+              rstudio::job_launcher::client::SessionEndpoints updatedEndpoints = jobEndpoints;
+              if (forceSslEndpoints)
+              {
+                 for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
+                    endpoint.protocol = "https";
+              }
+              sendRequest(updatedEndpoints, sessionId, sessionSslCert, onError);
+           }, onError, requirePortBound);
           if (error)
              LOG_ERROR(error);
        });
@@ -2002,10 +2035,17 @@ Error sendJobSessionRequest(const http::Request& request,
       // no cached endpoint so go fetch it
       error = launcherClient()->getJobEndpoints(
        pJob->id, kContainerSessionDefaultPort, pJob->user, boost::regex(kRSessionPortRegex),
-       [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+       [=](const rstudio::job_launcher::client::SessionEndpoints& jobEndpoints,
+           const rstudio::job_launcher::impls::JobPtr& pEndpointsJob)
        {
-          sendRequest(endpoints, sessionId, sessionSslCert, onError);
-       }, onError);
+          rstudio::job_launcher::client::SessionEndpoints updatedEndpoints = jobEndpoints;
+          if (forceSslEndpoints)
+          {
+             for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
+                endpoint.protocol = "https";
+          }
+          sendRequest(updatedEndpoints, sessionId, sessionSslCert, onError);
+       }, onError, requirePortBound);
    }
    return error;
 }
@@ -2026,6 +2066,13 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
 {
    std::string key = sessionId + "." + username;
    return s_endpointCache.get(key, pOutEndpoint);
+}
+
+void removeCachedSessionEndpoint(const std::string& sessionId,
+                                 const std::string& username)
+{
+   std::string key = sessionId + "." + username;
+   s_endpointCache.remove(key);
 }
 
 void cacheSessionEndpoint(const std::string& sessionId,

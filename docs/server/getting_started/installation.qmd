@@ -8,9 +8,9 @@ aliases:
 
 #### System and Platform Requirements
 
-RStudio Workbench runs on most modern Linux distributions, and can be accessed in most modern browsers. See the following link for detailed information on supported server and browser platforms as well as recommended minimal CPU, RAM, and disk storage requirements.
+Posit Workbench runs on most modern Linux distributions, and can be accessed in most modern browsers. See the following link for detailed information on supported server and browser platforms as well as recommended minimal CPU, RAM, and disk storage requirements.
 
-[RStudio Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
+[Posit Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
 
 #### R Versions
 
@@ -40,4 +40,4 @@ Please refer to [Using Amazon EFS (Elastic File System) with RStudio Team](https
 
 #### Database Connectivity
 
-Since version 1.4, RStudio also requires database connectivity. In most cases, no additional configuration is needed - a SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you will be required to set up a PostgreSQL database for RStudio Workbench to connect to; if one is not configured, the service will refuse to start. If you are using load balancing, make sure that you have an available PostgreSQL database to use **before** installation! See the [Database](../database/database.qmd) section for more information.
+Since version 1.4, RStudio also requires database connectivity. In most cases, no additional configuration is needed - a SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you will be required to set up a PostgreSQL database for Posit Workbench to connect to; if one is not configured, the service will refuse to start. If you are using load balancing, make sure that you have an available PostgreSQL database to use **before** installation! See the [Database](../database/database.qmd) section for more information.

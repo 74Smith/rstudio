@@ -2,7 +2,7 @@ project:
   type: book
 
 book:
-  title: "RStudio Workbench Administration Guide"
+  title: "Posit Workbench Administration Guide"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
@@ -14,8 +14,8 @@ book:
 
   navbar:
     pinned: true
-    logo: images/RStudio-ball.svg
-    title: "RStudio Workbench Administration Guide {{< var buildType >}} {{< var version >}}"
+    logo: images/posit-icon-fullcolor.svg
+    title: "Posit Workbench Administration Guide {{< var buildType >}} {{< var version >}}"
     right:
       - text: "RStudio.com"
         url: 'https://www.rstudio.com/'

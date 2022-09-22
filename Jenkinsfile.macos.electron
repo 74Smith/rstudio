@@ -126,12 +126,12 @@ pipeline {
             }
           }
 
-          /*
-
+          /* COMMENTED OUT IN PRO ONLY
           // upload daily build redirects
           withCredentials([file(credentialsId: 'www-rstudio-org-pem', variable: 'wwwRstudioOrgPem')]) {
             sh "docker/jenkins/publish-daily-binary.sh https://s3.amazonaws.com/rstudio-ide-build/${product}/macos/${packageFile} ${wwwRstudioOrgPem}"
           }
+          COMMENTED OUT IN PRO ONLY */
 
           // upload debug symbols to Sentry
           withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
@@ -160,8 +160,6 @@ pipeline {
               }
             }
           }
-
-          */
 
           // publish build to dailies page
           withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {

@@ -1,10 +1,10 @@
 /*
  * detect-r.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -307,6 +307,25 @@ function scanForRPosix(): Expected<string> {
   return err();
 }
 
+function queryRegistry(cmd: string, rInstallations: Set<string>): Set<string> {
+  const [output, error] = executeCommand(cmd);
+  if (error)      
+    return rInstallations;
+
+  // parse the actual path from the output
+  const lines = output.split(EOL);
+  for (const line of lines) {
+    const match = /^\s*InstallPath\s*REG_SZ\s*(.*)$/.exec(line);
+    if (match != null) {
+      const rInstallation = match[1];
+      if (existsSync(rInstallation)) {
+        rInstallations.add(rInstallation);
+      }
+    }
+  }
+  return rInstallations;
+}
+
 export function findRInstallationsWin32(): string[] {
 
   const rInstallations = new Set<string>();
@@ -314,33 +333,25 @@ export function findRInstallationsWin32(): string[] {
   for (const view of ['/reg:32', '/reg:64']) {
 
     // list all installed versions from registry
-    const keyName = 'HKEY_LOCAL_MACHINE\\SOFTWARE\\R-Core';
-    const regQueryCommand = `reg query ${keyName} /s /v InstallPath ${view}`;
-    const [output, error] = executeCommand(regQueryCommand);
-    if (error) {
-      logger().logError(error);
-      continue;
-    }
+    const keyNames = [
+      'HKEY_LOCAL_MACHINE',
+      'HKEY_CURRENT_USER',
+    ];
 
-    // parse the actual path from the output
-    const lines = output.split(EOL);
-    for (const line of lines) {
-      const match = /^\s*InstallPath\s*REG_SZ\s*(.*)$/.exec(line);
-      if (match != null) {
-        const rInstallation = match[1];
-        if (existsSync(rInstallation)) {
-          rInstallations.add(rInstallation);
-        }
-      }
-    }
+    // look specifically for R or R64, ignore Rtools directory
+    const rBinaryNames = ['R', 'R64'];
 
+    const regQueryCommands = keyNames.flatMap(key => rBinaryNames.map(
+      rBin => `reg query ${key}\\SOFTWARE\\R-Core\\${rBin} /s /v InstallPath ${view}`));  
+    regQueryCommands.map(cmd => queryRegistry(cmd, rInstallations));
   }
 
   // look for R installations in some common locations
   const commonLocations = [
     'C:/R',
     `${getenv('ProgramFiles')}/R`,
-    `${getenv('ProgramFiles(x86)')}/R`
+    `${getenv('ProgramFiles(x86)')}/R`,
+    `${getenv('LOCALAPPDATA')}/Programs/R`
   ];
 
   for (const location of commonLocations) {

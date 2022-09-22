@@ -1,7 +1,7 @@
 /*
  * DesktopExport.java
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
  * This program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
@@ -54,12 +54,11 @@ public class DesktopExport
          }
 
          private void performExport(double zoomLevel) {
-            
             // get the preview iframe rect
             ElementEx iframe = sizeEditor.getPreviewIFrame().<ElementEx>cast();
             final Rectangle viewerRect = new Rectangle(
-                   (int) Math.ceil(zoomLevel * ElementEx.clientLeft(iframe)),
-                   (int) Math.ceil(zoomLevel * ElementEx.clientTop(iframe)),
+                   (int) Math.ceil(zoomLevel * iframe.getClientLeft()),
+                   (int) Math.ceil(zoomLevel * iframe.getClientTop()),
                    (int) Math.ceil(zoomLevel * iframe.getClientWidth()),
                    (int) Math.ceil(zoomLevel * iframe.getClientHeight())).inflate(-1);
 

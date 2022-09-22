@@ -4,7 +4,7 @@ aliases:
   - /data-dictionary.html
 ---
 
-This appendix describes the tables and columns in RStudio Workbench's internal database. Note that this database is intended for internal product usage only; the schema and columns may change between releases of RStudio Workbench.
+This appendix describes the tables and columns in Posit Workbench's internal database. Note that this database is intended for internal product usage only; the schema and columns may change between releases of Posit Workbench.
 
 ::: callout-note
 The fields which have the `Integer/Boolean` field are `Integer` type if SQLite is used and `Boolean` type if PostgreSQL is used, due to differences in the two database systems.
@@ -12,7 +12,7 @@ The fields which have the `Integer/Boolean` field are `Integer` type if SQLite i
 
 ### licensed_users
 
-The `licensed_users` table tracks the last sign in time of every user of RStudio Workbench. It also keeps track of whether a particular user has administrator privileges, and whether a user is locked from the system.
+The `licensed_users` table tracks the last sign in time of every user of Posit Workbench. It also keeps track of whether a particular user has administrator privileges, and whether a user is locked from the system.
 
 | Column Name     | Type            | Can be Null | Description                                                               |
 |-----------------|-----------------|:-----------:|---------------------------------------------------------------------------|

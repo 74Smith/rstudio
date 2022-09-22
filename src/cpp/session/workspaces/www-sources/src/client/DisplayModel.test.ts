@@ -1,10 +1,10 @@
 /*
  * DisplayModel.test.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -22,6 +22,7 @@ import {
 } from './Interface';
 import DisplayModel from './DisplayModel';
 import { createJob, createModel, createSession } from './DataFactories';
+import { RStudio } from './Workbenches';
 
 const job1: IJob = {
   'args' : [],
@@ -113,7 +114,7 @@ const session1: ISession = {
   running: true,
   suspend_size: 0,
   url: 'http://localhost:8787/s/d5de8cfc78a317e3556d7/',
-  workbench: 'RStudio',
+  workbench: RStudio,
   working_dir: '~',
   pending: false,
   jobs: [],
@@ -187,7 +188,7 @@ test('transforms session URL correctly according to criteria', () => {
   // - the session workbench must be "RStudio"
   // - the session must have a URL
   const session2 = JSON.parse(JSON.stringify(session1));
-  session2.workbench = 'NOT RStudio';
+  session2.workbench = `NOT ${RStudio}`;
 
   const session3 = JSON.parse(JSON.stringify(session1));
   session3.url = '';

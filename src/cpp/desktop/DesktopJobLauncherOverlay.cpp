@@ -1,10 +1,10 @@
 /*
  * DesktopJobLauncherOverlay.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -922,10 +922,10 @@ void JobLauncherImpl::onCookieAdded(const QNetworkCookie& cookie)
        cookieName == kCSRFTokenCookie ||
        cookieName == kPersistAuthCookie ||
        cookieName == kUserListCookie ||
-       cookieName == kUserIdCookie kLegacyCookieSuffix ||
-       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
-       cookieName == kUserListCookie kLegacyCookieSuffix ||
-       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
+       cookieName == std::string(kUserIdCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kCSRFTokenCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kUserListCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kPersistAuthCookie) + std::string(kLegacyCookieSuffix))
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {
@@ -962,10 +962,10 @@ void JobLauncherImpl::onLocalCookieAdded(const QNetworkCookie& cookie)
        cookieName == kCSRFTokenCookie ||
        cookieName == kPersistAuthCookie ||
        cookieName == kUserListCookie ||
-       cookieName == kUserIdCookie kLegacyCookieSuffix ||
-       cookieName == kCSRFTokenCookie kLegacyCookieSuffix ||
-       cookieName == kUserListCookie kLegacyCookieSuffix ||
-       cookieName == kPersistAuthCookie kLegacyCookieSuffix)
+       cookieName == std::string(kUserIdCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kCSRFTokenCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kUserListCookie) + std::string(kLegacyCookieSuffix) ||
+       cookieName == std::string(kPersistAuthCookie) + std::string(kLegacyCookieSuffix))
    {
       RECURSIVE_LOCK_MUTEX(mutex_)
       {

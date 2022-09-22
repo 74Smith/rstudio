@@ -1,10 +1,10 @@
 /*
  * ServerSessionProxy.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -38,6 +38,7 @@
 #include <core/WaitUtils.hpp>
 #include <core/RegexUtils.hpp>
 
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/http/CSRFToken.hpp>
 #include <core/http/SocketUtils.hpp>
 #include <core/http/SocketProxy.hpp>
@@ -55,7 +56,6 @@
 
 #include <core/json/JsonRpc.hpp>
 
-#include <server_core/http/HeaderConstants.hpp>
 #include <server_core/http/LocalhostAsyncClient.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>

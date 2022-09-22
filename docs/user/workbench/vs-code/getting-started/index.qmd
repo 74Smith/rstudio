@@ -1,0 +1,31 @@
+---
+title: "Getting Started with VS Code"
+---
+
+Posit Workbench supports launching Visual Studio Code sessions from the Posit Workbench homepage. [Visual Studio Code](https://code.visualstudio.com) (VS Code) is a popular source-code editor built by Microsoft. Posit Workbench supports the use of VS Code through an open source server-based implementation of VS Code called [code-server](https://github.com/coder/code-server).
+
+This section of the Workbench User Guide contains information specific to using VS Code within Posit Workbench. For complete details on using VS Code please refer to the [VS Code Documentation](https://code.visualstudio.com/docs).
+
+![](../../images/vscode/vscode-start-page.png){fig-alt="Screenshot of VS Code in Posit Workbench."}
+
+## Start a VS Code Session
+
+To start a new session:
+
+- From the Posit Workbench homepage,  click **+ New Session**.
+- From the Editor drop-down, select **VS Code**.
+- Click the **Start Session** button.
+
+![](../../images/workbench/start-new-vscode-session.png){fig-alt="Screenshot of starting a new VS Code session from the Posit Workbench homepage."}
+
+Once the session is ready Posit Workbench automatically opens VS Code in your current browser window.
+
+::: callout-tip
+If you do not see **VS Code** as an option in the Editor drop-down, then please reach out to your System Administrator for Posit Workbench.
+:::
+
+## Return to the Posit Workbench Homepage
+
+To return to the Posit Workbench homepage, click the **RStudio Workbench** button located at the bottom-left section of the browser window. This opens the Posit Workbench homepage in a new browser tab.
+
+![](../../images/vscode/vscode-back-to-workbench.png){fig-alt="Screenshot of VS Code navigating back to the Posit Workbench homepage."}

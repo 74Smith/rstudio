@@ -1,10 +1,10 @@
 /*
  * GitPane.java
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -21,6 +21,8 @@ import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.event.dom.client.FocusEvent;
 import com.google.gwt.event.dom.client.FocusHandler;
+import com.google.gwt.event.logical.shared.ValueChangeEvent;
+import com.google.gwt.event.logical.shared.ValueChangeHandler;
 import com.google.gwt.event.shared.HandlerRegistration;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.gwt.user.client.ui.MenuItem;
@@ -72,6 +74,15 @@ public class GitPane extends WorkbenchPane implements Display
       prefs_ = prefs;
 
       switchBranchToolbarButton_ = switchBranchToolbarButton;
+      switchBranchToolbarButton_.addValueChangeHandler(new ValueChangeHandler<String>() {
+
+         @Override
+         public void onValueChange(ValueChangeEvent<String> event)
+         {
+            manageToolbarSizes();
+         }
+         
+      });
       createBranchToolbarButton_ = createBranchToolbarButton;
 
       table_ = changelistTablePresenter.getView();
@@ -128,9 +139,9 @@ public class GitPane extends WorkbenchPane implements Display
       pullMoreMenu.addItem(commands_.vcsPullRebase().createMenuItem(false));
 
       Toolbar toolbar = new Toolbar(constants_.gitTabCapitalized());
-      toolbar.addLeftWidget(commands_.vcsDiff().createToolbarButton());
+      toolbar.addLeftWidget(diffButton_ = commands_.vcsDiff().createToolbarButton());
       toolbar.addLeftSeparator();
-      toolbar.addLeftWidget(commands_.vcsCommit().createToolbarButton());
+      toolbar.addLeftWidget(commitButton_ = commands_.vcsCommit().createToolbarButton());
       toolbar.addLeftSeparator();
       toolbar.addLeftWidget(pullButton_ = commands_.vcsPull().createToolbarButton());
       toolbar.addLeftWidget(new ToolbarMenuButton(ToolbarButton.NoText, constants_.pullOptions(), pullMoreMenu, true));
@@ -210,7 +221,6 @@ public class GitPane extends WorkbenchPane implements Display
       super.onResize();
 
       manageToolbarSizes();
-
    }
 
    private void manageToolbarSizes()
@@ -220,11 +230,15 @@ public class GitPane extends WorkbenchPane implements Display
       if (width == 0)
          return;
 
-      pullButton_.setText(width > 600, constants_.pullCapitalized());
-      pushButton_.setText(width > 600, constants_.pushCapitalized());
-      historyButton_.setText(width > 680, constants_.historyCapitalized());
-      moreButton_.setText(width > 680, constants_.moreCapitalized());
-      createBranchToolbarButton_.setText(width > 730, constants_.newBranchCapitalized());
+      width = width - switchBranchToolbarButton_.getText().length() * 8 ;
+
+      diffButton_.setText(width > 360, constants_.diffCapitalized());
+      commitButton_.setText(width > 360, constants_.commitCapitalized());
+      pullButton_.setText(width > 430, constants_.pullCapitalized());
+      pushButton_.setText(width > 430, constants_.pushCapitalized());
+      historyButton_.setText(width > 470, constants_.historyCapitalized());
+      moreButton_.setText(width > 470, constants_.moreCapitalized());
+      createBranchToolbarButton_.setText(width > 510, constants_.newBranchCapitalized());
    }
 
    @Override
@@ -290,6 +304,8 @@ public class GitPane extends WorkbenchPane implements Display
       menu.showRelativeTo(clientX, clientY, ElementIds.GIT_TAB_CONTEXT);
    }
 
+   private ToolbarButton diffButton_;
+   private ToolbarButton commitButton_;
    private ToolbarButton historyButton_;
    private ToolbarMenuButton moreButton_;
    private ToolbarButton pullButton_;

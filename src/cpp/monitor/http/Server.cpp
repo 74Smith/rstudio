@@ -12,6 +12,7 @@
 #include <core/Log.hpp>
 #include <core/PeriodicCommand.hpp>
 
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
