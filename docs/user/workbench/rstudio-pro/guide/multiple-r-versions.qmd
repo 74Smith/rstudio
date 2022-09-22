@@ -2,7 +2,7 @@
 title: "Using Multiple Versions of R in RStudio Pro"
 ---
 
-Posit Workbench allows you to select multiple versions of R installed on the server from within RStudio Pro. Access to multiple versions of R can be helpful for the following tasks:
+Posit Workbench allows you to select from multiple versions of R installed on the server from within RStudio Pro. Access to multiple versions of R can be helpful for the following tasks:
 
 * Managing upgrades of R
 * Testing code on a variety of R versions
