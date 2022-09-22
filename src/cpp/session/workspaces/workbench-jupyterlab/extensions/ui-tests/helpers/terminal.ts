@@ -1,7 +1,7 @@
 /*
  * terminal.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
  */
 

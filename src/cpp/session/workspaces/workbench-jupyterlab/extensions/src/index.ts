@@ -1,12 +1,12 @@
 /*
  * index.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
  */
 
-import rstudioHome from '../images/rstudio.svg';
-import rstudioPanel from '../images/rstudio_panel.svg';
+import rstudioHome from '../images/posit-icon-fullcolor.svg';
+import rstudioPanel from '../images/posit-icon-unstyled.svg';
 
 import { RStudioWorkbenchWidget } from './widget';
 
@@ -40,11 +40,11 @@ function registerCommands(app: JupyterFrontEnd, palette: ICommandPalette): void 
   // Register command to return to RStudio Workbench home
   const command = 'workbench_jupyterlab:return-home';
   app.commands.addCommand(command, {
-    label: 'Return to RStudio Workbench Home',
-    caption: 'Return to RStudio Workbench Home',
+    label: 'Return to Posit Workbench Home',
+    caption: 'Return to Posit Workbench Home',
     execute: returnHome
   });
-  palette.addItem({ command, category: 'RStudio Workbench' });
+  palette.addItem({ command, category: 'Posit Workbench' });
 }
 
 function addRStudioIcon(app: JupyterFrontEnd): void {
