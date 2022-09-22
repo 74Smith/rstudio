@@ -48,6 +48,7 @@ interface Image {
 
 interface Cluster {
    name: string;
+   type: string;
    placementConstraints: Array<PlacementConstraint>;
    queues: Array<string>;
    images: Array<Image>;
