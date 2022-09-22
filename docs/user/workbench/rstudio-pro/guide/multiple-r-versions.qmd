@@ -20,7 +20,7 @@ The dropdown menu will allow for the selection of the R version.
 
 ![](../../images/rstudio/rstudio-r-version-menu.png){fig-alt="R version selection menu options in RStudio Pro" width="350"}
 
-Each session will default start with an R version specified by your server administrator. You can change the default R version for new sessions by changing the **Global Options** accessible from the top menubar under **Tools**.
+Each session will start with the R version specified as default by your server administrator. You can change the default R version for new sessions by changing the **Global Options** accessible from the top menubar under **Tools**.
 
 ![](../../images/rstudio/rstudio-r-version-options.png){fig-alt="Option to set the R version used for new sessions in RStudio Pro" width="450"}
 
