@@ -11,7 +11,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
 | rserver.conf         | Core server settings |
-| rsession.conf        | Settings related to individual R sessions |
+| rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
 | notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
 | logging.conf         | Configuration of the logging system including logger type, location, and level |
 | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
@@ -20,12 +20,20 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | nginx.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
 | nginx.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
 | nginx.site           | Extra site configuration for nginx [Pro]{.pro-feature} |
-| profiles             | User and group resource limits  [Pro]{.pro-feature}|
-| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature}|
-| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature}|
-| load-balancer        | Load balancing configuration  [Pro]{.pro-feature}|
-| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature}|
-| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
+| profiles             | User and group resource limits  [Pro]{.pro-feature} |
+| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature} |
+| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature} |
+| load-balancer        | Load balancing configuration  [Pro]{.pro-feature} |
+| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature} |
+| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature} |
+| launcher.conf        | Configuration of the Launcher [Pro]{.pro-feature} |
+| launcher.local.conf  | Configuration of the Local Launcher Plugin [Pro]{.pro-feature} |
+| launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
+| launcher.kubernetes.profiles.conf | Configuration of resource limits by user and group when using the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
+| launcher.slurm.conf | Configuration of the Slurm Launcher Plugin [Pro]{.pro-feature} |
+| launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin [Pro]{.pro-feature} |
+| jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions [Pro]{.pro-feature} |
+| vscode.conf          | Configuration of VS Code sessions [Pro]{.pro-feature} |
 | file-locks           | Configuration for file locking |
 | env-vars             | Additional environment variables to set during server startup |
 | secure-cookie-key    | Private key used to sign authentication cookies |

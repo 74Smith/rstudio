@@ -20,7 +20,7 @@ There are several requirements for nodes within RStudio clusters:
 
 7.  RStudio must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
 
-8.  When using Launcher Sessions, see additional requirements under [Launcher Considerations].
+8.  When using Launcher Sessions, see additional requirements under [Launcher Considerations]. Please note that Local Launcher sessions are enabled by default.
 
 ### Defining The Cluster
 

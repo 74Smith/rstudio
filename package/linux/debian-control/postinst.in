@@ -19,7 +19,7 @@ ln -f -s ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher.sh $LAUNCHER_ADMIN_SCRIPT
 mkdir -p /etc/rstudio
 if ! test -f /etc/rstudio/rserver.conf
 then
-  sh -c "printf '# Server Configuration File\n\n' > /etc/rstudio/rserver.conf"
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/rserver.conf /etc/rstudio/
 fi
 if ! test -f /etc/rstudio/rsession.conf
 then
