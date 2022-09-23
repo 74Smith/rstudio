@@ -57,6 +57,8 @@ try {
           }
           stage('upload docs') {
             retry(5) {
+              def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
+              def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
               //sh "aws s3 sync docs/user/workbench/_site/ s3://docs.rstudio.com/ide/server-pro/user/${rstudioVersion}/"
               sh "aws s3 sync docs/user/workbench/_site/ s3://docs.rstudio.com/ide/server-pro/user/daily${jenkins_uid}${jenkins_gid}/"
             }

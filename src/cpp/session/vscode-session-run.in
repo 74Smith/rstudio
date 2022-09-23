@@ -64,6 +64,8 @@ elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    VSCODE_ARGS="$${EMPTY}{VSCODE_ARGS} --cert $${EMPTY}{CERT_PATH} --cert-key $${EMPTY}{KEY_PATH}"
 fi
 
+echo "Running session with arguments $${EMPTY}{VSCODE_ARGS}"
+
 # run the session
 /bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$VSCODE_EXEC_COMMAND $VSCODE_ARGS"
 

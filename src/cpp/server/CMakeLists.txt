@@ -316,8 +316,12 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_SYSTEMD_PROFILE_REDHAT}
            DESTINATION ${RSERVER_SYSTEMD_DIR})
 
+   # install default rserver.conf file
+   set(RSERVER_RSERVER_CONF_FILE "${RSERVER_CONF_DIR}/rserver.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_RSERVER_CONF_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
    # install default notifications.conf file
-   set(RSERVER_CONF_DIR "extras/conf")
    set(RSERVER_NOTIFICATIONS_CONF_FILE "${RSERVER_CONF_DIR}/notifications.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_NOTIFICATIONS_CONF_FILE}
            DESTINATION ${RSERVER_CONF_DIR})

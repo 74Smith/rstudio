@@ -125,16 +125,18 @@ void fillLoginFields(const core::http::Request& request,
    // include custom login page html
    bool isRdp = request.queryParamValue(kIsRStudioProDesktop) == "1";
    boost::format logoImgHtmlFormat(R"DELIM(
-<picture alt="%1%">
-   <source srcset="images/logo-workbench-reverse.svg" media="(prefers-color-scheme: dark)" />
-   <img src="images/logo-workbench-full-color.svg" height="27" alt="Posit Logo" />
+<picture>
+   <source
+      srcset="images/Posit-ProductLogo_workbench-reverse.svg"
+      media="(prefers-color-scheme: dark)"/>
+   <img src="images/Posit-ProductLogo_workbench-full-color.svg" height="27" alt="%1%"/>
 </picture>)DELIM");
    if (!isRdp)
    {
       variables[kLoginPageHtml] = server::options().authLoginPageHtml();
 
       // render logo with links
-      std::string logoImgHtml = boost::str(logoImgHtmlFormat % "RStudio Logo (goes to external site)");
+      std::string logoImgHtml = boost::str(logoImgHtmlFormat % "RStudio Server Logo (goes to external site)");
       variables[kLogoHtml] = R"DELIM(<a href="https://www.rstudio.com/">)DELIM" + logoImgHtml + "</a>";
    }
    else

@@ -74,7 +74,7 @@ function(events, Jupyter, promises, utils, dialog, i18n) {
    }
 
    function registerHomeButton() {
-      var imageSrc = requirejs.toUrl("nbextensions/rsp_jupyter/rstudio.png");
+      var imageSrc = requirejs.toUrl("nbextensions/rsp_jupyter/posit-icon-fullcolor.svg");
       var element = "<span id=\"rstudio_logo_widget\"><a href=\"" + getHomeUrl() + "\"><img class=\"current_kernel_logo\" alt=\"RStudio Home Page\" src=\"" + imageSrc +
                     "\" title=\"RStudio Home Page\" style=\"display: inline; padding-right: 10px;\" height=\"32\"></a></span>";
 
