@@ -1,0 +1,7 @@
+---
+title: "Frequently Asked Questions in Jupyter Notebook"
+---
+
+{{< include ../../_snippets/jupyter-faq.qmd >}}
+
+[hello](../../_snippets/jupyter-faq.qmd)
