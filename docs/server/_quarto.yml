@@ -17,8 +17,8 @@ book:
     logo: images/posit-icon-fullcolor.svg
     title: "Posit Workbench Administration Guide {{< var buildType >}} {{< var version >}}"
     right:
-      - text: "RStudio.com"
-        url: 'https://www.rstudio.com/'
+      - text: "Posit.co"
+        url: 'https://www.posit.co/'
       - text: "Release Notes"
         url: "https://www.rstudio.com/products/rstudio/release-notes/"
       - text: "Help"
