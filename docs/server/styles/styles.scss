@@ -10,6 +10,7 @@ $headings-color: #404041; /* posit gray */
 $link-color: darken($primary, 10%);
 $link-hover-color: darken($link-color, 10%);
 
+
 // Customize the navbar
 $navbar-bg: #ffffff;
 $navbar-fg: #888888;
@@ -132,7 +133,11 @@ div span.pro-feature {
 
 /* darken nav page text */
 .nav-page .nav-page-text {
-  color: $pro-header;
+  color: $body-color;
+}
+
+.bi-arrow-right-short::before {
+  color: $body-color;  
 }
 
 /* Code blocks */
