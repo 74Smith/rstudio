@@ -14,7 +14,7 @@ book:
 
   navbar:
     pinned: true
-    logo: images/posit-icon-fullcolor.svg
+    logo: favicon.svg
     title: "Posit Workbench Administration Guide {{< var buildType >}} {{< var version >}}"
     right:
       - text: "Posit.co"
