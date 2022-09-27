@@ -8,7 +8,7 @@ aliases:
 
 **R users require local or networked system accounts regardless of what Workbench authentication method you use.** You must set up local system accounts manually or using network services such as LDAP or Active Directory and then map authenticating users to these accounts.
 
-::: {.callout-info}
+::: {.callout-tip}
 Additional information about *system accounts* is available in the [Server Account](../access_and_security/server_permissions.html#server-account) section.
 :::
 
