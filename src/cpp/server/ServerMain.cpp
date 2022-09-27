@@ -80,13 +80,8 @@
 #include "ServerLogVars.hpp"
 
 // Pro includes
-#include <server/jupyter/Jupyter.hpp>
-#include <server/jupyter/JupyterOptions.hpp>
-#include <server/vscode/VSCode.hpp>
-#include <server/vscode/VSCodeOptions.hpp>
 #include "ServerActivation.hpp"
 #include "ServerMultiSession.hpp"
-#include "ServerRVersions.hpp"
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -113,73 +108,6 @@ namespace {
 std::string s_rpcSecret;
 
 const char * const kProgramIdentity = "rserver";
-
-void verifySessionComponents()
-{
-   const char * templateMsg = "%s sessions are enabled but the %sinstallation is not valid. To install %s please follow the instructions here: %s. To disable %s sessions, set %s in %s.";
-   if (vscode::options().enabled() && !vscode::validInstallation()) 
-   {
-      LOG_WARNING_MESSAGE(
-         string_utils::sprintf(
-            templateMsg,
-            "VS Code",
-            "",
-            "VS Code Server",
-            "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html",
-            "VS Code",
-            "enabled=0",
-            "vscode.conf"));
-   }
-
-   if ((jupyter::options().labsEnabled() || jupyter::options().notebooksEnabled()) && !jupyter::validInstallation())
-   {
-      std::string sessionName = "";
-      std::string disableStr = "";
-      if (jupyter::options().labsEnabled())
-      {
-         sessionName = "JupyterLabs";
-         disableStr = "labs-enabled=0";
-      }
-      if (jupyter::options().notebooksEnabled())
-      {
-         const std::string andStr = " and ";
-         if (!sessionName.empty())
-         {
-            sessionName += andStr;
-            disableStr += andStr;
-         }
-         
-         sessionName += "Jupyter Notebooks";
-         disableStr += "notebooks-enabled=0";
-      }
-
-      LOG_WARNING_MESSAGE(
-         string_utils::sprintf(
-            templateMsg,
-            sessionName.c_str(),
-            "",
-            "Jupyter",
-            "https://docs.rstudio.com/rsw/integration/jupyter-standalone/",
-            sessionName.c_str(),
-            disableStr.c_str(),
-            "juptyer.conf"));
-   }
-
-   if (r_versions::getCachedVersions().empty())
-   {
-
-      LOG_WARNING_MESSAGE(
-         string_utils::sprintf(
-            templateMsg,
-            "RStudio Pro",
-            "R ",
-            "R",
-            "https://docs.rstudio.com/resources/install-r/",
-            "RStudio Pro",
-            "rstudio-pro-sessions-enabled=0",
-            "rserver.conf"));
-   }
-}
 
 bool mainPageFilter(const core::http::Request& request,
                     core::http::Response* pResponse)
@@ -979,9 +907,6 @@ int main(int argc, char * const argv[])
 
       // add http server not found handler
       s_pHttpServer->setNotFoundHandler(pageNotFoundHandler);
-
-      // Check for session components
-      verifySessionComponents();
 
       // run http server
       error = s_pHttpServer->run(options.wwwThreadPoolSize());
