@@ -32,7 +32,7 @@ class AppRoute extends React.Component {
       //
       // if a page performs a "go back" navigation, it will land on the homepage
       // with no search parameters, which will stop it from attempting to navigate
-      window.history.pushState({}, '', window.location.toString().slice(0, -(window.location.search.length)));
+      window.history.replaceState({}, '', window.location.toString().slice(0, -(window.location.search.length)));
     }
 
     if (!job) {
