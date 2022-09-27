@@ -35,7 +35,7 @@ $pro-header-border: darken($pro-header, 5%);
 $callout-color-important: #9A4665; // posit burgundy
 $callout-color-warning: #EE6331; //posit orange
 $callout-color-tip: #72994E; // posit green
-$callout-color-note: #447099; // posit blue
+$callout-color-note: $primary; // posit blue
 
 
 // source code block
@@ -131,7 +131,7 @@ div span.pro-feature {
 }
 
 .sidebar.sidebar-navigation a.active {
-  border-left: 3px solid #4c83b6;
+  border-left: 3px solid $primary;
   padding-left: 0.5em;
 }
 
