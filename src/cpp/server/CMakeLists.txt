@@ -73,6 +73,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerOptionsOverlay.gen.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
+   ServerPyVersions.cpp
    proxied_auth/ServerProxyAuth.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
