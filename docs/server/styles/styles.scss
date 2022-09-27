@@ -64,6 +64,7 @@ pre.sourceCode.code-with-copy {
 /* increase padding around navbar links so less squished */
 .navbar-expand-lg .navbar-nav .nav-link {
   padding: 0rem 1rem;
+  white-space: nowrap; 
 }
 
 /* increase padding between sidebar nav items */
