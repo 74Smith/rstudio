@@ -31,13 +31,28 @@ namespace py_util {
 
 struct PythonPath
 {
-   FilePath path;
-   bool searchRecursively = false;
+   std::string path;
 
-   PythonPath(std::string pathString, bool shouldSearchRecursively)
+   // Set multipleVersions to false when the path is to a folder with a single python install
+   // ex: /usr/bin/python or /usr/local/bin/python3
+   // Set multipleVersions to true when the path is to a folder with multiple python version folders
+   // ex: /opt/python/3.7.14/bin/python3 or more generally /opt/python/<version>/bin/python
+   bool multipleVersions = false;
+   std::vector<std::string> relativeBinaryPaths;
+
+   PythonPath(std::string pathString, bool shouldSearchRecursively = false)
       : path(pathString),
-        searchRecursively(shouldSearchRecursively)
-   {}
+        multipleVersions(shouldSearchRecursively),
+        relativeBinaryPaths({ "/bin/python", "/bin/python3" })
+   {
+   }
+
+   PythonPath(std::string pathString, bool shouldSearchRecursively, std::vector<std::string> binaryPaths)
+      : path(pathString),
+        multipleVersions(shouldSearchRecursively),
+        relativeBinaryPaths(binaryPaths)
+   {
+   }
 };
 
 class PyVersionNumber

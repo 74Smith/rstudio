@@ -36,18 +36,15 @@ Error scanPyVersions()
 {
    LOCK_MUTEX(s_versionsMutex)
    {
-      LOG_DEBUG_MESSAGE("creating new Python version scanner");
       s_scanner.reset(new PyVersionsScanner());
 
       std::vector<core::py_util::PythonPath> pyPathsToSearch;
-      pyPathsToSearch.emplace_back("/usr", false);
+      pyPathsToSearch.emplace_back("/usr");
+      pyPathsToSearch.emplace_back("/usr/local");
+      pyPathsToSearch.emplace_back("/opt/python", true);
 
-
-      LOG_DEBUG_MESSAGE("searching /usr");
       std::vector<py_util::PyVersion> versions = s_scanner->getPyVersions(pyPathsToSearch);
 
-
-      LOG_DEBUG_MESSAGE("writing versions of size " + std::to_string(versions.size()));
       return py_util::writePyVersionsToFile(server::getServerPathOption(kPyVersionsPath), versions);
    }
    END_LOCK_MUTEX
@@ -59,7 +56,6 @@ Error scanPyVersions()
 
 Error initialize()
 {
-   LOG_DEBUG_MESSAGE("Initializing Python version scanner");
    Error error = scanPyVersions();
    if (error)
       LOG_ERROR(error);

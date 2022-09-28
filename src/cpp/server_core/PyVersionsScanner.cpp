@@ -7,24 +7,46 @@ namespace core {
 
 std::vector<py_util::PyVersion> PyVersionsScanner::getPyVersions(std::vector<py_util::PythonPath> pathsToSearch)
 {
-   const std::string binSuffix = "/bin/python";
    for (const auto& p : pathsToSearch)
    {
-
-      LOG_DEBUG_MESSAGE("Python: checking " + p.path.getAbsolutePath());
-      if (!p.path.exists())
+      // For a directory containing multiple folders, each with a different Python version
+      // like /opt/python/<VERSIONS>, look for a python binary under each folder.
+      // We only search 1 level deep
+      if(p.multipleVersions)
       {
-         LOG_DEBUG_MESSAGE(p.path.getAbsolutePath() + "does not exist");
-         continue;
-      }
+         FilePath dir(p.path);
+         if (!dir.exists() && !dir.isDirectory())
+         {
+            LOG_DEBUG_MESSAGE(p.path + " does not exist or is not a directory. Skipping");
+            continue;
+         }
 
-      if(p.searchRecursively)
+         std::vector<FilePath> children;
+         Error error = dir.getChildren(children);
+         if (error)
+         {
+            error.addProperty("PyVersionsScanner", "Error getting children of directory " + p.path + ". Skipping");
+            LOG_ERROR(error);
+            continue;
+         }
+
+         for (const auto& c : children)
+         {
+            for (const auto& b : p.relativeBinaryPaths)
+            {
+               detectPyVersion(c.getAbsolutePath() + b);
+            }
+         }
+      }
+      else
       {
-
+         for (const auto& b : p.relativeBinaryPaths)
+         {
+            detectPyVersion(p.path + b);
+         }
       }
-
-      detectPyVersion(p.path.getAbsolutePath() + binSuffix);
    }
+
    return cachedVersions_;
 }
 
@@ -45,6 +67,12 @@ bool PyVersionsScanner::detectPyVersion(const core::FilePath& pythonBinPath,
                                         std::string* pErrMsg,
                                         bool shouldCache)
 {
+   if (!pythonBinPath.exists())
+   {
+      LOG_DEBUG_MESSAGE(pythonBinPath.getAbsolutePath() + " does not exist");
+      return false;
+   }
+
    std::string pyVersion;
    system::ProcessResult result;
    std::string pyCommand = pythonBinPath.getAbsolutePath() + " --version";
