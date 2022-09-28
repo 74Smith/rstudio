@@ -3,7 +3,7 @@ project:
 
 website:
   title: "Posit Workbench Administration Guide"
-  favicon: "images/favicon.ico"
+  favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
   navbar:
