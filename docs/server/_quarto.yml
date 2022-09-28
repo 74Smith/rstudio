@@ -15,8 +15,16 @@ website:
         url: 'https://www.posit.co/'
       - text: "Release Notes"
         url: "https://www.rstudio.com/products/rstudio/release-notes/"
+      - text: "Guides"
+        menu:
+          - text: "Workbench User Guide"
+            url: 'https://docs.rstudio.com'
+          - text: "RStudio User Guide"
+            url: 'https://docs.rstudio.com'
       - text: "Help"
         url: "https://support.rstudio.com/hc/en-us"
+
+
   
   sidebar:
     style: "docked"
