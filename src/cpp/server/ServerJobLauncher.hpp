@@ -27,10 +27,7 @@
 #include "job_launcher/LauncherClient.hpp"
 
 // Jupyter and VS Code session environment variables
-constexpr const char* kPortTokenEnvVar = "RS_PORT_TOKEN";
 constexpr const char* kUriSchemeEnvVar = "RS_URI_SCHEME";
-constexpr const char* kSessionUrlEnvVar = "RS_SESSION_URL";
-constexpr const char* kServerUrlEnvVar = "RS_SERVER_URL";
 constexpr const char* kUvicornRootPathEnvVar = "UVICORN_ROOT_PATH";
 
 // VS Code session environment variables
