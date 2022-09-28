@@ -1,6 +1,6 @@
 
 FROM ubuntu:20.04
-LABEL maintainer="RStudio IDE Team <ide@rstudio.com>"
+LABEL maintainer="Posit IDE Team <ide@rstudio.com>"
 
 RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y \
 	awscli \
