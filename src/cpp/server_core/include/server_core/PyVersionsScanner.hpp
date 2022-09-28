@@ -31,6 +31,7 @@ public:
    // scans for r versions and returns any that were found
    // subsequent calls return cached versions found in initial scan
    std::vector<py_util::PyVersion> getPyVersions(std::vector<py_util::PythonPath> pathsToSearch);
+   std::vector<py_util::PyVersion> getCachedPyVersions();
 
    bool detectPyVersion(const std::string& pythonBinPath, bool shouldCache = true);
    bool detectPyVersion(const core::FilePath& rScriptPath,

@@ -7,6 +7,11 @@ namespace core {
 
 std::vector<py_util::PyVersion> PyVersionsScanner::getPyVersions(std::vector<py_util::PythonPath> pathsToSearch)
 {
+   if (!cachedVersions_.empty())
+   {
+      return cachedVersions_;
+   }
+
    for (const auto& p : pathsToSearch)
    {
       // For a directory containing multiple folders, each with a different Python version
@@ -17,7 +22,7 @@ std::vector<py_util::PyVersion> PyVersionsScanner::getPyVersions(std::vector<py_
          FilePath dir(p.path);
          if (!dir.exists() && !dir.isDirectory())
          {
-            LOG_DEBUG_MESSAGE(p.path + " does not exist or is not a directory. Skipping");
+            LOG_DEBUG_MESSAGE("PyVersionsScanner: " + p.path + " does not exist or is not a directory. Skipping");
             continue;
          }
 
@@ -50,6 +55,11 @@ std::vector<py_util::PyVersion> PyVersionsScanner::getPyVersions(std::vector<py_
    return cachedVersions_;
 }
 
+std::vector<py_util::PyVersion> PyVersionsScanner::getCachedPyVersions()
+{
+   return cachedVersions_;
+}
+
 bool PyVersionsScanner::detectPyVersion(const std::string& pythonBinPath,
                                         bool shouldCache)
 {
@@ -69,7 +79,7 @@ bool PyVersionsScanner::detectPyVersion(const core::FilePath& pythonBinPath,
 {
    if (!pythonBinPath.exists())
    {
-      LOG_DEBUG_MESSAGE(pythonBinPath.getAbsolutePath() + " does not exist");
+      LOG_DEBUG_MESSAGE("PyVersionsScanner: " + pythonBinPath.getAbsolutePath() + " does not exist");
       return false;
    }
 
@@ -81,7 +91,7 @@ bool PyVersionsScanner::detectPyVersion(const core::FilePath& pythonBinPath,
    if (error)
    {
       LOG_ERROR(error);
-      *pErrMsg = "Error checking Python version (" + pyCommand +
+      *pErrMsg = "PyVersionsScanner: Error checking Python version (" + pyCommand +
                  "), " + error.getSummary();
       LOG_INFO_MESSAGE(*pErrMsg);
       return false;
@@ -97,7 +107,7 @@ bool PyVersionsScanner::detectPyVersion(const core::FilePath& pythonBinPath,
       boost::algorithm::trim(output);
       if (output.empty())
       {
-         *pErrMsg = pyCommand + ": did not return any stdout or stderr output. exitcode: " + std::to_string(result.exitStatus);
+         *pErrMsg = "PyVersionsScanner: " + pyCommand + ": did not return any stdout or stderr output. exitcode: " + std::to_string(result.exitStatus);
          LOG_INFO_MESSAGE(*pErrMsg);
          return false;
       }
@@ -106,13 +116,12 @@ bool PyVersionsScanner::detectPyVersion(const core::FilePath& pythonBinPath,
    py_util::PyVersionNumber pyNum;
    if (!pyNum.parse(output))
    {
-      *pErrMsg = pyCommand + ": did not return expected version format: `Python X.Y.Z`. Returned: " + output;
+      *pErrMsg = "PyVersionsScanner: " + pyCommand + ": did not return expected version format: `Python X.Y.Z`. Returned: " + output;
       LOG_INFO_MESSAGE(*pErrMsg);
       return false;
    }
 
    *pVersion = py_util::PyVersion(pythonBinPath, pyNum);
-   LOG_DEBUG_MESSAGE("Found " + pythonBinPath.getAbsolutePath() + ": pyNum");
    if (shouldCache)
       cachedVersions_.push_back(*pVersion);
 

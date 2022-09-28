@@ -102,6 +102,8 @@ public:
       setVersion(version);
    }
 
+   bool empty() const { return version_.empty(); }
+
    void setPath(const core::FilePath& path)
    {
       path_ = path;
@@ -130,21 +132,10 @@ private:
 
 json::Object pyVersionToJson(const py_util::PyVersion& version);
 
-py_util::PyVersion pyVersionFromJson(const json::Object& versionJson);
-
-Error pyVersionsFromJson(const json::Array& versionsJson,
-                        std::vector<py_util::PyVersion>* pVersions);
-
 json::Array versionsToJson(const std::vector<py_util::PyVersion>& versions);
 
 Error writePyVersionsToFile(const FilePath& filePath,
                           const std::vector<py_util::PyVersion>& versions);
-
-Error readPyVersionsFromFile(const FilePath& filePath,
-                            std::vector<py_util::PyVersion>* pVersions);
-
-Error validatedReadPyVersionsFromFile(const FilePath& filePath,
-                                     std::vector<py_util::PyVersion>* pVersions);
 
 } // namespace py_util
 } // namespace core

@@ -38,6 +38,8 @@ Error scanPyVersions()
    {
       s_scanner.reset(new PyVersionsScanner());
 
+      // Search some default python locations
+      // @TODO: cmanning will want to read these locations from a config file at some point
       std::vector<core::py_util::PythonPath> pyPathsToSearch;
       pyPathsToSearch.emplace_back("/usr");
       pyPathsToSearch.emplace_back("/usr/local");
@@ -53,6 +55,24 @@ Error scanPyVersions()
 }
 
 } //anonymous namespace
+
+bool reloadConfiguration()
+{
+   LOG_INFO_MESSAGE("Reloading Python versions configuration...");
+
+   Error error = scanPyVersions();
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Failed to reload Python versions configuration");
+      LOG_ERROR(error);
+   }
+   else
+   {
+      LOG_INFO_MESSAGE("Successfully reloaded Python versions configuration");
+   }
+
+   return !static_cast<bool>(error);
+}
 
 Error initialize()
 {
@@ -78,6 +98,20 @@ Error initialize()
    }
 
    return Success();
+}
+
+std::vector<core::py_util::PyVersion> getCachedVersions()
+{
+   std::vector<core::py_util::PyVersion> versions;
+
+   LOCK_MUTEX(s_versionsMutex)
+   {
+      if (s_scanner)
+         versions = s_scanner->getCachedPyVersions();
+   }
+   END_LOCK_MUTEX
+
+   return versions;
 }
 
 } // namespace py_versions
