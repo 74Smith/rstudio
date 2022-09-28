@@ -45,10 +45,11 @@ $code-block-bg: lighten(#419599, 55%); // posit teal - used sourcecode backgroun
 /*-- scss:rules --*/
 
 
-/* styling underlined links */
+/* styling links */
 a {
   text-decoration-thickness: 0.05em;
   text-underline-offset: 0.15em;
+  color: $primary;
 }
 
 /* increase padding around code blocks */
@@ -73,14 +74,20 @@ pre.sourceCode.code-with-copy {
 }
 
 .sidebar nav[role=doc-toc] ul > li a.active {
-  color: #295b89 !important;
+  color: $primary !important;
   font-weight: normal;
   letter-spacing: -0.01em;
+  border-left: 1px solid $primary;
 }
 
 /* yes this is actually a default selector and needs to be overridden to improve contrast ratio */
 .sidebar nav[role=doc-toc] ul > li > ul > li > a.active { 
   color: #295b89 !important;
+}
+
+/* darken copyright color to improve contrast ratio */
+.nav-footer .nav-footer-left{
+  color: #404041;
 }
 
 /* the PRO header */
