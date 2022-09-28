@@ -65,7 +65,7 @@ The above `client-id` and `client-secret` aren't the actual values you'll use. R
 
 An unencrypted value in the `client-secret` option of the `/etc/rstudio/openid-client-secret` file must only be used temporarily for testing purposes. A warning will be present in RStudio log output when an unencrypted secret is being used.
 
-We strongly recommend encrypting the client secret using the command `rstudio-server encrypt-password`. This way, if you have to backup your configuration, save it to a repository or share it with RStudio Support, your OpenID client secret will be protected.
+We strongly recommend encrypting the client secret using the command `rstudio-server encrypt-password`. This way, if you have to backup your configuration, save it to a repository or share it with Posit Support, your OpenID client secret will be protected.
 
 Use the following steps to encrypt the OpenID client secret:
 

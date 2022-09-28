@@ -98,7 +98,7 @@ The server's license can be managed through the **license-manager** command, whi
 : Attempts to activate the server with the given license file. License files take precedence over other types of licensing.
 
 **license-manager activate-offline** `ACTIVATION-FILE`
-: Applies an activation file from RStudio Support to the server.
+: Applies an activation file from Posit Support to the server.
 
 **license-manager activate-offline-request** 
 : Starts the process of requesting a offline activation and generates a file you can send to RStudio to complete the activation. 
@@ -107,7 +107,7 @@ The server's license can be managed through the **license-manager** command, whi
 : Attempts to acquire a lease on a floating license, printing diagnostic information while doing so. Not useful except as a troubleshooting tool; RStudio automatically acquires and releases leases during the normal course of operation, and also acquires a temporary lease while executing the **status** command.
 
 **license-manager begin-evaluation-offline** `EVALUATION-FILE`
-: Begins the evaluation period, using an evaluation file supplied by RStudio Support.
+: Begins the evaluation period, using an evaluation file supplied by Posit Support.
 
 **license-manager begin-evaluation-request** 
 : Starts the process of requesting an evaluation period and generates a file you can send to RStudio. This typically isn't necessary except on air-gapped machines which can't automatically connect to the Internet to start an evaluation.
@@ -122,10 +122,10 @@ The server's license can be managed through the **license-manager** command, whi
 : Deactivates the current license and prints an offline deactivation request; the license won't be fully deactivated until you send the request to RStudio for processing.
 
 **license-manager extend-evaluation** `EVALUATION-KEY`
-: Extends the evaluation period with an evaluation key supplied by RStudio Support. Requires an Internet connection.
+: Extends the evaluation period with an evaluation key supplied by Posit Support. Requires an Internet connection.
 
 **license-manager extend-evaluation-offline** `EVALUATION-FILE`
-: Extends the evaluation period with an evaluation file supplied by RStudio Support.
+: Extends the evaluation period with an evaluation file supplied by Posit Support.
 
 **license-manager initialize** `[--userspace]`
 : Initializes the licensing system. This is normally done during installation, so only needs to be performed manually when using alternative installation methods or switching to userspace licensing with the `--userspace` flag (see administration guide).
