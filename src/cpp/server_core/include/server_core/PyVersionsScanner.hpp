@@ -1,5 +1,5 @@
 /*
- * PyVersionsScanner.cpp
+ * PyVersionsScanner.hpp
  *
  * Copyright (C) 2022 by Posit Software, PBC
  *
@@ -28,7 +28,7 @@ public:
       : cachedVersions_()
    {}
 
-   // scans for r versions and returns any that were found
+   // scans for python versions and returns any that were found
    // subsequent calls return cached versions found in initial scan
    std::vector<py_util::PyVersion> getPyVersions(std::vector<py_util::PythonPath> pathsToSearch);
    std::vector<py_util::PyVersion> getCachedPyVersions();
