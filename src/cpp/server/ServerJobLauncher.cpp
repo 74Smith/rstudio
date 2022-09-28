@@ -1415,6 +1415,9 @@ Error setProfile(const std::string& sessionUrl,
       else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
          args.push_back({"--disable-updates", std::string()});
 
+      // disable telemetry
+      args.push_back({"--disable-telemetry", std::string()});
+
       pProfile->config.args = args;
 
       if (!vscode::globalExtensionsDir().isEmpty())

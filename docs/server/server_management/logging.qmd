@@ -136,7 +136,7 @@ rserver-session-reaper       | Cleans up expired local sessions.
 
 ##### Launcher Executables
 
-When RStudio Workbench is configured to use [Launcher sessions](../job_launcher/configuration.html), it starts the rstudio-launcher service. That service provides these executables that use the log directory: `/var/log/rstudio/launcher` by default.
+When Posit Workbench is configured to use [Launcher sessions](../job_launcher/configuration.html), it starts the rstudio-launcher service. That service provides these executables that use the log directory: `/var/log/rstudio/launcher` by default.
 
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
@@ -153,7 +153,7 @@ You can either target all rsessions with `[@rsession]` or target a specific user
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
 rsession                     | The main session process for R applications run in the RStudio IDE.
-rworkspaces                  | The process started for each session user in RStudio Workbench for managing session metadata for the homepage.
+rworkspaces                  | The process started for each session user in Posit Workbench for managing session metadata for the homepage.
 
 ### RStudio Server Monitor Logging
 

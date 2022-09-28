@@ -4,7 +4,7 @@ aliases:
   - /r-sessions.html#package-installation
 ---
 
-You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of the RStudio IDE to discourage end-user package installation in the case where packages are deployed centrally to a site library.
+You can customize the location of user packages installed from CRAN as well as the default CRAN repository. You can also configure the user-interface of RStudio Pro to discourage end-user package installation in the case where packages are deployed centrally to a site library.
 
 ::: {.callout-important}
 The settings discussed in this section are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
@@ -36,7 +36,7 @@ You can read more about package library considerations when upgrading R in the f
 
 ### Discouraging User Installations {.pro-header}
 
-It may be that you've configured RStudio Workbench with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio IDE. To do this you use the `allow-package-installation` setting. For example:
+It may be that you've configured Posit Workbench with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio Pro. To do this you use the `allow-package-installation` setting. For example:
 
 ```ini
 # /etc/rstudio/rsession.conf
@@ -47,7 +47,7 @@ Note that this setting merely discourages package installation by removing user-
 
 ### CRAN Repositories
 
-RStudio uses the RStudio CRAN mirror ([https://cran.rstudio.com](https://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
+RStudio Desktop / Pro uses the RStudio CRAN mirror ([https://cran.rstudio.com](https://cran.rstudio.com)) by default. This mirror is globally distributed using Amazon S3 storage so should provide good performance for all locales. You may however wish to override the default CRAN mirror. This can be done with the `r-cran-repos` settings. For example:
 
 ```ini
 # /etc/rstudio/rsession.conf
@@ -89,7 +89,7 @@ Austria=https://lib.ugent.be/CRAN/
 Notice that the `allow-r-cran-repos-edit` option can also be used to disallow secondary repos and that `repos.conf` overrides the `r-cran-repos` setting, if specified.
 
 
-### Installations and Upgrades Automated by the RStudio IDE
+### Installations and Upgrades Automated by RStudio IDE
 
 Several key features of the RStudio IDE (shiny apps, markdown documents, version control, etc.) depend on specific versions of various R packages, and these versions typically increase with each release. By default, the RStudio IDE checks if those packages are installed. If not, it will attempt to install them. 
 

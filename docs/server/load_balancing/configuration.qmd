@@ -6,7 +6,7 @@ aliases:
 
 There are several requirements for nodes within RStudio clusters:
 
-1.  All nodes must run the same version of RStudio Workbench.
+1.  All nodes must run the same version of Posit Workbench.
 
 2.  Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical, with the exception of options related to the address of each node (`www-host-name` in `load-balancer`, `www-address` and `www-port` in `rserver.conf`).
 
@@ -20,7 +20,7 @@ There are several requirements for nodes within RStudio clusters:
 
 7.  RStudio must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
 
-8.  When using Launcher Sessions, see additional requirements under [Launcher Considerations].
+8.  When using Launcher Sessions, see additional requirements under [Launcher Considerations]. Please note that Local Launcher sessions are enabled by default.
 
 ### Defining The Cluster
 
@@ -53,7 +53,7 @@ Each setting in the load balancing configuration file has a default value, so th
 
 4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback, non-multicast address provided.
 
-Most users will want to configure RStudio Workbench to use one of the first two approaches.
+Most users will want to configure Posit Workbench to use one of the first two approaches.
 
 ::: {.callout-note}
 If `www-host-name` is provided without a port, but a port has been set with `www-port` in `rserver.conf`, `www-host-name` will be used with the custom `www-port` as the load balancing address.
@@ -87,17 +87,46 @@ a55e5dc0-d6ae-11e3-9334-000c29635f71
 The secure cookie key file above is only an example; you need to generate your own unique key to share among the nodes in your cluster.
 
 ::: {.callout-note}
-Previous versions of RStudio Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
+Previous versions of Posit Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
 :::
 
 The following table lists the various configuration options that are available to be specified in the `load-balancer` configuration file:
 
+<<<<<<< HEAD
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| Config Option              | Description                                                                                                                                                                                                                                                                                                                                                                                       | Possible Values    | Default Value                                                                |
++============================+===================================================================================================================================================================================================================================================================================================================================================================================================+====================+==============================================================================+
+| www-host-name              | The hostname or IP address that other nodes in the cluster should use to communicate with this node.                                                                                                                                                                                                                                                                                              |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| balancer                   | The balancing method used by the cluster.                                                                                                                                                                                                                                                                                                                                                         | `sessions`         | `system-load`                                                                |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                                                                                                                                                                                                                                                                                                                   | `system-load`      |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   | `user-hash`        |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   | `custom`           |                                                                              |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| diagnostics                | Enables detailed diagnostic logging for load balancing traffic and state.                                                                                                                                                                                                                                                                                                                         | `tmp`              | Not set, detailed diagnostics are not available.                             |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            | See [Diagnostics] for details.                                                                                                                                                                                                                                                                                                                                                                    | `stderr`           |                                                                              |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| timeout                    | Amount of time in seconds that a node will wait for a response.                                                                                                                                                                                                                                                                                                                                   | A positive integer | 10                                                                           |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            | See [Node network instability] for details.                                                                                                                                                                                                                                                                                                                                                       |                    |                                                                              |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| verify-ssl-certs           | Whether to skip SSL certificate verification. Should never be set to `1` in production, except for troubleshooting purposes or if the connection between nodes is secured by other means. See [SSL] for details.                                                                                                                                                                                  | 0 or 1             | 1                                                                            |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| launcher-balancing-enabled | Enables or disables Local Launcher load balancing node synchronization. This should be enabled when using the Local Job Launcher with load balancing. This is enabled by default automatically when load balancing is enabled and the *rserver.conf* configuration setting `launcher-address` is set to `localhost` or `127.0.0.1`. The automatic setting is recommended for most configurations. | 0 or 1             | 1                                                                            |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| launcher-balancing-cluster | Specifies the Local Launcher cluster to synchronize node state with for Load Balancing. This should only be set if more than one Local Launcher cluster is configured.                                                                                                                                                                                                                            |                    | Not set                                                                      |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+=======
 +------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
 | Config Option    | Description                                                                                          | Possible Values    | Default Value                                                                |
 +==================+======================================================================================================+====================+==============================================================================+
 | www-host-name    | The hostname or IP address that other nodes in the cluster should use to communicate with this node. |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
 +------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| balancer         | The balancing method used by the cluster.                                                            | `sessions`         | `system-load`                                                                   |
+| balancer         | The balancing method used by the cluster.                                                            | `sessions`         | `system-load`                                                                |
 |                  |                                                                                                      |                    |                                                                              |
 |                  | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                      | `system-load`      |                                                                              |
 |                  |                                                                                                      |                    |                                                                              |
@@ -117,6 +146,7 @@ The following table lists the various configuration options that are available t
 |                  | troubleshooting purposes or if the connection between nodes is secured by other means.               |                    |                                                                              |
 |                  | See [SSL] for details.                                                                               |                    |                                                                              |
 +------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+>>>>>>> aa9e8c343419900b5724b5c62219f3adae606244
 
 ### Key File Requirements
 
@@ -144,7 +174,7 @@ This secure cookie key will also be used for encrypting and decrypting the Postg
 
 #### Key File Location
 
-You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RStudio Workbench and Package Manager simultaneously. For example:
+You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both Posit Workbench and Package Manager simultaneously. For example:
 
 ``` {.ini}
 # /etc/rstudio/rserver.conf
@@ -162,9 +192,9 @@ For convenience, this path will often be located on the same volume used for sha
 
 ### Launcher Considerations
 
-If you are running RStudio Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
+If you are running Posit Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
 
-For more information, see [RStudio Workbench Integration](../job_launcher/configuration.html#rstudio-workbench-integration).
+For more information, see [Posit Workbench Integration](../job_launcher/configuration.html#rstudio-workbench-integration).
 
 ::: {.callout-note}
 Note that the `sessions` balancer type is not supported with the Launcher. For the Local Launcher Plugin, we strongly recommend you use `system-load` or a custom balancing algorithm. For the other Plugins, either `system-load`, `user-hash`, or a custom balancing algorithm will work well.
@@ -172,29 +202,28 @@ Note that the `sessions` balancer type is not supported with the Launcher. For t
 
 #### Local Launcher Plugin
 
-When the Job Launcher is configured to use Local sessions, RStudio Workbench chooses the server to start the session using the configured load balancing strategy.
+When the Job Launcher is configured to use Local sessions, Posit Workbench chooses the server to start the session using the configured load balancing strategy.
 
 Follow these additional steps to configure load balancing with Local Launcher Sessions:
 
-1. Ensure that each cluster node has a unique hostname.
+1.  Ensure that each cluster node has a unique hostname. If `www-host-name` was manually specified, you should ensure that the same values are specified for the Local Launcher plugins in their respective `launcher.local.conf` files.
 
-2. Set the `scratch-path` attribute in `launcher.conf` to the path of a network shared directory that's writable by the rstudio-server user. This directory is used by different launcher instances to share cluster and job information.
+2.  Ensure that individual servers in the cluster can reach each other by their configured addresses (host or IP). The same address of the RSW service will be used for the node. This can be determined from the output of the `rstudio-server list-nodes` command.
 
-3. Ensure that individual servers in the cluster can reach each other by their configured ip-addresses. You can see the list of addresses used by the Job Launcher for one cluster member to route requests to sessions running on another by looking in the `Local/jobs` sub-directory of the `scratch-path`. As each launcher instance is started, it creates a sub-directory of the `jobs` directory using its hostname. Inside of that directory, it creates a file called `addrs` that contains the list of ip-addresses found that for that host. Make sure that at least one ip-address in that list can be used by other nodes in the cluster.
+3.  Ensure the following ports are open to allow the exchange of session metadata, proxying requests between rservers, the launcher servers, and sessions started by the local launcher plugin:
 
-4. Ensure the following ports are open to allow the exchange of session metadata, proxying requests between rservers, the launcher servers, and sessions started by the local launcher plugin:
+-   The rserver port (configured in `rserver.conf` with `www-port`)
+-   The launcher server port (configured in `launcher.conf` with the `port` value in the `[server]` section)
+-   The port range defined by linux in the file: `/proc/sys/net/ipv4/ip_local_port_range` as used by sessions started by the launcher.
 
-* The rserver port (configured in `rserver.conf` with `www-port`)
-* The launcher server port (configured in `launcher.conf` with the `port` value in the `[server]` section)
-* The port range defined by linux in the file: `/proc/sys/net/ipv4/ip_local_port_range` as used by sessions started by the launcher.
+4.  If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate for each launcher node uses the same address/hostname of the RSW service in the Subject Alternative Names field.
 
-5. If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate for each launcher node uses the list of cluster ip-addresses in its Subject Alternative Names field. Currently the Job Launcher only uses ip-addresses to connect to each node in the cluster and so certificate verification will not work using hostnames.
 
 For more information, see the [Local Plugin](https://docs.rstudio.com/job-launcher/{{< var version >}}/local.html) section of the Job Launcher documentation.
 
 ### File Locking
 
-In order to synchronize the creation of sessions across multiple nodes RStudio Workbench uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. RStudio Workbench includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
+In order to synchronize the creation of sessions across multiple nodes Posit Workbench uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. Posit Workbench includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
 
 ``` {.bash}
 $ /usr/lib/rstudio-server/bin/locktester
@@ -453,4 +482,4 @@ diagnostics=tmp
 
 Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
 
-The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Workbench instance runs non-daemonized.
+The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your Posit Workbench instance runs non-daemonized.

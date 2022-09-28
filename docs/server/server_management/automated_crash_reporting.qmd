@@ -44,6 +44,6 @@ crash-db-path=<some path>
 uploads-enabled=0
 ```
 
-The `crash-db-path` must be readable and writable by all RStudio Workbench users and processes. If [shared storage](../r_sessions/project_sharing.html#shared-storage) is in use creating a `crash-dumps` subfolder below it may be a good option.
+The `crash-db-path` must be readable and writable by all Posit Workbench users and processes. If [shared storage](../r_sessions/project_sharing.html#shared-storage) is in use creating a `crash-dumps` subfolder below it may be a good option.
 
-Crash dumps will be created in the `<crash-db-path>/completed` directory. Once one or more crash dumps have been recorded, the entire `crash-db-path` directory should be archived with a tool like `tar` or `zip` and provieded to RStudio Support for analysis.
+Crash dumps will be created in the `<crash-db-path>/completed` directory. Once one or more crash dumps have been recorded, the entire `crash-db-path` directory should be archived with a tool like `tar` or `zip` and provided to RStudio Support for analysis.

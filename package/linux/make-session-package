@@ -36,6 +36,9 @@ OUTPUT_FOLDER=rsp-session-${DISTRO}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_M
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
   OUTPUT_FOLDER="$OUTPUT_FOLDER$RSTUDIO_VERSION_SUFFIX"
 fi
+if [ -n "$ARCH" ]; then
+  OUTPUT_FOLDER="${OUTPUT_FOLDER}-${ARCH}"
+fi
 OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
 # make output directories
@@ -63,7 +66,8 @@ cp ./install/bin/rserver-url ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
 
-if [ "${DISTRO}" != "centos7" ]; then
+# quarto is not available on these platforms yet
+if [[ "${DISTRO}" != "centos7" ]] && [[ ${ARCH} != "arm64" ]]; then
   cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
 fi
  

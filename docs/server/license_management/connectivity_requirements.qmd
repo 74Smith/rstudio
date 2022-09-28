@@ -4,7 +4,7 @@ aliases:
   - /license-management.html#connectivity-requirements
 ---
 
-In order to activate or deactivate RStudio Workbench, internet connectivity is required for communication with the licensing server. If your server is behind an internet proxy or not connected to the Internet at all this section describes what's required to successfully activate.
+In order to activate or deactivate Posit Workbench, internet connectivity is required for communication with the licensing server. If your server is behind an internet proxy or not connected to the Internet at all this section describes what's required to successfully activate.
 
 Additionally, your server should have a synchronized system clock, using `ntp` or some other clock syncing service. If the server's clock is sufficiently incorrect, licensing verification will fail.
 
@@ -44,7 +44,7 @@ Executing this command will print an offline activation request to the terminal 
 $ sudo rstudio-server license-manager activate-offline <activation-file>
 ```
 
-If you are renewing your license or want to move your license of RStudio Workbench to another system you can also perform license deactivation offline. You can do this as follows:
+If you are renewing your license or want to move your license of Posit Workbench to another system you can also perform license deactivation offline. You can do this as follows:
 
 ```bash
 $ sudo rstudio-server license-manager deactivate-offline

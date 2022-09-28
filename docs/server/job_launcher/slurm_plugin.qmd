@@ -39,7 +39,7 @@ This action will be taken as the user starting the Job, so the `server-user` doe
 
 #### User and Group Profiles
 
-The Slurm plugin also allows you to specify user and group configuration profiles, similar to RStudio Workbench's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
+The Slurm plugin also allows you to specify user and group configuration profiles, similar to Posit Workbench's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
 
 Profiles are divided into sections of three different types:
 
@@ -143,7 +143,7 @@ gpu-types=tesla,v100
 | 19.05                 | Slurm 19.05 no longer recommended due to CVE-2021-31215.                               | **N**        |
 
 
-### Using the Slurm Launcher Plugin with RStudio Workbench
+### Using the Slurm Launcher Plugin with Posit Workbench
 
 To support launching Workbench R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirements listed in the [Slurm Cluster Requirements] section:
 

@@ -17,8 +17,8 @@
   --slt-grey: #e6e8ea;
   --lt-grey: #cecfd4;
   --shadow-amt: 10%;
-  --primary: #ee6331;
-  --d-primary: #c7481a;
+  --primary: #527ca3;
+  --d-primary: #447099;
   --primary-fg: white;
 }
 
@@ -26,7 +26,10 @@ html, body {
   background-color: var(--bg-col);
   color: var(--fg-col);
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   height: 100vh;
   margin: 0;
 }
@@ -51,6 +54,7 @@ html, body {
 
   img[src^="images/progress_large.gif"] {
     filter: invert(1) hue-rotate(180deg);
+    mix-blend-mode: screen;
   }
 }
 

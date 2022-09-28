@@ -8,12 +8,69 @@ aliases:
 
 ### Secure Cookies
 
-By default, when RStudio Workbench is configured with SSL, all authorization cookies are marked with the `secure` cookie attribute. If you wish to use your own SSL termination but force RStudio to mark cookies as `secure`, you can add the following configuration option:
+By default, when Posit Workbench is configured with SSL, all authorization cookies are marked with the `secure` cookie attribute. If you wish to use your own SSL termination but force RStudio to mark cookies as `secure`, you can add the following configuration option:
 
 ```ini
 # /etc/rstudio/rserver.conf
 auth-cookies-force-secure=1
 ```
+
+#### Format
+
+Secure authorization cookies values used by Posit Workbench have three components, separated by the pipe character. Here's an example:
+
+```
+janedoe|Sat, 24 Sep 2022 17:46:21 GMT|GrA/vSHTFZiXglz4rRuBvH7anv/iaI+GzswvCokHJJA=
+```
+
+The values are as follows:
+
+1. The **secure value** -- `janedoe` in this case.
+2. The **expiration date** -- `24 Sep 2022 17:46:21 GMT` in this case. This prevents the cookie from being used after it has expired and helps guard against replay attacks.
+3. The **signature** -- `GrA/vSHTFZiXglz...` in this case. The signature is an HMAC formed by combining the cookie's secure value, the expiration date, and the secure cookie key secret (discussed below).
+
+The cookie's signature makes it impossible to tamper with its value or expiration date; for example, you could not modify this cookie to refer to a user other than `janedoe` without invalidating the signature.
+
+Authorization cookies are further protected by the `secure` cookie attribute (described above), cannot be read by scripts as they are also marked `HttpOnly`, and are encrypted over the network when SSL is used.
+
+#### Secret Key
+
+The secret key used to securely sign cookies is stored here by default: 
+
+```
+/etc/rstudio/secure-cookie-key
+```
+
+As with other configuration files, however, you can cause it to be read from another location using the `XDG_CONFIG_DIRS` environment variable. The `secure-cookie-key-file` option in `rserver.conf` can also be used to set the location of the secure cookie key file.
+
+::: {.callout-note}
+When using Posit Workbench in low privilege mode (single-user, no root access), the secure cookie key is read from the `serve-user`'s home directory instead, in `~/.cache/rstudio/secure-cookie-key`; this location can be changed with the environment variable `$XDG_CACHE_HOME`.
+:::
+
+The key file must be owned by the server user, and its permissions must be `600` (`rw-------`) to ensure that it cannot be read by other users. A user with access to the secure cookie key could theoretically forge login cookies, gaining access to other users' sessions. 
+
+The key file's contents must be a 32-digit hexadecimal value (only), as in the below example:
+
+```
+# /etc/rstudio/secure-cookie-key
+6a5468e675464d1eb2b0e1ca3d6706d6
+```
+
+#### Replacing or Changing the Key
+
+The secret key is normally auto-generated from a secure random source the very first time the server starts up; it remains unchanged thereafter. It does not typically need to be manually changed. 
+
+However, if you need to generate a new value for any reason (for example if you have reason to believe the current value has been compromised), you can use the `uuidgen` utility to generate a new key value.  For example, this command will generate a new UUID, remove the `-` characters, and update the value in the `secure-cookie-key`: `uuidgen -x | tr -d '-' > /etc/rstudio/secure-cookie-key`.
+
+Replace the contents of the `secure-cookie-key` file with your new key value, then restart the server to apply the change.
+
+::: {.callout-important}
+Changing the secure cookie key's value will invalidate all existing secure cookies, with the result that all users will need to sign in again. 
+:::
+
+::: {.callout-important}
+In a load-balanced configuration, the secure cookie key's contents must be the same among all nodes in the cluster, so that authentication cookie signatures can be validated regardless of which node processes an HTTP request on a user's behalf. See the Load Balancing section for more information.
+:::
 
 ### Same Site Cookies
 

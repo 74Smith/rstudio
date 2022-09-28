@@ -48,7 +48,7 @@ The `custom` balancing method calls out to external script to make load balancin
 balancer = custom
 ```
 
-When `custom` is specified, RStudio Workbench will execute the following script when it needs to make a choice about which node to start a new session on:
+When `custom` is specified, Posit Workbench will execute the following script when it needs to make a choice about which node to start a new session on:
 
 ```bash
 /usr/lib/rstudio-server/bin/rserver-balancer

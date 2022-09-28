@@ -6,5 +6,5 @@ aliases:
 
 ## RStudio Server Configuration
 
-The following sections detail user-configurable options for RStudio Server and RStudio Workbench.
+The following sections detail user-configurable options for RStudio Server and Posit Workbench.
 

@@ -7,7 +7,7 @@ image (currently Ubuntu 18.04 (Bionic Beaver)).
 ## Docker container
 
 Build the test image. It is currently expecting a
-`rsp-monitor-connect-amd64-2021-07.0.202.tar.gz` file in this same directory,
+`rsp-monitor-connect-amd64-2021-07.0.200.tar.gz` file in this same directory,
 but the `BUNDLE` build argument can be used to indicate any other archive.
 
 ```bash
@@ -378,4 +378,24 @@ This output shows that the source and target directories are unmodified.
 ```
 source=['source.txt']
 target=['target.txt']
+```
+
+### Process limits are set (OK)
+
+Process limits specified in the input JSON are successfully applied to the
+running process.
+
+```bash
+docker run -i --init --rm \
+    test-rsandbox \
+    /rsp-monitor/rsandbox \
+    -U bob \
+    --unprivileged \
+    -- /data/program.py < limits.json
+```
+
+This output shows that the memory rlimit has been set.
+
+```
+memlimit=(524288000, 524288000)
 ```
