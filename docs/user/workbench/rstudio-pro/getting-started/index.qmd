@@ -13,7 +13,7 @@ This section of the Workbench User Guide contains information specific to using 
 To start a new session:
 
 - From the Posit Workbench homepage,  click **+ New Session**.
-- From the Editor drop-down, select **RStudio**.
+- Click the **RStudio Pro** button.
 - Click the **Start Session** button.
 
 ![](../../images/workbench/start-new-rstudio-session.png){fig-alt="Screenshot of starting a new RStudio session from the Posit Workbench homepage."}
