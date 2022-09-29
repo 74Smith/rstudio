@@ -34,7 +34,7 @@ There are several ways of opening shared projects:
 2. Open a project from the Sharing section of the projects options.
 ![](../../images/rstudio/rstudio-share-project-list.png){fig-alt="List of projects shared in the project options menu of RStudio Pro" width="350"}
 
-3. Open a project from the **Open Project** button under **File** in the top menubar and click the **Shared with Me** tab at the top.
+3. To open a project, in the top menubar click **File** > **Open Project** and then select the **Shared with Me* tab.
 ![](../../images/rstudio/rstudio-share-project-open-project.png){fig-alt="List of projects shared in the Open Project menu of RStudio Pro" width="350"}
 
 4. Open a project from the Posit Workbench homepage, under **Shared Projects**. 
