@@ -1,10 +1,10 @@
 rsp-jupyter
 ===========
 
-This directory contains the rsp-jupyter Jupyter Notebook plugin for integrating Jupyter with various RSW functions. The plugin currently has the following features:
+This directory contains the rsp-jupyter Jupyter Notebook plugin for integrating Jupyter with various Posit Workbench functions. The plugin currently has the following features:
 
 * Writes opened notebooks locations to the user's RStudio state folder, and displays recently opened notebooks on the homepage under recent projects.
-* Provides a button within the notebook that can be clicked which will take the user back to the RStudio Workbench homepage.
+* Provides a button within the notebook that can be clicked which will take the user back to the Posit Workbench homepage.
 
 # Requirements
 
@@ -12,7 +12,7 @@ This directory contains the rsp-jupyter Jupyter Notebook plugin for integrating 
 - Jupyter Notebook 5.x
 - [pip](https://pypi.org/project/pip/)
 - [wheel](https://pypi.org/project/wheel/)
-- RStudio Server Pro / RStudio Workbench v1.2.0 or higher
+- RStudio Server Pro / Posit Workbench v1.2.0 or higher
 
 If using `conda`, `pip` and `wheel` should already be installed.
 

@@ -103,7 +103,13 @@ website:
           - r_sessions/rstudio_desktop_pro.qmd
           - r_sessions/terminal_websockets.qmd
           - r_sessions/customizing_session_settings.qmd
-      - section: "R Versions"
+      - section: "Python"
+        contents:
+          - python/index.qmd
+          - python/installing_python.qmd
+          - python/configuring_default.qmd
+          - python/using_multiple_versions_of_python.qmd
+      - section: "R"
         contents:
           - r_versions/r_versions.qmd
           - r_versions/installing_r.qmd

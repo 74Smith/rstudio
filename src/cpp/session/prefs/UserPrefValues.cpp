@@ -3104,6 +3104,32 @@ core::Error UserPrefValues::setDiscardPendingConsoleInputOnError(bool val)
    return writePref("discard_pending_console_input_on_error", val);
 }
 
+/**
+ * A integer value, 1-200, to set the editor scroll multiplier. The higher the value, the faster the scrolling.
+ */
+int UserPrefValues::editorScrollMultiplier()
+{
+   return readPref<int>("editor_scroll_multiplier");
+}
+
+core::Error UserPrefValues::setEditorScrollMultiplier(int val)
+{
+   return writePref("editor_scroll_multiplier", val);
+}
+
+/**
+ * Control how text is rendered within the IDE surface.
+ */
+std::string UserPrefValues::textRendering()
+{
+   return readPref<std::string>("text_rendering");
+}
+
+core::Error UserPrefValues::setTextRendering(std::string val)
+{
+   return writePref("text_rendering", val);
+}
+
 std::vector<std::string> UserPrefValues::allKeys()
 {
    return std::vector<std::string>({
@@ -3344,6 +3370,8 @@ std::vector<std::string> UserPrefValues::allKeys()
       kUiLanguage,
       kNativeFileDialogs,
       kDiscardPendingConsoleInputOnError,
+      kEditorScrollMultiplier,
+      kTextRendering,
    });
 }
    
