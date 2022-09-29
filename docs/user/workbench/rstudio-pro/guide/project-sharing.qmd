@@ -14,7 +14,7 @@ Only projects may be shared with other users; individual files cannot be shared.
 
 ![](../../images/rstudio/rstudio-share-project-menu.png){fig-alt="Share project menu of RStudio Pro" width="350"}
 
-Sharing your project will open the Sharing section of project options. Add users one at a time by typing their usernames in the dropdown box and clicking the **Add** button. Click the **OK** button when all the desired users are added.
+Sharing your project opens the Sharing section of project options. Add users one at a time by typing their usernames in the drop-down box and clicking the **Add** button. Click the **OK** button when all the desired users are added.
 
 ![](../../images/rstudio/rstudio-share-project-menu-options.png){fig-alt="Sharing project options menu of RStudio Pro" width="450"}
 
