@@ -22,7 +22,7 @@ Once the session is ready, Posit Workbench automatically opens RStudio in your c
 
 ## Switch RStudio Sessions
 
-From inside an RStudio session, switch to another running RStudio session by using the **Sessions** dropdown menu located at the top-right section of the browser window. From the dropdown menu, select a different session to be opened in the current browser tab.
+From inside an RStudio session, switch to another running RStudio session by using the **Sessions** drop-down menu located at the top-right section of the browser window. From the drop-down menu, select a different session to be opened in the current browser tab.
 
 ![](../../images/rstudio/rstudio-switch-sessions-workbench.png){fig-alt="Screenshot of switching between RStudio sessions from a running RStudio session."}
 
