@@ -28,7 +28,7 @@ It is recommended not to change any of the default values and only configure req
 | shared-process-namespace | Use a shared process namespace. This improves behavior when sending termination signals to processes. | **N** | true |
 | verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to `api-url`. Only applicable if connecting over HTTPS. Do not disable this option in production use. | **N** | 1 |
 | certificate-authority | Certificate authority to use when connecting to Kubernetes over SSL and when verifying SSL certificates. This must be the Base64-encoded PEM certificate reported by Kubernetes as the certificate authority in use. Leave this blank to use the system root CA store. | **N** | |
-| watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stop. It is **strongly** recommended to not change this value unless instructed by RStudio support. | **N** | 180 |
+| watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stop. It is **strongly** recommended to not change this value unless instructed by Posit Support. | **N** | 180 |
 | fetch-limit       | The maximum amount of objects to request per API call from the Kubernetes Service for GET collection requests. It is recommended you only change the default if you run into size issues with the returned payloads. | **N** | 500 |
 | use-templating    | Enables the new Kubernetes object templating feature (see [Kubernetes Object Templating] below). When enabled, any configured `job-json-overrides` are ignored. | **N** | 0 |
 
