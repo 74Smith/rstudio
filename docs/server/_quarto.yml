@@ -37,6 +37,7 @@ book:
         - getting_started/accessing_the_server.qmd
         - text: "Support"
           file: getting_started/support.qmd
+    - part: <hr>
     - part: "Server Management"
       chapters:
         - server_management/server_management.qmd
@@ -73,7 +74,20 @@ book:
         - access_and_security/cookies.qmd
         - access_and_security/server_permissions.qmd
         - access_and_security/running_with_a_proxy.qmd
-    - part: "R Sessions"
+    - part: <hr>
+    - part: "VS Code Sessions"
+      chapters:
+        - vscode_sessions/vs_code_sessions.qmd
+        - vscode_sessions/installation.qmd
+        - vscode_sessions/configuration.qmd
+        - vscode_sessions/multiple_sessions.qmd
+        - vscode_sessions/troubleshooting.qmd
+    - part: "Jupyter Sessions"
+      chapters:
+        - jupyter_sessions/jupyter_sessions.qmd
+        - jupyter_sessions/configuration.qmd
+        - jupyter_sessions/troubleshooting.qmd
+    - part: "RStudio Pro Sessions"
       chapters:
         - r_sessions/r_sessions.qmd
         - r_sessions/r_executable_and_libraries.qmd
@@ -100,7 +114,14 @@ book:
         - r_sessions/rstudio_desktop_pro.qmd
         - r_sessions/terminal_websockets.qmd
         - r_sessions/customizing_session_settings.qmd
-    - part: "R Versions"
+    - part: <hr>
+    - part: "Python"
+      chapters:
+        - python/index.qmd
+        - python/installing_python.qmd
+        - python/configuring_default.qmd
+        - python/using_multiple_versions_of_python.qmd
+    - part: "R"
       chapters:
         - r_versions/r_versions.qmd
         - r_versions/installing_r.qmd
@@ -108,6 +129,7 @@ book:
         - r_versions/using_multiple_versions_of_r.qmd
         - r_versions/managing_upgrades.qmd
         - r_versions/session_initialization.qmd
+    - part: <hr>
     - part: "Load Balancing"
       chapters:
         - load_balancing/load_balancing.qmd
@@ -148,25 +170,6 @@ book:
         - job_launcher/slurm_plugin.qmd
         - job_launcher/creating_plugins.qmd
         - job_launcher/troubleshooting.qmd
-    - part: "Tutorial API"
-      chapters:
-        - tutorial_api/tutorial_api.qmd
-        - tutorial_api/configuration.qmd
-        - tutorial_api/interface.qmd
-        - tutorial_api/tutorial_api_methods.qmd
-        - tutorial_api/tutorial_api_callbacks.qmd
-    - part: "Jupyter Sessions"
-      chapters:
-        - jupyter_sessions/jupyter_sessions.qmd
-        - jupyter_sessions/configuration.qmd
-        - jupyter_sessions/troubleshooting.qmd
-    - part: "VS Code Sessions"
-      chapters:
-        - vscode_sessions/vs_code_sessions.qmd
-        - vscode_sessions/installation.qmd
-        - vscode_sessions/configuration.qmd
-        - vscode_sessions/multiple_sessions.qmd
-        - vscode_sessions/troubleshooting.qmd
     - part: "Database"
       chapters:
         - database/database.qmd
@@ -182,17 +185,24 @@ book:
         - hardening/database.qmd
         - hardening/other.qmd
         - hardening/example_secure_configuration.qmd
-    - part: "-----"
-  appendices:
-    - session_user_settings/session_user_settings.qmd
-    - rstudio_ide_commands/rstudio_ide_commands.qmd
-    - r_package_dependencies/r_package_dependencies.qmd
-    - rstudio_server_cli/rstudio_server_cli.qmd
-    - data_dictionary/data_dictionary.qmd
-    - access_and_security/header_cookie_dictionary.qmd
-    - part: "RStudio Configuration"
+    - part: <hr>
+    - part: "Tutorial API"
       chapters:
-        - rstudio_server_configuration/rstudio_server_configuration.qmd
+        - tutorial_api/tutorial_api.qmd
+        - tutorial_api/configuration.qmd
+        - tutorial_api/interface.qmd
+        - tutorial_api/tutorial_api_methods.qmd
+        - tutorial_api/tutorial_api_callbacks.qmd
+    - part: <hr>
+    - part: Reference
+      chapters:
+        - session_user_settings/session_user_settings.qmd
+        - rstudio_ide_commands/rstudio_ide_commands.qmd
+        - r_package_dependencies/r_package_dependencies.qmd
+        - rstudio_server_cli/rstudio_server_cli.qmd
+        - data_dictionary/data_dictionary.qmd
+        - access_and_security/header_cookie_dictionary.qmd
+        # - rstudio_server_configuration/rstudio_server_configuration.qmd
         - rstudio_server_configuration/rserver_conf.qmd
         - rstudio_server_configuration/rsession_conf.qmd
 
