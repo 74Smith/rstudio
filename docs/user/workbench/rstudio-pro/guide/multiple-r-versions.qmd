@@ -16,7 +16,7 @@ You can select different R versions from the dropdown list at the top-right of t
 
 ![](../../images/rstudio/rstudio-r-version.png){fig-alt="R version selection menu in RStudio Pro" width="350"}
 
-The dropdown menu will allow for the selection of the R version.
+The drop-down menu will allow for the selection of the R version.
 
 ![](../../images/rstudio/rstudio-r-version-menu.png){fig-alt="R version selection menu options in RStudio Pro" width="350"}
 
