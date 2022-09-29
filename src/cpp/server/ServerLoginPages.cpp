@@ -70,13 +70,13 @@ std::string loginErrorMessage(ErrorType error)
       case kErrorGoogleAuthResponse:
          return "Unexpected authentication response from Google.";
       case kErrorSamlInvalid:
-         return "Internal SAML error. Please contact RStudio support.";
+         return "Internal SAML error. Please contact Posit Support.";
       case kErrorSamlBadStatus:
          return "SAML authentication failed. Please contact an administrator.";
       case kErrorSamlNoUser:
          return "SAML returned no user identification. Please contact an administrator.";
       case kErrorOpenIdInvalid:
-         return "Internal OpenID error. Please contact RStudio support.";
+         return "Internal OpenID error. Please contact Posit Support.";
       case kErrorOpenIdBadStatus:
          return "OpenID authentication failed. Please contact an administrator.";
       case kErrorOpenIdNoUser:
