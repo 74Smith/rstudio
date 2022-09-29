@@ -12,7 +12,7 @@ To start a Workbench Job, in an RStudio Pro session, select **Source as Workbenc
 
 ![](../../images/rstudio/rstudio-workbench-job.png){fig-alt="Source script as Workbench Job" width="350"}
 
-Depending on how your Administrator has set up Posit Workbench, different options will be available when launching a job. Resource sizing and Docker image selection options will be available if Posit Workbench utilizes an external cluster such as Slurm or Kubernetes.
+Depending on how your administrator has set up Posit Workbench, different options will be available when launching a job. Resource sizing and Docker image selection options will be available if Posit Workbench utilizes an external cluster such as Slurm or Kubernetes.
 
 ![](../../images/rstudio/rstudio-workbench-job-option.png){fig-alt="Workbench job option dialog" width="550"}
 
