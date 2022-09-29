@@ -31,7 +31,7 @@ There are several ways of opening shared projects:
 1. Share the URL from your browser, which is also available in the Sharing section of the project options.
 ![](../../images/rstudio/rstudio-share-project-options-url.png){fig-alt="Project URL location in the project options menu of RStudio Pro" width="450"}
 
-2. Open a project from the Sharing section of the projects options
+2. Open a project from the Sharing section of the projects options.
 ![](../../images/rstudio/rstudio-share-project-list.png){fig-alt="List of projects shared in the project options menu of RStudio Pro" width="350"}
 
 3. Open a project from the **Open Project** button under **File** in the top menubar and click the **Shared with Me** tab at the top.
