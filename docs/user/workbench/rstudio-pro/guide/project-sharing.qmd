@@ -82,4 +82,6 @@ Posit Workbench allows users to choose between multiple different IDEs, includin
 
 It is only possible to share a project from within RStudio Pro. However, once a project is shared, users can open that project from any of the above IDEs.
 
-For example, a user named `sam` shared a project with a user named `trevor` by following the instructions above in an RStudio Pro session. The project is located in `/usr/home/sam/projects/important-analysis/`. `trevor` can work on this project using RStudio Pro following the instructions above. Suppose they wish to work on this project in VS Code, JupyterLab, or Jupyter Notebook. They can work on the project by navigating to `/usr/home/sam/projects/important-analysis/`, and `trevor` will only be able to access the files inside the shared project's directory. They will not be able to view or edit any of the other files in `sam`'s user directory.
+For example, a user named `sam` shared a project with a user named `trevor` by following the instructions above in an RStudio Pro session. `sam`'s project is located in `/usr/home/sam/projects/important-analysis/`. `trevor` can work on this project using RStudio Pro following the instructions above. 
+
+If `trevor` wishes to work on this project in VS Code, JupyterLab, or Jupyter Notebook, they can now work on the project by navigating to `/usr/home/sam/projects/important-analysis/`, and will only be able to access the files inside the shared project's directory. `trevor` will not be able to view or edit any of the other files in `sam`'s user directory.
