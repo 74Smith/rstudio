@@ -26,6 +26,6 @@ If you do not see **VS Code** as an option in the Editor drop-down, then please 
 
 ## Return to the Posit Workbench Homepage
 
-To return to the Posit Workbench homepage, click the **RStudio Workbench** button located at the bottom-left section of the browser window. This opens the Posit Workbench homepage in a new browser tab.
+To return to the Posit Workbench homepage, click the **Posit Workbench** button located at the bottom-left section of the browser window. This opens the Posit Workbench homepage in a new browser tab.
 
 ![](../../images/vscode/vscode-back-to-workbench.png){fig-alt="Screenshot of VS Code navigating back to the Posit Workbench homepage."}
