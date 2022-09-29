@@ -12,7 +12,7 @@ Posit Workbench allows you to select from multiple versions of R installed on th
 Please contact your server administrator to install additional R versions on the server and refer them to the [Installing R](https://docs.rstudio.com/ide/server-pro/r_versions/installing_r.html) section of the Administration Guide.
 :::
 
-You can select different R versions from the dropdown list at the top-right of the browser window.
+You can select different R versions from the drop-down list at the top-right of the browser window.
 
 ![](../../images/rstudio/rstudio-r-version.png){fig-alt="R version selection menu in RStudio Pro" width="350"}
 

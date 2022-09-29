@@ -10,7 +10,7 @@ When sharing a project, Posit Workbench securely grants other users access. When
 If you cannot access the Project Sharing features, please contact your server administrator and refer them to the [Project Sharing Prerequisites](https://docs.rstudio.com/ide/server-pro/r_sessions/project_sharing.html#prerequisites) section of the Administration Guide.
 :::
 
-Only projects may be shared with other users; individual files cannot be shared. From inside a project, click on the **Project menu** in the upper-right of the browser window and click **Share Project**.
+Only projects may be shared with other users; individual files cannot be shared. From inside a project, click the **Project menu** in the upper-right of the browser window and click **Share Project**.
 
 ![](../../images/rstudio/rstudio-share-project-menu.png){fig-alt="Share project menu of RStudio Pro" width="350"}
 
@@ -32,7 +32,7 @@ There are several ways of opening shared projects:
 
 ![](../../images/rstudio/rstudio-share-project-options-url.png){fig-alt="Project URL location in the project options menu of RStudio Pro" width="450"}
 
-2. Open a project from the Sharing section of the projects options.
+2. Open a project from the Sharing section of the project options.
 
 ![](../../images/rstudio/rstudio-share-project-list.png){fig-alt="List of projects shared in the project options menu of RStudio Pro" width="350"}
 

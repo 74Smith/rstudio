@@ -8,7 +8,7 @@ Posit Workbench supports launching RStudio Pro sessions from the Posit Workbench
 This section of the Workbench User Guide contains information specific to using RStudio Pro within Posit Workbench. For complete details on using the RStudio IDE, please refer to the [RStudio Open-Source User Guide](https://docs.posit.co/ide/user).
 :::
 
-## Start an RStudio Session
+## Start an RStudio Pro Session
 
 To start a new session:
 
@@ -18,16 +18,16 @@ To start a new session:
 
 ![](../../images/workbench/start-new-rstudio-session.png){fig-alt="Screenshot of starting a new RStudio session from the Posit Workbench homepage."}
 
-Once the session is ready, Posit Workbench automatically opens RStudio in your current browser window.
+Once the session is ready, Posit Workbench automatically opens RStudio Pro in your current browser window.
 
-## Switch RStudio Sessions
+## Switch RStudio Pro Sessions
 
-From inside an RStudio session, switch to another running RStudio session by using the **Sessions** drop-down menu located at the top-right section of the browser window. From the drop-down menu, select a different session to be opened in the current browser tab.
+From inside an RStudio Pro session, switch to another running RStudio Pro session by using the **Sessions** drop-down menu located at the top-right section of the browser window. From the drop-down menu, select a different session to be opened in the current browser tab.
 
-![](../../images/rstudio/rstudio-switch-sessions-workbench.png){fig-alt="Screenshot of switching between RStudio sessions from a running RStudio session."}
+![](../../images/rstudio/rstudio-switch-sessions-workbench.png){fig-alt="Screenshot of switching between RStudio Pro sessions from a running RStudio Pro session."}
 
 ## Return to the Posit Workbench Homepage
 
 To return to the Posit Workbench homepage, click the **Home Symbol** button located at the top-right section of the browser window. This opens the Posit Workbench homepage in the current browser tab.
 
-![](../../images/rstudio/rstudio-back-to-workbench.png){fig-alt="Screenshot of navigating back to the Posit Workbench homepage from RStudio."}
+![](../../images/rstudio/rstudio-back-to-workbench.png){fig-alt="Screenshot of navigating back to the Posit Workbench homepage from RStudio Pro."}
