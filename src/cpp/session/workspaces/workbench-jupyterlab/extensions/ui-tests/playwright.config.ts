@@ -8,9 +8,10 @@
 import { PlaywrightTestConfig } from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
-  timeout: 120_000,
+  timeout: 60_000,
   retries: 3,
   globalSetup: require.resolve('./global-setup'),
+  workers: undefined,
   use: {
     // Browser options
     baseURL: 'http://localhost:8888/lab',
