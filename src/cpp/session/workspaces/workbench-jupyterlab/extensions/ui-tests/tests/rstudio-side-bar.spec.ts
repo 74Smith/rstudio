@@ -7,8 +7,7 @@
 
 import { test, expect } from '@playwright/test';
 
-import * as cp from '../helpers/command-palette';
-import { s_launcherTab, s_rsProxiedServersHeader, s_rsSidebarIcon, s_rsWidget } from '../helpers/selectors';
+import { s_rsProxiedServersHeader, s_rsSidebarIcon, s_rsWidget } from '../helpers/selectors';
 
 test.describe('RStudio side bar widget tests', () => {
 
