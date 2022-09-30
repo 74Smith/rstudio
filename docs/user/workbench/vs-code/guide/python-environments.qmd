@@ -28,7 +28,7 @@ We recommend using a unique virtual environment for each project. This section w
 
 ### Create a new project
 
-Open a new VS Code Session in Workbench. Then create a new folder that will serve as the root directory of your project. You can do this using the command line. Open the command line by launching the Command Palette and then typing "Terminal: Create New Terminal".
+Open a new VS Code Session in Workbench. Then create a new folder that will serve as the root directory of your project. You can do this using the terminal. Open the terminal by launching the Command Palette and then typing "Terminal: Create New Terminal".
 
 ```bash
 mkdir ~/my-project

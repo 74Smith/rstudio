@@ -96,7 +96,7 @@ The Code Spell Checker extension provides basic spell checking that works with c
 
 ### [Git Graph](https://open-vsx.org/extension/mhutchie/git-graph)
 
-Git Graph creates a visual and interactive graph of your git repository. The extension allows you to perform common git operations without using the command line.
+Git Graph creates a visual and interactive graph of your git repository. The extension allows you to perform common git operations without using the terminal.
 
 ### [Project Manager](https://open-vsx.org/extension/alefragnani/project-manager)
 
