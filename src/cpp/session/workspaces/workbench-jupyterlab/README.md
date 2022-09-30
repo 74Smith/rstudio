@@ -51,7 +51,7 @@ sudo pip install dist/workbench_jupyterlab-0.1.0-py3-none-any.whl
 > `sudo` is used with pip to install the extension system wide
 > it can be omitted to install on a per-user basis
 
-Official release and packaging will be handled by the Jenkins job `workbench-jupyterlab`. To test your changes against a similiar environment before commiting, navigate to this directory and run the following commands:
+Official release and packaging will be handled by the Jenkins job `workbench-jupyterlab`. To test your changes against a similar environment before committing, navigate to this directory and run the following commands:
 
 ```
 git clean -ffdx

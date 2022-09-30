@@ -1,14 +1,14 @@
 /*
  * playwright.config.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
  */
 
 import { PlaywrightTestConfig } from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
-  timeout: 60000,
+  timeout: 120_000,
   retries: 3,
   globalSetup: require.resolve('./global-setup'),
   use: {

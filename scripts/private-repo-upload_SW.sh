@@ -2,6 +2,13 @@
 
 RSTUDIO_DESKTOP_VERSION=$1
 
+# No reason to continue if no version provided
+if [ -z "$RSTUDIO_DESKTOP_VERSION" ]
+then
+  echo "No desktop version provided, aborting"
+  exit 22
+fi
+
 # Change any + to -
 RSTUDIO_DESKTOP_VERSION=$(echo $RSTUDIO_DESKTOP_VERSION | sed 's/+/-/g')
 
@@ -52,7 +59,10 @@ do
 
   # Remove any potential conflicting files and download
   rm -rf rstudio*.*
-  wget $AWS_S3_PREFIX$ENTRY
+
+  # --no-verbose to hide progress bar that makes log files ugly, but still show
+  # the download link used and the file it was saved to
+  wget --no-verbose $AWS_S3_PREFIX$ENTRY
 
   # Upload to the repository if wget actually downloaded something
   if test -f "$FILENAME"; then

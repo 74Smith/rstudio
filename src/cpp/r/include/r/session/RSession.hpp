@@ -77,6 +77,8 @@ struct ROptions
          suspendOnIncompleteStatement(false)
    {
    }
+   
+   core::FilePath projectPath;
    core::FilePath userHomePath;
    core::FilePath userScratchPath;
    core::FilePath scopedScratchPath;
@@ -216,6 +218,9 @@ core::Error run(const ROptions& options, const RCallbacks& callbacks);
    
 // deferred deserialization of the session
 void ensureDeserialized();
+
+// returns false if there is a pending deferred deserialization of session data
+bool isSessionRestored();
       
 // set client metrics 
 void setClientMetrics(const RClientMetrics& metrics);

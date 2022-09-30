@@ -13,7 +13,7 @@ This section of the Workbench User Guide contains information specific to using 
 To start a new session:
 
 - From the Posit Workbench homepage,  click **+ New Session**.
-- From the Editor drop-down, select **Jupyter Notebook**.
+- Click the **Jupyter Notebook** button.
 - Click the **Start Session** button.
 
 ![](../../images/workbench/start-new-jupyter-notebook-session.png){fig-alt="Screenshot of starting a new Jupyter Notebook session from the Posit Workbench homepage."}
@@ -26,6 +26,6 @@ If you do not see **Jupyter Notebook** as an option in the Editor drop-down, the
 
 ## Return to the Posit Workbench Homepage
 
-To return to the Posit Workbench homepage, click the **RStudio** logo located in the top-left section of the browser window. This will navigate you to the Posit Workbench homepage.
+To return to the Posit Workbench homepage, click the **Posit** logo located in the top-left section of the browser window. This will navigate you to the Posit Workbench homepage.
 
 ![](../../images/jupyter-notebook/back-to-home.png){fig-alt="Screenshot of Jupyter Notebook navigating back to the Posit Workbench homepage."}

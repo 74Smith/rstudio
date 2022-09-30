@@ -1,0 +1,9 @@
+---
+title: "Other Resources for Jupyter Notebook"
+---
+
+In addition to the resources on this site, you may find these helpful:
+
+- `rsconnect-jupyter` extension for publishing content from Jupyter Notebook to Posit Connect: <https://docs.rstudio.com/rsconnect-jupyter/>
+- The Jupyter homepage: <https://jupyter.org>
+- The official Jupyter Notebook Documentation: <https://jupyter-notebook.readthedocs.io/en/latest/index.html>

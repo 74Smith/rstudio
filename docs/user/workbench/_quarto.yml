@@ -28,14 +28,34 @@ website:
         href: "index.qmd"
       - section: "Guide"
         contents:
+          - posit-workbench/guide/session-management.qmd
           - text: Roles and Responsibilities
             href: posit-workbench/guide/roles-and-responsibilities.qmd
+      - section: "Reference"
+        contents:
+          - text: "FAQ"
+            href: posit-workbench/reference/faq.qmd
+          - text: "Other Resources"
+            href: posit-workbench/reference/other-resources.qmd
 
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
       - text: "Getting Started"
+        href: rstudio-pro/getting-started/index.qmd
       - section: "Guide"
+        contents:
+          - text: Multiple R Versions
+            href: rstudio-pro/guide/multiple-r-versions.qmd
+          - text: Project Sharing
+            href: rstudio-pro/guide/project-sharing.qmd
+          - text: Workbench Jobs
+            href: rstudio-pro/guide/workbench-jobs.qmd
       - section: "Reference"
+        contents:
+          - text: FAQ
+            href: rstudio-pro/reference/faq.qmd
+          - text: Other Resources
+            href: rstudio-pro/reference/other-resources.qmd
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
@@ -57,7 +77,10 @@ website:
             href: vs-code/guide/python-environments.qmd
       - section: "Reference"
         contents:
-          - vs-code/reference/faq.qmd
+          - text: "FAQ"
+            href: vs-code/reference/faq.qmd
+          - text: "Other Resources"
+            href: vs-code/reference/other-resources.qmd
 
       # Jupyter Lab ------------------------------------------------------------
       - text: "<br><b>JupyterLab</b>"
@@ -79,8 +102,10 @@ website:
             href: jupyter-lab/guide/jupyter-kernel-management.qmd
       - section: "Reference"
         contents:
-          - text: FAQ
+          - text: "FAQ"
             href: jupyter-lab/reference/faq.qmd
+          - text: "Other Resources"
+            href: jupyter-lab/reference/other-resources.qmd
 
       # Jupyter notebook -------------------------------------------------------
       - text: "<br><b>Jupyter Notebook</b>"
@@ -88,8 +113,12 @@ website:
         href: jupyter-notebook/getting-started/index.qmd
       - text: "Guide"
         href: jupyter-notebook/guide/index.qmd
-      - text: "Reference"
-        href: jupyter-notebook/reference/index.qmd
+      - section: "Reference"
+        contents:
+        - text: "FAQ"
+          href: jupyter-notebook/reference/faq.qmd
+        - text: "Other Resources"
+          href: jupyter-notebook/reference/other-resources.qmd
 
   page-footer:
     left: |
