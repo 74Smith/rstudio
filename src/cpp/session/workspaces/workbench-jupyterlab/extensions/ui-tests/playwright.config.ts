@@ -8,7 +8,7 @@
 import { PlaywrightTestConfig } from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
-  timeout: 60000,
+  timeout: 120_000,
   retries: 3,
   globalSetup: require.resolve('./global-setup'),
   use: {
