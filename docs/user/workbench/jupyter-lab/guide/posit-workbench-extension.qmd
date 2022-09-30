@@ -14,7 +14,7 @@ The [Posit Workbench Extension for JupyterLab](https://pypi.org/project/workbenc
 If the Posit Workbench Extension for JupyterLab is not installed, please contact your administrator and refer them to these [installation instructions](../../../../server/jupyter_sessions/configuration.qmd#installing-the-jupyterlab-extension). Without the extension JupyterLab sessions will launch but without the additional features.
 :::
 
-## Proxying Web Servers
+## Proxying web servers
 
 The Posit Workbench Extension includes a Proxied Servers view when selecting the extension from the Side Bar. This view contains a list of currently running web servers. Each item in this list includes the web server's name and the port the process is running on. Selecting an item opens the server in a new browser tab.
 

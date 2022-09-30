@@ -8,7 +8,7 @@ This section of the Workbench User Guide contains information specific to using 
 
 ![](../../images/vscode/vscode-start-page.png){fig-alt="Screenshot of VS Code in Posit Workbench."}
 
-## Start a VS Code Session
+## Start a VS Code session
 
 To start a new session:
 
@@ -24,7 +24,7 @@ Once the session is ready Posit Workbench automatically opens VS Code in your cu
 If you do not see **VS Code** as an option in the Editor drop-down, then please reach out to your System Administrator for Posit Workbench.
 :::
 
-## Return to the Posit Workbench Homepage
+## Return to the Posit Workbench homepage
 
 To return to the Posit Workbench homepage, click the **Posit Workbench** button located at the bottom-left section of the browser window. This opens the Posit Workbench homepage in a new browser tab.
 

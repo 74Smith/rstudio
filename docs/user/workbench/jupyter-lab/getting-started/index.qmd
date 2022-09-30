@@ -6,7 +6,7 @@ Posit Workbench supports launching JupyterLab sessions from the Posit Workbench 
 
 ![](../../images/jupyterlab/jupyterlab-extensions-home.png){fig-alt="Screenshot of JupyterLab homepage in Posit Workbench."}
 
-## Start a JupyterLab Session
+## Start a JupyterLab session
 
 To start a new session:
 
@@ -22,7 +22,7 @@ Once the session is ready Posit Workbench automatically opens JupyterLab in your
 If you do not see **JupyterLab** as an option in the Editor drop-down, then please reach out to your System Administrator for Posit Workbench.
 :::
 
-## Return to the Posit Workbench Homepage
+## Return to the Posit Workbench homepage
 
 To return to the Posit Workbench homepage, click the **Posit Logo** button located at the top-left section of the menu bar.
 

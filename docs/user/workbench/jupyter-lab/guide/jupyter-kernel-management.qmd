@@ -8,9 +8,9 @@ Kernels are processes that run independently and interact with JupyterLab. [ipyk
 Server administrators can set up additional Jupyter kernels available to all users. Please contact your administrator and refer them to these [installation instructions](../../../../server/jupyter_sessions/configuration.qmd#adding-python-environments-to-jupyter).
 :::
 
-## Kernel Management
+## Kernel management
 
-### Viewing Installed Kernels
+### Viewing installed kernels
 
 Installed kernels can be seen on the Launcher page or from the terminal.
 
@@ -18,7 +18,7 @@ Installed kernels can be seen on the Launcher page or from the terminal.
 
 From the terminal, run the `jupyter kernelspec list` command to view the installed kernels.
 
-### Manage Running Kernels
+### Manage running kernels
 
 Each time you open a notebook, a kernel runs in the background. When a notebook is closed, the kernel continues to run, allowing for long-running computations. Use the **Running Terminals and Kernels** tab to get an overview of tabs opened, kernels running, and terminals running.
 
@@ -34,11 +34,11 @@ The **Kernel** menu bar button also offers a set of kernel management options. F
 
 ![Kernel management menu bar section](../../images/jupyterlab/jupyterlab-kernel-running-management-options.png){fig-alt="Kernel management menu bar section"}
 
-## User-Created Kernels
+## User-Created kernels
 
-### Creating Kernels
+### Creating kernels
 
-Virtual environments are an excellent way to create consistent, isolated, and reproducible environments. To use virtual environments with notebooks in JupyterLab, the environment must be registered first as a Jupyter kernel. To register a kernel run the following lines from the command line:
+Virtual environments are an excellent way to create consistent, isolated, and reproducible environments. To use virtual environments with notebooks in JupyterLab, the environment must be registered first as a Jupyter kernel. To register a kernel run the following lines from the terminal:
 
 Create and activate a virtual environment:
 
@@ -72,7 +72,7 @@ Once registered, the kernel will be available on the Launcher page.
 
 ![User registered kernels available from the Launcher](../../images/jupyterlab/jupyterlab-kernel-user-installed-example.png){fig-alt="User registered Jupyter kernels from the Launcher."}
 
-### Removing Kernels
+### Removing kernels
 
 Use the `jupyter kernelspec list` command from the terminal to view the currently installed kernels. Use this list to find the correct kernel name. Then use the following command to uninstall the kernel:
 

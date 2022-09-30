@@ -2,13 +2,13 @@
 title: "Using Git with VS Code"
 ---
 
-## Using the Built-In Git Tools
+## Using the built-in Git tools
 VS Code comes with integrated source control management to work with remote Git repositories, commit code, and more. To learn more about how to use git and source control in VS Code you can [read their documentation](https://code.visualstudio.com/docs/editor/versioncontrol).
 
 A particularly useful extension is [Git Graph](https://open-vsx.org/extension/mhutchie/git-graph). It creates a visual and interactive graph of your git repository. The extension also allows you to perform common git operations without the need to use the command line.
 
 For more on installing recommended extensions see [Using Extensions](extensions.qmd).
 
-## Using the Command Line
+## Using the terminal
 
-Users can also work with Git via the command line in VS Code. To open the command line launch the Command Palette using **Cmd** + **Shift** + **P** on Mac or **Ctrl** + **Shift** + **P** on Windows. Then type "Terminal: Create New Terminal" and press **Enter**.
+Users can also work with Git via a terminal in VS Code. To open a terminal launch the Command Palette using **Cmd** + **Shift** + **P** on Mac or **Ctrl** + **Shift** + **P** on Windows. Then type "Terminal: Create New Terminal" and press **Enter**.
