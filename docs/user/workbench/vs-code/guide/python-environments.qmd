@@ -6,11 +6,11 @@ When using VS Code for Python development, we recommend installing the [Python e
 
 ## Selecting an Interpreter
 
-VS Code will automatically detect when you are in a directory that contains Python files. You will know that VS Code has correctly detected a Python project when you see a Python interpreter appear in the bottom left corner.
+VS Code will automatically detect when you are in a directory that contains Python files. You will know that VS Code has correctly detected a Python project when you see a Python interpreter appear in the bottom right corner.
 
 ![](../../images/vscode/python-enabled.png){fig-alt="Screenshot of a Python enabled project."}
 
-To change the selected interpreter open the Command Palette using **Cmd** + **Shift** + **P** on Mac or **Ctrl** + **Shift** + **P** on Windows. Then type "Python: Select Interpreter". Alternatively, you can click on the current interpreter in the bottom left-hand corner.
+To change the selected interpreter open the Command Palette using **Cmd** + **Shift** + **P** on Mac or **Ctrl** + **Shift** + **P** on Windows. Then type "Python: Select Interpreter". Alternatively, you can click on the current interpreter in the bottom right corner.
 
 VS Code will automatically detect available interpreters and virtual environments. If VS Code does not automatically detect your desired interpreter, you can manually specify the path.
 
@@ -88,7 +88,7 @@ Now you can configure VS Code always to use this virtual environment when workin
 
 ![](../../images/vscode/select-venv.png){fig-alt="Screenshot of selecting an interpreter in VS Code using the Command Palette."}
 
-Alternatively, you can select the default project interpreter by clicking on the Python section of the Status Bar located at the bottom left of the window.
+Alternatively, you can select the default project interpreter by clicking on the Python section of the Status Bar located at the bottom right of the window.
 
 ![](../../images/vscode/select-venv-ui.png){fig-alt="Screenshot of selecting an interpreter in VS Code using the UI."}
 

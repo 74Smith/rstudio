@@ -11,10 +11,10 @@ Posit Workbench supports launching JupyterLab sessions from the Posit Workbench 
 To start a new session:
 
 - From the Posit Workbench homepage,  click **+ New Session**.
-- From the Editor drop-down, select **JupyterLab**.
+- Click the **JupyterLab** button.
 - Click the **Start Session** button.
 
-![](../../images/jupyterlab/jupyterlab-start-new-session.png){fig-alt="Screenshot of starting a new JupyterLab session from the Posit Workbench homepage."}
+![](../../images/workbench/start-new-jupyterlab-session.png){fig-alt="Screenshot of starting a new JupyterLab session from the Posit Workbench homepage."}
 
 Once the session is ready Posit Workbench automatically opens JupyterLab in your current browser window.
 
