@@ -22,6 +22,6 @@ Once a Workbench Job is created, jobs can be monitored from the **Workbench Jobs
 
 ![](../../images/rstudio/rstudio-workbench-job-progress.png){fig-alt="IDE tab showing status of Workbench jobs" width="550"}
 
-You can also monitor the status of running and completed Workbench Jobs on the Posit Workbench homepage:
+You can also monitor the status of running and completed Workbench Jobs on the Posit Workbench home page:
 
-![](../../images/rstudio/rstudio-workbench-homepage-progress.png){fig-alt="Posit Workbench homepage section showing executing Workbench Jobs" width="450"}
+![](../../images/rstudio/rstudio-workbench-homepage-progress.png){fig-alt="Posit Workbench home page section showing executing Workbench Jobs" width="450"}

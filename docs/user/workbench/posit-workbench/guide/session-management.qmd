@@ -12,7 +12,7 @@ After logging in, Workbench will redirect users to the Workbench home page. It c
 2. **Projects**: create sessions for recently used/shared projects.
 3. **Recently Published**: create sessions for recently published projects.
 
-![Accessing the Workbench Homepage](../../images/workbench/workbench_home.png){fig-alt="Accessing the Workbench Homepage"}
+![Accessing the Workbench home page](../../images/workbench/workbench_home.png){fig-alt="Accessing the Workbench home page"}
 
 To help you keep track of your running sessions, Posit Workbench comes with a home page that allows users to:
 
@@ -31,7 +31,7 @@ Sessions may be in one of the following states:
 
 - **Active**: The session is running, and there has been recent user interaction or processing.
  - **Idle**: The session is running, and there has been no recent user interaction or processing.
- - **Suspended**:  The session is not currently running as it has been suspended. Session information has been saved for future restoration. The session is restored when clicked on the homepage with all active work preserved. 
+ - **Suspended**:  The session is not currently running as it has been suspended. Session information has been saved for future restoration. The session is restored when clicked on the home page with all active work preserved. 
  - **Pending**: The session is in the process of being made available to the user. 
  - **Shutting Down**: The session has been exited, and any unsaved work will be lost. This is done through quitting or force quitting the session.
 

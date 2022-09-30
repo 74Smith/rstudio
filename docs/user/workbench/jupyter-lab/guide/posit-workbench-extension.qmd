@@ -4,8 +4,8 @@ title: "Posit Workbench Extension in JupyterLab"
 
 The [Posit Workbench Extension for JupyterLab](https://pypi.org/project/workbench-jupyterlab/) provides several useful tools when developing in JupyterLab sessions running on Posit Workbench.
 
-- Quick access to the Posit Workbench homepage from the **Posit logo** button in the Menu Bar at the top-left of the screen.
- - Quick access to the Posit Workbench homepage from the Command Palette. Use **Cmd** + **Shift** + **C** for macOS or **Ctrl** + **Shift** + **C** for Windows to open the Command Palette. Then type "Return to Posit Workbench Home".
+- Quick access to the Posit Workbench home page from the **Posit logo** button in the Menu Bar at the top-left of the screen.
+ - Quick access to the Posit Workbench home page from the Command Palette. Use **Cmd** + **Shift** + **C** for macOS or **Ctrl** + **Shift** + **C** for Windows to open the Command Palette. Then type "Return to Posit Workbench Home".
 - Proxied Servers view to securely proxy application and API web servers available from the **Posit logo** in the Sidebar on the left-hand side.
 
 ![](../../images/jupyterlab/jupyterlab-posit-workbench-extension-icon.png){fig-alt="JupyterLab Posit Workbench Extension icons"}

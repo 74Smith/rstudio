@@ -4,7 +4,7 @@ title: "Posit Workbench Extension in VS Code"
 
 The Posit Workbench Extension provides several useful tools when developing in VS Code sessions running on Posit Workbench.
 
-- Quick access to the Posit Workbench homepage from the **Posit Workbench** home button in the Status Bar at the bottom of the screen.
+- Quick access to the Posit Workbench home page from the **Posit Workbench** home button in the Status Bar at the bottom of the screen.
 - Proxied Servers view to securely proxy application and API web servers available from the **Posit logo** in the Activity Bar on the left-hand side.
 
 ![](../../images/vscode/vs-code-posit-workbench-extension-icon.png){fig-alt="VS Code Posit Workbench Extension icon"}

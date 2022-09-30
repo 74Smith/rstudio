@@ -40,7 +40,7 @@ There are several ways of opening shared projects:
 
 ![](../../images/rstudio/rstudio-share-project-open-project.png){fig-alt="List of projects shared in the Open Project menu of RStudio Pro" width="350"}
 
-4. Open a project from the Posit Workbench homepage, under **Shared Projects**. 
+4. Open a project from the Posit Workbench home page, under **Shared Projects**. 
 
 ### Working together
 

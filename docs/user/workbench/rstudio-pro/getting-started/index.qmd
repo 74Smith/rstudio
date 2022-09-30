@@ -2,7 +2,7 @@
 title: "Getting Started with RStudio Pro"
 ---
 
-Posit Workbench supports launching RStudio Pro sessions from the Posit Workbench homepage. [RStudio Pro](https://www.posit.co/products/rstudio/) is a popular IDE built by Posit.
+Posit Workbench supports launching RStudio Pro sessions from the Posit Workbench home page. [RStudio Pro](https://www.posit.co/products/rstudio/) is a popular IDE built by Posit.
 
 :::{.callout-note}
 This section of the Workbench User Guide contains information specific to using RStudio Pro within Posit Workbench. For complete details on using the RStudio IDE, please refer to the [RStudio Open-Source User Guide](https://docs.posit.co/ide/user).
@@ -12,11 +12,11 @@ This section of the Workbench User Guide contains information specific to using 
 
 To start a new session:
 
-- From the Posit Workbench homepage,  click **+ New Session**.
+- From the Posit Workbench home page,  click **+ New Session**.
 - Click the **RStudio Pro** button.
 - Click the **Start Session** button.
 
-![](../../images/workbench/start-new-rstudio-session.png){fig-alt="Screenshot of starting a new RStudio session from the Posit Workbench homepage."}
+![](../../images/workbench/start-new-rstudio-session.png){fig-alt="Screenshot of starting a new RStudio session from the Posit Workbench home page."}
 
 Once the session is ready, Posit Workbench automatically opens RStudio Pro in your current browser window.
 
@@ -26,8 +26,8 @@ From inside an RStudio Pro session, switch to another running RStudio Pro sessio
 
 ![](../../images/rstudio/rstudio-switch-sessions-workbench.png){fig-alt="Screenshot of switching between RStudio Pro sessions from a running RStudio Pro session."}
 
-## Return to the Posit Workbench homepage
+## Return to the Posit Workbench home page
 
-To return to the Posit Workbench homepage, click the **Home Symbol** button located at the top-right section of the browser window. This opens the Posit Workbench homepage in the current browser tab.
+To return to the Posit Workbench home page, click the **Home Symbol** button located at the top-right section of the browser window. This opens the Posit Workbench home page in the current browser tab.
 
-![](../../images/rstudio/rstudio-back-to-workbench.png){fig-alt="Screenshot of navigating back to the Posit Workbench homepage from RStudio Pro."}
+![](../../images/rstudio/rstudio-back-to-workbench.png){fig-alt="Screenshot of navigating back to the Posit Workbench home page from RStudio Pro."}
