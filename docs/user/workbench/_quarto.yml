@@ -82,7 +82,7 @@ website:
           - text: "Other Resources"
             href: vs-code/reference/other-resources.qmd
 
-      # Jupyter Lab ------------------------------------------------------------
+      # JupyterLab ------------------------------------------------------------
       - text: "<br><b>JupyterLab</b>"
       - text: "Getting Started"
         href: jupyter-lab/getting-started/index.qmd

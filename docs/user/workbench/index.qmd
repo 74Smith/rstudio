@@ -8,7 +8,7 @@ Posit Workbench is a browser-based IDE that allows users to perform their work i
 
 1. [RStudio Pro](https://www.rstudio.com/products/rstudio/download/)
 1. [VS Code](https://code.visualstudio.com)
-1. [Jupyter Lab](https://jupyterlab.readthedocs.io/en/stable/)
+1. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
 1. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
 
 Posit Workbench also allows users to:

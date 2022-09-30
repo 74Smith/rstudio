@@ -16,4 +16,4 @@ Depending on your Workbench architecture, you might need your administrator to i
 
 ## Using the terminal
 
-Users can also work with Git via the terminal in Jupyter Lab. To open a terminal, click on **File** > **New** > **Terminal**. A terminal will open in a tab within Jupyter Lab.
+Users can also work with Git via the terminal in JupyterLab. To open a terminal, click on **File** > **New** > **Terminal**. A terminal will open in a tab within JupyterLab.
