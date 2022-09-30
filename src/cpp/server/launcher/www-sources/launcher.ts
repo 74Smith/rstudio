@@ -396,7 +396,7 @@ class LauncherUI {
 
       // Get the currently selected workbench's default cluster image
       const workbenchObj = this.info.workbenches[workbench];
-      this.canStartSession = cluster.type !== "Local" || workbenchObj.lang.available;
+      this.canStartSession = workbenchObj.lang.available;
       if (!this.canStartSession)
       {
          const lang = workbenchObj.lang.name;

@@ -859,7 +859,7 @@ var LauncherUI = (function () {
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
         var workbenchObj = this.info.workbenches[workbench];
-        this.canStartSession = cluster.type !== "Local" || workbenchObj.lang.available;
+        this.canStartSession = workbenchObj.lang.available;
         if (!this.canStartSession) {
             var lang = workbenchObj.lang.name;
             var url = "";
