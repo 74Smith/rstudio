@@ -1,0 +1,31 @@
+---
+title: "Using Multiple Versions of R in RStudio Pro"
+---
+
+Posit Workbench allows you to select from multiple versions of R installed on the server from within RStudio Pro. Access to multiple versions of R can be helpful for the following tasks:
+
+* Managing upgrades of R
+* Testing code on a variety of R versions
+* Supporting projects that depend on various versions of R
+
+::: callout-note
+Please contact your server administrator to install additional R versions on the server and refer them to the [Installing R](https://docs.rstudio.com/ide/server-pro/r_versions/installing_r.html) section of the Administration Guide.
+:::
+
+You can select different R versions from the drop-down list at the top-right of the browser window.
+
+![](../../images/rstudio/rstudio-r-version.png){fig-alt="R version selection menu in RStudio Pro" width="350"}
+
+The drop-down menu will allow for the selection of the R version.
+
+![](../../images/rstudio/rstudio-r-version-menu.png){fig-alt="R version selection menu options in RStudio Pro" width="350"}
+
+Each session will start with the R version specified as default by your server administrator. You can change the default R version for new sessions by changing the **Global Options** accessible from the top menubar under **Tools**.
+
+![](../../images/rstudio/rstudio-r-version-options.png){fig-alt="Option to set the R version used for new sessions in RStudio Pro" width="450"}
+
+In most cases, projects will be associated with only one version of R. By default, new sessions in projects will be restored to the last used R version. If you want to disable this feature, clear **Restore last used R version for projects** in the global options.
+
+::: callout-note
+Server administrators can set default options and permissions around switching R versions. Contact your server administrator to change these defaults and refer them to the [Configuring the Default Version of R](https://docs.rstudio.com/ide/server-pro/r_versions/configuring_default.html) section of the Administration Guide.
+:::

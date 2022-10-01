@@ -23,15 +23,10 @@ export async function passCommandToCommandPalette(page: Page, command: string) {
 
 export async function closeAllTabs(page: Page) {
   await passCommandToCommandPalette(page, 'Close All Tabs');
-  await page.waitForSelector('mark >> text=Close');
-  await page.waitForSelector('mark >> text=All');
-  await page.waitForSelector('mark >> text=Tabs');
-  await page.keyboard.press('Enter');
+  await page.locator('li[data-command="application:close-all"]').click();
 }
 
 export async function openNewTerminal(page: Page) {
   await passCommandToCommandPalette(page, 'New Terminal');
-  await page.waitForSelector('mark >> text=New');
-  await page.waitForSelector('mark >> text=Terminal');
-  await page.keyboard.press('Enter');
+  await page.locator('li[data-command="terminal:create-new"]').click();
 }
