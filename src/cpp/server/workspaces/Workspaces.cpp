@@ -221,7 +221,6 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
       using namespace session_proxy::overlay;
       error = getLauncherSessionEndpoints(initSession.sessionId,
                                           initSession.username,
-                                          r_util::SessionScope::fromSessionId(initSession.sessionId, initSession.editor),
                                           onSessionEndpoints,
                                           onSessionEndpointsError);
       if (error)

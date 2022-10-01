@@ -1287,7 +1287,7 @@ Error setProfile(const std::string& sessionUrl,
                                                  boost::posix_time::time_duration(24 * 365, 0, 0, 0));
    pProfile->config.environment.push_back({kRstudioRpcCookieEnvVar, authCookie.cookieHeaderValue()});
 
-   if (isSessionSslEnabled(pProfile->context))
+   if (isSessionSslEnabled(pProfile->context.scope.isVSCode()))
    {
       if (useSessionSslAutoCert())
       {
@@ -1762,7 +1762,7 @@ void constructJob(const std::string& sessionUrl,
                               safe_convert::numberToString(options().authMinimumUserId())));
    }
 
-   if (isSessionSslEnabled(profile.context) && useSessionSslAutoCert())
+   if (isSessionSslEnabled(profile.context.scope.isVSCode()) && useSessionSslAutoCert())
    {
       for (core::system::Options::const_iterator it = profile.config.environment.begin();
            it != profile.config.environment.end(); ++it)
@@ -1941,16 +1941,6 @@ Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std:
    return Success();
 }
 
-bool jobHasTag(const rstudio::job_launcher::impls::JobPtr& pJob, const std::string& tagToFind)
-{
-   std::vector<std::string>::const_iterator iter = std::find_if(pJob->tags.begin(), pJob->tags.end(),
-    [=](const std::string& tag)
-    {
-      return tag == tagToFind;
-    });
-   return iter != pJob->tags.end();
-}
-
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
@@ -1998,9 +1988,7 @@ Error sendJobSessionRequest(const http::Request& request,
    // we need to use the output method to get the protocol. Also, to be consistent with the proxy code, if session-ssl-enabled
    // is true, we'll override the default protocol with https.
    bool requirePortBound = getServerBoolOption(kSessionSslEnabled);
-   bool forceSslEndpoints = requirePortBound &&
-               // Same logic as in isSessionSslEnabled(context) but we have no context
-               (!jobHasTag(pJob, kLauncherVSCodeSessionTag) || vscode::codeServerVersion() > vscode::CodeServerVersion(3, 9, 3));
+   bool forceSslEndpoints = requirePortBound && isSessionSslEnabled(pJob->hasTag(kLauncherVSCodeSessionTag));
    if (getCachedSessionEndpoint(sessionId, pJob->user, &sessionEndpoint))
    {
       rstudio::job_launcher::client::SessionEndpoints cachedEndpoints;

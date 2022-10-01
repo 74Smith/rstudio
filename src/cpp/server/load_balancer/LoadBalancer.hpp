@@ -22,6 +22,7 @@
 
 #include "Node.hpp"
 
+#include <core/http/AsyncClient.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
@@ -51,6 +52,12 @@ core::Error deleteNode(const std::string& nodeId);
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse);
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context);
+
+bool proxySessionRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                            const std::string& sessionId,
+                            const std::string username,
+                            http::ResponseHandler onResponse,
+                            http::ErrorHandler onError);
 
 } // namespace load_balancer
 } // namespace server

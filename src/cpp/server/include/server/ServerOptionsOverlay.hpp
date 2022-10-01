@@ -43,7 +43,7 @@ int getServerIntOption(const std::string& name, int defaultValue);
 
 bool isOptionDefault(const std::string& name);
 
-bool isSessionSslEnabled(const rstudio::core::r_util::SessionContext& context);
+bool isSessionSslEnabled(const bool isVSCode);
 
 bool useSessionSslAutoCert();
 

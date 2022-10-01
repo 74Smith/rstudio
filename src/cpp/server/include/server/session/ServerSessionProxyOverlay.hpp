@@ -52,14 +52,14 @@ void removeCachedSessionProxyPort(const std::string& sessionId,
                                  const std::string& username);
 
 core::Error getLauncherSessionJobInfo(
-                const core::r_util::SessionContext& context,
+                const std::string& sessionId,
+                const std::string& username,
                 const SessionJobInfoHandler& onSessionJobInfo,
                 const core::http::ErrorHandler& onSessionJobInfoError);
 
 core::Error getLauncherSessionEndpoints(
                 const std::string& sessionId,
                 const std::string& username,
-                const core::r_util::SessionScope& scope,
                 const rstudio::job_launcher::client::GetSessionEndpointsCompletionHandler& onSessionEndpoints,
                 const core::http::ErrorHandler& onSessionEndpointsError);
 
