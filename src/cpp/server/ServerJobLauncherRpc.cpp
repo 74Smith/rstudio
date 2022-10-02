@@ -781,11 +781,14 @@ void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
 
       json::Object workbenches = clusterObj["workbenches"].getObject();
 
-      if (!workbenches.hasMember(kWorkbenchRStudio))
-         workbenches[kWorkbenchRStudio] = json::Object();
+      if (options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
+      {
+         if (!workbenches.hasMember(kWorkbenchRStudio))
+            workbenches[kWorkbenchRStudio] = json::Object();
 
-      json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].getObject();
-      rstudioWorkbench[jsonAttributeName] = rSupported;
+         json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].getObject();
+         rstudioWorkbench[jsonAttributeName] = rSupported;
+      }
 
       if (jupyter::options().labsEnabled())
       {
@@ -967,11 +970,11 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
       rLang["available"] = !r_versions::getCachedVersions().empty();
 
       json::Object jupyterLab;
-      jupyterLab["name"] = "JupyterLab";
+      jupyterLab["name"] = "Jupyter";
       jupyterLab["available"] = jupyter::validInstallation();
 
       json::Object jupyterNotebook;
-      jupyterNotebook["name"] = "Jupyter Notebooks";
+      jupyterNotebook["name"] = "Jupyter";
       jupyterNotebook["available"] = jupyter::validInstallation();
 
       json::Object vsCode;
@@ -980,11 +983,15 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
 
 
       json::Object workbenches;
-      json::Object rWorkbench;
-      rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
-      rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
-      rWorkbench["lang"] = rLang;
-      workbenches[kWorkbenchRStudio] = rWorkbench;
+
+      if (options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
+      {
+         json::Object rWorkbench;
+         rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
+         rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
+         rWorkbench["lang"] = rLang;
+         workbenches[kWorkbenchRStudio] = rWorkbench;
+      }
 
       if (jupyter::options().labsEnabled() ||
           jupyter::options().notebooksEnabled())
