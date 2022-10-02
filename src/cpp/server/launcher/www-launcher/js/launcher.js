@@ -861,6 +861,10 @@ var LauncherUI = (function () {
         var workbenchObj = this.info.workbenches[workbench];
         this.canStartSession = workbenchObj.lang.available;
         if (!this.canStartSession) {
+            var sessionName = workbench;
+            if (sessionName == "RStudio") {
+                sessionName += " Pro";
+            }
             var lang = workbenchObj.lang.name;
             var url = "";
             if (lang === "Jupyter Notebooks" || lang == "JupyterLab") {
@@ -872,8 +876,8 @@ var LauncherUI = (function () {
             else if (lang == "code-server") {
                 url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html";
             }
-            this.options.innerHTML = "</br><p>A necessary dependency for " + workbench + " Sessions is not installed: " + lang +
-                " so they cannot be started. Please contact your system adminstrator for assistance.</p></br><p>More details about installing " + lang + ' can be found <a href="' + url + '" target="_blank">here</a>.</p>';
+            this.options.innerHTML = "</br><p>" + sessionName + " Sessions cannot be started because a necessary dependency is not installed: " + lang +
+                ". Please contact your system adminstrator for assistance.</p></br><p>More details about installing " + lang + ' can be found <a href="' + url + '" target="_blank">here</a>.</p>';
             return;
         }
         var filterFunc = function (property, item) {

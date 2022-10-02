@@ -399,6 +399,11 @@ class LauncherUI {
       this.canStartSession = workbenchObj.lang.available;
       if (!this.canStartSession)
       {
+         let sessionName = workbench;
+         if (sessionName == "RStudio") {
+            sessionName += " Pro"
+         }
+
          const lang = workbenchObj.lang.name;
          let url = "";
          if (lang === "Jupyter Notebooks" || lang == "JupyterLab") {
@@ -409,8 +414,8 @@ class LauncherUI {
              url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html"
          }
 
-         this.options.innerHTML = "</br><p>A necessary dependency for " + workbench + " Sessions is not installed: " + lang +
-             " so they cannot be started. Please contact your system adminstrator for assistance.</p></br><p>More details about installing " + lang + ' can be found <a href="' + url + '" target="_blank">here</a>.</p>';
+         this.options.innerHTML = "</br><p>" + sessionName + " Sessions cannot be started because a necessary dependency is not installed: " + lang +
+             ". Please contact your system adminstrator for assistance.</p></br><p>More details about installing " + lang + ' can be found <a href="' + url + '" target="_blank">here</a>.</p>';
          return;
       }
 
