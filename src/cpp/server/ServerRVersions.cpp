@@ -77,6 +77,7 @@ Error scanRVersions()
 {
    LOCK_MUTEX(s_versionsMutex)
    {
+      bool rSessions = options().getOverlayOption(kRStudioProSessionsEnabled) == "1";
       // create an R version scanner to scan for versions available on this system
       s_scanner.reset(
                new RVersionsScanner(getServerBoolOption(kServerRVersionsScan),
@@ -102,7 +103,8 @@ Error scanRVersions()
       bool success = s_scanner->detectSystemRVersion(&sysVersion, &errorMessage);
       if (!success)
       {
-         LOG_ERROR_MESSAGE(errorMessage);
+         if (rSessions)
+            LOG_ERROR_MESSAGE(errorMessage);
       }
       else
       {
@@ -201,7 +203,7 @@ Error initialize()
    // install a session launch profile filter to pass along the kRVersionsPath
    sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
 
-   if (getCachedVersions().empty())
+   if (getCachedVersions().empty() && options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
    {
       LOG_WARNING_MESSAGE("RStudio Pro sessions are enabled but the R installation is not valid. "
          "To install R please follow the instructions here: https://docs.rstudio.com/resources/install-r/. "
