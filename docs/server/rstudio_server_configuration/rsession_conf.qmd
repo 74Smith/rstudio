@@ -469,18 +469,6 @@ Specifies the path to quarto binaries.
 Type: string  
 Default: `bin/quarto  `
   
-#### **external-libclang-path**   
-Specifies the path to the libclang shared library  
-  
-Type: string  
-Default: `bin/rsclang  `
-  
-#### **external-libclang-headers-path**   
-Specifies the path to the libclang builtin headers.  
-  
-Type: string  
-Default: `resources/libclang/builtin-headers  `
-  
 #### **external-winpty-path**   
 Specifies the path to winpty binaries.  
   
