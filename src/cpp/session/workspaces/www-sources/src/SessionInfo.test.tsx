@@ -34,8 +34,8 @@ const modelData: IModel[] = [];
 beforeAll(async () => {
   
   Array.prototype.push.apply(modelData, await loadTestModels([ 
-    './test_resources/launcher_model.json',
-    './test_resources/jupyter_model.json' 
+    './test_resources/model/launcher_model.json',
+    './test_resources/model/jupyter_model.json' 
   ]));
 
   return;

@@ -32,7 +32,7 @@ const modelData: IModel[] = [];
 beforeAll(async () => {
   // jest.useFakeTimers();
 
-  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_model.json' ]));
+  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/model/launcher_model.json' ]));
 
   return;
 });
