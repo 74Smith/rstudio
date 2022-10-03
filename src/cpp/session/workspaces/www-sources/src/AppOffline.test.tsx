@@ -93,7 +93,8 @@ test('render full app with launcher model', done => {
       // just whatever the formatter has produced.
       // this might fail based on locale...
       expect(submissionTimeLabel.textContent === 'created: 11/12/2021' ||
-             submissionTimeLabel.textContent === 'created: 12/11/2021').toBeTruthy();
+             submissionTimeLabel.textContent === 'created: 12/11/2021' || 
+             submissionTimeLabel.textContent === 'created: 2021-11-12').toBeTruthy();
 
       // last-used date
       matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
