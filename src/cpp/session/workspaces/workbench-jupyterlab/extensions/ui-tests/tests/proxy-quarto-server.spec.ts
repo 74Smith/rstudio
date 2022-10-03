@@ -35,7 +35,7 @@ test.describe('RStudio side bar widget tests', () => {
 
   test('Servers should appear in Proxied Servers view (Quarto / QMD)', async({ page }) => {
     await cp.openNewTerminal(page);
-    expect(await page.waitForSelector(s_quartoServer)).toBeTruthy();
+    await term.sendTextToTerminal(page, 'cd ./resources; quarto preview ./hello.qmd');
     expect((await page.locator(s_quartoServer).textContent()).includes(`resources - ${kQuartoApp}`)).toBe(true)
   });
 });
