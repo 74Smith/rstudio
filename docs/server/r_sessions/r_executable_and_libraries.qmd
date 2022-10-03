@@ -26,11 +26,11 @@ rsession-which-r=/usr/local/bin/R
 
 Note that this change will not take effect until the server is restarted.
 
-#### Using Multiple Versions of R {.pro-header}
+#### Using multiple versions of R {.pro-header}
 
-The section above describes how RStudio Pro locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R Versions](../r_versions/r_versions.qmd) section describes this in more detail.
+The section above describes how RStudio Pro locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R versions](../r_versions/r_versions.qmd) section describes this in more detail.
 
-### Locating Shared Libraries
+### Locating shared libraries
 
 You can add elements to the default `LD_LIBRARY_PATH` for R sessions (as determined by the R `ldpaths` script) by adding an `rsession-ld-library-path` entry to the server config file. This might be useful for ensuring that packages can locate external library dependencies that aren't installed in the system standard library paths. For example:
 
@@ -41,9 +41,9 @@ rsession-ld-library-path=/opt/someapp/lib:/opt/anotherapp/lib
 
 Note that this change will not take effect until the server is restarted.
 
-### Customizing Session Launches {.pro-header}
+### Customizing session launches {.pro-header}
 
-#### Profile Script Execution
+#### Profile script execution
 
 RStudio Pro launches R sessions under a bash login shell. This means that prior to the execution of the R session the bash shell will read and execute commands  from this file if it exists:
 
@@ -78,13 +78,13 @@ In some situations, you will not want to run user shell profile scripts. This is
 rsession-no-profile=1
 ```
 
-#### Environment Variables
+#### Environment variables
 
 R sessions inherit environment variables that are explicitly exported from the  profile scripts described above. It's also possible to append paths to the `LD_LIBRARY_PATH` environment variable using the `rsession-ld-library-path` option (see previous section for details).
 
 Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by Posit Workbench includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions](../r_sessions/pam_sessions.qmd) section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
 
-#### Program Supervisors
+#### Program supervisors
 
 You may also wish to run R sessions under a program supervisor that modifies their environment or available resources. You can specify a supervisor (and the arguments which control it's behavior) using the `rsession-exec-command` setting. For example:
 
@@ -95,7 +95,7 @@ rsession-exec-command=nice -n 10
 
 This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles](../r_sessions/user_and_group_profiles.qmd) section for more details.
 
-### Diagnosing Session Problems {.pro-header}
+### Diagnosing session problems {.pro-header}
 
 Posit Workbench allows you to launch sessions in a diagnostics mode to capture extended session trace information in the event that you run into problems. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
 
@@ -127,7 +127,7 @@ rsession-diagnostics-strace-enabled=1
 
 We recommend that you send these files to Posit support to aid in troubleshooting any session launch issues should they arise.
 
-#### Safe Mode
+#### Safe mode
 
 Two of the most common session startup problems are (1) oversized global R environments, which take a long time to load into memory when the session is resumed, and (2) problematic code in `.Rprofile` which takes too long to run or throws errors during startup.
 
@@ -135,7 +135,7 @@ In order to help eliminate these variables as the cause of session startup issue
 
 It is also possible to control these features independently, which can be helpful when troubleshooting issues.
 
-##### Skipping Workspace Restoration
+##### Skipping workspace restoration
 
 To skip workspace restoration (i.e. reloading the contents of the global environment), append `?restore_workspace=0` to the R session's full URL. For example:
 

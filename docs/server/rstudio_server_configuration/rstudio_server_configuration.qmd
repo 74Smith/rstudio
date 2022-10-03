@@ -4,7 +4,7 @@ aliases:
   - /rstudio-configuration-1.html
 ---
 
-## RStudio Server Configuration
+## RStudio Server configuration
 
 The following sections detail user-configurable options for RStudio Server and Posit Workbench.
 

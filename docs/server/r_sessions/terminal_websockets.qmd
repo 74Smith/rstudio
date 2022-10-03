@@ -10,15 +10,15 @@ Slow typing response in the terminal is a symptom of this slower protocol. You c
 
 Several settings are available for tuning the terminal's use of WebSockets.
 
-### IDE Settings
+### IDE settings
 
 In the IDE under Tools > Global Options > Terminal, there is a check box "Connect with WebSockets". Clearing it will cause terminals to always connect with the HTTP-based protocol.
 
-### Feature Limit {.pro-header}
+### Feature limit {.pro-header}
 
 As mentioned earlier, the feature limit `allow-terminal-websockets` completely disables the use of WebSockets.
 
-### Advanced Settings
+### Advanced settings
 
 The following settings may be modified by adding them to the `/etc/rstudio/rsession.conf` file.
 

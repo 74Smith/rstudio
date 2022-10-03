@@ -4,7 +4,7 @@ aliases:
   - /index.html#accessing-the-server
 ---
 
-### Logging In
+### Logging in
 
 By default Posit Workbench runs on port 8787 and accepts connections from all remote clients. After installation you should therefore be able to navigate a web browser to the following address to access the server:
 
@@ -21,7 +21,7 @@ Posit Workbench will prompt for a username and password and will authenticate ac
 
 Additional details on customizing Posit Workbench authentication are provided in [Authenticating Users](../authenticating_users/authenticating_users.qmd). Details on customizing the port and enabling SSL are covered in [Access and Security](../access_and_security/access_and_security.qmd).
 
-### Starting a Session {.pro-header}
+### Starting a session {.pro-header}
 
 As of Posit Workbench 2022.11.0, the Local Launcher integration is enabled for new installations. Rather than starting their experience of Posit Workbench directly inside an already running RStudio Pro session, users will be navigated to the home page, where they can start a session using the "New Session" button.
 
@@ -37,7 +37,7 @@ They should then see the "New Session" dialog, which will allow them to choose a
 
 The session can be started by clicking the "Start Session" button. If the "Join session when ready" box is left checked, the session will automatically be joined when it is ready.
 
-### Troubleshooting Problems
+### Troubleshooting problems
 
 If you are unable to access the server after installation, you should run the `verify-installation` command to output additional diagnostics:
 

@@ -4,7 +4,7 @@ aliases:
   - /vs-code-sessions.html#installation-1
 ---
 
-### General Installation
+### General installation
 
 In order to add VS Code integration to Posit Workbench, you must first install the open-source `code-server` wrapper. This wrapper allows access to VS Code via a web server in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
@@ -28,7 +28,7 @@ To install everything at `/opt/code-server` with a global extensions directory a
 sudo rstudio-server install-vs-code /opt/code-server --extensions-dir=/opt/code-server/extensions
 ```
 
-Any arguments after the installation directory will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the Posit Workbench VS Code extension as described in the [Installing the Posit Workbench Extension] section.
+Any arguments after the installation directory will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the Posit Workbench VS Code extension as described in the [Installing the Posit Workbench extension] section.
 
 Once the installation completes, you'll need to restart the Posit Workbench service for it to detect availability of VS Code sessions.
 
@@ -36,7 +36,7 @@ Once the installation completes, you'll need to restart the Posit Workbench serv
 You must also install code-server on all Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes).
 :::
 
-### Installing the Posit Workbench Extension
+### Installing the Posit Workbench extension
 
 #### Requirements
 
@@ -50,11 +50,11 @@ rstudio-server install-vs-code-ext -d /opt/code-server
 
 If using a global extensions directory, the `install-vs-code-ext` script can be used to install the latest version of the extension. This script is run while upgrading Posit Workbench, but may fail with a warning if the version requirement is not met.
 
-If allowing user extension directories, and the requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session. When running Posit Workbench behind a proxy, the `HTTPS_PROXY` variable must be set to the hostname or IP address of the proxy server during this installation; this can be configured by setting the variable in the [Launcher Environment](../job_launcher/configuration.qmd#launcher-environment).
+If allowing user extension directories, and the requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session. When running Posit Workbench behind a proxy, the `HTTPS_PROXY` variable must be set to the hostname or IP address of the proxy server during this installation; this can be configured by setting the variable in the [Launcher environment](../job_launcher/configuration.qmd#launcher-environment).
 
-### Pre-Installing VS Code Extensions
+### Pre-Installing VS Code extensions
 
-#### Admin Configuration
+#### Admin configuration
 
 Administrators can configure a list of extensions that will be installed for all users by creating a `vscode.extensions.conf` file. The file should contain a list of extensions with each extension on its own line. If the extension is to be installed from [Open VSX](www.open-vsx.org), the line should include the full extension ID, including the publisher. For example, to install the latest version of the Quarto extension and version 2.3.8 of the R extension from Open VSX, include the following lines in `vscode.extensions.conf`:
 
@@ -85,11 +85,11 @@ If users are managing their own extensions, Posit Workbench will install the ext
 
 Extensions being installed from Open VSX will not be re-installed unless they are passed the `--force` argument in `vscode.extensions.conf`. However, extensions installed from a local copy will be re-installed each time the installation is attempted. If a significant number of extensions are being installed in this way, we recommend configuring your environment to use a global extension directory to prevent increased session start times.
 
-### Manual Installation
+### Manual installation
 
 `code-server` can be installed manually, if desired. Additionally, if you have opted for a global extensions directory you can also opt to manually install the Posit Workbench VS Code extension, and it may be necessary to manually install any other extensions that you require, if users will not have write access to the extensions directory.
 
-#### Manually Installing `code-server`
+#### Manually installing `code-server`
 
 If you'd like to install `code-server` manually, simply download the `code-server` Linux distributable (available at <https://rsw-vscode-extension.s3.amazonaws.com/code-server/code-server-4.4.0-linux-amd64.tar.gz>) and extract it to the desired location on the Posit Workbench host(s).
 
@@ -110,7 +110,7 @@ tar zxvf vs-code-server.tar.gz --strip 1
 rm vs-code-server.tar.gz
 ```
 
-#### Manually Installing the Posit Workbench VS Code Extension
+#### Manually installing the Posit Workbench VS Code extension
 
 When VS Code sessions are configured with a global extensions directory, it is possible to manually install the VS Code extension rather than using the provided `install-vs-code-ext` script. If VS Code sessions are not configured with a global extensions directory, the Posit Workbench VS Code Extension will be automatically installed the first time a user launches a VS Code session. It is still possible to manually install the extension in this circumstance, however the operation will have to be performed for every user.
 
@@ -150,7 +150,7 @@ wget https://rsw-vscode-extension.s3.amazonaws.com/rstudio-workbench-${RSW_EXT_V
 Installing the extension manually when a global installation directory is not in use will require you to repeat the operation for every user.
 :::
 
-#### Manually Installing Extensions
+#### Manually installing extensions
 
 When VS Code sessions are configured with a global extensions directory, users without write access to this directory will not be able to install extensions and the extensions marketplace will be disabled. Otherwise, users are able to manage their own extensions, and installs must be performed on a per user basis by the user. There are three ways in which extensions can be installed:
 

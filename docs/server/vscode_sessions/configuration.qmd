@@ -4,7 +4,7 @@ aliases:
   - /vs-code-sessions.html#configuration-3
 ---
 
-### VS Code Configuration
+### VS Code configuration
 
 Configuration of VS Code sessions is handled via the config file `/etc/rstudio/vscode.conf`. Note that this file is not automatically created by RStudio and must be created manually or with the `install-vs-code` script, as VS Code sessions are disabled by default. The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
 
@@ -34,7 +34,7 @@ default-session-cluster=Kubernetes
 default-session-container-image=rstudio:vscode-session
 ```
 
-### VS Code code-server Versions
+### VS Code code-server versions
 
 Currently, Posit Workbench supports `code-server` 3.9.3 and above; however, `code-server` version 4.4.0 is recommended in order to enable SSL communication between `code-server` and Posit Workbench. Due to differences between `code-server` versions, Posit Workbench needs to know the versions of `code-server` that is in use. It can be automatically detected by Posit Workbench on start up by running the `code-server` command, or can be specified by using the `version` setting in */etc/rstudio/vscode.conf*. Automatic version detection is done if the default value of `auto` is used.
 
@@ -47,7 +47,7 @@ You can manually specify the version number like so:
 version=4.4.0
 ```
 
-### VS Code User Settings
+### VS Code user settings
 
 By default, `code-server` writes VS Code user settings under `~/.local/share/code-server`. This can be changed by adding the `user-data-dir` path argument to the VS Code options, like so:
 
@@ -74,22 +74,22 @@ If you installed VS Code via the `sudo rstudio-server install-vs-code` command, 
 }
 ```
 
-### Launcher Configuration
+### Launcher configuration
 
 When creating containerized VS Code sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
 
-For more information, see [Launcher Mounts](../job_launcher/configuration.qmd#launcher-mounts). Note that you can specify the `Workbench` with `VS Code` to configure mount entries that should only be mounted for VS Code sessions.
+For more information, see [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts). Note that you can specify the `Workbench` with `VS Code` to configure mount entries that should only be mounted for VS Code sessions.
 
 ::: callout-note
 Only a user's home folder is visible within VS Code sessions. To access other folders, create symbolic links to them within the home folder.
 :::
 
-### Container Configuration
+### Container configuration
 
 When running VS Code sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch VS Code sessions contain, at minimum, the following:
 
 1)  `code-server` 3.9.3 binary
 2)  Posit Workbench session binaries
-3)  If creating container users (see [Server Configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
+3)  If creating container users (see [Server configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
 
 For ease of use, it is recommended that you use the [`r-session-complete` Docker image](https://hub.docker.com/r/rstudio/r-session-complete) as a base for any VS Code session images you intend to create.

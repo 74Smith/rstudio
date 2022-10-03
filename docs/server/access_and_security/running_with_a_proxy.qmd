@@ -6,7 +6,7 @@ aliases:
 
 ### Overview
 
-RStudio Workbench runs a fully managed Nginx HTTP server that can be customized for SSL, security and more. It is configured from settings in rserver.conf (e.g. ssl-enabled, www-address) and can be customized with additional Nginx directives. See [Customizing Default Proxy] for more info on customizing the built-in proxy server. 
+RStudio Workbench runs a fully managed Nginx HTTP server that can be customized for SSL, security and more. It is configured from settings in rserver.conf (e.g. ssl-enabled, www-address) and can be customized with additional Nginx directives. See [Customizing default proxy] for more info on customizing the built-in proxy server. 
 
 Even with a built-in Nginx server, it's common for customers to also use an external proxy server that runs in front of RStudio Workbench for security, to bridge firewalls, or to leverage an existing IT proxy server. This section describes how to configure an external proxy server to proxy traffic to and from RStudio Workbench.
 
@@ -17,7 +17,7 @@ If you are installing a new [Apache](http://httpd.apache.org/) or [Nginx](http:/
 3. [Forwarding Websockets]
 4. [Check the Connection Timeout]
 
-#### Add a Proxy Pass Directive
+#### Add a proxy pass directive
 
 The proxy pass directive controls which URLs are forwarded to RStudio Workbench. If the proxy server is shared with other applications, choose a path prefix that identifies RStudio requests, e.g. `/rstudio`. Otherwise, for a dedicated proxy server, send all requests to RStudio by specifying a location of `/`. The proxy pass directive requires the host name or ip address of RStudio Workbench. In the examples below, replace localhost with RStudio's host name or ip address when the proxy server is not local. The proxy pass directive also requires a protocol in the target URL. Use https when RStudio itself has SSL enabled (with the setting ssl-enabled=1 in rserver.conf), otherwise use http.
 
@@ -54,21 +54,21 @@ or for Apache with no prefix:
 ProxyPass / http://localhost:8787/
 ```
 
-#### Set HTTP Headers
+#### Set HTTP headers
 
 To properly generate externally resolvable redirect URLs and cookie domain paths, RStudio needs the external proxy server's host name, port, protocol and optional path prefix. These should be similar to those used in a location redirect for HTTP. 
 
-##### Hostname and Port
+##### Hostname and port
 
 By default, RStudio obtains the hostname and port from the standard HTTP Host header. This value is set by the browser and forwarded to RStudio but it's important to set it in the proxy configuration as well. Those headers are optional in HTTP and resetting them prevents tampering from the browser, and prevents the proxy server from rewriting the Host header to the internal hostname. It's usually possible to add a `Set-Header` directive to the proxy server configuration that sets Host to the correct external hostname. Add the `:serverport` suffix if you are not using default ports for `http`/`https`. 
 
-##### Server Protocol
+##### Server protocol
 
 If the proxy server is configured for SSL and RStudio is not the ```X-Forwarded-Proto``` header should be set to ```https```. 
 
 This will prevent RStudio from changing the protocol of generated URLs from ```https``` to ```http``` when  it performs a redirect. For example, if the header is not set the login page will redirect back to ```http://servername``` instead of ```https://servername```. 
 
-##### Path Prefix
+##### Path prefix
 
 If you configured the [ProxyPass directive](#add-a-proxy-pass-directive) with a path prefix, configure the ```www-root-path``` attribute in ```/etc/rstudio/rserver.conf``` so that RStudio knows to add this path prefix to any external URLs it generates. 
 
@@ -82,7 +82,7 @@ Alternatively, to configure the path-prefix entirely in the proxy server's confi
 The header `X-RStudio-Root-Path` and the configuration option `www-root-path` serve the same purpose. If either is set RStudio will always return cookies and redirects for the correct path, without requiring rewrite assistance from the proxy. The header value has precedence over the configuration value.
 :::
 
-##### Alternate Headers
+##### Alternate headers
 
 RStudio supports other HTTP headers as alternative ways to inform it of the hostname, server port, protocol, and path prefix:
 
@@ -106,13 +106,13 @@ Similarly RStudio supports the standard ```Forwarded``` header for retrieving th
 When not using a custom path prefix, the hostname used by RStudio will always come from the Host header, not from X-Forwarded-Host, X-RStudio-Request, or Forwarded. 
 :::
 
-#### Forwarding Websockets
+#### Forwarding websockets
 
 Beyond the normal reverse proxy configuration you'd apply for any HTTP server application, you also need to ensure that websockets are forwarded correctly between the proxy server and RStudio to ensure that all RStudio functions work correctly. In particular, they're needed for Shiny applications and VS Code sessions. 
 
 The configuration to forward websockets varies for each proxy server. There are examples for enabling websockets in [Nginx Configuration] and [Apache Configuration].
 
-### Check the Connection Timeout
+### Check the connection timeout
 
 It's also important to ensure that your reverse proxy allows long-standing connections or uses a relatively lenient connection timeout; we recommend at least 60 seconds. Several components of RStudio use [HTTP Long Polling](https://en.wikipedia.org/wiki/Push_technology#Long_polling) to push information to the browser; a connection timeout of under 50 seconds will result in HTTP 504 (gateway timeout) errors from the reverse proxy.
 
@@ -120,7 +120,7 @@ Shiny applications will close abruptly if the websocket is timed out by a proxy 
 
 Starting a VS Code session will show a blank page if the websocket connection is not fowarded.
 
-### Nginx Configuration
+### Nginx configuration
 
 On Debian or Ubuntu a version of Nginx that supports reverse-proxying can be installed using the following command:
 
@@ -265,7 +265,7 @@ server {
 }
 ```
 
-### Apache Configuration
+### Apache configuration
 
 To enable an instance of Apache running on the same server to act as a front-end proxy to RStudio you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details. Apache as reverse proxy already includes `X-Forwarded-Host` (with port) and `X-Forwarded-Proto` by default.
 
@@ -374,7 +374,7 @@ or
 sudo systemctl restart httpd
 ```
 
-### RStudio Configuration {.pro-header}
+### RStudio configuration {.pro-header}
 
 If your RStudio Workbench and proxy server are running on the same machine you can also change the port RStudio Workbench listens on from 0.0.0.0 (all remote clients) to 127.0.0.1 (only the localhost). This ensures that the only way to connect to RStudio is through the proxy server. You can do this by adding the `www-address` entry to the **`/etc/rstudio/rserver.conf`** file as follows:
 
@@ -385,7 +385,7 @@ www-address=127.0.0.1
 Note that you may need to create this config file if it doesn't already
 exist.
 
-### Customizing Default Proxy {.pro-header}
+### Customizing default proxy {.pro-header}
 
 RStudio Workbench exposes itself over TCP by means of an nginx proxy instance that runs as the `rserver-http` process on the local machine. In some cases, this proxy instance may need to be customized.
 

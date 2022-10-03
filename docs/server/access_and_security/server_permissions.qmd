@@ -4,7 +4,7 @@ aliases:
   - /access-and-security.html#server-permissions
 ---
 
-### Server Account
+### Server account
 
 RStudio runs as the system root user during startup and then drops this privilege and runs as a more restricted user. RStudio then re-assumes root privilege for a brief instant when creating R sessions on behalf of users (the server needs to call `setresuid` when creating the R session, and this call requires root privilege). 
 
@@ -12,7 +12,7 @@ The user account that RStudio runs under in the normal course of operations is `
 
 When RStudio server runs with privileges, it performs authentication, provisions PAM sessions, then runs all user code without privilege just like a normal terminal session for that user. When configured for local session launching, these sessions run in multi-user mode on the same server. With Job Launcher session and the Kubernetes plugin, each session runs in it's own pod for further isolation. With some additional setup, Kubernetes sessions may also be launched directly using the user-id and group ids of the container user, eliminating the need for a privileged launcher to start sessions.
 
-#### Alternate Server Account
+#### Alternate server account
 
 You can configure RStudio so that it will run from an alternate account with the following steps:
 
@@ -49,7 +49,7 @@ By default, RStudio sets its umask to `022` on startup. If you don't want this b
 server-set-umask=0
 ```
 
-### Running Without Permissions
+### Running without permissions
 
 Posit Workbench can run in single user mode. This is primarily useful when it is a requirement to run entirely without root privilege; privilege is required to authenticate and run code on behalf of arbitrary users as noted above, but if only a single user will access the server and they have already been authenticated via other means, root privilege is not necessary.
 

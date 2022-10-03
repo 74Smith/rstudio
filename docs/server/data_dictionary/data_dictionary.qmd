@@ -57,7 +57,7 @@ The `schema_version` table is used to keep track of the version of the database 
 | current_version | Text |    No       | The schema version, which is derived from the date and time on which it was created. |
 | release_name    | Text |    No       | The code name of the release to which this version of the schema belongs.            |
 
-## PostgreSQL-Only Tables
+## PostgreSQL-Only tables
 
 The `cluster` and `node` tables are only available in PostgreSQL, since SQLite cannot be used in load-balanced configurations.
 

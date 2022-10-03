@@ -12,7 +12,7 @@ Once you've defined a cluster and brought it online you'll need to decide how th
 
 Both of these options are described in detail below.
 
-### Single Node Routing
+### Single node routing
 
 In a Single Node Routing configuration, you designate one of the nodes in the cluster as the main one and provide end users with the address of this node as their point of access.
 
@@ -26,7 +26,7 @@ Users would access the cluster using **http://rstudio.example.com**. This node w
 
 Note that in this configuration the **rstudio2.example.com** and **rstudio3.example.com** nodes can either fail or be removed from the cluster at any time and service will continue to users. However, if the main node fails or is removed then the cluster is effectively down.
 
-### Multiple Node Routing
+### Multiple node routing
 
 In a Multiple Node Routing configuration all of the nodes in the cluster are peers and provide failover for each other. This requires that some external system (dynamic DNS or a load balancer) route traffic to the nodes; see below for examples and caveats. In this scenario any of the nodes can fail and service will continue, so long as the external router can respond intelligently to a node being unreachable.
 
@@ -53,7 +53,7 @@ In this scenario the Nginx software load balancer would be running on **rstudio.
 
 This is merely one example as there are many ways to route traffic to multiple servers---Posit Workbench load balancing is designed to be compatible with all of them.
 
-### External Load Balancers
+### External load balancers
 
 When using an external load balancer with a Multiple Node Routing configuration, the external load balancer may be configured as active/active or active/passive.
 
@@ -69,16 +69,16 @@ If you are running Posit Workbench on a public facing network then using SSL enc
 
 The recommended SSL configuration depends on which access topology you've deployed.
 
-#### Single Node Routing
+#### Single node routing
 
-For a Single Node Routing deployment, you would configure each node of the cluster to use SSL as described in the [Secure Sockets (SSL)](../access_and_security/secure_sockets.qmd) section. The nodes will then use SSL for both external and intra-machine communication.
+For a single node routing deployment, you would configure each node of the cluster to use SSL as described in the [Secure Sockets (SSL)](../access_and_security/secure_sockets.qmd) section. The nodes will then use SSL for both external and intra-machine communication.
 
 ::: {.callout-note}
 In this configuration, you must ensure that your `load-balancer` file lists the hostname in the same format listed on host's SSL certificate in the Common Name (CN) or Subject Alternative Name (SAN) field, so that the nodes are able to validate each others' certificates when connecting.
 :::
 
-#### Multiple Node Routing
+#### Multiple node routing
 
-For a Multiple Node Routing deployment, you would configure SSL within the external routing layer (e.g. the Nginx server in the example above) and use standard unencrypted HTTP for the individual nodes. When using a routing layer for SSL termination in this way, it is the responsibility of that routing layer to perform header rewriting for the http/https transition.
+For a multiple node routing deployment, you would configure SSL within the external routing layer (e.g. the Nginx server in the example above) and use standard unencrypted HTTP for the individual nodes. When using a routing layer for SSL termination in this way, it is the responsibility of that routing layer to perform header rewriting for the http/https transition.
 
 You can optionally configure the Workbench nodes to use SSL as well, but this is not strictly required if all communication with outside networks is done via the external routing layer.
