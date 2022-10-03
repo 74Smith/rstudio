@@ -42,10 +42,10 @@ beforeAll(async () => {
   // jest.useFakeTimers();
 
   Array.prototype.push.apply(modelData, await loadTestModels([ 
-    './test_resources/model/launcher_model.json',
-    './test_resources/model/non_launcher_model.json',
-    './test_resources/model/r_and_vs_model.json',
-    './test_resources/model/jupyter_model.json',
+    './test_resources/model/launcher.json',
+    './test_resources/model/non_launcher.json',
+    './test_resources/model/r_and_vs.json',
+    './test_resources/model/jupyter.json',
     './test_resources/model/abnormal_exits.json'
   ]));
 

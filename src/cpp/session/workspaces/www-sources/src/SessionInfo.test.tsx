@@ -34,8 +34,8 @@ const modelData: IModel[] = [];
 beforeAll(async () => {
   
   Array.prototype.push.apply(modelData, await loadTestModels([ 
-    './test_resources/model/launcher_model.json',
-    './test_resources/model/jupyter_model.json' 
+    './test_resources/model/launcher.json',
+    './test_resources/model/jupyter.json' 
   ]));
 
   return;
@@ -71,7 +71,7 @@ test('render session info for session 1 of launcher model', done => {
   model.beginPoll(callback);
 });
 
-test('render session info for jupyter_model and verify Last Used is NOT visible', done => {
+test('render session info for jupyter model and verify Last Used is NOT visible', done => {
   const model = new OfflineModel('', modelData[1]);
   const callback = () => {
     const sessionInfoProps = { 

@@ -42,7 +42,7 @@ URL_PREFIX;
 const mockServer = new MockServer({ port: PORT });
 
 beforeAll(async () => {
-  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/model/launcher_kubernetes_model.json' ]));
+  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/model/launcher_kubernetes.json' ]));
 
   // load in the launcher UI
   scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
@@ -55,13 +55,13 @@ beforeAll(async () => {
       // console.log(`handling request for "${url.toString()}."`);
 
       const pathname = url.pathname.toLowerCase();
-      let readStreamSource = path.resolve('./test_resources/get_info/launcher_get_info.json');
+      let readStreamSource = path.resolve('./test_resources/get_info/r_and_vs_kubernetes.json');
       if (pathname.startsWith('/no-unknown')) {
-        readStreamSource = path.resolve('./test_resources/get_info/launcher_no_unknown_get_info.json');
+        readStreamSource = path.resolve('./test_resources/get_info/no_unknown_images.json');
       } else if (pathname.startsWith('/info-failure')) {
         readStreamSource = path.resolve('./test_resources/get_info/no_session_images.json');
       } else if (pathname.startsWith('/info-multi-workbench')) {
-        readStreamSource = path.resolve('./test_resources/get_info/multi_workbench_launcher_info.json');
+        readStreamSource = path.resolve('./test_resources/get_info/multi_workbench.json');
       }
 
       const responseStream = createReadStream(readStreamSource);
