@@ -14,7 +14,6 @@ async function globalSetup(config: FullConfig) {
   const page = await browser.newPage();
 
   await page.goto(baseURL!);
-  await page.waitForSelector('#jupyterlab-splash', {state: 'detached' });
 
   try {
     await page.click('button:has-text("No Kernel")');

@@ -23,8 +23,8 @@ test.describe('RStudio side bar widget tests', () => {
   });
 
   test('RStudio Proxied Servers header should be present', async({ page }) => {
-    expect(await page.waitForSelector(s_rsWidget)).toBeTruthy();
-    expect(await page.waitForSelector(s_rsProxiedServersHeader)).toBeTruthy();
+    expect(await page.locator(s_rsWidget).isVisible()).toBe(true);
+    expect(await page.locator(s_rsProxiedServersHeader).isVisible()).toBe(true);
   });
 
 });
