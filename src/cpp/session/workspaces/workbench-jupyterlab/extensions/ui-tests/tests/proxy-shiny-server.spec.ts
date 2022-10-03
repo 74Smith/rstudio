@@ -10,6 +10,7 @@ import { test, expect } from '@playwright/test';
 import * as cp from '../helpers/command-palette';
 import * as term from '../helpers/terminal';
 import { s_launcherTab, s_rsSidebarIcon, s_shinyServer } from '../helpers/selectors';
+import { kShinyApp } from '../../src/constants';
 
 test.describe('RStudio side bar widget tests', () => {
 
@@ -33,7 +34,7 @@ test.describe('RStudio side bar widget tests', () => {
     await cp.openNewTerminal(page);
     await term.sendTextToTerminal(page, 'cd ./resources; Rscript -e "shiny::runApp()"');
     await page.click(s_rsSidebarIcon); // open view
-    expect(await page.waitForSelector(s_shinyServer)).toBeTruthy();
+    expect((await page.locator(s_shinyServer).textContent()).includes(`resources - ${kShinyApp}`)).toBe(true)
     await page.click(s_rsSidebarIcon); // close view
   });
 
