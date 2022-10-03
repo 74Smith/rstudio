@@ -406,7 +406,7 @@ class LauncherUI {
 
          const lang = workbenchObj.lang.name;
          let url = "";
-         if (lang === "Jupyter Notebooks" || lang == "JupyterLab") {
+         if (lang === "Jupyter") {
              url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
          } else if (lang == "R") {
              url = "https://docs.rstudio.com/resources/install-r/";
