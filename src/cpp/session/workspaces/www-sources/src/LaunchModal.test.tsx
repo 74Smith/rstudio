@@ -59,7 +59,7 @@ beforeAll(async () => {
       if (pathname.startsWith('/no-unknown')) {
         readStreamSource = path.resolve('./test_resources/get_info/launcher_no_unknown_get_info.json');
       } else if (pathname.startsWith('/info-failure')) {
-        readStreamSource = path.resolve('./test_resources/get_info/launcher_get_info_fixed.json');
+        readStreamSource = path.resolve('./test_resources/get_info/no_session_images.json');
       } else if (pathname.startsWith('/info-multi-workbench')) {
         readStreamSource = path.resolve('./test_resources/get_info/multi_workbench_launcher_info.json');
       }
