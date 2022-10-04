@@ -17,6 +17,6 @@ export const s_rsSidebarIcon = 'li[data-id="RStudio-Workbench-tab"]';
 export const s_rsWidget = '.jp-RStudioWorkbenchWidget';
 
 // Expected proxied server labels
-export const s_shinyServer =  "text='resources - " + kShinyApp + "'";
-export const s_quartoServer =  "text='resources - " + kQuartoApp + "'";
+export const s_shinyServer =  `text="resources - ${kShinyApp}"`;
+export const s_quartoServer =  `text="resources - ${kQuartoApp}"`;
 
