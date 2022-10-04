@@ -18,13 +18,13 @@ Sharing your project opens the Sharing section of project options. Add users one
 
 ![](../../images/rstudio/rstudio-share-project-menu-options.png){fig-alt="Sharing project options menu of RStudio Pro" width="450"}
 
-### Security Implications
+### Security implications
 
 Posit Workbench gives all project users the same access you have when sharing a project. It also means that files in the project that were formerly readable only by you (a common configuration for sensitive files such as private keys) will now be readable by the users you choose to add, so make sure you trust the users you're sharing with. 
 
 Sharing a project doesn't move the project on the file system or change the ownership of any files. Sharing your project won't expose it to anyone other than your chosen users. 
 
-### Opening a Shared Project
+### Opening a shared project
 
 There are several ways of opening shared projects:
 
@@ -40,13 +40,13 @@ There are several ways of opening shared projects:
 
 ![](../../images/rstudio/rstudio-share-project-open-project.png){fig-alt="List of projects shared in the Open Project menu of RStudio Pro" width="350"}
 
-4. Open a project from the Posit Workbench homepage, under **Shared Projects**. 
+4. Open a project from the Posit Workbench home page, under **Shared Projects**. 
 
-### Working Together
+### Working together
 
 In addition to making it easy to give other users access to your project securely, RStudio Pro includes several features designed to make it easier to coordinate efforts when you're both active in the project.
 
-#### Active Users
+#### Active users
 
 When another user works on your project, you'll see a small icon in the upper right corner of the screen that represents them. You can hover or click this icon to see what file the user is editing.
 
@@ -58,7 +58,7 @@ You can click the filename displayed to open the same file.
 You may see an icon for a user even if they've closed their browser or are no longer active. Posit Workbench keeps inactive sessions alive for a configurable period (by default, 2 hours).
 :::
 
-#### Collaborative Editing
+#### Collaborative editing
 
 If you and another user have the same file open, RStudio Pro will show the other user's typing and selection in real time as they make changes to the file. The user's cursor and selection color will match the color of their icon. For example, if another user made a selection, you might see this:
 
@@ -71,7 +71,7 @@ When multiple users are sharing the same edit session, the following will be in 
 * Undo and redo will act on your changes, not those made by other users.
 :::
 
-#### Project Sharing Implications in Other IDEs
+#### Project sharing implications in other IDEs
 
 Posit Workbench allows users to choose between multiple different IDEs, including:
 
