@@ -8,7 +8,7 @@
 import { PlaywrightTestConfig } from '@playwright/test';
 
 const config: PlaywrightTestConfig = {
-  timeout: 20_000,
+  timeout: 30_000,
   retries: 2,
   globalSetup: require.resolve('./global-setup'),
   workers: undefined,
@@ -17,10 +17,10 @@ const config: PlaywrightTestConfig = {
     baseURL: 'http://localhost:8888/lab',
 
     // Context options
-    viewport: { width: 1280, height: 720 },
+    viewport: { width: 700, height: 400 },
 
     // Artifacts
-    video: 'on',
+    video: process.env.VIDEO === '1' ? 'on' : 'off',
   },
 };
 
