@@ -13,13 +13,11 @@ test.describe('RStudio side bar widget tests', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('#jupyterlab-splash', { state: 'detached' });
-    await page.waitForSelector('#jp-MainLogo');
-    await page.click(s_rsSidebarIcon);
+    await page.locator(s_rsSidebarIcon).click();
   });
 
   test.afterEach(async ({ page }) => {
-      await page.click(s_rsSidebarIcon);
+      await page.locator(s_rsSidebarIcon).click();
   });
 
   test('RStudio Proxied Servers header should be present', async({ page }) => {
