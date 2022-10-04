@@ -2,7 +2,7 @@ project:
   type: website
 
 website:
-  title: "Posit Workbench Administration Guide"
+  title: "Administration Guide"
   favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/
