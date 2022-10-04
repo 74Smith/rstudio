@@ -498,9 +498,12 @@ test('test that launcher displays a message when JupyterLab session components a
             const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
 
             expect(fieldSetEle.childElementCount).toBe(4);
-            expect(fieldSetEle.children[1].textContent).toBe(
-              "JupyterLab Sessions cannot be started because a necessary dependency is not installed: Jupyter. Please contact your system adminstrator for assistance.");
-            expect(fieldSetEle.children[3].textContent).toBe("More details about installing Jupyter can be found here.");
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("JupyterLab Sessions cannot be started because a necessary dependency is not installed: Jupyter."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing Jupyter can be found here."));
             expect(fieldSetEle.children[3].childElementCount).toBe(1);
             expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
 
@@ -546,9 +549,12 @@ test('test that launcher displays a message when Jupyter Notebook session compon
             const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
 
             expect(fieldSetEle.childElementCount).toBe(4);
-            expect(fieldSetEle.children[1].textContent).toBe(
-              "Jupyter Notebook Sessions cannot be started because a necessary dependency is not installed: Jupyter. Please contact your system adminstrator for assistance.");
-            expect(fieldSetEle.children[3].textContent).toBe("More details about installing Jupyter can be found here.");
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("Jupyter Notebook Sessions cannot be started because a necessary dependency is not installed: Jupyter."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing Jupyter can be found here."));
             expect(fieldSetEle.children[3].childElementCount).toBe(1);
             expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
 
@@ -594,9 +600,12 @@ test('test that launcher displays a message when RStudio Pro session components 
             const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
 
             expect(fieldSetEle.childElementCount).toBe(4);
-            expect(fieldSetEle.children[1].textContent).toBe(
-              "RStudio Pro Sessions cannot be started because a necessary dependency is not installed: R. Please contact your system adminstrator for assistance.");
-            expect(fieldSetEle.children[3].textContent).toBe("More details about installing R can be found here.");
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("RStudio Pro Sessions cannot be started because a necessary dependency is not installed: R."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing R can be found here."));
             expect(fieldSetEle.children[3].childElementCount).toBe(1);
             expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/resources/install-r/');
 
@@ -642,9 +651,12 @@ test('test that launcher displays a message when VS Code session components are 
             const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
 
             expect(fieldSetEle.childElementCount).toBe(4);
-            expect(fieldSetEle.children[1].textContent).toBe(
-              "VS Code Sessions cannot be started because a necessary dependency is not installed: code-server. Please contact your system adminstrator for assistance.");
-            expect(fieldSetEle.children[3].textContent).toBe("More details about installing code-server can be found here.");
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("VS Code Sessions cannot be started because a necessary dependency is not installed: code-server."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing code-server can be found here."));
             expect(fieldSetEle.children[3].childElementCount).toBe(1);
             expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html');
 
