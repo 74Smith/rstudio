@@ -53,7 +53,7 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context);
 
-bool proxySessionRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
                             const std::string& sessionId,
                             const std::string username,
                             http::ResponseHandler onResponse,

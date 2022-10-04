@@ -1,10 +1,10 @@
 /*
  * ServerOptionsOverlay.gen.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -202,12 +202,9 @@ void Options::addOverlayOptions(
       (kLauncherSessionsContainerForwardGroups,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])->default_value("1"),
       "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.")
-      (kLocalLauncherCluster,
-      value<std::string>(&overlayOptions_[kLocalLauncherCluster])->default_value("0"),
-      "When launcher-sessions are enabled in a load balanced environment, indicates whether the job launcher instances are local to rserver (i.e. the job launcher is running on the same node, using the same cluster). Defaults to true when launcher-address=localhost or 127.0.0.1.")
       (kLauncherDirectLoadBalancing,
       value<std::string>(&overlayOptions_[kLauncherDirectLoadBalancing])->default_value("1"),
-      "When local-launcher-cluster is true, indicates whether each rserver should proxy requests to the job launcher node before proxying to the session. This ensures each rserver only connects to local sessions on the same node, eliminating the need for rservers to expose session ports to each other when a firewall is used.");
+      "When load balancing indicates whether each rserver should proxy requests to the job launcher node before proxying to the session. This ensures each rserver only connects to local sessions on the same node, eliminating the need for rservers to expose session ports to each other when a firewall is used.");
 
    pWww->add_options()
       (kSslEnabled,

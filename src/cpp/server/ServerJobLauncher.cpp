@@ -1975,6 +1975,10 @@ Error sendJobSessionRequest(const http::Request& request,
    if (error)
       return error;
 
+   // For local launcher sessions, we may need to proxy this to another rserver in the cluster
+   if (load_balancer::proxySessionRpcRequest(pRequest, sessionId, pJob->user, onResponse, onError))
+      return Success();
+
    // Need the sessionSslCert that should be cached in the Job's env if using auto-certs because we use it for the root CA in verifying SSL connections
    if (useSessionSslAutoCert())
    {

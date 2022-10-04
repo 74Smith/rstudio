@@ -242,8 +242,11 @@ void handleSessionRpc(const std::string& username,
 
    http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
 
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(pConnection->request());
+
    // For local launcher sessions, we may need to proxy this to another rserver in the cluster
-   if (load_balancer::proxySessionRpcRequest(pConnection, sessionId, username, onResponse, onError))
+   if (load_balancer::proxySessionRpcRequest(pRequest, sessionId, requestUsername, onResponse, onError))
       return;
 
    forwardRpcToSession(pConnection, sessionId, rpcMethod, requestUsername, onResponse, onError);

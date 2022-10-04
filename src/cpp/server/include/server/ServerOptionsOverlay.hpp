@@ -51,8 +51,6 @@ std::string getSessionSslCertAuthority();
 
 std::string getSessionSslVerifyAddress();
 
-bool isLocalLauncherCluster();
-
 } // namespace server
 } // namespace rstuido
 
