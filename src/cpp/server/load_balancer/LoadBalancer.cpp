@@ -250,14 +250,9 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    if (jobLauncherSession && hostNode.empty())
    {
       // If the job launcher is using a different cluster or local routing is disabled proxy requests directly from this rserver to the session
-      if (!config().launcherBalancingEnabled() || !getServerBoolOption(kLauncherDirectLoadBalancing))
+      if (!config().launcherDirectProxy())
       {
-         if (!config().launcherBalancingEnabled())
-            LOG_DEBUG_MESSAGE("Not proxying job launcher session request - launcher balancing not enabled: " + ptrConnection->request().uri());
-         else if (!getServerBoolOption(kLauncherDirectLoadBalancing))
-            LOG_DEBUG_MESSAGE("Not proxying job launcher session request - not direct load balancing: " + ptrConnection->request().uri());
-         else
-            LOG_DEBUG_MESSAGE("Not proxying job launcher session request - unknown");
+         LOG_DEBUG_MESSAGE("Not proxying job launcher session request - not direct load balancing: " + ptrConnection->request().uri());
          return false;
       }
 
@@ -599,8 +594,7 @@ bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
                             http::ResponseHandler onResponse,
                             http::ErrorHandler onError)
 {
-   if (!isLoadBalanced() || !getServerBoolOption(kLauncherSessionsEnabled) ||
-       !config().launcherBalancingEnabled() || !getServerBoolOption(kLauncherDirectLoadBalancing))
+   if (!isLoadBalanced() || !getServerBoolOption(kLauncherSessionsEnabled) || !config().launcherDirectProxy())
       return false;
 
    if (!isCachedNeedsDirectProxy(sessionId, username))

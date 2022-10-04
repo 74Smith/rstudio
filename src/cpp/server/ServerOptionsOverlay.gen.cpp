@@ -201,10 +201,7 @@ void Options::addOverlayOptions(
       "Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems.")
       (kLauncherSessionsContainerForwardGroups,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])->default_value("1"),
-      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.")
-      (kLauncherDirectLoadBalancing,
-      value<std::string>(&overlayOptions_[kLauncherDirectLoadBalancing])->default_value("1"),
-      "When load balancing indicates whether each rserver should proxy requests to the job launcher node before proxying to the session. This ensures each rserver only connects to local sessions on the same node, eliminating the need for rservers to expose session ports to each other when a firewall is used.");
+      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.");
 
    pWww->add_options()
       (kSslEnabled,
