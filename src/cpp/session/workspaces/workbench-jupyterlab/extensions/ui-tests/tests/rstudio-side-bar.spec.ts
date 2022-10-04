@@ -13,11 +13,11 @@ test.describe('RStudio side bar widget tests', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.locator(s_rsSidebarIcon).click()
+    await page.locator(s_rsSidebarIcon).click();
   });
 
   test.afterEach(async ({ page }) => {
-      await page.locator(s_rsSidebarIcon).click()
+      await page.locator(s_rsSidebarIcon).click();
   });
 
   test('RStudio Proxied Servers header should be present', async({ page }) => {

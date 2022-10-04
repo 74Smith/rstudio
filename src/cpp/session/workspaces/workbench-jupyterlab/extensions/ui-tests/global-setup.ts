@@ -16,7 +16,7 @@ async function globalSetup(config: FullConfig) {
   await page.goto(baseURL!);
 
   try {
-    await page.locator('button:has-text("No Kernel")', { timeout: 5000 }).click()
+    await page.locator('button:has-text("No Kernel")', { timeout: 5000 }).click();
   }
   catch(error) {
       // don't do anything, this popup may or may not appear
