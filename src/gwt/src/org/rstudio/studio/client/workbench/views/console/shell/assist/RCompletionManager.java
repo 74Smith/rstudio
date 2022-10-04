@@ -32,7 +32,6 @@ import org.rstudio.core.client.command.KeyboardHelper;
 import org.rstudio.core.client.command.KeyboardShortcut;
 import org.rstudio.core.client.dom.EventProperty;
 import org.rstudio.core.client.files.FileSystemItem;
-import org.rstudio.core.client.regex.Match;
 import org.rstudio.core.client.regex.Pattern;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
@@ -1132,7 +1131,7 @@ public class RCompletionManager implements CompletionManager
             // when below @examples, handle <TAB> here and take into account
             // the tab size, where the code begins (i.e. after |#' | ) and 
             // where the cursor currently is
-            if (DocumentMode.isCursorInRoxygenExamples(docDisplay_)) 
+            if (DocumentMode.isCursorInRoxygenExamples(docDisplay_) && !implicit) 
             {
                if (editor != null) 
                {
