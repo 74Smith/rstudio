@@ -196,6 +196,7 @@ Error Config::read()
          std::string verifySslCerts;
          std::string launcherBalancingEnabled;
          std::string launcherBalancingCluster;
+         std::string launcherDirectProxy;
          std::vector<Node> legacyNodes;
          for (const std::string& line: lines)
          {
@@ -262,6 +263,10 @@ Error Config::read()
                   else if (name == kLauncherBalancingCluster)
                   {
                      launcherBalancingCluster = matches[2];
+                  }
+                  else if (name == kLauncherDirectProxy)
+                  {
+                     launcherDirectProxy = matches[2];
                   }
                   else if (name == "timeout")
                   {
@@ -431,6 +436,11 @@ Error Config::read()
          }
 
          launcherBalancingCluster_ = launcherBalancingCluster;
+
+         if (launcherDirectProxy.empty())
+            launcherDirectProxy = launcherBalancingEnabled_;
+         else
+            launcherDirectProxy = (launcherDirectProxy != "0");
       }
 
       // validate that there is a secure-cookie-key and that it
@@ -808,6 +818,19 @@ std::string Config::launcherBalancingCluster() const
    END_LOCK_MUTEX
 
    return launcherBalancingCluster;
+}
+
+bool Config::launcherDirectProxy() const
+{
+   bool launcherDirectProxy = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      launcherDirectProxy = launcherDirectProxy_;
+   }
+   END_LOCK_MUTEX
+
+   return launcherDirectProxy;
 }
 
 Error Config::initCluster(boost::shared_ptr<IConnection> dbConnection)

@@ -373,12 +373,6 @@
             "type": "bool",
             "defaultValue": true,
             "description": "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems."
-         },
-         {
-            "name": {"constant": "kLauncherDirectLoadBalancing", "value": "launcher-direct-load-balancing"},
-            "type": "bool",
-            "defaultValue": true,
-            "description": "When load balancing indicates whether each rserver should proxy requests to the job launcher node before proxying to the session. This ensures each rserver only connects to local sessions on the same node, eliminating the need for rservers to expose session ports to each other when a firewall is used."
          }
       ],
       "www": [
