@@ -862,7 +862,7 @@ var LauncherUI = (function () {
         this.canStartSession = workbenchObj.lang.available;
         if (!this.canStartSession) {
             var sessionName = workbench;
-            if (sessionName == "RStudio") {
+            if (sessionName === "RStudio") {
                 sessionName += " Pro";
             }
             var lang = workbenchObj.lang.name;
@@ -870,14 +870,13 @@ var LauncherUI = (function () {
             if (lang === "Jupyter") {
                 url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
             }
-            else if (lang == "R") {
+            else if (lang === "R") {
                 url = "https://docs.rstudio.com/resources/install-r/";
             }
-            else if (lang == "code-server") {
+            else if (lang === "code-server") {
                 url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html";
             }
-            this.options.innerHTML = "</br><p>" + sessionName + " Sessions cannot be started because a necessary dependency is not installed: " + lang +
-                ". Please contact your system adminstrator for assistance.</p></br><p>More details about installing " + lang + ' can be found <a href="' + url + '" target="_blank">here</a>.</p>';
+            this.options.innerHTML = "\n         </br>\n         <p>\n           ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n           Please contact your system adminstrator for assistance.\n         </p>\n         </br>\n         <p>\n           More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n         </p>");
             return;
         }
         var filterFunc = function (property, item) {
