@@ -17,10 +17,12 @@ website:
         url: "https://www.rstudio.com/products/rstudio/release-notes/"
       - text: "Guides"
         menu:
+          - text: "Workbench Install Guide"
+            url: 'https://docs.rstudio.com/rsw/installation/'
           - text: "Workbench User Guide"
-            url: 'https://docs.rstudio.com'
+            url: 'https://docs.rstudio.com/ide/server-pro/user/'
           - text: "RStudio Open Source User Guide"
-            url: 'https://docs.rstudio.com'
+            url: ' https://docs.rstudio.com/ide/user/'
       - text: "Help"
         url: "https://support.rstudio.com/hc/en-us"
 
