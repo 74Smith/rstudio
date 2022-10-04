@@ -15,6 +15,7 @@
 
 
 #include <pthread.h>
+#include <unistd.h>
 #include <signal.h>
 
 #include <core/CrashHandler.hpp>
@@ -107,7 +108,7 @@ namespace {
 std::string s_rpcSecret;
 
 const char * const kProgramIdentity = "rserver";
-   
+
 bool mainPageFilter(const core::http::Request& request,
                     core::http::Response* pResponse)
 {

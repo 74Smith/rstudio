@@ -101,6 +101,8 @@ core::Error installLocalExtension(const core::system::User& user);
 core::Error sessionPassword(const std::string& sessionId,
                             std::string* pPassword);
 
+bool validInstallation();
+
 CodeServerVersion codeServerVersion();
 
 core::Error initialize();

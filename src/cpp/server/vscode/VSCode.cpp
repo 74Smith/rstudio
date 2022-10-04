@@ -475,6 +475,11 @@ CodeServerVersion::CodeServerVersion()
    initialize(info);
 }
 
+bool validInstallation()
+{
+   return FilePath(options().exe()).exists();
+}
+
 CodeServerVersion codeServerVersion()
 {
    static CodeServerVersion version;
@@ -528,16 +533,25 @@ Error initialize()
    parseSessionClusters();
    parseSessionsContainerImages();
 
-   if (vscode::options().enabled())
+   if (options().enabled())
    {
+      const bool isValidInstall = validInstallation();
+      if (!isValidInstall)
+      {
+         LOG_WARNING_MESSAGE("VS Code sessions are enabled but the VS Code Server installation is not valid. To install VS Code "
+            "Server please follow the instructions here: https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html. "
+            "To disable VS Code sessions, set enabled=0 in vscode.conf.");
+      }
+
       CodeServerVersion version = codeServerVersion();
-      if (!version.isValid())
+      if (isValidInstall && !version.isValid())
       {
          return Error(boost::system::errc::invalid_argument,
                       "Invalid VSCode code-server version specified. Please specify a 3-part version number (e.g., 3.9.3)",
                       ERROR_LOCATION);
       }
-      if (version < minCodeServerVersion())
+      
+      if (isValidInstall && (version < minCodeServerVersion()))
       {
          LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
             " is less than the required version " + minCodeServerVersion().toStr() +
@@ -545,7 +559,8 @@ Error initialize()
             " code-server and install the extension run 'rstudio-server install-vs-code-ext -d'"
             " and the path to code-server's install location.");
       }
-      else if (!vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
+
+      if (isValidInstall && !vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
       {
          LOG_WARNING_MESSAGE("VS Code's RStudio Workbench extension not found in "
              + vscode::extensionDirectoryName() +
@@ -554,7 +569,7 @@ Error initialize()
 
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
 
-      if (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3))
+      if (isValidInstall && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
          LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;

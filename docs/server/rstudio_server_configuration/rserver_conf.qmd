@@ -348,6 +348,12 @@ Indicates whether or not to forward the user's supplemental groups to the contai
 Type: bool  
 Default: `1  `
   
+#### **rstudio-pro-sessions-enabled** {.pro-header}  
+Indicates whether or not RStudio Pro Sessions can be started from the homepage.  
+  
+Type: bool  
+Default: `1  `
+  
 
 ### *www* Settings
 
