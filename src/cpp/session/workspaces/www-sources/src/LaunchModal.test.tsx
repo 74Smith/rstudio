@@ -67,6 +67,8 @@ beforeAll(async () => {
         readStreamSource = path.resolve('./test_resources/get_info/multi_workbench.json');
       } else if (pathname.startsWith('/no-workbenches')) {
         readStreamSource = path.resolve('./test_resources/get_info/no_workbenches.json')
+      } else if (pathname.startsWith('/missing-components')) {
+        readStreamSource = path.resolve('./test_resources/get_info/missing_components.json')
       }
 
       const responseStream = createReadStream(readStreamSource);
@@ -469,35 +471,194 @@ test('test that launcher displays a message when all workebenches are disabled',
   model.beginPoll(callback);
 });
 
-
-// test('test that launcher displays a message when all workebenches are disabled', done => {
-//   // Take the model without workbenches
-//   const model = new OfflineModel('', modelData[1]);
-//   const callback = async (displayModel: DisplayModel) => {
-//     displayModel;
-//     const ref = React.createRef<LaunchModal>();
+test('test that launcher displays a message when JupyterLab session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
    
-//     render(
-//       <LaunchModal 
-//         remote={ model } 
-//         display={ displayModel } 
-//         hideCancel={ false } 
-//         forceNav={ false } 
-//         ref={ ref }
-//         onError={ () => { /* do nothing */ } }
-//         onLauncherUiRendered={ () => { 
-//           try {
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="JupyterLab"]') as HTMLDivElement;             
 
-//           } catch (err) {
-//             done(err);
-//           }
-//         } }
-//         rpcUrlPrefix={ `${URL_PREFIX}/no-workbenches` }
-//       />);
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(jupyterLabBtn);
+            });
 
-//     act(() => {
-//       ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-//     });
-//   };
-//   model.beginPoll(callback);
-// });
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBe(
+              "JupyterLab Sessions cannot be started because a necessary dependency is not installed: Jupyter. Please contact your system adminstrator for assistance.");
+            expect(fieldSetEle.children[3].textContent).toBe("More details about installing Jupyter can be found here.");
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when Jupyter Notebook session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="Jupyter Notebook"]') as HTMLDivElement;             
+
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(jupyterNbBtn);
+            });
+
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBe(
+              "Jupyter Notebook Sessions cannot be started because a necessary dependency is not installed: Jupyter. Please contact your system adminstrator for assistance.");
+            expect(fieldSetEle.children[3].textContent).toBe("More details about installing Jupyter can be found here.");
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when RStudio Pro session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="RStudio Pro"]') as HTMLDivElement;             
+
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(rstudioProBtn);
+            });
+
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBe(
+              "RStudio Pro Sessions cannot be started because a necessary dependency is not installed: R. Please contact your system adminstrator for assistance.");
+            expect(fieldSetEle.children[3].textContent).toBe("More details about installing R can be found here.");
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/resources/install-r/');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when VS Code session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="VS Code"]') as HTMLDivElement;             
+
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(vsCodeBtn);
+            });
+
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBe(
+              "VS Code Sessions cannot be started because a necessary dependency is not installed: code-server. Please contact your system adminstrator for assistance.");
+            expect(fieldSetEle.children[3].textContent).toBe("More details about installing code-server can be found here.");
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
