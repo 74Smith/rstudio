@@ -42,7 +42,10 @@ URL_PREFIX;
 const mockServer = new MockServer({ port: PORT });
 
 beforeAll(async () => {
-  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/model/launcher_kubernetes.json' ]));
+  Array.prototype.push.apply(modelData, await loadTestModels([ 
+    './test_resources/model/launcher_kubernetes.json',
+    './test_resources/model/no_workbenches.json'
+   ]));
 
   // load in the launcher UI
   scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
@@ -62,6 +65,8 @@ beforeAll(async () => {
         readStreamSource = path.resolve('./test_resources/get_info/no_session_images.json');
       } else if (pathname.startsWith('/info-multi-workbench')) {
         readStreamSource = path.resolve('./test_resources/get_info/multi_workbench.json');
+      } else if (pathname.startsWith('/no-workbenches')) {
+        readStreamSource = path.resolve('./test_resources/get_info/no_workbenches.json')
       }
 
       const responseStream = createReadStream(readStreamSource);
@@ -374,7 +379,6 @@ test('test that launcher switches images and auto-generates names', done => {
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-
             const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
@@ -424,3 +428,76 @@ test('test that launcher switches images and auto-generates names', done => {
   };
   model.beginPoll(callback);
 });
+
+test('test that launcher displays a message when all workebenches are disabled', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[1]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const expectedMessage = "No Workbenches available. Please contact your system administrator for assistance.";
+            const workbenchSelector = document.querySelector('div.workbench-selection') as HTMLDivElement; 
+            
+            expect(workbenchSelector.children.length).toBe(1);
+            expect(workbenchSelector.children[0]).toBeTruthy();
+            expect(workbenchSelector.children[0].textContent).toBeTruthy();
+            expect(workbenchSelector.children[0].textContent).toBe(expectedMessage);
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/no-workbenches` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+
+// test('test that launcher displays a message when all workebenches are disabled', done => {
+//   // Take the model without workbenches
+//   const model = new OfflineModel('', modelData[1]);
+//   const callback = async (displayModel: DisplayModel) => {
+//     displayModel;
+//     const ref = React.createRef<LaunchModal>();
+   
+//     render(
+//       <LaunchModal 
+//         remote={ model } 
+//         display={ displayModel } 
+//         hideCancel={ false } 
+//         forceNav={ false } 
+//         ref={ ref }
+//         onError={ () => { /* do nothing */ } }
+//         onLauncherUiRendered={ () => { 
+//           try {
+
+//           } catch (err) {
+//             done(err);
+//           }
+//         } }
+//         rpcUrlPrefix={ `${URL_PREFIX}/no-workbenches` }
+//       />);
+
+//     act(() => {
+//       ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+//     });
+//   };
+//   model.beginPoll(callback);
+// });
