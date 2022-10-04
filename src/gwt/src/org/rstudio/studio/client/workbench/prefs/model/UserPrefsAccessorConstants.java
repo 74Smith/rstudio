@@ -1975,6 +1975,22 @@ public interface UserPrefsAccessorConstants extends Constants {
    @DefaultStringValue("When enabled, any pending console input will be discarded when an (uncaught) R error occurs.")
    String discardPendingConsoleInputOnErrorDescription();
 
+   /**
+    * A integer value, 1-200, to set the editor scroll multiplier. The higher the value, the faster the scrolling.
+    */
+   @DefaultStringValue("Editor scroll speed sensitivity")
+   String editorScrollMultiplierTitle();
+   @DefaultStringValue("A integer value, 1-200, to set the editor scroll multiplier. The higher the value, the faster the scrolling.")
+   String editorScrollMultiplierDescription();
+
+   /**
+    * Control how text is rendered within the IDE surface.
+    */
+   @DefaultStringValue("Text rendering")
+   String textRenderingTitle();
+   @DefaultStringValue("Control how text is rendered within the IDE surface.")
+   String textRenderingDescription();
+
 
 
 }

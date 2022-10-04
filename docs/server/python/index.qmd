@@ -1,0 +1,12 @@
+---
+title: Overview
+---
+
+## Python {.pro-header}
+
+Posit Workbench lets users and administrators control which version of Python they use. Capabilities include:
+
+- Administrators can install several versions of Python and specify a global default.
+- Users can switch between any of the available versions of Python.
+
+Flexible control over Python versions makes it easier to provide new versions of Python for users or virtual environments that require them; while at the same time not disrupting existing work that requires older versions.

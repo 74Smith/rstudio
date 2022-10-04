@@ -18,6 +18,7 @@
 ### Python
 
 - RStudio attempts to infer the appropriate version of Python when "Automatically activate project-local Python environments" is checked and the user has not requested a specific version of Python. This Python will be stored in the environment variable "RETICULATE_PYTHON_FALLBACK", available from the R console, the Python REPL, and the RStudio Terminal (#9990)
+- Shiny for Python apps now display a "Run App" button on the Source editor toolbar. (Requires `shiny` Python package v0.2.7 or later.)
 
 ### Quarto
 
@@ -49,6 +50,7 @@
 - Fixed bringing main window under active secondary window when executing background command (#11407)
 - Fix for schema version comparison that breaks db in downgrade -> upgrade scenarios (rstudio-pro#3572)
 - Fixed an issue in the Electron build of the IDE on Macs where users could not clone a git repository via password-protected SSH or HTTPS (#11693)
+- Fixed scroll speed sensitivity for Mac and Linux and added a preference to adjust it (#11578)
 
 ### Jupyter
 

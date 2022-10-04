@@ -4531,6 +4531,24 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     String editingTabWidthLabel();
 
     /**
+     * Translated "Editor scroll speed sensitivity"
+     *
+     * @return translated "Editor scroll speed sensitivity"
+     */
+    @DefaultMessage("Editor scroll speed sensitivity")
+    @Key("editorScrollMultiplier")
+    String editorScrollMultiplier();
+
+    /**
+     * Translated "Adjust the editor scroll speed sensitivity. Higher is faster."
+     *
+     * @return translated "Adjust the editor scroll speed sensitivity. Higher is faster."
+     */
+    @DefaultMessage("Adjust the editor scroll speed sensitivity. Higher is faster.")
+    @Key("editorScrollMultiplierDesc")
+    String editorScrollMultiplierDesc();
+
+    /**
      * Translated "Auto-detect code indentation"
      *
      * @return translated "Auto-detect code indentation"
@@ -5079,4 +5097,24 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     @DefaultMessage("Show full path to project in window title")
     @Key("fullProjectPathInWindowTitleLabel")
     String fullProjectPathInWindowTitleLabel();
+    
+    /**
+     * Translated "Text rendering:"
+     *
+     * @return translated "Text rendering:"
+     */
+    @DefaultMessage("Text rendering:")
+    @Key("textRenderingLabel")
+    String textRenderingLabel();
+    
+    /**
+     * Translated "Geometric Precision"
+     *
+     * @return translated "Geometric Precision"
+     */
+    @DefaultMessage("Geometric Precision")
+    @Key("geometricPrecision")
+    String geometricPrecision();
+    
+    
 }
