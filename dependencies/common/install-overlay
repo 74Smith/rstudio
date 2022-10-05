@@ -122,6 +122,9 @@ if [ "$PLATFORM" == "Linux" ]; then
 
    # launcher - requires linux flavor
    ../install-launcher $1
+
+   ../install-code-server
+   ../install-vscode-ext
 fi
 
 # back to install dir
