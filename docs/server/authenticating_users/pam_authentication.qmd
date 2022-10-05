@@ -19,7 +19,7 @@ To learn more about PAM and the many options and modules available for it see th
 - [http://tldp.org/HOWTO/User-Authentication-HOWTO/x115.html](http://tldp.org/HOWTO/User-Authentication-HOWTO/x115.html)
 - [http://linux.die.net/man/8/pam](http://linux.die.net/man/8/pam)
 
-### PAM & provisioning
+### PAM and provisioning
 
 PAM recommendations for user provisioning:
 
