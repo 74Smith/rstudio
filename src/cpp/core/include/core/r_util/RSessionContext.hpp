@@ -257,7 +257,6 @@ struct SessionContext
        return username < other.username ||
               (username == other.username && scope < other.scope);
    }
-
 };
 
 
