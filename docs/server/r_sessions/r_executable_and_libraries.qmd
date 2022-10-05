@@ -137,7 +137,7 @@ It is also possible to control these features independently, which can be helpfu
 
 ##### Skipping workspace restoration
 
-To skip workspace restoration (i.e. reloading the contents of the global environment), append `?restore_workspace=0` to the R session's full URL. For example:
+To skip workspace restoration (i.e., reloading the contents of the global environment), append `?restore_workspace=0` to the R session's full URL. For example:
 
     https://yourcorp/rstudio/s/4cc57da229b59e81c306b/?restore_workspace=0
 
