@@ -187,15 +187,14 @@ then
          "Run 'install-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
 fi
 
-if [ $needToUpgrade -eq 1 ]
+if [[ $needToUpgrade -eq 1 ]]
 then
    # warn and exit if upgrade code-server is required
    1>&2 echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
          "minimum version of '$minCodeServerVersion', and the current version is '$codeServerVersion'. " \
          "The recommended version of code-server is '$latestCodeServerVersion'. " \
          "Run 'install-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
-      exit 1
-   fi
+   exit 1
 fi
 
 # read the extension config file to see if we should install any other extensions

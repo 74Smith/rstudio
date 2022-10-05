@@ -44,16 +44,16 @@ ProgramStatus Options::read()
       value<bool>(&enabled_)->default_value(false),
       "whether vscode integration is enabled")
      ("exe",
-      value<std::string>(&exe_)->default_value("/opt/code-server/code-server"),
-      "path to the workbench executable")
+      value<std::string>(&exe_)->default_value("/usr/lib/rstudio-server/bin/code-server/bin/code-server"),
+      "path to the code-server executable")
      ("version",
       value<std::string>(&version_)->default_value("auto"),
-      "version of code-server binary")
+      "deprecated: Workbench installation now includes supported code-server")
      ("min-ext-version",
       value<std::string>(&minExtVersion_)->default_value("auto"),
-      "version of RStudio Workbench extension")
+      "deprecated: Workbench installation now includes the extension")
      ("args",
-      value<std::string>(&args_)->default_value("--host=0.0.0.0"),
+      value<std::string>(&args_)->default_value("--version --host=0.0.0.0"),
       "additional arguments passed to executable")
      ("session-clusters",
       value<std::string>(&sessionClusters_)->default_value(""),
