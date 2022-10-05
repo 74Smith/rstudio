@@ -49,7 +49,7 @@ Note that when using the JSON format the entire file is not a valid JSON object 
 
 ### R session auditing
 
-Posit Workbench can be optionally configured to write an audit log of session related events (e.g. login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
+Posit Workbench can be optionally configured to write an audit log of session related events (e.g., login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
 
 ```ini
 # /etc/rstudio/rserver.conf
