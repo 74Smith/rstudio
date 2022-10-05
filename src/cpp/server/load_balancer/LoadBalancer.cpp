@@ -241,26 +241,16 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
 
    std::string hostNode = ptrConnection->request().queryParamValue("host_node");
 
-   if (alreadyProxied)
-      LOG_DEBUG_MESSAGE("Already proxied in proxyFilter for: " + ptrConnection->request().uri());
-   else
-      LOG_DEBUG_MESSAGE("Start proxyFilter for: " + ptrConnection->request().uri());
-
    // Host node is used to direct the request to a specific node that's independent of the session, for project sharing
    if (jobLauncherSession && hostNode.empty())
    {
       // If the job launcher is using a different cluster or local routing is disabled proxy requests directly from this rserver to the session
       if (!config().launcherDirectProxy())
-      {
-         LOG_DEBUG_MESSAGE("Not proxying job launcher session request - not direct load balancing: " + ptrConnection->request().uri());
          return false;
-      }
 
       // An optimization to avoid a loopback request if we need to lookup the job endpoint and find it's for this node
       if (!isCachedNeedsDirectProxy(context.scope.sessionId(), context.username))
          return false;
-
-      LOG_DEBUG_MESSAGE("About to call getLauncherSessionJobInfo for: " + ptrConnection->request().uri());
 
       Error jobLauncherError = session_proxy::overlay::getLauncherSessionJobInfo(context.scope.sessionId(), context.username,
          [=](const session_proxy::overlay::SessionJobInfo& jobInfo, bool cachedJobInfo)
@@ -291,7 +281,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                    else
                    {
                       // Return an error so the other node will clear it's cache and retry
-                      LOG_ERROR_MESSAGE("Rejecting proxy request for launcher session on a different node: " + jobNode.host);
+                      LOG_DEBUG_MESSAGE("Rejecting proxy request for launcher session on a different node: " + jobNode.host);
                       proxyFailed(ptrConnection);
                    }
                    return;
@@ -340,11 +330,10 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    // handle the request if proxied from another rserver in the cluster
    if (alreadyProxied)
    {
-      LOG_DEBUG_MESSAGE("Load balancer proxy filter with via header: " + ptrConnection->request().uri());
+      LOG_DEBUG_MESSAGE("Not proxying previously proxied request: " + ptrConnection->request().uri());
       return false;
    }
 
-   // otherwise we need to proxy it...
    std::vector<Node> nodes;
    core::http::Headers headers;
 
@@ -359,7 +348,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          hostNode = std::string();
       }
       else
-         LOG_DEBUG_MESSAGE("Load balancer host node: " + ptrConnection->request().uri() + ": hostNode: " + hostNode);
+         LOG_DEBUG_MESSAGE("Load balancing - explicit proxy of request: " + ptrConnection->request().uri() + ": to hostNode: " + hostNode);
    }
 
    bool fromCookie = false;
@@ -560,17 +549,17 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
    }
 
    // Proxy the request to the server node that is running the job
-   //nodes.push_back(jobNode);
-
    core::http::Headers headers;
 
    // require a session on the receiving node (maybe not needed for job launcher sessions?)
    headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
+   // Authorize this server-to-server request for the session user
    headers.push_back(core::http::Header(kRStudioRpcCookieHeader, createServerRpcProxyAuthCookie(username, *pRequest)));
    headers.push_back(viaHeader(*pRequest));
 
+   // If this request came from rworkspaces, it will have the session-rpc-key in the request which is not
+   // the same (and thus invalid) for other servers in the cluster
    pRequest->removeHeader(kServerRpcSecretHeader);
-
 
    sendRequest(server::server()->ioService(),
                jobNode,
