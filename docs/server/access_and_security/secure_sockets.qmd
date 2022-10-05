@@ -37,7 +37,7 @@ $ sudo chmod 600 /var/certs/your_domain_name.key
 ```
 
 ::: {.callout-note}
-Note when using an existing load balancing environment and enabling or disabling SSL, the load balancing cluster will need to be reset. See [Defining nodes](../load_balancing/configuration.qmd#defining-nodes) for more information.
+When using an existing load balancing environment and enabling or disabling SSL, the load balancing cluster will need to be reset. See [Defining nodes](../load_balancing/configuration.qmd#defining-nodes) for more information.
 :::
 
 ### Secure session communication
