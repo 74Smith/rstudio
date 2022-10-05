@@ -19,7 +19,7 @@ If you are installing a new [Apache](http://httpd.apache.org/) or [Nginx](http:/
 
 #### Add a proxy pass directive
 
-The proxy pass directive controls which URLs are forwarded to RStudio Workbench. If the proxy server is shared with other applications, choose a path prefix that identifies RStudio requests, e.g. `/rstudio`. Otherwise, for a dedicated proxy server, send all requests to RStudio by specifying a location of `/`. The proxy pass directive requires the host name or ip address of RStudio Workbench. In the examples below, replace localhost with RStudio's host name or ip address when the proxy server is not local. The proxy pass directive also requires a protocol in the target URL. Use https when RStudio itself has SSL enabled (with the setting ssl-enabled=1 in rserver.conf), otherwise use http.
+The proxy pass directive controls which URLs are forwarded to RStudio Workbench. If the proxy server is shared with other applications, choose a path prefix that identifies RStudio requests, e.g., `/rstudio`. Otherwise, for a dedicated proxy server, send all requests to RStudio by specifying a location of `/`. The proxy pass directive requires the host name or ip address of RStudio Workbench. In the examples below, replace localhost with RStudio's host name or ip address when the proxy server is not local. The proxy pass directive also requires a protocol in the target URL. Use https when RStudio itself has SSL enabled (with the setting ssl-enabled=1 in rserver.conf), otherwise use http.
 
 Here's the proxy_pass directive for Nginx with the /rstudio prefix and ssl-enabled=0:
 
