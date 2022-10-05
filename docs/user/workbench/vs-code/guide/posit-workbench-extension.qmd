@@ -26,6 +26,7 @@ We have ensured the following server types can be proxied when using the extensi
 - Shiny for Python
 - Shiny for R
 - Streamlit
+- Flask
 
 ::: callout-note
 When running a Dash application, `python-dotenv` must be installed for the proxied web server feature to function correctly. Otherwise, you may see a loading screen instead of the expected application.
