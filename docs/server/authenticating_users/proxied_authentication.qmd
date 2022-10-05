@@ -52,7 +52,7 @@ auth-proxy-sign-out-url=http://example.com/sign-out
 
 You should be sure in setting up the proxy server that traffic bound for the sign-in and sign-out URLs is excluded from forwarding to Posit Workbench (otherwise it will end up in an infinite redirect loop).
 
-#### Sign-In delay
+#### Sign-in delay
 
 During proxied authentication in Posit Workbench, there is a brief transition page that shows the username and some other information. By default this transition happens almost immediately. If you wish to present this page for a longer period of time, you can use the option `auth-proxy-sign-in-delay` to delay the transition for some seconds.
 
