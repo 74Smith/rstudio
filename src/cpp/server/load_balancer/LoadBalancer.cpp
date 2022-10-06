@@ -67,6 +67,7 @@
 #include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
 #include "../ServerDistributedEvents.hpp"
+#include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -176,10 +177,11 @@ void retryJobSessionProxy(boost::shared_ptr<core::http::AsyncConnection> ptrConn
                           const session_proxy::ClientHandler& clientHandler)
 {
     // try again in case we have stale job info
-    session_proxy::overlay::removeCachedSessionJobInfo(context.scope.sessionId(), context.username);
+    job_launcher::removeSessionCaches(context.scope.sessionId(), context.username);
     if (!proxyFilter(ptrConnection, context, clientHandler))
     {
        // This should never happen because we will identify it as a job launcher session again
+       // and the cache has been cleared so it needs to at least do a loopback proxy request
        LOG_ERROR_MESSAGE("Proxy filter for job launcher session did not handle the request");
        proxyFailed(ptrConnection);
     }
@@ -206,7 +208,7 @@ void jobLauncherProxyFailed(
 
 // Can we tell from the cache whether it's ok to skip the load balancing proxy filter and handle this
 // request on this node as normal.
-bool isCachedNeedsDirectProxy(const std::string& sessionId, const std::string& username)
+bool isCachedNeedsLocalProxy(const std::string& sessionId, const std::string& username)
 {
    session_proxy::overlay::SessionJobInfo jobInfo;
    if (session_proxy::overlay::getCachedSessionJobInfo(sessionId, username, &jobInfo))
@@ -245,11 +247,11 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    if (jobLauncherSession && hostNode.empty())
    {
       // If the job launcher is using a different cluster or local routing is disabled proxy requests directly from this rserver to the session
-      if (!config().launcherDirectProxy())
+      if (!config().launcherLocalProxy())
          return false;
 
       // An optimization to avoid a loopback request if we need to lookup the job endpoint and find it's for this node
-      if (!isCachedNeedsDirectProxy(context.scope.sessionId(), context.username))
+      if (!isCachedNeedsLocalProxy(context.scope.sessionId(), context.username))
          return false;
 
       Error jobLauncherError = session_proxy::overlay::getLauncherSessionJobInfo(context.scope.sessionId(), context.username,
@@ -457,9 +459,12 @@ void retrySessionRpcProxy(boost::shared_ptr<http::Request> pRequest,
                           const http::ResponseHandler& onResponse,
                           const http::ErrorHandler& onError)
 {
-   session_proxy::overlay::removeCachedSessionJobInfo(sessionId, username);
+   job_launcher::removeSessionCaches(sessionId, username);
    if (!proxySessionRpcRequest(pRequest, sessionId, username, onResponse, onError))
-      LOG_ERROR_MESSAGE("Failed in retry session rpc request"); // remove from cache failed?
+   {
+      LOG_ERROR_MESSAGE("Failed to handle request in retry session rpc request"); // remove from cache failed?
+      onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+   }
 }
 
 void sessionRpcProxyFailed(
@@ -558,7 +563,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
    headers.push_back(viaHeader(*pRequest));
 
    // If this request came from rworkspaces, it will have the session-rpc-key in the request which is not
-   // the same (and thus invalid) for other servers in the cluster
+   // the same (and causes an error if we include it, even with a valiud cookie) for other servers in the cluster
    pRequest->removeHeader(kServerRpcSecretHeader);
 
    sendRequest(server::server()->ioService(),
@@ -583,10 +588,10 @@ bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
                             http::ResponseHandler onResponse,
                             http::ErrorHandler onError)
 {
-   if (!isLoadBalanced() || !getServerBoolOption(kLauncherSessionsEnabled) || !config().launcherDirectProxy())
+   if (!isLoadBalanced() || !getServerBoolOption(kLauncherSessionsEnabled) || !config().launcherLocalProxy())
       return false;
 
-   if (!isCachedNeedsDirectProxy(sessionId, username))
+   if (!isCachedNeedsLocalProxy(sessionId, username))
    {
       LOG_DEBUG_MESSAGE("Skipping proxy of session rpc request: " + pRequest->uri() + " - cached local node");
       return false;

@@ -161,6 +161,8 @@ void cacheSessionEndpoint(const std::string& sessionId,
 
 bool launcherSessionsEnabled(bool checkLicense = true);
 
+void removeSessionCaches(const std::string& sessionId, const std::string& username);
+
 namespace JobsEnabledCheck
 {
    constexpr unsigned CHECK_MINIMAL            = 0b00000000;

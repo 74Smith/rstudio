@@ -33,7 +33,7 @@
 #define kLoadBalancerConfig       "load-balancer"
 #define kLauncherBalancingEnabled "launcher-balancing-enabled"
 #define kLauncherBalancingCluster "launcher-balancing-cluster"
-#define kLauncherDirectProxy "launcher-direct-proxy"
+#define kLauncherLocalProxy "launcher-local-proxy"
 
 namespace rstudio {
 namespace core {
@@ -108,7 +108,7 @@ public:
 
    std::string launcherBalancingCluster() const;
 
-   bool launcherDirectProxy() const;
+   bool launcherLocalProxy() const;
 
    bool isValidNode(const std::string hostName) const;
 
@@ -137,7 +137,7 @@ private:
    bool verifySslCerts_;
    bool launcherBalancingEnabled_;
    std::string launcherBalancingCluster_;
-   bool launcherDirectProxy_;
+   bool launcherLocalProxy_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

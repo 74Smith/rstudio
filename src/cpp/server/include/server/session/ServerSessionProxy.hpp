@@ -115,6 +115,11 @@ bool checkForValidUserSession(const std::string& username);
 
 void socketConnectionClosed(const std::string& username);
 
+bool applyProxyFilter(
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      const core::r_util::SessionContext& context,
+      const ClientHandler& clientHandler);
+
 } // namespace session_proxy
 } // namespace server
 } // namespace rstudio

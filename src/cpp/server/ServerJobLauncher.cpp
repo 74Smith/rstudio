@@ -1780,6 +1780,7 @@ void constructJob(const std::string& sessionUrl,
    log::forwardLogOptionsEnvVars(&pJob->environment);
 }
 
+
 Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,
                     const LaunchParameters& launchParams,
@@ -1804,9 +1805,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string sessionIdentifier = project + profile.context.scope.id();
 
       // Just in case we are resuming a session, make sure the old endpoint ssl, and proxy port caches are removed first
-      removeCachedSessionEndpoint(sessionIdentifier, profile.context.username);
-      session_proxy::overlay::removeCachedSessionJobInfo(sessionIdentifier, profile.context.username);
-      session_proxy::overlay::removeCachedSessionProxyPort(sessionIdentifier, profile.context.username);
+      removeSessionCaches(sessionIdentifier, profile.context.username);
 
       Error profileError = setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
                                   isSecureRequest, &profile);
@@ -2000,9 +1999,7 @@ Error sendJobSessionRequest(const http::Request& request,
       sendRequest(cachedEndpoints, sessionId, sessionSslCert,
        [=](const Error&)
        {
-          removeCachedSessionEndpoint(sessionId, pJob->user);
-          session_proxy::overlay::removeCachedSessionJobInfo(sessionId, pJob->user);
-          session_proxy::overlay::removeCachedSessionProxyPort(sessionId, pJob->user);
+          removeSessionCaches(sessionId, pJob->user);
 
           // cached endpoint no longer works - try to get latest endpoints
           Error error = launcherClient()->getJobEndpoints(
@@ -2064,6 +2061,14 @@ void removeCachedSessionEndpoint(const std::string& sessionId,
 {
    std::string key = sessionId + "." + username;
    s_endpointCache.remove(key);
+}
+
+void removeSessionCaches(const std::string& sessionId,
+                         const std::string& username)
+{
+   removeCachedSessionEndpoint(sessionId, username);
+   session_proxy::overlay::removeCachedSessionJobInfo(sessionId, username);
+   session_proxy::overlay::removeCachedSessionProxyPort(sessionId, username);
 }
 
 void cacheSessionEndpoint(const std::string& sessionId,
