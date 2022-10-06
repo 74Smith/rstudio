@@ -7,18 +7,17 @@ aliases:
 
 ### Overview
 
-RStudio allows you to specify a first project to automatically open for first time users of the system. To do this, set the `session-first-project-template-path` parameter in `rsession.conf` to an RStudio project directory. This directory will be copied into the user's home directory upon first running the IDE, and will automatically open the project contained within. For example:
+Posit Workbench allows you to specify a first project to automatically open for first time users of the system with the RStudio Pro IDE. To do this, set the `session-first-project-template-path` parameter in `rsession.conf` to an RStudio Pro project directory. This directory will be copied into the user's home directory upon first running the IDE, and will automatically open the project contained within. For example:
 
-```ini
-# /etc/rstudio/rsession.conf
+```{.ini filename="/etc/rstudio/rsession.conf"}
 session-first-project-template-path=/etc/rstudio/welcome-project
 ```
 
-In the example above, the project located within /etc/rstudio/welcome-project would be copied to users' home directories when first starting RStudio, and the project file `welcome-project.Rproj` would be run.
+In the example above, the project located within /etc/rstudio/welcome-project would be copied to users' home directories when first starting an RStudio Pro session, and the project file `welcome-project.Rproj` would be run.
 
 The project file must be named the same as the directory it is contained in. For the above example, the project file must be named `welcome-project.Rproj`. In addition, you must ensure that the project directory is fully readable and executable by your users, as they will be copying the contents of the directory into their home directory.
 
-If you copy an existing project to be used as a project template, ensure that you delete the RStudio metadata folders and files contained within the project directory. You will want to ensure you delete the following:
+If you copy an existing project to be used as a project template, ensure that you delete the RStudio Pro metadata folders and files contained within the project directory. You will want to ensure you delete the following:
 
 - `.Rproj.user`
 - `.Rhistory`

@@ -4,7 +4,7 @@ aliases:
   - /r-sessions.html#rstudio-desktop-pro
 ---
 
-Users of [RStudio Desktop Pro](https://www.rstudio.com/products/rstudio-desktop-pro/download-commercial/) can launch and connect to remote Posit Workbench R sessions, allowing them to do their work on a more powerful computing system while providing the enhanced desktop look-and-feel. 
+Users of [RStudio Desktop Pro](https://www.rstudio.com/products/rstudio-desktop-pro/download-commercial/) can launch and connect to remote Posit Workbench RStudio Pro Sessions, allowing them to do their work on a more powerful computing system while providing the enhanced desktop look-and-feel. 
 
 
 ::: {.callout-note}

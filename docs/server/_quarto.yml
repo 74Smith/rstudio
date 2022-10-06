@@ -94,7 +94,7 @@ book:
         - r_sessions/session_startup_scripts.qmd
         - text: "User and Group Profiles"
           file: r_sessions/user_and_group_profiles.qmd
-        - text: "Multiple R Sessions"
+        - text: "Multiple RStudio Pro Sessions"
           file: r_sessions/multiple_r_sessions.qmd
         - text: "PAM Sessions"
           file: r_sessions/pam_sessions.qmd

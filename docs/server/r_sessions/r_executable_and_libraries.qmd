@@ -19,8 +19,7 @@ For versions of R installed by system package managers this will be `/usr/lib/R`
 
 If you want to override which version of R is used then you can use the `rsession-which-r` setting. For example:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-which-r=/usr/local/bin/R
 ```
 
@@ -32,10 +31,9 @@ The section above describes how RStudio Pro locates the global default version o
 
 ### Locating Shared Libraries
 
-You can add elements to the default `LD_LIBRARY_PATH` for R sessions (as determined by the R `ldpaths` script) by adding an `rsession-ld-library-path` entry to the server config file. This might be useful for ensuring that packages can locate external library dependencies that aren't installed in the system standard library paths. For example:
+You can add elements to the default `LD_LIBRARY_PATH` for RStudio Pro Sessions (as determined by the R `ldpaths` script) by adding an `rsession-ld-library-path` entry to the server config file. This might be useful for ensuring that packages can locate external library dependencies that aren't installed in the system standard library paths. For example:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-ld-library-path=/opt/someapp/lib:/opt/anotherapp/lib
 ```
 
@@ -45,7 +43,7 @@ Note that this change will not take effect until the server is restarted.
 
 #### Profile Script Execution
 
-RStudio Pro launches R sessions under a bash login shell. This means that prior to the execution of the R session the bash shell will read and execute commands  from this file if it exists:
+RStudio Pro launches RStudio Pro Sessions under a bash login shell. This means that prior to the execution of the RStudio Pro Session the bash shell will read and execute commands  from this file if it exists:
 
 ```bash
 /etc/profile
@@ -59,13 +57,13 @@ After reading that file, it looks for the following files and reads and executes
 ~/.profile
 ```
 
-If you have further RStudio-Pro-specific initialization logic (exporting environment variables, etc.) you can optionally create an R session specific profile script at:
+If you have further RStudio-Pro-specific initialization logic (exporting environment variables, etc.) you can optionally create an RStudio Pro Session specific profile script at:
 
 ```bash
 /etc/rstudio/rsession-profile
 ```
 
-If it exists this script will be executed prior to the bash shell that launches the R session. This script must be executable by all Post Workbench users, so it is recommended that you set its file permissions to `755` via the following command:
+If it exists this script will be executed prior to the bash shell that launches the RStudio Pro Session. This script must be executable by all Post Workbench users, so it is recommended that you set its file permissions to `755` via the following command:
 
 ```bash
 chmod 755 /etc/rstudio/rsession-profile
@@ -73,41 +71,37 @@ chmod 755 /etc/rstudio/rsession-profile
 
 In some situations, you will not want to run user shell profile scripts. This is also a good way to troubleshoot the inability for sessions to launch, as it could indicate a conflict is occurring due to environment variables being set in the shell profiles. To disable execution of the shell profiles, set the `rsession-no-profile` option to `1` in `/etc/rstudio/rserver.conf`. For example:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-no-profile=1
 ```
 
 #### Environment Variables
 
-R sessions inherit environment variables that are explicitly exported from the  profile scripts described above. It's also possible to append paths to the `LD_LIBRARY_PATH` environment variable using the `rsession-ld-library-path` option (see previous section for details).
+RStudio Pro Sessions inherit environment variables that are explicitly exported from the  profile scripts described above. It's also possible to append paths to the `LD_LIBRARY_PATH` environment variable using the `rsession-ld-library-path` option (see previous section for details).
 
 Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by Posit Workbench includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions](../r_sessions/pam_sessions.qmd) section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
 
 #### Program Supervisors
 
-You may also wish to run R sessions under a program supervisor that modifies their environment or available resources. You can specify a supervisor (and the arguments which control it's behavior) using the `rsession-exec-command` setting. For example:
+You may also wish to run RStudio Pro Sessions under a program supervisor that modifies their environment or available resources. You can specify a supervisor (and the arguments which control it's behavior) using the `rsession-exec-command` setting. For example:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-exec-command=nice -n 10
 ```
 
-This example uses the `nice` command to run all R sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles](../r_sessions/user_and_group_profiles.qmd) section for more details.
+This example uses the `nice` command to run all RStudio Pro Sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles](../r_sessions/user_and_group_profiles.qmd) section for more details.
 
 ### Diagnosing Session Problems {.pro-header}
 
 Posit Workbench allows you to launch sessions in a diagnostics mode to capture extended session trace information in the event that you run into problems. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-diagnostics-enabled=1
 ```
 
 When this setting is enabled, all sessions that are started will create a diagnostics file that contains extended launch diagnostics under the `/tmp` directory by default. To change the location, use the `rsession-diagnostics-dir` to point to the desired directory, like so:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-diagnostics-dir=/tmp/diagnostics
 ```
 
@@ -119,8 +113,7 @@ To diagnose containerized sessions (e.g. Kubernetes) launched via the Job Launch
 
 Strace information can be included in the diagnostics file by adding the `rsession-diagnostics-strace-enabled` flag as shown below. Before using this setting, ensure that strace is installed and is available on your users' path. These files will grow very large in a short amount of time so remember to turn off this option and do not use it to capture extended session runs.
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-diagnostics-enabled=1
 rsession-diagnostics-strace-enabled=1
 ```
@@ -137,7 +130,7 @@ It is also possible to control these features independently, which can be helpfu
 
 ##### Skipping Workspace Restoration
 
-To skip workspace restoration (i.e. reloading the contents of the global environment), append `?restore_workspace=0` to the R session's full URL. For example:
+To skip workspace restoration (i.e. reloading the contents of the global environment), append `?restore_workspace=0` to the RStudio Pro Session's full URL. For example:
 
     https://yourcorp/rstudio/s/4cc57da229b59e81c306b/?restore_workspace=0
 
@@ -145,7 +138,7 @@ Note that this will work *only if the session is not already running*. If you ar
 
 ##### Omitting .Rprofile
 
-To skip executing `.Rprofile`, append `run_rprofile=0` to the R session's full URL. For example:
+To skip executing `.Rprofile`, append `run_rprofile=0` to the RStudio Pro Session's full URL. For example:
 
     https://yourcorp/rstudio/s/4cc57da229b59e81c306b/?run_rprofile=0
 

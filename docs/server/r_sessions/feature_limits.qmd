@@ -62,8 +62,7 @@ Note that these options should be specified in the `/etc/rstudio/rsession.conf` 
 
 You can limit the maximum size of a file upload by using the `limit-file-upload-size-mb` setting. For example, the following limits file uploads to 100MB:
 
-```ini
-# /etc/rstudio/rsession.conf
+```{.ini filename="/etc/rstudio/rsession.conf"}
 limit-file-upload-size-mb=100
 ```
 
@@ -73,8 +72,7 @@ The default behavior is no limit on the size of file uploads.
 
 If you want to prevent runaway computations that consume 100% of the CPU you can set the maximum number of minutes to allow top-level R computations to run for using the `limit-cpu-time-minutes` setting. For example:
 
-```ini
-# /etc/rstudio/rsession.conf
+```{.ini filename="/etc/rstudio/rsession.conf"}
 limit-cpu-time-minutes=30
 ```
 
@@ -89,11 +87,10 @@ setTimeLimit(cpu = Inf)
 
 If your system uses the XFS file system ([http://en.wikipedia.org/wiki/XFS](http://en.wikipedia.org/wiki/XFS)) then Posit Workbench can be configured to notify users when they come close to or exceed their disk quota. You can enable this using the `limit-xfs-disk-quota` setting. For example:
 
-```ini
-# /etc/rstudio/rsession.conf
+```{.ini filename="/etc/rstudio/rsession.conf"}
 limit-xfs-disk-quota=1
 ```
 
-The user's XFS disk quota will be checked when the RStudio IDE loads and a warning message will be displayed if they are near to or over their quota.
+The user's XFS disk quota will be checked when the RStudio Pro IDE loads and a warning message will be displayed if they are near to or over their quota.
 
 

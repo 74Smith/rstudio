@@ -4,7 +4,7 @@ aliases:
   - /r-sessions.html#kerberos
 ---
 
-You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki/Kerberos_\(protocol\)) tickets to be made available for use by R sessions. This is accomplished using the [pam_sss](https://linux.die.net/man/8/pam_sss) PAM module. Note that you may need to install this module separately depending on which Linux distribution/version you are running.
+You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki/Kerberos_\(protocol\)) tickets to be made available for use by RStudio Pro Sessions. This is accomplished using the [pam_sss](https://linux.die.net/man/8/pam_sss) PAM module. Note that you may need to install this module separately depending on which Linux distribution/version you are running.
 
 ### Configuration
 
@@ -12,26 +12,24 @@ You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki
 You should be sure to understand the previous section on [PAM Sessions](pam_sessions.qmd) before attempting to modify your configuration to support Kerberos.
 :::
 
-The following are simple examples of the `pam_sss` and `sssd.conf` configuration directives you would need to add to use Kerberos with RStudio. Note that the sssd Kerberos back end supports a large number of options, some of which may be required to get Kerberos working correctly in your environment. You should consult the [documentation](https://linux.die.net/man/5/sssd-krb5) before proceeding to ensure you've specified all options correctly.
+The following are simple examples of the `pam_sss` and `sssd.conf` configuration directives you would need to add to use Kerberos with RStudio Pro Sessions. Note that the sssd Kerberos back end supports a large number of options, some of which may be required to get Kerberos working correctly in your environment. You should consult the [documentation](https://linux.die.net/man/5/sssd-krb5) before proceeding to ensure you've specified all options correctly.
 
 ::: {.callout-important}
 If you are migrating your Kerberos settings from the now deprecated `pam_krb5` to `pam_sss`, consult the [pam_krb5 migration documentation](https://sssd.io/docs/krb/krb-migration.html) for additional information.
 :::
 
 
-The main PAM profile for RStudio should be modified to include the following `pam_sss` directives:
+The main PAM profile for Workbench should be modified to include the following `pam_sss` directives:
 
-```ini
-# /etc/pam.d/rstudio
+```{.ini filename="/etc/pam.d/rstudio"}
 auth       sufficient     pam_sss.so
 account    required       pam_sss.so
 session    requisite      pam_sss.so
 ```
 
-In addition to modifying the main PAM profile, you will also need to create a custom PAM session profile for RStudio (as described in [Creating a Custom Profile](pam_sessions.qmd#creating-a-custom-profile)). This needs to include the appropriate `pam_sss` directives. For example:
+In addition to modifying the main PAM profile, you will also need to create a custom PAM session profile for RStudio Pro Sessions (as described in [Creating a Custom Profile](pam_sessions.qmd#creating-a-custom-profile)). This needs to include the appropriate `pam_sss` directives. For example:
 
-```ini
-# /etc/pam.d/rstudio-session
+```{.ini filename="/etc/pam.d/rstudio-session"}
 auth        required      pam_sss.so
 account     [default=bad success=ok user_unknown=ignore] pam_sss.so
 password    sufficient    pam_sss.so use_authtok
@@ -42,16 +40,14 @@ Note that typically when you create a custom PAM session profile you include the
 
 To ensure that the custom PAM session profile is used by Posit Workbench and that PAM passwords are correctly forwarded to `pam_sss` you'll also need to add the following entries to the `rserver.conf` config file:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 auth-pam-sessions-profile=rstudio-session
 auth-pam-sessions-use-password=1
 ```
 
 Finally, you will need to specify Kerberos settings in `sssd.conf` (usually located at `/etc/sssd/sssd.conf`). For more information on SSSD configuration, see the [sssd.conf documentation](https://linux.die.net/man/5/sssd.conf) and the [sssd-krb5 documentation](https://linux.die.net/man/5/sssd-krb5).
 
-```ini
-# /etc/sssd/sssd.conf
+```{.ini filename="/etc/sssd/sssd.conf"}
 [sssd]
 services = nss, pam
 
@@ -84,7 +80,7 @@ Some additional notes regarding configuration:
 
 - The examples above are not *complete* examples but rather illustrations of the `pam_sss` and `sssd.conf` entries that need to be present. Your local environment may have many additional entries which you should ensure are also included as necessary.
 
-You should be sure to suspend active R sessions and to restart RStudio after making configuration changes to ensure that the new settings are being used. You can do this as follows:
+You should be sure to suspend active RStudio Pro Sessions and to restart Workbench after making configuration changes to ensure that the new settings are being used. You can do this as follows:
 
 ```bash
 sudo rstudio-server force-suspend-all
@@ -93,7 +89,7 @@ sudo rstudio-server restart
 
 ### Testing and Troubleshooting
 
-After making the required configuration changes you should test your updated PAM configuration in isolation from RStudio using the `pamtester` utility as described in [Diagnosing PAM Authentication Problems](../authenticating_users/pam_authentication.qmd#diagnosing-pam-authentication-problems). The following command will test both authentication as well as issuing of Kerberos tickets:
+After making the required configuration changes you should test your updated PAM configuration in isolation from Workbench using the `pamtester` utility as described in [Diagnosing PAM Authentication Problems](../authenticating_users/pam_authentication.qmd#diagnosing-pam-authentication-problems). The following command will test both authentication as well as issuing of Kerberos tickets:
 
 ```bash
 sudo /usr/lib/rstudio-server/bin/pamtester --verbose \

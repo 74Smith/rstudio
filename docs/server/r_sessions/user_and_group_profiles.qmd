@@ -10,8 +10,8 @@ User and Group Profiles enable you to tailor the behavior of sessions on a per-u
 2) CPU affinity (i.e. which set of cores the session should be bound to)
 3) Scheduling priority (i.e. nice value)
 4) Resource limits (maximum memory, processes, open files, etc.)
-5) R session timeouts (amount of idle time which triggers session suspend)
-6) R session kill timeouts (amount of idle time which triggers a session to be destroyed and cleaned up)
+5) RStudio Pro Session timeouts (amount of idle time which triggers session suspend)
+6) RStudio Pro Session kill timeouts (amount of idle time which triggers a session to be destroyed and cleaned up)
 
 ### Creating Profiles
 
@@ -25,8 +25,7 @@ Profiles are defined within the file `/etc/rstudio/profiles`. Note that this fil
 
 Here's an example profiles file that illustrates each of these types:
 
-```ini
-# /etc/rstudio/profiles
+```{.ini filename="/etc/rstudio/profiles"}
 [*]
 cpu-affinity = 1-4
 max-processes = 800
@@ -62,7 +61,7 @@ session-limit=5
 
 By default there is no limit to the number of sessions other than the one specified by the license. This limit has no effect if greater than the number of sessions allowed by your license.
 
-This setting applies to all session types (RStudio, Jupyter, and VS Code).
+This setting applies to all session types (RStudio Pro, Jupyter, and VS Code).
 
 ### Session Timeout
 
@@ -76,18 +75,18 @@ session-timeout-minutes=360
 
 The default value if none is explicitly specified is 120 minutes.
 
-There are some conditions where an R session will not be suspended, these include:
+There are some conditions where an RStudio Pro Session will not be suspended, these include:
 
 1) When a top-level R computation is running
 2) When the R prompt is not in it's default state (e.g. during a debugging session)
 
-You can also specify that R sessions should never be suspended by setting the `session-timeout-minutes` to zero. For example:
+You can also specify that RStudio Pro Sessions should never be suspended by setting the `session-timeout-minutes` to zero. For example:
 
 ```ini
 session-timeout-minutes=0
 ```
 
-This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
+This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
 
 ### Session Timeout Kill
 
@@ -106,7 +105,7 @@ session-timeout-kill-hours=48
 
 The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can go without user interaction before being killed.
 
-This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
+This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
 
 #### Interaction with session-timeout-minutes
 
@@ -136,7 +135,7 @@ To determine the number of addressable cores on your system you can use the `npr
 $ nproc
 ```
 
-This setting applies to all session types (RStudio, Jupyter, and VS Code).
+This setting applies to all session types (RStudio Pro, Jupyter, and VS Code).
 
 #### Scheduling Priority
 
@@ -150,7 +149,7 @@ nice = 15
 
 Scheduler behavior around nice priorities varies by system. For more details see [nice use and effect](http://en.wikipedia.org/wiki/Nice_(Unix)#Use_and_effect).
 
-This setting applies to all session types (RStudio, Jupyter, and VS Code).
+This setting applies to all session types (RStudio Pro, Jupyter, and VS Code).
 
 ### Resource Limits
 
@@ -158,15 +157,15 @@ Profiles can also be used to specify limits on available memory as well as the m
 
 #### Available Memory
 
-The `max-memory-mb` setting controls the maximum amount of addressable memory for R sessions (by default memory is unlimited). This example specifies a limit of 2GB:
+The `max-memory-mb` setting controls the maximum amount of addressable memory for RStudio Pro Sessions (by default memory is unlimited). This example specifies a limit of 2GB:
 
 ```ini
 max-memory-mb = 2048
 ```
 
-Note that this value sets the amount of virtual memory that can be used by a process. Virtual memory includes code (i.e. shared libraries) loaded by the process as well as things like memory mapped files, so can often consume several hundred megabytes even for a vanilla R session. Therefore, you want to be sure not to set this threshold too low (in no case should you set it below 1024).
+Note that this value sets the amount of virtual memory that can be used by a process. Virtual memory includes code (i.e. shared libraries) loaded by the process as well as things like memory mapped files, so can often consume several hundred megabytes even for a vanilla RStudio Pro Session. Therefore, you want to be sure not to set this threshold too low (in no case should you set it below 1024).
 
-This setting applies to all session types (RStudio, Jupyter, and VS Code).
+This setting applies to all session types (RStudio Pro, Jupyter, and VS Code).
 
 #### Number of Processes
 
@@ -176,9 +175,9 @@ The `max-processes` setting controls the maximum number of system processes crea
 max-processes = 800
 ```
 
-Note that `max-processes` refers to the total number of system processes and threads the user needs to run their R sessions, and any jobs launched by that session.  A given R session may create many processes and threads behind the scenes so we recommend setting this value high and testing the outcome before deploying in production. Use `ps -LU username` to see the set of processes and threads running on behalf of the supplied `username`.
+Note that `max-processes` refers to the total number of system processes and threads the user needs to run their RStudio Pro Sessions, and any jobs launched by that session.  A given RStudio Pro Session may create many processes and threads behind the scenes so we recommend setting this value high and testing the outcome before deploying in production. Use `ps -LU username` to see the set of processes and threads running on behalf of the supplied `username`.
 
-This setting applies to all session types (RStudio, Jupyter, and VS Code).
+This setting applies to all session types (RStudio Pro, Jupyter, and VS Code).
 
 #### Number of Open Files
 
@@ -188,7 +187,7 @@ In most Linux environments there is a maximum of 1024 open files per process. Th
 max-open-files = 2048
 ```
 
-This setting applies to all session types (RStudio, Jupyter, and VS Code).
+This setting applies to all session types (RStudio Pro, Jupyter, and VS Code).
 
 ### Using Multiple Versions of R
 
@@ -205,11 +204,11 @@ Note that `r-version` specifies the full path to the directory where R is instal
 
 See the [R Versions](../r_versions/r_versions.html) chapter for additional details on running multiple versions of R on a single server.
 
-This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code.
+This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter or VS Code.
 
 ### Usage in Distributed Environments
 
-User profiles are still applicable when R sessions are not all co-located on the same server, but some considerations apply.
+User profiles are still applicable when RStudio Pro Sessions are not all co-located on the same server, but some considerations apply.
 
 #### Job Launcher 
 

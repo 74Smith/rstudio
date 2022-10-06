@@ -6,7 +6,7 @@ aliases:
 
 ### Overview
 
-Project Sharing is a feature of Posit Workbench that enables users to work together on RStudio projects. When enabled, a project owner may select any number of other Posit Workbench users as project collaborators. Posit Workbench manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
+Project Sharing is a feature of Posit Workbench that enables users to work together on RStudio Pro projects. When enabled, a project owner may select any number of other Posit Workbench users as project collaborators. Posit Workbench manages the permissions of files in the project to ensure that all collaborators can access them, enables multiple collaborators to edit a file simultaneously, and lets collaborators see who else is working inside a project with them.
 
 ### Prerequisites
 
@@ -26,8 +26,7 @@ Posit Workbench cannot grant access to shared projects in arbitrary locations. T
 
 By default only projects stored within the users' home directories can be shared. If you want share projects in a different location you can configure Posit Workbench with an additional root directory for all users:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 server-project-sharing-root-dir=/projects
 ```
 
@@ -68,8 +67,7 @@ where `/home/user1/project` is the full path to a directory owned by `user1`, an
 
 Because many Linux systems support POSIX compatible ACLs on the native filesystem, Posit Workbench uses them by default. You can also specify them explicitly as follows:
 
-```ini
-# /etc/rstudio/rsession.conf
+```{.ini filename="/etc/rstudio/rsession.conf"}
 nfs-acl-version=nfsv3
 ```
 
@@ -99,8 +97,7 @@ NFSv4 ACLs differ from NFSv3 ACLs in that they can associate a *domain* with eac
 
 Tell Posit Workbench the NFSv4 domain you want to use as follows:
 
-```ini
-# /etc/rstudio/rsession.conf
+```{.ini filename="/etc/rstudio/rsession.conf"}
 nfs-acl-version=nfsv4
 nfs4-principal-type=username
 nfs4-domain=mydomain.com
@@ -121,8 +118,7 @@ Projects can only be shared with users with provisioned local system accounts un
 
 The Posit Workbench user database is scanned to list Project Sharing users. This method of user scanning avoids making calls to the system to determine the available users, and prevents making queries to the system password database (such as LDAP). However, it only lists users who have previously logged in to Posit Workbench. To instead show all users on the server, set the following configuration to scan the system password database:
 
-```ini
-# /etc/rstudio/rsession.conf
+```{.ini filename="/etc/rstudio/rsession.conf"}
 project-sharing-enumerate-server-users=1
 ```
 
@@ -155,8 +151,7 @@ To use Project Sharing, a directory must be specified to which all users on the 
 
 In a load-balanced configuration, however, Posit Workbench does not provide a default, so it is necessary to provision a path both visible to and writable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to Posit Workbench via the `server-shared-storage-path` option, for example:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
@@ -174,8 +169,7 @@ If you are running Posit Workbench with a proxy, you'll need to make sure that y
 
 Project Sharing is enabled by default however you can disable it using the `server-project-sharing` option, for example:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 server-project-sharing=0
 ```
 
