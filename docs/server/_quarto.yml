@@ -9,12 +9,21 @@ website:
   navbar:
     pinned: true
     logo: images/posit-icon-fullcolor.svg
-    title: "Posit Workbench Administration Guide {{< var buildType >}} {{< var version >}}"
+    title: "Posit Workbench Administration Guide <br> {{< var buildType >}} {{< var version >}}"
+    collapse: false
     right:
-      - text: "Posit.co"
-        url: 'https://www.posit.co/'
-      - text: "Release Notes"
-        url: "https://www.rstudio.com/products/rstudio/release-notes/"
+      - text: Version
+        menu:
+          - text: 2022.07.2+576.pro12
+            url: https://docs.rstudio.com/ide/server-pro/2022.07.2%2B576.pro12/
+          - text: 2022.07.1+554.pro3
+            url: https://docs.rstudio.com/ide/server-pro/2022.07.1%2B554.pro3/
+          - text: 2022.07.0+548.pro5
+            url: https://docs.rstudio.com/ide/server-pro/2022.07.0%2B548.pro5/
+          - text: 2022.02.4+500.pro1
+            url: https://docs.rstudio.com/ide/server-pro/2022.02.4%2B500.pro1
+          - text: Additional versions
+            url: https://docs.rstudio.com/rsw/documentation/
       - text: "Guides"
         menu:
           - text: "Workbench Install Guide"
@@ -22,16 +31,23 @@ website:
           - text: "Workbench User Guide"
             url: 'https://docs.rstudio.com/ide/server-pro/user/'
           - text: "RStudio Open Source User Guide"
-            url: ' https://docs.rstudio.com/ide/user/'
-      - text: "Help"
-        url: "https://support.rstudio.com/hc/en-us"
-
+            url: 'https://docs.rstudio.com/ide/user/'
+      - text: "Release Notes"
+        url: "https://www.rstudio.com/products/rstudio/release-notes/"      
+      - icon: house
+        url: https://docs.rstudio.com/
+        aria-label: Posit Documentation website
+      - icon: question-circle
+        url: https://support.rstudio.com/
+        aria-label: Posit Professional Support
 
   
   sidebar:
     style: "docked"
     collapse-level: 1
+    collapse: false
     search: true
+    pinned: false
     contents:
       - section: "Getting Started"
         contents:
@@ -210,7 +226,6 @@ website:
           # - rstudio_server_configuration/rstudio_server_configuration.qmd
           - rstudio_server_configuration/rserver_conf.qmd
           - rstudio_server_configuration/rsession_conf.qmd
-
   page-footer:
     left: |
       Copyright © 2022 Posit, PBC. All Rights Reserved.

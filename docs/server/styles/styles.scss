@@ -57,6 +57,11 @@ pre.sourceCode.code-with-copy {
   letter-spacing: 0.05rem;
 }
 
+/* decrease font size for stacked title and version */
+.navbar-title {
+  font-size: 14pt;
+}
+
 /* increase padding around navbar links so less squished */
 .navbar-expand-lg .navbar-nav .nav-link {
   padding: 0rem 1rem;
