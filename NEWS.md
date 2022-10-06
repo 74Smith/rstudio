@@ -52,6 +52,8 @@
 ### Deprecated / Removed
 
 - Removed the Tools / Shell command (#11253)
+- Deprecated the vscode.conf "version" option for specifying the version of code-server as it is now bundled with Workbench and Session packages rather than being installed via a separate script (rstudio-pro#3643)
+- Deprecated the vscode.conf "min-ext-version" option for specifying the minimum version of the Posit Workbench VS Code extension as the extension is now bundled with Workbench and Session packages rather than being downloaded (rstudio-pro:3643)
 
 ### Fixed
 
