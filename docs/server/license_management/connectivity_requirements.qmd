@@ -30,7 +30,7 @@ If the port is not specified, the license manager will default to using port `10
 
 ### Offline Activation
 
-If your system has no connection to the Internet it's also possible to perform an offline activation. To do this, we recommend using our offline activation application which will walk you through the process: [RStudio Offline Activation](http://apps.rstudio.com/offline-activation/)
+If your system has no connection to the Internet it's also possible to perform an offline activation. To do this, we recommend using our offline activation application which will walk you through the process: [Posit Offline Activation](http://apps.rstudio.com/offline-activation/)
 
 To activate your license offline, you first generate an offline activation request as follows:
 
@@ -38,7 +38,7 @@ To activate your license offline, you first generate an offline activation reque
 $ sudo rstudio-server license-manager activate-offline-request <product-key>
 ```
 
-Executing this command will print an offline activation request to the terminal which you should copy and paste and enter into our [offline activation application](http://apps.rstudio.com/offline-activation) or send to RStudio customer support (<support@rstudio.com>). You will receive a reply with a file attachment that can be used to activate offline as follows:
+Executing this command will print an offline activation request to the terminal which you should copy and paste and enter into our [offline activation application](http://apps.rstudio.com/offline-activation) or send to Posit customer support (<support@rstudio.com>). You will receive a reply with a file attachment that can be used to activate offline as follows:
 
 ```bash
 $ sudo rstudio-server license-manager activate-offline <activation-file>
@@ -50,7 +50,7 @@ If you are renewing your license or want to move your license of Posit Workbench
 $ sudo rstudio-server license-manager deactivate-offline
 ```
 
-Executing this command will print an offline deactivation request to the terminal which you should copy and paste and enter into the [offline activation application](http://apps.rstudio.com/offline-activation) then send to RStudio customer support (<support@rstudio.com>).
+Executing this command will print an offline deactivation request to the terminal which you should copy and paste and enter into the [offline activation application](http://apps.rstudio.com/offline-activation) then send to Posit customer support (<support@rstudio.com>).
 
 You can also perform an offline check of your current license status using the following command:
 
