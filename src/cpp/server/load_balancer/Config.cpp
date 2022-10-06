@@ -438,9 +438,9 @@ Error Config::read()
          launcherBalancingCluster_ = launcherBalancingCluster;
 
          if (launcherLocalProxy.empty())
-            launcherLocalProxy = launcherBalancingEnabled_;
+            launcherLocalProxy_ = launcherBalancingEnabled_;
          else
-            launcherLocalProxy = (launcherLocalProxy != "0");
+            launcherLocalProxy_ = (launcherLocalProxy != "0");
       }
 
       // validate that there is a secure-cookie-key and that it
