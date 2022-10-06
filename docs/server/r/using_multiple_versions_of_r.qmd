@@ -2,6 +2,7 @@
 title: "Using Multiple Versions of R Concurrently"
 aliases:
   - /r-versions-1.html#using-multiple-versions-of-r-concurrently
+  - /r_versions/using_multiple_versions_of_r
 ---
 
 :::{.callout-note}

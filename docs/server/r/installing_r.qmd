@@ -2,6 +2,7 @@
 title: "Installing R"
 aliases:
   - /r-versions-1.html#installing-r
+  - /r_versions/installing_r
 ---
 
 We recommend installing multiple versions of R because an environment with multiple

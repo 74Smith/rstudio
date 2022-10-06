@@ -2,6 +2,7 @@
 title: "Overview"
 aliases:
   - /r-versions-1.html
+  - /r_versions/r_versions
 ---
 
 ## R Versions {.pro-header}
