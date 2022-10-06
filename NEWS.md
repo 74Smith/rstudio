@@ -36,6 +36,12 @@
 - Sets the `UVICORN_ROOT_PATH` environment variable to the proxied port URL for port 8000 in VS Code and Jupyter sessions, allowing FastAPI applications to run without additional configuration. (rstudio-pro#2660)
 - Handles `SIGTERM` signals to shut down more gracefully, for better interaction with service managers like `systemd`.
 
+#### VS Code Sessions
+
+- Open-source code-server and the Posit Workbench extension are installed with Workbench instead of being downloaded separately (rstudio-pro#3643)
+- VS Code sessions are enabled by default in a clean Workbench installation (rstudio-pro#3643)
+- Open-source code-server is upgraded to version 4.7.1 (rstudio-pro#3643)
+
 #### Posit Workbench VS Code Extension
 
 - Introduce Workbench Job management to VS Code Extension (rstudio/rstudio-pro#3784, rstudio/rstudio-pro#3565)
