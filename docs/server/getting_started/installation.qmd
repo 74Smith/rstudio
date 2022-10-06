@@ -69,7 +69,8 @@ RStudio Pro is installed and enabled by default.
 
 ### VS Code
 
-As of Workbench version 2022.11, VS Code is installed and enabled by default. 
+As of Workbench version 2022.12, VS Code is installed and enabled by default.
+
 ### Jupyter (Optional)
 
 We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
