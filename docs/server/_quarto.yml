@@ -123,7 +123,7 @@ book:
         - python/using_multiple_versions_of_python.qmd
     - part: "R"
       chapters:
-        - r/r_versions.qmd
+        - r/index.qmd
         - r/installing_r.qmd
         - r/configuring_default.qmd
         - r/using_multiple_versions_of_r.qmd
