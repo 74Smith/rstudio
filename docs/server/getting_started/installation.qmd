@@ -8,9 +8,10 @@ aliases:
 
 ### System and Platform Requirements
 
-Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following link for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements.
+Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following links for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements:
 
-[Posit Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
+- [Posit Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
+- [Platform Support](https://www.rstudio.com/about/platform-support/)
 
 ### R
 
@@ -20,7 +21,7 @@ Workbench requires an installation of R version 3.3.0 or higher. We recommend in
 
 We recommend installing Python under all configurations. If you choose to enable JupyterLab and Jupyter Notebook, Python is required.
 
-We recommend installing multiple versions of Python. An environment with multiple versions of Python helps you provide a stable, reproducible environment for your Python developers. See [Installing Python](../python/installing_python.qmd). for instructions on installing Python and for guidance on installing multiple versions of Python.
+We recommend installing multiple versions of Python. An environment with multiple versions of Python helps you provide a stable, reproducible environment for your Python developers. See [Installing Python](../python/installing_python.qmd) for instructions on installing Python and for guidance on installing multiple versions of Python.
 
 | IDE              | Python Installation Required? |
 | ---------------- | ----------------------------- |
@@ -28,6 +29,7 @@ We recommend installing multiple versions of Python. An environment with multipl
 | VS Code          | No                            |
 | JupyterLab       | Yes                           |
 | Jupyter Notebook | Yes                           |
+
 
 :::{.callout-note}
 RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
@@ -69,7 +71,8 @@ RStudio Pro is installed and enabled by default.
 
 ### VS Code
 
-As of Workbench version 2022.11, VS Code is installed and enabled by default. 
+As of Workbench version 2022.11, VS Code is installed and enabled by default.
+
 ### Jupyter (Optional)
 
 We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
