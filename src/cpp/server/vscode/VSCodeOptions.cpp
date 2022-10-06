@@ -48,7 +48,7 @@ ProgramStatus Options::read()
       "path to the code-server executable")
      ("version",
       value<std::string>(&version_)->default_value("auto"),
-      "deprecated: Workbench installation now includes supported code-server")
+      "version of code-server binary")
      ("min-ext-version",
       value<std::string>(&minExtVersion_)->default_value("auto"),
       "deprecated: Workbench installation now includes the extension")
