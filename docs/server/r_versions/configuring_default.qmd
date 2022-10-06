@@ -5,19 +5,23 @@ aliases:
 ---
 
 When multiple versions of R are installed you will need to specify which version
-is the default one for new R sessions. This can be done automatically via the
+is the default one for new RStudio Pro Sessions. This can be done automatically via the
 system PATH. However, several other mechanisms are provided when more flexibility
 is required.
 
+:::{.callout-note}
+This section of the docs applies only to RStudio Pro.
+:::
+
 ### Single Default Version of R
 
-RStudio uses the version of R pointed to by the output of the following command:
+RStudio Pro uses the version of R pointed to by the output of the following command:
 
 ```bash
 $ which R
 ```
 
-The `which` command performs a search for the R executable using the system PATH. RStudio will therefore by default bind to the same version that is run when R is executed from a terminal.
+The `which` command performs a search for the R executable using the system PATH. RStudio Pro will therefore by default bind to the same version that is run when R is executed from a terminal.
 
 For versions of R installed by system package managers this will be `/usr/lib/R`. For versions of R installed from source this will typically (but not always) be `/usr/local/lib/R`.
 
@@ -25,8 +29,7 @@ If you want to override which version of R is used, then you can use the `rsessi
 
 
 
-```bash
-# /etc/rstudio/rserver.conf
+```{.bash filename="/etc/rstudio/rserver.conf"}
 rsession-which-r=/usr/local/lib/R
 ```
 
@@ -36,7 +39,7 @@ rsession-which-r=/usr/local/lib/R
 
 You can use the [User and Group Profiles](../r_sessions/user_and_group_profiles.html) feature to specify distinct default versions of R for various users and groups. For example, the following profile configuration uses R 3.1.0 as the system default, R 3.2.0 for the `powerusers` group, and R 3.0.2 for the user `jsmith`:
 
-```ini
+```{.ini filename="/etc/rstudio/profiles"}
 [*]
 r-version = /opt/R/3.1.0
 
