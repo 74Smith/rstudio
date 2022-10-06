@@ -6,7 +6,7 @@ aliases:
 
 ### Configuration Files
 
-RStudio uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
+Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
 
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
@@ -45,7 +45,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | templates/           | Default templates for new files created in the IDE |
 | dictionaries/        | Custom spelling languages and dictionaries |
 
-The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each RStudio user, so it should be given appropriate permissions (e.g. 644).
+The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each Workbench user, so it should be given appropriate permissions (e.g. 644).
 
 The `notifications.conf` and `r-versions` files are created, but their entries are commented out as an example.
 
@@ -124,8 +124,7 @@ You can set environment variables for Posit Workbench's server process using the
 
 
 
-```ini
-# /etc/rstudio/env-vars
+```{.ini filename="/etc/rstudio/env-vars"}
 # Set proxy for outbound HTTP requests
 HTTP_PROXY=http://192.168.1.1
 
@@ -140,7 +139,7 @@ This technique cannot be used to set the specific environment variables `XDG_CON
 :::
 
 ::: {.callout-note}
-With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual R sessions. To set environment variables such as `HTTP_PROXY` for all R sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when R sessions are initialized (see [Profile Script Execution](../r_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
+With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual RStudio Pro Sessions. To set environment variables such as `HTTP_PROXY` for all RStudio Pro Sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when RStudio Pro Sessions are initialized (see [Profile Script Execution](../r_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
 :::
 
 
@@ -197,7 +196,7 @@ $ sudo rstudio-server active-sessions
 
 #### Suspending Sessions
 
-When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) Posit Workbench suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
+When RStudio Pro Sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) Posit Workbench suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
 
 To manually suspend an individual session:
 
@@ -218,11 +217,11 @@ $ sudo rstudio-server force-suspend-session <pid>
 $ sudo rstudio-server force-suspend-all
 ```
 
-The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active R sessions across the restart.
+The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active RStudio Pro Sessions across the restart.
 
 #### Killing Sessions
 
-If you are for any reason unable to cooperatively suspend an R session using the commands described above you may need to force kill the session. Force killing a session results in SIGKILL being sent to the process, causing an immediate termination.
+If you are for any reason unable to cooperatively suspend an RStudio Pro Session using the commands described above you may need to force kill the session. Force killing a session results in SIGKILL being sent to the process, causing an immediate termination.
 
 To force kill an individual session:
 
@@ -303,13 +302,13 @@ When the server is once again available you should issue this command:
 $ sudo rstudio-server online
 ```
 
-When the server is taken offline all R sessions will be suspended and no new sessions can be started. Session data will be saved but any running computations will be terminated.
+When the server is taken offline all RStudio Pro Sessions will be suspended and no new sessions can be started. Session data will be saved but any running computations will be terminated.
 
 ### Upgrading to a New Version
 
 If you perform an upgrade of Posit Workbench and an existing version of the service is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
 
-- Running R sessions are suspended so that future interactions with the server automatically launch the updated R session binary
+- Running RStudio Pro Sessions are suspended so that future interactions with the server automatically launch the updated RStudio Pro Session binary
 - Currently connected browser clients are notified that a new version is available and automatically refresh themselves.
 - The core server binary is restarted
  

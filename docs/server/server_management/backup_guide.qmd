@@ -57,7 +57,7 @@ Posit Workbench stores server-wide state on the file system and in a [database](
 
 ##### Database {#backup-database}
 
-The database stores internal state for Posit Workbench. By default Posit Workbench uses a SQLite database, however it can be configured to use PostgreSQL. For more information about configuring a database for RStudio, see the [Database](../database/database.qmd) chapter. For more information about what state is stored in the database, see the [Data Dictionary](../data_dictionary/data_dictionary.qmd).
+The database stores internal state for Posit Workbench. By default Posit Workbench uses a SQLite database, however it can be configured to use PostgreSQL. For more information about configuring a database for Workbench, see the [Database](../database/database.qmd) chapter. For more information about what state is stored in the database, see the [Data Dictionary](../data_dictionary/data_dictionary.qmd).
 
 ###### SQLite {#backup-database-sqlite}
 
