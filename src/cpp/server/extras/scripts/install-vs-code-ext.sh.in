@@ -55,6 +55,27 @@ function nextsuffix {
    fi
 }
 
+# Given the path to the code-server binary, return the product version.
+# Do this *without* invoking `code-server -v` by instead examining
+# product.json. This avoids the side effect of code-server creating
+# ~/.config/code-server, potentially owned by root, which will break
+# the ability to install extensions by the non-root user.
+function getCodeServerVersion {
+	local binaryLocation="$(dirname ${1})"
+	local packageFile="$(dirname ${binaryLocation})/package.json"
+	if [ ! -f "${packageFile}" ]; then
+		# Older code-server builds had code-server binary in the top-level
+		# folder (alongside package.json) instead of in a bin folder.
+		packageFile="${binaryLocation}/package.json"
+		if [ ! -f "${packageFile}" ]; then
+			printf "0.0.0"
+			return 0
+		fi
+	fi
+	packageVersion=$(cat ${packageFile} | grep version | head -1 | awk -F= "{ print $2 }" | sed 's/[version:,\",]//g' | tr -d '[[:space:]]')
+	printf $packageVersion
+}
+
 while getopts d:fhlv: flag
 do
     case "${flag}" in
@@ -145,7 +166,7 @@ minCodeServerMinor=9
 minCodeServerPatch=3
 
 # retrieve installed code-server version
-codeServerVersion=$($cs_exe -v | grep -o '^[0-9]\+\.[0-9]\+\.[0-9]\+')
+codeServerVersion=$(getCodeServerVersion "$cs_exe")
 codeServerMajor=$(echo $codeServerVersion | sed 's/\([0-9]*\)\.\([0-9]*\)\.\([0-9]*\)/\1/')
 codeServerMinor=$(echo $codeServerVersion | sed 's/\([0-9]*\)\.\([0-9]*\)\.\([0-9]*\)/\2/')
 codeServerPatch=$(echo $codeServerVersion | sed 's/\([0-9]*\)\.\([0-9]*\)\.\([0-9]*\)/\3/')
