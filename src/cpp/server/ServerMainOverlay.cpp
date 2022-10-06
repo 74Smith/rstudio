@@ -77,11 +77,20 @@ namespace {
 
 std::string s_rpcSecret;
 
-bool someSessionEnabled() {
-   return vscode::options().enabled() || 
+Error verifySessionsEnabled() {
+   bool someSessionsEnabled = vscode::options().enabled() || 
       jupyter::options().labsEnabled() ||
       jupyter::options().notebooksEnabled() ||
       options().getOverlayOption(kRStudioProSessionsEnabled) == "1";
+
+   if (!someSessionsEnabled) {
+      LOG_ERROR_MESSAGE("All session types are disabled. Users will not be able to start sessions. "
+         "Please enable JupyterLab, Jupyter Notebook, RStudio Pro, and/or VS Code Sessions by setting "
+         "labs-enabled=1 in jupyter.conf, notebooks-enabled=1 in jupyter.conf, rstudio-pro-sessions-enabled=1 "
+         "in rserver.conf, or enabled=1 in vscode.conf, respectively.");
+   }
+
+   return Success();
 }
 
 FilePath getGlobalSessionsDir()
@@ -169,13 +178,6 @@ void getDesktopSessionLaunchInfo(const http::Request& request,
 
 Error initialize()
 {
-   if (!someSessionEnabled()) {
-      LOG_ERROR_MESSAGE("All session types are disabled. Users will not be able to start sessions. "
-         "Please enable JupyterLab, Jupyter Notebook, RStudio Pro, and/or VS Code Sessions by setting "
-         "labs-enabled=1 in jupyter.conf, notebooks-enabled=1 in jupyter.conf, rstudio-pro-sessions-enabled=1 "
-         "in rserver.conf, or enabled=1 in vscode.conf, respectively.");
-   }
-
    // create global sessions directory
    FilePath activeSessionsDir = getGlobalSessionsDir();
    if (!activeSessionsDir.exists())
@@ -241,7 +243,8 @@ Error initialize()
       (server::collab::initialize)
       (server::jupyter::initialize)
       (server::external_api::initialize)
-      (server::vscode::initialize);
+      (server::vscode::initialize)
+      (verifySessionsEnabled);
    return exec.execute();
 }
 
