@@ -53,6 +53,9 @@ then
   chmod 600 /etc/rstudio/database.conf
 fi
 
+# create vscode config files if they don't already exist
+$RSERVER_ADMIN_SCRIPT install-vs-code --overwrite no
+
 # create directories for global custom themes and fonts
 mkdir -p /etc/rstudio/themes
 if ! test -f /etc/rstudio/themes/README.md

@@ -2,67 +2,75 @@
 
 set -e
 
-# ensure installation directory is specified
-if [ -z "$1" ]
-then
-   echo "error: must specify directory where code-server will be installed"
-   exit 1
-fi
+function help() {
+	cat <<EOF
+usage: install-vs-code [options] [vs-code-args]
 
-installDirectory=$(readlink -f "$1")
+Configure VS Code for use with Posit Workbench.
 
-# ensure installation directory exists and has necessary permissions
-mkdir -p "$installDirectory"
+Examples
+   install-vs-code
+   install-vs-code --overwrite no
+   install-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
 
-dirPermissions=$(stat -c '%a' "$installDirectory")
-userPermissions=${dirPermissions:0:1}
-groupPermissions=${dirPermissions:1:1}
-othersPermissions=${dirPermissions:2:1}
+Positional Arguments
+   vs-code-args
+         All additional arguments given to the script will be added to the args entry in 
+         vscode.conf and passed to the VS Code binary when a session is started.
 
-case "$userPermissions" in
-   5) userPermsBad=false ;;
-   7) userPermsBad=false ;;
-   *) userPermsBad=true ;;
+         --extensions-dir=<path>
+               Specifies a global vscode extensions directory. If specified then
+               this script will also install the RStudio Workbench VS Code extension.
+
+Options
+   --overwrite <yes|no|prompt>
+         What to do with existing configuration files. The default is "prompt".
+
+            yes
+                  overwrite existing files without prompting
+            no
+                  don't overwrite existing files, no prompt
+            prompt
+                  prompt for each existing file
+
+   -h, --help
+         Show this help.
+
+EOF
+}
+
+overwrite=prompt
+
+while [ ! -z "$1" ]; do
+   case "$1" in
+      --overwrite)
+            overwrite="$2"
+            shift
+            ;;
+      --help|-h)
+            help
+            exit 0
+            ;;
+      *)
+         # pass all subsequent options through to vscode
+         break
+         ;;
+   esac
+   shift
+done
+
+case "$overwrite" in
+    yes)
+        ;;
+    no)
+        ;;
+    prompt)
+        ;;
+    *)
+        echo "Error: --overwrite=${overwrite} is not valid." >&2
+        exit 1
+        ;;
 esac
-
-case "$groupPermissions" in
-   5) groupPermsBad=false ;;
-   7) groupPermsBad=false ;;
-   *) groupPermsBad=true ;;
-esac
-
-case "$othersPermissions" in
-   5) othersPermsBad=false ;;
-   7) othersPermsBad=false ;;
-   *) othersPermsBad=true ;;
-esac
-
-if $userPermsBad || $groupPermsBad || $othersPermsBad
-then
-   if ! chmod a+rx "$installDirectory"
-   then
-      echo "Could not set permissions on installation directory $installDirectory - ensure they are at least 555 (all users must be able to read and traverse the directory)" 
-      exit 1
-   fi
-fi
-
-cd "$installDirectory"
-
-# clean up any existing version libraries
-if [[ -e $installDirectory/lib/vscode/node_modules ]]
-then
-  rm -rf $installDirectory/lib/vscode/node_modules
-fi
-
-# install code-server
-s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
-latestCodeServerVersion=4.4.0
-codeServerTar="vs-code-server-${latestCodeServerVersion}.tar.gz"
-curl -L "${s3_bucket}/code-server/code-server-${latestCodeServerVersion}-linux-amd64.tar.gz" -o "/tmp/${codeServerTar}"
-tar zxvf "/tmp/${codeServerTar}" --strip 1 -C "$installDirectory"
-rm "/tmp/${codeServerTar}"
-
-echo "code-server installed at $installDirectory/code-server"
 
 # determine vscode config file
 configDirs="$XDG_CONFIG_DIRS:/etc"
@@ -84,52 +92,77 @@ fi
 
 # update vs code / RSP configuration
 REGENERATE_VSCODE_CONF=true
-if [ -f $configFile ]
+if [ -f $configFile ] 
 then
-   while true; do
-      read -p "The VSCode configuration file $configFile already exists - do you wish to regenerate it (y or n)? " yn
-      case $yn in
-         [Yy]* ) REGENERATE_VSCODE_CONF=true; break;;
-         [Nn]* ) REGENERATE_VSCODE_CONF=false; break;;
-         * ) echo "Invalid input - please input either yes or no";;
-      esac
-   done
+   if [ $overwrite = "prompt" ]
+   then
+      cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+      if [ -z "$cs_exe" ]; then
+         cs_exe="/usr/lib/rstudio-server/bin/code-server/bin/code-server"
+      fi
+      promptText1="The VSCode configuration file $configFile already exists"
+      if [[ $cs_exe != */rstudio-server/bin/code-server* ]]; then
+         promptText2=" and is configured to use an older version of VS Code - do you wish to regenerate it to use the latest supported version (y or n)? "
+      else
+         promptText2=" - do you wish to regenerate it (y or n)?"
+      fi
+      promptText="${promptText1}${promptText2}"
+      while true; do
+         read -p "${promptText} " yn
+         case $yn in
+            [Yy]* ) REGENERATE_VSCODE_CONF=true; break;;
+            [Nn]* ) REGENERATE_VSCODE_CONF=false; break;;
+            * ) echo "Invalid input - please input either yes or no";;
+         esac
+      done
+   elif [ $overwrite = "no" ]
+   then
+      echo "${configFile} already exists, skipping"
+      REGENERATE_VSCODE_CONF=false
+   fi
 fi
 
 if [ "$REGENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
-exe=$installDirectory/bin/code-server
-args=--verbose --host=0.0.0.0 ${@:2}"
+exe=/usr/lib/rstudio-server/bin/code-server/bin/code-server
+args=--verbose --host=0.0.0.0 ${@}"
 
    echo "$configContents" > $configFile
    chmod 644 $configFile
    echo "$configFile generated"
 else
-  # update config to remove outdated code-server flag we set prior to Juliet Rose
-  sed -iE "s|--disable-updates[ ]\?||" $configFile
+   # update config to remove outdated code-server flag we set prior to Juliet Rose
+   sed -iE "s|--disable-updates[ ]\?||" $configFile
 
-  # code-server move the executable to /bin in 3.3.0
-  # in case we are updating code-server, determine if the exe needs to be updated
-  cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
-  if [[ $cs_exe != */bin/* ]]
-  then
-     orig_cs_exe="$cs_exe"
-     cs_exe=$(dirname $cs_exe)/bin/code-server
-     sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
-  fi
+   # code-server move the executable to /bin in 3.3.0
+   # in case we are updating code-server, determine if the exe needs to be updated
+   cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+   if [[ $cs_exe != */bin/* ]]
+   then
+      orig_cs_exe="$cs_exe"
+      cs_exe=$(dirname $cs_exe)/bin/code-server
+      sed -i "s|$orig_cs_exe|$cs_exe|" $configFile
+   fi
 fi
 
 REGENERATE_VSCODE_USER_SETTINGS=true
 if [ -f "/etc/rstudio/vscode-user-settings.json" ]
 then
-   while true; do
-      read -p "The VSCode user settings json configuration file /etc/rstudio/vscode-user-settings.json already exists - do you wish to regenerate it (y or n)? " yn
-      case $yn in
-         [Yy]* ) REGENERATE_VSCODE_USER_SETTINGS=true; break;;
-         [Nn]* ) REGENERATE_VSCODE_USER_SETTINGS=false; break;;
-         * ) echo "Invalid input - please input either yes or no";;
-      esac
-   done
+   if [ $overwrite = "prompt" ]
+   then
+      while true; do
+         read -p "The VSCode user settings json configuration file /etc/rstudio/vscode-user-settings.json already exists - do you wish to regenerate it (y or n)? " yn
+         case $yn in
+            [Yy]* ) REGENERATE_VSCODE_USER_SETTINGS=true; break;;
+            [Nn]* ) REGENERATE_VSCODE_USER_SETTINGS=false; break;;
+            * ) echo "Invalid input - please input either yes or no";;
+         esac
+      done
+   elif [ $overwrite = "no" ]
+   then
+      echo "/etc/rstudio/vscode-user-settings.json already exists, skipping"
+      REGENERATE_VSCODE_USER_SETTINGS=false
+   fi
 fi
 
 if [ "$REGENERATE_VSCODE_USER_SETTINGS" = true ]; then
@@ -144,7 +177,7 @@ if [ "$REGENERATE_VSCODE_USER_SETTINGS" = true ]; then
    echo "/etc/rstudio/vscode-user-settings.json generated"
 fi
 
-if [[ "${@:2}" =~ "--extensions-dir" ]]
+if [[ "${@}" =~ "--extensions-dir" ]]
 then
-   rstudio-server install-vs-code-ext -d "$1"
+   rstudio-server install-vs-code-ext
 fi

@@ -91,6 +91,52 @@ test_context("VSCode")
       CHECK(version >= CodeServerVersion(10, 12, 13));
       CHECK(version >= CodeServerVersion(9, 12, 13));
    }
+
+   test_that("Correct update flag returned based on version")
+   {
+      CodeServerVersionInfo info;
+      info.version = "4.4.0";
+      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+
+      CodeServerVersion versionRecentCodeServer(info);
+      CHECK(versionRecentCodeServer.disableUpdateSwitch() == "--disable-update-check");
+
+      info.version = "3.2.0";
+      CodeServerVersion versionAncientCodeServer(info);
+      CHECK(versionAncientCodeServer.disableUpdateSwitch() == "--disable-updates");
+
+      info.version = "3.7.3";
+      CodeServerVersion versionMiddleAgeCodeServer(info);
+      CHECK(versionMiddleAgeCodeServer.disableUpdateSwitch().empty());
+   }
+
+   test_that("Correct auth cookie name returned based on version")
+   {
+      CodeServerVersionInfo info;
+      info.version = "4.4.0";
+      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+
+      CodeServerVersion versionVSCodeServer(info);
+      CHECK(versionVSCodeServer.authKeyCookieName() == "code-server-session");
+
+      info.version = "3.7.3";
+      CodeServerVersion versionMiddleAgeCodeServer(info);
+      CHECK(versionMiddleAgeCodeServer.authKeyCookieName() == "key");
+   }
+
+   test_that("Disable SSL flag set based on version")
+   {
+      CodeServerVersionInfo info;
+      info.version = "4.4.0";
+      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+
+      CodeServerVersion versionVSCodeServer(info);
+      CHECK(!versionVSCodeServer.disableSSL());
+
+      info.version = "3.7.3";
+      CodeServerVersion versionMiddleAgeCodeServer(info);
+      CHECK(versionMiddleAgeCodeServer.disableSSL());
+   }
 }
 
 } // namespace vscode

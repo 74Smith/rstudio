@@ -1,9 +1,36 @@
 #!/bin/bash
 set -e
 
+function help() {
+    cat <<EOF
+usage: make-session-package distro
+
+Build Posit Workbench Session Package
+
+Specify version by setting environment variables.
+
+Examples
+  RSTUDIO_VERSION_MAJOR=2022 RSTUDIO_VERSION_MINOR=12 RSTUDIO_VERSION_PATCH=1 RSTUDIO_VERSION_SUFFIX=-daily+321 ./make-session-package bionic
+
+Positional Arguments
+  distro
+    Name of the Linux distro, such as "bionic" or "rhel9"
+EOF
+exit 1
+}
+
+PKG_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${PKG_DIR}/../../dependencies/tools/rstudio-tools.sh"
+
 # save current directory
 CURRENT_DIR=`pwd`
 DISTRO=$1
+
+if [ -z "$DISTRO" ]
+then
+   help
+   exit 1
+fi
 
 # create build folder if it doesn't already exist
 BUILD_FOLDER=build-Session-$DISTRO
@@ -19,6 +46,16 @@ BUILD_FOLDER=$(readlink -f "$BUILD_FOLDER")
 cd ${BUILD_FOLDER}
 rm -f CMakeCache.txt
 
+if has-program ninja
+then 
+   CMAKE_GENERATOR="Ninja"
+   MAKEFLAGS="-w dupbuild=warn ${MAKEFLAGS}"
+else
+   CMAKE_GENERATOR="Unix Makefiles"
+fi
+
+echo "Building and packing with CMake Generator: $CMAKE_GENERATOR"
+
 # perform pre-compilation steps
 cmake ../../.. -DRSTUDIO_TARGET=Server \
                -DCMAKE_BUILD_TYPE=RelWithDebInfo \
@@ -27,10 +64,11 @@ cmake ../../.. -DRSTUDIO_TARGET=Server \
                -DRSTUDIO_CONFIG_SESSION_ONLY=1 \
                -DGWT_BIN_DIR="$BUILD_FOLDER/gwt/bin" \
                -DGWT_WWW_DIR="$BUILD_FOLDER/gwt/www" \
-               -DGWT_EXTRAS_DIR="$BUILD_FOLDER/gwt/extras"
+               -DGWT_EXTRAS_DIR="$BUILD_FOLDER/gwt/extras" \
+               -G"${CMAKE_GENERATOR}"
 
 # perform the compilation
-make ${MAKEFLAGS}
+cmake --build . --target all -- ${MAKEFLAGS}
 
 OUTPUT_FOLDER=rsp-session-${DISTRO}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
@@ -43,6 +81,8 @@ OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
 # make output directories
 mkdir -p ${OUTPUT_FOLDER}/bin
+mkdir -p ${OUTPUT_FOLDER}/bin/code-server
+mkdir -p ${OUTPUT_FOLDER}/bin/vscode-workbench-ext
 mkdir -p ${OUTPUT_FOLDER}/resources
 mkdir -p ${OUTPUT_FOLDER}/www
 mkdir -p ${OUTPUT_FOLDER}/www-symbolmaps
@@ -50,7 +90,7 @@ mkdir -p ${OUTPUT_FOLDER}/R
 mkdir -p ${OUTPUT_FOLDER}/extras/scripts
 
 # have make copy the installation files for our convenience to our package dir
-make install
+cmake --build . --target install -- ${MAKEFLAGS}
 
 # copy binaries
 cp ./install/bin/rsandbox ${OUTPUT_FOLDER}/bin/
@@ -82,8 +122,13 @@ cp ./install/NOTICE* ${OUTPUT_FOLDER}/
 cp ./install/VERSION ${OUTPUT_FOLDER}/
 
 # copy important scripts
+cp ./install/extras/scripts/install-vs-code ${OUTPUT_FOLDER}/extras/scripts/
 cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
+
+# copy VS Code files
+cp -Rp ./install/bin/code-server/* ${OUTPUT_FOLDER}/bin/code-server/
+cp ./install/bin/vscode-workbench-ext/rstudio-workbench.vsix ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 
 # compose tarball
 tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER}
