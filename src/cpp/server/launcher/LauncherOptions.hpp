@@ -169,6 +169,11 @@ public:
       return sessionUseFileStorage_;
    }
 
+   std::string sessionExecPath() const
+   {
+      return sessionExecPath_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -193,6 +198,7 @@ private:
    bool verifySslCerts_;
    int connectionTimeout_;
    bool sessionUseFileStorage_;
+   std::string sessionExecPath_;
 };
 
 } // namespace launcher
