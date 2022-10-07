@@ -81,6 +81,7 @@ OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
 # make output directories
 mkdir -p ${OUTPUT_FOLDER}/bin
+mkdir -p ${OUTPUT_FOLDER}/bin/code-server
 mkdir -p ${OUTPUT_FOLDER}/bin/vscode-workbench-ext
 mkdir -p ${OUTPUT_FOLDER}/resources
 mkdir -p ${OUTPUT_FOLDER}/www
@@ -126,7 +127,7 @@ cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scrip
 cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 
 # copy VS Code files
-cp -Rp ./install/bin/code-server/* ${OUTPUT_FOLDER}/bin/
+cp -Rp ./install/bin/code-server/* ${OUTPUT_FOLDER}/bin/code-server/
 cp ./install/bin/vscode-workbench-ext/rstudio-workbench.vsix ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 
 # compose tarball
