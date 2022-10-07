@@ -92,10 +92,6 @@ Extensions being installed from Open VSX will not be re-installed unless they ar
 
 If you have opted for a global extensions directory you can opt to manually install the Posit Workbench VS Code extension, and it may be necessary to manually install any other extensions that you require, if users will not have write access to the extensions directory.
 
-#### Manually Installing `code-server`
-
-`code-server` is bundled with Workbench and the Session packages. Manual installation is no longer supported. The `code-server` files are installed to `/usr/lib/rstudio-server/bin/code-server`.
-
 #### Manually Installing the Posit Workbench VS Code Extension
 
 When VS Code sessions are configured with a global extensions directory, it is possible to manually install the VS Code extension rather than using the provided `install-vs-code-ext` script. If VS Code sessions are not configured with a global extensions directory, the Posit Workbench VS Code Extension will be automatically installed the first time a user launches a VS Code session. It is still possible to manually install the extension in this circumstance, however the operation will have to be performed for every user.
