@@ -2,6 +2,7 @@
 title: "R Executable and Libraries"
 aliases:
     - /r-sessions.html#r-executable-and-libraries
+    - /r_sessions/r_executable_and_libraries
 ---
 
 

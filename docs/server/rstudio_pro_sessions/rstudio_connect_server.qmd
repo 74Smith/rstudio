@@ -2,6 +2,7 @@
 title: "RStudio Connect Server"
 aliases:
   - /r-sessions.html#rstudio-connect-server
+  - /r_sessions/rstudio_connect_server
 ---
 
 Users of RStudio Pro can publish content to [Posit Connect](https://www.rstudio.com/products/connect/). To do so, they must first specify the Posit Connect server they wish to use. You can set the default Posit Connect server URL to use when users are connecting to an account. To do so, use the `default-rsconnect-server` option:

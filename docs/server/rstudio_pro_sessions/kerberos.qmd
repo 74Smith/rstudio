@@ -2,6 +2,7 @@
 title: "Kerberos [PRO]{.pro-header}"
 aliases: 
   - /r-sessions.html#kerberos
+  - /r_sessions/kerberos
 ---
 
 You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki/Kerberos_\(protocol\)) tickets to be made available for use by RStudio Pro Sessions. This is accomplished using the [pam_sss](https://linux.die.net/man/8/pam_sss) PAM module. Note that you may need to install this module separately depending on which Linux distribution/version you are running.

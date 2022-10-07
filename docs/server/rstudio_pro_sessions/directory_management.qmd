@@ -2,6 +2,7 @@
 title: "Directory Management"
 aliases:
   - /r-sessions.html#directory-management
+  - /r_sessions/directory_management
 ---
 
 ### Working Directories

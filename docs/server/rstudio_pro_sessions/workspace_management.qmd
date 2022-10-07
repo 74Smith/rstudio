@@ -2,6 +2,7 @@
 title: "Workspace Management"
 aliases:
   - /r-sessions.html#workspace-management
+  - /r_sessions/workspace_management
 ---
 
 ### Default Save Action

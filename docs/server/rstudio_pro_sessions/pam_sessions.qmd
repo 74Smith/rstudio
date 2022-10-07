@@ -2,6 +2,7 @@
 title: "PAM Sessions [PRO]{.pro-header}"
 aliases:
     - /r-sessions.html#pam-sessions
+    - /r_sessions/pam_sessions
 ---
 
 Posit Workbench uses PAM (Pluggable Authentication Modules) for both user authentication as well to establish the environment and resources available for RStudio Pro Sessions. This is accomplished using the PAM session API. PAM sessions are used for a variety of purposes:
