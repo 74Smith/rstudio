@@ -14,8 +14,7 @@ You should **never** specify a SQLite directory that is on shared storage, such 
 
 Sample configuration:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 provider=sqlite
 
 # Directory in which the sqlite database will be written
@@ -30,8 +29,7 @@ Posit Workbench requires PostgreSQL to be configured for password-based authenti
 
 Sample configuration:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 # Note: when connecting to a PostgreSQL database, a default empty rstudio database must first be created!
 provider=postgresql
 
@@ -62,8 +60,7 @@ PostgreSQL connection URIs are also supported if preferred. If specifying additi
 
 For example:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
 
 # Specifies the connection URL in the form of a postgresql:// connection URL. This can be used if you need
@@ -86,8 +83,7 @@ SSL for the PostgreSQL database can be used with Posit Workbench by specifying `
 
 For example:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
 connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow
 ```
@@ -147,7 +143,6 @@ Posit Workbench will create a pool of connections to the database at startup. Th
 
 If you do need to adjust the size of the pool, you can do so by setting `pool-size` in `database.conf` as follows:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 pool-size=5
 ```
