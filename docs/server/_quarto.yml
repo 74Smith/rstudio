@@ -89,7 +89,7 @@ book:
         - jupyter_sessions/troubleshooting.qmd
     - part: "RStudio Pro Sessions"
       chapters:
-        - rstudio_pro_sessions/r_sessions.qmd
+        - rstudio_pro_sessions/index.qmd
         - rstudio_pro_sessions/r_executable_and_libraries.qmd
         - rstudio_pro_sessions/session_startup_scripts.qmd
         - text: "User and Group Profiles"
