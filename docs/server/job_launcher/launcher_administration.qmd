@@ -45,8 +45,7 @@ sudo useradd --system rs-user
 
 Then edit the `/etc/rstudio/launcher.conf` configuration file as follows:
 
-```ini
-# /etc/rstudio/launcher.conf
+```{.ini filename="/etc/rstudio/launcher.conf"}
 server-user=rs-user
 ```
 
