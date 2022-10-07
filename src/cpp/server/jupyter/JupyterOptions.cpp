@@ -47,7 +47,7 @@ ProgramStatus Options::read()
       value<bool>(&notebooksEnabled_)->default_value(false),
       "enables/disables Jupyter Notebooks integration")
      ("jupyter-exe",
-      value<std::string>(&jupyterExe_)->default_value("/usr/local/bin/jupyter"),
+      value<std::string>(&jupyterExe_)->default_value(""),
       "path to the Jupyter executable")
      ("lab-command",
       value<std::string>(&labCommand_)->default_value("lab"),
