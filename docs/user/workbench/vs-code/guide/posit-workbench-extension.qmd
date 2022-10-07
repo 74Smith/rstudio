@@ -15,19 +15,40 @@ If the Posit Workbench Extension for VS Code is not installed, please contact yo
 
 ## Proxying web servers
 
-The Posit Workbench Extension includes a Proxied Servers view when selecting the extension from the Activity Bar. This view contains a list of currently running web servers. Each item in this list includes the web server's name and the port the process is running on. Selecting an item opens the server in a new browser tab. 
+The Posit Workbench Extension includes a Proxied Servers view when selecting the extension from the Activity Bar. This view contains a list of currently running web servers. Each item in this list includes the web server's name and the port the process is running on. Selecting an item opens the server in a new browser tab.
 
 The extension determines which servers to display by searching through your currently running processes for those with open and listening sockets. The extension excludes processes it expects and non-development servers such as R and Jupyter sessions. For R and Python processes, the extension represents the server's name as the directory name.
 
 We have ensured the following server types can be proxied when using the extension in VS Code sessions. Other application types may work as expected.
 
-- Dash (see note below)
-- Flask
-- Quarto
-- Shiny for Python
-- Shiny for R
-- Streamlit
+-   Dash (see note below)
+-   Flask
+-   Quarto
+-   Shiny for Python
+-   Shiny for R
+-   Streamlit
 
 ::: callout-note
 When running a Dash application, `python-dotenv` must be installed for the proxied web server feature to function correctly. Otherwise, you may see a loading screen instead of the expected application.
 :::
+
+### Flask
+
+Because Posit Workbench runs an Nginx HTTP proxy server, Flask applications must include additional logic to tell Flask it is running behind a proxy. [Flask recommends](https://flask.palletsprojects.com/en/2.2.x/deploying/proxy_fix/) using the Werkzeug middleware to do this. From [Werkzeug](https://werkzeug.palletsprojects.com/en/2.2.x/middleware/proxy_fix/):
+
+> Middlewares wrap applications to dispatch between them or provide additional request handling
+>
+> This module provides a middleware that adjusts the WSGI environ based on `X-Forwarded-` headers that proxies in front of an application may set. When an application is running behind a proxy server, WSGI may see the request as coming from that server rather than the real client. Proxies set various headers to track where the request actually came from. This middleware should only be used if the application is actually behind such a proxy, and should be configured with the number of proxies that are chained in front of it. Not all proxies set all the headers. Since incoming headers can be faked, you must set how many proxies are setting each header so the middleware knows what to trust.
+
+The Posit Workbench Extension provides the Posit Workbench Flask Interface code snippet so that users can quickly access this middleware. This snippet can be triggered by typing `from flask import` within a python file and provides the following code:
+
+```{python}
+from flask import Flask
+import os
+app = Flask(__name__)
+if 'RS_SERVER_URL' in os.environ and os.environ['RS_SERVER_URL']:
+  from werkzeug.middleware.proxy_fix import ProxyFix
+  app.wsgi_app = ProxyFix(app.wsgi_app, x_prefix=1)
+```
+
+The line `if 'RS_SERVER_URL' in os.environ and os.environ['RS_SERVER_URL']:` tests if the `RS_SERVER_URL` environment variable is set before implementing the middleware fix and ensures that this middleware is only run when running the application from within Posit Workbench.
