@@ -196,15 +196,14 @@ book:
     - part: <hr>
     - part: Reference
       chapters:
-        - session_user_settings/session_user_settings.qmd
-        - rstudio_ide_commands/rstudio_ide_commands.qmd
-        - r_package_dependencies/r_package_dependencies.qmd
-        - rstudio_server_cli/rstudio_server_cli.qmd
-        - data_dictionary/data_dictionary.qmd
-        - access_and_security/header_cookie_dictionary.qmd
-        # - rstudio_server_configuration/rstudio_server_configuration.qmd
-        - rstudio_server_configuration/rserver_conf.qmd
-        - rstudio_server_configuration/rsession_conf.qmd
+        - reference/session_user_settings.qmd
+        - reference/rstudio_ide_commands.qmd
+        - reference/r_package_dependencies.qmd
+        - reference/rstudio_server_cli.qmd
+        - reference/data_dictionary.qmd
+        - reference/header_cookie_dictionary.qmd
+        - reference/rserver_conf.qmd
+        - reference/rsession_conf.qmd
 
   page-footer:
     left: |

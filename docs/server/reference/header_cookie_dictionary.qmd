@@ -2,6 +2,7 @@
 title: "Header and Cookie Dictionary"
 aliases:
   - /header-and-cookie-dictionary.html
+  - /access_and_security/header_cookie_dictionary
 ---
 
 Posit Workbench relies on non-standard HTTP headers and browser cookies to pass and store information for several product features. Customers using external proxy services may restrict which headers and cookies pass through their proxy, and when doing so should allow the following headers and cookies to pass through to prevent unexpected results and failures.
@@ -11,12 +12,11 @@ Posit Workbench relies on non-standard HTTP headers and browser cookies to pass 
 | Header                           | Usage                                                                              |
 |-----------------------------|-------------------------------------------|
 | X-CSRF-Token                     | CSRF attack prevention when running or upgrading from 2022.09 and earlier releases |
-| X-Forwarded-Prefix               | Request path information management                                                |
 | X-Postback-ExitCode              | R processing                                                                       |
 | X-RS-CSRF-Token                  | CSRF attack prevention                                                             |
 | X-RS-Distributed-Event-Checksum  | Communication between nodes in a load balanced environment                         |
 | X-RS-Distributed-Event-Timestamp | Communication between nodes in a load balanced environment                         |
-| X-RS-Launcher-Secret             | Inter-process communication with RStudio Launcher                                  |
+| X-RS-Launcher-Secret             | Inter-process communication with Workbench Launcher                                  |
 | X-RS-Monitor-Shared-Secret       | Inter-process authentication                                                       |
 | X-RS-Session-Server-RPC-Cookie   | Inter-process authentication                                                       |
 | X-RS-Session-Server-RPC-Secret   | Inter-process authentication                                                       |

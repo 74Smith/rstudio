@@ -2,6 +2,7 @@
 title: "Data Dictionary"
 aliases:
   - /data-dictionary.html
+  - /data_dictionary/data_dictionary
 ---
 
 This appendix describes the tables and columns in Posit Workbench's internal database. Note that this database is intended for internal product usage only; the schema and columns may change between releases of Posit Workbench.

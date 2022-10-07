@@ -2,9 +2,10 @@
 title: "rsession.conf"
 aliases:
   - /rstudio-configuration-1.html#rsession.conf
+  - /rstudio_server_configuration/rsession_conf
 ---
 
-The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various R session parameters.
+The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various RStudio Pro Session parameters.
 
 
 ### *verify* Settings
@@ -200,7 +201,7 @@ Type: int
 Default: `200  `
   
 #### **session-handle-offline-enabled**   
-Enables offline request handling. When the R session is busy, some requests are allowed to run  
+Enables offline request handling. When the RStudio Pro Session is busy, some requests are allowed to run  
   
 Type: bool  
 Default: `1  `
@@ -468,6 +469,18 @@ Specifies the path to quarto binaries.
   
 Type: string  
 Default: `bin/quarto  `
+  
+#### **external-libclang-path**   
+Specifies the path to the libclang shared library  
+  
+Type: string  
+Default: `bin/rsclang  `
+  
+#### **external-libclang-headers-path**   
+Specifies the path to the libclang builtin headers.  
+  
+Type: string  
+Default: `resources/libclang/builtin-headers  `
   
 #### **external-winpty-path**   
 Specifies the path to winpty binaries.  
