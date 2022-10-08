@@ -9,7 +9,7 @@ website:
   navbar:
     pinned: true
     logo: images/posit-icon-fullcolor.svg
-    title: "Posit Workbench Administration Guide <br> {{< var buildType >}} {{< var version >}}"
+    title: "Posit Workbench Administration Guide <br>{{< var buildType >}} {{< var version >}}</>"
     collapse: false
     right:
       - text: Version
@@ -40,12 +40,13 @@ website:
       - icon: question-circle
         url: https://support.rstudio.com/
         aria-label: Posit Professional Support
+      - text: "![](../images/posit-logo-black-TM.png)"
+        url: "https://posit.co"
 
   
   sidebar:
     style: "docked"
     collapse-level: 1
-    collapse: false
     search: true
     pinned: false
     contents:
