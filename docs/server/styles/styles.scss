@@ -68,6 +68,12 @@ pre.sourceCode.code-with-copy {
   white-space: nowrap; 
 }
 
+/* image in nav bar sizing */
+
+.img-fluid {
+  width: 70px;
+  min-width: 70px;
+}
 /* increase padding between sidebar nav items */
 .sidebar-navigation .sidebar-section.depth1 {
   padding-bottom: 0.2rem; /* double the default */
