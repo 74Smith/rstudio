@@ -82,7 +82,15 @@
     "revision": "2021-12-21T16:50:26Z.be5d239d1d"
   },
   "workbenches": {
-    "RStudio": { "default_cluster": "Kubernetes", "default_image": "" },
-    "VS Code": { "default_cluster": "", "default_image": "" }
+    "RStudio": { 
+      "default_cluster": "Kubernetes",
+      "default_image": "",
+      "lang": { "name": "R", "available": true } 
+    },
+    "VS Code": { 
+      "default_cluster": "",
+      "default_image": "",
+      "lang": { "name": "code-server", "available": true } 
+    }
   }
 }

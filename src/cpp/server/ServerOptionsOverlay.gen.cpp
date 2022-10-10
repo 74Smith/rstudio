@@ -201,7 +201,10 @@ void Options::addOverlayOptions(
       "Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems.")
       (kLauncherSessionsContainerForwardGroups,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])->default_value("1"),
-      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.");
+      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.")
+      (kRStudioProSessionsEnabled,
+      value<std::string>(&overlayOptions_[kRStudioProSessionsEnabled])->default_value("1"),
+      "Indicates whether or not RStudio Pro Sessions can be started from the homepage.");
 
    pWww->add_options()
       (kSslEnabled,

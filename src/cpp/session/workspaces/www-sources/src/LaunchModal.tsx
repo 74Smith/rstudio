@@ -46,6 +46,7 @@ interface IModalState {
   visible: boolean;
   autoJoin: boolean;
   activeWorkbench: string;
+  canStartSession: boolean;
   workbenches: string[];
   hideWorkbenchSelection: boolean;
 }
@@ -82,6 +83,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       visible: false,
       autoJoin: props.remote.getAutoJoin(),
       activeWorkbench: '',
+      canStartSession: true,
       workbenches: [],
       hideWorkbenchSelection: true
     };
@@ -129,7 +131,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         visible={ this.state.visible }
         acceptText={ this.state.ok }
         onDismiss={ this.onDismiss }
-        disableDismiss={ !this.state.activeWorkbench }
+        disableDismiss={ !this.state.activeWorkbench || !this.state.canStartSession }
         cancellable={ !this.props.hideCancel }
         maxHeight="calc(100vh - 384px)"
         actions={ 
@@ -163,7 +165,9 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
               launcher.workbench.value = activeWorkbench;
               launcher.workbench.dispatchEvent(new Event('change'));
+              this.setState({ canStartSession: launcher.canStartSession });
             } }
+
           />
         }
         <div
@@ -307,15 +311,17 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       workbenches: allowedWorkbenches
     });
 
-    this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
+
+    const homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
       launch_spec: null,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
       workbenches: allowedWorkbenches
     });
+    this.homepageLauncher = homepageLauncher;
 
-    this.homepageLauncher.addEventListener('ui-rendered', evt => {
+    homepageLauncher.addEventListener('ui-rendered', evt => {
       const { info, uiOptions } = (evt as UiRenderedEvent);
 
       // perform a union on the loaded workbenches list and the supplied, allowedWorkbenches list
@@ -327,19 +333,21 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       this.setState({ 
         hideWorkbenchSelection: false,
         workbenches: filteredWorkbenches,
-        activeWorkbench: filteredWorkbenches.length === 1 ? filteredWorkbenches[0] : ''
+        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : '',
+        canStartSession: homepageLauncher.launcher?.canStartSession ?? true
       });
 
       this.props.onLauncherUiRendered?.(info, uiOptions);
 
       // add the modified event listener AFTER the initial render
-      this.homepageLauncher?.addEventListener('launch-spec-modified', evt => {
+      homepageLauncher.addEventListener('launch-spec-modified', evt => {
         const { spec } = (evt as LaunchSpecModifiedEvent);
         sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
+        this.setState({canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
       });
     });
 
-    this.homepageLauncher.initialize();
+    homepageLauncher.initialize();
   }
 }

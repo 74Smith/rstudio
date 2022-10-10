@@ -42,7 +42,10 @@ URL_PREFIX;
 const mockServer = new MockServer({ port: PORT });
 
 beforeAll(async () => {
-  Array.prototype.push.apply(modelData, await loadTestModels([ './test_resources/launcher_kubernetes_model.json' ]));
+  Array.prototype.push.apply(modelData, await loadTestModels([ 
+    './test_resources/model/launcher_kubernetes.json',
+    './test_resources/model/no_workbenches.json'
+   ]));
 
   // load in the launcher UI
   scriptCode = await fsp.readFile('../../../server/launcher/www-launcher/js/launcher.js', 'utf8');
@@ -55,13 +58,17 @@ beforeAll(async () => {
       // console.log(`handling request for "${url.toString()}."`);
 
       const pathname = url.pathname.toLowerCase();
-      let readStreamSource = path.resolve('./test_resources/launcher_get_info.json');
+      let readStreamSource = path.resolve('./test_resources/get_info/r_and_vs_kubernetes.json');
       if (pathname.startsWith('/no-unknown')) {
-        readStreamSource = path.resolve('./test_resources/launcher_no_unknown_get_info.json');
+        readStreamSource = path.resolve('./test_resources/get_info/no_unknown_images.json');
       } else if (pathname.startsWith('/info-failure')) {
-        readStreamSource = path.resolve('./test_resources/launcher_get_info_fixed.json');
+        readStreamSource = path.resolve('./test_resources/get_info/no_session_images.json');
       } else if (pathname.startsWith('/info-multi-workbench')) {
-        readStreamSource = path.resolve('./test_resources/multi_workbench_launcher_info.json');
+        readStreamSource = path.resolve('./test_resources/get_info/multi_workbench.json');
+      } else if (pathname.startsWith('/no-workbenches')) {
+        readStreamSource = path.resolve('./test_resources/get_info/no_workbenches.json')
+      } else if (pathname.startsWith('/missing-components')) {
+        readStreamSource = path.resolve('./test_resources/get_info/missing_components.json')
       }
 
       const responseStream = createReadStream(readStreamSource);
@@ -374,7 +381,6 @@ test('test that launcher switches images and auto-generates names', done => {
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-
             const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
@@ -416,6 +422,250 @@ test('test that launcher switches images and auto-generates names', done => {
 
         } }
         rpcUrlPrefix={ `${URL_PREFIX}/info-multi-workbench` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when all workebenches are disabled', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[1]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const expectedMessage = "No Workbenches available. Please contact your system administrator for assistance.";
+            const workbenchSelector = document.querySelector('div.workbench-selection') as HTMLDivElement; 
+            
+            expect(workbenchSelector.children.length).toBe(1);
+            expect(workbenchSelector.children[0]).toBeTruthy();
+            expect(workbenchSelector.children[0].textContent).toBeTruthy();
+            expect(workbenchSelector.children[0].textContent).toBe(expectedMessage);
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/no-workbenches` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when JupyterLab session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="JupyterLab"]') as HTMLDivElement;             
+
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(jupyterLabBtn);
+            });
+
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("JupyterLab Sessions cannot be started because a necessary dependency is not installed: Jupyter."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing Jupyter can be found here."));
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when Jupyter Notebook session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="Jupyter Notebook"]') as HTMLDivElement;             
+
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(jupyterNbBtn);
+            });
+
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("Jupyter Notebook Sessions cannot be started because a necessary dependency is not installed: Jupyter."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing Jupyter can be found here."));
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when RStudio Pro session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="RStudio Pro"]') as HTMLDivElement;             
+
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(rstudioProBtn);
+            });
+
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("RStudio Pro Sessions cannot be started because a necessary dependency is not installed: R."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing R can be found here."));
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/resources/install-r/');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});
+
+test('test that launcher displays a message when VS Code session components are missing', done => {
+  // Take the model without workbenches
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        remote={ model } 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => { 
+          try {
+            const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="VS Code"]') as HTMLDivElement;             
+
+            // must set an active editor here in order to display the workbench options
+            act(() => {
+              userEvent.click(vsCodeBtn);
+            });
+
+            const fieldSetEle = document.querySelector('fieldset') as HTMLElement;
+
+            expect(fieldSetEle.childElementCount).toBe(4);
+            expect(fieldSetEle.children[1].textContent).toBeTruthy();
+            expect(fieldSetEle.children[1].textContent?.includes("VS Code Sessions cannot be started because a necessary dependency is not installed: code-server."));
+            expect(fieldSetEle.children[1].textContent?.includes("Please contact your system adminstrator for assistance."));
+
+            expect(fieldSetEle.children[3].textContent).toBeTruthy();
+            expect(fieldSetEle.children[3].textContent?.includes("More details about installing code-server can be found here."));
+            expect(fieldSetEle.children[3].childElementCount).toBe(1);
+            expect(fieldSetEle.children[3].children[0] as HTMLLinkElement).toHaveAttribute('href', 'https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ `${URL_PREFIX}/missing-components` }
       />);
 
     act(() => {

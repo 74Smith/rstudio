@@ -32,7 +32,6 @@ constexpr const char* kUvicornRootPathEnvVar = "UVICORN_ROOT_PATH";
 
 // VS Code session environment variables
 constexpr const char* kHomeUrlEnvVar = "RS_HOME_URL";
-constexpr const char* kVSCodeExtensionVerEnvVar = "RS_VSCODE_EXT_VERSION";
 constexpr const char* kVSCodeUserExtensionConfigEnvVar = "RS_VSCODE_USER_EXT";
 
 // VS Code environment variables that correspond to code-server variables

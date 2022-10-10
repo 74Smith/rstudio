@@ -151,7 +151,7 @@ bool isOptionDefault(const std::string& name)
 bool isSessionSslEnabled(const bool isVSCode)
 {
    // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in that version
-   if (isVSCode && vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3))
+   if (isVSCode && vscode::codeServerVersion().disableSSL())
       return false;
    if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
       return true;

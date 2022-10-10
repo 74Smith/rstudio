@@ -14,20 +14,17 @@ test.describe('Posit Workbench home tests', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('#jupyterlab-splash', { state: 'detached' });
-    await page.waitForSelector('#jp-MainLogo');
   });
 
   test('Posit Workbench home icon should be present', async({ page }) => {
-    expect(await page.waitForSelector(s_rsHomeIcon)).toBeTruthy();
+    expect(await page.locator(s_rsHomeIcon).elementHandle()).toBeTruthy();
   });
   
   test('Posit Workbench return home command should be present', async ({
     page,
   }) => {
-    await page.waitForSelector(s_rsHomeIcon);
     await passCommandToCommandPalette(page, 'Posit Workbench');
-    expect(await page.waitForSelector('text=Return to Posit Workbench Home')).toBeTruthy()
+    expect(await page.locator('.lm-CommandPalette-itemLabel >> text=Return to Posit Workbench Home').elementHandle()).toBeTruthy();
   });
 
 });

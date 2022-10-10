@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+
+#
+# install-vscode-ext
+#
+# Copyright (C) 2022 by RStudio, PBC
+#
+# Unless you have received this program directly from RStudio pursuant
+# to the terms of a commercial license agreement with RStudio, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+#
+#
+
+set -e
+
+source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
+section "Installing VSCode Extension"
+
+# version of the rstudio-workbench extension included with Workbench
+VSCODE_EXT_VERSION=1.2.27
+
+INSTALL_DIR=$(pwd)
+S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
+VSCODE_EXT_ARCHIVE="rstudio-workbench-${VSCODE_EXT_VERSION}.vsix"
+VSCODE_EXT_DEST="rstudio-workbench.vsix"
+VSCODE_EXT_DIR="${INSTALL_DIR}/vscode-workbench-ext"
+
+if [ -d ${VSCODE_EXT_DIR} ]; then
+  echo "Removing previously installed extension at ${VSCODE_EXT_DIR}"
+  rm -rf ${VSCODE_EXT_DIR}
+fi
+
+mkdir -p ${VSCODE_EXT_DIR}
+curl -L "${S3_BUCKET}/${VSCODE_EXT_ARCHIVE}" -o "${VSCODE_EXT_DIR}/${VSCODE_EXT_DEST}"
+echo "${VSCODE_EXT_ARCHIVE} copied to ${VSCODE_EXT_DIR}/${VSCODE_EXT_DEST}"

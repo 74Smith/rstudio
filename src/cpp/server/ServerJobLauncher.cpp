@@ -1410,10 +1410,9 @@ Error setProfile(const std::string& sessionUrl,
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
       // update disable flag at all!
-      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 7, 4))
-         args.push_back({"--disable-update-check", std::string()});
-      else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
-         args.push_back({"--disable-updates", std::string()});
+      std::string disableUpdateSwitch = vscode::CodeServerVersion().disableUpdateSwitch();
+      if (!disableUpdateSwitch.empty())
+         args.push_back({disableUpdateSwitch, std::string()});
 
       // disable telemetry
       args.push_back({"--disable-telemetry", std::string()});
@@ -1446,13 +1445,6 @@ Error setProfile(const std::string& sessionUrl,
          // This tells vscode-session-run to install extensions from 
          // vscode.extensions.conf if it exists
          pProfile->config.environment.push_back({kVSCodeUserExtensionConfigEnvVar, "1"});
-
-         if (!vscode::localExtensionInstalled(user))
-         {
-             // This tells vscode-session-run the RSW extension needs to be installed
-            pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar,
-               std::string(vscode::minExtVersion())});
-         }
       }
 
       // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
