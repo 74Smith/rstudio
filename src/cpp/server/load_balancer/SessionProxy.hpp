@@ -50,6 +50,7 @@ public:
    static void start(
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         boost::shared_ptr<core::http::Request> pRequest,
          const core::http::Headers& extraHeaders,
          ProxyFailedHandler onFailed,
          const session_proxy::ClientHandler& clientHandler = session_proxy::ClientHandler());
@@ -61,11 +62,13 @@ private:
    SessionProxy(
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         boost::shared_ptr<core::http::Request> pRequest,
          const core::http::Headers& extraHeaders,
          ProxyFailedHandler onFailed,
          const session_proxy::ClientHandler& clientHandler)
       : nodes_(nodes),
         ptrConnection_(ptrConnection),
+        pRequest_(pRequest),
         extraHeaders_(extraHeaders),
         onFailed_(onFailed),
         clientHandler_(clientHandler)
@@ -82,11 +85,13 @@ private:
    void writeProxyResponse(
             const core::http::Response& response,
             boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+            boost::shared_ptr<core::http::Request> pRequest,
             boost::weak_ptr<core::http::Socket> ptrDownstreamSocket);
 
 private:
    std::vector<Node> nodes_;
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection_;
+   boost::shared_ptr<core::http::Request> pRequest_;
    core::http::Headers extraHeaders_;
    Node origRoute_;
    Node handledBy_;

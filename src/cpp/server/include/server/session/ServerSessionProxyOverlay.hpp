@@ -51,11 +51,12 @@ void removeCachedSessionJobInfo(const std::string& sessionId,
 void removeCachedSessionProxyPort(const std::string& sessionId,
                                  const std::string& username);
 
-core::Error getLauncherSessionJobInfo(
+void getLauncherSessionJobInfo(
                 const std::string& sessionId,
                 const std::string& username,
                 const SessionJobInfoHandler& onSessionJobInfo,
-                const core::http::ErrorHandler& onSessionJobInfoError);
+                const core::http::ErrorHandler& onSessionJobInfoError,
+                const std::string& reason);
 
 core::Error getLauncherSessionEndpoints(
                 const std::string& sessionId,
