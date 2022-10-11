@@ -20,6 +20,7 @@ mkdir -p /etc/rstudio
 if ! test -f /etc/rstudio/rserver.conf
 then
   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/rserver.conf /etc/rstudio/
+  cp ${CMAKE_INSTALL_PREFIX}/extras/conf/jupyter.conf /etc/rstudio/
 fi
 if ! test -f /etc/rstudio/rsession.conf
 then
