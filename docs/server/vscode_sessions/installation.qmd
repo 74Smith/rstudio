@@ -10,23 +10,23 @@ Starting with Posit Workbench version 2022.12.0, the components needed for VS Co
 
 The components are the Posit Workbench VS Code extension and the open-source `code-server` wrapper. This wrapper allows access to VS Code via a web server in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
 
-When upgrading an existing installation where `/etc/rstudio/vscode.conf` already exists, the prior VS Code settings will continue to be used, including use of the previously installed version of `code-server`. To switch to the newer VS Code components bundled with Posit Workbench (strongly recommended), make a backup copy of the existing `/etc/rstudio/vscode.conf` file (for reference), then run the command `rstudio-server install-vs-code`. This will provide the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor. For example:
+When upgrading an existing installation where `/etc/rstudio/vscode.conf` already exists, the prior VS Code settings will continue to be used, including use of the previously installed version of `code-server`. To switch to the newer VS Code components bundled with Posit Workbench (strongly recommended), make a backup copy of the existing `/etc/rstudio/vscode.conf` file (for reference), then run the command `rstudio-server configure-vs-code`. This will provide the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor. For example:
 
 ```bash
 # need root privilege to modify files under /etc/rstudio
 sudo cp /etc/rstudio/vscode.conf /etc/rstudio/vscode.conf.bak
-sudo rstudio-server install-vs-code
+sudo rstudio-server configure-vs-code
 ```
 
 ::: callout-note
 When running Posit Workbench behind an external proxy, the `HTTPS_PROXY` environment variable must be set to the hostname or IP address of your proxy server when installing the VS Code wrapper and Posit Workbench VS Code extension.
 :::
 
-The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then it may be passed as an option to the install-vs-code command. Alternatively, `vscode.conf` can be manually updated to include `--extensions-dir` after it has been created. For example, to use a global extensions directory at `/opt/code-server/extensions`:
+The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then it may be passed as an option to the configure-vs-code command. Alternatively, `vscode.conf` can be manually updated to include `--extensions-dir` after it has been created. For example, to use a global extensions directory at `/opt/code-server/extensions`:
 
 ``` bash
 # likely need root privilege to install to /opt
-sudo rstudio-server install-vs-code --extensions-dir=/opt/code-server/extensions
+sudo rstudio-server configure-vs-code --extensions-dir=/opt/code-server/extensions
 ```
 
 Any arguments provided to the command will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the Posit Workbench VS Code extension as described in the [Installing the Posit Workbench Extension] section.
@@ -41,7 +41,7 @@ You must also install the VS Code components on all Launcher nodes (for Local or
 
 #### Requirements
 
-For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.7.1). This is automatic in a new installation. For upgrade scenarios, use the `install-vs-code` command mentioned earlier to regenerate the `/etc/rstudio/vscode.conf` file, or by manually editing it and changing the `code-server` path to be `/usr/lib/rstudio-server/bin/code-server/bin/code-server`.
+For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.7.1). This is automatic in a new installation. For upgrade scenarios, use the `configure-vs-code` command mentioned earlier to regenerate the `/etc/rstudio/vscode.conf` file, or by manually editing it and changing the `code-server` path to be `/usr/lib/rstudio-server/bin/code-server/bin/code-server`.
 
 The Posit Workbench extension included with version 2022.12.0 remains compatible with the older `code-server` versions 3.9.3 and 4.4.0, so it is not necessary to immediately reconfigure; however, support for older versions will be deprecated in future releases and upgrading is strongly recommended for the best user experience.
 

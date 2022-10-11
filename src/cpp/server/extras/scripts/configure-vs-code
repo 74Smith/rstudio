@@ -4,14 +4,14 @@ set -e
 
 function help() {
 	cat <<EOF
-usage: install-vs-code [options] [vs-code-args]
+usage: configure-vs-code [options] [vs-code-args]
 
 Configure VS Code for use with Posit Workbench.
 
 Examples
-   install-vs-code
-   install-vs-code --overwrite no
-   install-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
+   configure-vs-code
+   configure-vs-code --overwrite no
+   configure-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
 
 Positional Arguments
    vs-code-args

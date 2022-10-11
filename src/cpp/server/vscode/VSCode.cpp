@@ -474,8 +474,8 @@ Error initialize()
       {
          LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
             " is less than the required version " + minCodeServerVersion().toStr() +
-            " sessions will start without the VS Code RStudio Workbench extension. To upgrade"
-            " code-server and install the extension run 'rstudio-server install-vs-code'"
+            " sessions will start without the VS Code RStudio Workbench extension. To switch"
+            " to current code-server run 'rstudio-server configure-vs-code'"
             " to regenerate the vscode.conf configuration file.");
       }
 
