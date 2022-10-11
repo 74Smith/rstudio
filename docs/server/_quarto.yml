@@ -232,7 +232,7 @@ website:
       Copyright © 2022 Posit, PBC. All Rights Reserved.
     right:
       - icon: house-fill
-        href: https://www.posit.com
+        href: https://www.posit.co
       - icon: question-circle-fill
         href: https://support.rstudio.com/hc/en-us
       - icon: lightbulb-fill
