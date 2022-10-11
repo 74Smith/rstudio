@@ -24,7 +24,7 @@ then
    # create vscode config files only on a clean install; we don't
    # want to enable VS Code on upgrade when it wasn't previously
    # in use
-   $RSERVER_ADMIN_SCRIPT install-vs-code --overwrite no
+   $RSERVER_ADMIN_SCRIPT configure-vs-code --overwrite no
 fi
 if ! test -f /etc/rstudio/rsession.conf
 then
