@@ -16,7 +16,7 @@ The most conservative approach is to start with a default version of R and prese
 
 If your posture towards new R versions is that you'd like users to migrate to the new version(s) as quickly as is convenient you can be more aggressive in how you introduce them. In this scenario you might use the [Default version per user or group](configuring_default.qmd#default-version-per-user-or-group) feature to migrate a portion of new users immediately but preserve older versions for those who request it.
 
-Note that in this scenario R projects will still preserve their previous R version so long as users have enabled the option described in [Preserving versions for projects](using_multiple_versions_of_r.qmd#preserving-versions-for-projects).
+Note that in this scenario, R projects will still preserve their previous R version so long as users have enabled the option described in [Preserving versions for projects](using_multiple_versions_of_r.qmd#preserving-versions-for-projects).
 
 ### Full migration
 
