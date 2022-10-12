@@ -9,7 +9,7 @@ website:
   navbar:
     pinned: true
     logo: images/posit-icon-fullcolor.svg
-    title: "Posit Workbench Administration Guide <br>{{< var buildType >}} {{< var version >}}</>"
+    title: "Posit Workbench Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
       - text: Version
