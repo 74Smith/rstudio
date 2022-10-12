@@ -24,15 +24,15 @@ It is recommended not to change any of the default values and only configure req
 | api-url           | The Kubernetes API base URL. This can be an HTTP or HTTPS URL. The URL should be up to, but not including the /api endpoint. | **Y** | Example: https://192.168.99.100:8443
 | auth-token-path   | The path to a file that contains the auth token for the `job-launcher` service account. This is used to authenticate with the Kubernetes API. See below for more information. Required unless `auth-token` is set. | **Y** |          |
 | auth-token        | The auth token for the `job-launcher` service account. This is used to authenticate with the Kubernetes API. See below for more information. Required if `auth-token-path` is not set. | **N** |          |
-| kubernetes-namespace | The Kubernetes namespace in which to create jobs. Note that the account specified by the `auth-token` setting must have full API privileges within this namespace. See [Kubernetes Cluster Requirements] below for more information. | **N** | rstudio |
+| kubernetes-namespace | The Kubernetes namespace in which to create jobs. Note that the account specified by the `auth-token` setting must have full API privileges within this namespace. See [Kubernetes cluster requirements] below for more information. | **N** | rstudio |
 | shared-process-namespace | Use a shared process namespace. This improves behavior when sending termination signals to processes. | **N** | true |
 | verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to `api-url`. Only applicable if connecting over HTTPS. Do not disable this option in production use. | **N** | 1 |
 | certificate-authority | Certificate authority to use when connecting to Kubernetes over SSL and when verifying SSL certificates. This must be the Base64-encoded PEM certificate reported by Kubernetes as the certificate authority in use. Leave this blank to use the system root CA store. | **N** | |
 | watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stop. It is **strongly** recommended to not change this value unless instructed by Posit Support. | **N** | 180 |
 | fetch-limit       | The maximum amount of objects to request per API call from the Kubernetes Service for GET collection requests. It is recommended you only change the default if you run into size issues with the returned payloads. | **N** | 500 |
-| use-templating    | Enables the new Kubernetes object templating feature (see [Kubernetes Object Templating] below). When enabled, any configured `job-json-overrides` are ignored. | **N** | 0 |
+| use-templating    | Enables the new Kubernetes object templating feature (see [Kubernetes object templating] below). When enabled, any configured `job-json-overrides` are ignored. | **N** | 0 |
 
-In order to generate the contents for the file pointed to by `auth-token-path` (or the value for `auth-token`), run the following commands. Note that the account must first be created and given appropriate permissions (see [Kubernetes Cluster Requirements] below).
+In order to generate the contents for the file pointed to by `auth-token-path` (or the value for `auth-token`), run the following commands. Note that the account must first be created and given appropriate permissions (see [Kubernetes cluster requirements] below).
 The file pointed to by `auth-token-path` must be owned by the account configured as your `server-user` (usually `rstudio-server`).
 
 ```bash
@@ -47,7 +47,7 @@ sudo chown rstudio-server /etc/rstudio/kubernetes.launcher.token
 kubectl get secret $KUBERNETES_AUTH_SECRET --namespace=rstudio -o jsonpath='{.data.token}' | base64 -d
 ```
 
-### Kubernetes Container Auto Configuration
+### Kubernetes container auto configuration
 
 If you are running the Launcher within a Kubernetes container, a few configuration variables can be inferred automatically by using Kubernetes-injected environment variables and files. These values are automatically added by Kubernetes when a container is launched. Therefore, it is not required to configure these options when running the Launcher within Kubernetes.
 
@@ -57,7 +57,7 @@ If you are running the Launcher within a Kubernetes container, a few configurati
 | auth-token            | /var/run/secrets/kubernetes.io/serviceaccount/token                          |
 | certificate-authority | Base64-encoded value of /var/run/secrets/kubernetes.io/serviceaccount/ca.crt |
 
-### User and Group Profiles {#kube-profiles}
+### User and group profiles {#kube-profiles}
 
 The Kubernetes plugin also allows you to specify user and group configuration profiles, similar to Posit Workbench's profiles, in the configuration file `/etc/rstudio/launcher.kubernetes.profiles.conf` (or any arbitrary file as specified in `profile-config` within the main configuration file; see above). These are entirely optional.
 
@@ -115,7 +115,7 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | default-mem-mb    | Number of MB of RAM available to a job by default if not specified by the job.                                               | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | max-cpus          | Maximum number of CPUs available to a job.                                                                                   | **N**          | 0.0 (infinite - managed by Kubernetes) |
 | max-mem-mb        | Maximum number of MB of RAM available to a job.                                                                              | **N**          | 0.0 (infinite - managed by Kubernetes) |
-| job-json-overrides | JSON path overrides of the generated Kubernetes Job JSON. See [Modifying Jobs].                                             | **N**          |                    |
+| job-json-overrides | JSON path overrides of the generated Kubernetes Job JSON. See [Modifying jobs].                                             | **N**          |                    |
 | cpu-request-ratio | Ratio within the range (0.0, 1.0] representing the Kubernetes container resource `request` to set for the CPU. This will be the ratio of the `limit` amount specified by the user when creating the job. | **N** | 1.0
 | memory-request-ratio | Ratio within the range (0.0, 1.0] representing the Kubernetes container resource `request` to set for the memory. This will be the ratio of the `limit` amount specified by the user when creating the job. | **N** | 1.0
 | default-nvidia-gpus | Number of NVIDIA GPUs available to a job by default if not specified by the job. See below for more information.          | **N**          | 0 |
@@ -127,9 +127,9 @@ Note that resource limits correspond to the Kubernetes container resource limits
 
 In order to provide GPUs as a schedulable resource, you must first enable the feature in Kubernetes by installing the necessary GPU drivers and device plugins supplied by your desired vendor (AMD or NVIDIA). Once available in Kubernetes, simply set the desired default and max values for the GPU type you intend to use. If not using GPUs, no GPU configuration in the profiles is necessary. For information on adding support for GPUs in Kubernetes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/).
 
-### Kubernetes Object Templating (Beta) {#kube-templating}
+### Kubernetes object templating (Beta) {#kube-templating}
 
-> Note: This feature is in beta. While its functionality is much more flexible than the [JSON Overrides](#kube-json) feature, it is subject to change.
+> Note: This feature is in beta. While its functionality is much more flexible than the [JSON overrides](#kube-json) feature, it is subject to change.
 
 The new preferred method for modifying objects (jobs and services) submitted to Kubernetes is to use the new *templating* feature. This allows templating of the entire YAML payload that is submitted to the Kubernetes API using a syntax similar to [Helm charts](https://helm.sh/). This new method is easier to use than the previous `job-json-overrides` functionality, and allows for the use of conditional logic to make job modification dynamic, as opposed to the static transformations offered by `job-json-overrides`.
 
@@ -148,7 +148,7 @@ Launcher supports templating of these Kubernetes Resource types
 | [Job](https://kubernetes.io/docs/concepts/workloads/controllers/job/) | [Job API](https://kubernetes.io/docs/reference/kubernetes-api/workload-resources/job-v1/) |
 | [Service](https://kubernetes.io/docs/concepts/services-networking/service/) | [Service API](https://kubernetes.io/docs/reference/kubernetes-api/service-resources/service-v1/) |
 
-#### Generating Templates
+#### Generating templates
 
 After restarting the Launcher, job and service templates will automatically be written to the Kubernetes Launcher `scratch-path` (`/var/lib/rstudio-launcher/Kubernetes` by default), and these templates will be used to to create the jobs and services that are submitted to Kubernetes when starting Launcher jobs. These templates will only be created if they do not already exist to ensure that any changes made are not overwritten.
 
@@ -160,7 +160,7 @@ sudo /path/to/rstudio-kubernetes-launcher --generate-templates
 
 Note that the templates will be created in the `scratch-path` as mentioned above. Only the templates found in the `scratch-path` will be used for templating. The `scratch-path` is determined by parsing the `launcher.conf` and `launcher.kubernetes.conf` files. If these files do not yet exist, you can specify the scratch-path by adding `--scratch-path <path>` to the `--generate-templates` command.
 
-#### Modifying Templates
+#### Modifying templates
 
 Once the templates have been generated, you can modify them as necessary for your Kubernetes cluster. For example, you can add additional annotations to jobs, add Linux capabilities to the container, or even run a side-car container.
 
@@ -268,7 +268,7 @@ spec:
           hostnames: ["db02"]
 ```
 
-##### Adding Linux Capabilities to the Job Container
+##### Adding Linux capabilities to the job container
 
 Capabilities are defined on `spec.template.spec.securityContext`. The `securityContext` is conditionally constructed and is not present for all jobs, so you need to modify the template so that it is always constructed with your desired capabilities.
 
@@ -314,7 +314,7 @@ spec:
         - name: mysecret
 ```
 
-##### Custom Annotation with Dynamic Execution
+##### Custom annotation with dynamic execution
 
 It can be useful to annotate jobs with special annotations depending on certain business logic. This business logic can be encapsulated in a command or executable that you run that decides the value of the annotation. The following example shows what it might look like to fetch the organizational cost center for a user given their user name and a custom application maintained by the business.
 
@@ -368,7 +368,7 @@ The following fields are available on an `ExecResult`:
 | Stdout               | string         | The stdout of the process.                                                                                                 |
 | Stderr               | string         | The stderr of the process.                                                                                                 |
 
-##### Add Annotation For Group Members
+##### Add annotation for group members
 
 In this example, we use the `groups` template function to determine if the job user belongs to the `admin-grp` group, adding an annotation if so.
 
@@ -391,7 +391,7 @@ spec:
         {{- end }}
 ```
 
-##### IAM Permissions with AWS Roles for EKS Service Accounts {#iam-aws-eks}
+##### IAM permissions with AWS roles for EKS service accounts {#iam-aws-eks}
 
 When running the Launcher in an EKS cluster within AWS, you can setup IAM roles to be assumed by running Launcher jobs. The setup within AWS requires the following:
 
@@ -444,7 +444,7 @@ The *fsGroup* parameter is required to ensure that the secret IAM temporary cred
 
 Though a hypothetical mapping script was used for this example, you could use a more robust approach, such as calling out to a service that maintains a mapping, or by managing the mappings in LDAP or some other user database.
 
-##### Azure AD Tokens for AKS Service Accounts (Azure Workload Identity)
+##### Azure AD tokens for AKS service accounts (Azure Workload Identity)
 
 Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides *Azure Workload Identity* to allow access of Azure resources within AKS pods. The setup within Azure requires the following:
 
@@ -458,7 +458,7 @@ Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides
 
 For details on how to create these within Azure, see the [Azure Workload Identity documentation](https://azure.github.io/azure-workload-identity/docs/quick-start.html). Once these are set, you can use the templating feature to determine which service account to use for your jobs (similar to the previous example), thus allowing your users access to your Azure resources within Launcher jobs. Use the example in the [AWS IAM section](#iam-aws-eks) to start your Launcher jobs with the desired AKS service account.
 
-##### IAM Permissions with GKE (GKE Workload Identity)
+##### IAM permissions with GKE (GKE Workload Identity)
 
 GKE also allows access to IAM-protected resources within Google Cloud. The setup within Google Cloud requires the following:
 
@@ -495,7 +495,7 @@ spec:
 ```
 
 
-##### IAM Permissions with kiam (Deprecated)
+##### IAM permissions with kiam (deprecated)
 
 You can extend the above example to include IAM roles per group using [kiam](https://github.com/uswitch/kiam). The following example will set the users in the group `admin-grp` to an existing IAM role (`rs-admin-role`). All other users are given a different IAM role (`rs-user-role`).
 
@@ -521,7 +521,7 @@ spec:
         {{- end }}
 ```
 
-##### Change the Kubernetes Service Type {#kube-service-type}
+##### Change the Kubernetes Service type {#kube-service-type}
 
 Launcher supports configuring a [Kubernetes Service](https://kubernetes.io/docs/concepts/services-networking/service/) with a type of `ClusterIP`, `LoadBalancer`, or `NodePort`.
 Launcher will create a Kubernetes Service only when a job definition includes one or more `exposedPorts`.
@@ -627,7 +627,7 @@ To clean up Launcher jobs immediately after completion use the following configu
 `job-expiry-hours=0`
 :::
 
-#### Validating Templates
+#### Validating templates
 
 Once changes have been made to templates, it is recommended run the `--validate-templates` command to ensure that the changes are valid YAML and that no important Job Launcher pieces have been tampered with inadvertently. This command generates a test Job payload and renders the templates in the `scratch-path`.
 
@@ -649,7 +649,7 @@ Errors produced during validation are strongly indicative of issues that should 
 
 It is also sometimes desirable to inspect the actual YAML that is generated after templating. This can be done by adding `--verbose` to the `--validate-templates` command detailed above.
 
-### JSON Overrides {#kube-json}
+### JSON overrides {#kube-json}
 
 Whenever a job is submitted to the Kubernetes Launcher plugin, a JSON job object is generated and sent to Kubernetes. In some cases, it may be desirable to add or modify fields within this automatically generated JSON blob.
 
@@ -684,7 +684,7 @@ Because the pod itself is nested within the Kubernetes Job object, it is located
 
 Any `job-json-overrides`-specified fields will overwrite already existing fields in the auto-generated job spec. Note that the Kubernetes Launcher plugin requires certain fields to be set in order to properly parse saved job data. It is **strongly** recommended you use the `job-json-overrides` feature sparingly, and only use it to *add* additional fields to the automatically generated job object when necessary.
 
-## Kubernetes Cluster Requirements
+## Kubernetes cluster requirements
 
 In order for the Kubernetes plugin to run correctly, the following assumptions about the Kubernetes cluster must be true:
 

@@ -25,7 +25,7 @@ auth-openid=1
 OpenID authentication still requires [PAM Sessions](../r_sessions/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 :::
 
-### Configuring your OpenID Provider
+### Configuring your OpenID provider
 
 In order to use OpenID with Posit Workbench you need to register your server on your OP first.
 
@@ -38,7 +38,7 @@ Posit Workbench supports the OAuth2 "Authorization Code" flow with OpenID.
 
 Posit Workbench expects an OAuth2 callback in order to complete the OpenID authentication. The endpoint responsible for handling this callback from the OP is located at `/openid/callback`. For example, if your Posit Workbench server is hosted at `https://rstudio.example.com/` the callback URL will be `https://rstudio.example.com/openid/callback`. While registering Posit Workbench on your OpenID Provider, this URL will be requested. Your server URL may also be requested as part of that setup.
 
-#### Client Credentials
+#### Client credentials
 
 As part of the Posit Workbench registration on your OP, a "client ID" and a "client secret" may be presented to you. You need to add a configuration file (`/etc/rstudio/openid-client-secret`) containing the `client-id` and `client-secret`. For example, the configuration file might look like this:
 
@@ -61,7 +61,7 @@ The above `client-id` and `client-secret` aren't the actual values you'll use. R
 :::
 
 
-##### Client Secret Encryption
+##### Client secret encryption
 
 An unencrypted value in the `client-secret` option of the `/etc/rstudio/openid-client-secret` file must only be used temporarily for testing purposes. A warning will be present in RStudio log output when an unencrypted secret is being used.
 
@@ -83,7 +83,7 @@ cat secretfile | sudo rstudio-server encrypt-password
 :::
 
 
-#### OpenID Issuer and Well-Known configuration
+#### OpenID issuer and well-known configuration
 
 Posit Workbench also needs to be configured to be able to authenticate the authorization codes returned by the OP. In order to do that, RStudio needs to know the location of the OP with its "issuer" URL. This can be done by adding the option `auth-openid-issuer`. This must be an HTTPS URL and the location of the `/.well-known/openid-configuration` metadata discovery. For example, if your OpenID issuer is `https://op.example.com/` the discovery endpoint should be `https://op.example.com/.well-known/openid-configuration`.
 
@@ -92,9 +92,9 @@ Posit Workbench also needs to be configured to be able to authenticate the autho
 auth-openid-issuer=https://op.example.com
 ```
 
-#### OpenID Claims
+#### OpenID claims
 
-Your OP must return at least one claim matching a valid Linux account username. See [PAM Basics](pam_authentication.html) for details on username handling. By default, Posit Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
+Your OP must return at least one claim matching a valid Linux account username. See [PAM basics](pam_authentication.html) for details on username handling. By default, Posit Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
  
 
 ```ini
@@ -111,7 +111,7 @@ These restrictions my vary depending on the flavor of Linux, but the 32 characte
 Also, be aware that Workbench currently does not support custom post-processing (or mapping) of claims. 
 
 
-### Advanced Options
+### Advanced options
 
 Depending on your choice for the username claim your OpenID Provider may require the initial request to contain a certain "scope". Posit Workbench automatically includes the scopes `openid`, `email` and `profiles` as part of the authentication. If you wish to include additional scopes, use the option `auth-openid-scopes` with a space-separated list of values.
 
@@ -125,7 +125,7 @@ auth-openid-scopes=scope1 scope2
 Quotation marks are not accepted around the scope values.
 :::
 
-### Proxy Considerations
+### Proxy considerations
 
 If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the OP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.html).
 
@@ -156,7 +156,7 @@ If you are running behind a proxy but cannot set headers for whatever reason, an
 auth-openid-base-uri=http://testdomain.com/rstudio/
 ```
 
-### Outgoing Proxies
+### Outgoing proxies
 
 Some OpenID authentication features require RStudio to make a call to an external service over HTTP or HTTPS; for example, to retrieve the provider's OpenID configuration from a known endpoint. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for RStudio's server process so that it uses the proxy when making the request. 
 
@@ -171,7 +171,7 @@ HTTPS_PROXY=http://192.168.1.1:8080
 NO_PROXY=localhost,192.168.1.10
 ```
 
-### Load Balancing Considerations
+### Load balancing considerations
 
 Because RStudio stores OpenID authentication context in server memory during the OAuth flow, the entire authentication flow must be completed on a single server. If you're using an external load balancer in front of RStudio, you will experience authentication errors if the HTTP requests associated with the authentication flow are not all routed to the same server.
 

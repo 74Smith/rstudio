@@ -13,7 +13,7 @@ Posit Workbench uses PAM (Pluggable Authentication Modules) for both user authen
 
 This section explains how to configure and customize PAM sessions with Posit Workbench.
 
-### Session PAM Profile
+### Session PAM profile
 
 For PAM authentication Posit Workbench uses the either the `/etc/pam.d/other` profile (Debian/Ubuntu) or `/etc/pam.d/rstudio` profile (RedHat/CentOS). However, for launching R sessions a different PAM profile is used. This is because the launching of R sessions may not coincide with authentication (e.g., returning to the site with login credentials cached in a cookie or resuming a suspended session). Therefore, the PAM directive that enables authentication with `root` privilege only (`auth sufficient pam_rootok.so`) needs to be present in the PAM profile.
 
@@ -26,7 +26,7 @@ The behavior that Posit Workbench requires is essentially the same as that of th
 
 The session PAM profile itself is also run whenever the user accesses the home page. Regardless of where the session actually runs (such as on another machine if using [Job Launcher](../job_launcher/job_launcher.html) sessions), the PAM profile is executed on the Posit Workbench instance itself when opened via the home page.
 
-#### Creating a Custom Profile
+#### Creating a custom profile
 
 The `/etc/pam.d/su` profile has different default behavior depending upon your version of Linux and local configuration. Depending upon what type of behavior you want associated with R sessions (e.g., mounting of disks, setting of environment variables, enforcing of resource limits, etc.) you'll likely want to create a custom profile for R sessions. For example, if you wanted to use a profile named `rstudio-session` you would add this to the configuration file:
 
@@ -77,7 +77,7 @@ auth-pam-sessions-use-password=1
 ```
 
 ::: {.callout-note}
-This setting is only available when using [PAM authentication](../authenticating_users/pam_authentication.html).
+This setting is only available when using [PAM Authentication](../authenticating_users/pam_authentication.html).
 :::
 
 In this scenario the PAM profile does not require the `auth sufficient pam_rootok.so` directive. The profile will be used in a context with a password for authentication. As a starting point, copy the `su` PAM profile to `/etc/pam.d/rstudio-session` and remove the `auth sufficient pam_rootok.so` directive.
@@ -90,7 +90,7 @@ Note that this configuration requires that Posit Workbench retain user passwords
  Launcher will require TLS/SSL to be configured in order to allow PAM profiles with passwords to be used.
 :::
 
-#### More Resources
+#### More resources
 
 If you want to learn more about PAM profile configuration the following are good resources:
 
@@ -99,7 +99,7 @@ If you want to learn more about PAM profile configuration the following are good
 - [http://www.linuxjournal.com/article/2120](http://www.linuxjournal.com/article/2120)
 - [http://www.informit.com/articles/article.aspx?p=20968](http://www.informit.com/articles/article.aspx?p=20968)
 
-### PAM Session Cleanup
+### PAM session cleanup
 
 By default, Posit Workbench does not close PAM sessions when their associated R process exits. This is because PAM sessions often initialize and maintain resources that require more persistence than the lifetime of a single R session (e.g., mounted drives, Kerberos tickets, etc.). If a user has multiple active R sessions then closing the PAM session associated with one of them might unmount a drive or revoke a ticket that is still required by another R session.
 
@@ -107,7 +107,7 @@ It is however possible to manually close the PAM session associated with an R se
 
 - By pressing the **Suspend** button on the *Sessions* page of the [Administrative Dashboard](../server_management/administrative_dashboard.qmd).
 
-- By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending Sessions](../server_management/core_administrative_tasks.qmd#suspending-sessions).
+- By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending sessions](../server_management/core_administrative_tasks.qmd#suspending-sessions).
 
 If you prefer that PAM sessions be closed whenever their associated R session exits you can use the `auth-pam-sessions-close` setting. For example:
 
@@ -118,7 +118,7 @@ auth-pam-sessions-close=1
 
 Note that if you specify this setting be aware that depending upon what resources are managed by your PAM sessions it may be incompatible with users running multiple concurrent R sessions (because for example a drive might be unmounted from underneath a running session). In this case you may wish to disable support for multiple R sessions (see the section on [Multiple R Sessions](multiple_r_sessions.qmd) for details on how to do this).
 
-### PAM Sessions with the Job Launcher
+### PAM sessions with the Job Launcher
 
 When launching sessions via the [Job Launcher](../job_launcher/job_launcher.qmd), you must also configure PAM on any Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). That's because PAM sessions are needed at the point where the R session is run, which for Launcher means some machine/container other than the one where Posit Workbench is running. The PAM configuration is still required at the Posit Workbench machine for authentication purposes.
 
@@ -130,7 +130,7 @@ It is generally sufficient to simply do all your necessary setup, such as user d
 When Kerberos or LDAP/Active Directory are required for PAM sessions, individual Launcher nodes or Kubernetes containers will have to either join the Kerberos domain or be configured to use `sssd` for obtaining LDAP/AD users and groups.
 :::
 
-When forwarding credentials over a TCP connection, we require that Job Launcher connections be secured with SSL to prevent leaking of the credentials. Therefore, if `auth-pam-sessions-use-password` is set for Launcher sessions, you will also need to set `launcher-use-ssl` and configure the Job Launcher to use SSL (see the Job Launcher [SSL Considerations](../job_launcher/configuration.qmd#ssl-considerations) section for more info).
+When forwarding credentials over a TCP connection, we require that Job Launcher connections be secured with SSL to prevent leaking of the credentials. Therefore, if `auth-pam-sessions-use-password` is set for Launcher sessions, you will also need to set `launcher-use-ssl` and configure the Job Launcher to use SSL (see the Job Launcher [SSL considerations](../job_launcher/configuration.qmd#ssl-considerations) section for more info).
 
 The following sample configuration demonstrates forwarding of PAM user credentials to Job Launcher sessions. This is only recommended if it is absolutely necessary to start PAM sessions whenever Launcher sessions are started, and it is not sufficient to simply start a PAM session whenever the user accesses the homepage for the first time:
 
@@ -152,7 +152,7 @@ auth-pam-sessions-enabled=1
 auth-pam-sessions-profile=rstudio
 ```
 
-### Disabling PAM Sessions
+### Disabling PAM sessions
 
 If you don't want Posit Workbench to utilize PAM sessions you can disable this feature using the `auth-pam-sessions-enabled` setting. For example:
 

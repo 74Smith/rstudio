@@ -418,7 +418,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **session-use-file-storage**   
-Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session Storage](../server_management/session_storage.html) for more information.  
+Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session storage](../server_management/session_storage.html) for more information.  
   
 Type: bool  
 Default: `1  `
