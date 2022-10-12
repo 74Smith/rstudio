@@ -28,7 +28,7 @@ account    required       pam_sss.so
 session    requisite      pam_sss.so
 ```
 
-In addition to modifying the main PAM profile, you will also need to create a custom PAM session profile for RStudio (as described in [Creating a custom profile](pam_sessions.qmd#creating-a-custom-profile)). This needs to include the appropriate `pam_sss` directives. For example:
+In addition to modifying the main PAM profile, creating a custom PAM session profile for RStudio (as described in [Creating a custom profile](pam_sessions.qmd#creating-a-custom-profile)) is required. This needs to include the appropriate `pam_sss` directives. For example:
 
 ```ini
 # /etc/pam.d/rstudio-session
