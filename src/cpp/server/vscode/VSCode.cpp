@@ -45,7 +45,7 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-const std::string CodeServerVersion::DEFAULT_VERSION = "4.4.0";
+const std::string CodeServerVersion::DEFAULT_VERSION = "4.7.1";
 namespace errc {
 
 enum errc_t
@@ -64,58 +64,18 @@ const std::string& vscodeCategory()
 
 namespace {
 
-Version s_minExtVersion;
 CodeServerVersion s_minCodeServerVersion = CodeServerVersion(3, 9, 3);
 core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-// Using extension version 1.2.22
-Version kDefaultRSWExtensionVersion(1, 2, 22);
 const char* kRSWExtensionName = "rstudio-workbench";
-
-std::string extensionDownloadName()
-{
-   std::string name(kRSWExtensionName);
-   name.append("-");
-   name.append(s_minExtVersion);
-   name.append(".vsix");
-   return name;
-}
 
 std::string extensionDirectoryName()
 {
    std::string name("rstudio.");
    name.append(kRSWExtensionName);
-   name.append("-");
-   name.append(s_minExtVersion);
    return name;
-}
-
-void parseMinExtensionVersion()
-{
-   std::string configMinExtValue = options().minExtVersion();
-   if (configMinExtValue == "auto")
-   {
-      s_minExtVersion = kDefaultRSWExtensionVersion;
-      return;
-   }
-
-   boost::smatch match;
-   boost::regex versionRegex("^([\\d]+)\\.([\\d]+)\\.([\\d]+)");
-   if (!regex_utils::search(configMinExtValue, match, versionRegex))
-   {
-      LOG_WARNING_MESSAGE(
-          "Invalid minimum VSCode extension version specified: " +
-          configMinExtValue + " - assuming version " +
-          std::string(kDefaultRSWExtensionVersion));
-      s_minExtVersion = kDefaultRSWExtensionVersion;
-      return;
-   }
-
-   Version configMinExtVersion = options().minExtVersion();
-   s_minExtVersion = configMinExtVersion > kDefaultRSWExtensionVersion ?
-                     configMinExtVersion : kDefaultRSWExtensionVersion;
 }
 
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
@@ -214,12 +174,6 @@ FilePath localExtensionsDir(const core::system::User& user)
       completePath("vscode-extensions");
 }
 
-bool localExtensionInstalled(const core::system::User& user)
-{
-   FilePath dir = localExtensionsDir(user);
-   return dir.exists() && dir.completePath(extensionDownloadName()).exists();
-}
-
 Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable)
 {
    writeable = false;
@@ -267,55 +221,6 @@ Error testExtensionsDirWriteability(const core::system::User& user, bool& writea
    if (result.stdOut.at(0) == '0')
       writeable = true;
    return Success();
-}
-
-Error downloadExtension(const core::system::User& user)
-{
-   FilePath dir = core::system::xdg::userDataDir(user.getUsername(), user.getHomePath());
-   std::string downloadName = extensionDownloadName();
-   if (dir.completeChildPath(downloadName).exists())
-   {
-      return Success();
-   }
-
-   std::string command =
-       "curl -L --silent --show-error --fail https://rsw-vscode-extension.s3.amazonaws.com/" +
-       downloadName + " -o " + shell_utils::escape(dir.getAbsolutePath()) + "/" + downloadName;
-
-   core::system::ProcessOptions options;
-   options.runAsUser = user.getUsername();
-
-   core::system::ProcessResult result;
-   core::system::SyncChildProcess child(command, options);
-   Error error = child.run(std::string(), &result);
-   if (error)
-   {
-      error.addProperty("command", command);
-      error.addProperty("description", "Could not download the VS Code RStudio Workbench extension");
-      return error;
-   }
-   if (result.exitStatus != 0)
-   {
-      error = Error(errc::vscodeCategory(),
-                    result.exitStatus,
-                    "Could not download the VS Code RStudio Workbench extension",
-                    ERROR_LOCATION);
-      error.addProperty("command", command);
-      error.addProperty("stdout", result.stdOut);
-      error.addProperty("stderr", result.stdErr);
-      return error;
-   }
-   if (!result.stdErr.empty())
-   {
-      LOG_WARNING_MESSAGE("Download VS Code RStudio Workbench extension command '" + command +
-                          "' returned error output: " + result.stdErr);
-   }
-   return Success();
-}
-
-Version minExtVersion()
-{
-   return s_minExtVersion;
 }
 
 CodeServerVersion minCodeServerVersion()
@@ -373,16 +278,6 @@ std::string CodeServerVersion::toStr() const
    return safe_convert::numberToString(versionMajor()) + "." +
           safe_convert::numberToString(versionMinor()) + "." +
           safe_convert::numberToString(versionPatch());
-}
-
-bool CodeServerVersion::isExtensionCompatible(std::string* pRequiredVersion,
-                                              std::string* pFoundVersion) const
-{
-   *pRequiredVersion = "3.9.3";
-   *pFoundVersion = toStr();
-   if (versionMajor() < 3 || versionMinor() < 8)
-      return false;
-   return true;
 }
 
 void CodeServerVersion::parseVersion(const std::string& versionStr,
@@ -460,6 +355,31 @@ void CodeServerVersion::initialize(const CodeServerVersionInfo& info)
    parseVersion(info.version);
 }
 
+std::string CodeServerVersion::authKeyCookieName() const
+{
+   return *this > vscode::CodeServerVersion(4, 0, 0) ? "code-server-session" : "key";
+}
+
+std::string CodeServerVersion::disableUpdateSwitch() const
+{
+   // Due to versioning, the flag to disable automatic update depends on
+   // the version of code-server.
+   // Note that versions 3.3.0 - 3.7.3 had no update disable flag at all!
+    if (*this >= vscode::CodeServerVersion(3, 7, 4))
+      return "--disable-update-check";
+   else if (*this < vscode::CodeServerVersion(3, 3, 0))
+      return "--disable-updates";
+   else
+      return std::string();
+}
+
+bool CodeServerVersion::disableSSL() const
+{
+   // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in
+   // that version
+   return (*this <= vscode::CodeServerVersion(3, 9, 3));
+}
+
 CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
 {
    initialize(info);
@@ -473,6 +393,11 @@ CodeServerVersion::CodeServerVersion()
    info.defaultVersion = DEFAULT_VERSION;
 
    initialize(info);
+}
+
+bool validInstallation()
+{
+   return FilePath(options().exe()).exists();
 }
 
 CodeServerVersion codeServerVersion()
@@ -523,29 +448,38 @@ Error initialize()
    if (status.exit())
       return systemError(boost::system::errc::protocol_error, ERROR_LOCATION);
 
-   parseMinExtensionVersion();
    parseOptions();
    parseSessionClusters();
    parseSessionsContainerImages();
 
-   if (vscode::options().enabled())
+   if (options().enabled())
    {
+      const bool isValidInstall = validInstallation();
+      if (!isValidInstall)
+      {
+         LOG_WARNING_MESSAGE("VS Code sessions are enabled but the VS Code Server installation is not valid. To install VS Code "
+            "Server please follow the instructions here: https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html. "
+            "To disable VS Code sessions, set enabled=0 in vscode.conf.");
+      }
+
       CodeServerVersion version = codeServerVersion();
-      if (!version.isValid())
+      if (isValidInstall && !version.isValid())
       {
          return Error(boost::system::errc::invalid_argument,
-                      "Invalid VSCode code-server version specified. Please specify a 3-part version number (e.g., 3.9.3)",
+                      "Invalid VSCode code-server version specified. Please specify a 3-part version number (e.g., 4.7.1)",
                       ERROR_LOCATION);
       }
-      if (version < minCodeServerVersion())
+      
+      if (isValidInstall && (version < minCodeServerVersion()))
       {
          LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
             " is less than the required version " + minCodeServerVersion().toStr() +
-            " sessions will start without the VS Code RStudio Workbench extension. To upgrade"
-            " code-server and install the extension run 'rstudio-server install-vs-code-ext -d'"
-            " and the path to code-server's install location.");
+            " sessions will start without the VS Code RStudio Workbench extension. To switch"
+            " to current code-server run 'rstudio-server configure-vs-code'"
+            " to regenerate the vscode.conf configuration file.");
       }
-      else if (!vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
+
+      if (isValidInstall && !vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
       {
          LOG_WARNING_MESSAGE("VS Code's RStudio Workbench extension not found in "
              + vscode::extensionDirectoryName() +
@@ -554,7 +488,7 @@ Error initialize()
 
       LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
 
-      if (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3))
+      if (isValidInstall && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
          LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;

@@ -78,8 +78,8 @@ migrateDb() {
   ${CMAKE_INSTALL_PREFIX}/bin/migrate.sh
 }
 
-installVSCode() {
-  ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code "$@"
+configureVSCode() {
+  ${CMAKE_INSTALL_PREFIX}/extras/scripts/configure-vs-code "$@"
 }
 
 installVSCodeExt() {
@@ -209,15 +209,11 @@ case "$1" in
     stop)
         if isServerRunning ; then stopNode; fi
         daemonCmd "stop"
-        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
-        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     restart)
         testConfig || exit $?
         daemonCmd "restart"
-        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
-        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     test-config)
@@ -326,8 +322,6 @@ case "$1" in
         mkdir -p /var/lib/rstudio-server
         touch /var/lib/rstudio-server/offline
         daemonCmd "restart"
-        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
-        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     online)
@@ -441,7 +435,12 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ;;
 
     install-vs-code)
-        installVSCode "$${EMPTY}{@:2}"
+           echo "The install-vs-code command is deprecated, use configure-vs-code instead"
+           exit 1
+           ;;
+ 
+    configure-vs-code)
+        configureVSCode "$${EMPTY}{@:2}"
         ;;
 
     install-vs-code-ext)
@@ -449,7 +448,7 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
         echo ""
         echo "See the RStudio Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2

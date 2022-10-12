@@ -29,7 +29,7 @@ The INSTALLED panel lists every extension currently installed, globally on the s
 
 The DISCOVER panel lists extensions in the NPM registry that are not installed. These are filtered by the search box at the top of the Extension Manager.
 
-## Installing Extensions
+## Installing extensions
 
 We recommend installing extensions from [The Python Package Index](https://pypi.org/) (PyPI) with `pip` instead of utilizing the JuypterLab Extensions Manager UI. Installing with `pip` will allow for both source and prebuilt extensions, whereas only prebuilt extensions may be installed from the Extensions Manager UI.
 

@@ -4,7 +4,7 @@ title: "Session Management"
 
 This page covers the basics on using the Posit Workbench home page to work in a multi-session environment. 
 
-## Accessing the Home Page 
+## Accessing the home page 
 
 After logging in, Workbench will redirect users to the Workbench home page. It consists of three sections:
 
@@ -12,7 +12,7 @@ After logging in, Workbench will redirect users to the Workbench home page. It c
 2. **Projects**: create sessions for recently used/shared projects.
 3. **Recently Published**: create sessions for recently published projects.
 
-![Accessing the Workbench Homepage](../../images/workbench/workbench_home.png){fig-alt="Accessing the Workbench Homepage"}
+![Accessing the Workbench home page](../../images/workbench/workbench_home.png){fig-alt="Accessing the Workbench home page"}
 
 To help you keep track of your running sessions, Posit Workbench comes with a home page that allows users to:
 
@@ -23,7 +23,7 @@ To help you keep track of your running sessions, Posit Workbench comes with a ho
  - Participate in one or more shared projects.
  - Run multiple analyses in parallel.
 
-## Session States
+## Session states
 
 Sessions are long-running tasks that continue to be available until you explicitly quit them. This means that you can kick off a long-running job in one session and switch to another to continue working.
 
@@ -31,7 +31,7 @@ Sessions may be in one of the following states:
 
 - **Active**: The session is running, and there has been recent user interaction or processing.
  - **Idle**: The session is running, and there has been no recent user interaction or processing.
- - **Suspended**:  The session is not currently running as it has been suspended. Session information has been saved for future restoration. The session is restored when clicked on the homepage with all active work preserved. 
+ - **Suspended**:  The session is not currently running as it has been suspended. Session information has been saved for future restoration. The session is restored when clicked on the home page with all active work preserved. 
  - **Pending**: The session is in the process of being made available to the user. 
  - **Shutting Down**: The session has been exited, and any unsaved work will be lost. This is done through quitting or force quitting the session.
 
@@ -45,11 +45,11 @@ Only objects that have been allocated within R's memory are written to disk and 
 Currently, only sessions using RStudio Pro have the capability to be suspended and later restored.
 :::
 
-## Managing Sessions
+## Managing sessions
 
-### Starting New Sessions
+### Starting new sessions
 
-To start a new Session, from the  **Sessions** section click the **+ New Session** button.
+To start a new session, from the  **Sessions** section click the **+ New Session** button.
 
 ![Creating a new session in Workbench](../../images/workbench/workbench_new_session.png){fig-alt="Creating a new session in Workbench"}
 
@@ -59,7 +59,7 @@ When creating a new session, you may choose from the different editor options th
 Depending on how your server administrator has configured your Workbench deployment, you will see different settings under the **OPTIONS** section of the **New Session** modal. For example, Workbench can also be configured to launch jobs into IT-managed computing resources in Kubernetes or Slurm clusters, which may give additional options during new session creation such as **CPUs** and **Memory**.
 :::
 
-### Opening Existing Sessions and Sessions from Projects
+### Opening existing sessions and sessions from projects
 
 You can open existing sessions by clicking the session name.
 

@@ -106,19 +106,23 @@
   "workbenches": {
     "RStudio": {
       "default_cluster": "Kubernetes",
-      "default_image": "" 
+      "default_image": "",
+      "lang": { "name": "R", "available": true } 
     },
     "JupyterLab": {
       "default_cluster": "Kubernetes",
-      "default_image": "jupyter-image"
+      "default_image": "jupyter-image",
+      "lang": { "name": "Jupyter", "available": true } 
     },
     "Jupyter Notebook": {
       "default_cluster": "Kubernetes",
-      "default_image": "jupyter-image"
+      "default_image": "jupyter-image",
+      "lang": { "name": "Jupyter", "available": true } 
     },
     "VS Code": {
       "default_cluster": "Kubernetes",
-      "default_image": "vscode-image"
+      "default_image": "vscode-image",
+      "lang": { "name": "code-server", "available": true } 
     }
   }
 }

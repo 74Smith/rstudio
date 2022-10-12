@@ -4,7 +4,7 @@ title: "Recommended Settings and Extensions in VS Code"
 
 VS Code is highly customizable and has a rich ecosystem of extensions that can extend VS Code's functionality. In this section, we recommend several setting configurations and extensions that we have found provide the best user experience for data scientists using VS Code on Posit Workbench.
 
-## Recommended Settings
+## Recommended settings
 
 We recommend configuring the following settings at the user-level. To edit your user settings file activate the Command Palette using `cmd` + `shift` + `p` and then type `Preferences: Open Settings (JSON)`.
 
@@ -38,7 +38,7 @@ All values in this section will apply only to `.r` files. Choose values that ali
 
 Send the selected code from a `.py` file directly to an interactive jupyter window by pressing **Shift** + **Enter**
 
-## Recommended Extensions
+## Recommended extensions
 
 We recommend installing the following extensions. To read more about installing extensions, please refer to the [VS Code Extensions](./extensions.qmd) section.
 
@@ -96,7 +96,7 @@ The Code Spell Checker extension provides basic spell checking that works with c
 
 ### [Git Graph](https://open-vsx.org/extension/mhutchie/git-graph)
 
-Git Graph creates a visual and interactive graph of your git repository. The extension allows you to perform common git operations without using the command line.
+Git Graph creates a visual and interactive graph of your git repository. The extension allows you to perform common git operations without using the terminal.
 
 ### [Project Manager](https://open-vsx.org/extension/alefragnani/project-manager)
 

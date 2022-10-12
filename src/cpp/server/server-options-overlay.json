@@ -373,6 +373,12 @@
             "type": "bool",
             "defaultValue": true,
             "description": "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems."
+         },
+         {
+            "name": {"constant": "kRStudioProSessionsEnabled", "value": "rstudio-pro-sessions-enabled" },
+            "type": "bool",
+            "defaultValue": true,
+            "description": "Indicates whether or not RStudio Pro Sessions can be started from the homepage."
          }
       ],
       "www": [

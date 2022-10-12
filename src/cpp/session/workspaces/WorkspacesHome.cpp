@@ -885,7 +885,8 @@ private:
 
       // available workbenches
       json::Array workbenches;
-      workbenches.push_back(json::Value(kWorkbenchRStudio));
+      if (options().rstudioProEnabled())
+         workbenches.push_back(json::Value(kWorkbenchRStudio));
 
       if (options().jupyterLabsEnabled())
          workbenches.push_back(json::Value(kWorkbenchJupyterLab));

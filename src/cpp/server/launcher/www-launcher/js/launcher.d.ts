@@ -35,9 +35,14 @@ interface ResourceLimit {
     defaultValue?: string;
     maxValue?: string;
 }
+interface SessionLang {
+    name: string;
+    available: boolean;
+}
 interface WorkbenchDefaults {
     default_cluster: string;
     default_image: string;
+    lang: SessionLang;
 }
 interface WorkbenchInfo {
     supports_interactive_sessions: boolean;
@@ -49,6 +54,7 @@ interface Image {
 }
 interface Cluster {
     name: string;
+    type: string;
     placementConstraints: Array<PlacementConstraint>;
     queues: Array<string>;
     images: Array<Image>;
@@ -208,5 +214,6 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
     availableClusters: Array<Cluster>;
+    canStartSession: boolean;
 }
 declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

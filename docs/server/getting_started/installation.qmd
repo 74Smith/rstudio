@@ -69,7 +69,7 @@ RStudio Pro is installed and enabled by default.
 
 ### VS Code
 
-As of Workbench version 2022.11, VS Code is installed and enabled by default. 
+As of Workbench version 2022.12, VS Code is installed and enabled by default.
 
 ### Jupyter
 

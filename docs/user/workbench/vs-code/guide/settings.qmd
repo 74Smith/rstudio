@@ -19,7 +19,7 @@ Users can modify settings from the UI editor or edit `settings.json` files direc
 
 ## User Settings
 
-All VS Code User settings are specified in a `settings.json` file. You can customize these settings by editing the `settings.json` file directly or using the settings UI editor. To edit `settings.json`, utilize the Command Palette **Cmd** + **Shift** + **P** for macOS or **Ctrl** + **Shift** + **P** for Windows and then type "Preferences: Open Settings (JSON)".
+All VS Code user settings are specified in a `settings.json` file. You can customize these settings by editing the `settings.json` file directly or using the settings UI editor. To edit `settings.json`, utilize the Command Palette **Cmd** + **Shift** + **P** for macOS or **Ctrl** + **Shift** + **P** for Windows and then type "Preferences: Open Settings (JSON)".
 
 ![Example of `settings.json` contents](../../images/vscode/vs-code-settings-json-example.png){fig-alt="Example of settings.json contents in the file pane of VS Code" fig-align="left"}
 

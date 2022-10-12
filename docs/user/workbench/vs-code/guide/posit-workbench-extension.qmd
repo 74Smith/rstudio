@@ -4,7 +4,7 @@ title: "Posit Workbench Extension in VS Code"
 
 The Posit Workbench Extension provides several useful tools when developing in VS Code sessions running on Posit Workbench.
 
-- Quick access to the Posit Workbench homepage from the **Posit Workbench** home button in the Status Bar at the bottom of the screen.
+- Quick access to the Posit Workbench home page from the **Posit Workbench** home button in the Status Bar at the bottom of the screen.
 - Proxied Servers view to securely proxy application and API web servers available from the **Posit logo** in the Activity Bar on the left-hand side.
 
 ![](../../images/vscode/vs-code-posit-workbench-extension-icon.png){fig-alt="VS Code Posit Workbench Extension icon"}
@@ -13,7 +13,7 @@ The Posit Workbench Extension provides several useful tools when developing in V
 If the Posit Workbench Extension for VS Code is not installed, please contact your administrator and refer them to these [installation instructions](../../../../server/vscode_sessions/installation.qmd#installing-the-rstudio-workbench-extension). Without the extension VS Code sessions will launch but without the additional features.
 :::
 
-## Proxying Web Servers
+## Proxying web servers
 
 The Posit Workbench Extension includes a Proxied Servers view when selecting the extension from the Activity Bar. This view contains a list of currently running web servers. Each item in this list includes the web server's name and the port the process is running on. Selecting an item opens the server in a new browser tab. 
 
@@ -22,6 +22,7 @@ The extension determines which servers to display by searching through your curr
 We have ensured the following server types can be proxied when using the extension in VS Code sessions. Other application types may work as expected.
 
 - Dash (see note below)
+- Flask
 - Quarto
 - Shiny for Python
 - Shiny for R
