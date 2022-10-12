@@ -42,7 +42,7 @@ Because Posit Workbench runs an Nginx HTTP proxy server, Flask applications must
 
 The Posit Workbench Extension provides the Posit Workbench Flask Interface code snippet so that users can quickly access this middleware. This snippet can be triggered by typing `from flask import` within a python file and provides the following code:
 
-```{python}
+```python
 from flask import Flask
 import os
 app = Flask(__name__)
