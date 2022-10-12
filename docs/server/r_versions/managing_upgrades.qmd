@@ -20,7 +20,7 @@ Note that in this scenario, R projects will still preserve their previous R vers
 
 ### Full migration
 
-The most aggressive approach is to force all users to upgrade to the new R version immediately (this is essentially what happens in the open-source version of RStudio Server). To implement this you'd set a [Single default version of R](configuring_default.qmd#single-default-version-of-r) as well as disabling the use multiple versions as described in [Disabling use of multiple versions](using_multiple_versions_of_r.qmd#disabling-use-of-multiple-versions).
+The most aggressive approach is to force all users to upgrade to the new R version immediately (this is essentially what happens in the open-source version of RStudio Server). To implement this, you'd set a [Single default version of R](configuring_default.qmd#single-default-version-of-r) as well as disabling the use of multiple versions as described in [Disabling use of multiple versions](using_multiple_versions_of_r.qmd#disabling-use-of-multiple-versions).
 
 Note that via [User and Group Profiles](../r_sessions/user_and_group_profiles.html#user-and-group-profiles) you could also have a subset of R users that are always fully migrated to new versions while preserving user controlled migration or partial migration for others.  
 
