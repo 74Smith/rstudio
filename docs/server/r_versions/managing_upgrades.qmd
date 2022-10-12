@@ -10,7 +10,7 @@ By combining the various options described above you can create a highly customi
 
 ### User controlled migration
 
-The most conservative approach is to start with a default version of R and preserve that default for the lifetime of the server. In this configuration you can continue to install new versions of R as they are released however users won't ever run those new versions unless they make an explicit gesture to do so. See the [User Configurable Default Version](configuring_default.qmd#user-configurable-default-version) and [Switching between versions](using_multiple_versions_of_r.qmd#switching-between-versions) sections for details on how users can explicitly switch versions.
+The most conservative approach is to start with a default version of R and preserve that default for the lifetime of the server. In this configuration, you can continue to install new versions of R as they are released. However, users won't ever run those new versions unless they make an explicit gesture to do so. See the [User Configurable Default Version](configuring_default.qmd#user-configurable-default-version) and [Switching between versions](using_multiple_versions_of_r.qmd#switching-between-versions) sections for details on how users can explicitly switch versions.
 
 ### Partial migration
 
