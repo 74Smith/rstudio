@@ -8,7 +8,7 @@ RStudio allows you to automatically capture crash dumps for all RStudio processe
 
 ### Crash handler configuration
 
-A separate RStudio process is responsible for handling crashes, and may be configured similar to other RStudio processes by modifying the config file `/etc/rstudio/crash-handler.conf`. Automated crash handling is disabled by default, though we recommend that you enable it. The following shows a table of available configuration options for `/etc/rstudio/crash-handler.conf`:
+A separate RStudio process is responsible for handling crashes, and may be configured similarly to other RStudio processes by modifying the configuration file `/etc/rstudio/crash-handler.conf`. Automated crash handling is disabled by default, though we recommend that you enable it. The following shows a table of available configuration options for `/etc/rstudio/crash-handler.conf`:
 
 Config Option | Description | Required (Y/N) | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
