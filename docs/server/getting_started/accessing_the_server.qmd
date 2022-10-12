@@ -23,7 +23,7 @@ Additional details on customizing Posit Workbench authentication are provided in
 
 ### Starting a session {.pro-header}
 
-As of Posit Workbench 2022.11.0, the Local Launcher integration is enabled for new installations. Rather than starting their experience of Posit Workbench directly inside an already running RStudio Pro session, users will be navigated to the home page, where they can start a session using the "New Session" button.
+As of Posit Workbench 2022.11.0, the Local Launcher integration is enabled for new installations. Rather than starting their experience of Posit Workbench directly inside an already running RStudio Pro session, users will be navigated to the home page, where they can start a session using the **New Session** button.
 
 <!-- TODO: replace with Posit Workbench, and the altered New Session icon -->
 
