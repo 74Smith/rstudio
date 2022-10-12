@@ -1,5 +1,5 @@
 ---
-title: "RStudio Connect Server"
+title: "Posit Connect Server"
 aliases:
   - /r-sessions.html#rstudio-connect-server
   - /r_sessions/rstudio_connect_server
