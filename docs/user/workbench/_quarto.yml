@@ -2,12 +2,12 @@ project:
   type: website
 website:
   title: "Posit Workbench User Guide {{< var buildType >}} Version {{< var version >}}"
-  favicon: "images/favicon.ico"
+  favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/user/
   navbar:
     pinned: true
-    logo: images/brand/posit-logo-fullcolor-TM.svg
+    logo: images/posit-icon-fullcolor.svg
     title: "Posit Workbench User Guide {{< var buildType >}} {{< var version >}}"
     right:
       - text: "RStudio.com"
@@ -29,8 +29,12 @@ website:
       - section: "Guide"
         contents:
           - posit-workbench/guide/session-management.qmd
-          - text: Roles and Responsibilities
-            href: posit-workbench/guide/roles-and-responsibilities.qmd
+          - text: Users, Admins, and Superusers
+            href: posit-workbench/guide/users-admins-superusers.qmd
+          - text: R
+            href: posit-workbench/guide/r.qmd
+          - text: Python
+            href: posit-workbench/guide/python.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"
