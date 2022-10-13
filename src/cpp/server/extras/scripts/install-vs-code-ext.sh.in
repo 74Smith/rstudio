@@ -261,13 +261,9 @@ fi
 # copy the extension to the global extensions directory
 if [ $ext_dir ]
 then
-   # copy the extension
-   echo "RStudio Workbench VS Code extension will be copied to $ext_dir..."
-   cp "$ext_file" "$ext_dir"
-
    # install extension
    echo "Installing the RStudio Workbench VS Code extension ..."
-   "$cs_exe" "$extra_cs_args" --extensions-dir "$ext_dir" --install-extension "$server_bin_dir/vscode-workbench-ext/rstudio-workbench.vsix"
+   "$cs_exe" "$extra_cs_args" --extensions-dir "$ext_dir" --install-extension "$ext_file"
 
    if [ ! -z "$extFile" ]; then
       echo "Installing extensions from "$extFile"..."
