@@ -185,6 +185,8 @@ export default class HomepageClient extends EventTarget {
         }
       }
     }
+
+    this.disconnectRetry = this.disconnectRetry.bind(this);
   }
 
   /**
@@ -814,6 +816,44 @@ export default class HomepageClient extends EventTarget {
     window.localStorage.setItem(ABNORMAL_EXITS, JSON.stringify(this.abnormalJobIds));
   }
 
+  private disconnectRetry() {
+    // assume that we are dead in the water, start a series of delays to re-poll for connection
+    // fire an event to the homepage to display an error
+    const retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
+    const retryPoll = async (currentTry = this.retryCount) => {
+      if (!this.activeUpdate) { return; }
+
+      this.retryCount = currentTry;
+      try {
+        const response = await fetch(`${this.urlPrefix}model?timestamp=0`, {
+          method: 'GET',
+          headers: {
+            ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+          }
+        });
+        // parsing should succeed, otherwise it's a failure
+        await response.json() as IModel;
+        this.poll(0, true);
+      } catch (err) {
+        // it's severe if we reach the end of retry intervals
+        if (currentTry > 3) {
+          this.dispatchEvent(new ServerDisconnectEvent(currentTry === retryIntervals.length - 1));
+        }
+        this.retryTimer = window.setTimeout(
+          () => { retryPoll(Math.min(currentTry + 1, retryIntervals.length - 1)); },
+          retryIntervals[currentTry] * 1000
+        );
+      }
+    };
+    if (!this.activeUpdate) { return; }
+    if (this.activeUpdate.readyState === XMLHttpRequest.DONE && 
+        (this.activeUpdate.status === 0 || this.activeUpdate.status >= 500) &&
+          this.activeUpdate.statusText !== 'abort') {
+      retryPoll();
+    }
+    return;
+  }
+
   /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
    * if the request is less than 30s in the past (or unless new results arrive before then), so
@@ -838,36 +878,6 @@ export default class HomepageClient extends EventTarget {
     xhr.onload = () => {
       let result: IModel;
       let hasJobs = false;
-
-      if (xhr.status >= 400) {
-        // assume that we are dead in the water, start a series of delays to re-poll for connection
-        // fire an event to the homepage to display an error
-        this.dispatchEvent(new ServerDisconnectEvent());
-        const retryIntervals = [ 5, 5, 10, 20, 30 ];
-        const retryPoll = async (currentTry = this.retryCount) => {
-          this.retryCount = currentTry;
-          const response = await fetch(`${this.urlPrefix}model?timestamp=0`, {
-            method: 'GET',
-            headers: {
-              ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
-            }
-          });
-          try {
-            // parsing should succeed, otherwise it's a failure
-            await response.json() as IModel;
-            this.poll(0, true);
-          } catch (err) {
-            // it's severe if we reach the end of retry intervals
-            this.dispatchEvent(new ServerDisconnectEvent(currentTry === retryIntervals.length - 1));
-            this.retryTimer = window.setTimeout(
-              () => { retryPoll(Math.min(currentTry + 1, retryIntervals.length - 1)); },
-              retryIntervals[currentTry] * 1000
-            );
-          }
-        };
-        retryPoll();
-        return;
-      }
 
       const contentType = xhr.getResponseHeader('Content-Type');
       const contentLength = xhr.getResponseHeader('Content-Length') || '';
@@ -996,6 +1006,7 @@ export default class HomepageClient extends EventTarget {
 
     // Save the XHR and submit it
     this.activeUpdate = xhr;
+    this.activeUpdate.addEventListener('readystatechange', this.disconnectRetry);
     this.sendRequest(xhr);
   }
 
@@ -1012,6 +1023,7 @@ export default class HomepageClient extends EventTarget {
    */
   private cancelActiveUpdate() {
     if (this.activeUpdate !== null) {
+      this.activeUpdate.removeEventListener('readystatechange', this.disconnectRetry);
       this.activeUpdate.abort();
       this.activeUpdate = null;
     }
