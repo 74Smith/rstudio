@@ -94,6 +94,7 @@ fi
 REGENERATE_VSCODE_CONF=true
 if [ -f $configFile ] 
 then
+   VSCODE_CONF_EXISTS=true
    if [ $overwrite = "prompt" ]
    then
       cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
@@ -130,7 +131,9 @@ args=--verbose --host=0.0.0.0 ${@}"
    echo "$configContents" > $configFile
    chmod 644 $configFile
    echo "$configFile generated"
-   echo "Settings will not take effect until Posit Workbench is restarted (e.g. `rstudio-server restart`)."
+   if [ "$VSCODE_CONF_EXISTS" = true ]; then
+      echo "NOTE: New VS Code settings will not take effect until Posit Workbench is restarted (e.g. rstudio-server restart)."
+   fi
 else
    # update config to remove outdated code-server flag we set prior to Juliet Rose
    sed -iE "s|--disable-updates[ ]\?||" $configFile
