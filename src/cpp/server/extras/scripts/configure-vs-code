@@ -130,6 +130,7 @@ args=--verbose --host=0.0.0.0 ${@}"
    echo "$configContents" > $configFile
    chmod 644 $configFile
    echo "$configFile generated"
+   echo "Settings will not take effect until Posit Workbench is restarted (e.g. `rstudio-server restart`)."
 else
    # update config to remove outdated code-server flag we set prior to Juliet Rose
    sed -iE "s|--disable-updates[ ]\?||" $configFile
