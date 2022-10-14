@@ -136,7 +136,7 @@ args=--verbose --host=0.0.0.0 ${@}"
    # that as a hint that we're in the middle of an install vs. the script being run by an
    # administrator directly.
    if [ "$overwrite" != "no" ]; then
-      echo "NOTE: New VS Code settings will not take effect until Posit Workbench is restarted (e.g. rstudio-server restart)."
+      DISPLAY_RESTART_HINT=true
    fi
 else
    # update config to remove outdated code-server flag we set prior to Juliet Rose
@@ -188,4 +188,8 @@ fi
 if [[ "${@}" =~ "--extensions-dir" ]]
 then
    rstudio-server install-vs-code-ext
+fi
+
+if [ "$DISPLAY_RESTART_HINT" = true ]; then
+   echo "NOTE: New VS Code settings will not take effect until Posit Workbench is restarted (e.g. rstudio-server restart)."
 fi
