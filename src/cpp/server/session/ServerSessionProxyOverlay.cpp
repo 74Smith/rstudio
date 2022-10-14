@@ -320,6 +320,7 @@ void removeProxyPortPrefixFromRedirectUrl(http::Response& response)
    if (!location.empty())
    {
       boost::smatch match;
+      // no_mod_m flag to turn off multiline mode for '^' to match start of string only
       boost::regex removeProxyPortRegex("^(/proxy/[0-9]+)/s/[0-9a-z]+/p/[0-9a-z]{8}/", boost::regex_constants::no_mod_m);
       if (regex_utils::search(location, match, removeProxyPortRegex))
          response.setHeader("location", location.substr(match.str(1).length()));
@@ -332,10 +333,8 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
    LOG_DEBUG_MESSAGE("--- launcher proxy response from: " +
-                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
-                     pContext->request()->uri());
-   LOG_DEBUG_MESSAGE("--- launcher proxy response status: " + std::to_string(response.statusCode()) + 
-                     " - " + response.statusMessage());
+                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pContext->request()->uri() + 
+                     " with status: " + std::to_string(response.statusCode()) + " - " + response.statusMessage());
 
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the job launcher APIs to get the address information
@@ -379,9 +378,10 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          alteredResponse.assign(response);
          alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
 
-         // code-server's proxying adds the '/proxy/<port>/` prefix to the location header of redirects,
-         // so we end up with a url like '/proxy/<port>/s/<session-id>/p/<obfuscated-port>'
-         // we need to strip the /proxy/<port> prefix in order to handle the response properly
+         // we need to strip the '/proxy/<port>/` prefix that is added to redirects by code-server's
+         // proxy handling, as it results in a url like '/proxy/<port>/s/<session-id>/p/<obfuscated-port>'
+         // this has not been observed in our ms vscode-server fork and so can be removed when
+         // we stop supporting code-server
          if (pContext->context().scope.isVSCode() && alteredResponse.statusCode() == 302)
             removeProxyPortPrefixFromRedirectUrl(alteredResponse);
 
