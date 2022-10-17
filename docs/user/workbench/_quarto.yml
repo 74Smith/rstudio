@@ -1,21 +1,39 @@
 project:
   type: website
 website:
-  title: "Posit Workbench User Guide {{< var buildType >}} Version {{< var version >}}"
+  title: "Posit Workbench User Guide"
   favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/user/
   navbar:
     pinned: true
     logo: images/posit-icon-fullcolor.svg
-    title: "Posit Workbench User Guide {{< var buildType >}} {{< var version >}}"
+    title: "Posit Workbench User Guide<br>{{< var buildType >}} {{< var version >}}"
+    collapse: false
     right:
-      - text: "RStudio.com"
-        url: 'https://www.rstudio.com/'
+      - text: Version
+        menu:
+          - text: Additional versions
+            url: https://docs.rstudio.com/rsw/documentation/
+      - text: "Guides"
+        menu:
+          - text: "Workbench Install Guide"
+            url: 'https://docs.rstudio.com/rsw/installation/'
+          - text: "Workbench Admin Guide"
+            url: 'https://docs.rstudio.com/ide/server-pro/'
+          - text: "RStudio Open Source User Guide"
+            url: 'https://docs.rstudio.com/ide/user/'
       - text: "Release Notes"
-        url: "https://www.rstudio.com/products/rstudio/release-notes/"
-      - text: "Help"
-        url: "https://support.rstudio.com/hc/en-us"
+        url: "https://www.rstudio.com/products/rstudio/release-notes/"      
+      - icon: house
+        url: https://docs.rstudio.com/
+        aria-label: Posit Documentation website
+      - icon: question-circle
+        url: https://support.rstudio.com/
+        aria-label: Posit Professional Support
+      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
+        url: "https://posit.co"
+
   sidebar:
     style: "docked"
     collapse-level: 1
