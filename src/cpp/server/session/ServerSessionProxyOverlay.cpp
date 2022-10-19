@@ -1008,7 +1008,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
              {
                 if (pJob->status == rstudio::job_launcher::impls::Job::Status::Finished)
                 {
-                   if (handleInvalidSessionExit(pContext, pJob->exitCode.get()))
+                   if (pJob->exitCode && handleInvalidSessionExit(pContext, pJob->exitCode.get()))
                       return;
 
                    // job finished but it was not a recoverable error
