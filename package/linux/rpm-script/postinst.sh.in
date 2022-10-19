@@ -43,14 +43,6 @@ if ! test -f /etc/rstudio/r-versions
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/r-versions /etc/rstudio/
 fi
-if ! test -f /etc/rstudio/jupyter.conf
-then
-   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/jupyter.conf /etc/rstudio/
-fi
-if ! test -f /etc/rstudio/vscode.conf
-then
-   cp ${CMAKE_INSTALL_PREFIX}/extras/conf/vscode.conf /etc/rstudio/
-fi
 if ! test -f /etc/rstudio/vscode.extensions.conf
 then
    cp ${CMAKE_INSTALL_PREFIX}/extras/conf/vscode.extensions.conf /etc/rstudio/
