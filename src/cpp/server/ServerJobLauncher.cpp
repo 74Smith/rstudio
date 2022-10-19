@@ -1935,7 +1935,8 @@ Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std:
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
-                            const http::ErrorHandler& onError)
+                            const http::ErrorHandler& onError,
+                            const StaleEndpointHandler& onStaleEndpoint)
 {
    boost::shared_ptr<http::Request> pRequest(new http::Request());
    pRequest->assign(request);
@@ -1966,8 +1967,8 @@ Error sendJobSessionRequest(const http::Request& request,
    if (error)
       return error;
 
-   // For local launcher sessions, we may need to proxy this to another rserver in the cluster
-   if (load_balancer::proxySessionRpcRequest(pRequest, sessionId, pJob->user, onResponse, onError))
+   // For local launcher sessions, we proxy distributed_event requests to another rserver in the cluster
+   if (load_balancer::proxyJobSessionRpcRequest(pRequest, sessionId, pJob->user, pJob->id, onResponse, onError))
       return Success();
 
    // Need the sessionSslCert that should be cached in the Job's env if using auto-certs because we use it for the root CA in verifying SSL connections
@@ -1989,8 +1990,10 @@ Error sendJobSessionRequest(const http::Request& request,
       rstudio::job_launcher::client::SessionEndpoints cachedEndpoints;
       cachedEndpoints.push_back(sessionEndpoint);
       sendRequest(cachedEndpoints, sessionId, sessionSslCert,
-       [=](const Error&)
+       [=](const Error& requestError)
        {
+          LOG_DEBUG_MESSAGE("Error occurred sending request: " + pRequest->uri() + " error: " + requestError.asString());
+
           removeSessionCaches(sessionId, pJob->user);
 
           // cached endpoint no longer works - try to get latest endpoints
@@ -2004,6 +2007,25 @@ Error sendJobSessionRequest(const http::Request& request,
                  for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
                     endpoint.protocol = "https";
               }
+              if (updatedEndpoints.size() > 0)
+                  LOG_DEBUG_MESSAGE("Resending job session request with new endpoint: " + updatedEndpoints.front().host);
+              else
+                  LOG_DEBUG_MESSAGE("No endpoints in error handler for job session request");
+
+              for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
+              {
+                  // When local-launcher-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
+                  // Either we retry by proxying it to another rserver, or for the distributed events case we just skip these
+                  // requests because the distributed event goes to all rserver nodes.
+                  if (load_balancer::needsServerProxy(endpoint.host))
+                  {
+                     LOG_DEBUG_MESSAGE("Found remote job endpoint in sendJobSessionRequest - needs server proxy");
+                     removeSessionCaches(sessionId, pJob->user);
+                     onStaleEndpoint();
+                     return;
+                  }
+              }
+
               sendRequest(updatedEndpoints, sessionId, sessionSslCert, onError);
            }, onError, requirePortBound);
           if (error)
@@ -2024,6 +2046,22 @@ Error sendJobSessionRequest(const http::Request& request,
              for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
                 endpoint.protocol = "https";
           }
+          if (jobEndpoints.size() > 0)
+             LOG_DEBUG_MESSAGE("Sending job session request with new endpoints: " + pRequest->uri() + " to: " + jobEndpoints.front().host);
+
+           for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
+           {
+               // When local-launcher-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
+               // Either we retry by proxying it to another rserver, or for the distributed events case we just skip these
+               // requests because the distributed event goes to all rserver nodes.
+               if (load_balancer::needsServerProxy(endpoint.host))
+               {
+                  LOG_DEBUG_MESSAGE("Found remote job endpoint in sendJobSessionRequest for uncached endpoints");
+                  removeSessionCaches(sessionId, pJob->user);
+                  onStaleEndpoint();
+                  return;
+               }
+           }
           sendRequest(updatedEndpoints, sessionId, sessionSslCert, onError);
        }, onError, requirePortBound);
    }
@@ -2044,14 +2082,14 @@ bool getCachedSessionEndpoint(const std::string& sessionId,
                               const std::string& username,
                               rstudio::job_launcher::client::SessionEndpoint* pOutEndpoint)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = session_proxy::overlay::getSessionCacheKey(sessionId, username);
    return s_endpointCache.get(key, pOutEndpoint);
 }
 
 void removeCachedSessionEndpoint(const std::string& sessionId,
                                  const std::string& username)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = session_proxy::overlay::getSessionCacheKey(sessionId, username);
    s_endpointCache.remove(key);
 }
 
@@ -2067,7 +2105,7 @@ void cacheSessionEndpoint(const std::string& sessionId,
                           const std::string& username,
                           const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = session_proxy::overlay::getSessionCacheKey(sessionId, username);
    s_endpointCache.insert(key, endpoint);
 }
 

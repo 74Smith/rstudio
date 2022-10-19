@@ -37,7 +37,9 @@ namespace core {
 namespace rstudio {
 namespace server {
 namespace load_balancer {
-   
+
+const int proxyRejectStatusCode = 205;
+
 std::set<std::string> ipAddresses();
 std::vector<Node> nodes();
 bool isLoadBalanced();
@@ -58,6 +60,15 @@ bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
                             const std::string username,
                             http::ResponseHandler onResponse,
                             http::ErrorHandler onError);
+
+bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
+                               const std::string& sessionId,
+                               const std::string username,
+                               const std::string jobId,
+                               http::ResponseHandler onResponse,
+                               http::ErrorHandler onError);
+
+bool needsServerProxy(const std::string& hostname);
 
 } // namespace load_balancer
 } // namespace server

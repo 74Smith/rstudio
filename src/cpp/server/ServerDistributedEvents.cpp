@@ -479,10 +479,25 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
           if (!originSessionId.empty() && isSessionJob(pJob, originSessionId))
              continue;
 
+          auto onStaleEndpointGiveupHandler = [=]()
+          {
+             LOG_DEBUG_MESSAGE("Stale endpoint after retry - giving up proxy of launcher session event");
+          };
+
+          auto onStaleEndpointHandler = [=]()
+          {
+             LOG_DEBUG_MESSAGE("Retrying proxyLauncherSessionEvent - stale cache requires proxying to another node");
+             Error staleError = job_launcher::sendJobSessionRequest(*pRequest, pJob, handleSessionRpcResponse,
+                                                                    handleSessionRpcError, onStaleEndpointGiveupHandler);
+             if (staleError)
+                LOG_ERROR(staleError);
+          };
+
           Error error = job_launcher::sendJobSessionRequest(*pRequest,
                                                             pJob,
                                                             handleSessionRpcResponse,
-                                                            handleSessionRpcError);
+                                                            handleSessionRpcError,
+                                                            onStaleEndpointHandler);
           if (error)
              LOG_ERROR(error);
        }
@@ -652,7 +667,7 @@ void handleSessionEventRequest(
       return;
    }
 
-   // proxy to our local sessions and write the response
+   // proxy to our local sessions or job launcher sessions and write the response
    error = proxySessionEventRequest(pConnection, pConnection->request());
    if (error)
    {

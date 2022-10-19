@@ -14,6 +14,7 @@
  */
 
 #include "SessionProxy.hpp"
+#include "LoadBalancer.hpp"
 
 #include <shared_core/Error.hpp>
  
@@ -47,7 +48,7 @@ void SessionProxy::writeProxyResponse(
    const http::Response* pResponse = NULL;
 
    // if this establishes a new route add the route cookie to the response
-   if (origRoute_ != handledBy_)
+   if (origRoute_ != handledBy_ && setRouteCookie_)
    {
       if (!origRoute_.empty())
       {
@@ -133,11 +134,14 @@ void SessionProxy::start(
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    boost::shared_ptr<core::http::Request> pRequest,
    const core::http::Headers& extraHeaders,
+   const bool setRouteCookie,
+   ProxyRejectedHandler onRejected,
    ProxyFailedHandler onFailed,
    const session_proxy::ClientHandler& clientHandler)
 {
    boost::shared_ptr<SessionProxy> pProxy(new SessionProxy(
-                        nodes, ptrConnection, pRequest, extraHeaders, onFailed, clientHandler));
+                        nodes, ptrConnection, pRequest, extraHeaders, setRouteCookie,
+                        onRejected, onFailed, clientHandler));
    pProxy->origRoute_ = connectionRoute(ptrConnection);
    pProxy->tryNextNode();
 }
@@ -219,6 +223,10 @@ void SessionProxy::responseHandler(
       else
          LOG_DEBUG_MESSAGE("Request for node that is offline - trying next node");
       tryNextNode();
+   }
+   else if (response.statusCode() == proxyRejectStatusCode)
+   {
+      onRejected_();
    }
    else
    {

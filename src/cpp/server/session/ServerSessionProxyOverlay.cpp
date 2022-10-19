@@ -859,6 +859,10 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
             jobInfo.endpoints = *pSessionEndpoints;
             cacheSessionJobInfo(pContext->sessionIdentifier(), pContext->context().username, jobInfo);
 
+            // with new endpoints, we might need to proxy to load balance to another server
+            if (session_proxy::applyProxyFilter(pContext->connection(), pContext->request(), pContext->context()))
+               return;
+
             // attempt to proxy to the session endpoints (one at a time)
             // failing out if all of them fail
             proxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
@@ -1064,6 +1068,8 @@ void implicitlyProxyToLauncherSession(const boost::shared_ptr<AsyncConnectionCon
    proxyToLauncherSession(pContext, pSessionEndpoints,
     [=](const Error& error)
     {
+       rstudio::server::job_launcher::removeSessionCaches(pContext->sessionIdentifier(), pContext->context().username);
+
        // Check for errors related to the endpoint/session ssl caches being stale and retry if so.
        // This can happen when resuming a session in with load balancing enabled because we do not yet have cluster-wide
        // session start or exit events
@@ -1237,18 +1243,38 @@ std::string getJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob
    return sslCert;
 }
 
+std::string convertToShortSessionId(const std::string& sessionId)
+{
+   if (sessionId.size() > 8)
+       return sessionId.substr(sessionId.size() - 8);
+   return sessionId;
+}
+
+std::string getSessionCacheKey(const std::string& longOrShortSessionId, const std::string& username)
+{
+   // In proxy requests we have the long form, but for session rpc requests we only have the short form
+   std::string shortSessionId = convertToShortSessionId(longOrShortSessionId);
+
+   return shortSessionId + "." + username;
+}
+
 void getLauncherSessionJobInfo(const std::string& sessionId,
                                const std::string& username,
                                const SessionJobInfoHandler& onSessionJobInfo,
                                const http::ErrorHandler& onSessionJobInfoError,
                                const std::string& reason)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = getSessionCacheKey(sessionId, username);
 
    SessionJobInfo jobInfo;
    if (s_sessionJobInfoCache.get(key, &jobInfo))
    {
-      onSessionJobInfo(jobInfo, true);
+      // determine if it's possible the cache is stale - i.e. a session was suspended and resumed which will take some time.
+      // this let's us trust recent cache entries to avoid looping retries when there's an error connecting unrelated to the cache
+      boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+      boost::posix_time::time_duration cacheDuration(boost::posix_time::microsec_clock::universal_time() - jobInfo.cacheTime);
+      bool maybeStale = now > jobInfo.cacheTime && cacheDuration > boost::posix_time::seconds(10);
+      onSessionJobInfo(jobInfo, maybeStale);
       return;
    }
 
@@ -1314,9 +1340,12 @@ void getLauncherSessionJobInfo(const std::string& sessionId,
 
    LOG_DEBUG_MESSAGE("Request to getLauncherSessionJobInfo: " + reason);
 
+   // Retry 5 times, waiting for > 5 secs. When load balancing, once in a long while jobs started on launcher node 1 may
+   // not show up for ~5 secs on node 2 so this will eliminate errors in that case, adding a little delay when there really
+   // is no job.
    ExponentialBackoffPtr exponentialBackoff =
          boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
-                                                boost::posix_time::milliseconds(150),
+                                                boost::posix_time::milliseconds(500),
                                                 boost::posix_time::milliseconds(8000),
                                                 fetchSessionJobInfo);
 
@@ -1381,7 +1410,7 @@ Error getSessionProxyPort(
       const boost::function<void(bool, const std::string&)>& onComplete,
       const http::ErrorHandler& errorHandler)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = getSessionCacheKey(sessionId, username);
 
    // first check to see if the proxy port is in the cache
    std::string proxyPort;
@@ -2000,22 +2029,23 @@ Error runVerifyInstallationSession(core::system::User& user,
 void removeCachedSessionProxyPort(const std::string& sessionId,
                                   const std::string& username)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = getSessionCacheKey(sessionId, username);
    s_sessionProxyPortCache.remove(key);
 }
 
 void cacheSessionJobInfo(const std::string& sessionId,
                          const std::string& username,
-                         const SessionJobInfo& jobInfo)
+                         SessionJobInfo& jobInfo)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = getSessionCacheKey(sessionId, username);
+   jobInfo.cacheTime = boost::posix_time::microsec_clock::universal_time();
    s_sessionJobInfoCache.insert(key, jobInfo);
 }
 
 void removeCachedSessionJobInfo(const std::string& sessionId,
                                 const std::string& username)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = getSessionCacheKey(sessionId, username);
    s_sessionJobInfoCache.remove(key);
 }
 
@@ -2023,7 +2053,7 @@ bool getCachedSessionJobInfo(const std::string& sessionId,
                              const std::string& username,
                              SessionJobInfo* pJobInfo)
 {
-   std::string key = sessionId + "." + username;
+   std::string key = getSessionCacheKey(sessionId, username);
    return s_sessionJobInfoCache.get(key, pJobInfo);
 }
 

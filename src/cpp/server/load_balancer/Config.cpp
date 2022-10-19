@@ -1115,6 +1115,29 @@ bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo
    return found;
 }
 
+bool Config::findNodeForHost(const std::string& host, Node* pNode)
+{
+   bool found = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      for(const Node& node : nodes_)
+      {
+         if (node.host == host || node.ipv4 == host)
+         {
+            *pNode = node;
+            found = true;
+            // prefer the local node if there is more than one in the list with the same host
+            if (node == localNode_)
+               return true;
+         }
+      }
+   }
+   END_LOCK_MUTEX
+
+   return found;
+}
+
 
 std::ostream& operator<<(std::ostream& os, const Config& config)
 {

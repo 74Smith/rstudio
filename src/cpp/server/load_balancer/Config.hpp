@@ -114,6 +114,8 @@ public:
 
    bool findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode);
 
+   bool findNodeForHost(const std::string& host, Node* pNode);
+
 private:
    core::Error initCluster(boost::shared_ptr<database::IConnection> dbConnection);
    bool clusterInitialized(boost::shared_ptr<database::IConnection> dbConnection);

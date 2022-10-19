@@ -29,6 +29,7 @@ struct SessionJobInfo {
    rstudio::job_launcher::client::SessionEndpoints endpoints;
    std::string jobId;
    std::string sessionSslCert;
+   boost::posix_time::ptime cacheTime;
 };
 
 typedef boost::function<void(const SessionJobInfo&,bool)> SessionJobInfoHandler;
@@ -39,7 +40,7 @@ std::string getJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob
 
 void cacheSessionJobInfo(const std::string& sessionId,
                          const std::string& username,
-                         const SessionJobInfo& jobInfo);
+                         SessionJobInfo& jobInfo);
 
 bool getCachedSessionJobInfo(const std::string& sessionId,
                              const std::string& username,
@@ -63,6 +64,10 @@ core::Error getLauncherSessionEndpoints(
                 const std::string& username,
                 const rstudio::job_launcher::client::GetSessionEndpointsCompletionHandler& onSessionEndpoints,
                 const core::http::ErrorHandler& onSessionEndpointsError);
+
+std::string convertToShortSessionId(const std::string& sessionId);
+
+std::string getSessionCacheKey(const std::string& longOrShortSessionId, const std::string& username);
 
 } // namespace overlay
 } // namespace session_proxy
