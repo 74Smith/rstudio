@@ -1593,7 +1593,6 @@ void constructJob(const std::string& sessionUrl,
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
       pJob->environment = profile.config.environment;
 
-      // this is always sent because our default is non-empty
       std::string execCommand = vscode::options().exe();
       if (execCommand != "") {
          pJob->args.push_back("--session-exec-path");
