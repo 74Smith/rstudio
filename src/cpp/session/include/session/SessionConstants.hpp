@@ -43,6 +43,7 @@
 
 #define kRStudioUserHomePage              "RSTUDIO_USER_HOME_PAGE"
 
+#define kRVersionsJsonFilePathEnvVar      "R_VERSIONS_JSON_FILE_PATH"
 #define kSessionUrlEnvVar                 "RS_SESSION_URL"
 #define kServerUrlEnvVar                  "RS_SERVER_URL"
 #define kPortTokenEnvVar                  "RS_PORT_TOKEN"
