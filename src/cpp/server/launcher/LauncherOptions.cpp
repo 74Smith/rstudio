@@ -116,7 +116,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "Specifies the connection timeout for RPCs (used in Launcher mode).")
       ("session-use-file-storage",
        value<bool>(&sessionUseFileStorage_)->default_value(true),
-       "Specifies the type of storage to use for session metadata."),
+       "Specifies the type of storage to use for session metadata.")
       ("session-exec-path",
        value<std::string>(&sessionExecPath_)->default_value(""),
        "Specifies the path configured to use for the session executable.");
