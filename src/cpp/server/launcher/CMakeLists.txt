@@ -52,5 +52,23 @@ target_link_libraries(rserver-launcher
 install(TARGETS rserver-launcher DESTINATION ${RSTUDIO_INSTALL_BIN})
 install(DIRECTORY www-launcher DESTINATION ${RSTUDIO_INSTALL_SUPPORTING})
 
+if (RSTUDIO_UNIT_TESTS_ENABLED)
+   file(GLOB_RECURSE LAUNCHER_TEST_FILES "*Tests.cpp")
+
+   add_executable(rserver-launcher-tests
+      TestMain.cpp
+      ${LAUNCHER_TEST_FILES}
+      ${LAUNCHER_HEADER_FILES}
+   )
+
+   target_link_libraries(rserver-launcher-tests
+      rstudio-core
+      rstudio-server-core
+      rstudio-monitor
+      ${PAM_LIBRARIES}
+      ${CRASHPAD_LIBRARIES}
+   )
+
+endif()
 
 

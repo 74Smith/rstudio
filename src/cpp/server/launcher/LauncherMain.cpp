@@ -48,6 +48,7 @@
 
 #include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"
+#include "LauncherSetup.cpp"
 
 #include "launcher-config.h"
 
@@ -298,49 +299,6 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
    core::system::setenv(&profile.config.environment, kRStudioRVersionsJson, versionsJson.write());
 
    return versions;
-}
-
-// this method will always set the "targetEnvVar" in "env" to either 
-// (1) the value of envVar, if it exists
-// (2) the value of options().sessionExecPath(), if it exists
-// (3) fallback
-Error setExecutablePathFromAllOptions(
-   rstudio::core::system::Options *env,
-   const std::string& envVar,
-   const std::string& targetEnvVar,
-   const std::string& fallback
-   )
-{
-   std::string serverPath = options().sessionExecPath();
-
-   std::string execPath = fallback;
-
-   std::string currentEnvVar = core::system::getenv(envVar);
-   if (currentEnvVar != "" && currentEnvVar != fallback && FilePath(currentEnvVar).exists()) {
-      // prioritize custom path, if it exists
-      execPath = currentEnvVar;
-
-      if (serverPath != "" && serverPath != fallback) {
-         LOG_INFO_MESSAGE("Overriding executable path '" + serverPath + "' with '" + execPath + "' from environment variable '" + envVar + "'");
-      } else {
-         LOG_INFO_MESSAGE("Using executable path '" + execPath + "' from environment variable '" + envVar +"'");
-      }
-   } else if (serverPath != "" && serverPath != fallback && FilePath(serverPath).exists()) {
-      // fall back to server-provided path, if it exists
-      execPath = serverPath;
-
-      if (currentEnvVar != "" && currentEnvVar != fallback) {
-         LOG_INFO_MESSAGE("Using executable path '" + execPath + "' from server settings because '" + currentEnvVar + "' from environment variable '" + envVar + "' does not exist.");
-      } else {
-         LOG_INFO_MESSAGE("Using executable path '" + execPath + "' from server settings");
-      }
-   } else {
-      // otherwise use the PATH fallback (default / lowest priority behavior)
-      LOG_INFO_MESSAGE("Using executable '" + execPath + "' from the PATH");
-   }
-
-   core::system::setenv(env, targetEnvVar, execPath);
-   return Success();
 }
 
 Error setupSession(r_util::SessionLaunchProfile& profile,
