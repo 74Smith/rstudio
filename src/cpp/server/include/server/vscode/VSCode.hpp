@@ -75,7 +75,10 @@ public:
    int versionMinor() const { return versionMinor_; }
    int versionPatch() const { return versionPatch_; }
 
-   bool isExtensionCompatible(std::string* pRequiredVersion, std::string* pFoundVersion) const;
+   // helpers returning values that differ based on code-server version
+   std::string authKeyCookieName() const;
+   std::string disableUpdateSwitch() const;
+   bool disableSSL() const;
 
 private:
    void initialize(const CodeServerVersionInfo& info);
@@ -89,17 +92,16 @@ private:
 };
 
 core::system::Options vscodeOptions();
-core::Version minExtVersion();
 std::vector<std::string> sessionClusters();
 std::set<std::string> sessionContainerImages();
 
 core::FilePath globalExtensionsDir();
-bool localExtensionInstalled(const core::system::User& user);
 core::Error testExtensionsDirWriteability(const core::system::User& user, bool& writeable);
-core::Error installLocalExtension(const core::system::User& user);
 
 core::Error sessionPassword(const std::string& sessionId,
                             std::string* pPassword);
+
+bool validInstallation();
 
 CodeServerVersion codeServerVersion();
 

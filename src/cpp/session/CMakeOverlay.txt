@@ -30,4 +30,11 @@ if (RSTUDIO_SERVER)
                   ${CMAKE_CURRENT_BINARY_DIR}/vscode-session-run)
    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/vscode-session-run
            DESTINATION ${RSTUDIO_INSTALL_BIN})
+
+   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server
+           DESTINATION ${RSTUDIO_INSTALL_BIN}
+           USE_SOURCE_PERMISSIONS)
+   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/vscode-workbench-ext
+           DESTINATION ${RSTUDIO_INSTALL_BIN}
+           USE_SOURCE_PERMISSIONS)
 endif()

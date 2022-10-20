@@ -89,6 +89,7 @@
 #define kLauncherAdhocJobsContainerImages            "launcher-adhoc-container-images"
 #define kLauncherSessionsForwardContainerEnvironment "launcher-sessions-forward-container-environment"
 #define kLauncherSessionsContainerForwardGroups      "launcher-sessions-container-forward-groups"
+#define kRStudioProSessionsEnabled                   "rstudio-pro-sessions-enabled"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"

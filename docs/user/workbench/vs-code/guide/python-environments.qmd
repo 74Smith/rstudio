@@ -4,13 +4,13 @@ title: Python Environments in VS Code
 
 When using VS Code for Python development, we recommend installing the [Python extension](https://open-vsx.org/extension/ms-python/python). The Python extension enables many features that will be useful for Python developers, including support for managing and using virtual environments. This page focuses on VS Code-specific features for working with Python virtual environments.
 
-## Selecting an Interpreter
+## Selecting an interpreter
 
-VS Code will automatically detect when you are in a directory that contains Python files. You will know that VS Code has correctly detected a Python project when you see a Python interpreter appear in the bottom left corner.
+VS Code will automatically detect when you are in a directory that contains Python files. You will know that VS Code has correctly detected a Python project when you see a Python interpreter appear in the bottom right corner.
 
 ![](../../images/vscode/python-enabled.png){fig-alt="Screenshot of a Python enabled project."}
 
-To change the selected interpreter open the Command Palette using **Cmd** + **Shift** + **P** on Mac or **Ctrl** + **Shift** + **P** on Windows. Then type "Python: Select Interpreter". Alternatively, you can click on the current interpreter in the bottom left-hand corner.
+To change the selected interpreter open the Command Palette using **Cmd** + **Shift** + **P** on Mac or **Ctrl** + **Shift** + **P** on Windows. Then type "Python: Select Interpreter". Alternatively, you can click on the current interpreter in the bottom right corner.
 
 VS Code will automatically detect available interpreters and virtual environments. If VS Code does not automatically detect your desired interpreter, you can manually specify the path.
 
@@ -22,13 +22,13 @@ Now that you have selected an interpreter, VS Code will:
 - Automatically activate this interpreter when you open a new terminal.
 - Use this interpreter for Notebooks and Interactive Windows.
 
-## Project Workflow
+## Project workflow
 
 We recommend using a unique virtual environment for each project. This section walks you through the typical development flow of using virtual environments in VS Code.
 
 ### Create a new project
 
-Open a new VS Code Session in Workbench. Then create a new folder that will serve as the root directory of your project. You can do this using the command line. Open the command line by launching the Command Palette and then typing "Terminal: Create New Terminal".
+Open a new VS Code Session in Workbench. Then create a new folder that will serve as the root directory of your project. You can do this using the terminal. Open the terminal by launching the Command Palette and then typing "Terminal: Create New Terminal".
 
 ```bash
 mkdir ~/my-project
@@ -88,7 +88,7 @@ Now you can configure VS Code always to use this virtual environment when workin
 
 ![](../../images/vscode/select-venv.png){fig-alt="Screenshot of selecting an interpreter in VS Code using the Command Palette."}
 
-Alternatively, you can select the default project interpreter by clicking on the Python section of the Status Bar located at the bottom left of the window.
+Alternatively, you can select the default project interpreter by clicking on the Python section of the Status Bar located at the bottom right of the window.
 
 ![](../../images/vscode/select-venv-ui.png){fig-alt="Screenshot of selecting an interpreter in VS Code using the UI."}
 

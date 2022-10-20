@@ -20,7 +20,6 @@ import com.google.gwt.core.client.GWT;
 import org.rstudio.core.client.FilePosition;
 import org.rstudio.core.client.files.FileSystemItem;
 import org.rstudio.core.client.resources.ImageResource2x;
-import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.StudioClientCommonConstants;
@@ -144,7 +143,13 @@ public class FileTypeRegistry
                           new ImageResource2x(ICONS.iconScss2x()),
                           true,
                           false, false, false, false, false, false, false, false, false, false, false, false);
-
+   
+   public static final TextFileType LESS =
+         new TextFileType("less", "LESS", EditorLanguage.LANG_LESS, ".less",
+                          new ImageResource2x(ICONS.iconLess2x()),
+                          true,
+                          false, false, false, false, false, false, false, false, false, false, false, false);
+                 
    public static final TextFileType JS =
          new TextFileType("js", "JavaScript", EditorLanguage.LANG_JAVASCRIPT, ".js",
                           new ImageResource2x(ICONS.iconJavascript2x()),
@@ -388,6 +393,7 @@ public class FileTypeRegistry
       register("*.css", CSS, new ImageResource2x(icons.iconCss2x()));
       register("*.sass", SASS, new ImageResource2x(icons.iconScss2x()));
       register("*.scss", SCSS, new ImageResource2x(icons.iconScss2x()));
+      register("*.less", LESS, new ImageResource2x(icons.iconLess2x()));
       register("*.js", JS, new ImageResource2x(icons.iconJavascript2x()));
       register("*.ts", JS, new ImageResource2x(icons.iconJavascript2x()));
       register("*.ojs", JS, new ImageResource2x(icons.iconJavascript2x()));

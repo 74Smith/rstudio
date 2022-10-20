@@ -11,6 +11,7 @@ Posit Workbench relies on non-standard HTTP headers and browser cookies to pass 
 | Header                           | Usage                                                                              |
 |-----------------------------|-------------------------------------------|
 | X-CSRF-Token                     | CSRF attack prevention when running or upgrading from 2022.09 and earlier releases |
+| X-Forwarded-Prefix               | Request path information management                                                |
 | X-Postback-ExitCode              | R processing                                                                       |
 | X-RS-CSRF-Token                  | CSRF attack prevention                                                             |
 | X-RS-Distributed-Event-Checksum  | Communication between nodes in a load balanced environment                         |
@@ -41,5 +42,5 @@ Posit Workbench relies on non-standard HTTP headers and browser cookies to pass 
 | user-list-id       | Authentication with named user licensing                                                           |
 
 ::: callout-note
-When `www-same-site=none` is set in `rserver.conf`, Posit Workbench emits each cookie alongside an additional cookie containing a `-legacy` suffix. See [Same Site Cookies](cookies.qmd#same-site-cookies) for details.
+When `www-same-site=none` is set in `rserver.conf`, Posit Workbench emits each cookie alongside an additional cookie containing a `-legacy` suffix. See [Same site cookies](cookies.qmd#same-site-cookies) for details.
 :::

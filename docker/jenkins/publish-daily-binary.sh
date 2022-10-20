@@ -30,7 +30,12 @@ fi
 # parse URL components to extract flavor/OS/platform
 FLAVOR=${COMPONENTS[4]}
 OS=${COMPONENTS[5]}
-PLATFORM=${COMPONENTS[6]}
+# linux uses: /flavor/os/platform but windows/mac only have /flavor/os
+if [ "$OS" == "macos" ] || [ "$OS" == "windows" ];  then
+   PLATFORM=""
+else
+   PLATFORM=${COMPONENTS[6]}
+fi
 
 # sanity check a URL component to fail faster if the URL is not in the format
 # we expect
@@ -44,9 +49,20 @@ if [ "$OS" == "macos" ];  then
     OS="mac"
 fi
 
+# The links for latest now always point to desktop since we don't do all of the gwt desktop builds
+if [ "$FLAVOR" == "electron" ] ; then
+    FLAVOR="desktop"
+fi
+
 # figure out the "latest" package name by replacing the version number with "latest"; for example
 # for "rstudio-workbench-2021.09.0-daily-123.pro1.deb", we want "rstudio-workbench-latest.deb"
 LATEST=$(echo "$FILENAME" | sed -e 's/[[:digit:]][[:digit:]][[:digit:]][[:digit:]]\.[[:digit:]][[:digit:]]\.[[:digit:]][[:digit:]]*-daily-[[:digit:]][[:digit:]]*\(\.pro[[:digit:]][[:digit:]]*\)*/latest/')
+
+if [[ $LATEST =~ "preview" ]] ; then
+   echo "Not publishing link for preview release: $FILENAME"
+   exit 0
+fi
+
 echo "Publishing $FILENAME as daily $FLAVOR build for $OS ($PLATFORM): $LATEST..."
 
 # download the current .htaccess file to a temporary location

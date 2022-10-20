@@ -1,22 +1,34 @@
 --- 
 title: "Posit Workbench {{< var buildType >}} {{< var version >}}"
 subtitle: "Administration Guide"
-date: "`r Sys.Date()`"
+date: today
+aliases:
+  - /getting_started/introduction
 ---
 
-RStudio Server enables you to provide a browser based interface (the RStudio IDE) to a version of R running on a remote Linux server. Deploying R and RStudio on a server has a number of benefits, including:
+Posit Workbench is a browser-based IDE that allows users to perform their work in a remote server environment. Users can choose between four different IDEs:
 
-- The ability to access R sessions from any computer in any location;
-- Easy sharing of code, data, and other files with colleagues;
-- Allowing multiple users to share access to the more powerful compute resources (memory, processors, etc.) available on a well equipped server; and
-- Centralized installation and configuration of R, R packages, TeX, and other supporting libraries.
+1. [RStudio Pro](https://www.rstudio.com/products/rstudio/download/)
+1. [VS Code](https://code.visualstudio.com)
+1. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
+1. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
 
-This manual describes *Posit Workbench*, which adds many enhancements to the open-source version of RStudio Server, including:
+Posit Workbench allows users to:
 
-- The ability to run multiple concurrent RStudio IDE sessions per-user.
-- Flexible use of multiple versions of R on the same server.
+- Launch jobs into remote or local clusters using Workbench Jobs.
+- Run multiple-concurrent sessions.
+- Use multiple different versions of R and Python.
+- Collaborate on projects.
+- Easily connect to shared resources such as databases or mounted file systems.
+- Use a centralized installation and configuration of R/Python, R/Python packages, TeX, Quarto, and other supporting libraries.
+- Access more powerful computing resources (memory, processors, etc.) available on a well-equipped server.
+
+This guide describes *Posit Workbench*, which adds many enhancements to the open-source version of RStudio Server, including:
+
+- The ability to run multiple concurrent sessions per user.
+- Support for RStudio Pro, VS Code, JupyterLab, and Jupyter Notebook editor sessions.
+- Flexible use of multiple versions of R and Python on the same server.
 - The ability to run sessions on external cluster nodes, such as Kubernetes or Slurm.
-- Support for Jupyter, JupyterLab, and VS Code editor sessions.
 - Project sharing for easy collaboration within workgroups.
 - Load balancing for increased capacity and higher availability.
 - An administrative dashboard that provides insight into active sessions, server health, and monitoring of system-wide and per-user performance and resource metrics;
@@ -28,4 +40,8 @@ This manual describes *Posit Workbench*, which adds many enhancements to the ope
 - Customizable server health checks; and
 - Suspend, terminate, or assume control of user sessions; Impersonate users for assistance and troubleshooting.
 
-The documentation applies to both RStudio Server (Open Source) and Posit Workbench (Pro), unless the section is specifically marked `Pro`, in which case it only applies to Posit Workbench.
+The documentation applies to both RStudio Server (Open Source) and Posit Workbench (Pro) unless the section is specifically marked `Pro`, in which case it only applies to Posit Workbench.
+
+:::{.callout-note}
+This guide is intended for Posit Workbench server administrators. If you are a Posit Workbench user, please refer to the [Posit Workbench User Guide](https://docs.rstudio.com/ide/user). For more information on running Posit Workbench in your organization, please visit <https://www.rstudio.com/products/workbench/>.
+:::

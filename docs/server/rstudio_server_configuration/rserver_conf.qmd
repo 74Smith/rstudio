@@ -354,6 +354,12 @@ Indicates whether or not to forward the user's supplemental groups to the contai
 Type: bool  
 Default: `1  `
   
+#### **rstudio-pro-sessions-enabled** {.pro-header}  
+Indicates whether or not RStudio Pro Sessions can be started from the homepage.  
+  
+Type: bool  
+Default: `1  `
+  
 
 ### *www* Settings
 
@@ -418,7 +424,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **session-use-file-storage**   
-Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session Storage](../server_management/session_storage.html) for more information.  
+Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session storage](../server_management/session_storage.html) for more information.  
   
 Type: bool  
 Default: `1  `

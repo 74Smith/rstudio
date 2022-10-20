@@ -9,3 +9,8 @@ render format="all":
 clean:
     rm -rf _site
     rm -rf .quarto
+
+lint:
+    quarto render --to html
+    # https://github.com/lycheeverse/lychee
+    lychee _site/*

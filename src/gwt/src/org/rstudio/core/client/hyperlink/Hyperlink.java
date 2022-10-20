@@ -74,7 +74,7 @@ public abstract class Hyperlink implements HelpPageShower
                 // cancel previous timer
                 timer_.cancel();
 
-                // the link was just hovered: settting cancelPopup_ to false
+                // the link was just hovered: setting cancelPopup_ to false
                 // to signal that the popup should be shown
                 cancelPopup_ = false;
 
@@ -156,6 +156,10 @@ public abstract class Hyperlink implements HelpPageShower
         else if (VignetteHyperlink.handles(url, params))
         {
             return new VignetteHyperlink(url, params, text, clazz);
+        }
+        else if (LibraryHyperlink.handles(url))
+        {
+            return new LibraryHyperlink(url, params, text, clazz);
         }
         else if (RunHyperlink.handles(url))
         {

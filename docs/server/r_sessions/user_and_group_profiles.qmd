@@ -13,7 +13,7 @@ User and Group Profiles enable you to tailor the behavior of sessions on a per-u
 5) R session timeouts (amount of idle time which triggers session suspend)
 6) R session kill timeouts (amount of idle time which triggers a session to be destroyed and cleaned up)
 
-### Creating Profiles
+### Creating profiles
 
 Profiles are defined within the file `/etc/rstudio/profiles`. Note that this file is not created by default so you'll need to create it if doesn't already exist. Profiles are divided into sections of three different type:
 
@@ -64,7 +64,7 @@ By default there is no limit to the number of sessions other than the one specif
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 
-### Session Timeout
+### Session timeout
 
 To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` option. Idle time is the amount of time since a session has run any R commands, including commands typed by the user in the console and the execution of any R scripts.
 
@@ -87,9 +87,9 @@ You can also specify that R sessions should never be suspended by setting the `s
 session-timeout-minutes=0
 ```
 
-This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
+This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter Configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
 
-### Session Timeout Kill
+### Session timeout kill
 
 To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify how much time should pass before a session is automatically cleaned up. This is the length of time during which a session exists without user input (**regardless of computation status**) allowing you to automatically reclaim temporary disk space used by the session, and to stop its processes and children.
 
@@ -106,7 +106,7 @@ session-timeout-kill-hours=48
 
 The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can go without user interaction before being killed.
 
-This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
+This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code. Session timeout can be configured for Jupyter sessions via the `session-cull` setting - see [Jupyter Configuration](../jupyter_sessions/configuration.qmd) for more details. There is currently no mechanism for timing out VS Code sessions.
 
 #### Interaction with session-timeout-minutes
 
@@ -116,11 +116,11 @@ If `session-timeout-kill-hours` is set to an amount of time less than `session-t
 
 The two settings may be set to the same amount of time, but this is not recommended. In this case, it is undefined whether or not the session will be suspended, but the session will be killed and cleaned up regardless.
 
-### CPU Affinity and Scheduling Priority
+### CPU affinity and scheduling priority
 
 If you have users or groups that consistently require more compute resources than others you can use profile settings to reserve CPUs (`cpu-affinity`) as well as raise overall scheduling priority (`nice`).
 
-#### CPU Affinity
+#### CPU affinity
 
 The `cpu-affinity` setting specifies which cores on a multi-core system should be used to schedule work for a session. This is specified as a comma-separated list of core numbers (1-based) where both individual cores and ranges of cores can be specified. For example:
 
@@ -138,7 +138,7 @@ $ nproc
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 
-#### Scheduling Priority
+#### Scheduling priority
 
 The `nice` setting specifies a relative priority for scheduling session CPU time. Negative 20 is the highest nice priority and positive 20 is the lowest priority. The system default niceness for processes is typically 0. The following are all valid nice values:
 
@@ -152,11 +152,11 @@ Scheduler behavior around nice priorities varies by system. For more details see
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 
-### Resource Limits
+### Resource limits
 
 Profiles can also be used to specify limits on available memory as well as the maximum number of processes and open files.
 
-#### Available Memory
+#### Available memory
 
 The `max-memory-mb` setting controls the maximum amount of addressable memory for R sessions (by default memory is unlimited). This example specifies a limit of 2GB:
 
@@ -168,7 +168,7 @@ Note that this value sets the amount of virtual memory that can be used by a pro
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 
-#### Number of Processes
+#### Number of processes
 
 The `max-processes` setting controls the maximum number of system processes createable by a user. This setting is useful to prevent either inadvertent or malicious [fork bombs](http://en.wikipedia.org/wiki/Fork_bomb). The following example sets a limit of 800 processes:
 
@@ -180,7 +180,7 @@ Note that `max-processes` refers to the total number of system processes and thr
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 
-#### Number of Open Files
+#### Number of open files
 
 In most Linux environments there is a maximum of 1024 open files per process. This is typically more than enough, but if you have a particular applications that requires more open files the `max-open-files` setting can be used to increase the limit. For example:
 
@@ -190,7 +190,7 @@ max-open-files = 2048
 
 This setting applies to all session types (RStudio, Jupyter, and VS Code).
 
-### Using Multiple Versions of R
+### Using multiple versions of R
 
 As illustrated above, you can bind users or groups to distinct versions of R installed on your server. This is controlled by the `r-version` option. Here are several examples of it's use:
 
@@ -203,11 +203,11 @@ r-version = /opt/R/3.2.0
 
 Note that `r-version` specifies the full path to the directory where R is installed.
 
-See the [R Versions](../r_versions/r_versions.html) chapter for additional details on running multiple versions of R on a single server.
+See the [R versions](../r_versions/r_versions.html) chapter for additional details on running multiple versions of R on a single server.
 
 This setting only applies to the RStudio IDE, and does not apply to Jupyter or VS Code.
 
-### Usage in Distributed Environments
+### Usage in distributed environments
 
 User profiles are still applicable when R sessions are not all co-located on the same server, but some considerations apply.
 
@@ -215,7 +215,7 @@ User profiles are still applicable when R sessions are not all co-located on the
 
 If launching sessions via the Job Launcher, scheduling priority and resource limits are not ignored, but these should generally be configured via the Job Launcher itself where applicable. For example, when running Kubernetes sessions, memory limits can be specified each time a session is launched, so memory limits should be configured by the Job Launcher in that case.
 
-#### Load Balancer
+#### Load balancer
 
 When using load balancing, resource limits are applied to a session *after* it has been assigned to a server in a load-balanced cluster. So, for example, if you have `cpu-affinity` set to `1-4` for a user, then the user's session can run on cores 1 through 4 of any server in the cluster. Likewise, a session's `max-memory-mb` value will cap the memory it can use on the server on which it runs, but doesn't otherwise restrict memory usage across servers. 
 

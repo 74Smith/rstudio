@@ -13,7 +13,7 @@ VS Code extensions are either installed local to the user or global to the serve
 The default Posit Workbench VS Code configuration allows users to manage their own extensions; however, administrators may configure VS Code with a global extensions directory, restricting the ability for users to install extensions from the marketplace or manually. For more details on administrating VS Code please refer to the [Posit Workbench Administrator Guide section on VS Code installation](../../../../server/vscode_sessions/installation.qmd).
 :::
 
-## Extensions View  
+## Extensions view  
 
 Open the Extensions view by clicking on the icon in the sidebar.
 
@@ -24,14 +24,14 @@ The Extensions view is composed of several components, a set of menu icons (top 
 The three panels are:
 
 1. {SERVER_ADDRESS} - INSTALLED
-2. BROWSER - INSTALLED
-3. RECOMMENDED
+1. BROWSER - INSTALLED
+1. RECOMMENDED
 
 {SERVER_ADDRESS} is your actual Posit Workbench server address.
 
 The **{SERVER_ADDRESS} - Installed** panel lists every extension currently installed, whether globally on the server or by you. The other two panels are not used in VS Code running on Posit Workbench.
 
-## Installing Extensions
+## Installing extensions
 
 There are two methods you can utilize to install extensions in VS Code, from the marketplace or manually.
 
@@ -57,7 +57,7 @@ Extensions can be found and downloaded from online marketplaces such as [Open VS
 
 ![](../../images/vscode/vs-code-extensions-manual-install-example.png){fig-alt="VS Code extension manual VSIX file upload button"}
 
-## Installed Extension Details
+## Installed extension details
 
 In the Extension View, click an extension icon for more information, including a description, usage details, and version number. The method of extension installation (globally or locally) is denoted just below the **Disable** and **Uninstall** buttons, as highlighted in the images below.
 
