@@ -7,7 +7,7 @@
 
 #include <tests/TestThat.hpp>
 
-#include "LauncherSetup.cpp"
+#include "LauncherSessionSetup.cpp"
 
 
 #include <core/FileSerializer.hpp>

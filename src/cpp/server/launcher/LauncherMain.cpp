@@ -48,7 +48,7 @@
 
 #include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"
-#include "LauncherSetup.cpp"
+#include "LauncherSessionSetup.cpp"
 
 #include "launcher-config.h"
 
