@@ -36,56 +36,58 @@
 
 using namespace rstudio;
 using namespace rstudio::core;
-using namespace rstudio::launcher;
 
-namespace {
+namespace rstudio {
+namespace launcher {
 
-  // this method will always set the "targetEnvVar" in "env" to either 
-  // (1) the value of envVar, if it exists
-  // (2) the value of options().sessionExecPath(), if it exists
-  // (3) fallback
-  Error setExecutablePathFromAllOptions(
-     rstudio::core::system::Options *env,
-     const std::string& envVar,
-     const std::string& targetEnvVar,
-     const std::string& fallback
-     )
-  {
-     std::string serverPath = options().sessionExecPath();
-  
-     std::string execPath = fallback;
+// default and hard-coded fallback paths
+const std::string defaultCodeServerPath = "/usr/lib/rstudio-server/bin/code-server/bin/code-server";
 
-     std::string defaultCodeServerPath = "/usr/lib/rstudio-server/bin/code-server/bin/code-server";
-  
-     std::string currentEnvVar = core::system::getenv(envVar);
-     if (currentEnvVar != "" && currentEnvVar != fallback && FilePath(currentEnvVar).exists()) {
-         // prioritize custom path, if it exists
-         execPath = currentEnvVar;
-  
-         if (serverPath != "" && serverPath != fallback) {
-            LOG_INFO_MESSAGE("Overriding executable path '" + serverPath + "' with '" + execPath + "' from environment variable '" + envVar + "'");
-         } else {
-            LOG_INFO_MESSAGE("Using executable path '" + execPath + "' from environment variable '" + envVar +"'");
-         }
-     } else if (serverPath != "" && serverPath != fallback && FilePath(serverPath).exists()) {
-         // fall back to server-provided path, if it exists
-         execPath = serverPath;
-  
-         if (currentEnvVar != "" && currentEnvVar != fallback) {
-            LOG_INFO_MESSAGE("Using executable path '" + execPath + "' from server settings because '" + currentEnvVar + "' from environment variable '" + envVar + "' does not exist.");
-         } else {
-            LOG_INFO_MESSAGE("Using executable path '" + execPath + "' from server settings");
-         }
-     } else if (fallback == "code-server" && FilePath(defaultCodeServerPath).exists() ) {
-         // use our included code-server, if it exists
-         execPath = defaultCodeServerPath;
-         LOG_INFO_MESSAGE("Using executable path '" + execPath + "' by default");
-     } else {
-         // otherwise use the PATH fallback (default / lowest priority behavior)
-         LOG_INFO_MESSAGE("Using executable '" + execPath + "' from the PATH");
-     }
-     core::system::setenv(env, targetEnvVar, execPath);
-     return Success();
-  }
+// this method will always set the "targetEnvVar" in "env" to either 
+// (1) the value of envVar, if it exists
+// (2) the value of options().sessionExecPath(), if it exists
+// (3) fallback
+void setExecutablePathFromAllOptions(
+   rstudio::core::system::Options *env,
+   const std::string& envVar,
+   const std::string& targetEnvVar,
+   const std::string& defaultPath
+   )
+{
+   std::string serverPath = options().sessionExecPath();
 
+   std::string execPath = defaultPath;
+
+   std::string currentEnvVar = core::system::getenv(envVar);
+   if (currentEnvVar != "" && currentEnvVar != defaultPath && FilePath(currentEnvVar).exists()) {
+      // prioritize custom path, if it exists
+      execPath = currentEnvVar;
+
+      if (serverPath != "" && serverPath != defaultPath) {
+         LOG_INFO_MESSAGE("Overriding editor executable path '" + serverPath + "' with '" + execPath + "' from environment variable '" + envVar + "'");
+      } else {
+         LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from environment variable '" + envVar +"'");
+      }
+   } else if (serverPath != "" && serverPath != defaultPath && FilePath(serverPath).exists()) {
+      // fall back to server-provided path, if it exists
+      execPath = serverPath;
+
+      if (currentEnvVar != "" && currentEnvVar != defaultPath) {
+         LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from server settings because '" + currentEnvVar + "' from environment variable '" + envVar + "' does not exist.");
+      } else {
+         LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from server settings");
+      }
+   } else if (defaultPath == "code-server" && FilePath(defaultCodeServerPath).exists() ) {
+      // use our included code-server, if it exists
+      execPath = defaultCodeServerPath;
+      LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' by default");
+   } else {
+      // otherwise use the PATH defaultPath (default / lowest priority behavior)
+      LOG_INFO_MESSAGE("Using editor executable '" + execPath + "' from the PATH");
+   }
+   core::system::setenv(env, targetEnvVar, execPath);
 }
+
+} // launcher namespace
+
+} // rstudio namespace

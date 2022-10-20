@@ -15,7 +15,8 @@
 #include <core/system/System.hpp>
 #include <shared_core/FilePath.hpp>
 
-namespace {
+namespace rstudio {
+namespace launcher {
 
    // TODO: add a test logger to check logging output?
 
@@ -111,4 +112,5 @@ namespace {
          tempFilePath2.removeIfExists();
       }
    }
-} // anonymous namespace
+} // launcher namespace
+} // rstudio namespace

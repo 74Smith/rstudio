@@ -68,7 +68,6 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       ${PAM_LIBRARIES}
       ${CRASHPAD_LIBRARIES}
    )
-
 endif()
 
 
