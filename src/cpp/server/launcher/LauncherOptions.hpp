@@ -174,6 +174,12 @@ public:
       return sessionExecPath_;
    }
 
+   // set method mostly for testing
+   void setSessionExecPath(std::string val)
+   {
+      sessionExecPath_ = val;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
