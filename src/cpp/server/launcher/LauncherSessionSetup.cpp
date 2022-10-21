@@ -40,46 +40,45 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace launcher {
 
-// default and hard-coded fallback paths
-const std::string defaultCodeServerPath = "/usr/lib/rstudio-server/bin/code-server/bin/code-server";
-
 // this method will always set the "targetEnvVar" in "env" to either 
 // (1) the value of envVar, if it exists
 // (2) the value of options().sessionExecPath(), if it exists
-// (3) fallback
+// (3) defaultPath, if defined
+// (4) defaultExec on the PATH (the executable like "jupyter" or "code-server")
 void setEditorExecutablePath(
    rstudio::core::system::Options *env,
    const std::string& envVar,
    const std::string& targetEnvVar,
-   const std::string& defaultPath
+   const std::string& defaultExec,
+   const std::string& defaultPath = ""
    )
 {
    std::string serverPath = options().editorExecPath();
 
-   std::string execPath = defaultPath;
+   std::string execPath = defaultExec;
 
    std::string currentEnvVar = core::system::getenv(envVar);
-   if (currentEnvVar != "" && currentEnvVar != defaultPath && FilePath(currentEnvVar).exists()) {
+   if (currentEnvVar != "" && currentEnvVar != defaultExec && FilePath(currentEnvVar).exists()) {
       // prioritize custom path, if it exists
       execPath = currentEnvVar;
 
-      if (serverPath != "" && serverPath != defaultPath) {
+      if (serverPath != "" && serverPath != defaultExec) {
          LOG_INFO_MESSAGE("Overriding editor executable path '" + serverPath + "' with '" + execPath + "' from environment variable '" + envVar + "'");
       } else {
          LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from environment variable '" + envVar +"'");
       }
-   } else if (serverPath != "" && serverPath != defaultPath && FilePath(serverPath).exists()) {
+   } else if (serverPath != "" && serverPath != defaultExec && FilePath(serverPath).exists()) {
       // fall back to server-provided path, if it exists
       execPath = serverPath;
 
-      if (currentEnvVar != "" && currentEnvVar != defaultPath) {
+      if (currentEnvVar != "" && currentEnvVar != defaultExec) {
          LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from server settings because '" + currentEnvVar + "' from environment variable '" + envVar + "' does not exist.");
       } else {
          LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from server settings");
       }
-   } else if (defaultPath == "code-server" && FilePath(defaultCodeServerPath).exists() ) {
+   } else if (defaultPath != "" && FilePath(defaultPath).exists() ) {
       // use our included code-server, if it exists
-      execPath = defaultCodeServerPath;
+      execPath = defaultPath;
       LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' by default");
    } else {
       // otherwise use the PATH defaultPath (default / lowest priority behavior)

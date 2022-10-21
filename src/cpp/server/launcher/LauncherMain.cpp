@@ -348,7 +348,7 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
       setEditorExecutablePath(&profile.config.environment, "WORKBENCH_JUPYTER_PATH", "JUPYTER_EXEC_COMMAND", "jupyter");
    }
    if (profile.context.scope.isVSCode()) {
-      setEditorExecutablePath(&profile.config.environment, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server");
+      setEditorExecutablePath(&profile.config.environment, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server", "/usr/lib/rstudio-server/bin/code-server/bin/code-server");
    }
 
    if (options().pamSessionsEnabled())

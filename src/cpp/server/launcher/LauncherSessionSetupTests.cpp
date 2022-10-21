@@ -27,45 +27,11 @@ void checkSetEditorExecutablePathJupyter(std::string expected) {
    std::string res = core::system::getenv(env, "JUPYTER_EXEC_COMMAND");
    expect_equal(res, expected);
 }
-void checkSetEditorExecutablePathCodeServer(std::string expected) {
-   r_util::SessionLaunchProfile profile;
+void checkSetEditorExecutablePathCodeServer(std::string expected, std::string exec = "") {
    rstudio::core::system::Options env;
-   setEditorExecutablePath(&env, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server");
+   setEditorExecutablePath(&env, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server", exec);
    std::string res = core::system::getenv(env, "VSCODE_EXEC_COMMAND");
    expect_equal(res, expected);
-}
-
-// TODO: potentially problematic because it can destroy a meaningful binary...
-// TODO: potentially problematic because you cannot write some of these files as non-root?
-// TODO: clean up after...?
-void toggleDefaultPathExists(bool target, std::string defaultPath) {
-   FilePath fp = FilePath(defaultPath);
-   FilePath alt_fp = FilePath(defaultPath + "-off");
-   if (target) {
-      fp.getParent().ensureDirectory();
-      if (fp.exists()) {
-         // done
-      } else {
-         if (alt_fp.exists()) {
-            alt_fp.move(fp);
-         } else {
-            core::writeStringToFile(fp, "");
-         }
-      }
-   } else {
-      if (fp.exists()) {
-         if (alt_fp.exists()) {
-            // TODO: check if one is an empty file. If not, preserve it?
-            // right now, we just destroy the old one...
-            alt_fp.removeIfExists();
-            fp.move(alt_fp);
-         } else {
-            fp.move(alt_fp);
-         }
-      }  else {
-         // already sufficient
-      }
-   }
 }
 
 test_context("setExecutablePathFromAllOptions")
@@ -155,16 +121,20 @@ test_context("setExecutablePathFromAllOptions")
 
    test_that("code-server defaultPath is ignored if it does not exist")
    {
-      toggleDefaultPathExists(false, defaultCodeServerPath);
-      expect_false(FilePath(defaultCodeServerPath).exists());
-      checkSetEditorExecutablePathCodeServer("code-server");
+      checkSetEditorExecutablePathCodeServer("code-server", "/does/not/exist/code-server");
    }
 
    test_that("code-server defaultPath is used if it exists")
    {
-      toggleDefaultPathExists(true, defaultCodeServerPath);
-      expect_true(FilePath(defaultCodeServerPath).exists());
-      checkSetEditorExecutablePathCodeServer(defaultCodeServerPath);
+      // create a temp file to represent code-server
+      FilePath tempFilePath;
+      Error error = FilePath::tempFilePath("code-server", tempFilePath);
+      core::writeStringToFile(tempFilePath, "");
+      expect_true(tempFilePath.exists());
+
+      checkSetEditorExecutablePathCodeServer(tempFilePath.getAbsolutePath(), tempFilePath.getAbsolutePath());
+
+      tempFilePath.removeIfExists();
    }
 
    test_that("code-server defaultPath is prioritized behind environment variable")
@@ -175,17 +145,21 @@ test_context("setExecutablePathFromAllOptions")
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
+      // create another temp file to represent code-server
+      FilePath tempFilePath2;
+      Error error2 = FilePath::tempFilePath("code-server", tempFilePath2);
+      core::writeStringToFile(tempFilePath2, "");
+      expect_true(tempFilePath2.exists());
+
       // set options and input
       core::system::setenv("WORKBENCH_VSCODE_PATH", tempFilePath.getAbsolutePath());
 
-      toggleDefaultPathExists(true, defaultCodeServerPath);
-      expect_true(FilePath(defaultCodeServerPath).exists());
-
       // check
-      checkSetEditorExecutablePathCodeServer(tempFilePath.getAbsolutePath());
+      checkSetEditorExecutablePathCodeServer(tempFilePath.getAbsolutePath(), tempFilePath2.getAbsolutePath());
 
       core::system::unsetenv("WORKBENCH_VSCODE_PATH");
       tempFilePath.removeIfExists();
+      tempFilePath2.removeIfExists();
    }
 
    test_that("code-server defaultPath is prioritized behind command line")
@@ -196,17 +170,22 @@ test_context("setExecutablePathFromAllOptions")
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
+      // create another temp file to represent code-server
+      FilePath tempFilePath2;
+      Error error2 = FilePath::tempFilePath("code-server", tempFilePath2);
+      core::writeStringToFile(tempFilePath2, "");
+      expect_true(tempFilePath2.exists());
+
       // set options and input
       options().setEditorExecPath(tempFilePath.getAbsolutePath());
 
-      toggleDefaultPathExists(true, defaultCodeServerPath);
-      expect_true(FilePath(defaultCodeServerPath).exists());
-
       // check
-      checkSetEditorExecutablePathCodeServer(tempFilePath.getAbsolutePath());
+      checkSetEditorExecutablePathCodeServer(tempFilePath.getAbsolutePath(), tempFilePath2.getAbsolutePath());
 
       // TODO: cleanup on exit
       options().setEditorExecPath("");
+      tempFilePath.removeIfExists();
+      tempFilePath2.removeIfExists();
    }
 } // test_context
 } // launcher namespace
