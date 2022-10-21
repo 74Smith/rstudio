@@ -322,6 +322,8 @@ void handleSessionRpcRequest(boost::shared_ptr<core::http::Request> pRequest,
 
             handleSessionRpcRequest(pRequest, pConnection, rpcMethod, sessionId,
                                     requestUsername, false, onResponse, onError);
+
+            return;
          }
          else
             LOG_DEBUG_MESSAGE("Not retrying job session request");

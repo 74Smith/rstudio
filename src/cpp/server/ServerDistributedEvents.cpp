@@ -484,6 +484,25 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
              LOG_DEBUG_MESSAGE("Stale endpoint after retry - giving up proxy of launcher session event");
           };
 
+          auto proxyErrorHandler = [=](const core::Error& proxyError)
+          {
+             // The other rserver discovered that the session job is no longer on that node so need to
+             // clear the session caches and retry just once
+             if (proxyError.getCode() == load_balancer::proxyRejectStatusCode)
+             {
+                LOG_DEBUG_MESSAGE("Error from distributed events proxy - retrying job session request");
+
+                std::string sessionId;
+                if (job_launcher::getSessionIdFromJob(pJob, &sessionId))
+                   job_launcher::removeSessionCaches(sessionId, pJob->user);
+
+                job_launcher::sendJobSessionRequest(*pRequest, pJob, handleSessionRpcResponse,
+                                                    handleSessionRpcError, onStaleEndpointGiveupHandler);
+             }
+             else
+                handleSessionRpcError(proxyError);
+          };
+
           auto onStaleEndpointHandler = [=]()
           {
              LOG_DEBUG_MESSAGE("Retrying proxyLauncherSessionEvent - stale cache requires proxying to another node");
@@ -496,7 +515,7 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
           Error error = job_launcher::sendJobSessionRequest(*pRequest,
                                                             pJob,
                                                             handleSessionRpcResponse,
-                                                            handleSessionRpcError,
+                                                            proxyErrorHandler,
                                                             onStaleEndpointHandler);
           if (error)
              LOG_ERROR(error);
