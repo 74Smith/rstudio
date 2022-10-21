@@ -578,7 +578,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
           else
           {
              // Return an error so the other node will clear it's cache and retry
-             LOG_ERROR_MESSAGE("Rejecting proxy session rpc request for launcher session on a different node: " + jobNode.host);
+             LOG_DEBUG_MESSAGE("Rejecting proxy session rpc request for launcher session on a different node: " + jobNode.host);
              onError(systemError(proxyRejectStatusCode, ERROR_LOCATION));
           }
           return;
