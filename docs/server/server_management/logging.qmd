@@ -122,7 +122,7 @@ These executables are run using the configured rstudio-server user and store log
 
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
-rserver                      | The main server process for the rstudio-server service.
+rserver                      | The main Workbench server process for the `rstudio-server` service.
 rserver-launcher             | Launches individual user sessions.
 rsandbox                     | Start the PAM session before exec'ing the session executable.
 rserver-acls                 | Used for project sharing to adjust acls of files for managing secure access.
