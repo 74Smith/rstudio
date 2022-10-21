@@ -47,14 +47,14 @@ const std::string defaultCodeServerPath = "/usr/lib/rstudio-server/bin/code-serv
 // (1) the value of envVar, if it exists
 // (2) the value of options().sessionExecPath(), if it exists
 // (3) fallback
-void setExecutablePathFromAllOptions(
+void setEditorExecutablePath(
    rstudio::core::system::Options *env,
    const std::string& envVar,
    const std::string& targetEnvVar,
    const std::string& defaultPath
    )
 {
-   std::string serverPath = options().sessionExecPath();
+   std::string serverPath = options().editorExecPath();
 
    std::string execPath = defaultPath;
 

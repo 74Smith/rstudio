@@ -345,10 +345,10 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
 
    // determine execution path for jupyter or vscode sessions
    if (profile.context.scope.isJupyter()) {
-      setExecutablePathFromAllOptions(&profile.config.environment, "WORKBENCH_JUPYTER_PATH", "JUPYTER_EXEC_COMMAND", "jupyter");
+      setEditorExecutablePath(&profile.config.environment, "WORKBENCH_JUPYTER_PATH", "JUPYTER_EXEC_COMMAND", "jupyter");
    }
    if (profile.context.scope.isVSCode()) {
-      setExecutablePathFromAllOptions(&profile.config.environment, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server");
+      setEditorExecutablePath(&profile.config.environment, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server");
    }
 
    if (options().pamSessionsEnabled())

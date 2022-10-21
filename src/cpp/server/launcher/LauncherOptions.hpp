@@ -169,15 +169,15 @@ public:
       return sessionUseFileStorage_;
    }
 
-   std::string sessionExecPath() const
+   std::string editorExecPath() const
    {
-      return sessionExecPath_;
+      return editorExecPath_;
    }
 
    // set method mostly for testing
-   void setSessionExecPath(std::string val)
+   void setEditorExecPath(std::string val)
    {
-      sessionExecPath_ = val;
+      editorExecPath_ = val;
    }
 
 private:
@@ -204,7 +204,7 @@ private:
    bool verifySslCerts_;
    int connectionTimeout_;
    bool sessionUseFileStorage_;
-   std::string sessionExecPath_;
+   std::string editorExecPath_;
 };
 
 } // namespace launcher

@@ -117,9 +117,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("session-use-file-storage",
        value<bool>(&sessionUseFileStorage_)->default_value(true),
        "Specifies the type of storage to use for session metadata.")
-      ("session-exec-path",
-       value<std::string>(&sessionExecPath_)->default_value(""),
-       "Specifies the path configured to use for the session executable.");
+      ("exec-path",
+       value<std::string>(&editorExecPath_)->default_value(""),
+       "Specifies the path configured to use for the editor executable.");
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");
