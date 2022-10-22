@@ -1219,7 +1219,7 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port);
+      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port + "/" + pContext->request()->uri());
 
       implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }
@@ -1719,8 +1719,14 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
    boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
    pRequest->assign(ptrConnection->request());
 
-   // rewrite the URL to not include the vscode prefix, which we artificially added
-   // ourselves within this process to facilitate with routing the request to the correct module
+   // apply optional proxy filter - this may load balance this request to another server
+   // unlike jupyter, do this before removing the /vscode prefix because it's required
+   // by the session context filter to properly route the request on the other node.
+   if (session_proxy::applyProxyFilter(ptrConnection, pRequest, context))
+      return;
+
+   // rewrite the URL to not include the vscode prefix, added in the session context filter
+   // to facilitate with routing the request to the correct module
    removePrefixFromRequestUri("/vscode", pRequest);
 
    // code-server's favicon is "hideous", so we replace it with our own
@@ -1758,10 +1764,6 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
                                                   pRequest,
                                                   context,
                                                   ptrConnection);
-
-   // apply optional proxy filter - this may load balance this request to another server
-   if (session_proxy::applyProxyFilter(pContext->connection(), pRequest, context))
-      return;
 
    if (!rerouteEncodedPortRequest(context, errorHandler, pRequest, pContext, ptrConnection))
       proxyRequestToSession(pContext, errorHandler);
