@@ -122,7 +122,7 @@ cp ./install/NOTICE* ${OUTPUT_FOLDER}/
 cp ./install/VERSION ${OUTPUT_FOLDER}/
 
 # copy important scripts
-cp ./install/extras/scripts/install-vs-code ${OUTPUT_FOLDER}/extras/scripts/
+cp ./install/extras/scripts/configure-vs-code ${OUTPUT_FOLDER}/extras/scripts/
 cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 

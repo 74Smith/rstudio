@@ -27,7 +27,7 @@ The local plugin does not require configuration, and it is recommended you do no
 | node-connection-timeout-seconds | The amount of seconds to allow for the process to connect to load balanced nodes before giving up on the connection. | **N** | 3 |
 | stream-idle-timeout-seconds | The amount of seconds to allow a stream to a load balanced node to be idle before it is timed out and reconnected. This is important to keep somewhat low, as network middleware and node crashes can cause these streams to become stale. | **N** | 300 (5 minutes)
 
-#### Load Balancing Considerations
+#### Load balancing considerations
 
 In order to effectively load balance the local plugin, the following must be true across each instance of the plugin that you intend to balance:
 

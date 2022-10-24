@@ -316,14 +316,27 @@ boost::posix_time::time_duration authExpirationDuration()
    }
 }
 
+void removeProxyPortPrefixFromRedirectUrl(http::Response& response)
+{
+   std::string location = response.headerValue("location");
+   if (!location.empty())
+   {
+      boost::smatch match;
+      // no_mod_m flag to turn off multiline mode for '^' to match start of string only
+      boost::regex removeProxyPortRegex("^(/proxy/[0-9]+)/s/[0-9a-z]+/p/[0-9a-z]{8}/", boost::regex_constants::no_mod_m);
+      if (regex_utils::search(location, match, removeProxyPortRegex))
+         response.setHeader("location", location.substr(match.str(1).length()));
+   }
+}
+
 void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>& pContext,
                                  const boost::shared_ptr<http::IAsyncClient>& pClient,
                                  const http::Response& response,
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
    LOG_DEBUG_MESSAGE("--- launcher proxy response from: " +
-                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
-                     pContext->request()->uri());
+                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pContext->request()->uri() + 
+                     " with status: " + std::to_string(response.statusCode()) + " - " + response.statusMessage());
 
    // cache the endpoint for this particular session so future requests
    // can be proxied immediately instead of going through the job launcher APIs to get the address information
@@ -366,6 +379,13 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
          http::Response alteredResponse;
          alteredResponse.assign(response);
          alteredResponse.setHeader(kRStudioNoTransformRedirect, "1");
+
+         // we need to strip the '/proxy/<port>/` prefix that is added to redirects by code-server's
+         // proxy handling, as it results in a url like '/proxy/<port>/s/<session-id>/p/<obfuscated-port>'
+         // this has not been observed in our ms vscode-server fork and so can be removed when
+         // we stop supporting code-server
+         if (pContext->context().scope.isVSCode() && alteredResponse.statusCode() == 302)
+            removeProxyPortPrefixFromRedirectUrl(alteredResponse);
 
          // remove transfer-encoding if present, since we are delivering this response in one-shot
          // (regardless of whether or not upstream sent it to us chunked)
@@ -1571,7 +1591,7 @@ bool rejectExposedPortRequest(const boost::shared_ptr<http::Request> pRequest,
    // Jupyter with Jupyter Server Proxy installed accepts proxying to /proxy/<port>
    // We disable any predictable proxied URLs
    boost::smatch match;
-   boost::regex re("(.*/s/[^/]+)?/(abs)?proxy/([0-9]+)(/|$)");
+   boost::regex re("(.*/s/[^/]+)?/(abs)?proxy/([0-9]+)([/?].*|$)");
    if (regex_utils::match(pRequest->uri(), match, re))
    {
       LOG_WARNING_MESSAGE("Returning NotFound error for exposed port proxy request: " + pRequest->uri());

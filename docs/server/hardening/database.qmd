@@ -14,7 +14,7 @@ If you are using SQLite, set the permissions such that users cannot access the d
 
 The database configuration may contain sensitive data. Set the permissions such that users cannot access the database configuration file. For example, run the command: `chmod 600 /etc/rstudio/database.conf`
 
-### Encrypt Database Password
+### Encrypt database password
 
 When using PostgreSQL as a database provider, ensure that you're using an encrypted database password as described in [PostgreSQL password encryption](../database/configuration.qmd#postgresql-password-encryption).
 

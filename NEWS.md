@@ -1,9 +1,10 @@
 
-## RStudio 2022-10.0 "Elsbeth Geranium" Release Notes
+## RStudio 2022-12.0 "Elsbeth Geranium" Release Notes
 
 ### New
 
-* RStudio now displays a splash screen on startup, while the R session is being initialized. (#11604)
+- RStudio now displays a splash screen on startup, while the R session is being initialized. (#11604)
+- Updated RStudio Desktop installer on Windows to detect running RStudio by process name. (#10588)
 
 ### R
 
@@ -20,6 +21,8 @@
 - The fuzzy finder indexes C(++) macros. (#11981)
 - Improved handling for large amounts of `message()` output in the Console pane. (#12059)
 - Build output is now truncating when very large amounts of output are produced (e.g. from C++ compilation warnings).
+- Memory usage in the environment pane now works correctly on Linux when using cgroups v2. (#11894)
+- Fixed an issue where code execution could pause in RStudio Server after closing the browser tab even with active computations. (Pro #3943)
   
 ### Python
 
@@ -29,11 +32,11 @@
 ### Quarto
 
 - Support for v2 format of Quarto crossref index
+- Support for RHEL7 and CentOS7 and fixes missing Pandoc for RMarkdown (rstudio-pro#3804)
 
 ### Posit Workbench
 
 - Adds `-l` (long) option to `rserver-url`. When `/usr/lib/rstudio-server/bin/rserver-url -l <port number>` is executed within a VS Code or Jupyter session, the full URL where a user can view a server proxied at that port is displayed (rstudio-pro#3620)
-- Sets the `UVICORN_ROOT_PATH` environment variable to the proxied port URL for port 8000 in VS Code and Jupyter sessions, allowing FastAPI applications to run without additional configuration. (rstudio-pro#2660)
 - Handles `SIGTERM` signals to shut down more gracefully, for better interaction with service managers like `systemd`.
 
 #### VS Code Sessions
@@ -41,6 +44,12 @@
 - Open-source code-server and the Posit Workbench extension are installed with Workbench instead of being downloaded separately (rstudio-pro#3643)
 - VS Code sessions are enabled by default in a clean Workbench installation (rstudio-pro#3643)
 - Open-source code-server is upgraded to version 4.7.1 (rstudio-pro#3643)
+#### Posit Workbench VS Code Sessions
+
+- Install VS Code session support (code-server) with Posit Workbench instead of requiring a separate download (rstudio-pro#3643)
+- Enable VS Code sessions by default on initial Workbench install (rstudio-pro#3643)
+- Updated code-server to version 4.7.1 (VS Code version 1.71.2) (rstudio-pro#3643)
+- Sets the `UVICORN_ROOT_PATH` environment variable to the proxied port URL for port 8000 in VS Code and Jupyter sessions, allowing FastAPI applications to run without additional configuration. (rstudio-pro#2660)
 
 #### Posit Workbench VS Code Extension
 
@@ -48,11 +57,23 @@
 - Added a pop-up notification when working with certain relevant filetypes that makes it easier to find the Workbench Extension. This notification is a one-time view per user. It can be re-enabled in the user settings (vscode-ext#96).
 - Rebranded the interface to match Posit Software, PBC's new branding terminology and iconography
 - Fixed extension servers appearing in Proxied Servers list (vscode-ext#116)
+- Added support for Flask, including a help dialog and the Posit Workbench Flask Interface code snippet, for proxying Flask applications (rstudio-pro#2660)
+- Install VS Code Extension with Posit Workbench instead of requiring a separate download (rstudio-pro#3643)
+
+#### Jupyter Extension
+
+- The Jupyter Notebook and JupyterLab extensions have been updated to match with the new Posit Software, PBC branding (rstudio-pro#3645)
 
 ### Deprecated / Removed
 
 - Removed the Tools / Shell command (#11253)
 - Deprecated the vscode.conf "min-ext-version" option for specifying the minimum version of the Posit Workbench VS Code extension as the extension is now bundled with Workbench and Session packages rather than being downloaded (rstudio-pro#3643)
+- Removed the "rstudio-server install-vs-code" admin command for downloading and configuring code-server; code-server is now installed with Workbench, use the "rstudio-server configure-vs-code" command for configuration (rstudio-pro#3643)
+
+### Experimental ARM64 and RedHat 9 support
+
+- Experimental (preview) support for Linux `aarch64` platforms, such as the Raspberry Pi and AWS Graviton
+- Experimental (preview) support for RedHat Enterprise Linux 9 and compatible platforms, such as Rocky Linux 9
 
 ### Fixed
 
@@ -66,7 +87,3 @@
 - Fix for schema version comparison that breaks db in downgrade -> upgrade scenarios (rstudio-pro#3572)
 - Fixed an issue in the Electron build of the IDE on Macs where users could not clone a git repository via password-protected SSH or HTTPS (#11693)
 - Fixed scroll speed sensitivity for Mac and Linux and added a preference to adjust it (#11578)
-
-### Jupyter
-
-* The Jupyter Notebook and JupyterLab extensions have been updated to match with the new Posit Software, PBC branding (rstudio-pro#3645)

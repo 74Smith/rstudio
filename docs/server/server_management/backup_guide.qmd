@@ -17,9 +17,9 @@ sudo rstudio-server stop
 sudo rstudio-server start
 ```
 
-### Quick Start {#backup-quickstart}
+### Quick start {#backup-quickstart}
 
-The following is a list of the directories we recommend you include in your backup if you have the default configuration. For a more detailed explanation of each entry, and how to perform the backup if you have custom Posit Workbench configuration, proceed to the [Detailed Instructions](#backup-details) section below.
+The following is a list of the directories we recommend you include in your backup if you have the default configuration. For a more detailed explanation of each entry, and how to perform the backup if you have custom Posit Workbench configuration, proceed to the [Detailed instructions](#backup-details) section below.
 
 -   `/etc/rstudio/`
 
@@ -35,21 +35,21 @@ The following is a list of the directories we recommend you include in your back
 
 -   `~/.local/share/rstudio`, for each user
 
-### Detailed Instructions {#backup-details}
+### Detailed instructions {#backup-details}
 
 #### Configuration {#backup-configuration}
 
-Posit Workbench configuration is stored under `/etc/rstudio/` by default. If you have configured a custom configuration location using `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, that location should be backed up instead. See the [Alternative Configuration File Location](core_administrative_tasks.qmd#alternate-configuration-file-location) and [Customizing Sessions Settings](../r_sessions/customizing_session_settings.qmd) sections for more information about custom configuration locations.
+Posit Workbench configuration is stored under `/etc/rstudio/` by default. If you have configured a custom configuration location using `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, that location should be backed up instead. See the [Alternate configuration file location](core_administrative_tasks.qmd#alternate-configuration-file-location) and [Customizing Sessions Settings](../r_sessions/customizing_session_settings.qmd) sections for more information about custom configuration locations.
 
 This directory includes your R version, session, server, and launcher configuration. It also includes global user preferences, custom themes, and custom fonts.
 
-#### Server State {#backup-server-state}
+#### Server state {#backup-server-state}
 
 Posit Workbench stores server-wide state on the file system and in a [database](../database/configuration.qmd). The file system locations are:
 
 -   `/var/lib/rstudio-server`
 
--   If modified, the [Server Shared Storage Path](../r_sessions/project_sharing.qmd#shared-storage). This defaults to `/var/lib/rstudio-server/shared-storage`
+-   If modified, the [Server shared storage path](../r_sessions/project_sharing.qmd#shared-storage). This defaults to `/var/lib/rstudio-server/shared-storage`
 
 -   The Launcher scratch path (default `/var/lib/rstudio-launcher`) and the scratch paths for each Launcher Plugin in use (default `/var/lib/rstudio-launcher/<PluginName>`)
 
@@ -67,11 +67,11 @@ By default the SQLite database file is stored at `/var/lib/rstudio-server/rstudi
 
 If you have configured Posit Workbench to use a PostgreSQL database, you can should follow the [PostgreSQL instructions for backing up your database](https://www.postgresql.org/docs/current/backup.html).
 
-#### User State {#backup-user-state}
+#### User state {#backup-user-state}
 
 Posit Workbench stores per-user state by default in the `.config/rstudio` and `.local/share/rstudio` folders in each user's home directory. If you have configured an alternate location using the `XDG_DATA_HOME` , `XDG_CONFIG_HOME`, `RSTUDIO_DATA_HOME`, or `RSTUDIO_CONFIG_HOME` environment variables user state will be stored in the configured location instead.
 
-### Restoring from a Backup {#backup-restore}
+### Restoring from a backup {#backup-restore}
 
 Similarly to when a backup is performed, Posit Workbench should be stopped prior to beginning a restoration from a backup.
 

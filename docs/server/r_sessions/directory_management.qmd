@@ -4,7 +4,7 @@ aliases:
   - /r-sessions.html#directory-management
 ---
 
-### Working Directories
+### Working directories
 
 The default working directory for both new R sessions and new R projects is the user's home directory (`~`). You can change this behavior via the `session-default-working-dir` and `session-default-new-project-dir` configuration parameters within the `rsession.conf` config file.
 
@@ -20,7 +20,7 @@ You should ensure that users have the permissions required to write to the speci
 
 Note that these settings control only the *default* working and new project directories (users can still override these settings locally if they choose to).
 
-### Restricted Directories
+### Restricted directories
 
 ::: callout-note
 This setting only applies to RStudio's IDE web interface. Users will still have access to any files on the system that their system-level permissions allow by using R itself and/or the Terminal interface.

@@ -35,6 +35,11 @@ Options
    -v <version>
          Download a specific version of the Posit extension, overwriting the version that was
          installed with the product.
+   
+   -d
+         Allow VS Code to downgrade to an older extension version that the one currently installed.
+         Use in conjunction with -l and/or -f.
+
    -h
          Show this help.
 EOF
@@ -76,9 +81,10 @@ function getCodeServerVersion {
 	printf $packageVersion
 }
 
-while getopts d:fhlv: flag
+while getopts dfhlv: flag
 do
     case "${flag}" in
+        d) allow_downgrade=1;;
         f) install_ext_file=1;;
         l) local=1;;
         v) ext_version=${OPTARG};
@@ -205,7 +211,7 @@ then
    1>&2 echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have newer" \
          "version than '$minCodeServerVersion' in order to esatablish secure SSL communication with the code-server session. " \
          "The recommended version of code-server is '$latestCodeServerVersion' and the current version is '$codeServerVersion'. " \
-         "Run 'install-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
+         "Run 'configure-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
 fi
 
 if [[ $needToUpgrade -eq 1 ]]
@@ -214,7 +220,7 @@ then
    1>&2 echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
          "minimum version of '$minCodeServerVersion', and the current version is '$codeServerVersion'. " \
          "The recommended version of code-server is '$latestCodeServerVersion'. " \
-         "Run 'install-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
+         "Run 'configure-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
    exit 1
 fi
 
@@ -224,11 +230,16 @@ then
    extFile="$configDir/rstudio/vscode.extensions.conf"
 fi
 
+if [[ $allow_downgrade -eq 1 ]]; then
+   echo "Allowing extension downgrades via --force option"
+   extra_cs_args="--force"
+fi
+
 # install the extension bundled with Workbench
 if [[ $local -eq 1 ]]
 then
    echo "Installing RStudio Workbench VS Code extension for $USER ..."
-   $cs_exe --install-extension "$ext_file"
+   $cs_exe "$extra_cs_args" --install-extension "$ext_file"
 
    if [[ $install_ext_file -eq 1 ]]; then
       # we don't throw an error here if the file doesn't exist because it's not required
@@ -239,7 +250,7 @@ then
             ext_arg=$(echo "$line" | sed 's/ *$//g')
             if [[ ! -z "$ext_arg" && ${ext_arg:0:1} != "#" ]]; then
                echo -e '\nRunning command "'$cs_exe' --install-extension '$ext_arg'"...\n'
-               echo "$ext_arg" | xargs "$cs_exe" --install-extension
+               echo "$ext_arg" | xargs "$cs_exe" "$extra_cs_args" --install-extension
             fi
          done
       fi
@@ -250,13 +261,9 @@ fi
 # copy the extension to the global extensions directory
 if [ $ext_dir ]
 then
-   # copy the extension
-   echo "RStudio Workbench VS Code extension will be copied to $ext_dir..."
-   cp "$ext_file" "$ext_dir"
-
    # install extension
    echo "Installing the RStudio Workbench VS Code extension ..."
-   "$cs_exe" --extensions-dir "$ext_dir" --install-extension $server_bin_dir/vscode-workbench-ext/rstudio-workbench.vsix
+   "$cs_exe" "$extra_cs_args" --extensions-dir "$ext_dir" --install-extension "$ext_file"
 
    if [ ! -z "$extFile" ]; then
       echo "Installing extensions from "$extFile"..."
@@ -265,7 +272,7 @@ then
          ext_arg=$(echo "$line" | sed 's/ *$//g')
          if [[ ! -z "$ext_arg" && ${ext_arg:0:1} != "#" ]]; then
             echo -e '\nRunning command "'$cs_exe' --extensions-dir '$ext_dir' --install-extension '$ext_arg'"...\n'
-            echo "$ext_arg" | xargs "$cs_exe" --extensions-dir "$ext_dir" --install-extension 
+            echo "$ext_arg" | xargs "$cs_exe" "$extra_cs_args" --extensions-dir "$ext_dir" --install-extension
          fi
       done
    fi

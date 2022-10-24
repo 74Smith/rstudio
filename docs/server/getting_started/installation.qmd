@@ -6,7 +6,7 @@ aliases:
 
 ## Prerequisites
 
-### System and Platform Requirements
+### System and platform requirements
 
 Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following link for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements.
 
@@ -33,7 +33,7 @@ We recommend installing multiple versions of Python. An environment with multipl
 RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
 :::
 
-### User Home Directories
+### User home directories
 
 Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../r_sessions/project_sharing.qmd) for additional NFS requirements.
 
@@ -45,7 +45,7 @@ If you mount home directories with EFS, we recommend the following settings for 
 - We recommend provisioning [EC2 instances](https://docs.rstudio.com/rstudio-team/integration/efs/#ec2-instance-types) that are memory or compute-optimized (do not choose general purpose instances), and choose the network enhanced options, e.g., r5n.2xlarge.
 - Use CloudWatch to [monitor usage](https://docs.rstudio.com/rstudio-team/integration/efs/#monitoring-usage) and identify system performance bottlenecks.
 - Project Sharing must be disabled. For more information, see [Project Sharing](../r_sessions/project_sharing.qmd).
-- File locking must use the `advisory` type. For more information, see [File Locking](../load_balancing/configuration.qmd).
+- File locking must use the `advisory` type. For more information, see [File locking](../load_balancing/configuration.qmd).
 
 ::: {.callout-note}
 You may experience slower performance in certain areas as EFS is not performant when reading and writing thousands of small files. For example, installing certain R packages with a lot of C++ header files or working with projects that require reading a large number of files.
@@ -53,7 +53,7 @@ You may experience slower performance in certain areas as EFS is not performant 
 
 Please refer to [Using Amazon EFS (Elastic File System) with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs) for more details on recommended settings and configurations.
 
-### Database Connectivity
+### Database connectivity
 
 Workbench requires database connectivity. In most cases, no additional configuration is needed - an SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Database](../database/database.qmd) section for more information.
 
@@ -61,7 +61,7 @@ Workbench requires database connectivity. In most cases, no additional configura
 
 For instructions on installing Workbench, please refer to the [Workbench Installation Guide](https://docs.rstudio.com/rsw/installation/).
 
-## IDE Selection
+## IDE selection
 
 ### RStudio Pro
 
@@ -71,6 +71,6 @@ RStudio Pro is installed and enabled by default.
 
 As of Workbench version 2022.12, VS Code is installed and enabled by default.
 
-### Jupyter (Optional)
+### Jupyter
 
-We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
+We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.

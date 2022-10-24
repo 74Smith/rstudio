@@ -4,14 +4,14 @@ set -e
 
 function help() {
 	cat <<EOF
-usage: install-vs-code [options] [vs-code-args]
+usage: configure-vs-code [options] [vs-code-args]
 
 Configure VS Code for use with Posit Workbench.
 
 Examples
-   install-vs-code
-   install-vs-code --overwrite no
-   install-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
+   configure-vs-code
+   configure-vs-code --overwrite no
+   configure-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
 
 Positional Arguments
    vs-code-args
@@ -91,7 +91,7 @@ then
 fi
 
 # update vs code / RSP configuration
-REGENERATE_VSCODE_CONF=true
+GENERATE_VSCODE_CONF=true
 if [ -f $configFile ] 
 then
    if [ $overwrite = "prompt" ]
@@ -110,19 +110,19 @@ then
       while true; do
          read -p "${promptText} " yn
          case $yn in
-            [Yy]* ) REGENERATE_VSCODE_CONF=true; break;;
-            [Nn]* ) REGENERATE_VSCODE_CONF=false; break;;
+            [Yy]* ) GENERATE_VSCODE_CONF=true; break;;
+            [Nn]* ) GENERATE_VSCODE_CONF=false; break;;
             * ) echo "Invalid input - please input either yes or no";;
          esac
       done
    elif [ $overwrite = "no" ]
    then
       echo "${configFile} already exists, skipping"
-      REGENERATE_VSCODE_CONF=false
+      GENERATE_VSCODE_CONF=false
    fi
 fi
 
-if [ "$REGENERATE_VSCODE_CONF" = true ]; then
+if [ "$GENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
 exe=/usr/lib/rstudio-server/bin/code-server/bin/code-server
 args=--verbose --host=0.0.0.0 ${@}"
@@ -130,6 +130,14 @@ args=--verbose --host=0.0.0.0 ${@}"
    echo "$configContents" > $configFile
    chmod 644 $configFile
    echo "$configFile generated"
+
+   # Don't need to tell admin to restart server during installation; the installation itself
+   # takes care of that. The postinst script invokes this script with "--overwrite no", so use
+   # that as a hint that we're in the middle of an install vs. the script being run by an
+   # administrator directly.
+   if [ "$overwrite" != "no" ]; then
+      DISPLAY_RESTART_HINT=true
+   fi
 else
    # update config to remove outdated code-server flag we set prior to Juliet Rose
    sed -iE "s|--disable-updates[ ]\?||" $configFile
@@ -145,7 +153,7 @@ else
    fi
 fi
 
-REGENERATE_VSCODE_USER_SETTINGS=true
+GENERATE_VSCODE_USER_SETTINGS=true
 if [ -f "/etc/rstudio/vscode-user-settings.json" ]
 then
    if [ $overwrite = "prompt" ]
@@ -153,19 +161,19 @@ then
       while true; do
          read -p "The VSCode user settings json configuration file /etc/rstudio/vscode-user-settings.json already exists - do you wish to regenerate it (y or n)? " yn
          case $yn in
-            [Yy]* ) REGENERATE_VSCODE_USER_SETTINGS=true; break;;
-            [Nn]* ) REGENERATE_VSCODE_USER_SETTINGS=false; break;;
+            [Yy]* ) GENERATE_VSCODE_USER_SETTINGS=true; break;;
+            [Nn]* ) GENERATE_VSCODE_USER_SETTINGS=false; break;;
             * ) echo "Invalid input - please input either yes or no";;
          esac
       done
    elif [ $overwrite = "no" ]
    then
       echo "/etc/rstudio/vscode-user-settings.json already exists, skipping"
-      REGENERATE_VSCODE_USER_SETTINGS=false
+      GENERATE_VSCODE_USER_SETTINGS=false
    fi
 fi
 
-if [ "$REGENERATE_VSCODE_USER_SETTINGS" = true ]; then
+if [ "$GENERATE_VSCODE_USER_SETTINGS" = true ]; then
    userSettingsContents="{
       \"terminal.integrated.shell.linux\": \"$SHELL\",
       \"extensions.autoUpdate\": false,
@@ -180,4 +188,8 @@ fi
 if [[ "${@}" =~ "--extensions-dir" ]]
 then
    rstudio-server install-vs-code-ext
+fi
+
+if [ "$DISPLAY_RESTART_HINT" = true ]; then
+   echo "NOTE: New VS Code settings will not take effect until Posit Workbench is restarted (e.g. rstudio-server restart)."
 fi
