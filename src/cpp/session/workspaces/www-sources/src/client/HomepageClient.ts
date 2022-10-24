@@ -1097,10 +1097,10 @@ export default class HomepageClient extends EventTarget {
       (update: IJobStatusUpdate) => {
         if (update && this.displayModel) {
           for (const session of this.displayModel.model.sessions) {
-            if (!session.jobs.length) { break; }
+            if (!session.jobs || !session.jobs.length) { continue; }
 
             const existingJob = session.jobs.find(job => job.id === update.jobId);
-            if (!existingJob) { break; }
+            if (!existingJob) { continue; }
 
             if (existingJob.status !== update.status) {
               // add the session id to the newSessions list if the job transitions to running
