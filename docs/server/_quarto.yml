@@ -40,7 +40,7 @@ website:
       - icon: question-circle
         url: https://support.rstudio.com/
         aria-label: Posit Professional Support
-      - text: "![](../images/posit-logo-black-TM.png)"
+      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
         url: "https://posit.co"
 
   
