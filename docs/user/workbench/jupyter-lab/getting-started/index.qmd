@@ -2,19 +2,19 @@
 title: "Getting Started with JupyterLab"
 ---
 
-Posit Workbench supports launching JupyterLab sessions from the Posit Workbench homepage. [JupyterLab](https://jupyter.org/) is a popular source-code editor and interactive development environment built by Project Jupyter.
+Posit Workbench supports launching JupyterLab sessions from the Posit Workbench home page. [JupyterLab](https://jupyter.org/) is a popular source-code editor and interactive development environment built by Project Jupyter.
 
-![](../../images/jupyterlab/jupyterlab-extensions-home.png){fig-alt="Screenshot of JupyterLab homepage in Posit Workbench."}
+![](../../images/jupyterlab/jupyterlab-extensions-home.png){fig-alt="Screenshot of JupyterLab home page in Posit Workbench."}
 
-## Start a JupyterLab Session
+## Start a JupyterLab session
 
 To start a new session:
 
-- From the Posit Workbench homepage,  click **+ New Session**.
-- From the Editor drop-down, select **JupyterLab**.
+- From the Posit Workbench home page,  click **+ New Session**.
+- Click the **JupyterLab** button.
 - Click the **Start Session** button.
 
-![](../../images/jupyterlab/jupyterlab-start-new-session.png){fig-alt="Screenshot of starting a new JupyterLab session from the Posit Workbench homepage."}
+![](../../images/workbench/start-new-jupyterlab-session.png){fig-alt="Screenshot of starting a new JupyterLab session from the Posit Workbench home page."}
 
 Once the session is ready Posit Workbench automatically opens JupyterLab in your current browser window.
 
@@ -22,8 +22,8 @@ Once the session is ready Posit Workbench automatically opens JupyterLab in your
 If you do not see **JupyterLab** as an option in the Editor drop-down, then please reach out to your System Administrator for Posit Workbench.
 :::
 
-## Return to the Posit Workbench Homepage
+## Return to the Posit Workbench home page
 
-To return to the Posit Workbench homepage, click the **Posit Logo** button located at the top-left section of the menu bar.
+To return to the Posit Workbench home page, click the **Posit Logo** button located at the top-left section of the menu bar.
 
-![](../../images/jupyterlab/jupyterlab-workbench-return-button.png){fig-alt="Screenshot of JupyterLab navigating back to the Posit Workbench homepage."}
+![](../../images/jupyterlab/jupyterlab-workbench-return-button.png){fig-alt="Screenshot of JupyterLab navigating back to the Posit Workbench home page."}

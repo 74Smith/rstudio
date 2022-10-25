@@ -24,7 +24,7 @@ export class HomepageLauncherUI extends EventTarget {
   
   constructor(
     host: HTMLElement,
-    rpcUrlPrefix: string,
+    rpcUrlPrefix: string | (() => Promise<string>),
     input: LaunchInput,
     uiOptions?: LauncherUIOptions) {
     super();

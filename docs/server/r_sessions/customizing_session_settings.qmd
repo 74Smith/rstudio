@@ -20,7 +20,7 @@ If specified, the RStudio variables take precedence over the XDG variables. Thes
 
 The examples in this section presume you're setting system-wide settings in `/etc/rstudio`; in each case it's also possible to use a different folder by changing environment variables as described above, or to apply the settings to individual user accounts by changing files in `~/.config/rstudio`.
 
-### User Preferences
+### User preferences
 
 User preferences set in the RStudio IDE's *Global Options* dialog can also be set in the JSON file `rstudio-prefs.json`, located in the settings directory described above.
 
@@ -62,7 +62,7 @@ Note that RStudio will not merge snippet files, which implies the following:
 - If you define your own snippets (for a given file type), they will replace those that ship with RStudio (for that same file type).
 - If users define their own snippets (for a given file type), changes to the system snippet file (for that same file type) won't have any effect on those users.
 
-### Default Document Templates
+### Default document templates
 
 RStudio typically opens new documents with completely blank contents. You can, however, define the contents of the blank document by creating a file named `default.X` in `/etc/rstudio/templates`, where `X` is the file extension you wish to customize. For example, to start all R scripts with a standard comment header users can fill out, you could use the following:
 
@@ -96,7 +96,7 @@ There are also some special template files which ship with RStudio; these, too, 
 +--------------------+------------------------------------------------------------------------+
 
 
-### Color Themes
+### Color themes
 
 You can define additional custom themes for RStudio by placing `.rstheme` files in the following directory:
 
@@ -121,7 +121,7 @@ The following font formats are supported:
 
 Only fixed-width fonts are supported by the RStudio IDE. Proportional fonts will still be installed, but if users select a proportional font, they will experience cursor positioning problems.
 
-#### Naming and Directory Structure
+#### Naming and directory structure
 
 The name of the file is presumed to be the name of the font. If you wish to give the font a custom name, you can place it in a directory with your name of choice. For example:
 
@@ -167,7 +167,7 @@ To do this, create subfolders with the font's weight or style as the folder's na
 
 In addition to displaying a list of fonts installed on the server, RStudio attempts to automatically detect available fixed-width fonts that are installed on a user's browser. For security reasons, it is not possible for RStudio to enumerate all the fonts on the user's machine, so a known list of popular programming fixed-width fonts are checked for compatibility. This list is stored in the option `browser_fixed_width_fonts`.
 
-If your users have a font they prefer but it can't be installed on the server, you can cause RStudio to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User Preferences] for more information on setting global options.
+If your users have a font they prefer but it can't be installed on the server, you can cause RStudio to start scanning for it locally by including it in the set of `browser_fixed_width_fonts` in the global RStudio preferences file, `/etc/rstudio/rstudio-prefs.json`. See [User preferences] for more information on setting global options.
 
 ### Keybindings
 

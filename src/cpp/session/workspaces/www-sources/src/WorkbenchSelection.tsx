@@ -33,7 +33,7 @@ export default function WorkbenchSelection({
   // sort them by alpha (default for string arrays with no comparator)
   let items: React.ReactNode[];
   if (!workbenches.length) { 
-    items = [ <div key="no-wb-available">No Workbenches available</div> ];
+    items = [ <div key="no-wb-available">All types of sessions were disabled in the Posit Workbench configuration. Please contact your system administrator for assistance.</div> ];
   } else {
     items = workbenches.slice().sort().map(workbench => {
       if (!workbench) { return null; }

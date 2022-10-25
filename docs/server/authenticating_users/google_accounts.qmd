@@ -60,9 +60,9 @@ $ sudo chmod 0600 /etc/rstudio/google-client-secret
 The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
 :::
 
-### Translating to Local Accounts
+### Translating to local accounts
 
-#### Creating Matching Accounts
+#### Creating matching accounts
 
 Once a user is authenticated via Google Accounts it's necessary to map their Google Accounts identity to a local system account. The default and most straightforward way to do this is to create a local account with a username identical to their Google email address.
 
@@ -85,7 +85,7 @@ If the users you are creating will only be accessing the server via RStudio, you
 $ sudo adduser --force-badname --disabled-login --disabled-password <username>
 ```
 
-#### Using an Account Mappings File
+#### Using an account mappings file
 
 Alternatively, you map create local accounts that do not match Google email addresses and then specify a mapping of Google accounts to local accounts via the `/etc/rstudio/google-accounts` configuration file. For example:
 
@@ -98,7 +98,7 @@ sally.jones@gmail.com=sjones
 Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
 
 
-### Proxy Considerations
+### Proxy considerations
 
 If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the Google Web Services to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd).
 

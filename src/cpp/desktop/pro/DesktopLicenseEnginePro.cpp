@@ -323,7 +323,7 @@ void LicenseEngine::checkLicenseStatus()
       core::activation::setLicenseExpired();
 
       std::string message("This version of RStudio Desktop Professional requires activation with a license file.");
-      message += "\n\nPlease contact RStudio Support to obtain a license file.";
+      message += "\n\nPlease contact Posit Support to obtain a license file.";
       std::string licenseMessage = activation().currentLicenseStateMessage();
       showMessageBox(QMessageBox::Critical,
                      pMainWindow_,

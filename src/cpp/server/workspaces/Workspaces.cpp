@@ -103,6 +103,8 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       // additional workbenches
       pProfile->config.args.push_back(
+         std::make_pair("--rstudio-pro-enabled", server::options().getOverlayOption(kRStudioProSessionsEnabled)));
+      pProfile->config.args.push_back(
          std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
       // which type of session storage to use

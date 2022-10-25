@@ -1,21 +1,39 @@
 project:
   type: website
 website:
-  title: "Posit Workbench User Guide {{< var buildType >}} Version {{< var version >}}"
-  favicon: "images/favicon.ico"
+  title: "Posit Workbench User Guide"
+  favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.rstudio.com/ide/server-pro/user/
   navbar:
     pinned: true
-    logo: images/brand/posit-logo-fullcolor-TM.svg
-    title: "Posit Workbench User Guide {{< var buildType >}} {{< var version >}}"
+    logo: images/posit-icon-fullcolor.svg
+    title: "Posit Workbench User Guide<br>{{< var buildType >}} {{< var version >}}"
+    collapse: false
     right:
-      - text: "RStudio.com"
-        url: 'https://www.rstudio.com/'
+      - text: Version
+        menu:
+          - text: Additional versions
+            url: https://docs.rstudio.com/rsw/documentation/
+      - text: "Guides"
+        menu:
+          - text: "Workbench Install Guide"
+            url: 'https://docs.rstudio.com/rsw/installation/'
+          - text: "Workbench Admin Guide"
+            url: 'https://docs.rstudio.com/ide/server-pro/'
+          - text: "RStudio Open Source User Guide"
+            url: 'https://docs.rstudio.com/ide/user/'
       - text: "Release Notes"
-        url: "https://www.rstudio.com/products/rstudio/release-notes/"
-      - text: "Help"
-        url: "https://support.rstudio.com/hc/en-us"
+        url: "https://www.rstudio.com/products/rstudio/release-notes/"      
+      - icon: house
+        url: https://docs.rstudio.com/
+        aria-label: Posit Documentation website
+      - icon: question-circle
+        url: https://support.rstudio.com/
+        aria-label: Posit Professional Support
+      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
+        url: "https://posit.co"
+
   sidebar:
     style: "docked"
     collapse-level: 1
@@ -29,8 +47,12 @@ website:
       - section: "Guide"
         contents:
           - posit-workbench/guide/session-management.qmd
-          - text: Roles and Responsibilities
-            href: posit-workbench/guide/roles-and-responsibilities.qmd
+          - text: Users, Admins, and Superusers
+            href: posit-workbench/guide/users-admins-superusers.qmd
+          - text: R
+            href: posit-workbench/guide/r.qmd
+          - text: Python
+            href: posit-workbench/guide/python.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"
@@ -41,8 +63,21 @@ website:
       # RStudio Pro ------------------------------------------------------------
       - text: <br><b>RStudio Pro</b>
       - text: "Getting Started"
+        href: rstudio-pro/getting-started/index.qmd
       - section: "Guide"
+        contents:
+          - text: Multiple R Versions
+            href: rstudio-pro/guide/multiple-r-versions.qmd
+          - text: Project Sharing
+            href: rstudio-pro/guide/project-sharing.qmd
+          - text: Workbench Jobs
+            href: rstudio-pro/guide/workbench-jobs.qmd
       - section: "Reference"
+        contents:
+          - text: FAQ
+            href: rstudio-pro/reference/faq.qmd
+          - text: Other Resources
+            href: rstudio-pro/reference/other-resources.qmd
       
       # VS code ----------------------------------------------------------------
       - text: "<br><b>VS Code</b>"
@@ -69,7 +104,7 @@ website:
           - text: "Other Resources"
             href: vs-code/reference/other-resources.qmd
 
-      # Jupyter Lab ------------------------------------------------------------
+      # JupyterLab ------------------------------------------------------------
       - text: "<br><b>JupyterLab</b>"
       - text: "Getting Started"
         href: jupyter-lab/getting-started/index.qmd
