@@ -609,6 +609,7 @@ var LauncherUI = (function () {
         this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
         this.uiOptions = uiOptions;
+        this.canStartSession = true;
     }
     LauncherUI.prototype.initialize = function () {
         var _a;
@@ -857,6 +858,27 @@ var LauncherUI = (function () {
             return;
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
+        var workbenchObj = this.info.workbenches[workbench];
+        this.canStartSession = workbenchObj.lang.available;
+        if (!this.canStartSession) {
+            var sessionName = workbench;
+            if (sessionName === "RStudio") {
+                sessionName += " Pro";
+            }
+            var lang = workbenchObj.lang.name;
+            var url = "";
+            if (lang === "Jupyter") {
+                url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+            }
+            else if (lang === "R") {
+                url = "https://docs.rstudio.com/resources/install-r/";
+            }
+            else if (lang === "code-server") {
+                url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html";
+            }
+            this.options.innerHTML = "\n         </br>\n         <p>\n           ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n           Please contact your system adminstrator for assistance.\n         </p>\n         </br>\n         <p>\n           More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n         </p>");
+            return;
+        }
         var filterFunc = function (property, item) {
             var workbenchInfo = item.workbenches[workbench];
             if (workbenchInfo) {
@@ -950,7 +972,6 @@ var LauncherUI = (function () {
                 control.set(this.input.launch_spec.queues[0]);
             }
         }
-        var workbenchObj = this.info.workbenches[workbench];
         var defaultImage = "";
         if (workbenchObj)
             defaultImage = workbenchObj.default_image;

@@ -30,6 +30,7 @@ class LauncherUI {
                readonly rpcUrlPrefix: string | (() => Promise<string>),
                readonly input: LaunchInput,
                public uiOptions?: LauncherUIOptions) {
+      this.canStartSession = true;
    }
 
    /**
@@ -387,11 +388,45 @@ class LauncherUI {
       this.limits = new Array<ResourceControl>();
       this.constraints = new Array<PlacementControl>();
 
-      let cluster = this.availableClusters[index];
+      const cluster = this.availableClusters[index];
       if (!cluster) { return; }
 
       // Populate the allowed list of images for the selected workbench
       const workbench = this.input.workbenches[this.workbench.selectedIndex];
+
+      // Get the currently selected workbench's default cluster image
+      const workbenchObj = this.info.workbenches[workbench];
+      this.canStartSession = workbenchObj.lang.available;
+      if (!this.canStartSession)
+      {
+         let sessionName = workbench;
+         if (sessionName === "RStudio") {
+            sessionName += " Pro"
+         }
+
+         const lang = workbenchObj.lang.name;
+         let url = "";
+         if (lang === "Jupyter") {
+             url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+         } else if (lang === "R") {
+             url = "https://docs.rstudio.com/resources/install-r/";
+         } else if (lang === "code-server") {
+             url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html"
+         }
+
+         this.options.innerHTML = `
+         </br>
+         <p>
+           ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
+           Please contact your system adminstrator for assistance.
+         </p>
+         </br>
+         <p>
+           More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
+         </p>`;
+         return;
+      }
+
       const filterFunc = (property, item) =>  {
          const workbenchInfo = item.workbenches[workbench];
          if (workbenchInfo) {
@@ -502,8 +537,6 @@ class LauncherUI {
          }
       }
 
-      // Get the currently selected workbench's default cluster image
-      let workbenchObj = this.info.workbenches[workbench];
       let defaultImage = "";
       if (workbenchObj)
          defaultImage = workbenchObj.default_image;
@@ -641,6 +674,8 @@ class LauncherUI {
    image: ImageControl;
    info: InfoResult;
    availableClusters: Array<Cluster>;
+
+   public canStartSession : boolean;
 }
 
 function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions) {

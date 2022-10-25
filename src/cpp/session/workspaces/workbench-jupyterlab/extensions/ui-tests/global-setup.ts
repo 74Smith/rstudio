@@ -14,10 +14,9 @@ async function globalSetup(config: FullConfig) {
   const page = await browser.newPage();
 
   await page.goto(baseURL!);
-  await page.waitForSelector('#jupyterlab-splash', {state: 'detached' });
 
   try {
-    await page.click('button:has-text("No Kernel")');
+    await page.locator('button:has-text("No Kernel")', { timeout: 5000 }).click();
   }
   catch(error) {
       // don't do anything, this popup may or may not appear

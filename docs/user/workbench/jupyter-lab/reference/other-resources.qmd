@@ -4,5 +4,5 @@ title: "Other Resources for JupyterLab"
 
 In addition to the resources on this site, you may find these helpful:
 
-- The Jupyter homepage: <https://jupyter.org>
+- The Jupyter home page: <https://jupyter.org>
 - The official JupyterLab Documentation: <https://jupyterlab.readthedocs.io/en/stable/>

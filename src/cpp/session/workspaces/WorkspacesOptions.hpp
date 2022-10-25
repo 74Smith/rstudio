@@ -141,6 +141,11 @@ public:
       return jupyterNotebooksEnabled_ == "1";
    }
 
+   bool rstudioProEnabled() const
+   {
+      return rstudioProEnabled_ == "1";
+   }
+
    bool vscodeEnabled() const
    {
       return vscodeEnabled_ == "1";
@@ -172,6 +177,8 @@ private:
 
    std::string jupyterLabsEnabled_;
    std::string jupyterNotebooksEnabled_;
+
+   std::string rstudioProEnabled_;
 
    std::string vscodeEnabled_;
 

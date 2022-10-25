@@ -10,18 +10,17 @@ import { test, expect } from '@playwright/test';
 import * as cp from '../helpers/command-palette';
 import * as term from '../helpers/terminal';
 import { s_launcherTab, s_rsSidebarIcon, s_shinyServer } from '../helpers/selectors';
+import { kShinyApp } from '../../src/constants';
 
 test.describe('RStudio side bar widget tests', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/');
-    await page.waitForSelector('#jupyterlab-splash', { state: 'detached' });
-    await page.waitForSelector('#jp-MainLogo');
 
     // If a test fails, it won't clean up after itself so we cautiously close all tabs
     // before running a test
     await cp.closeAllTabs(page);
-    await page.waitForSelector(s_launcherTab);
+    await page.locator(s_launcherTab).isVisible();
   });
 
   test.afterEach(async ({ page }) => {
@@ -33,7 +32,7 @@ test.describe('RStudio side bar widget tests', () => {
     await cp.openNewTerminal(page);
     await term.sendTextToTerminal(page, 'cd ./resources; Rscript -e "shiny::runApp()"');
     await page.click(s_rsSidebarIcon); // open view
-    expect(await page.waitForSelector(s_shinyServer)).toBeTruthy();
+    expect((await page.locator(s_shinyServer).textContent()).includes(`resources - ${kShinyApp}`)).toBe(true)
     await page.click(s_rsSidebarIcon); // close view
   });
 

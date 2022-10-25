@@ -335,6 +335,14 @@ void sessionContextRequestFilter(
             // save the original URI for later - if the user is not signed in,
             // we will need to redirect back to this URI after sign in
             pRequest->addHeader(kSessionOriginalUri, uri);
+
+            // parse the sessionId and secure port from the original URI and save it
+            // this prefix is stripped during proxying but is needed by WSGI servers
+            // (such as Flask) when generating self-referential links in responses
+            boost::smatch match;
+            boost::regex re("(/s/[0-9a-z]+/p/[0-9a-z]{8}/)");
+            if (context.scope.isVSCode() && regex_utils::search(uri, match, re))
+               pRequest->addHeader(kForwardedPrefixHeader, match.str(1));         
          }
          else
          {

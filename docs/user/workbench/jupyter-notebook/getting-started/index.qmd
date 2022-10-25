@@ -2,21 +2,21 @@
 title: "Getting Started with Jupyter Notebook"
 ---
 
-Posit Workbench supports launching Jupyter Notebook sessions from the Posit Workbench homepage. [Jupyter Notebook](https://jupyter.org) is a browser-based tool for interactive authoring of documents that combines explanatory text, mathematics, computations, and their rich media output.
+Posit Workbench supports launching Jupyter Notebook sessions from the Posit Workbench home page. [Jupyter Notebook](https://jupyter.org) is a browser-based tool for interactive authoring of documents that combines explanatory text, mathematics, computations, and their rich media output.
 
 This section of the Workbench User Guide contains information specific to using Jupyter Notebook within Posit Workbench. For complete details on using Jupyter Notebook please refer to the [Jupyter Notebook Documentation](https://jupyter-notebook.readthedocs.io/en/latest/index.html).
 
 ![](../../images/jupyter-notebook/notebook-example.png){fig-alt="Screenshot of Jupyter Notebook in Posit Workbench."}
 
-## Start a Jupyter Notebook Session
+## Start a Jupyter Notebook session
 
 To start a new session:
 
-- From the Posit Workbench homepage,  click **+ New Session**.
-- From the Editor drop-down, select **Jupyter Notebook**.
+- From the Posit Workbench home page,  click **+ New Session**.
+- Click the **Jupyter Notebook** button.
 - Click the **Start Session** button.
 
-![](../../images/workbench/start-new-jupyter-notebook-session.png){fig-alt="Screenshot of starting a new Jupyter Notebook session from the Posit Workbench homepage."}
+![](../../images/workbench/start-new-jupyter-notebook-session.png){fig-alt="Screenshot of starting a new Jupyter Notebook session from the Posit Workbench home page."}
 
 Once the session is ready Posit Workbench automatically opens Jupyter Notebook in your current browser window.
 
@@ -24,8 +24,8 @@ Once the session is ready Posit Workbench automatically opens Jupyter Notebook i
 If you do not see **Jupyter Notebook** as an option in the Editor drop-down, then please reach out to your System Administrator for Posit Workbench.
 :::
 
-## Return to the Posit Workbench Homepage
+## Return to the Posit Workbench home page
 
-To return to the Posit Workbench homepage, click the **RStudio** logo located in the top-left section of the browser window. This will navigate you to the Posit Workbench homepage.
+To return to the Posit Workbench home page, click the **Posit** logo located in the top-left section of the browser window. This will navigate you to the Posit Workbench home page.
 
-![](../../images/jupyter-notebook/back-to-home.png){fig-alt="Screenshot of Jupyter Notebook navigating back to the Posit Workbench homepage."}
+![](../../images/jupyter-notebook/back-to-home.png){fig-alt="Screenshot of Jupyter Notebook navigating back to the Posit Workbench home page."}

@@ -80,6 +80,7 @@ MimeType s_mimeTypes[] =
       { "css",          "text/css" },
       { "sass",         "text/sass" },
       { "scss",         "text/scss" },
+      { "less",         "text/less" },
       { "gif",          "image/gif" },
       { "jpg",          "image/jpeg" },
       { "jpeg",         "image/jpeg" },
@@ -1061,6 +1062,24 @@ std::time_t FilePath::getLastWriteTime() const
       logError(m_impl->Path, e, ERROR_LOCATION);
       return 0;
    }
+}
+
+Error FilePath::getLastWriteTime(std::time_t& out_lastWriteTime) const
+{
+   if (!exists())
+      return notFoundError(*this, ERROR_LOCATION);
+
+   boost::system::error_code ec;
+   std::time_t lastWriteTime = boost::filesystem::last_write_time(m_impl->Path, ec);
+   if (ec)
+   {
+      Error error(ec, ERROR_LOCATION);
+      addErrorProperties(m_impl->Path, &error);
+      return error;
+   }
+
+   out_lastWriteTime = lastWriteTime;
+   return Success();
 }
 
 std::string FilePath::getLexicallyNormalPath() const

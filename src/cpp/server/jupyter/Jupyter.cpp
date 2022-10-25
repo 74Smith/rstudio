@@ -314,6 +314,11 @@ JupyterVersion notebookVersion()
    return version;
 }
 
+bool validInstallation()
+{
+   return FilePath(options().jupyterExe()).exists();
+}
+
 Error initialize()
 {
    ProgramStatus status = jupyter::options().read();
@@ -327,7 +332,11 @@ Error initialize()
    parseSessionsContainerImages();
    parseAdhocJobsContainerImages();
 
-   if (jupyter::options().labsEnabled())
+   const bool isValidInstallation = validInstallation();
+   const bool labsEnabled = options().labsEnabled();
+   const bool nbEnabled = options().notebooksEnabled();
+
+   if (isValidInstallation && labsEnabled)
    {
       JupyterVersion version = labVersion();
       if (!version.isValid())
@@ -339,7 +348,7 @@ Error initialize()
       LOG_INFO_MESSAGE("Detected JupyterLab version " + version.toStr());
    }
 
-   if (jupyter::options().notebooksEnabled())
+   if (isValidInstallation && nbEnabled)
    {
       JupyterVersion version = notebookVersion();
       if (!version.isValid())
@@ -351,8 +360,25 @@ Error initialize()
       LOG_INFO_MESSAGE("Detected Jupyter Notebook version " + version.toStr());
    }
 
-   if (jupyter::options().labsEnabled() ||
-       jupyter::options().notebooksEnabled())
+   if (!isValidInstallation && (labsEnabled || nbEnabled))
+   {
+      std::string sessions = labsEnabled ? "JupyterLab" : "";
+      sessions += (nbEnabled ? ((sessions.empty() ? "" : " and ") + std::string("Jupyter Notebook")) : "");
+
+      std::string disable = labsEnabled ? "labs-enabled=0" : "";
+      if (nbEnabled && !disable.empty())
+         disable += " and notebooks-enabled=0, respectively,";
+      else if (nbEnabled)
+         disable = "notebooks-enabled=0";
+
+      std::string errMsg = sessions + " sessions are enabled but the Jupyter installation is not valid. \
+To install Jupyter please follow the instructions here: https://docs.rstudio.com/rsw/integration/jupyter-standalone/. \
+To disable " + sessions + " sessions, set " + disable + " in jupyter.conf.";
+
+      LOG_WARNING_MESSAGE(errMsg);
+   }
+
+   if (labsEnabled || nbEnabled)
    {
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest,

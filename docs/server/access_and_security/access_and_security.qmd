@@ -5,7 +5,7 @@ aliases:
   - /access-and-security.html#access-and-security
 ---
 
-## Access and Security
+## Access and security
 
 RStudio provides flexible configuration to allow administrators to securely manage session sandboxes.
 When properly configured, users are provisioned with a secure application development environment that includes Linux terminal access, using existing accounts, groups, servers, and shared file systems.

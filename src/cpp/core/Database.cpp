@@ -666,7 +666,7 @@ boost::shared_ptr<IConnection> ConnectionPool::getConnection()
       else
       {
          LOG_ERROR_MESSAGE("Potential hang detected: could not get database connection from pool "
-                           "after 30 seconds. If issue persists, please notify RStudio Support");
+                           "after 30 seconds. If issue persists, please notify Posit Support");
       }
    }
 }
