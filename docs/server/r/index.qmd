@@ -2,6 +2,7 @@
 title: "Overview"
 aliases:
   - /r-versions-1.html
+  - /r_versions/r_versions.html
   - /r_versions/r_versions
 ---
 

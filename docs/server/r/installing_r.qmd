@@ -2,6 +2,7 @@
 title: "Installing R"
 aliases:
   - /r-versions-1.html#installing-r
+  - /r_versions/installing_r.html
   - /r_versions/installing_r
 ---
 

@@ -2,6 +2,7 @@
 title: "Managing Upgrades of R"
 aliases:
   - /r-versions-1.html#managing-upgrades-of-r
+  - /r_versions/managing_upgrades.html
   - /r_versions/managing_upgrades
 ---
 
