@@ -824,6 +824,7 @@ export default class HomepageClient extends EventTarget {
       if (!this.activeUpdate) { return; }
 
       this.retryCount = currentTry;
+      window.clearTimeout(this.retryTimer);
       try {
         const response = await fetch(`${this.urlPrefix}model?timestamp=0`, {
           method: 'GET',
@@ -831,7 +832,7 @@ export default class HomepageClient extends EventTarget {
             ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
           }
         });
-        // parsing should succeed, otherwise it's a failure
+        // parsing should succeed, otherwise the response isn't valid
         await response.json() as IModel;
         this.poll(0, true);
       } catch (err) {
@@ -876,6 +877,16 @@ export default class HomepageClient extends EventTarget {
     const xhr = new XMLHttpRequest();
     xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}`);
     xhr.onload = () => {
+      // cancel all load logic if we definitely don't have a valid response
+      // some 400 errors are technically still valid within workbench
+      if (xhr.status >= 500) { return; }
+
+      window.clearTimeout(this.retryTimer);
+      if (this.retryCount > 3) {
+        this.dispatchEvent(new ServerReconnectEvent());
+      }
+      this.retryCount = 0;
+
       let result: IModel;
       let hasJobs = false;
 
@@ -916,9 +927,8 @@ export default class HomepageClient extends EventTarget {
           return;
         }
 
-        let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions.length ||
+        let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions?.length ||
                               this.displayModel?.jobs.length !== result.jobs.length;
-        this.retryCount = 0;
         const sessionIds: string[] = [];
 
         // check the last user actions list -- if any entry is more than 30 seconds old, then
@@ -932,7 +942,7 @@ export default class HomepageClient extends EventTarget {
           }
         }
 
-        for (const session of result.sessions) {
+        for (const session of result.sessions || []) {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
           sessionIds.push(session.id);
           

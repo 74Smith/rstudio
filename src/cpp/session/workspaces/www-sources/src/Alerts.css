@@ -29,8 +29,8 @@ div.alerts-layer:empty {
 }
 
 div.alerts-layer .alert {
-   --alert-col: var(--primary);
-   --d-alert-col: var(--d-primary);
+   --alert-col: var(--r-blue);
+   --d-alert-col: var(--blue);
    padding: 0;
    pointer-events: all;
    background-color: var(--grey93);
