@@ -11,7 +11,7 @@ This section of docs applies to RStudio Pro only.
 
 ### Determining Available Versions
 
-RStudio Pro scans for and automatically discovers versions of R in the following locations:
+Posit Workbench scans for and automatically discovers versions of R in the following locations:
 
     /usr/lib/R
     /usr/lib64/R
@@ -130,7 +130,7 @@ RStudio Pro will always scan for and attempt to use R versions that are:
 -   included in `/etc/rstudio/profiles`
 -   listed in `/etc/rstudio/r-versions`
 
-Additionally, RStudio Pro will optionally scan the directories listed in [Determining Available Versions].
+Additionally, Posit Workbench will optionally scan the directories listed in [Determining Available Versions].
 
 If you have multiple versions of R on your system that would normally be picked up by automatic scanning but you'd only like to use a subset of those versions, the most straightforward thing to do is to:
 
