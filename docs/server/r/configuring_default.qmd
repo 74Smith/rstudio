@@ -22,7 +22,7 @@ RStudio Pro uses the version of R pointed to by the output of the following comm
 $ which R
 ```
 
-The `which` command performs a search for the R executable using the system PATH. RStudio Pro will therefore by default bind to the same version that is run when R is executed from a terminal.
+The `which` command performs a search for the R executable using the system PATH. Therefore, RStudio Pro defaults to this version of R.
 
 For versions of R installed by system package managers this will be `/usr/lib/R`. For versions of R installed from source this will typically (but not always) be `/usr/local/lib/R`.
 

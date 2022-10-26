@@ -7,7 +7,7 @@ aliases:
 
 In the preceding sections, we described how to allow the server to discover multiple versions of R to be used by the user. The R environment is loaded before the RStudio Pro Sessions begins execution, and several files are executed along the way that can cause problems with your R Environment if any variables are incorrectly set.
 
-When a RStudio Pro Session is launched, the following steps occur:
+When an RStudio Pro Session is launched, the following steps occur:
 
 1. If the file `/etc/rstudio/rsession-profile` exists, it is sourced.
 2. If the R Version being loaded specifies a module to load, the user's `~/.bashrc` file is sourced and the module is loaded using the `module load` command.
