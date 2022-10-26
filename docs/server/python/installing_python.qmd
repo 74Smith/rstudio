@@ -6,7 +6,7 @@ title: "Installing Python"
 
 To install Python, please follow the directions at <https://docs.rstudio.com/resources/install-python-source/>.
 
-## Multiple Versions of Python
+## Multiple versions of Python
 
 We recommend installing multiple versions of Python. An environment with multiple versions of Python helps provide a stable, reproducible environment for your Python developers.
 

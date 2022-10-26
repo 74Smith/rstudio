@@ -46,8 +46,8 @@ Workbench Administrators share all of the same responsibilities as described abo
 In addition to being able to access the administrative dashboard, Workbench Administrative Superusers have the following additional privileges:
 
 1. Suspend or terminate active sessions.
-2. Assume control of active sessions (for example, for troubleshooting).
-3. Log in to Workbench as any other server user.
+1. Assume control of active sessions (for example, for troubleshooting).
+1. Log in to Workbench as any other server user.
 
 Administrative Superusers do not have root privilege on the system but instead have a narrow set of delegated privileges that are useful in managing and supporting the server.
 

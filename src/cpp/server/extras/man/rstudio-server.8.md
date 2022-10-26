@@ -159,11 +159,11 @@ The server's license can be managed through the **license-manager** command, whi
 
 ## VS CODE
 
-**install-vs-code** `DIRECTORY`
-: Installs the open source VS Code server (`code-server`) into the given `DIRECTORY`. The VS Code server must be installed if you plan to use VS Code with RStudio Workbench.
+**configure-vs-code**
+: Creates the default configuration in /etc/rstudio/vscode.conf for using VS Code sessions. Pass `-h` to see additional options.
 
-**install-vs-code-ext** `[-d DIRECTORY] [-l] [-v VERSION]`
-: Installs RStudio's VS Code extension, which enables integration between VS Code and RStudio Workbench. Pass `-d` with the VS Code Server's installation directory to optionally upgrade the VS Code Server if required; you may also specify `-l` to install locally (only for the current user) and `-v` to install a specific version of the extension (advanced usage only).
+**install-vs-code-ext** `[-l] [-v VERSION]`
+: Installs RStudio's VS Code extension, which enables integration between VS Code and RStudio Workbench. You may specify `-l` to install locally (only for the current user) and `-v` to download a specific version of the extension (advanced usage only).
 
 ## DATABASE
 

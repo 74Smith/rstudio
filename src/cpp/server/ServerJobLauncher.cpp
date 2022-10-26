@@ -1264,6 +1264,8 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
    pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
    pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
+   pProfile->config.environment.push_back({kPyVersionsJsonFilePathEnvVar, server::getServerPathOption(kPyVersionsPath).getAbsolutePath()});
+   pProfile->config.environment.push_back({kRVersionsJsonFilePathEnvVar, server::getServerPathOption(kRVersionsPath).getAbsolutePath()});
 }
 
 Error setProfile(const std::string& sessionUrl,
@@ -1415,10 +1417,9 @@ Error setProfile(const std::string& sessionUrl,
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
       // update disable flag at all!
-      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 7, 4))
-         args.push_back({"--disable-update-check", std::string()});
-      else if (vscode::codeServerVersion() < vscode::CodeServerVersion(3, 3, 0))
-         args.push_back({"--disable-updates", std::string()});
+      std::string disableUpdateSwitch = vscode::CodeServerVersion().disableUpdateSwitch();
+      if (!disableUpdateSwitch.empty())
+         args.push_back({disableUpdateSwitch, std::string()});
 
       // disable telemetry
       args.push_back({"--disable-telemetry", std::string()});
@@ -1451,13 +1452,6 @@ Error setProfile(const std::string& sessionUrl,
          // This tells vscode-session-run to install extensions from 
          // vscode.extensions.conf if it exists
          pProfile->config.environment.push_back({kVSCodeUserExtensionConfigEnvVar, "1"});
-
-         if (!vscode::localExtensionInstalled(user))
-         {
-             // This tells vscode-session-run the RSW extension needs to be installed
-            pProfile->config.environment.push_back({kVSCodeExtensionVerEnvVar,
-               std::string(vscode::minExtVersion())});
-         }
       }
 
       // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
@@ -2005,7 +1999,7 @@ Error sendJobSessionRequest(const http::Request& request,
    bool requirePortBound = getServerBoolOption(kSessionSslEnabled);
    bool forceSslEndpoints = requirePortBound &&
                // Same logic as in isSessionSslEnabled(context) but we have no context
-               (!jobHasTag(pJob, kLauncherVSCodeSessionTag) || vscode::codeServerVersion() > vscode::CodeServerVersion(3, 9, 3));
+               (!jobHasTag(pJob, kLauncherVSCodeSessionTag) || !vscode::CodeServerVersion().disableSSL());
    if (getCachedSessionEndpoint(sessionId, pJob->user, &sessionEndpoint))
    {
       rstudio::job_launcher::client::SessionEndpoints cachedEndpoints;
