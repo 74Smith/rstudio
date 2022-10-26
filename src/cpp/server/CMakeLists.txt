@@ -73,6 +73,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerOptionsOverlay.gen.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
+   ServerPyVersions.cpp
    proxied_auth/ServerProxyAuth.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
@@ -319,6 +320,11 @@ if (UNIX AND NOT APPLE)
    # install default rserver.conf file
    set(RSERVER_RSERVER_CONF_FILE "${RSERVER_CONF_DIR}/rserver.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_RSERVER_CONF_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
+   #install default jupyter.conf file
+   set(RSERVER_JUPYTER_CONF_FILE "${RSERVER_CONF_DIR}/jupyter.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_JUPYTER_CONF_FILE}
            DESTINATION ${RSERVER_CONF_DIR})
 
    # install default notifications.conf file

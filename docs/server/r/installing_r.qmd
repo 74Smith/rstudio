@@ -11,7 +11,7 @@ developers.
 
 Install R using the directions at <https://docs.rstudio.com/resources/install-r/>.
 
-### Recommended Installation Directories
+### Recommended installation directories
 
 Posit Workbench automatically scans for versions of R at the following locations:
 

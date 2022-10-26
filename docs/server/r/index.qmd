@@ -5,7 +5,7 @@ aliases:
   - /r_versions/r_versions
 ---
 
-## R Versions {.pro-header}
+## R versions {.pro-header}
 
 Posit Workbench enables users and administrators to have very fine-grained control over which versions of R are used in various contexts. Capabilities include:
 

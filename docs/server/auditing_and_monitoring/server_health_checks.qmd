@@ -4,7 +4,7 @@ aliases:
   - /auditing-and-monitoring.html#server-health-checks
 ---
 
-### Enabling Health Checks
+### Enabling health checks
 
 You may wish to periodically poll Posit Workbench to ensure that it's still responding to requests as well as to examine various indicators of server load. You can enable a health check endpoint using the `server-health-check-enabled` setting. For example:
 
@@ -33,7 +33,7 @@ license-days-left: 153
 license-allow-product-usage: 1
 ```
 
-### Customizing Responses 
+### Customizing responses 
 
 The response to the health check is determined by processing a template that includes several variables. The default template is:
 

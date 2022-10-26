@@ -9,7 +9,7 @@ aliases:
 This section of docs applies to RStudio Pro only.
 :::
 
-### Determining Available Versions
+### Determining available versions
 
 Posit Workbench scans for and automatically discovers versions of R in the following locations:
 
@@ -22,7 +22,7 @@ Posit Workbench scans for and automatically discovers versions of R in the follo
     /opt/R/*
     /opt/local/R/*
 
-This is described in more detail in the [Recommended Installation Directories](installing_r.qmd#recommended-installation-directories) section.
+This is described in more detail in the [Recommended installation directories](installing_r.qmd#recommended-installation-directories) section.
 
 If you would like to disable scanning these directories, you can do so in `/etc/rstudio/rserver.conf`. For example:
 
@@ -39,9 +39,9 @@ If you have installed versions of R in alternate locations, you can list them wi
 
 In addition, any version of R referenced in an `r-version` directive within [User and Group Profiles](../r_sessions/user_and_group_profiles.qmd) is also recognized.
 
-In order to be usable, the R home path must be readable by the Posit Workbench user (usually `rstudio-server`; see [Access and Security](../access_and_security/access_and_security.qmd) for details).
+In order to be usable, the R home path must be readable by the Posit Workbench account (usually `rstudio-server`; see [Access and Security](../access_and_security/access_and_security.qmd) for details).
 
-#### Version Scan Report
+#### Version scan report
 
 At startup, Posit Workbench collects information about each available R version as described above, and writes a report to the following file in JSON format:
 
@@ -57,7 +57,7 @@ The `r-versions` file must be available on all nodes that run RStudio Pro Sessio
 r-versions-path=/mnt/config/rstudio-server/r-versions
 ```
 
-#### Extended R Version Definitions
+#### Extended R version definitions
 
 The `/etc/rstudio/r-versions` file allows you to specify extended information for a particular R Version, providing you:
 
@@ -74,7 +74,7 @@ To specify extended format information, modify the `/etc/rstudio/r-versions` fil
 | Label   | (Optional) The user-friendly name for the R version that will be displayed to users in the UI.                                                                                                                                                                                                                                                                                                                                |
 | Module  | (Optional) The name of an environment module to load for the R version. This is loaded by running the command `module load [module]` after sourcing the user's .bashrc file.                                                                                                                                                                                                                                                  |
 | Script  | (Optional) A script to run once the environment has been loaded but before the session process has been launched.                                                                                                                                                                                                                                                                                                             |
-| Repo    | (Optional) A string representing a CRAN Repository URL, or the path to a repos.conf file which lists multiple package repositories. See [CRAN Repositories](../r_sessions/package_installation.qmd#cran-repositories) for more information.                                                                                                                                                                                   |
+| Repo    | (Optional) A string representing a CRAN Repository URL, or the path to a repos.conf file which lists multiple package repositories. See [CRAN repositories](../r_sessions/package_installation.qmd#cran-repositories) for more information.                                                                                                                                                                                   |
 | Library | (Optional) A `:` separated list of directories which house the desired R packages for the particular R version. Overrides the `R_LIBS_SITE` environment variable. This will be combined with `R_LIBS_USER` when forming the R library paths. Most R installations use a default site library located at `$R_HOME/site-library`, so you may need to include the default site library path directories when setting this field. |
 
 An example `/etc/rstudio/r-versions` file is shown below.
@@ -114,7 +114,7 @@ modules-bin-path=/usr/local/Modules/4.1.3/init/sh
 
 Failure to do so will result in Posit Workbench being unable to verify the version, which will cause it to be unavailable for use.
 
-#### Reloading Configuration
+#### Reloading configuration
 
 In order for the changes to the `/etc/rstudio/r-versions` file to be detected, you must either restart RStudio (via `sudo rstudio-server restart`) or send the `SIGHUP` message to the `rserver` process. This can be done using `kill -s SIGHUP` to the server process, or via the `reload` command:
 
@@ -122,7 +122,7 @@ In order for the changes to the `/etc/rstudio/r-versions` file to be detected, y
 sudo rstudio-server reload
 ```
 
-#### Excluding Versions
+#### Excluding versions
 
 RStudio Pro will always scan for and attempt to use R versions that are:
 
@@ -130,15 +130,15 @@ RStudio Pro will always scan for and attempt to use R versions that are:
 -   included in `/etc/rstudio/profiles`
 -   listed in `/etc/rstudio/r-versions`
 
-Additionally, Posit Workbench will optionally scan the directories listed in [Determining Available Versions].
+Additionally, Posit Workbench will optionally scan the directories listed in [Determining available versions].
 
 If you have multiple versions of R on your system that would normally be picked up by automatic scanning but you'd only like to use a subset of those versions, the most straightforward thing to do is to:
 
--   disable R version scanning as described in [Determining Available Versions]
+-   disable R version scanning as described in [Determining available versions]
 -   remove any R versions that show up in `PATH` or in `/etc/rstudio/profiles`
 -   explicitly specify all R versions you'd like to use in `/etc/rstudio/r-versions`
 
-### Switching Between Versions
+### Switching between versions
 
 To switch between versions of R you use the version menu near the top right of the IDE:
 
@@ -146,13 +146,13 @@ To switch between versions of R you use the version menu near the top right of t
 
 After switching, the specified version will be used for the duration of the current session (see the section on [Multiple RStudio Pro Sessions](../r_sessions/multiple_r_sessions.html) for more details on the lifetime of sessions). Newly created RStudio Pro Sessions will continue to use whatever default R version has been configured for the user.
 
-#### Preserving Versions for Projects
+#### Preserving versions for projects
 
 It's often useful to preserve the version used within an R project irrespective of whatever the current default R version is for a user. This is in fact the behavior by default for RStudio Pro projects however can be changed from the **General** pane of the **Global Options** dialog.
 
 This configuration enables users to easily migrate projects one-by-one to a new version of R after it's been confirmed that all the code continues to work as expected under the new version.
 
-### Disabling Use of Multiple Versions
+### Disabling use of multiple versions
 
 If you want to prevent users from being able to change R versions entirely you can use the `r-versions-multiple` option:
 
