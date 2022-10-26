@@ -124,6 +124,7 @@ export default class HomepageClient extends EventTarget {
 
   private retryCount = 0;
   private retryTimer = -1;
+  protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -819,7 +820,7 @@ export default class HomepageClient extends EventTarget {
   private disconnectRetry() {
     // assume that we are dead in the water, start a series of delays to re-poll for connection
     // fire an event to the homepage to display an error
-    const retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
+    const retryIntervals = this.retryIntervals;
     const retryPoll = async (currentTry = this.retryCount) => {
       if (!this.activeUpdate) { return; }
 
