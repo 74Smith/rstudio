@@ -29,7 +29,7 @@ Method                   | Description                                          
 `openProj(projFile, [callerID])` | Open an existing project, can specify existing .Rproj, or just the folder. | Yes
 `getState([callerID])` | Request info on current RStudio IDE state. | Yes
 
-## Example Calls
+## Example calls
 Here are some sample JavaScript calls, followed by the response JSON.
 
 ### Clone project from github and open it (with callerID = 'abcd')

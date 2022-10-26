@@ -10,7 +10,7 @@ This section describes how to configure the example page, shown below. The upper
 
 ### Allow IFrame
 
-For security reasons, Posit Workbench will not load inside a browser frame (such as an iframe) by default. You can modify this behavior by using the `www-frame-origin` option. See [Frame Origin](../access_and_security/security_considerations.qmd#frame-origin) for full details.
+For security reasons, Posit Workbench will not load inside a browser frame (such as an iframe) by default. You can modify this behavior by using the `www-frame-origin` option. See [Frame origin](../access_and_security/security_considerations.qmd#frame-origin) for full details.
 
 To enable the Tutorial API example page to host Posit Workbench on a **non-production localhost server**, do the following:
 
@@ -26,7 +26,7 @@ tutorial-api-client-origin=http://localhost:8080
 ```
 :::
 
-### Enable API Calls from Host Page
+### Enable API calls from host page
 
 To enable calling the Tutorial APIs from the hosting page:
 
@@ -34,7 +34,7 @@ To enable calling the Tutorial APIs from the hosting page:
 tutorial-api-enabled=1
 ```
 
-### Enable Callbacks from RStudio to Host Page
+### Enable callbacks from RStudio to host page
 
 Workbench may optionally notify the hosting page of certain events using the JavaScript PostMessage mechanism.
 
@@ -46,7 +46,7 @@ To enable callbacks:
 tutorial-api-parent-notify-enabled=1
 ```
 
-### Disable Posit Workbench Home Page
+### Disable Posit Workbench home page
 
 The Tutorial API cannot be used to manipulate the Posit Workbench Home Page. To disable the home page:
 
@@ -58,7 +58,7 @@ server-user-home-page=0
 The `server-user-home-page` setting is automatically forced on if Job Launcher sessions are enabled via `launcher-sessions-enabled=true` in `/etc/rstudio/rserver.conf`.
 :::
 
-### Disable Multiple Session Support
+### Disable multiple session support
 
 Even with the Home Page disabled, a user can still open new sessions via Session / New Session which will open a new IDE instance outside of the host page. To prevent this:
 
@@ -72,7 +72,7 @@ If multiple sessions are disabled, the Home Page is automatically turned off, so
 The `server-multiple-sessions` setting is automatically forced on when Job Launcher sessions are enabled via `launcher-sessions-enabled=true` in `/etc/rstudio/rserver.conf`.
 :::
 
-### Serve the Example Page
+### Serve the example page
 
 Serve the folder `/usr/lib/rstudio-server/extras/tutorial` with a web server. For example, change to that directory in a terminal and run this command:
 

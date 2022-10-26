@@ -244,6 +244,7 @@ if (UNIX)
        activation/ActivationLocal.cpp
        activation/ActivationRemote.cpp
        DistributedEvents.cpp
+       py_util/PyVersionsPosix.cpp
        SocketRpc.cpp
    )
 

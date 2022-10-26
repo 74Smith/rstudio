@@ -24,8 +24,8 @@ The Extensions view is composed of several components, a set of menu icons (top 
 The three panels are:
 
 1. {SERVER_ADDRESS} - INSTALLED
-2. BROWSER - INSTALLED
-3. RECOMMENDED
+1. BROWSER - INSTALLED
+1. RECOMMENDED
 
 {SERVER_ADDRESS} is your actual Posit Workbench server address.
 

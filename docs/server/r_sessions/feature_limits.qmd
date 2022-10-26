@@ -6,7 +6,7 @@ aliases:
 
 Posit Workbench has a number of other limits that can be configured. This section describes these limits. Note that these settings are specified in the `/etc/rstudio/rsession.conf` file (rather than the `rserver.conf` file previously referenced).
 
-### Disabling Access to Features
+### Disabling access to features
 
 Besides the limits on package installation and CRAN repository editing described in the previous section there are a number of other limits that can be specified in `/etc/rstudio/rsession.conf`. The following describes all of the options that can be used in `rsession.conf` to limit features.
 
@@ -58,7 +58,7 @@ All of these features are enabled by default. Specify `0` to disable access to t
 
 Note that these options should be specified in the `/etc/rstudio/rsession.conf` configuration file (rather than the main rserver.conf configuration file).
 
-### Maximum File Upload Size
+### Maximum file upload size
 
 You can limit the maximum size of a file upload by using the `limit-file-upload-size-mb` setting. For example, the following limits file uploads to 100MB:
 
@@ -69,7 +69,7 @@ limit-file-upload-size-mb=100
 
 The default behavior is no limit on the size of file uploads.
 
-### CPU Time per Computation
+### CPU time per computation
 
 If you want to prevent runaway computations that consume 100% of the CPU you can set the maximum number of minutes to allow top-level R computations to run for using the `limit-cpu-time-minutes` setting. For example:
 
@@ -85,7 +85,7 @@ setTimeLimit(cpu = Inf)
 # Long running R code here...
 ```
 
-### XFS Disk Quotas
+### XFS disk quotas
 
 If your system uses the XFS file system ([http://en.wikipedia.org/wiki/XFS](http://en.wikipedia.org/wiki/XFS)) then Posit Workbench can be configured to notify users when they come close to or exceed their disk quota. You can enable this using the `limit-xfs-disk-quota` setting. For example:
 
