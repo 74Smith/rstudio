@@ -145,12 +145,12 @@ website:
           - python/using_multiple_versions_of_python.qmd
       - section: "R"
         contents:
-          - r_versions/r_versions.qmd
-          - r_versions/installing_r.qmd
-          - r_versions/configuring_default.qmd
-          - r_versions/using_multiple_versions_of_r.qmd
-          - r_versions/managing_upgrades.qmd
-          - r_versions/session_initialization.qmd
+          - r/index.qmd
+          - r/installing_r.qmd
+          - r/configuring_default.qmd
+          - r/using_multiple_versions_of_r.qmd
+          - r/managing_upgrades.qmd
+          - r/session_initialization.qmd
       - text: "---"
       - section: "Load Balancing"
         contents:
