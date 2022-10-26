@@ -6,7 +6,7 @@ aliases:
 
 ### VS Code Configuration
 
-Configuration of VS Code sessions is handled via the config file `/etc/rstudio/vscode.conf`. Note that this file is not automatically created by Workbench and must be created manually or with the `install-vs-code` script, as VS Code sessions are disabled by default. The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
+Configuration of VS Code sessions is handled via the config file `/etc/rstudio/vscode.conf`. The following table lists the various configuration options that are available to be specified in the `vscode.conf` configuration file:
 
 **/etc/rstudio/vscode.conf**
 
@@ -62,7 +62,7 @@ Note that the <desired user path> specified in the configuration can contain the
 
 Whenever a VS Code session is launched, Workbench automatically merges the user settings template file at `/etc/rstudio/vscode-user-settings.json` with the user's settings file. This file should be a valid JSON file that contains desired VS Code user settings. Any matching settings that already exist in the user settings file are not overridden, allowing users the freedom to customize their environment. You should use the `vscode-user-settings.json` file to provide them with a simple baseline configuration.
 
-If you installed VS Code via the `sudo rstudio-server install-vs-code` command, a simple template is created for you automatically which instructs VS Code to use the bash shell by default and to disable automatic extension updates. The generated file looks like the following:
+A simple template is automatically created for you which instructs VS Code to use the bash shell by default and to disable automatic extension updates. The generated file looks like the following:
 
 */etc/rstudio/vscode-user-settings.json*
 
