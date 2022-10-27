@@ -49,18 +49,6 @@ public class SessionsPopupMenuTests extends GWTTestCase
         return "org.rstudio.studio.RStudioTests";
     }
 
-    public void testSessionPopupMenuCreation()
-    {
-        DummyFireEvents eventBus = new DummyFireEvents();
-        DummyGlobalDisplay globalDisplay = new DummyGlobalDisplay();
-        DummyCommands commands = new DummyCommands();
-        JsArray<ActiveSession> responseArray = JsArrayUtils.readOnlyJsArray(new ActiveSession[]
-        {getRStudioSession()});
-        MockServer server = new MockServer(responseArray);
-        new SessionsPopupMenu(server, eventBus, globalDisplay, commands);
-        assertTrue(true);
-    }
-
     public void testSessionPopupMenuAddSessions()
     {
         DummyFireEvents eventBus = new DummyFireEvents();
