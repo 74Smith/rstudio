@@ -38,7 +38,7 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-const int proxyRejectStatusCode = 205;
+const int kProxyRejectStatusCode = 205;
 
 std::set<std::string> ipAddresses();
 std::vector<Node> nodes();

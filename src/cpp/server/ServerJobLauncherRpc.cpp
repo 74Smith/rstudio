@@ -312,7 +312,7 @@ void handleSessionRpcRequest(boost::shared_ptr<core::http::Request> pRequest,
    {
       // The other rserver discovered that the session job is no longer on that node so need to
       // clear our caches and retry
-      if (error.getCode() == load_balancer::proxyRejectStatusCode)
+      if (error.getCode() == load_balancer::kProxyRejectStatusCode)
       {
          LOG_DEBUG_MESSAGE("Error from proxy response - retrying job session request");
 

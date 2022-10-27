@@ -224,7 +224,7 @@ void SessionProxy::responseHandler(
          LOG_DEBUG_MESSAGE("Request for node that is offline - trying next node");
       tryNextNode();
    }
-   else if (response.statusCode() == proxyRejectStatusCode)
+   else if (response.statusCode() == kProxyRejectStatusCode)
    {
       onRejected_();
    }

@@ -112,7 +112,7 @@ void proxyRejected(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    http::Response response;
    LOG_DEBUG_MESSAGE("Proxy request to load balanced node rejected - stale cached endpoint on sender: " + pRequest->uri());
 
-   response.setError(proxyRejectStatusCode, "Session not on this node");
+   response.setError(kProxyRejectStatusCode, "Session not on this node");
    ptrConnection->writeResponse(response);
 }
 
@@ -510,7 +510,7 @@ void sessionRpcProxyResponse(
 {
    LOG_DEBUG_MESSAGE("In sessionRpcProxyResponse with code: " + std::to_string(response.statusCode()));
 
-   if (response.statusCode() == load_balancer::proxyRejectStatusCode)
+   if (response.statusCode() == load_balancer::kProxyRejectStatusCode)
    {
       if (cachedJobInfo)
       {
@@ -579,7 +579,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
           {
              // Return an error so the other node will clear it's cache and retry
              LOG_DEBUG_MESSAGE("Rejecting proxy session rpc request for launcher session on a different node: " + jobNode.host);
-             onError(systemError(proxyRejectStatusCode, ERROR_LOCATION));
+             onError(systemError(kProxyRejectStatusCode, ERROR_LOCATION));
           }
           return;
       }

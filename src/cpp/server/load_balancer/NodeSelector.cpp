@@ -87,7 +87,7 @@ public:
          // busy node.
          if (nodes.empty())
          {
-            if (!timeCache_.nodes.empty() && (now - timeCache_.timestamp) < boost::posix_time::seconds(5))
+            if (!timeCache_.nodes.empty() && (now - timeCache_.timestamp) < boost::posix_time::seconds(2))
                nodes = timeCache_.nodes;
          }
       }
@@ -119,8 +119,8 @@ private:
       std::vector<Node> nodes;
    };
    typedef std::map<core::r_util::SessionContext, NodeSelection> NodeSelectionMap;
-   NodeSelectionMap ctxCache_;
-   NodeSelection timeCache_;
+   NodeSelectionMap ctxCache_; // Stores session-id to NodeSelection map to ensure a session's requests follow the same route
+   NodeSelection timeCache_;   // Stores the last NodeSelection collected, used to prevent too many node status collection requests
 };
 
 NodeSelectionCache& cache()
