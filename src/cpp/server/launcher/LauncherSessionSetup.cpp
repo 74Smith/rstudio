@@ -46,11 +46,11 @@ namespace launcher {
 // (3) defaultPath, if defined
 // (4) defaultExec on the PATH (the executable like "jupyter" or "code-server")
 void setEditorExecutablePath(
-   rstudio::core::system::Options *env,
    const std::string& envVar,
    const std::string& targetEnvVar,
    const std::string& defaultExec,
-   const std::string& defaultPath = ""
+   const std::string& defaultPath,
+   rstudio::core::system::Options *env
    )
 {
    std::string serverPath = options().editorExecPath();
@@ -58,29 +58,41 @@ void setEditorExecutablePath(
    std::string execPath = defaultExec;
 
    std::string currentEnvVar = core::system::getenv(envVar);
-   if (currentEnvVar != "" && currentEnvVar != defaultExec && FilePath(currentEnvVar).exists()) {
+   if (!currentEnvVar.empty() && currentEnvVar != defaultExec && FilePath(currentEnvVar).exists()) {
       // prioritize custom path, if it exists
       execPath = currentEnvVar;
 
-      if (serverPath != "" && serverPath != defaultExec) {
+      if (!serverPath.empty() && serverPath != defaultExec) 
+      {
          LOG_INFO_MESSAGE("Overriding editor executable path '" + serverPath + "' with '" + execPath + "' from environment variable '" + envVar + "'");
-      } else {
+      }
+      else 
+      {
          LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from environment variable '" + envVar +"'");
       }
-   } else if (serverPath != "" && serverPath != defaultExec && FilePath(serverPath).exists()) {
+   }
+   else if (!serverPath.empty() && serverPath != defaultExec && FilePath(serverPath).exists())
+   {
       // fall back to server-provided path, if it exists
       execPath = serverPath;
 
-      if (currentEnvVar != "" && currentEnvVar != defaultExec) {
+      if (!currentEnvVar.empty() && currentEnvVar != defaultExec)
+      {
          LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from server settings because '" + currentEnvVar + "' from environment variable '" + envVar + "' does not exist.");
-      } else {
+      }
+      else
+      {
          LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' from server settings");
       }
-   } else if (defaultPath != "" && FilePath(defaultPath).exists() ) {
+   }
+   else if(!defaultPath.empty() && FilePath(defaultPath).exists() )
+   {
       // use our included code-server, if it exists
       execPath = defaultPath;
       LOG_INFO_MESSAGE("Using editor executable path '" + execPath + "' by default");
-   } else {
+   }
+   else
+   {
       // otherwise use the PATH defaultPath (default / lowest priority behavior)
       LOG_INFO_MESSAGE("Using editor executable '" + execPath + "' from the PATH");
    }

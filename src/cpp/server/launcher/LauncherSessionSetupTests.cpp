@@ -21,16 +21,18 @@ namespace launcher {
 // TODO: add a test logger to check logging output?
 
 // a small helper that exercises setExecutablePathFromAllOptions and checks expected output
-void checkSetEditorExecutablePathJupyter(std::string expected) {
+void checkSetEditorExecutablePathJupyter(std::string expected)
+{
    rstudio::core::system::Options env;
-   setEditorExecutablePath(&env, "WORKBENCH_JUPYTER_PATH", "JUPYTER_EXEC_COMMAND", "jupyter");
-   std::string res = core::system::getenv(env, "JUPYTER_EXEC_COMMAND");
+   setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, "jupyter","",&env);
+   std::string res = core::system::getenv(env, kJupyterExecEnvVar);
    expect_equal(res, expected);
 }
-void checkSetEditorExecutablePathCodeServer(std::string expected, std::string exec = "") {
+void checkSetEditorExecutablePathCodeServer(std::string expected, std::string exec = "")
+{
    rstudio::core::system::Options env;
-   setEditorExecutablePath(&env, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server", exec);
-   std::string res = core::system::getenv(env, "VSCODE_EXEC_COMMAND");
+   setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, "code-server", exec, &env);
+   std::string res = core::system::getenv(env, kVSCodeExecEnvVar);
    expect_equal(res, expected);
 }
 
@@ -43,9 +45,9 @@ test_context("setExecutablePathFromAllOptions")
 
    test_that("ignores environment variable when set and not exists")
    {
-      core::system::setenv("WORKBENCH_JUPYTER_PATH", "/does/not/exist/jupyter");
+      core::system::setenv(kJupyterPathEnvVar, "/does/not/exist/jupyter");
       checkSetEditorExecutablePathJupyter("jupyter");
-      core::system::unsetenv("WORKBENCH_JUPYTER_PATH");
+      core::system::unsetenv(kJupyterPathEnvVar);
    }
 
    test_that("uses environment variable when set and exists")
@@ -56,9 +58,9 @@ test_context("setExecutablePathFromAllOptions")
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
-      core::system::setenv("WORKBENCH_JUPYTER_PATH", tempFilePath.getAbsolutePath());
+      core::system::setenv(kJupyterPathEnvVar, tempFilePath.getAbsolutePath());
       checkSetEditorExecutablePathJupyter(tempFilePath.getAbsolutePath());
-      core::system::unsetenv("WORKBENCH_JUPYTER_PATH");
+      core::system::unsetenv(kJupyterPathEnvVar);
 
       // TODO: cleanup on exit
       tempFilePath.removeIfExists();
@@ -105,13 +107,13 @@ test_context("setExecutablePathFromAllOptions")
       expect_true(tempFilePath2.exists());
 
       // tempFilePath should win
-      core::system::setenv("WORKBENCH_JUPYTER_PATH", tempFilePath.getAbsolutePath());
+      core::system::setenv(kJupyterPathEnvVar, tempFilePath.getAbsolutePath());
       options().setEditorExecPath(tempFilePath2.getAbsolutePath());
 
       checkSetEditorExecutablePathJupyter(tempFilePath.getAbsolutePath());
 
       // TODO: cleanup on exit
-      core::system::unsetenv("WORKBENCH_JUPYTER_PATH");
+      core::system::unsetenv(kJupyterPathEnvVar);
       options().setEditorExecPath("");
 
       tempFilePath.removeIfExists();
@@ -152,12 +154,12 @@ test_context("setExecutablePathFromAllOptions")
       expect_true(tempFilePath2.exists());
 
       // set options and input
-      core::system::setenv("WORKBENCH_VSCODE_PATH", tempFilePath.getAbsolutePath());
+      core::system::setenv(kVSCodePathEnvVar, tempFilePath.getAbsolutePath());
 
       // check
       checkSetEditorExecutablePathCodeServer(tempFilePath.getAbsolutePath(), tempFilePath2.getAbsolutePath());
 
-      core::system::unsetenv("WORKBENCH_VSCODE_PATH");
+      core::system::unsetenv(kVSCodePathEnvVar);
       tempFilePath.removeIfExists();
       tempFilePath2.removeIfExists();
    }

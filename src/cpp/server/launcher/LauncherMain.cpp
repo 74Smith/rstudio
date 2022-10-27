@@ -344,11 +344,13 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    }
 
    // determine execution path for jupyter or vscode sessions
-   if (profile.context.scope.isJupyter()) {
-      setEditorExecutablePath(&profile.config.environment, "WORKBENCH_JUPYTER_PATH", "JUPYTER_EXEC_COMMAND", "jupyter");
+   if (profile.context.scope.isJupyter())
+   {
+      setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, "jupyter", "", &profile.config.environment);
    }
-   if (profile.context.scope.isVSCode()) {
-      setEditorExecutablePath(&profile.config.environment, "WORKBENCH_VSCODE_PATH", "VSCODE_EXEC_COMMAND", "code-server", "/usr/lib/rstudio-server/bin/code-server/bin/code-server");
+   if (profile.context.scope.isVSCode())
+   {
+      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, "code-server", kVSCodePathDefault, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())
