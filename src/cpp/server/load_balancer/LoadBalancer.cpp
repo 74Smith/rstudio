@@ -246,13 +246,11 @@ bool isCachedNeedsLocalProxy(const std::string& sessionId, const std::string& us
       // Possibly we should add cluster-type to the JobInfo and base this on that?
       if (!clusterNode)
       {
-         LOG_DEBUG_MESSAGE("Not a local launcher job - skipping the load balancer proxy");
          return false;
       }
       // If it's a cluster node, we'll proxy to the local server unless it's for this node
       if (clusterNode && jobNode == config().localNode())
       {
-         LOG_DEBUG_MESSAGE("Local cluster job - skipping the load balancer proxy");
          return false;
       }
    }
@@ -319,7 +317,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
                }
                nodeDebug = (isLocalNode ? "loopback request to this node: " : "remote node job endpoint: ") + jobNode.host;
 
-               LOG_DEBUG_MESSAGE("Proxying job launcher session to " + nodeDebug + " for: " + pRequest->uri());
+               LOG_DEBUG_MESSAGE("Proxying job launcher session for a " + nodeDebug + " with uri: " + pRequest->uri());
             }
             else
             {
@@ -506,6 +504,11 @@ void retrySessionRpcProxy(boost::shared_ptr<http::Request> pRequest,
    }
 }
 
+/*
+ * For session rpc calls such as abort, this is the success callback for a session rpc request we proxied to an
+ * intermediate rserver. It handles an explicit 'reject' response by flushing the caches and retrying. Otherwise,
+ * just proxy the result back to the caller.
+ */
 void sessionRpcProxyResponse(
       const http::Response& response,
       boost::shared_ptr<http::Request> pRequest,
@@ -533,8 +536,6 @@ void sessionRpcProxyResponse(
    }
    else
    {
-      LOG_DEBUG_MESSAGE("In sessionRpcProxyResponse calling normal response handler");
-
       onResponse(response);
    }
 }
@@ -593,7 +594,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
       }
       nodeDebug = (isLocalNode ? "loopback request to this node: " : "remote node job endpoint: ") + jobNode.host;
 
-      LOG_DEBUG_MESSAGE("Proxying session rpc request to " + nodeDebug + " for: " + pRequest->uri());
+      LOG_DEBUG_MESSAGE("Proxying session rpc request for a " + nodeDebug + " with uri: " + pRequest->uri());
    }
    else
    {
@@ -663,7 +664,6 @@ bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
 
    if (!isCachedNeedsLocalProxy(sessionId, username))
    {
-      LOG_DEBUG_MESSAGE("Skipping proxy of session rpc request: " + pRequest->uri() + " - cached local node");
       return false;
    }
 
@@ -702,19 +702,12 @@ bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pSessionRequest,
 
    if (!isCachedNeedsLocalProxy(sessionId, username))
    {
-      LOG_DEBUG_MESSAGE("Skipping proxy of job session rpc request: " + pSessionRequest->uri() + " - cached local node");
       return false;
    }
-   else
-      LOG_DEBUG_MESSAGE("Not a cached local proxy for job session rpc request: " + sessionId + ":" + username);
 
    boost::shared_ptr<http::Request> pServerRequest = boost::make_shared<http::Request>();
    pServerRequest->assign(*pSessionRequest);
    pServerRequest->setUri(http::util::addQueryParam("/job_launcher_rpc/distribute_session_event", "jobId=" + jobId));
-
-   LOG_DEBUG_MESSAGE("Sending job_launcher_session_rpc session request - uri: " + pSessionRequest->uri() + " body:"  + pSessionRequest->body());
-
-   LOG_DEBUG_MESSAGE("Sending job_launcher_session_rpc server request - uri: " + pServerRequest->uri() + " body:"  + pServerRequest->body());
 
    return proxySessionRpcRequest(pServerRequest, sessionId, username, onResponse, onError);
 }

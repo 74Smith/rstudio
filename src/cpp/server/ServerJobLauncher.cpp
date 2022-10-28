@@ -2008,6 +2008,7 @@ Error sendJobSessionRequest(const http::Request& request,
                  for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
                     endpoint.protocol = "https";
               }
+
               if (updatedEndpoints.size() > 0)
                   LOG_DEBUG_MESSAGE("Resending job session request with new endpoint: " + updatedEndpoints.front().host);
               else
