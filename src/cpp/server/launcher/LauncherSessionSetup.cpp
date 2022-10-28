@@ -13,23 +13,11 @@
  *
  */
 
-
-#include <iostream>
-#include <stdio.h>
+#include "LauncherSessionSetup.hpp"
 
 #include <boost/algorithm/string.hpp>
-#include <boost/make_shared.hpp>
-
-#include <core/CrashHandler.hpp>
-#include <shared_core/Error.hpp>
 #include <core/Log.hpp>
-#include <core/ProgramStatus.hpp>
-#include <core/SocketRpc.hpp>
-#include <core/DistributedEvents.hpp>
-
-#include <core/r_util/REnvironment.hpp>
-#include <core/r_util/RVersionsPosix.hpp>
-#include <core/r_util/RSessionLaunchProfile.hpp>
+#include <core/system/Environment.hpp>
 
 #include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"

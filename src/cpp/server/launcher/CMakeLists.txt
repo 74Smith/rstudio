@@ -17,6 +17,7 @@ set(LAUNCHER_SOURCE_FILES
    LauncherMain.cpp
    LauncherOptions.cpp
    LauncherServer.cpp
+   LauncherSessionSetup.cpp
 )
 
 # generate config file
@@ -57,6 +58,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
 
    add_executable(rserver-launcher-tests
       TestMain.cpp
+      LauncherSessionSetup.cpp
       ${LAUNCHER_TEST_FILES}
       ${LAUNCHER_HEADER_FILES}
    )

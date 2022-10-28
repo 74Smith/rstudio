@@ -7,13 +7,13 @@
 
 #include <tests/TestThat.hpp>
 
-#include "LauncherSessionSetup.cpp"
-
+#include "LauncherSessionSetup.hpp"
 
 #include <core/FileSerializer.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/Error.hpp>
 
 namespace rstudio {
 namespace launcher {
@@ -53,8 +53,8 @@ test_context("setExecutablePathFromAllOptions")
    test_that("uses environment variable when set and exists")
    {
       // create a temp file to represent jupyter
-      FilePath tempFilePath;
-      Error error = FilePath::tempFilePath("jupyter", tempFilePath);
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath("jupyter", tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
@@ -78,8 +78,8 @@ test_context("setExecutablePathFromAllOptions")
    test_that("uses command line when set and exists")
    {
       // create a temp file to represent jupyter
-      FilePath tempFilePath;
-      Error error = FilePath::tempFilePath("jupyter", tempFilePath);
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath("jupyter", tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
@@ -95,14 +95,14 @@ test_context("setExecutablePathFromAllOptions")
    test_that("prefers environment variable over command line when both exist")
    {
       // create a temp file to represent jupyter
-      FilePath tempFilePath;
-      Error error = FilePath::tempFilePath("jupyter", tempFilePath);
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath("jupyter", tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
       // create another temp file to represent jupyter
-      FilePath tempFilePath2;
-      Error error2 = FilePath::tempFilePath("jupyter", tempFilePath2);
+      core::FilePath tempFilePath2;
+      core::Error error2 = core::FilePath::tempFilePath("jupyter", tempFilePath2);
       core::writeStringToFile(tempFilePath2, "");
       expect_true(tempFilePath2.exists());
 
@@ -129,8 +129,8 @@ test_context("setExecutablePathFromAllOptions")
    test_that("code-server defaultPath is used if it exists")
    {
       // create a temp file to represent code-server
-      FilePath tempFilePath;
-      Error error = FilePath::tempFilePath("code-server", tempFilePath);
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath("code-server", tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
@@ -142,14 +142,14 @@ test_context("setExecutablePathFromAllOptions")
    test_that("code-server defaultPath is prioritized behind environment variable")
    {
       // create a temp file to represent code-server
-      FilePath tempFilePath;
-      Error error = FilePath::tempFilePath("code-server", tempFilePath);
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath("code-server", tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
       // create another temp file to represent code-server
-      FilePath tempFilePath2;
-      Error error2 = FilePath::tempFilePath("code-server", tempFilePath2);
+      core::FilePath tempFilePath2;
+      core::Error error2 = core::FilePath::tempFilePath("code-server", tempFilePath2);
       core::writeStringToFile(tempFilePath2, "");
       expect_true(tempFilePath2.exists());
 
@@ -167,14 +167,14 @@ test_context("setExecutablePathFromAllOptions")
    test_that("code-server defaultPath is prioritized behind command line")
    {
       // create a temp file to represent code-server
-      FilePath tempFilePath;
-      Error error = FilePath::tempFilePath("code-server", tempFilePath);
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath("code-server", tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
       // create another temp file to represent code-server
-      FilePath tempFilePath2;
-      Error error2 = FilePath::tempFilePath("code-server", tempFilePath2);
+      core::FilePath tempFilePath2;
+      core::Error error2 = core::FilePath::tempFilePath("code-server", tempFilePath2);
       core::writeStringToFile(tempFilePath2, "");
       expect_true(tempFilePath2.exists());
 
