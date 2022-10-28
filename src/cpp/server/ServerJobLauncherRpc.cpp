@@ -215,6 +215,10 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
       onError(error);
 }
 
+/*
+ * Handles delivering a distributed event to a job that originated on another rserver cluster
+ * node that needs to be sent to a local session on this node.
+ */
 void sendDistributedEventsRpc(const std::string& username,
                               boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -229,6 +233,8 @@ void sendDistributedEventsRpc(const std::string& username,
       return;
    }
 
+   // Used to return an error to the client in the unlikely event we find the endpoint on another
+   // node in the cluster even after the retry
    auto onStaleEndpointGiveup = [=]()
    {
       LOG_ERROR_MESSAGE("Found stale endpoint for sendJobSessionRequestRpc");
@@ -244,6 +250,8 @@ void sendDistributedEventsRpc(const std::string& username,
 
    auto onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
+      // Used to signal that the sendJobSessionRequest found the endpoint is on a different node in the cluster
+      // so we need to re-proxy the request in the load balancer.
       auto onStaleEndpoint = [=]()
       {
          http::Request request;
@@ -277,7 +285,8 @@ void sendDistributedEventsRpc(const std::string& username,
 
       http::Request request;
       request.assign(pConnection->request());
-      // Today, the only requests we proxy to sessions are the distributed events endpoints so just hardcoding this for now
+      // We're proxying the distributed event request as it came to the server's endpoint but need to swap
+      // this RPC request's URI for the session's distributed events URI.
       request.setUri(kDistributedEventsEndpoint);
 
       Error jobError = job_launcher::sendJobSessionRequest(request,
@@ -374,7 +383,7 @@ void handleSessionRpc(const std::string& username,
 
    http::ErrorHandler onError = [=](const core::Error& error)
    {
-      LOG_DEBUG_MESSAGE("Session rpc error: " + error.asString() + " removing session caches");
+      LOG_DEBUG_MESSAGE("Session rpc error: " + error.asString() + ". Removing session caches");
 
       removeSessionCaches(sessionId, requestUsername);
 

@@ -1774,7 +1774,6 @@ void constructJob(const std::string& sessionUrl,
    log::forwardLogOptionsEnvVars(&pJob->environment);
 }
 
-
 Error launchSession(r_util::SessionLaunchProfile profile,
                     const std::vector<std::string>& args,
                     const LaunchParameters& launchParams,
@@ -2048,6 +2047,7 @@ Error sendJobSessionRequest(const http::Request& request,
              for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
                 endpoint.protocol = "https";
           }
+
           if (jobEndpoints.size() > 0)
              LOG_DEBUG_MESSAGE("Sending job session request with new endpoints: " + pRequest->uri() + " to: " + jobEndpoints.front().host);
 

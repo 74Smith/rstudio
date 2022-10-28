@@ -33,7 +33,7 @@
 #define kLoadBalancerConfig       "load-balancer"
 #define kLauncherBalancingEnabled "launcher-balancing-enabled"
 #define kLauncherBalancingCluster "launcher-balancing-cluster"
-#define kLauncherLocalProxy "launcher-local-proxy"
+#define kLauncherLocalProxy       "launcher-local-proxy"
 
 namespace rstudio {
 namespace core {

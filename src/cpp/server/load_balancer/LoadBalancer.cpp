@@ -82,6 +82,13 @@ namespace {
 bool s_loadBalancingEnabled = false;
 bool s_loadBalancingEnabledSet = false;
 
+// Forward declarations
+
+bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                             boost::shared_ptr<core::http::Request> pRequest,
+                             const core::r_util::SessionContext& context,
+                             const session_proxy::ClientHandler& clientHandler);
+
 void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
 {
    // add the RSTUDIO_SESSION_ROUTE environment variable so that sessions can
@@ -102,7 +109,7 @@ void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    LOG_DEBUG_MESSAGE("Proxy request to load balanced node failed: " + pRequest->uri());
 
    response.setError(http::status::BadGateway,
-                     "Unable to reach RStudio Server");
+                     "Unable to reach RStudio Server: " + pRequest->uri());
    ptrConnection->writeResponse(response);
 }
 
@@ -149,7 +156,9 @@ void handleSelectNodes(
                           pRequest,
                           core::http::Headers(),
                           false,
+                          // the handler for rejected requests: node status requests should never be rejected
                           boost::bind(proxyFailed, ptrConnection, pRequest),
+                          // the error handler
                           boost::bind(proxyFailed, ptrConnection, pRequest));
    }
    else
@@ -187,11 +196,6 @@ void existingSessionFailed(
               true /* excludeMissedCheckIn */);
 }
 
-bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
-                 boost::shared_ptr<core::http::Request> pRequest,
-                 const core::r_util::SessionContext& context,
-                 const session_proxy::ClientHandler& clientHandler);
-
 void retryJobSessionProxy(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                           boost::shared_ptr<core::http::Request> pRequest,
                           const core::r_util::SessionContext& context,
@@ -199,7 +203,7 @@ void retryJobSessionProxy(boost::shared_ptr<core::http::AsyncConnection> ptrConn
 {
     // try again in case we have stale job info
     job_launcher::removeSessionCaches(context.scope.sessionId(), context.username);
-    if (!proxyFilter(ptrConnection, pRequest, context, clientHandler))
+    if (!loadBalancerProxyFilter(ptrConnection, pRequest, context, clientHandler))
     {
        // This should never happen because we will identify it as a job launcher session again
        // and the cache has been cleared so it needs to at least do a loopback proxy request
@@ -255,7 +259,7 @@ bool isCachedNeedsLocalProxy(const std::string& sessionId, const std::string& us
    return true;
 }
 
-bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                  boost::shared_ptr<core::http::Request> pRequest,
                  const core::r_util::SessionContext& context,
                  const session_proxy::ClientHandler& clientHandler)
@@ -341,11 +345,13 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                pRequest,
                headers,
                false,
+               // for when the other node rejects the request and asks us to clear caches and retry the proxy
                boost::bind(jobLauncherProxyRejected, ptrConnection, pRequest, context, clientHandler, cachedJobInfo, nodeDebug),
+               // for other proxy errors
                boost::bind(proxyFailed, ptrConnection, pRequest),
                clientHandler);
          },
-         [=](const core::Error error)
+         [=](const core::Error& error)
          {
             // Unreachable session error
             Error newError = error;
@@ -434,7 +440,9 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       pRequest,
       headers,
       true,
+      // this handler for rejected proxy requests should not happen unless its a job launcher session
       boost::bind(existingSessionFailed, context, ptrConnection, pRequest),
+      // this is the regular proxy error handler
       boost::bind(existingSessionFailed, context, ptrConnection, pRequest),
       clientHandler);
 
@@ -690,10 +698,7 @@ bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pSessionRequest,
 
    // The only job session rpc request we need to proxy now is for distributed events
    if (pSessionRequest->uri() != kDistributedEventsEndpoint)
-   {
-      LOG_DEBUG_MESSAGE("Skipping proxy of job session rpc request: " + pSessionRequest->uri() + " not a distributed events request");
       return false;
-   }
 
    if (!isCachedNeedsLocalProxy(sessionId, username))
    {
@@ -973,7 +978,7 @@ Error initialize()
    {
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
-      server::session_proxy::setProxyFilter(proxyFilter);
+      server::session_proxy::setProxyFilter(loadBalancerProxyFilter);
 
       // When multi-session is enabled, its request filter calls load_balancer::verifyRequest, 
       // but when it is disable we need to manually set the request filter.
