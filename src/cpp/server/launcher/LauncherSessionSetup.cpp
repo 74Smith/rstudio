@@ -42,10 +42,9 @@ void setEditorExecutablePath(
    )
 {
    std::string serverPath = options().editorExecPath();
-
    std::string execPath = defaultExec;
-
    std::string currentEnvVar = core::system::getenv(envVar);
+
    if (!currentEnvVar.empty() && currentEnvVar != defaultExec && FilePath(currentEnvVar).exists()) {
       // prioritize custom path, if it exists
       execPath = currentEnvVar;
