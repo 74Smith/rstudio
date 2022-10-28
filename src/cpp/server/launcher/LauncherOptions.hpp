@@ -181,7 +181,7 @@ public:
    }
 
    // set method mostly for testing
-   void setEditorExecPath(std::string val)
+   void setEditorExecPath(const std::string& val)
    {
       editorExecPath_ = val;
    }
