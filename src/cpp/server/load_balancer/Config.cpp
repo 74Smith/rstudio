@@ -196,6 +196,7 @@ Error Config::read()
          std::string verifySslCerts;
          std::string launcherBalancingEnabled;
          std::string launcherBalancingCluster;
+         std::string launcherLocalProxy;
          std::vector<Node> legacyNodes;
          for (const std::string& line: lines)
          {
@@ -262,6 +263,10 @@ Error Config::read()
                   else if (name == kLauncherBalancingCluster)
                   {
                      launcherBalancingCluster = matches[2];
+                  }
+                  else if (name == kLauncherLocalProxy)
+                  {
+                     launcherLocalProxy = matches[2];
                   }
                   else if (name == "timeout")
                   {
@@ -431,6 +436,11 @@ Error Config::read()
          }
 
          launcherBalancingCluster_ = launcherBalancingCluster;
+
+         if (launcherLocalProxy.empty())
+            launcherLocalProxy_ = launcherBalancingEnabled_;
+         else
+            launcherLocalProxy_ = (launcherLocalProxy != "0");
       }
 
       // validate that there is a secure-cookie-key and that it
@@ -810,6 +820,19 @@ std::string Config::launcherBalancingCluster() const
    return launcherBalancingCluster;
 }
 
+bool Config::launcherLocalProxy() const
+{
+   bool launcherLocalProxy = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      launcherLocalProxy = launcherLocalProxy_;
+   }
+   END_LOCK_MUTEX
+
+   return launcherLocalProxy;
+}
+
 Error Config::initCluster(boost::shared_ptr<IConnection> dbConnection)
 {
    if (!clusterInitialized(dbConnection))
@@ -1065,6 +1088,56 @@ bool Config::isValidNode(const std::string hostName) const
 
    return false;
 }
+
+bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode)
+{
+   bool found = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      for(const Node& node : nodes_)
+      {
+         for (job_launcher::client::SessionEndpoint endpoint : jobInfo.endpoints)
+         {
+            if (node.host == endpoint.host || node.ipv4 == endpoint.host)
+            {
+               *pNode = node;
+               found = true;
+               // prefer the local node if there is more than one in the list with the same host
+               if (node == localNode_)
+                  return true;
+            }
+         }
+      }
+   }
+   END_LOCK_MUTEX
+
+   return found;
+}
+
+bool Config::findNodeForHost(const std::string& host, Node* pNode)
+{
+   bool found = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      for(const Node& node : nodes_)
+      {
+         if (node.host == host || node.ipv4 == host)
+         {
+            *pNode = node;
+            found = true;
+            // prefer the local node if there is more than one in the list with the same host
+            if (node == localNode_)
+               return true;
+         }
+      }
+   }
+   END_LOCK_MUTEX
+
+   return found;
+}
+
 
 std::ostream& operator<<(std::ostream& os, const Config& config)
 {

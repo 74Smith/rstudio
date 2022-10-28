@@ -22,6 +22,7 @@
 
 #include "Node.hpp"
 
+#include <core/http/AsyncClient.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
@@ -36,7 +37,9 @@ namespace core {
 namespace rstudio {
 namespace server {
 namespace load_balancer {
-   
+
+const int kProxyRejectStatusCode = 205;
+
 std::set<std::string> ipAddresses();
 std::vector<Node> nodes();
 bool isLoadBalanced();
@@ -51,6 +54,21 @@ core::Error deleteNode(const std::string& nodeId);
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse);
 bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                     const core::r_util::SessionContext& context);
+
+bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
+                            const std::string& sessionId,
+                            const std::string username,
+                            http::ResponseHandler onResponse,
+                            http::ErrorHandler onError);
+
+bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
+                               const std::string& sessionId,
+                               const std::string username,
+                               const std::string jobId,
+                               http::ResponseHandler onResponse,
+                               http::ErrorHandler onError);
+
+bool needsServerProxy(const std::string& hostname);
 
 } // namespace load_balancer
 } // namespace server
