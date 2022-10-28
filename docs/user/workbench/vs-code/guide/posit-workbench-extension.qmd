@@ -35,15 +35,31 @@ When running a Dash application, `python-dotenv` must be installed for the proxi
 
 ### FastAPI
 
-Because Posit Workbench runs an Nginx HTTP proxy server, users must properly set the `root_path` variable in their FastAPI applications. FastAPI documents this requirement in more detail in their [Behind a Proxy documentation](https://fastapi.tiangolo.com/advanced/behind-a-proxy/). Workbench provides additional features to make this process easy for the user.
+Because Workbench sessions run remotely, users must properly set the `root_path` variable in their FastAPI applications. FastAPI documents this requirement in more detail in their [Behind a Proxy documentation](https://fastapi.tiangolo.com/advanced/behind-a-proxy/). As described in the [URL Prefixes](../../posit-workbench/guide/python.html#URL_Prefixes) section of this guide, `rserver-url` should be used to determine the root path's value.
 
 #### Running FastAPI with Uvicorn
 
 ##### Using the default port
 
-When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn) and the default FastAPI port, 8000, no extra configuration is required by the user. This is because Workbench sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for port 8000 in all VS Code and Jupyter sessions. Note that when port 8000 is already in use, and a port is not specified with the correct `root_path`, Uvicorn will select a different port and applications will NOT work properly. It is highly recommended that rather than relying on the default port, you specify the `port` and `root_path` directly in your code as described in [Using a specific port].
+When using the [Uvicorn ASGI server](https://fastapi.tiangolo.com/deployment/manually/?h=uvicorn#run-a-server-manually-uvicorn) and the default FastAPI port, 8000, no extra configuration is required by the user. This is because Workbench sets the environment variable `UVICORN_ROOT_PATH` to the necessary value for port 8000 in all VS Code and Jupyter sessions. It is recommended that rather than relying on this default port, you specify the `port` and `root_path` directly.
 
 ##### Using a specific port
+
+Users can specify a port by starting Uvicorn at the terminal and passing the desired port and root path as a command line argument or by importing the Uvicorn module into their Python code and passing a port to the `uvicorn.run` function. Users can retrieve the URL to pass as the root path by using the `rserver-url` binary as described in the [URL Prefixes](../../posit-workbench/guide/python.html#URL_Prefixes) section of this guide and below.
+
+###### Starting Uvicorn at the terminal
+
+When specifying a port that is not 8000 at the command line, users must pass the `root-path` argument to Uvicorn. This looks like the following:
+
+    $ uvicorn main:app --port=8051 --root-path=$(/usr/lib/rstudio-server/bin/rserver-url -l 8050)
+
+If this root path is not specified and a port has been passed to Uvicorn, the server will appear in the Proxied Servers view with a warning:
+
+![](proxied-servers-alert.png){fig-alt="Screenshot of the Posit Workbench VS Code Extension Proxied Servers view with an alert next to a uvicorn server running on port 8050" fig-align="center"}
+
+You can access the server by clicking on it as normal, but all features may not work as expected.
+
+###### Import the Uvicorn module
 
 ::: callout-note
 The examples in this section use port 8001. This value should be replaced with your desired port.
