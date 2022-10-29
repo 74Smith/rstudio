@@ -1,139 +1,170 @@
-body.dark-mode {
-   --grey6: #efefef;
-   --grey18: #cfcfcf;
-   --grey25: #bfbfbf;
-   --grey35: #a7a7a7;
-   --grey50: #7f7f7f;
-   --grey56: #6f6f6f;
-   --grey62: #5f5f5f;
-   --grey68: #4f4f4f;
-   --grey78: #373737;
-   --grey83: #272727;
-   --grey87: #1f1f1f;
-   --grey93: #0f0f0f;
-   --black: white;
-   --black-s: 255, 255, 255;
-   --white: black;
-   --white-s: 0, 0, 0;
-   --d-red: #500000;
-   --d-red-pale: #5d4c45;
-   --red: #ff1010;
-   --red-orange: #d54a30;
-   --lt-red-orange: #e6553a;
-   --olive: #789d57;
-   --lt-olive-pale: #a3c586;
-   --lt-green: #3cc94c;
-   --blue: #406586;
-   --med-blue: #42709b;
-   --r-blue: #1a456e;
-   --lt-r-blue: #75aadb;
-   --slt-blue-pale: #cbdae9;
-   --gold: #fcbf49;
-   --slt-yellow-pale: #fdf2c2;
+/*
+ * themes.css
+ *
+ * Copyright (C) 2022 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+body:is(.dark-mode, .dark-mode-posit) {
+  --grey6: #efefef;
+  --grey18: #cfcfcf;
+  --grey25: #bfbfbf;
+  --grey35: #a7a7a7;
+  --grey50: #7f7f7f;
+  --grey56: #6f6f6f;
+  --grey62: #5f5f5f;
+  --grey68: #4f4f4f;
+  --grey78: #373737;
+  --grey83: #272727;
+  --grey87: #191919;
+  --grey93: #0f0f0f;
+  --black: white;
+  --black-s: 255, 255, 255;
+  --white: black;
+  --white-s: 0, 0, 0;
+  --d-red: #500000;
+  --d-red-pale: #5d4c45;
+  --red: #ff1010;
+  --red-orange: #d54a30;
+  --lt-red-orange: #e6553a;
+  --olive: #789d57;
+  --lt-olive-pale: #a3c586;
+  --lt-green: #3cc94c;
+  --blue: #406586;
+  --med-blue: #42709b;
+  --slt-blue-pale: #cbdae9;
+  --gold: #fcbf49;
+  --slt-yellow-pale: #fdf2c2;
 }
 
-body.dark-mode :is(#main, #app, #root) {
-   --bg-col: var(--grey87);
-   --shadow-amt: 30%;
+body.dark-mode-posit {
+  --primary: #c7481a;
+  --primary-fg: white;
+  --d-primary: #9e4221;
+  --lt-primary: var(--posit-orange);
+  --secondary: var(--primary);
+  --d-secondary: var(--d-prmary);
+  --secondary-fg: white;
 }
 
-body.dark-mode a {
-   color: var(--lt-r-blue);
+body.dark-mode-posit #main::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  -webkit-mask-image: url('./images/posit-icon-unstyled.svg');
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: min(40vw, 40vh);
+  -webkit-mask-position: calc(100% - 3em) calc(100% - 3em - 92px);
+  mask-image: url('./images/posit-icon-unstyled.svg');
+  mask-repeat: no-repeat;
+  mask-size: min(40vw, 40vh);
+  mask-position: calc(100% - 3em) calc(100% - 3em - 92px);
+  background-color: rgb(var(--white-s), 3%);
+}
+
+body:is(.dark-mode, .dark-mode-posit) :is(#main, #app, #root) {
+  --bg-col: var(--grey87);
+  --shadow-amt: 30%;
+}
+
+body:is(.dark-mode, .dark-mode-posit) :is(a, span.itemTitle) {
+  color: var(--lt-primary);
+}
+
+body:is(.dark-mode, .dark-mode-posit) :is(a, span.itemTitle):hover {
+  color: var(--primary);
 }
 
 body.high-contrast {
-   --grey6: #efefef;
-   --grey18: #cfcfcf;
-   --grey25: #bfbfbf;
-   --grey35: #a7a7a7;
-   --grey50: #7f7f7f;
-   --grey56: #6f6f6f;
-   --grey62: #5f5f5f;
-   --grey68: #4f4f4f;
-   --grey78: #373737;
-   --grey83: #272727;
-   --grey87: #1f1f1f;
-   --grey93: #0f0f0f;
-   --black: white;
-   --black-s: 255, 255, 255;
-   --white: black;
-   --white-s: 0, 0, 0;
-   --d-red: #500000;
-   --d-red-pale: #5d4c45;
-   --red: #ff1010;
-   --red-orange: #d54a30;
-   --lt-red-orange: #e6553a;
-   --olive: #789d57;
-   --lt-olive-pale: #a3c586;
-   --lt-green: #3cc94c;
-   --blue: #406586;
-   --med-blue: #42709b;
-   --r-blue: #1a456e;
-   --lt-r-blue: #75aadb;
-   --slt-blue-pale: #cbdae9;
-   --gold: #fcbf49;
+  --grey6: #efefef;
+  --grey18: #cfcfcf;
+  --grey25: #bfbfbf;
+  --grey35: #a7a7a7;
+  --grey50: #7f7f7f;
+  --grey56: #6f6f6f;
+  --grey62: #5f5f5f;
+  --grey68: #4f4f4f;
+  --grey78: #373737;
+  --grey83: #272727;
+  --grey87: #1f1f1f;
+  --grey93: #0f0f0f;
+  --black: white;
+  --black-s: 255, 255, 255;
+  --white: black;
+  --white-s: 0, 0, 0;
+  --d-red: #500000;
+  --d-red-pale: #5d4c45;
+  --red: #ff1010;
+  --red-orange: #d54a30;
+  --lt-red-orange: #e6553a;
+  --olive: #789d57;
+  --lt-olive-pale: #a3c586;
+  --lt-green: #3cc94c;
+  --blue: #406586;
+  --med-blue: #42709b;
+  --slt-blue-pale: #cbdae9;
+  --gold: #fcbf49;
 
 
-   --hi-c-primary: #f7ff00;
-   --d-hi-c-primary: #c9cd00;
-   --hi-c-secondary: #7e00ff;
-   --d-hi-c-secondary: #601187;
-   --slt-yellow-pale: #fdf2c2;
+  --hi-c-primary: #f7ff00;
+  --d-hi-c-primary: #c9cd00;
+  --hi-c-secondary: #7e00ff;
+  --d-hi-c-secondary: #601187;
+  --slt-yellow-pale: #fdf2c2;
 
-   --primary: var(--hi-c-primary);
-   --d-primary: var(--d-hi-c-primary);
-   --primary-fg: black;
-   --secondary: var(--hi-c-secondary);
-   --d-secondary: var(--d-hi-c-secondary);
-   --secondary-fg: white;
+  --primary: var(--hi-c-primary);
+  --d-primary: var(--d-hi-c-primary);
+  --primary-fg: black;
+  --lt-primary: white;
+  --secondary: var(--hi-c-secondary);
+  --d-secondary: var(--d-hi-c-secondary);
+  --secondary-fg: white;
 
-   --font-xsmall: 17px;
-   --font-small: 17px;
-   --font-regular: 17px;
-   --font-med: 21px;
-   --font-large: 21px;
-   --font-xlarge: 24px;
+  --font-xsmall: 17px;
+  --font-small: 17px;
+  --font-regular: 17px;
+  --font-med: 21px;
+  --font-large: 21px;
+  --font-xlarge: 24px;
 }
 
 body.high-contrast :is(#main, #app, #root) {
-   --bg-col: var(--white);
-   --shadow-amt: 50%;
+  --bg-col: var(--white);
+  --shadow-amt: 50%;
 }
 
 body.high-contrast .actionBar .action.emphasize {
-   background-blend-mode: exclusion;
+  background-blend-mode: exclusion;
 }
 
 body.high-contrast .btn-primary {
-   color: black;
-   background-color: var(--hi-c-primary);
-   border-color: var(--d-hi-c-primary);
+  color: black;
+  background-color: var(--hi-c-primary);
+  border-color: var(--d-hi-c-primary);
 }
 
 body.high-contrast .btn-primary:hover {
-   background-color: var(--d-hi-c-primary);
+  background-color: var(--d-hi-c-primary);
 }
 
 body.high-contrast .rstudio-modal.modal-content {
-   border-width: 2px;
-   border-color: var(--hi-c-secondary);
+  border-width: 2px;
+  border-color: var(--hi-c-secondary);
 }
 
-body:is(.high-contrast, .dark-mode) div.rstudio-modal.modal-layer {
-   background: rgba(0, 0, 0, 50%);
+body:is(.high-contrast, .dark-mode, .dark-mode-posit) div.rstudio-modal.modal-layer {
+  background: rgba(0, 0, 0, 50%);
 }
 
-body:is(.high-contrast, .dark-mode) img.spinner {
-   filter: invert(1) hue-rotate(180deg);
-   mix-blend-mode: screen;
-}
-
-body.dark-mode .itemImage.rstudio, 
-body.dark-mode #rStudioHeader .productLogo {
-   filter: invert(1) hue-rotate(180deg);
-}
-
-body.high-contrast .itemImage.rstudio, 
-body.high-contrast #rStudioHeader .productLogo {
-   filter: invert(1) hue-rotate(25deg) brightness(2.5);
+body:is(.high-contrast, .dark-mode, .dark-mode-posit) img.spinner {
+  filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
 }

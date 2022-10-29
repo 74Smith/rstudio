@@ -1,10 +1,10 @@
 /*
  * gwt-callback.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -27,12 +27,12 @@ import {
 } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
-import { existsSync, mkdtempSync, writeFileSync } from 'fs';
+import { existsSync, writeFileSync } from 'fs';
 import i18next from 'i18next';
 import { findFontsSync } from 'node-system-fonts';
 import path, { dirname } from 'path';
 import { pathToFileURL } from 'url';
-import { FilePath, normalizeSeparatorsNative } from '../core/file-path';
+import { FilePath, normalizeSeparatorsNative, tempFilename } from '../core/file-path';
 import { logger } from '../core/logger';
 import { isCentOS } from '../core/system';
 import { resolveTemplateVar } from '../core/template-filter';
@@ -124,7 +124,7 @@ export class GwtCallback extends EventEmitter {
         console.log('desktop_get_open_file_name');
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
-          defaultPath: resolveAliasedPath(dir),
+          defaultPath: normalizeSeparatorsNative(resolveAliasedPath(dir)),
           buttonLabel: label,
         };
         openDialogOptions.properties = ['openFile'];
@@ -163,17 +163,17 @@ export class GwtCallback extends EventEmitter {
         forceDefaultExtension: boolean,
         focusOwner: boolean,
       ) => {
-        console.log('desktop_get_save_file_name');
         const saveDialogOptions: SaveDialogOptions = {
           title: caption,
-          defaultPath: resolveAliasedPath(dir),
+          defaultPath: normalizeSeparatorsNative(resolveAliasedPath(dir)),
           buttonLabel: label,
         };
+        logger().logDebug(`Using path: ${saveDialogOptions.defaultPath}`);
 
         if (defaultExtension) {
           saveDialogOptions['filters'] = [{ name: '', extensions: [defaultExtension.replace('.', '')] }];
         }
-
+        
         let focusedWindow = BrowserWindow.getFocusedWindow();
         if (focusOwner) {
           focusedWindow = this.getSender('desktop_open_minimal_window', event.processId, event.frameId).window;
@@ -189,10 +189,9 @@ export class GwtCallback extends EventEmitter {
     ipcMain.handle(
       'desktop_get_existing_directory',
       async (event, caption: string, label: string, dir: string, focusOwner: boolean) => {
-        console.log('desktop_get_existing_directory');
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
-          defaultPath: resolveAliasedPath(dir),
+          defaultPath: normalizeSeparatorsNative(resolveAliasedPath(dir)),
           buttonLabel: label,
           properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
         };
@@ -273,7 +272,7 @@ export class GwtCallback extends EventEmitter {
     // return the path to that file.
     ipcMain.handle('desktop_get_clipboard_image', () => {
       // if we don't have any image, bail
-      if (!clipboard.has('image/png')) {
+      if (!clipboard.availableFormats().includes('image/png')) {
         return '';
       }
 
@@ -281,11 +280,15 @@ export class GwtCallback extends EventEmitter {
       const image = clipboard.readImage('clipboard');
       const pngData = image.toPNG();
 
-      // write to file
       const scratchDir = appState().scratchTempDir(new FilePath('/tmp'));
-      const prefix = path.join(scratchDir.getAbsolutePath(), 'rstudio-clipboard', 'image-');
-      const tempdir = mkdtempSync(prefix);
-      const pngPath = path.join(tempdir, 'image.png');
+      const tempPathName = path.join(scratchDir.getAbsolutePath(), 'rstudio-clipboard');
+
+      const tempPath = new FilePath(tempPathName);
+      tempPath.ensureDirectorySync();
+
+      const pngPath = path.join(tempPathName, tempFilename('png', 'image').getFilename());
+
+      // write image to file
       writeFileSync(pngPath, pngData);
 
       // return file path
@@ -343,7 +346,7 @@ export class GwtCallback extends EventEmitter {
         console.log('error:', value);
         logger().logErrorMessage(value);
       });
-    };
+    }
 
     ipcMain.on('desktop_show_file', (event, file: string) => {
       showFileInSystemViewer(file);
@@ -479,6 +482,7 @@ export class GwtCallback extends EventEmitter {
           name: name,
           allowExternalNavigate: allowExternalNavigate,
           showToolbar: showToolbar,
+          mainWindow: this.mainWindow,
         });
       },
     );
@@ -498,9 +502,26 @@ export class GwtCallback extends EventEmitter {
       },
     );
 
-    ipcMain.on('desktop_export_page_region_to_file', (event, targetPath, format, left, top, width, height) => {
-      GwtCallback.unimpl('desktop_export_page_region_to_file');
-    });
+    ipcMain.on('desktop_export_page_region_to_file', 
+      (event, targetPath, format, left, top, width, height) => {
+        const rect: Rectangle = { x: left, y: top, width, height };
+        targetPath = resolveAliasedPath(targetPath);
+        this.mainWindow.window
+          .capturePage(rect)
+          .then((image) => {
+            let buffer: Buffer;
+            if (format == 'jpeg') {
+              buffer = image.toJPEG(100);
+            } else {
+              buffer = image.toPNG();
+            }
+            writeFileSync(targetPath, buffer);
+          })
+          .catch((error) => {
+            logger().logError(error);
+          });
+      },
+    );
 
     ipcMain.handle('desktop_supports_clipboard_metafile', () => {
       return process.platform === 'win32';
@@ -745,14 +766,18 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_set_tutorial_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_tutorial_url');
+      this.getSender('desktop_set_tutorial_url', event.processId, event.frameId).setTutorialUrl(url);
     });
 
     ipcMain.on('desktop_set_viewer_url', (event, url) => {
       this.getSender('desktop_set_viewer_url', event.processId, event.frameId).setViewerUrl(url);
     });
 
-    ipcMain.on('desktop_reload_viewer_zoom_window', (event, url) => {
+    ipcMain.on('desktop_set_presentation_url', (event, url) => {
+      this.getSender('desktop_set_presentation_url', event.processId, event.frameId).setPresentationUrl(url);
+    });
+
+    ipcMain.on('desktop_reload_viewer_zoom_window', (_event, url) => {
       const browser = appState().windowTracker.getWindow('_rstudio_viewer_zoom');
       if (browser) {
         void browser.window.webContents.loadURL(url);
@@ -760,7 +785,11 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_set_shiny_dialog_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_shiny_dialog_url');
+      this.getSender('desktop_set_shiny_dialog_url', event.processId, event.frameId).setShinyDialogUrl(url);
+    });
+
+    ipcMain.handle('desktop_allow_navigation', (event, url) => {
+      return this.getSender('desktop_allow_navigation', event.processId, event.frameId).allowNavigation(url);
     });
 
     ipcMain.handle('desktop_is_macos', () => {

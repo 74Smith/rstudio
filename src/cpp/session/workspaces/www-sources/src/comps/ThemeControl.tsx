@@ -11,12 +11,13 @@ interface ThemeDefinition {
 const themes: ThemeDefinition = {
   default: { title: 'Light', className: '', icon: 'bi-sun' },
   darkMode: { title: 'Dark', className: 'dark-mode', icon: 'bi-moon' },
+  posit: { title: 'Posit', className: 'dark-mode-posit', icon: 'bi-icon-posit' },
   highContrast: { title: 'High Contrast', className: 'high-contrast', icon: 'bi-eyeglasses' }
 };
 
 let currentTheme = 'default';
 
-const setCurrentTheme = (newTheme: string) => {
+const setCurrentTheme = (newTheme: string, doNotStore = false) => {
   if (!(newTheme in themes)) {
     return;
   }
@@ -30,7 +31,9 @@ const setCurrentTheme = (newTheme: string) => {
     if (newThemeObject.className) {
       document.body.classList.add(newThemeObject.className);
     }
-    window.localStorage.setItem('theme', newTheme);
+    if (!doNotStore) {
+      window.localStorage.setItem('theme', newTheme);
+    }
   }
   currentTheme = newTheme;
 };

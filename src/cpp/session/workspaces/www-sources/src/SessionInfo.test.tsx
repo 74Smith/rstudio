@@ -1,10 +1,10 @@
 /*
  * SessionInfo.test.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -34,8 +34,8 @@ const modelData: IModel[] = [];
 beforeAll(async () => {
   
   Array.prototype.push.apply(modelData, await loadTestModels([ 
-    './test_resources/launcher_model.json',
-    './test_resources/jupyter_model.json' 
+    './test_resources/model/launcher.json',
+    './test_resources/model/jupyter.json' 
   ]));
 
   return;
@@ -71,7 +71,7 @@ test('render session info for session 1 of launcher model', done => {
   model.beginPoll(callback);
 });
 
-test('render session info for jupyter_model and verify Last Used is NOT visible', done => {
+test('render session info for jupyter model and verify Last Used is NOT visible', done => {
   const model = new OfflineModel('', modelData[1]);
   const callback = () => {
     const sessionInfoProps = { 

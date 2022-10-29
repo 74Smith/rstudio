@@ -18,26 +18,56 @@
 
 #include <string>
 #include "../../../job_launcher/LauncherClient.hpp"
+#include <core/r_util/RSessionContext.hpp>
 
 namespace rstudio {
 namespace server {
 namespace session_proxy {
 namespace overlay {
 
-void cacheSessionSslCert(const std::string& sessionId,
-                         const std::string& username,
-                         const std::string& sessionSslCert);
+struct SessionJobInfo {
+   rstudio::job_launcher::client::SessionEndpoints endpoints;
+   std::string jobId;
+   std::string sessionSslCert;
+   boost::posix_time::ptime cacheTime;
+};
 
-bool getCachedSessionSslCert(const std::string& sessionId,
+typedef boost::function<void(const SessionJobInfo&,bool)> SessionJobInfoHandler;
+
+std::string getJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob,
+                                 const std::string sessionIdentifier,
+                                 const std::string username);
+
+void cacheSessionJobInfo(const std::string& sessionId,
+                         const std::string& username,
+                         SessionJobInfo& jobInfo);
+
+bool getCachedSessionJobInfo(const std::string& sessionId,
                              const std::string& username,
-                             std::string* pOutSessionSslCert);
+                             SessionJobInfo* pJobInfo);
+
+void removeCachedSessionJobInfo(const std::string& sessionId,
+                                const std::string& username);
+
+void removeCachedSessionProxyPort(const std::string& sessionId,
+                                 const std::string& username);
+
+void getLauncherSessionJobInfo(
+                const std::string& sessionId,
+                const std::string& username,
+                const SessionJobInfoHandler& onSessionJobInfo,
+                const core::http::ErrorHandler& onSessionJobInfoError,
+                const std::string& reason);
 
 core::Error getLauncherSessionEndpoints(
                 const std::string& sessionId,
                 const std::string& username,
-                const core::r_util::SessionScope& scope,
                 const rstudio::job_launcher::client::GetSessionEndpointsCompletionHandler& onSessionEndpoints,
                 const core::http::ErrorHandler& onSessionEndpointsError);
+
+std::string convertToShortSessionId(const std::string& sessionId);
+
+std::string getSessionCacheKey(const std::string& longOrShortSessionId, const std::string& username);
 
 } // namespace overlay
 } // namespace session_proxy

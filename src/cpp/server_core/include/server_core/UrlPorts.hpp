@@ -1,10 +1,10 @@
 /*
  * UrlPorts.hpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -19,7 +19,8 @@
 // See notes in UrlPorts.cpp for an explanation of how these methods are used to obscure ports in
 // URLs.
 
-#define kDefaultPortToken "a433e59dc087"
+constexpr const char* kDefaultPortToken =  "a433e59dc087";
+constexpr const int kUvicornDefaultPort = 8000;
 
 #include <string>
 
@@ -34,6 +35,10 @@ bool portmapPathForLocalhostUrl(const std::string& url, const std::string& token
       std::string* pPath);
 
 std::string generateNewPortToken();
+void getUvicornRootPathEnvVarValue(const std::string& serverUrl,
+                                   const std::string& sessionUrl,
+                                   const std::string& portToken,
+                                   std::string* pUvicornRootPath);
 
 }  // namespace server_core
 }  // namespace rstudio

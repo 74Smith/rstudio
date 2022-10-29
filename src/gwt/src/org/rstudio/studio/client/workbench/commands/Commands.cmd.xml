@@ -182,6 +182,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
          <cmd refid="copyDummy"/>
          <cmd refid="pasteDummy"/>
          <cmd refid="pasteWithIndentDummy"/>
+         <cmd refid="selectAllDummy"/>
          <separator/>
          <menu label="_Folding">
             <cmd refid="fold"/>
@@ -3569,7 +3570,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         windowMode="main"/>
 
    <cmd id="rstudioSupport"
-        menuLabel="RStudio _Support"
+        menuLabel="Posit _Support"
         rebindable="false"
         windowMode="main"/>
 
@@ -3698,6 +3699,10 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
 
    <cmd id="pasteWithIndentDummy"
         menuLabel="Pa_ste with Indent"
+        rebindable="false"/>
+
+   <cmd id="selectAllDummy"
+        menuLabel="Select _All"
         rebindable="false"/>
 
    <cmd id="yankBeforeCursor"
@@ -4164,7 +4169,7 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
 
    <cmd id="loadServerHome"
         buttonLabel=""
-        menuLabel="RStudio Server _Home"
+        menuLabel="Posit Workbench _Home"
         windowMode="main"/>
 
    <cmd id="speakEditorLocation"

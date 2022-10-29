@@ -26,15 +26,14 @@
 #include "job_launcher/Job.hpp"
 #include "job_launcher/LauncherClient.hpp"
 
+typedef boost::function<void()> StaleEndpointHandler;
+
 // Jupyter and VS Code session environment variables
-constexpr const char* kPortTokenEnvVar = "RS_PORT_TOKEN";
 constexpr const char* kUriSchemeEnvVar = "RS_URI_SCHEME";
-constexpr const char* kSessionUrlEnvVar = "RS_SESSION_URL";
-constexpr const char* kServerUrlEnvVar = "RS_SERVER_URL";
+constexpr const char* kUvicornRootPathEnvVar = "UVICORN_ROOT_PATH";
 
 // VS Code session environment variables
 constexpr const char* kHomeUrlEnvVar = "RS_HOME_URL";
-constexpr const char* kVSCodeExtensionVerEnvVar = "RS_VSCODE_EXT_VERSION";
 constexpr const char* kVSCodeUserExtensionConfigEnvVar = "RS_VSCODE_USER_EXT";
 
 // VS Code environment variables that correspond to code-server variables
@@ -144,7 +143,8 @@ core::Error launchSession(const core::r_util::SessionLaunchProfile& profile,
 core::Error sendJobSessionRequest(const core::http::Request& request,
                                   const rstudio::job_launcher::impls::JobPtr& pJob,
                                   const core::http::ResponseHandler& onResponse,
-                                  const core::http::ErrorHandler& onError);
+                                  const core::http::ErrorHandler& onError,
+                                  const StaleEndpointHandler& onStaleEndpoint);
 
 core::Error signRequest(core::http::Request& request);
 
@@ -162,6 +162,8 @@ void cacheSessionEndpoint(const std::string& sessionId,
                           const rstudio::job_launcher::client::SessionEndpoint& endpoint);
 
 bool launcherSessionsEnabled(bool checkLicense = true);
+
+void removeSessionCaches(const std::string& sessionId, const std::string& username);
 
 namespace JobsEnabledCheck
 {

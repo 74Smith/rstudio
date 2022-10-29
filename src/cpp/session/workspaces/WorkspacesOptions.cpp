@@ -119,7 +119,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
           "path to code-server user data directory")
          ("session-use-file-storage",
           value<std::string>(&sessionUseFileStorage_)->default_value("1"),
-          "whether to use file system storage for sessions, or database storage");
+          "whether to use file system storage for sessions, or database storage")
+         ("rstudio-pro-enabled",
+          value<std::string>(&rstudioProEnabled_)->default_value("1"),
+          "whether or not rstudio pro sessions are enabled");
 
    // read any session options that need to be available in workspaces
    options_description session("session");

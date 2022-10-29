@@ -127,8 +127,8 @@ public class ResumeLauncherSessionDialog extends ModalDialog<ResumeLauncherSessi
          return true;
       
       RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
-            "Launcher Options Incomplete",
-            "You must specify job launcher options to resume the session.");
+            "Workbench Job Options Incomplete",
+            "You must specify Workbench Job options to resume the session.");
       return false;
    }
    

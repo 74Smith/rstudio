@@ -1,0 +1,24 @@
+---
+title: "JupyterLab Settings"
+---
+
+JupyterLab is highly customizable due to the extent of changeable settings. Settings in JupyterLab allow you to modify almost all aspects, including the editor appearance, code formatting, and other behaviors.
+
+## User Settings
+
+JupyterLab User Settings can be modified by utilizing the Advanced Settings Editor or the Advanced JSON Settings Editor, both accessible from the Command Palette and the UI:
+
+- Activate the Command Palette using **Cmd** + **Shift** + **C** for macOS or **Ctrl** + **Shift** + **C** for Windows and type "Advanced Settings Editor" or "Advanced JSON Settings Editor".
+- Click the **Settings** button in the Menu Bar and select **Advanced Settings Editor**. Then click the **JSON Settings Editor** in the upper-right corner to access the Advanced JSON Settings Editor.
+
+![Accessing the Advanced Settings Editor from the UI](../../images/jupyterlab/jupyterlab-settings-menu-button.png){fig-alt="JupyterLab settings menu bar button"}
+
+![Accessing the Advanced JSON Settings Editor from the UI](../../images/jupyterlab/jupyterlab-settings-json-menu-button.png){fig-alt="JupyterLab JSON settings menu bar button"}
+
+All of the User Settings in JupyterLab come with default values. As you modify the settings in the Advanced Settings Editor or the Advanced JSON Settings Editor, the section of the changed settings is moved into a separate MODIFIED sidebar pane. 
+
+![Modified settings in the Advanced Settings Editor](../../images/jupyterlab/jupyterlab-settings-modified-pane.png){fig-alt="JupyterLab settings modified pane"}
+
+When editing settings in the Advanced JSON Settings Editor, the left half of the Main Work Area displays the system default settings, and the right half contains modifiable User Settings.
+
+![Editing in the Advanced JSON Settings Editor](../../images/jupyterlab/jupyterlab-settings-json-settings-editor.png){fig-alt="JupyterLab Advanced JSON Settings Editor"}

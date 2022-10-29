@@ -626,11 +626,18 @@ void getAllNodes(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 
 void stopNode(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
-   load_balancer::stopNode();
-   json::JsonRpcResponse response;
+   // we have to run this asynchronously on a main server thread since the stopNode
+   // code synchronously sends a distributed event - without post(), the call to stopNode
+   // will hang because of some weird interactions with handler threads (the thread we
+   // are currently in, servicing an RPC request) and executing io_service::run()
+   server()->ioService().post([pConnection]()
+   {
+      load_balancer::stopNode();
 
-   json::setJsonRpcResponse(response, &(pConnection->response()));
-   pConnection->writeResponse();
+      json::JsonRpcResponse response;
+      json::setJsonRpcResponse(response, &(pConnection->response()));
+      pConnection->writeResponse();
+   });
 }
 
 void resetCluster(boost::shared_ptr<core::http::AsyncConnection> pConnection)
@@ -778,11 +785,14 @@ std::vector<std::string> getJobLauncherArgs()
    // on the host picked by the job launcher
    args.push_back("--" kLauncherStdinMode);
 
-   if (getServerBoolOption(kAuthPamSessionsUsePassword))
+   std::string callbackAddress = server::options().getOverlayOption(kLauncherSessionsCallbackAddress);
+
+   if (!callbackAddress.empty())
    {
       // rserver-launcher will call back to the server when an encrypted password is present in the profile
+      // Give both the rserver-launcher and rsession the address to call back to rserver
       args.push_back("--" kRServerAddress);
-      args.push_back(server::options().getOverlayOption(kLauncherSessionsCallbackAddress));
+      args.push_back(callbackAddress);
       args.push_back("--" kRServerTcpPort);
       args.push_back(server::options().wwwPort());
       args.push_back("--" kRServerVerifySslCerts);

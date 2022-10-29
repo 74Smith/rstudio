@@ -4,9 +4,9 @@ aliases:
   - /auditing-and-monitoring.html#server-health-checks
 ---
 
-### Enabling Health Checks
+### Enabling health checks
 
-You may wish to periodically poll RStudio Workbench to ensure that it's still responding to requests as well as to examine various indicators of server load. You can enable a health check endpoint using the `server-health-check-enabled` setting. For example:
+You may wish to periodically poll Posit Workbench to ensure that it's still responding to requests as well as to examine various indicators of server load. You can enable a health check endpoint using the `server-health-check-enabled` setting. For example:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -33,7 +33,7 @@ license-days-left: 153
 license-allow-product-usage: 1
 ```
 
-### Customizing Responses 
+### Customizing responses 
 
 The response to the health check is determined by processing a template that includes several variables. The default template is:
 
@@ -93,7 +93,7 @@ load_average #load-average#
 
 ### Changing the URL
 
-It's also possible to customize the URL used for health checks. RStudio Workbench will use the first file whose name begins with `health-check` in the `/etc/rstudio` directory as the template, and require that the full file name be specified in the URL. For example, a health check template located at the following path:
+It's also possible to customize the URL used for health checks. Posit Workbench will use the first file whose name begins with `health-check` in the `/etc/rstudio` directory as the template, and require that the full file name be specified in the URL. For example, a health check template located at the following path:
 
 ```bash
 /etc/rstudio/health-check-B64C900E

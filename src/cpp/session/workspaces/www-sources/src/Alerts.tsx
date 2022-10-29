@@ -1,10 +1,10 @@
 /*
  * Alerts.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -34,13 +34,26 @@ export interface IAlertProps {
 const alerts = new Map<string, IAlertProps>();
 const alertOrder = new Array<string>();
 
-function dismissAlert(hash: string) {
-  alerts.delete(hash);
-  const ind = alertOrder.findIndex(key => key === hash);
-  if (ind > -1) {
-    alertOrder.splice(ind, 1);
-  }
-  hooks.forEach(fn => fn());
+export function dismissAlert(hash: string) {
+  // run the dismissal hook for the individual alert first
+  dismissals.get(hash)?.();
+  dismissals.delete(hash);
+
+  // update the visuals after 500ms of transition time
+  setTimeout(() => {
+    alerts.delete(hash);
+    const ind = alertOrder.findIndex(key => key === hash);
+    if (ind > -1) {
+      alertOrder.splice(ind, 1);
+    }
+
+    // update the state of any rendered Alert stacks
+    refreshAll();
+  }, 500);
+}
+
+export function alertIsVisible(hash: string) {
+  return alertOrder.includes(hash);
 }
 
 /* CSSTransition updates */
@@ -61,6 +74,8 @@ interface IAlertPropsInternal extends IAlertProps {
    hash: string;
 }
 
+const dismissals = new Map<string, () => void>();
+
 function Alert({ 
   children,
   actions,
@@ -76,6 +91,18 @@ function Alert({
   const [ show, setShow ] = useState(true);
 
   const alertRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const dismissal = () => {
+      setShow(false);
+    };
+
+    dismissals.set(hash, dismissal);
+
+    return () => {
+      dismissals.delete(hash);
+    };
+  }, [ hash ]);
 
   return (
     <CSSTransition
@@ -103,10 +130,7 @@ function Alert({
               <button 
                 className="dismiss btn-primary"
                 onClick={ () => {
-                  setShow(false);
-                  setTimeout(() => {
-                    dismissAlert(hash);
-                  }, 500);
+                  dismissAlert(hash);
                   onDismiss?.(hash);
                 } }
               >
@@ -122,7 +146,7 @@ function Alert({
 
 const hooks = new Set<() => void>();
 
-function Alerts(): JSX.Element {
+export function Alerts(): JSX.Element {
 
   const layerRef = useRef<HTMLDivElement>(null);
   const [ alertOrderInternal, setAlertOrderInternal ] = useState<Array<string>>([]);
@@ -169,7 +193,7 @@ export default function alert(props: IAlertProps, id = ''): string {
   if (!alertOrder.includes(hash)) {
     alertOrder.push(hash);
   }
-  hooks.forEach(fn => fn());
+  refreshAll();
   return hash;
 }
 
@@ -187,22 +211,18 @@ function alertInternal(title: string, description: string, type: AlertType, onDi
   });
 }
 
-function info(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+export function refreshAll() {
+  hooks.forEach(fn => fn());
+}
+
+export function info(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
   return alertInternal(title, description, 'info', onDismiss);
 }
 
-function warn(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+export function warn(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
   return alertInternal(title, description, 'warn', onDismiss);
 }
 
-function error(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+export function error(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
   return alertInternal(title, description, 'error', onDismiss);
 }
-
-export { 
-  Alerts,
-  dismissAlert,
-  info,
-  warn,
-  error
-};

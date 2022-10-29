@@ -38,35 +38,31 @@ fi
 # install compatible binaries when launcher does not generate a build for the given flavor
 if [[ "${FLAVOR}" == "focal" ]]; then
    FLAVOR="bionic"
-# TODO: "fedora36" will need its own build, but for now pull in centos8 so we can produce builds
-elif [[ "${FLAVOR}" == "rhel8" || "${FLAVOR}" == "fedora36" ]]; then
+elif [[ "${FLAVOR}" == "rhel8" ]]; then
    FLAVOR="centos8"
+fi
+
+# get system architecture and derive the appropriate Launcher architecture
+if [[ $(uname -m) == "aarch64" ]]; then
+   LAUNCHER_ARCH=arm64
+else
+   LAUNCHER_ARCH=amd64
 fi
 
 # vars
 LAUNCHER_ROOT_URL=https://cdn.rstudio.com/launcher/releases
-LAUNCHER_VERSION=2.5.0-113
+LAUNCHER_VERSION=2.8.0-204
 LAUNCHER_BIN_DIR="launcher"
-LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-amd64-${LAUNCHER_VERSION}"
+LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-${LAUNCHER_ARCH}-${LAUNCHER_VERSION}"
 LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"
 LAUNCHER_DOWNLOAD_URL="${LAUNCHER_ROOT_URL}/${FLAVOR}/${LAUNCHER_PACKAGE}"
-
-
-# override for opensuse (for Prairie Trillium only!); no longer built so we
-# need an older version
-if [[ "${FLAVOR}" == "opensuse" ]]; then
-    LAUNCHER_VERSION=2.4.0-72
-    LAUNCHER_PACKAGE_NAME="launcher-${FLAVOR}-${LAUNCHER_VERSION}"
-    LAUNCHER_PACKAGE="${LAUNCHER_PACKAGE_NAME}.tar.gz"
-    LAUNCHER_DOWNLOAD_URL="${LAUNCHER_ROOT_URL}/${FLAVOR}/${LAUNCHER_PACKAGE}"
-fi
 
 if [ -e "${LAUNCHER_BIN_DIR}/rstudio-launcher" ]; then
    echo "Removing previously installed launcher at '$(pwd)/${LAUNCHER_BIN_DIR}'"
    rm -rf "${LAUNCHER_BIN_DIR}"
 fi
 
-echo "Installing pre-built Launcher binaries for '${FLAVOR}'"
+echo "Installing pre-built Launcher binaries for '${FLAVOR}' (${LAUNCHER_ARCH})"
 
 download "${LAUNCHER_DOWNLOAD_URL}"
 tar xvf "${LAUNCHER_PACKAGE}"

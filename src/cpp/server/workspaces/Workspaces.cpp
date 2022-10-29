@@ -103,6 +103,8 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       // additional workbenches
       pProfile->config.args.push_back(
+         std::make_pair("--rstudio-pro-enabled", server::options().getOverlayOption(kRStudioProSessionsEnabled)));
+      pProfile->config.args.push_back(
          std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
       // which type of session storage to use
@@ -190,7 +192,8 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
          return;
       }
 
-      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                                    const rstudio::job_launcher::impls::JobPtr& pJob)
       {
          if (endpoints.size() != 0)
          {
@@ -220,7 +223,6 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
       using namespace session_proxy::overlay;
       error = getLauncherSessionEndpoints(initSession.sessionId,
                                           initSession.username,
-                                          r_util::SessionScope::fromSessionId(initSession.sessionId, initSession.editor),
                                           onSessionEndpoints,
                                           onSessionEndpointsError);
       if (error)

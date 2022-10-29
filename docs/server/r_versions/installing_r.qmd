@@ -10,9 +10,9 @@ developers.
 
 Install R using the directions at <https://docs.rstudio.com/resources/install-r/>.
 
-### Recommended Installation Directories
+### Recommended installation directories
 
-RStudio Workbench automatically scans for versions of R at the following locations:
+Posit Workbench automatically scans for versions of R at the following locations:
 
 ```bash
 /usr/lib/R
@@ -23,14 +23,14 @@ RStudio Workbench automatically scans for versions of R at the following locatio
 /opt/local/lib64/R
 ```
 
-In addition, RStudio Workbench scans all subdirectories of the following directories within `/opt`:
+In addition, Posit Workbench scans all subdirectories of the following directories within `/opt`:
 
 ```bash
 /opt/R
 /opt/local/R
 ```
 
-For example, any of the following installed versions of R will be automatically detected by RStudio Workbench:
+For example, any of the following installed versions of R will be automatically detected by Posit Workbench:
 
 ```bash
 /opt/R/3.1.0
@@ -39,5 +39,5 @@ For example, any of the following installed versions of R will be automatically 
 /opt/local/R/3.2.0
 ```
 
-If you have versions of R located at other places in the file system, RStudio Workbench can still utilize them.  However, you'll need to explicitly specify their location in a configuration file (this is covered in more detail in the [Using Multiple Versions](using_multiple_versions_of_r.qmd) section).
+If you have versions of R located at other places in the file system, Posit Workbench can still utilize them.  However, you'll need to explicitly specify their location in a configuration file (this is covered in more detail in the [Using Multiple Versions](using_multiple_versions_of_r.qmd) section).
 

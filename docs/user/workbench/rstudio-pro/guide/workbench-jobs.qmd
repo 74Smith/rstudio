@@ -1,0 +1,27 @@
+---
+title: "Workbench Jobs"
+---
+
+Workbench Jobs allows you to run R scripts in new sessions independent of your current RStudio Pro session. These jobs are helpful for executing long-running scripts such as training models or running multiple jobs simultaneously. Users can also run [Background Jobs](https://docs.rstudio.com/ide/user/ide/guide/tools/jobs.html#background-jobs) on RStudio Pro. However, Background Jobs run in the same RStudio Pro session, whereas Workbench Jobs run independently of RStudio Pro sessions.
+
+::: callout-note
+The ability to run Workbench Jobs requires your server administrator to configure Job Launcher. Contact your server administrator to change these defaults and refer them to the [Job Launcher](https://docs.posit.co/ide/server-pro/job_launcher/job_launcher.html) section of the Administration Guide.
+:::
+
+To start a Workbench Job, in an RStudio Pro session, select **Source as Workbench Job...**:
+
+![](../../images/rstudio/rstudio-workbench-job.png){fig-alt="Source script as Workbench Job" width="350"}
+
+Depending on how your administrator has set up Posit Workbench, different options will be available when launching a job. Resource sizing and Docker image selection options will be available if Posit Workbench utilizes an external cluster such as Slurm or Kubernetes.
+
+![](../../images/rstudio/rstudio-workbench-job-option.png){fig-alt="Workbench job option dialog" width="550"}
+
+### Monitoring Workbench Jobs
+
+Once a Workbench Job is created, jobs can be monitored from the **Workbench Jobs** tab of any RStudio Pro session, which shows all of your jobs (not just those launched from the current session). You can safely quit your R session without affecting any currently running Workbench Jobs.
+
+![](../../images/rstudio/rstudio-workbench-job-progress.png){fig-alt="IDE tab showing status of Workbench jobs" width="550"}
+
+You can also monitor the status of running and completed Workbench Jobs on the Posit Workbench home page:
+
+![](../../images/rstudio/rstudio-workbench-homepage-progress.png){fig-alt="Posit Workbench home page section showing executing Workbench Jobs" width="450"}

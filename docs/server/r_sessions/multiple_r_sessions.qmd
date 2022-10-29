@@ -4,9 +4,9 @@ aliases:
   - /r-sessions.html#multiple-r-sessions
 ---
 
-RStudio Workbench enables users to have multiple concurrent R sessions on a single server or load balanced cluster of servers (the open-source version of RStudio Server supports only a single session at a time).
+Posit Workbench enables users to have multiple concurrent R sessions on a single server or load balanced cluster of servers (the open-source version of RStudio Server supports only a single session at a time).
 
-### Creating New Sessions
+### Creating new sessions
 
 You can start a new R Session using the **New Session** command from the **Session** menu (or the corresponding toolbar button near the top-right of the IDE).
 
@@ -14,13 +14,13 @@ You can also open an existing RStudio project in a new R session by using the **
 
 You can review all currently running sessions and switch between them using the **Sessions** toolbar near the top-right of the IDE.
 
-### Session Lifetimes
+### Session lifetimes
 
 R Sessions are long-running tasks that continue to be available until you explicitly quit them (you can think of them as you'd think of multiple top-level RStudio windows running on the desktop). This means that you can kickoff a long running job in one session and then switch to another session, revisiting the original session later to check on it's progress. As is also possible on the desktop, you can navigate between different projects and working directories within a session.
 
 Sessions will suspend automatically when they are idle and then be automatically resumed next time they are accessed. To permanently quit a session you can use the **Quit Session** command located on the **File** menu or the corresponding toolbar button at the top right of the IDE.
 
-### Disabling Multiple Sessions
+### Disabling multiple sessions
 
 If you wish disable support for multiple sessions you can use the `server-multiple-sessions` option. For example:
 

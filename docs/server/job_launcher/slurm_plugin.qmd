@@ -29,17 +29,17 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | enable-gpus               | Whether to allow users to request GPU resources when submitting jobs. The types of GPUs available for request can be controlled via the `gpu-types` option.                                                                                                                               | **N**          | 0                                         |
 | enable-gres               | Whether to allow users to request arbitrary GRES resources when submitting jobs. The value of this field will be passed directly to the `--gres` option provided by `sbatch`.                                                                                                             | **N**          | 0                                         |
 | gpu-types                 | A comma-separated list of GPU types that are available. If GPUs are enabled and this field is empty, users will be able to request general GPUs (i.e. `sbatch --gpus=<n>`. Otherwise users will be able to request GPUs for each type (i.e. `sbatch --gpus=<type>:<n>[,<type>:<n>]`).     | **N**          |                                           |
-| allow-requeue             | Whether to allow jobs submitted through the Slurm Launcher Plugin to be requeued by Slurm. This option requires special consideration when using with RStudio Launcher Sessions. See [Using the Slurm Launcher Plugin with Workbench](#using-the-slurm-launcher-plugin-with-rstudio-workbench) for more details.                             | **N**          | 0                                         |
+| allow-requeue             | Whether to allow jobs submitted through the Slurm Launcher Plugin to be requeued by Slurm. This option requires special consideration when using with RStudio Launcher Sessions. See [Using the Slurm Launcher plugin with Workbench](#using-the-slurm-launcher-plugin-with-rstudio-workbench) for more details.                             | **N**          | 0                                         |
 
-#### User Storage Directory
+#### User storage directory
 
 If the `user-storage-path` is left as the default value (`~/slurm-data`) or the `{HOME}` variable is used in the definition, the `server-user` must have read access to each user's home directory in order to look up the real value. 
 The Slurm Launcher Plugin will then attempt to automatically create the configured `user-storage-path`. 
 This action will be taken as the user starting the Job, so the `server-user` does not need write access to the user's home directory.
 
-#### User and Group Profiles
+#### User and group profiles
 
-The Slurm plugin also allows you to specify user and group configuration profiles, similar to RStudio Workbench's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
+The Slurm plugin also allows you to specify user and group configuration profiles, similar to Posit Workbench's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
 
 Profiles are divided into sections of three different types:
 
@@ -92,14 +92,14 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | max-gpus-\<type\>     | Only valid if `enable-gpus` is set to `1` and `type` is included in the `gpu-types` field in `launcher.slurm.conf`. Maximum number of GPUs of the specified type that can be requested per job.                     |  **N**              | 0.0 (infinite - managed by Slurm) |
 | default-gpus-\<type\> | Only valid if `enable-gpus` is set to `1` and `type` is included in the `gpu-types` field in `launcher.slurm.conf`. Number of GPUs of the specified type available to a job by default if not specified by the job. |  **N**              | 0.0 (infinite - managed by Slurm) |
 
-### Slurm Cluster Requirements
+### Slurm cluster requirements
 
 In order for the Slurm plugin to run correctly, the following assumptions about the Slurm cluster must be true:
 
 * The Slurm service account (specified in the main configuration file) must have full cluster-admin privileges.
 * The Slurm control machine (the one running `slurmctld`), the RStudio Launcher host machine, and all Slurm nodes must have a shared home directory.
 * The RStudio Launcher host machine must have the following properties:
-  * the Slurm executables installed (e.g. `sinfo`, `scontrol`, etc.). See [Supported Slurm Versions] for supported versions. You may experience unexpected behavior with unsupported versions.
+  * the Slurm executables installed (e.g. `sinfo`, `scontrol`, etc.). See [Supported Slurm versions] for supported versions. You may experience unexpected behavior with unsupported versions.
   * the same `slurm.conf` file as the desired Slurm cluster
   * network connectivity to the machine running `slurmctld` (i.e. the RStudio Launcher host machine can resolve the IP or hostname of the Slurm control machine and connect via the `slurmctld` port configured in `slurm.conf`)
   * properly configured and running Slurm plugins, as required (e.g. if using [MUNGE](https://dun.github.io/munge/) as an authentication service, `munged` must be running under the same user on all machines connected to the Slurm cluster)
@@ -134,7 +134,7 @@ enable-gpus=1
 gpu-types=tesla,v100
 ```
 
-### Supported Slurm Versions
+### Supported Slurm versions
 
 | Slurm Version         | Notes                                                                                  | Certified (Y/N) |
 | --------------------- | -------------------------------------------------------------------------------------- | ------------ |
@@ -143,9 +143,9 @@ gpu-types=tesla,v100
 | 19.05                 | Slurm 19.05 no longer recommended due to CVE-2021-31215.                               | **N**        |
 
 
-### Using the Slurm Launcher Plugin with RStudio Workbench
+### Using the Slurm Launcher plugin with Posit Workbench
 
-To support launching Workbench R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirements listed in the [Slurm Cluster Requirements] section:
+To support launching Workbench R Sessions via the Slurm Launcher plugin, the following must be true in addition to the requirements listed in the [Slurm cluster requirements] section:
 
 * The Workbench host must have network access to every Slurm node that may run an R Session via any TCP port
 * Slurm nodes must have network access to the Workbench host via the `launcher-sessions-callback-address` in order to support launcher jobs via the session, as described in [Launcher Configuration](../job_launcher/configuration.qmd)
@@ -153,19 +153,19 @@ To support launching Workbench R Sessions via the Slurm Launcher plugin, the fol
 
 If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-requeue=1`) and RStudio R Sessions may be preempted by higher priority jobs, it is advisable to set the Slurm preemption mode to `SUSPEND` rather than `REQUEUE` to avoid any loss of data in the Session. For more details, please see the [Slurm Preemption Documentation](https://slurm.schedmd.com/preempt.html).
 
-### Multiple Versions of R and Module Loading
+### Multiple versions of R and module loading
 
-As described in the [R Versions section](../r_versions/r_versions.qmd), it is possible to use multiple versions of R and load environment modules per R Version with R sessions launched via the Slurm Launcher Plugin by configuring the `/etc/rstudio/r-versions` file. In order to properly support this feature the following must be true:
+As described in the [R versions section](../r_versions/r_versions.qmd), it is possible to use multiple versions of R and load environment modules per R Version with R sessions launched via the Slurm Launcher Plugin by configuring the `/etc/rstudio/r-versions` file. In order to properly support this feature the following must be true:
 
 * R must be installed on all Slurm nodes in the same location.
 * The modules in question must be installed on all Slurm nodes.
 * The file `/var/lib/rstudio-server/r-versions` must be reachable by all Slurm nodes. Note that this file is generated by Workbench, and that its location may be changed by setting `r-versions-path=<shared directory>/r-versions` in `rserver.conf`.
 
-### Load Balancing Considerations
+### Load balancing considerations
 
 When using the Slurm Launcher Plugin with a load balanced Workbench, it is recommended to configure the Slurm cluster and Slurm Launcher Plugins so that the values for `job-expiry-hours` are the same in all copies of `launcher.slurm.conf` and the value for `MinJobAge` in `slurm.conf` is at least as long as the configured `job-expiry-hours` value. Note that `MinJobAge` is set in seconds, rather than hours. 
 
-### Additional Considerations
+### Additional considerations
 
 This section lists notable considerations related to the use of the Slurm Plugin.
 

@@ -24,13 +24,10 @@ VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
 RS_VSCODE_USER_EXT=$${EMPTY}{RS_VSCODE_USER_EXT:-0}
 
 # install extension
-if [ ! -z "$RS_VSCODE_EXT_VERSION" ] || [ $RS_VSCODE_USER_EXT -eq 1 ]
+if [ $RS_VSCODE_USER_EXT -eq 1 ]
 then
    if [ -f /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh ]
    then
-      if [ ! -z "$RS_VSCODE_EXT_VERSION" ]; then
-         args="-v $RS_VSCODE_EXT_VERSION"
-      fi
       if [ ! -z "$RS_VSCODE_USER_EXT" ]; then
          args=$args" -f"
       fi
@@ -63,6 +60,8 @@ elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    eval KEY_PATH=`echo $${EMPTY}{RS_SESSION_SSL_CERT_KEY_PATH}`
    VSCODE_ARGS="$${EMPTY}{VSCODE_ARGS} --cert $${EMPTY}{CERT_PATH} --cert-key $${EMPTY}{KEY_PATH}"
 fi
+
+echo "Running session with arguments $${EMPTY}{VSCODE_ARGS}"
 
 # run the session
 /bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$VSCODE_EXEC_COMMAND $VSCODE_ARGS"

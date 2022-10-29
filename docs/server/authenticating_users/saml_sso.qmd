@@ -4,7 +4,7 @@ aliases:
   - /authenticating-users.html#saml-single-sign-on-authentication
 ---
 
-RStudio Workbench can be configured to authenticate users via SAML. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio whenever they are already logged into their Identity Provider (IdP) account.
+Posit Workbench can be configured to authenticate users via SAML. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to RStudio whenever they are already logged into their Identity Provider (IdP) account.
 
 ### Enabling SAML SSO
 
@@ -32,19 +32,19 @@ The easiest way to setup SAML authentication is to:
 2. Configure the IdP to point to the RStudio server's URL
 3. Configure additional settings
 
-The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in RStudio Workbench
+The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for RStudio to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in Posit Workbench
 ](https://docs.rstudio.com/rsw/configuration/authentication/saml/).
 
-For other IdPs that require more than basic interoperable SAML, see the [Advanced Options] section to be sure your IdP is supported.
+For other IdPs that require more than basic interoperable SAML, see the [Advanced options] section to be sure your IdP is supported.
 
-If your IdP does not provide its metadata until RStudio is running, see [Configuring IdP Metadata First].
+If your IdP does not provide its metadata until RStudio is running, see [Configuring IdP metadata first].
 
 See these sections for additional setup if they apply:
 
-* [Proxy Considerations]
-* [SAML with Load Balancing]
+* [Proxy considerations]
+* [SAML with load balancing]
 
-### Step 1. Configure RStudio with IdP Metadata
+### Step 1. Configure RStudio with IdP metadata
 
 There are three ways to provide RStudio with the metadata from your IdP:
 
@@ -55,10 +55,10 @@ There are three ways to provide RStudio with the metadata from your IdP:
 For all three approaches, after a successful login the IdP will provide RStudio with an assertion: a securely signed list of attributes about the user.
 
 ::: {.callout-important}
-Your IdP must return at least one attribute (or `NameID`) matching the user's account username in the assertion. See [PAM Basics](pam_authentication.html) for details on username handling.
+Your IdP must return at least one attribute (or `NameID`) matching the user's account username in the assertion. See [PAM basics](pam_authentication.html) for details on username handling.
 :::
 
-By default, RStudio Workbench will look for an attribute called `Username` (case-sensitive). If your IdP uses a different attribute, for example `NameID`, add the option `auth-saml-sp-attribute-username` with the appropriate value.
+By default, Posit Workbench will look for an attribute called `Username` (case-sensitive). If your IdP uses a different attribute, for example `NameID`, add the option `auth-saml-sp-attribute-username` with the appropriate value.
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -66,19 +66,19 @@ auth-saml-sp-attribute-username=NameID
 ```
 
 ::: {.callout-note}
-RStudio Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
+Posit Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 :::
 
-##### Option 1. Online - IdP Metadata URL
+##### Option 1. Online - IdP metadata URL
 
-The easiest way to configure RStudio Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option has the advantage of automatically renewing the metadata when it expires but to use it, you'll need to allow RStudio to access the IdP URL directly.
+The easiest way to configure Posit Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option has the advantage of automatically renewing the metadata when it expires but to use it, you'll need to allow RStudio to access the IdP URL directly.
 
 ```ini
 # /etc/rstudio/rserver.conf
 auth-saml-metadata-url=https://idp.example.com/saml/metadata
 ```
 
-##### Option 2. Offline - IdP Metadata File
+##### Option 2. Offline - IdP metadata file
 
 To avoid direct connectivity between your RStudio server and the IdP use an offline setup. First download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if users can no longer login because the metadata or the signing certificate expired.
 
@@ -91,9 +91,9 @@ auth-saml-metadata-path=/path/to/saml/metadata.xml
 The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 :::
 
-If your IdP requires information about RStudio in order for you to access its metadata, see the [Manual Service Provider Setup] section below for how to obtain this information.
+If your IdP requires information about RStudio in order for you to access its metadata, see the [Manual service provider setup] section below for how to obtain this information.
 
-#### Option 3. Manual Identity Provider (IdP) Setup
+#### Option 3. Manual identity provider (IdP) setup
 
 If your IdP does not provide metadata or if the metadata does not have all of the information required, use a manual setup.
 The following required options must be added to your server configuration:
@@ -113,15 +113,15 @@ auth-saml-idp-sign-cert-path=/path/to/saml.cert
 The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
 :::
 
-### Step 2. Configure your Identity Provider with RStudio
+### Step 2. Configure your identity provider with RStudio
 
 Once RStudio knows about your IdP, use the administration UI of your IdP to add the URL of your RStudio server and other information it requires.
 
-#### Preconfigured Setups
+#### Preconfigured setups
 
-RStudio Workbench has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
+Posit Workbench has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
 
-#### Service Provider Metadata Setup
+#### Service provider metadata setup
 
 When your IdP requires a Service Provider (SP) metadata URL, add `/saml/metadata` onto your RStudio server's address like this: `https://server.example.com/saml/metadata`. 
 
@@ -133,24 +133,24 @@ For a manual configuration, look in the text file that is returned for the requi
 The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
 :::
 
-#### Configuring IdP Metadata First
+#### Configuring IdP metadata first
 
 Some IdPs must be configured with RStudio's metadata before they will allow RStudio to access their metadata. RStudio itself won't start when it's configured to point to an invalid IdP metadata URL. In these situations, you can manually enter the information into the IdP as follows:
 
-- *RStudio Entity ID*: This value is the same URL as the metadata endpoint used for [Service Provider Metadata Setup]. For example, https://server.example.com/saml/metadata
+- *RStudio Entity ID*: This value is the same URL as the metadata endpoint used for [Service provider metadata setup]. For example, https://server.example.com/saml/metadata
 - *RStudio Assertion Consumer Service URL*: RStudio expects SAML assertions at the `/saml/acs` endpoint. For example, https://server.example.com/saml/acs
-- If encryption is used, you will need to provide the encryption certificate used by RStudio, see [SAML Encryption] below. RStudio supports most common forms of encryption used with SAML.
-- If your Identity Provider expects signed requests from RStudio, you will need to provide the signing certificate used by RStudio, see [SAML Request Signing] below. Any signing algorithm you choose in your IdP must match RStudio's configuration.
-- [SAML Attributes] as mentioned above.
-- Also, information requested about [Unsupported SAML Options] in RStudio should be left blank.
+- If encryption is used, you will need to provide the encryption certificate used by RStudio, see [SAML encryption] below. RStudio supports most common forms of encryption used with SAML.
+- If your Identity Provider expects signed requests from RStudio, you will need to provide the signing certificate used by RStudio, see [SAML request signing] below. Any signing algorithm you choose in your IdP must match RStudio's configuration.
+- [SAML attributes] as mentioned above.
+- Also, information requested about [Unsupported SAML options] in RStudio should be left blank.
 
-### Advanced Options
+### Advanced options
 
 Depending on your IdP capabilities you may need to add a few more options to your server:
 
-- `auth-saml-idp-post-binding`: By default RStudio Workbench will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
-`auth-saml-sso-initiation`: By default, RStudio Workbench will be able to initiate authentication with SAML (SP-initiated) or to accept an ad hoc assertion (IdP-initiated). If you prefer just one of these flows, use this option with either `sp` or `idp` values. When set to `idp`, users will be sent to the configured IdP SSO URL if an SP-initiated flow is attempted.
-- `auth-saml-sp-name-id-format`: By default RStudio Workbench will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make RStudio Workbench request and expect a particular format from the IdP.
+- `auth-saml-idp-post-binding`: By default Posit Workbench will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
+`auth-saml-sso-initiation`: By default, Posit Workbench will be able to initiate authentication with SAML (SP-initiated) or to accept an ad hoc assertion (IdP-initiated). If you prefer just one of these flows, use this option with either `sp` or `idp` values. When set to `idp`, users will be sent to the configured IdP SSO URL if an SP-initiated flow is attempted.
+- `auth-saml-sp-name-id-format`: By default Posit Workbench will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make Posit Workbench request and expect a particular format from the IdP.
 
 ::: {.callout-warning}
 `auth-saml-sp-name-id-format=transient` and `auth-saml-sp-attribute-username=NameID` will not be accepted as a valid combination. It would lead to undetermined usernames in each attempt.
@@ -175,7 +175,7 @@ auth-saml-idp-sso-url=https://idp.example.com/login
 auth-saml-sp-name-id-format=persistent
 ```
 
-### SAML Encryption
+### SAML encryption
 
 To enable support for encrypted SAML assertions, you will need a key pair in the form of a public certificate file and a private RSA key, both in PEM format.
 
@@ -202,7 +202,7 @@ This example allows the creation of a simple self-signed public certificate and 
 openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
 ```
 
-### SAML Request Signing
+### SAML request signing
 
 ::: {.callout-note}
 In most situations, SAML authentication request signing is not required or even supported. Be sure your IdP requires signing before using this functionality.
@@ -220,7 +220,7 @@ By using one of the signing methods listed above the RStudio metadata will conta
 :::
 
 
-You will also need a key pair in the form of a public certificate file and a private RSA key, both in PEM format. If you are using [SAML Encryption], the already configured encryption key pair will also be used for request signing.
+You will also need a key pair in the form of a public certificate file and a private RSA key, both in PEM format. If you are using [SAML encryption], the already configured encryption key pair will also be used for request signing.
 
 ::: {.callout-important}
 RStudio only accepts a single key pair. You can use a key pair for **both** encryption and signing requests or one just for signing. Different key pairs for signing and encryption are not currently supported.
@@ -251,22 +251,22 @@ This example allows the creation of a simple self-signed public certificate and 
 openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
 ```
 
-### Unsupported SAML Options
+### Unsupported SAML options
 
-RStudio Workbench supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
+Posit Workbench supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
 Notably, certain functionalities are currently absent:
 
 - Single Logout
 - Certificate chain validation
 - RelayState URL handling (not part of the SAML standard)
 
-### SAML with Load Balancing
+### SAML with load balancing
 
 Because RStudio stores SAML authentication context in server memory during the authentication flow, the entire authentication flow must be completed on a single server. If you're using an external load balancer in front of RStudio, you will experience authentication errors if the HTTP requests associated with the authentication flow are not all routed to the same server.
 
 For this reason, you **must enable sticky sessions** in your external load balancer when using SAML authentication. This feature is sometimes called "sticky cookies" or "session affinity". Consult the documentation for your load balancing software for details; for example if you're using the Amazon Web Services Application Load Balancer (AWS ALB), more information can be found in [Sticky Sessions for your Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html).
 
-### Proxy Considerations
+### Proxy considerations
 
 If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the SAML IdP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.html).
 
@@ -295,7 +295,7 @@ auth-saml-sp-base-uri=https://testdomain.com/rstudio/
 
 In general, you can use this setting to specify the external base URL to be used in the `/saml/metadata` for when the `www-root-path` and `ssl-enabled` settings, along with the request headers, do not match your proxy server's configuration.
 
-### Outgoing Proxies
+### Outgoing proxies
 
 Some SAML authentication features require RStudio to make a call to an external service over HTTP or HTTPS; for example, to perform provider metadata discovery. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for RStudio's server process so that it uses the proxy when making the request. 
 

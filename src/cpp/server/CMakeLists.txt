@@ -1,10 +1,10 @@
 #
 # CMakeLists.txt
 #
-# Copyright (C) 2022 by RStudio, PBC
+# Copyright (C) 2022 by Posit Software, PBC
 #
-# Unless you have received this program directly from RStudio pursuant
-# to the terms of a commercial license agreement with RStudio, then
+# Unless you have received this program directly from Posit Software pursuant
+# to the terms of a commercial license agreement with Posit Software, then
 # this program is licensed to you under the terms of version 3 of the
 # GNU Affero General Public License. This program is distributed WITHOUT
 # ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -73,6 +73,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerOptionsOverlay.gen.cpp
    ServerPasswordManager.cpp
    ServerProcessMonitor.cpp
+   ServerPyVersions.cpp
    proxied_auth/ServerProxyAuth.cpp
    ServerRVersions.cpp
    ServerSessionExec.cpp
@@ -94,6 +95,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/CityHash.cpp
    load_balancer/Common.cpp
    load_balancer/Config.cpp
+   load_balancer/LauncherLoadBalancer.cpp
    load_balancer/LoadBalancer.cpp
    load_balancer/LoadBalancerDb.cpp
    load_balancer/NodeResolver.cpp
@@ -107,6 +109,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    vscode/VSCodeOptions.cpp
    workbench-api/ExternalAPI.cpp
    workbench-api/VersionEndpoint.cpp
+   workbench-api/AuthToken.cpp
+   workbench-api/ActiveSessionApi.cpp
    workspaces/Workspaces.cpp
 )
 
@@ -313,8 +317,17 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_SYSTEMD_PROFILE_REDHAT}
            DESTINATION ${RSERVER_SYSTEMD_DIR})
 
+   # install default rserver.conf file
+   set(RSERVER_RSERVER_CONF_FILE "${RSERVER_CONF_DIR}/rserver.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_RSERVER_CONF_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
+   #install default jupyter.conf file
+   set(RSERVER_JUPYTER_CONF_FILE "${RSERVER_CONF_DIR}/jupyter.conf")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_JUPYTER_CONF_FILE}
+           DESTINATION ${RSERVER_CONF_DIR})
+
    # install default notifications.conf file
-   set(RSERVER_CONF_DIR "extras/conf")
    set(RSERVER_NOTIFICATIONS_CONF_FILE "${RSERVER_CONF_DIR}/notifications.conf")
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_NOTIFICATIONS_CONF_FILE}
            DESTINATION ${RSERVER_CONF_DIR})

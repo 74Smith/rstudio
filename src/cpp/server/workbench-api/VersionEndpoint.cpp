@@ -15,6 +15,7 @@
 
 #include "VersionEndpoint.hpp"
 #include "server-config.h"
+#include "AuthToken.hpp"
 
 #include <server/ServerUriHandlers.hpp>
 
@@ -60,6 +61,24 @@ void handleVersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection
 
 void handleV1VersionRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
+   AuthToken auth;
+   Error error = AuthToken::parseAuthToken(ptrConnection, &auth);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      ptrConnection->writeError(error);
+      ptrConnection->writeResponse();
+      return;
+   }
+
+   if (!auth.isAuthorized("version"))
+   {
+      ptrConnection->response().setStatusCode(http::status::Unauthorized);
+      ptrConnection->writeResponse();
+      return;
+   }
+
    writeResponse(ptrConnection);
 }
 

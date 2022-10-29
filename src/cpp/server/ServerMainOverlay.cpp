@@ -1,10 +1,10 @@
 /*
  * ServerMainOverlay.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -51,6 +51,7 @@
 #include "ServerSharedStorage.hpp"
 #include "ServerUserProfiles.hpp"
 #include "ServerMultiSession.hpp"
+#include "ServerPyVersions.hpp"
 #include "ServerRVersions.hpp"
 #include "ServerAcls.hpp"
 #include "ServerJobLauncher.hpp"
@@ -76,6 +77,22 @@ namespace overlay {
 namespace {
 
 std::string s_rpcSecret;
+
+Error verifySessionsEnabled() {
+   bool someSessionsEnabled = vscode::options().enabled() || 
+      jupyter::options().labsEnabled() ||
+      jupyter::options().notebooksEnabled() ||
+      options().getOverlayOption(kRStudioProSessionsEnabled) == "1";
+
+   if (!someSessionsEnabled) {
+      LOG_ERROR_MESSAGE("All session types are disabled. Users will not be able to start sessions. "
+         "Please enable JupyterLab, Jupyter Notebook, RStudio Pro, and/or VS Code Sessions by setting "
+         "labs-enabled=1 in jupyter.conf, notebooks-enabled=1 in jupyter.conf, rstudio-pro-sessions-enabled=1 "
+         "in rserver.conf, or enabled=1 in vscode.conf, respectively.");
+   }
+
+   return Success();
+}
 
 FilePath getGlobalSessionsDir()
 {
@@ -206,6 +223,7 @@ Error initialize()
       (server::activation::initialize)
       (server::multi_session::initialize)
       (server::workspaces::initialize)
+      (server::job_launcher::initialize)
       (server::load_balancer::initialize)
       (boost::bind(&PasswordManager::initialize, &passwordManager()))
       (server::health_check::initialize)
@@ -220,14 +238,15 @@ Error initialize()
       (server::session_exec::initialize)
       (server::shared_storage::initialize)
       (server::user_profiles::initialize)
+      (server::py_versions::initialize)
       (server::r_versions::initialize)
       (server::acls::initialize)
       (server::distributed_events::initialize)
       (server::collab::initialize)
-      (server::job_launcher::initialize)
       (server::jupyter::initialize)
       (server::external_api::initialize)
-      (server::vscode::initialize);
+      (server::vscode::initialize)
+      (verifySessionsEnabled);
    return exec.execute();
 }
 

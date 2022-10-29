@@ -102,6 +102,8 @@ std::set<std::string> adhocJobContainerImages();
 JupyterVersion labVersion();
 JupyterVersion notebookVersion();
 
+bool validInstallation();
+
 core::Error initialize();
 
 } // namespace jupyter

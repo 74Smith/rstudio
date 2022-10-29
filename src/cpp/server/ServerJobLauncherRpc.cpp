@@ -25,6 +25,7 @@
 
 #include <core/DistributedEvents.hpp>
 #include <core/SocketRpc.hpp>
+#include <core/r_util/RVersionsPosix.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -36,6 +37,7 @@
 #include <server/ServerPasswordManager.hpp>
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
 
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
@@ -46,6 +48,7 @@
 #include "ServerJobLauncher.hpp"
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
+#include "ServerRVersions.hpp"
 
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
@@ -189,7 +192,8 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
                          const std::string& rpcMethod,
                          const std::string& requestUsername,
                          const http::ResponseHandler& onResponse,
-                         const http::ErrorHandler& onError)
+                         const http::ErrorHandler& onError,
+                         const StaleEndpointHandler& onStaleEndpoint)
 {
    Error error = job_launcher::launcherClient()->getSessionJob(sessionId, requestUsername, false, false,
     [=](const rstudio::job_launcher::impls::JobPtr& pJob)
@@ -201,13 +205,150 @@ void forwardRpcToSession(boost::shared_ptr<core::http::AsyncConnection> pConnect
        Error error = job_launcher::sendJobSessionRequest(request,
                                                          pJob,
                                                          onResponse,
-                                                         onError);
+                                                         onError,
+                                                         onStaleEndpoint);
        if (error)
           onError(error);
     }, onError);
 
    if (error)
       onError(error);
+}
+
+/*
+ * Handles delivering a distributed event to a job that originated on another rserver cluster
+ * node that needs to be sent to a local session on this node.
+ */
+void sendDistributedEventsRpc(const std::string& username,
+                              boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   json::JsonRpcRequest jsonRequest;
+
+   auto onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   std::string jobId = pConnection->request().queryParamValue("jobId");
+   if (jobId.empty())
+   {
+      onError(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
+      return;
+   }
+
+   // Used to return an error to the client in the unlikely event we find the endpoint on another
+   // node in the cluster even after the retry
+   auto onStaleEndpointGiveup = [=]()
+   {
+      LOG_ERROR_MESSAGE("Found stale endpoint for sendJobSessionRequestRpc");
+      onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+   };
+
+   auto onResponse = [=](const core::http::Response& response)
+   {
+      LOG_DEBUG_MESSAGE("In sendJobSessionRequestRpc response with status: " + std::to_string(response.statusCode()));
+
+      pConnection->writeResponse(response);
+   };
+
+   auto onComplete = [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+   {
+      // Used to signal that the sendJobSessionRequest found the endpoint is on a different node in the cluster
+      // so we need to re-proxy the request in the load balancer.
+      auto onStaleEndpoint = [=]()
+      {
+         http::Request request;
+         request.assign(pConnection->request());
+         request.setUri(kDistributedEventsEndpoint);
+
+         Error staleError = job_launcher::sendJobSessionRequest(request,
+                                                                pJob,
+                                                                onResponse,
+                                                                onError,
+                                                                onStaleEndpointGiveup);
+         if (staleError)
+             onError(staleError);
+      };
+
+      if (!pJob)
+      {
+         pConnection->response().setStatusCode(http::status::NotFound);
+         pConnection->writeResponse();
+         return;
+      }
+
+      std::string jobSessionId;
+      Error error = getSessionIdFromJob(pJob, &jobSessionId);
+      if (error)
+      {
+         pConnection->response().setStatusCode(http::status::NotFound);
+         pConnection->writeResponse();
+         return;
+      }
+
+      http::Request request;
+      request.assign(pConnection->request());
+      // We're proxying the distributed event request as it came to the server's endpoint but need to swap
+      // this RPC request's URI for the session's distributed events URI.
+      request.setUri(kDistributedEventsEndpoint);
+
+      Error jobError = job_launcher::sendJobSessionRequest(request,
+                                                           pJob,
+                                                           onResponse,
+                                                           onError,
+                                                           onStaleEndpoint);
+      if (jobError)
+          onError(jobError);
+   };
+
+   Error error = launcherClient()->getJobState(jobId, {}, username, onComplete, onError);
+   if (error)
+   {
+      error.addProperty("description", "Error in sendJobSessionRequestRpc - failed to getJob state");
+      LOG_ERROR(error);
+      onError(error);
+   }
+}
+
+
+void handleSessionRpcRequest(boost::shared_ptr<core::http::Request> pRequest,
+                             boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                             const std::string& rpcMethod,
+                             const std::string& sessionId,
+                             const std::string& requestUsername,
+                             const bool retry,
+                             http::ResponseHandler onResponse,
+                             http::ErrorHandler onError)
+{
+   auto onProxyError = [=](const core::Error& error)
+   {
+      // The other rserver discovered that the session job is no longer on that node so need to
+      // clear our caches and retry
+      if (error.getCode() == load_balancer::kProxyRejectStatusCode)
+      {
+         LOG_DEBUG_MESSAGE("Error from proxy response - retrying job session request");
+
+         if (retry)
+         {
+            removeSessionCaches(sessionId, requestUsername);
+
+            handleSessionRpcRequest(pRequest, pConnection, rpcMethod, sessionId,
+                                    requestUsername, false, onResponse, onError);
+
+            return;
+         }
+         else
+            LOG_DEBUG_MESSAGE("Not retrying job session request");
+      }
+      onError(error);
+   };
+
+   // For local launcher sessions, we may need to proxy this to another rserver in the cluster
+   if (load_balancer::proxySessionRpcRequest(pRequest, sessionId, requestUsername, onResponse, onProxyError))
+   {
+      return;
+   }
+
+   forwardRpcToSession(pConnection, sessionId, rpcMethod, requestUsername, onResponse, onError,
+                       boost::bind(handleSessionRpcRequest, pRequest, pConnection, rpcMethod, sessionId,
+                                   requestUsername, false, onResponse, onError));
 }
 
 // forwards an RPC bound for a launcher session
@@ -240,9 +381,24 @@ void handleSessionRpc(const std::string& username,
       pConnection->writeResponse(response);
    };
 
-   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+   http::ErrorHandler onError = [=](const core::Error& error)
+   {
+      LOG_DEBUG_MESSAGE("Session rpc error: " + error.asString() + ". Removing session caches");
 
-   forwardRpcToSession(pConnection, sessionId, rpcMethod, requestUsername, onResponse, onError);
+      removeSessionCaches(sessionId, requestUsername);
+
+      onLauncherRpcError(pConnection, error);
+   };
+
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(pConnection->request());
+
+   using namespace server::session_proxy::overlay;
+   SessionJobInfo jobInfo;
+   bool hasCachedJobInfo = getCachedSessionJobInfo(sessionId, requestUsername, &jobInfo);
+
+   handleSessionRpcRequest(pRequest, pConnection, rpcMethod, sessionId,
+                           requestUsername, hasCachedJobInfo, onResponse, onError);
 }
 
 void launchSession(const std::string& username,
@@ -845,11 +1001,14 @@ void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
 
       json::Object workbenches = clusterObj["workbenches"].getObject();
 
-      if (!workbenches.hasMember(kWorkbenchRStudio))
-         workbenches[kWorkbenchRStudio] = json::Object();
+      if (options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
+      {
+         if (!workbenches.hasMember(kWorkbenchRStudio))
+            workbenches[kWorkbenchRStudio] = json::Object();
 
-      json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].getObject();
-      rstudioWorkbench[jsonAttributeName] = rSupported;
+         json::Object rstudioWorkbench = workbenches[kWorkbenchRStudio].getObject();
+         rstudioWorkbench[jsonAttributeName] = rSupported;
+      }
 
       if (jupyter::options().labsEnabled())
       {
@@ -1026,11 +1185,33 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
       response.setField("clusters", clusters);
       response.setField("version", version);
 
+      json::Object rLang;
+      rLang["name"] = "R";
+      rLang["available"] = !r_versions::getCachedVersions().empty();
+
+      json::Object jupyterLab;
+      jupyterLab["name"] = "Jupyter";
+      jupyterLab["available"] = jupyter::validInstallation();
+
+      json::Object jupyterNotebook;
+      jupyterNotebook["name"] = "Jupyter";
+      jupyterNotebook["available"] = jupyter::validInstallation();
+
+      json::Object vsCode;
+      vsCode["name"] = "code-server";
+      vsCode["available"] = vscode::validInstallation();
+
+
       json::Object workbenches;
-      json::Object rWorkbench;
-      rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
-      rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
-      workbenches[kWorkbenchRStudio] = rWorkbench;
+
+      if (options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
+      {
+         json::Object rWorkbench;
+         rWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
+         rWorkbench["default_image"] = getServerStringOption(kLauncherSessionsContainerImage);
+         rWorkbench["lang"] = rLang;
+         workbenches[kWorkbenchRStudio] = rWorkbench;
+      }
 
       if (jupyter::options().labsEnabled() ||
           jupyter::options().notebooksEnabled())
@@ -1040,9 +1221,15 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          jupyterWorkbench["default_image"] = jupyter::options().defaultSessionContainerImage();
 
          if (jupyter::options().labsEnabled())
+         {
             workbenches[kWorkbenchJupyterLab] = jupyterWorkbench;
+            workbenches[kWorkbenchJupyterLab].getObject()["lang"]= jupyterLab;
+         }
          if (jupyter::options().notebooksEnabled())
+         {
             workbenches[kWorkbenchJupyterNotebook] = jupyterWorkbench;
+            workbenches[kWorkbenchJupyterNotebook].getObject()["lang"]= jupyterNotebook;
+         }
       }
 
       if (vscode::options().enabled())
@@ -1050,6 +1237,7 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
          json::Object vscodeWorkbench;
          vscodeWorkbench["default_cluster"] = vscode::options().defaultSessionCluster();
          vscodeWorkbench["default_image"] = vscode::options().defaultSessionContainerImage();
+         vscodeWorkbench["lang"] = vsCode;
          workbenches[kWorkbenchVSCode] = vscodeWorkbench;
       }
 
@@ -2071,6 +2259,8 @@ bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnecti
                                            pOutRequest ? pOutRequest : &jsonRequest);
    if (error)
    {
+      LOG_ERROR_MESSAGE("Failed to validate rpc request with body: " + pConnection->request().body());
+      LOG_ERROR(error);
       json::setJsonRpcError(error, &pConnection->response());
       pConnection->writeResponse();
       return false;
@@ -2137,6 +2327,8 @@ Error initialize()
                                     boost::bind(&getSessionResourceUtilization, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/session_status",
                                     boost::bind(&sessionStatusRpc, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/distribute_session_event",
+                                    boost::bind(&sendDistributedEventsRpc, _1, _2));
 
    // forward monitor calls to the monitor process
    // distributed sessions cannot connect to the monitor directly as it runs over Unix domain socket

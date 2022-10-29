@@ -1,10 +1,10 @@
 /*
  * desktop-bridge.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -537,12 +537,22 @@ export function getDesktopBridge() {
       ipcRenderer.send('desktop_set_viewer_url', url);
     },
 
+    setPresentationUrl: (url: string) => {
+      ipcRenderer.send('desktop_set_presentation_url', url);
+    },
+
     reloadViewerZoomWindow: (url: string) => {
       ipcRenderer.send('desktop_reload_viewer_zoom_window', url);
     },
 
     setShinyDialogUrl: (url: string) => {
       ipcRenderer.send('desktop_set_shiny_dialog_url', url);
+    },
+
+    allowNavigation: (url: string, callback: VoidCallback<boolean>) => {
+      ipcRenderer.invoke('desktop_allow_navigation', url)
+        .then((isSafe) => callback(isSafe))
+        .catch((error) => reportIpcError('desktop_allow_navigation', error));
     },
 
     isMacOS: (callback: VoidCallback<boolean>) => {

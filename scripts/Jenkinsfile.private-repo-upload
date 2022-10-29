@@ -1,4 +1,9 @@
 pipeline {
+    parameters {
+        string(name: 'RSTUDIO_VERSION', description: 'The version of RStudio Desktop Open Source to upload. This version must be a valid version that can be downloaded from https://s3.amazonaws.com/rstudio-ide-build/desktop/*', trim: true)
+
+        booleanParam(name: 'DRY_RUN', description: 'If set, no artifacts will be uploaded. Useful for checking syntax/link and repo validity/credentials, etc.')
+    }
     agent {
         docker { 
             image 'python:3.9-slim-buster'
@@ -17,7 +22,7 @@ pipeline {
             }
             steps {
                 sh 'apt-get update && apt-get install -y wget'
-                sh 'cd scripts && ./private-repo-upload.sh $RSTUDIO_VERSION'
+                sh 'cd scripts && ./private-repo-upload_SW.sh $RSTUDIO_VERSION'
             }
         }
     }

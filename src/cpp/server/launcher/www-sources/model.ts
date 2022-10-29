@@ -25,9 +25,15 @@ interface ResourceLimit {
    maxValue?: string;
 }
 
+interface SessionLang {
+   name: string;
+   available: boolean;
+}
+
 interface WorkbenchDefaults {
    default_cluster: string;
    default_image: string;
+   lang: SessionLang;
 }
 
 interface WorkbenchInfo {
@@ -42,6 +48,7 @@ interface Image {
 
 interface Cluster {
    name: string;
+   type: string;
    placementConstraints: Array<PlacementConstraint>;
    queues: Array<string>;
    images: Array<Image>;
@@ -61,7 +68,7 @@ interface InfoResult {
    clusters: Cluster[];
    result: boolean;
    version: Version;
-   workbenches: Map<string, WorkbenchDefaults>;
+   workbenches: Record<string, WorkbenchDefaults>;
 }
 
 interface InternalError {

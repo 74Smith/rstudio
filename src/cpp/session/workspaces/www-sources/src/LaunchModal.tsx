@@ -1,10 +1,10 @@
 /*
  * LaunchModal.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -24,6 +24,9 @@ import SessionLauncher from './client/SessionLauncher';
 import { error as alertError } from './Alerts';
 
 import './LaunchModal.css';
+import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from './client/Launcher';
+import WorkbenchSelection from './WorkbenchSelection';
+import { RStudio } from './client/Workbenches';
 
 export interface ILaunchModalProps extends IModalProps {
   remote: HomepageClient;
@@ -32,6 +35,9 @@ export interface ILaunchModalProps extends IModalProps {
   forceNav: boolean;
   onError: (error: string) => void;
   onCancel?: () => void;
+  rpcUrlPrefix?: string | (() => Promise<string>)
+  onLauncherUiRendered?: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
+  onLaunchSpecModified?: (spec: LaunchSpec) => void;
 }
 
 interface IModalState {
@@ -39,11 +45,33 @@ interface IModalState {
   ok: string;
   visible: boolean;
   autoJoin: boolean;
+  activeWorkbench: string;
+  canStartSession: boolean;
+  workbenches: string[];
+  hideWorkbenchSelection: boolean;
+}
+
+function sizeToContent(el: HTMLElement | null, immediate = false) {
+  if (!el) { return; }
+  const range = new Range();
+  range.selectNodeContents(el);
+  el.style.transition = immediate ? '' : 'height 500ms var(--ease-out)';
+  el.style.height = `${range.getBoundingClientRect().height}px`;
+  el.style.boxSizing = 'content-box';
+  el.style.overflowY = 'hidden';
+  range.detach();
+}
+
+function resetSize(el: HTMLElement | null) {
+  if (!el) { return; }
+  el.style.transition = '';
+  el.style.height = '';
+  el.style.boxSizing = '';
 }
 
 export default class LaunchModal extends React.Component<ILaunchModalProps, IModalState> {
   private plugin = document.createElement('p');
-  private launcher: LauncherUI | null;
+  private homepageLauncher: HomepageLauncherUI | null;
   private project: IRecentProject | null;
   private session: ISession | null;
 
@@ -53,10 +81,14 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       ok: '',
       title: '',
       visible: false,
-      autoJoin: props.remote.getAutoJoin()
+      autoJoin: props.remote.getAutoJoin(),
+      activeWorkbench: '',
+      canStartSession: true,
+      workbenches: [],
+      hideWorkbenchSelection: true
     };
 
-    this.launcher = null;
+    this.homepageLauncher = null;
     this.session = null;
     this.project = null;
 
@@ -92,20 +124,24 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.props.remote.setAutoJoin(evt.target.checked);
   }
 
+
   public render() {
+    const disableDismiss = !this.state.activeWorkbench || !this.state.canStartSession;
     return (
       <Modal
         title={ this.state.title }
         visible={ this.state.visible }
         acceptText={ this.state.ok }
         onDismiss={ this.onDismiss }
+        disableDismiss={ disableDismiss }
         cancellable={ !this.props.hideCancel }
         maxHeight="calc(100vh - 384px)"
         actions={ 
           <>
             <div 
+              id="modal-auto-join-button"
               title="If enabled, the page will be automatically navigated to join the session when it is ready."
-              className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}` }
+              className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}${ disableDismiss? ' disabled' : ''}` }
               onClick={ this.toggleAutoJoin }
             >
               <input 
@@ -115,16 +151,37 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
                 checked={ this.state.autoJoin }
                 onChange={ this.onAutoJoinInputChanged }
               />
-              <span>Join session when ready</span>
+              <span style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
             </div>
             <div style={ { flex: 1 } }/>
           </>
         }
       >
+        { this.state.hideWorkbenchSelection ? null :
+          <WorkbenchSelection
+            activeWorkbench={ this.state.activeWorkbench }
+            workbenches={ this.state.workbenches }
+            onSelectActiveWorkbench={ activeWorkbench => { 
+              this.setState({ activeWorkbench }); 
+              const launcher = this.homepageLauncher?.launcher;
+              if (!launcher) { return; }
+
+              launcher.workbench.value = activeWorkbench;
+              launcher.workbench.dispatchEvent(new Event('change'));
+              this.setState({ canStartSession: launcher.canStartSession });
+            } }
+
+          />
+        }
         <div
           className="launcher-ui"
-          ref={ element => {
-            element?.appendChild(this.plugin);
+          ref={ el => {
+            if (this.state.activeWorkbench) {
+              el?.appendChild(this.plugin);
+              sizeToContent(el, this.state.workbenches.length === 1);
+            } else {
+              sizeToContent(el, true);
+            }
           } }
         />
       </Modal>
@@ -137,32 +194,25 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
   public async accept() {
     // ignore if we weren't expecting a launch
-    if (this.launcher == null) {
-      return;
-    }
+    if (!this.homepageLauncher?.launcher) { return; }
+
+    const launcher = this.homepageLauncher.launcher;
 
     // read the parameters for the launch; don't try to launch if we don't have any (this signals
     // that the user has requested an invalid configuration)
-    const params = this.launcher.getLaunchSpec();
-    if (params === null) {
-      return;
-    }
+    const params = launcher.getLaunchSpec();
+    if (!params) { return; }
 
-    const workbench = this.launcher.getWorkbench();
+    const workbench = launcher.getWorkbench();
 
-    // infer project ID to launch
+    // infer project ID to launch and the project path
     let projectId = this.props.display.model.empty_project_id;
-    if (this.project !== null) {
-      projectId = this.project.id;
-    } else if (this.session !== null) {
-      projectId = this.session.working_dir;
-    }
-
-    // infer working directory
     let workingDir = '~';
-    if (this.project !== null) {
+    if (this.project) {
+      projectId = this.project.id;
       workingDir = this.project.path;
-    } else if (this.session !== null) {
+    } else if (this.session) {
+      projectId = this.session.working_dir;
       workingDir = this.session.working_dir;
     }
 
@@ -201,7 +251,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     }
 
     // clear state for next launch
-    this.launcher = null;
+    this.homepageLauncher = null;
     this.project = null;
     this.session = null;
   }
@@ -209,7 +259,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
   public resumeSession(session: ISession): void {
     // By default, we resume the session...
     let verb = 'Resume';
-    if (session.running) {
+    if (session.running || [ 'cancelled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
       // ... but if the session thinks it's running, we're actually doing a restore.
       verb = 'Restore';
     }
@@ -218,14 +268,31 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       title: verb + ' Session'
     });
     this.setModalVisible();
+
+    this.setState({ 
+      hideWorkbenchSelection: true,
+      workbenches: [],
+      activeWorkbench: RStudio
+    });
+
     this.session = session;
-    this.launcher = launcherUi(this.plugin, '..', {
+
+    this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: [ this.session.display_name ],
       launch_spec: this.session.launch_parameters,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: [ 'RStudio' ] // only R sessions may be resumed
+      workbenches: [ RStudio ] // only R sessions may be resumed
     });
+
+    resetSize(this.plugin.parentElement);
+
+    this.homepageLauncher.addEventListener('ui-rendered', evt => {
+      const { info, uiOptions } = (evt as UiRenderedEvent);
+      this.props.onLauncherUiRendered?.(info, uiOptions);
+    });
+
+    this.homepageLauncher.initialize();
   }
 
   public launchProjectSession(
@@ -239,26 +306,51 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     });
     this.setModalVisible();
     this.project = project;
-    const isJupyterProject = project && !project.id;
 
-    // filter available workbenches based on project type
-    // if this is an RStudio project, then we can only launch with RStudio
-    // otherwise, if this is a Jupyter notebook, we can only launch with Jupyter Notebook
-    let allowedWorkbenches = [];
-    if (project === null) {
-      allowedWorkbenches = workbenches;
-    } else if (!isJupyterProject) {
-      allowedWorkbenches = [ 'RStudio' ];
-    } else {
-      allowedWorkbenches = workbenches.filter(value => value.startsWith('Jupyter'));
-    }
+    const allowedWorkbenches = (project?.workbenches || workbenches).slice();
 
-    this.launcher = launcherUi(this.plugin, '..', {
+    this.setState({ 
+      activeWorkbench: '',
+      workbenches: allowedWorkbenches
+    });
+
+
+    const homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
       launch_spec: null,
       show_clusters: ShowClusterType.Interactive,
-      show_workbenches: true,
+      show_workbenches: false,
       workbenches: allowedWorkbenches
     });
+    this.homepageLauncher = homepageLauncher;
+
+    homepageLauncher.addEventListener('ui-rendered', evt => {
+      const { info, uiOptions } = (evt as UiRenderedEvent);
+
+      // perform a union on the loaded workbenches list and the supplied, allowedWorkbenches list
+      const allWorkbenches = Object.keys(info.workbenches);
+      const filteredWorkbenches = allowedWorkbenches.filter(workbench => allWorkbenches.includes(workbench));
+
+      // make sure to set the active workbench automatically if there 
+      // is only one available selection
+      this.setState({ 
+        hideWorkbenchSelection: false,
+        workbenches: filteredWorkbenches,
+        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : '',
+        canStartSession: homepageLauncher.launcher?.canStartSession ?? true
+      });
+
+      this.props.onLauncherUiRendered?.(info, uiOptions);
+
+      // add the modified event listener AFTER the initial render
+      homepageLauncher.addEventListener('launch-spec-modified', evt => {
+        const { spec } = (evt as LaunchSpecModifiedEvent);
+        sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
+        this.props.onLaunchSpecModified?.(spec);
+        this.setState({canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
+      });
+    });
+
+    homepageLauncher.initialize();
   }
 }

@@ -57,8 +57,8 @@ try {
           }
           stage('upload docs') {
             retry(5) {
-              sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/${rstudioVersion}/"
-              sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/latest/"
+              sh "aws s3 sync docs/server/_site/ s3://docs.rstudio.com/ide/server-pro/${rstudioVersion}/"
+              sh "aws s3 sync docs/server/_site/ s3://docs.rstudio.com/ide/server-pro/latest/"
             }
           }
         }

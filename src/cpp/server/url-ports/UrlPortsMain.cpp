@@ -1,10 +1,10 @@
 /*
  * UrlPortsMain.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -20,6 +20,7 @@
 #include <core/system/System.hpp>
 #include <shared_core/Error.hpp>
 #include <server_core/UrlPorts.hpp>
+#include <url-ports/UrlPorts.hpp>
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -37,28 +38,35 @@ using namespace rstudio::core;
 
 int main(int argc, char * const argv[])
 {
-   if (argc < 2 || argc > 3 ||
-      (argc == 2 && std::getenv("RS_PORT_TOKEN") == NULL))
+   int port;
+   bool longOutput = false;
+   std::string portToken;
+   if (!parseArguments(argc, argv, longOutput, &port, &portToken))
    {
-      std::cerr << "\nrserver-url: invalid options\n"
-         "Usage: rserver-url <PORT> <TOKEN>\n"
-         "TOKEN is optional when the environment variable RS_PORT_TOKEN is set.\n\n"; 
+      std::cerr << "\nrserver-url: invalid options\n\n"
+         "Usage: rserver-url -<OPTIONAL FLAGS> <PORT> <TOKEN>\n"
+         "TOKEN is optional when the environment variable RS_PORT_TOKEN is set.\n\n" 
+         "Optional flags:\n"
+         "   l: long - displays the complete URL.\n\n";
+
       return EXIT_FAILURE;
    }
 
-   try
+   std::string transformedPort = server_core::transformPort(portToken, port);
+   if (!longOutput)
    {
-      if (argc == 2)
-      {
-         std::cout <<
-            server_core::transformPort(std::getenv("RS_PORT_TOKEN"), std::stoi(argv[1]));
-      }
-      else 
-      {
-         std::cout << server_core::transformPort(argv[2], std::stoi(argv[1]));
-      }
-      return EXIT_SUCCESS;
+      std::cout << transformedPort;
    }
-   CATCH_UNEXPECTED_EXCEPTION
-   return EXIT_FAILURE;
+   else
+   {
+      char* pSessionPath = std::getenv("RS_SESSION_URL");
+      std::string sessionPath = pSessionPath != NULL ? std::string(pSessionPath) : std::string();
+
+      char* pServerPath = std::getenv("RS_SERVER_URL");
+      std::string serverPath = pServerPath != NULL ? std::string(pServerPath) : std::string();
+
+      std::cout << serverPath + sessionPath + "p/" + transformedPort + "/" << std::endl;
+   }
+   return EXIT_SUCCESS;
 }
+

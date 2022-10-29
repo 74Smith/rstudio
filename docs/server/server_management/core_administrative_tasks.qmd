@@ -4,33 +4,42 @@ aliases:
   - /server-management.html#core-administrative-tasks
 ---
 
-### Configuration Files
+### Configuration files
 
 RStudio uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
 
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
 | rserver.conf         | Core server settings |
-| rsession.conf        | Settings related to individual R sessions |
+| rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
 | notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
 | logging.conf         | Configuration of the logging system including logger type, location, and level |
 | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
-| database.conf        | Configuration of the database that RStudio will store data in (see [Database](../database/database.qmd)) |
+| database.conf        | Configuration of the database that Posit Workbench will store data in (see [Database](../database/database.qmd)) |
 | repos.conf          | Customize the location of user packages installed from CRAN as well as the default CRAN repo |
 | nginx.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
 | nginx.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
 | nginx.site           | Extra site configuration for nginx [Pro]{.pro-feature} |
-| profiles             | User and group resource limits  [Pro]{.pro-feature}|
-| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature}|
-| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature}|
-| load-balancer        | Load balancing configuration  [Pro]{.pro-feature}|
-| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature}|
-| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature}|
+| profiles             | User and group resource limits  [Pro]{.pro-feature} |
+| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature} |
+| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature} |
+| load-balancer        | Load balancing configuration  [Pro]{.pro-feature} |
+| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature} |
+| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature} |
+| launcher.conf        | Configuration of the Launcher [Pro]{.pro-feature} |
+| launcher.local.conf  | Configuration of the Local Launcher Plugin [Pro]{.pro-feature} |
+| launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
+| launcher.kubernetes.profiles.conf | Configuration of resource limits by user and group when using the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
+| launcher.slurm.conf | Configuration of the Slurm Launcher Plugin [Pro]{.pro-feature} |
+| launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin [Pro]{.pro-feature} |
+| jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions [Pro]{.pro-feature} |
+| vscode.conf          | Configuration of VS Code sessions [Pro]{.pro-feature} |
 | file-locks           | Configuration for file locking |
 | env-vars             | Additional environment variables to set during server startup |
+| secure-cookie-key    | Private key used to sign authentication cookies |
 | login.html           | Custom HTML for login page |
 | themes/              | Custom editor color schemes |
-| fonts/               | Fonts for RStudio's R console and code editor |
+| fonts/               | Fonts for RStudio Desktop's / Pro's R console and code editor |
 | keybindings/         | Custom IDE keybindings |
 | snippets/            | Editor snippet files |
 | templates/           | Default templates for new files created in the IDE |
@@ -46,13 +55,13 @@ Whenever making changes to configuration files you need to restart the server fo
 $ sudo rstudio-server restart
 ```
 
-### Alternate Configuration File Location
+### Alternate configuration file location
 
-RStudio can be instructed to use a directory other than `/etc/rstudio` for hosting configuration files using the XDG standard environment variable `XDG_CONFIG_DIRS`. This can be useful when running RStudio in a container and mounting configuration at runtime. It can also be helpful for setting up alternate configurations for testing or troubleshooting purposes without running the risk of corrupting a known-good production configuration.
+Posit Workbench can be instructed to use a directory other than `/etc/rstudio` for hosting configuration files using the XDG standard environment variable `XDG_CONFIG_DIRS`. This can be useful when running Posit Workbench in a container and mounting configuration at runtime. It can also be helpful for setting up alternate configurations for testing or troubleshooting purposes without running the risk of corrupting a known-good production configuration.
 
-For the example below, presume that you'd like RStudio's configuration to live in `/mnt/config/rstudio`. 
+For the example below, presume that you'd like Posit Workbench's configuration to live in `/mnt/config/rstudio`. 
 
-#### Create the Directory
+#### Create the directory
 
 First, create the directory that needs to host configuration (this can of course be skipped when mounting). Make sure that the rstudio-server service account can read content in this directory. 
 
@@ -61,7 +70,7 @@ $ mkdir -p /mnt/config/rstudio
 $ chmod 755 /mnt/config/rstudio
 ```
 
-#### Copy Configuration
+#### Copy configuration
 
 Presuming that you'd like to start with your existing configuration, copy all of the configuration files and folders from your existing configuration set to your new configuration. You can do this as follows:
 
@@ -69,16 +78,16 @@ Presuming that you'd like to start with your existing configuration, copy all of
 $ cp -r /etc/rstudio/* /mnt/config/rstudio/
 ```
 
-#### Configure Service
+#### Configure service
 
-Because RStudio runs as a system service, you must use your system's service manager to change its environment. If your Linux distribution uses the `systemd` init system, run `sudo systemctl edit rstudio-server`. In the editor, add the following section to the file (replacing `/mnt/config` with your choice of root). Note that the `rstudio` folder is not included in this path; this is a configuration root directory that will be respected by other applications that use the XDG standard.
+Because Posit Workbench runs as a system service, you must use your system's service manager to change its environment. If your Linux distribution uses the `systemd` init system, run `sudo systemctl edit rstudio-server`. In the editor, add the following section to the file (replacing `/mnt/config` with your choice of root). Note that the `rstudio` folder is not included in this path; this is a configuration root directory that will be respected by other applications that use the XDG standard.
 
 ```ini
 [Service]
 Environment="XDG_CONFIG_DIRS=/mnt/config"
 ```
 
-If you wish to set RStudio's configuration folder directly, use the `RSTUDIO_CONFIG_DIR` environment variable instead. For example, to use `/mnt/config/rstudio` as the configuration folder:
+If you wish to set Posit Workbench's configuration folder directly, use the `RSTUDIO_CONFIG_DIR` environment variable instead. For example, to use `/mnt/config/rstudio` as the configuration folder:
 
 ```ini
 [Service]
@@ -89,7 +98,7 @@ Environment="RSTUDIO_CONFIG_DIR=/mnt/config/rstudio"
 
 If your Linux distribution does not use the `systemd` init system, consult the documentation for your Linux distribution to learn which init system it uses and the appropriate method for setting environment variables for the `rstudio-server` service.
 
-#### Change and Restart
+#### Change and restart
 
 Finally, make any configuration changes you'd like in your new configuration folder, and then restart the server to use the new configuration files.
 
@@ -99,19 +108,19 @@ $ sudo rstudio-server restart
 
 To return to the configuration in `/etc/rstudio`, just remove the `Environment` directive added above and restart the service.
 
-### Configuring the Run-Time Data Directory
+### Configuring the run-time data directory
 
-RStudio needs to write several temporary files while running to function properly. The directory at which these files is written can be set by the `server-data-dir` configuration option by modifying `/etc/rstudio/rserver.conf` like so:
+Posit Workbench needs to write several temporary files while running to function properly. The directory at which these files is written can be set by the `server-data-dir` configuration option by modifying `/etc/rstudio/rserver.conf` like so:
 
 ```r
 server-data-dir=/var/run/rstudio-server
 ```
 
-The data directory defaults to `/var/run/rstudio-server` but you can change it to any directory. The specified location must be readable by any users of RStudio.
+The data directory defaults to `/var/run/rstudio-server` but you can change it to any directory. The specified location must be readable by any users of Posit Workbench.
 
-### Setting Environment Variables
+### Setting environment variables
 
-You can set environment variables for RStudio's server process using the `env-vars` configuration file. This is an alternative to setting the environment variables using your system's service manager. For example, to set the `HTTP_PROXY` and `XDG_DATA_HOME` environment variables for the server process:
+You can set environment variables for Posit Workbench's server process using the `env-vars` configuration file. This is an alternative to setting the environment variables using your system's service manager. For example, to set the `HTTP_PROXY` and `XDG_DATA_HOME` environment variables for the server process:
 
 
 
@@ -124,20 +133,20 @@ HTTP_PROXY=http://192.168.1.1
 XDG_DATA_HOME=/mnt/storage/$USER
 ```
 
-The `env-vars` file is reloaded, and the environment variables set again, when you restart RStudio or reload the configuration. See [Reloading Configuration Values](#reloading-configuration-values) for more information.
+The `env-vars` file is reloaded, and the environment variables set again, when you restart Posit Workbench or reload the configuration. See [Reloading configuration values](#reloading-configuration-values) for more information.
 
 ::: {.callout-note}
 This technique cannot be used to set the specific environment variables `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, because those variables control where configuration files are loaded from, and `env-vars` is *itself* a configuration file. Use your system's service manage to set those variables as described in [Alternate Configuration File Location].
 :::
 
 ::: {.callout-note}
-With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual R sessions. To set environment variables such as `HTTP_PROXY` for all R sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when R sessions are initialized (see [Profile Script Execution](../r_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
+With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual R sessions. To set environment variables such as `HTTP_PROXY` for all R sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when R sessions are initialized (see [Profile script execution](../r_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
 :::
 
 
-### Stopping and Starting
+### Stopping and starting
 
-During installation RStudio is automatically registered as a daemon which starts along with the rest of the system. The exact nature of this will depend on the init system in use on your system:
+During installation, Posit Workbench is automatically registered as a daemon which starts along with the rest of the system. The exact nature of this will depend on the init system in use on your system:
 
 - On systems using systemd (such as Debian 7, Ubuntu 15, and RedHat/CentOS 7), this registration is performed as a systemd script at `/etc/systemd/system/rstudio-server.service`. 
 - On systems using Upstart (such as older versions of Debian and Ubuntu, and RedHat/CentOS 6), this registration is performed using an Upstart script at `/etc/init/rstudio-server.conf`. 
@@ -157,7 +166,7 @@ To check the current stopped/started status of the server:
 $ sudo rstudio-server status
 ```
 
-### Reloading Configuration Values
+### Reloading configuration values
 
 To reload the server's configuration without restarting it, use the `reload` command:
 
@@ -172,11 +181,11 @@ Note that most configuration values cannot be applied without a full restart. Th
 1. **Logging configuration** (`logging.conf`), as described in [Logging](logging.qmd).
 2. **Environment variables** (`env-vars`), as described in [Setting Environment Variables].
 3. **Load balancing settings** (`load-balancer`), as described in [Load Balancing](../job_launcher/load_balancing.qmd).
-4. **nginx configuration** (`nginx.*.conf`), as described in [Customizing Default Proxy](../access_and_security/running_with_a_proxy.qmd#customizing-default-proxy).
-5. **Custom R version settings** (`r-versions`), as described in [Extended R Version Definitions](../r_versions/using_multiple_versions_of_r.html#extended-r-version-definitions).
-6. **Product license data**, as described in [License Management](../license_management/license_management.qmd).
+4. **nginx configuration** (`nginx.*.conf`), as described in [Customizing default proxy](../access_and_security/running_with_a_proxy.qmd#customizing-default-proxy).
+5. **Custom R version settings** (`r-versions`), as described in [Extended R version definitions](../r_versions/using_multiple_versions_of_r.html#extended-r-version-definitions).
+6. **Product license data**, as described in [License management](../license_management/license_management.qmd).
 
-### Managing Active Sessions
+### Managing active sessions
 
 There are a number of administrative commands which allow you to see what sessions are active and request suspension of running sessions.
 
@@ -186,9 +195,9 @@ To list all currently active sessions:
 $ sudo rstudio-server active-sessions
 ```
 
-#### Suspending Sessions
+#### Suspending sessions
 
-When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) RStudio suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
+When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) Posit Workbench suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
 
 To manually suspend an individual session:
 
@@ -211,7 +220,7 @@ $ sudo rstudio-server force-suspend-all
 
 The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active R sessions across the restart.
 
-#### Killing Sessions
+#### Killing sessions
 
 If you are for any reason unable to cooperatively suspend an R session using the commands described above you may need to force kill the session. Force killing a session results in SIGKILL being sent to the process, causing an immediate termination.
 
@@ -231,7 +240,7 @@ Note that these commands should be exclusively reserved for situations where sus
 
 ### Listing users {.pro-header}
 
-You can list all of the users that have signed in to RStudio Workbench by running the following command:
+You can list all of the users that have signed in to Posit Workbench by running the following command:
 
 ```bash
 $ sudo rstudio-server list-users
@@ -239,7 +248,7 @@ $ sudo rstudio-server list-users
 
 ### Adding users to the user database {.pro-header}
 
-Normally, when users sign in to RStudio Workbench for the first time, they are automatically added to the RStudio user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
+Normally, when users sign in to Posit Workbench for the first time, they are automatically added to the Posit Workbench user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
 
 ```bash
 $ sudo rstudio-server add-user <username> <0 or 1>
@@ -248,7 +257,7 @@ $ sudo rstudio-server add-user <username> <0 or 1>
 Specifying a 0 in the above command will add the user without admin privilege; specify a 1 to grant admin privilege.
 
 ::: {.callout-note}
-Users set as administrators in this way will be `Admin Superusers`. See [Administrator Superusers](administrative_dashboard.qmd#administrator-superusers).
+Users set as administrators in this way will be `Admin Superusers`. See [Administrator superusers](administrative_dashboard.qmd#administrator-superusers).
 :::
 
 ### Changing the admin status of a user {.pro-header}
@@ -261,9 +270,9 @@ $ sudo rstudio-server set-admin <username> <0 or 1>
 
 ### Locking and unlocking users {.pro-header}
 
-If you are using RStudio Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to RStudio, but will preserve their files. Locked users do not count against the named user limit on your license.
+If you are using Posit Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to Posit Workbench, but will preserve their files. Locked users do not count against the named user limit on your license.
 
-This feature may be used when a user leaves the organization or otherwise no longer needs access to RStudio Workbench on a permanent basis.
+This feature may be used when a user leaves the organization or otherwise no longer needs access to Posit Workbench on a permanent basis.
 
 To lock a user, click on the user on the *Users* admin page, and then click the *Lock* button in the upper right-hand corner of the screen.
 
@@ -274,13 +283,13 @@ $ sudo rstudio-server lock-user <username>
 $ sudo rstudio-server unlock-user <username>
 ```
 
-Note that RStudio's [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
+Note that Posit Workbench's [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
 
 ::: {.callout-note}
-To permanently terminate a user's access to allow re-assignment of their seat per the RStudio's [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/), simply lock that specific user's account.
+To permanently terminate a user's access to allow re-assignment of their seat per the Posit Workbench [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/), simply lock that specific user's account.
 :::
 
-### Taking the Server Offline
+### Taking the server offline
 
 If you need to perform system maintenance and want users to receive a friendly message indicating the server is offline you can issue the following command:
 
@@ -296,9 +305,9 @@ $ sudo rstudio-server online
 
 When the server is taken offline all R sessions will be suspended and no new sessions can be started. Session data will be saved but any running computations will be terminated.
 
-### Upgrading to a New Version
+### Upgrading to a new version
 
-If you perform an upgrade of RStudio and an existing version of the service is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
+If you perform an upgrade of Posit Workbench and an existing version of the service is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
 
 - Running R sessions are suspended so that future interactions with the server automatically launch the updated R session binary
 - Currently connected browser clients are notified that a new version is available and automatically refresh themselves.
@@ -306,24 +315,24 @@ If you perform an upgrade of RStudio and an existing version of the service is c
  
 When load balancing is configured upgrading multiple nodes may cause brief glitches if you upgrade each server one at a time. This is due to the possibility of two servers with different versions trying to coordinate. If some downtime is acceptable, we recommend taking all nodes offline before upgrading.
 
-To upgrade to a new version of RStudio you simply install the new version:
+To upgrade to a new version of Posit Workbench you simply install the new version:
 
 :::{.panel-tabset}
 # Debian/Ubuntu
 
 ```bash
-$ sudo gdebi <rstudio-package.deb>
+$ sudo gdebi <posit-workbench-package.deb>
 ```
 
 # RedHat/CentOS:
 
 ```bash
-$ sudo yum install <rstudio-package.rpm>
+$ sudo yum install <posit-workbench-package.rpm>
 ```
 
 # openSUSE/SLES:
 
 ```bash
-$ sudo zypper install <rstudio-package.rpm>
+$ sudo zypper install <posit-workbench-package.rpm>
 ```
 :::

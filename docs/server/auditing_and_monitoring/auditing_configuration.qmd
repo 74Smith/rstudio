@@ -4,9 +4,9 @@ aliases:
   - /auditing-and-monitoring.html#auditing-configuration
 ---
 
-### R Console Auditing
+### R console auditing
 
-RStudio Workbench can be optionally configured to audit all R console activity by writing console input and output to a central location (the `/var/lib/rstudio-server/audit/r-console` directory by default). This feature can be enabled using the `audit-r-console` setting. For example:
+Posit Workbench can be optionally configured to audit all R console activity by writing console input and output to a central location (the `/var/lib/rstudio-server/audit/r-console` directory by default). This feature can be enabled using the `audit-r-console` setting. For example:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -22,7 +22,7 @@ audit-r-console=all
 
 Note that if you choose to record both input and output you'll need considerably more storage available than if you record input only. See the [Storage Options] section below for additional discussion of storage requirements and configuration.
 
-#### Data Format
+#### Data format
 
 The R console activity for each user is written into individual files within the `r-console` data directory (by default `/var/lib/rstudio-server/audit/r-console`). The following fields are included:
 
@@ -47,9 +47,9 @@ audit-r-console-format=json
 Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
 
 
-### R Session Auditing
+### R session auditing
 
-RStudio Workbench can be optionally configured to write an audit log of session related events (e.g. login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
+Posit Workbench can be optionally configured to write an audit log of session related events (e.g., login/logout, session start/suspend/exit) to a central location (the `/var/lib/rstudio-server/audit/r-sessions` directory by default). This feature can be enabled using the `audit-r-sessions` setting. For example:
 
 ```ini
 # /etc/rstudio/rserver.conf
@@ -62,7 +62,7 @@ Note that this is enabled by default if you are using named user licenses.
 Session auditing is only supported for RStudio IDE R Sessions and is not currently supported for Jupyter or VS Code sessions.
 :::
 
-#### Data Format
+#### Data format
 
 The R session event log is written by default to the file at `/var/lib/rstudio-server/audit/r-sessions/r-sessions.csv`. The following fields are included:
 
@@ -78,11 +78,11 @@ The following values are valid for the event `type` field:
 
 |       |      | 
 |:--------------------|:--------------------------------------------------|
-| auth_login    | User logged in to RStudio Workbench; `data` contains name of admin user if they are impersonating the user |
+| auth_login    | User logged in to Posit Workbench; `data` contains name of admin user if they are impersonating the user |
 | auth_throttled | User temporarily blocked due to multiple login attempts (as defined by the option `auth-sign-in-throttle-seconds`) |
 | auth_unlicensed | User is locked or there is no license available |
 | auth_license_failed | User blocked due to a failure in obtaining a license |
-| auth_logout    | User logged out of RStudio Workbench |
+| auth_logout    | User logged out of Posit Workbench |
 | auth_login_failed | User login attempt failed because a local account may not exist |
 | session_start    |  R session started   |
 | session_suicide    | R session exiting due to suicide (internal error)    |
@@ -102,7 +102,7 @@ audit-r-sessions-format=json
 
 Note that when using the JSON format the entire file is not a valid JSON object but rather each individual line is one. This follows the Newline Delimited JSON specification supported by several libraries including the R **jsonlite** package.
 
-### Storage Options
+### Storage options
 
 You can customize both the location where audit data is written as well as the maximum amount of R session event data to log (by default this is 1 GB). To specify the root directory for audit data you use the `audit-data-path` setting. For example:
 
@@ -111,13 +111,13 @@ You can customize both the location where audit data is written as well as the m
 audit-data-path=/audit-data
 ```
 
-Note that this path affects the location of both R console auditing and R session auditing data. When RStudio Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd). If it is unable to change the ownership on this directory, it may be unable to write audit data under it.
+Note that this path affects the location of both R console auditing and R session auditing data. When Posit Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server permissions](../access_and_security/server_permissions.qmd). If it is unable to change the ownership on this directory, it may be unable to write audit data under it.
 
 ::: {.callout-note}
-When running RStudio Workbench in a Load Balanced cluster (see [Load Balancing](../load_balancing/load_balancing.qmd) for more details), the `audit-data-path` should be distinct for each instance of RStudio Workbench to prevent the servers from overwriting each others' data.
+When running Posit Workbench in a Load Balanced cluster (see [Load balancing](../load_balancing/load_balancing.qmd) for more details), the `audit-data-path` should be distinct for each instance of Posit Workbench to prevent the servers from overwriting each others' data.
 :::
 
-#### R Console Auditing Storage Options
+#### R console auditing storage options
 
 To specify the maximum amount of data to write to an individual user's R console log file you use the `audit-r-console-user-limit-mb` setting. For example:
 
@@ -145,7 +145,7 @@ This will cause log files to be rolled over once the maximum size is reached, an
 
 Note that if the month limit is not set, then log files will not be rotated automatically. Depending on the number of users and their activity level this means that you should either create a scheduled (e.g. cron) job to periodically move the files off the server onto auxiliary storage and/or ensure that the volume they are stored on has sufficient capacity. 
 
-#### R Session Auditing Storage Options
+#### R session auditing storage options
 
 To specify the maximum amount of R session event data to log you use the `audit-r-sessions-limit-mb` setting. For example:
 

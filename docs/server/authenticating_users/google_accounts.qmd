@@ -5,14 +5,14 @@ aliases:
 ---
 
 ::: {.callout-note}
-While it is still possible to configure this authentication method, note that in future releases of RStudio, this authentication method will migrate to use OpenID Connect instead; Google itself uses OpenID as an underlying authentication mechanism. Additionally, RStudio Desktop Pro clients will be unable to connect to RStudio Workbench when it is configured to use Google Authentication due to new restrictions from Google - see [Google's Notice](https://developers.googleblog.com/2020/08/guidance-for-our-effort-to-block-less-secure-browser-and-apps.html) for more information.
+While it is still possible to configure this authentication method, note that in future releases of RStudio, this authentication method will migrate to use OpenID Connect instead; Google itself uses OpenID as an underlying authentication mechanism. Additionally, RStudio Desktop Pro clients will be unable to connect to Posit Workbench when it is configured to use Google Authentication due to new restrictions from Google - see [Google's Notice](https://developers.googleblog.com/2020/08/guidance-for-our-effort-to-block-less-secure-browser-and-apps.html) for more information.
 :::
 
-RStudio Workbench can be configured to authenticate users via Google Accounts. This enables users to log in with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio whenever they are already logged into their Google account.
+Posit Workbench can be configured to authenticate users via Google Accounts. This enables users to log in with their existing Gmail or Google Apps credentials and to be automatically authenticated to RStudio whenever they are already logged into their Google account.
 
 ### Registering with Google
 
-In order to use Google Accounts with RStudio Workbench you need to register your server with Google for OAuth 2.0 Authentication. You do this by creating a new "Project" for your server in the *Google Developer Console*:
+In order to use Google Accounts with Posit Workbench you need to register your server with Google for OAuth 2.0 Authentication. You do this by creating a new "Project" for your server in the *Google Developer Console*:
 
 <https://console.developers.google.com/>
 
@@ -27,7 +27,7 @@ You'll then be presented with a dialog used to create a new client ID:
 
 You should select "Web application" as the application type and provide two URLs that correspond to the server you are deploying on. The screenshot above uses `https://www.example.com` as the host, you should substitute your own domain and port (if not using a standard one like 80 or 443) in your configuration.
 
-This will result in two values which you'll need to provide as part of the RStudio Workbench configuration: `client-id` and `client-secret` (they'll be displayed in the *Google Developer Console* after you complete the dialog).
+This will result in two values which you'll need to provide as part of the Posit Workbench configuration: `client-id` and `client-secret` (they'll be displayed in the *Google Developer Console* after you complete the dialog).
 
 ### Enabling Google Accounts
 
@@ -60,9 +60,9 @@ $ sudo chmod 0600 /etc/rstudio/google-client-secret
 The above `client-id` and `client-secret` aren't the actual values you'll use. Rather, you should substitute the values that you obtained from Google when registering your site for OAuth authentication.
 :::
 
-### Translating to Local Accounts
+### Translating to local accounts
 
-#### Creating Matching Accounts
+#### Creating matching accounts
 
 Once a user is authenticated via Google Accounts it's necessary to map their Google Accounts identity to a local system account. The default and most straightforward way to do this is to create a local account with a username identical to their Google email address.
 
@@ -85,7 +85,7 @@ If the users you are creating will only be accessing the server via RStudio, you
 $ sudo adduser --force-badname --disabled-login --disabled-password <username>
 ```
 
-#### Using an Account Mappings File
+#### Using an account mappings file
 
 Alternatively, you map create local accounts that do not match Google email addresses and then specify a mapping of Google accounts to local accounts via the `/etc/rstudio/google-accounts` configuration file. For example:
 
@@ -98,7 +98,7 @@ sally.jones@gmail.com=sjones
 Note that changes to the `google-accounts` configuration file take effect immediately and do not require a server restart.
 
 
-### Proxy Considerations
+### Proxy considerations
 
 If you are running RStudio behind a proxy, you will need to configure your proxy in a way that RStudio can tell the Google Web Services to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd).
 

@@ -1,0 +1,12 @@
+---
+title: "Guide for Jupyter Notebook"
+---
+
+Please refer to the [Jupyter Notebook Documentation](https://jupyter-notebook.readthedocs.io/en/latest/index.html) for details on how to use Juptyer Notebook. Common topics include:
+
+- [Structure of a Notebook Document](https://jupyter-notebook.readthedocs.io/en/latest/notebook.html#structure-of-a-notebook-document)
+- [Installing Kernels](https://jupyter-notebook.readthedocs.io/en/latest/notebook.html#installing-kernels)
+- [Notebook Basics](https://jupyter-notebook.readthedocs.io/en/latest/examples/Notebook/Notebook%20Basics.html#)
+- [Running Code](https://jupyter-notebook.readthedocs.io/en/latest/examples/Notebook/Running%20Code.html)
+- [Markdown Cells](https://jupyter-notebook.readthedocs.io/en/latest/examples/Notebook/Working%20With%20Markdown%20Cells.html)
+- [Keyboard Shortcuts](https://jupyter-notebook.readthedocs.io/en/latest/examples/Notebook/Custom%20Keyboard%20Shortcuts.html)

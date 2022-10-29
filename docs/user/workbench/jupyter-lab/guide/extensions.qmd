@@ -1,0 +1,48 @@
+---
+title: "JupyterLab Extensions"
+---
+
+JupyterLab is highly customizable and has a rich ecosystem of extensions that can extend JupyterLab's functionality. This page explains the different methods of installing extensions while using JupyterLab in Posit Workbench.
+
+JupyterLab extensions are either installed locally to the user or global to the server.
+
+- Local extensions are installed by each user and are not shared with other users.
+- Global extensions are installed by an administrator on each server and are shared across all users automatically.
+
+## Extensions Manager  
+
+Open the Extensions Manager by clicking on the puzzle piece icon in the left sidebar.
+
+![](../../images/jupyterlab/jupyterlab-extensions-button.png){fig-alt="JuypterLab extensions manager button"}
+
+The Extensions Manager comprises several components, a search box (top-center), and three panels spanning the rest of the view.
+
+The three panels are:
+
+1. WARNING
+1. INSTALLED
+1. DISCOVER
+
+The WARNING panel contains a message about the risks of installing third-party extensions with an option to Enable or Disable extensions. The **Enable** button must be clicked to use extensions in JupyterLab.
+
+The INSTALLED panel lists every extension currently installed, globally on the server or by you. Click an extension name to visit the source repository and use the **About** button to find additional information.
+
+The DISCOVER panel lists extensions in the NPM registry that are not installed. These are filtered by the search box at the top of the Extension Manager.
+
+## Installing extensions
+
+We recommend installing extensions from [The Python Package Index](https://pypi.org/) (PyPI) with `pip` instead of utilizing the JuypterLab Extensions Manager UI. Installing with `pip` will allow for both source and prebuilt extensions, whereas only prebuilt extensions may be installed from the Extensions Manager UI.
+
+::: callout-note
+Installing an extension from a JupyterLab session with `pip` will default to installing in your user `site-packages` directory because the server `site-packages` directory is not writeable. To install an extension globally, an administrator with access to the server `site-packages` directory will need to execute the `pip` installation command.
+:::
+
+For example, to install the [Git](https://github.com/jupyterlab/jupyterlab-git) extension: `pip install --upgrade jupyterlab jupyterlab-git`
+
+After successfully installing an extension, press the refresh button located on the top-right side of the INSTALLED panel to see it listed in the INSTALLED panel.
+
+![](../../images/jupyterlab/jupyterlab-extensions-refresh-button.png){fig-alt="JuypterLab extensions list refresh button"}
+
+::: callout-note
+Source extensions require a rebuild of JupyterLab. After installing such an extension, restart your JupyterLab session to ensure full functionality.
+:::

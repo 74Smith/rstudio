@@ -1,10 +1,10 @@
 /*
  * AppRoute.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -21,30 +21,27 @@ class AppRoute extends React.Component {
   public render() {
 
     // Read querystring parameters
-    let job: string | null = null;
-    let resumeSession : string | null = null;
-    let projectId : string | null = null;
-    const values = window.location.search.substring(1).split('&');
-    for (const value of values) {
-      const parsed = value.split('=');
-      if (parsed[0] === 'job' && parsed.length > 1) {
-        job = decodeURIComponent(parsed[1]);
-        continue;
-      } else if (parsed[0] === 'resumeSession' && parsed.length > 1) {
-        resumeSession = decodeURIComponent(parsed[1]);
-        continue;
-      } else if (parsed[0] === 'projectId' && parsed.length > 1) {
-        projectId = decodeURIComponent(parsed[1]);
-      }
+    const searchParams = new URLSearchParams(window.location.search);
+    const job = searchParams.get('job');
+    const resumeSession = searchParams.get('resumeSession');
+    const projectId = searchParams.get('projectId');
+
+    if (window.location.search) {
+      // strip off the url search parameters now that we have parsed them
+      // this prevents potential navigation loops later from redirects
+      //
+      // if a page performs a "go back" navigation, it will land on the homepage
+      // with no search parameters, which will stop it from attempting to navigate
+      window.history.replaceState({}, '', window.location.toString().slice(0, -(window.location.search.length)));
     }
 
-    if (job === null) {
+    if (!job) {
       // No job querystring parameter specified; render homepage or rdplaunch page
       let page = 'home';
       if (window.location.pathname.search('rdplaunch.htm') !== -1) {
         page = 'rdplaunch';
       }
-         
+
       return <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>;
     } else {
       // Load requested job

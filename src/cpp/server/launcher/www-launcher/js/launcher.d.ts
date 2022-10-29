@@ -35,9 +35,14 @@ interface ResourceLimit {
     defaultValue?: string;
     maxValue?: string;
 }
+interface SessionLang {
+    name: string;
+    available: boolean;
+}
 interface WorkbenchDefaults {
     default_cluster: string;
     default_image: string;
+    lang: SessionLang;
 }
 interface WorkbenchInfo {
     supports_interactive_sessions: boolean;
@@ -49,6 +54,7 @@ interface Image {
 }
 interface Cluster {
     name: string;
+    type: string;
     placementConstraints: Array<PlacementConstraint>;
     queues: Array<string>;
     images: Array<Image>;
@@ -66,7 +72,7 @@ interface InfoResult {
     clusters: Cluster[];
     result: boolean;
     version: Version;
-    workbenches: Map<string, WorkbenchDefaults>;
+    workbenches: Record<string, WorkbenchDefaults>;
 }
 interface InternalError {
     category: string;
@@ -179,13 +185,15 @@ declare class LabeledFormControl {
 }
 declare class LauncherUI {
     readonly host: HTMLElement;
-    readonly rpcUrlPrefix: string;
+    readonly rpcUrlPrefix: string | (() => Promise<string>);
     readonly input: LaunchInput;
     uiOptions?: LauncherUIOptions;
     private onLaunchSpecModified;
-    constructor(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions);
-    initialize(): void;
+    private onUiRender;
+    constructor(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions);
+    initialize(): Promise<void>;
     setOnLaunchSpecModified(value: (spec: LaunchSpec) => void): void;
+    setOnUiRender(value: (info: InfoResult, uiOptions: LauncherUIOptions) => void): void;
     renderError(error: ServerError): void;
     renderUI(info: InfoResult, uiOptions: LauncherUIOptions): void;
     hasCollection(collection: Array<any>): boolean;
@@ -206,5 +214,6 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
     availableClusters: Array<Cluster>;
+    canStartSession: boolean;
 }
-declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;
+declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;
