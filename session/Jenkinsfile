@@ -116,7 +116,42 @@ try {
                             sh "docker/jenkins/publish-build.sh --build session/${current_container.os}-${current_container.arch} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${current_container.arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
                         }
                     }
-                }
+                    stage('build docker image') {
+                        def build_docker_for_os = ["bionic", "centos7"]
+                        def build_docker_for_arch = ["amd64", "x86_64"]
+                        if (current_container.os in build_docker_for_os && current_container.arch in build_docker_for_arch) {
+                            withCredentials(bindings: [
+                                usernamePassword(
+                                    credentialsId: 'github-rstudio-jenkins',
+                                    usernameVariable: 'GITHUB_USERNAME',
+                                    passwordVariable: 'GITHUB_PAT'
+                                )
+                            ]) {
+                                def curl_cmd = """
+                                    curl \
+                                        --silent \
+                                        --output \${OUTPUT_FILE} \
+                                        --write-out "%{http_code}" \
+                                        -X POST \
+                                        -H "Accept: application/vnd.github+json" \
+                                        -H "Authorization: Bearer \${GITHUB_PAT}" \
+                                        https://api.github.com/repos/rstudio/rstudio-docker-products/actions/workflows/build-preview-webhook.yaml/dispatches \
+                                        -d '{"ref":"dev","inputs":{"product":"r-session-complete","os":"${current_container.os}","version":"${rstudioVersion}","type":"daily"}}'
+                                """.trim()
+                                sh """
+                                   OUTPUT_FILE=\$(mktemp)
+                                   HTTP_CODE=\$(${curl_cmd})
+                                   if [ \${HTTP_CODE} -lt 200 -o \${HTTP_CODE} -gt 299 ] ; then
+                                     >&2 cat \$OUTPUT_FILE
+                                     exit 22
+                                   fi
+                                   cat \$OUTPUT_FILE
+                                   rm \$OUTPUT_FILE
+                                   """
+                            } //withCredentials
+                        } // if
+                    } // stage
+                } // node
             }
         }
 
