@@ -1560,6 +1560,11 @@ void constructJob(const std::string& sessionUrl,
    pJob->name = name;
    pJob->tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
                kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
+
+   pJob->user = profile.context.username;
+   pJob->exe = getServerStringOption(kLauncherPath);
+   pJob->args = args;
+
    if (isJupyter)
    {
       pJob->tags.push_back(kLauncherJupyterSessionTag);
@@ -1596,10 +1601,6 @@ void constructJob(const std::string& sessionUrl,
          pJob->args.push_back(execCommand);
       }
    }
-
-   pJob->user = profile.context.username;
-   pJob->exe = getServerStringOption(kLauncherPath);
-   pJob->args = args;
 
    // Set the session storage type
    pJob->args.push_back("--session-use-file-storage");
