@@ -93,7 +93,7 @@ To configure the Job Launcher, create and modify the `/etc/rstudio/launcher.conf
 | ------------- | -------------------------------------------------------------- | -------------- | ----------------------------------------------------- |
 | name          | Friendly name of the cluster                                   | **Y**          |               				          | 
 | type          | Type of the cluster (for human consumption, display purposes)  | **Y**          | The plugin type. Can be one of `Local`, `Kubernetes`, or `Slurm` |
-| exe           | Path to the plugin executable for this cluster                 | **N**          | If using a Workbench plugin like `Local`, `Kubernetes`, or `Slurm`, this will be inferred from the value of `type`. If using a custom plugin, you must provide the executable path by configuring this option. |
+| exe           | Path to the plugin executable for this cluster                 | **N**          | If using a plugin provided by Posit like `Local`, `Kubernetes`, or `Slurm`, this will be inferred from the value of `type`. If using a custom plugin, you must provide the executable path by configuring this option. |
 | config-file   | Path to the configuration file for the plugin                  | **N**          | Each plugin will have its own default config location |
 | allowed-groups | Comma-separated list of user groups that may access this cluster | **N**       | Empty (all groups may access)                         |
 
