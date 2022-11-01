@@ -53,7 +53,7 @@ ProgramStatus Options::read()
       value<std::string>(&minExtVersion_)->default_value("auto"),
       "deprecated: Workbench installation now includes the extension")
      ("args",
-      value<std::string>(&args_)->default_value("--version --host=0.0.0.0"),
+      value<std::string>(&args_)->default_value("--host=0.0.0.0"),
       "additional arguments passed to executable")
      ("session-clusters",
       value<std::string>(&sessionClusters_)->default_value(""),
