@@ -347,7 +347,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         const { spec } = (evt as LaunchSpecModifiedEvent);
         sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
-        this.setState({canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
+        this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
       });
     });
 

@@ -475,7 +475,7 @@ test('test that launcher displays a message when JupyterLab session components a
 
             const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
             expect(fieldSetEl.textContent?.includes('JupyterLab Sessions cannot be started because a necessary dependency is not installed: Jupyter.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system adminstrator for assistance.')).toBe(true);
+            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
             expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
             const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
@@ -524,7 +524,7 @@ test('test that launcher displays a message when Jupyter Notebook session compon
 
             const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
             expect(fieldSetEl.textContent?.includes('Jupyter Notebook Sessions cannot be started because a necessary dependency is not installed: Jupyter.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system adminstrator for assistance.')).toBe(true);
+            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
             expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
             const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
@@ -573,7 +573,7 @@ test('test that launcher displays a message when RStudio Pro session components 
 
             const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
             expect(fieldSetEl.textContent?.includes('RStudio Pro Sessions cannot be started because a necessary dependency is not installed: R.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system adminstrator for assistance.')).toBe(true);
+            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
             expect(fieldSetEl.textContent?.includes('More details about installing R can be found here.')).toBe(true);
 
             const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
@@ -622,7 +622,7 @@ test('test that launcher displays a message when VS Code session components are 
 
             const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
             expect(fieldSetEl.textContent?.includes('VS Code Sessions cannot be started because a necessary dependency is not installed: code-server.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system adminstrator for assistance.')).toBe(true);
+            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
             expect(fieldSetEl.textContent?.includes('More details about installing code-server can be found here.')).toBe(true);
 
             const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;

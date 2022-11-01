@@ -396,37 +396,34 @@ class LauncherUI {
 
       // Get the currently selected workbench's default cluster image
       const workbenchObj = this.info.workbenches[workbench];
-      if (this.input.show_workbenches) {
-        this.canStartSession = workbenchObj.lang?.available ?? true;
-        if (!this.canStartSession)
-          {
-            let sessionName = workbench;
-            if (sessionName === "RStudio") {
-              sessionName += " Pro"
-            }
+      this.canStartSession = workbenchObj.lang?.available ?? true;
+      if (!this.canStartSession && workbenchObj.lang) {
+        let sessionName = workbench;
+        if (sessionName === "RStudio") {
+          sessionName += " Pro"
+        }
 
-            const lang = workbenchObj.lang.name;
-            let url = "";
-            if (lang === "Jupyter") {
-              url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
-            } else if (lang === "R") {
-              url = "https://docs.rstudio.com/resources/install-r/";
-            } else if (lang === "code-server") {
-              url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html"
-            }
+        const lang = workbenchObj.lang.name;
+        let url = "";
+        if (lang === "Jupyter") {
+          url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+        } else if (lang === "R") {
+          url = "https://docs.rstudio.com/resources/install-r/";
+        } else if (lang === "code-server") {
+          url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html"
+        }
 
-            this.options.innerHTML = `
-            </br>
-            <p>
-            ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
-              Please contact your system adminstrator for assistance.
-              </p>
-            </br>
-            <p>
-            More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
-              </p>`;
-            return;
-          }
+        this.options.innerHTML = `
+        </br>
+        <p>
+        ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
+          Please contact your system administrator for assistance.
+          </p>
+        </br>
+        <p>
+        More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
+          </p>`;
+        return;
       }
 
       const filterFunc = (property, item) =>  {
