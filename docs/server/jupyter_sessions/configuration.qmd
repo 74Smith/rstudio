@@ -4,7 +4,11 @@ aliases:
   - /jupyter-sessions.html#configuration-2
 ---
 
-Configuration of the Jupyter feature is handled via the config file `/etc/rstudio/jupyter.conf`. Note that this file is not automatically created by RStudio, and must be created before being configured, and the Jupyter feature is disabled by default. The following table lists the various configuration options that are available to be specified in the `jupyter.conf` configuration file:
+Configuration of the Jupyter feature is handled via the config file
+`/etc/rstudio/jupyter.conf`. Note that this file is not automatically created by
+RStudio, and must be created before being configured, and the Jupyter feature is
+enabled by default. The following table lists the various configuration options
+that are available to be specified in the `jupyter.conf` configuration file:
 
 **/etc/rstudio/jupyter.conf**
 
@@ -12,7 +16,7 @@ Configuration of the Jupyter feature is handled via the config file `/etc/rstudi
 |-----------------|-----------------------|-----------------|-----------------|
 | labs-enabled                    | Enables launching of JupyterLab sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 0 (disabled)                                    |     |
 | notebooks-enabled               | Enables launching of Jupyter Notebook sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                | 0 (disabled)                                    |     |
-| jupyter-exe                     | Path to the Jupyter executable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | /usr/local/bin/jupyter                          |     |
+| jupyter-exe                     | Path to the Jupyter executable. A `WORKBENCH_JUPYTER_PATH` environment variable on the session will take precedence over this setting, and `jupyter` on the `PATH` will be used as a fallback.                                                                                                                                                                                                                                                                                                   |  ""                         |     |
 | lab-command                     | The Jupyter command to run when starting a Lab session.                                                                                                                                                                                                                                                                                                                                                                                                                                        | lab                                             |     |
 | lab-version                     | The version of Jupyter Lab being used. If set to `auto`, the version is automatically detected by running the Jupyter Lab version command on the Posit Workbench node. If Jupyter is being launched via the Launcher and is not installed on the Posit Workbench node, must set this to the version in use. Using different Jupyter versions for different sessions is not supported.           | auto                                            |     |
 | lab-args                        | Arguments to be passed to the Jupyter Lab command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing!                                                                                                                                                                         | \--no-browser \--allow-root \--ip=0.0.0.0       |     |
@@ -30,7 +34,10 @@ Configuration of the Jupyter feature is handled via the config file `/etc/rstudi
 | session-cull-connected          | Whether or not to cull sessions that have a browser connected. Regardless of this setting, only idle (unused) sessions are culled. Sets the `--MappingKernelManager.cull_connected` Jupyter setting.                                                                                                                                                                                                                                                                                           | 1 (true)                                        |     |
 
 ::: callout-warning
-Zombie sessions are process that have finished their task, but the parent process have likely died/crashed. These sessions degrade performance of the server. It is recommended that you configure culling for your sessions using the Configuration Options listed above.
+Zombie sessions are processes that have finished their task, but the parent
+process have likely died/crashed. These sessions degrade performance of the
+server. It is recommended that you configure culling for your sessions using the
+Configuration Options listed above.
 :::
 
 For example, your `jupyter.conf` file might look like the following:
@@ -47,9 +54,20 @@ default-session-container-image=rstudio:jupyter-session
 
 ### Jupyter versions
 
-Currently, Posit Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter Notebooks 6.x. Due to differences between Jupyter versions, Posit Workbench needs to know the versions of Jupyter Notebook and Jupyter Lab that are in use. They can be automatically detected by Posit Workbench on start up by running the Jupyter command, or can be specified by using the `lab-version` and `notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version detection is done if the default value of `auto` is used.
+Currently, Posit Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter
+Notebooks 6.x. Due to differences between Jupyter versions, Posit Workbench
+needs to know the versions of Jupyter Notebook and Jupyter Lab that are in use.
+They can be automatically detected by Posit Workbench on start up by running the
+Jupyter command, or can be specified by using the `lab-version` and
+`notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version
+detection is done if the default value of `auto` is used.
 
-If you are running Jupyter in a remote cluster like Kubernetes, you will need to manually specify the version of Jupyter if it is not locally installed or is not running the same version as the remote cluster. Due to differences in routing, running against multiple different versions of Jupyter in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
+If you are running Jupyter in a remote cluster like Kubernetes, you will need to
+manually specify the version of Jupyter if it is not locally installed or is not
+running the same version as the remote cluster. Due to differences in routing,
+running against multiple different versions of Jupyter in different Launcher
+clusters simultaneously is not supported - the versions must match in all
+clusters.
 
 You should specify a full Jupyter 3-part version number like so:
 
@@ -61,34 +79,70 @@ notebook-version=6.2.0
 
 ### Launcher Configuration
 
-When creating containerized Jupyter sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers.
+When creating containerized Jupyter sessions via the Job Launcher, you will need
+to specify mount points as appropriate to mount the users' home drives and any
+other desired paths. In order for sessions to run properly within containers, it
+is **required** to mount the home directories into the containers.
 
-For more information, see [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts). Note that you can specify the `Workbench` with either `JupyterLab` or `Jupyter Notebook` to configure mount entries that should only be mounted for JupyterLab and Jupyter Notebook sessions, respectively.
+For more information, see [Launcher
+mounts](../job_launcher/configuration.qmd#launcher-mounts). Note that you can
+specify the `Workbench` with either `JupyterLab` or `Jupyter Notebook` to
+configure mount entries that should only be mounted for JupyterLab and Jupyter
+Notebook sessions, respectively.
 
 ::: callout-note
-If you are using NFSv3 for the shared storage for user home directories, you will need to set the `local_lock=all` NFS setting in /etc/fstab in order for Jupyter sessions to work properly. Failure to do this will cause Jupyter sessions to hang. For this reason, we strongly recommend the use of NFSv4 for Jupyter sessions. See the [NFS documentation](https://linux.die.net/man/5/nfs) for information on NFS settings.
+If you are using NFSv3 for the shared storage for user home directories, you
+will need to set the `local_lock=all` NFS setting in /etc/fstab in order for
+Jupyter sessions to work properly. Failure to do this will cause Jupyter
+sessions to hang. For this reason, we strongly recommend the use of NFSv4 for
+Jupyter sessions. See the [NFS documentation](https://linux.die.net/man/5/nfs)
+for information on NFS settings.
 :::
 
 ::: callout-note
-Only a user's home folder is visible within Jupyter sessions. To access other folders, create symbolic links to them within the home folder.
+Only a user's home folder is visible within Jupyter sessions. To access other
+folders, create symbolic links to them within the home folder.
 :::
 
 ### Container configuration
 
-When running Jupyter sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch Jupyter sessions contain, at minimum, the following:
+When running Jupyter sessions in containers, such as by using the Kubernetes Job
+Launcher plugin, you will need to ensure that the image(s) used to launch
+Jupyter sessions contain, at minimum, the following:
 
 1)  Python 2.7 or Python 3.x
 2)  JupyterLab and/or Jupyter Notebook installation
 3)  RStudio session binaries
-4)  If creating container users (see [Server configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
+4)  If creating container users (see [Server
+    configuration](../job_launcher/configuration.qmd#server-configuration)), you
+    must have the `libuser1-dev` or `libuser-devel` packages, depending on your
+    platform to install the libuser library and development tools.
 
-For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any Jupyter session images you intend to create. This will allow you to use that one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add/modify Jupyter versions or add additional versions of Python if desired. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
+The path to `jupyter` might vary from container to container. By specifying a 
+`WORKBENCH_JUPYTER_PATH` environment variable in your container build, you can
+ensure that the desired Jupyter installation will be executed by workbench. If
+no such environment variable is found, then the `jupyter-exe` path in
+`jupyter.conf` will be used. Failing both of those options, Workbench will look
+for `jupyter` on the `PATH`.
+
+For ease of use, it is recommended that you use the `r-session-complete` Docker
+image as a base for any Jupyter session images you intend to create. This will
+allow you to use that one base image to provide Jupyter itself and a default
+version of Python, which you can extend if necessary to add/modify Jupyter
+versions or add additional versions of Python if desired. See [Docker
+Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
 ### Installing the Jupyter Notebook plugin
 
-Posit Workbench can further integrate with Jupyter Notebooks by utilizing the `rsp-jupyter` Jupyter Notebook plugin. This plugin will automatically track and write recently opened notebooks to the Workbench homepage under the *Recent Projects* section, and also provides an easy way for users to leave their notebooks and return to the homepage.
+Posit Workbench can further integrate with Jupyter Notebooks by utilizing the
+`rsp-jupyter` Jupyter Notebook plugin. This plugin will automatically track and
+write recently opened notebooks to the Workbench homepage under the *Recent
+Projects* section, and also provides an easy way for users to leave their
+notebooks and return to the homepage.
 
-If running Workbench in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
+If running Workbench in containers via the `r-session-complete` Docker image,
+you do not need to install the Notebook plugin, as it comes with the container.
+Otherwise, to install and enable the plugin, run the following commands:
 
 ``` bash
 pip install rsp_jupyter
@@ -106,23 +160,47 @@ To upgrade the plugin, you must first uninstall and then reinstall it.
 
 ### Installing the JupyterLab Extension
 
-Posit Workbench JupyterLab Sessions are intended to be run with the Posit Workbench JupyterLab extension installed. The extension provides JupyterLab sessions with a Posit Workbench home button and allows users to access remote web servers they are developing in their JupyterLab extensions through their browser.
+Posit Workbench JupyterLab Sessions are intended to be run with the Posit
+Workbench JupyterLab extension installed. The extension provides JupyterLab
+sessions with a Posit Workbench home button and allows users to access remote
+web servers they are developing in their JupyterLab extensions through their
+browser.
 
-The JupyterLab extension can be installed using `pip`, but it must be installed within the same Python environment that Jupyter is installed in. Additionally, the extension must be installed on the node that hosts the users sessions (e.g. the docker image used by a pod in a Kubernetes cluster). To install the extension with `pip`, an admin with write permissions to the Python directory can run the following command:
+The JupyterLab extension can be installed using `pip`, but it must be installed
+within the same Python environment that Jupyter is installed in. Additionally,
+the extension must be installed on the node that hosts the users sessions (e.g.
+the docker image used by a pod in a Kubernetes cluster). To install the
+extension with `pip`, an admin with write permissions to the Python directory
+can run the following command:
 
     pip install workbench_jupyterlab
 
-If a user launches a JupyterLab Session without the extension installed, Posit Workbench will attempt to install the extension while launching the session. In the most common scenario, the user will not have write access to the Python environment, and the extension will only be installed for that individual user. To perform this install, Posit Workbench must be able to access [www.pypi.org](https://pypi.org/). To provide the best user experience, it is recommended that an admin pre-installs the Posit Workbench JupyterLab extension before users run JupyterLab sessions.
+If a user launches a JupyterLab Session without the extension installed, Posit
+Workbench will attempt to install the extension while launching the session. In
+the most common scenario, the user will not have write access to the Python
+environment, and the extension will only be installed for that individual user.
+To perform this install, Posit Workbench must be able to access
+[www.pypi.org](https://pypi.org/). To provide the best user experience, it is
+recommended that an admin pre-installs the Posit Workbench JupyterLab extension
+before users run JupyterLab sessions.
 
-To read more about the extension and check the latest available version number, visit <https://pypi.org/project/workbench-jupyterlab/>.
+To read more about the extension and check the latest available version number,
+visit <https://pypi.org/project/workbench-jupyterlab/>.
 
 ::: callout-note
-If the extension hasn't been installed when the user launches a session, they can install it themselves using the same `pip` command. However, the install will not fully complete until they launch their next JupyterLab session. When the extension is installed within an active JupyterLab session, only its front-end components are installed for that session, and server proxying will not work properly.
+If the extension hasn't been installed when the user launches a session, they
+can install it themselves using the same `pip` command. However, the install
+will not fully complete until they launch their next JupyterLab session. When
+the extension is installed within an active JupyterLab session, only its
+front-end components are installed for that session, and server proxying will
+not work properly.
 :::
 
 ### Adding Python environments to Jupyter
 
-You can add new Python virtual environments or conda environments to Jupyter as Python Kernels that users can select, allowing them to have flexibility in the Python versions they can use.
+You can add new Python virtual environments or conda environments to Jupyter as
+Python Kernels that users can select, allowing them to have flexibility in the
+Python versions they can use.
 
 The following steps show how to add a new Python virtualenv as a Kernel to Jupyter:
 
@@ -147,7 +225,8 @@ sudo ipython kernel install --name "myenv" --display-name "My Python Environment
 sudo jupyter kernelspec list
 ```
 
-Once the Kernel is listed in the output of the `jupyter kernelspec list` command, it will be available for use in both JupyterLab and Jupyter Notebooks.
+Once the Kernel is listed in the output of the `jupyter kernelspec list`
+command, it will be available for use in both JupyterLab and Jupyter Notebooks.
 
 To remove the kernel, simply run the following command:
 
@@ -159,7 +238,9 @@ For more information, see the [IPython docs](https://ipython.readthedocs.io/en/s
 
 ### Installing JupyterLab extensions
 
-With the release of JupyterLab 3, it is now easier for system administrator to add extensions to Jupyter by using `pip`. Simply `pip install` the extension you want, and it will show up in JupyterLab sessions launched from Posit Workbench.
+With the release of JupyterLab 3, it is now easier for system administrator to
+add extensions to Jupyter by using `pip`. Simply `pip install` the extension you
+want, and it will show up in JupyterLab sessions launched from Posit Workbench.
 
 For example, to install the `jupyterlab-kernelspy` extension using pip:
 
@@ -168,9 +249,17 @@ pip install jupyterlab-kernelspy
 ```
 
 ::: callout-note
-You will need to install the desired extensions on all Launcher nodes that are running JupyterLab sessions. For containerized sessions, the extension must be installed in the container image(s) that are used.
+You will need to install the desired extensions on all Launcher nodes that are
+running JupyterLab sessions. For containerized sessions, the extension must be
+installed in the container image(s) that are used.
 :::
 
-There is no need to explicitly enable or disable the extension. Once installed, active sessions can see the extension after refreshing the browser. Other extensions can be found on the [Pypi.org site](https://pypi.org).
+There is no need to explicitly enable or disable the extension. Once installed,
+active sessions can see the extension after refreshing the browser. Other
+extensions can be found on the [Pypi.org site](https://pypi.org).
 
-In previous versions of JupyterLab, you needed to install packages from source and build them with `nodejs`. This flow is still supported, but installing prebuilt extensions via `pip` is much simpler. For more information, see the [JupyterLab extension docs](https://jupyterlab.readthedocs.io/en/stable/user/extensions.html).
+In previous versions of JupyterLab, you needed to install packages from source
+and build them with `nodejs`. This flow is still supported, but installing
+prebuilt extensions via `pip` is much simpler. For more information, see the
+[JupyterLab extension
+docs](https://jupyterlab.readthedocs.io/en/stable/user/extensions.html).
