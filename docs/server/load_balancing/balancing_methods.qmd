@@ -4,7 +4,7 @@ aliases:
   - /load-balancing.html#balancing-methods
 ---
 
-There are four methods available for balancing Workbench SEssions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
+There are four methods available for balancing Workbench Sessions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
 
 ### Sessions
 

@@ -146,7 +146,7 @@ To support launching Workbench Sessions via the Slurm Launcher plugin, the follo
 
 * The Workbench host must have network access to every Slurm node that may run a Workbench Session via any TCP port
 * Slurm nodes must have network access to the Workbench host via the `launcher-sessions-callback-address` in order to support launcher jobs via the session, as described in [Launcher Configuration](../job_launcher/configuration.qmd)
-* To incorporate Workbench Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run Workbench Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
+* To incorporate RStudio Pro Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run RStudio Pro Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
 
 If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-requeue=1`) and Workbench Sessions may be preempted by higher priority jobs, it is advisable to set the Slurm preemption mode to `SUSPEND` rather than `REQUEUE` to avoid any loss of data in the Session. For more details, please see the [Slurm Preemption Documentation](https://slurm.schedmd.com/preempt.html).
 

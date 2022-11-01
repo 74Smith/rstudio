@@ -10,7 +10,7 @@ There are several requirements for nodes within Posit Workbench clusters:
 
 2.  Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical, with the exception of options related to the address of each node (`www-host-name` in `load-balancer`, `www-address` and `www-port` in `rserver.conf`).
 
-3.  User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by Posit users, and also to the rstudio service user account.
+3.  User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by Workbench users, and also to the Workbench service user account, `rstudio-server`.
 
 4.  The clocks on all nodes must be synchronized.
 
@@ -328,7 +328,7 @@ $ sudo rstudio-server start
 
 To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty for default settings. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
-Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects the Workbench's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
+Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects Workbench's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
 
 The `rstudio-server delete-node` command can be used to permanently remove nodes from the database and cluster, but data loss can occur if this command is run for a node that is actively running sessions. To prevent this, the node should first be stopped. Alternatively, you can follow the instructions in [Endpoint Status] to view active sessions on the node and suspend them using any of the [Session Management] suspend commands. The `delete-node` command can also be used to remove entries from the database that do not represent any physical node in the cluster. These entries may exist with an invalid host or IP address and a status that is not "Online", if an attempt was made to bring a node online before it was properly configured.
 
@@ -428,13 +428,13 @@ $ id -u jsmith
 
 If NFS volumes containing shared storage are unmounted during a Workbench session that session will become unreachable. Furthermore, unmounting can cause loss or corruption of file locks (see section below). If you are having problems related to accessing user directories then fully resetting the connections between Workbench nodes and NFS will often resolve them. To perform a full reset:
 
-1)  Stop Workbench on all nodes (`sudo rstudio-server stop`).
+1)  Stop the Workbench server on all nodes (`sudo rstudio-server stop`).
 
 2)  Fully unmount the NFS volume from all nodes.
 
 3)  Remount the NFS volume on all nodes.
 
-4)  Restart Workbench on all nodes (`sudo rstudio-server start`).
+4)  Restart the Workbench server on all nodes (`sudo rstudio-server start`).
 
 #### File Locking Problems
 
