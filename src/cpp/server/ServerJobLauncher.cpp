@@ -1583,7 +1583,7 @@ void constructJob(const std::string& sessionUrl,
 
       std::string execCommand = jupyter::options().jupyterExe();
       if (execCommand != "") {
-         pJob->args.push_back("--session-exec-path");
+         pJob->args.push_back("--" kLauncherEditorExecPath);
          pJob->args.push_back(execCommand);
       }
    }
@@ -1595,7 +1595,7 @@ void constructJob(const std::string& sessionUrl,
 
       std::string execCommand = vscode::options().exe();
       if (execCommand != "") {
-         pJob->args.push_back("--session-exec-path");
+         pJob->args.push_back("--" kLauncherEditorExecPath);
          pJob->args.push_back(execCommand);
       }
    }

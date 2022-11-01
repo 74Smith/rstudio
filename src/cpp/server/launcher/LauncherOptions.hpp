@@ -26,12 +26,6 @@
 
 #include <monitor/MonitorConstants.hpp>
 
-constexpr const char* kJupyterPathEnvVar = "WORKBENCH_JUPYTER_PATH";
-constexpr const char* kJupyterExecEnvVar = "JUPYTER_EXEC_COMMAND";
-constexpr const char* kVSCodePathEnvVar = "WORKBENCH_VSCODE_PATH";
-constexpr const char* kVSCodeExecEnvVar = "VSCODE_EXEC_COMMAND";
-constexpr const char* kVSCodePathDefault = "/usr/lib/rstudio-server/bin/code-server/bin/code-server";
-
 namespace rstudio {
 namespace core {
    class ProgramStatus;

@@ -117,7 +117,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("session-use-file-storage",
        value<bool>(&sessionUseFileStorage_)->default_value(true),
        "Specifies the type of storage to use for session metadata.")
-      ("exec-path",
+      (kLauncherEditorExecPath,
        value<std::string>(&editorExecPath_)->default_value(""),
        "Specifies the path configured to use for the editor executable.");
    
