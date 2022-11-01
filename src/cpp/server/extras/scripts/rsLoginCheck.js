@@ -99,7 +99,6 @@ function rs_checkConnectionRequest()
     }
   };
 
-  //var url = window.location.protocol + "://" + window.location.host + '/job_launcher_rpc/session_status';
   var url = '/job_launcher_rpc/session_status';
 
   sCheckInProgress = true;
@@ -123,8 +122,6 @@ function rs_loginCheckInit()
 {
   var xhr = new XMLHttpRequest();
   var path = window.location.pathname;
-  // remove session id and add on workspaces session id and path to homepage request (more direct than requesting / and following the 302 redirect)
-  //var url = path.substring(0, path.length - 9) + "3c286bd3/workspaces/"
   var url = "/";
 
   xhr.onreadystatechange = function() {
