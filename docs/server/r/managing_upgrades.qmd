@@ -2,6 +2,8 @@
 title: "Managing Upgrades of R"
 aliases:
   - /r-versions-1.html#managing-upgrades-of-r
+  - /r_versions/managing_upgrades.html
+  - /r_versions/managing_upgrades
 ---
 
 There are various ways to handle upgrades to new versions of R ranging from allowing each user to control exactly when they upgrade all the way to forcing everyone to upgrade all at once. 
