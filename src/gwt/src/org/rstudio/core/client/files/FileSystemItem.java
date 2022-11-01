@@ -22,6 +22,8 @@ import org.rstudio.core.client.regex.Pattern;
 import org.rstudio.studio.client.common.filetypes.FileIcon;
 import org.rstudio.studio.client.common.filetypes.FileIconResources;
 import org.rstudio.studio.client.common.vcs.StatusAndPathInfo;
+import org.rstudio.core.client.BrowseCap;
+
 
 import com.google.gwt.core.client.JavaScriptObject;
 
@@ -36,11 +38,13 @@ public class FileSystemItem extends JavaScriptObject
 
    public static FileSystemItem createDir(String path)
    {
+      path = normalizeSeparators(path);
       return create(path, true, -1, 0);
    }
 
    public static FileSystemItem createFile(String path)
    {
+      path = normalizeSeparators(path);
       return create(path, false, -1, 0);
    }
 
@@ -70,6 +74,7 @@ public class FileSystemItem extends JavaScriptObject
       return this.raw_path || this.path;
    }-*/;
 
+   // NOTE: Returns final part of path ie. foo/bar/baz becomes baz
    public final String getName()
    {
       return getNameFromPath(getRawPath());
@@ -286,6 +291,15 @@ public class FileSystemItem extends JavaScriptObject
       return String.CASE_INSENSITIVE_ORDER.compare(getPath(),
                                                    other.getPath());
 
+   }
+
+   private final static String normalizeSeparators(String path)
+   {
+      if (BrowseCap.isWindows())
+      {
+         return path.replace('\\', '/');
+      }
+      return path;
    }
 
    public final static FileSystemItem home()

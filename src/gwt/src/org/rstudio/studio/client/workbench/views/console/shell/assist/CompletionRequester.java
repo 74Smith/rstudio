@@ -307,7 +307,9 @@ public class CompletionRequester
             replaceToEnd.get(i),
             meta.get(i), 
             response.getHelpHandler(), 
-            response.getLanguage())
+            response.getLanguage(),
+            response.getContext().get(i)
+            )
          );
       }
 
@@ -410,7 +412,8 @@ public class CompletionRequester
                      replaceToEnd.get(i),
                      meta.get(i), 
                      response.getHelpHandler(), 
-                     response.getLanguage()
+                     response.getLanguage(), 
+                     response.getContext().get(i)
                   ));
                }
             }
@@ -444,7 +447,8 @@ public class CompletionRequester
                      replaceToEnd.get(i),
                      meta.get(i), 
                      response.getHelpHandler(), 
-                     response.getLanguage()
+                     response.getLanguage(), 
+                     response.getContext().get(i)
                   ));
                }
             }
@@ -755,7 +759,8 @@ public class CompletionRequester
                   false,
                   true,
                   null,
-                  null);
+                  null, 
+                  JsUtil.toJsArrayInteger(new ArrayList<>(result.completions.length())));
 
             // Unlike other completion types, Sweave completions are not
             // guaranteed to narrow the candidate list (in particular
@@ -822,13 +827,13 @@ public class CompletionRequester
                            int type,
                            boolean suggestOnAccept)
       {
-         this(name, name, source, shouldQuote, type, suggestOnAccept, false, "", null, "R");
+         this(name, name, source, shouldQuote, type, suggestOnAccept, false, "", null, "R", RCompletionManager.AutocompletionContext.TYPE_UNKNOWN);
       }
 
       public QualifiedName(String name,
                            String source)
       {
-         this(name, name, source, false, RCompletionType.UNKNOWN, false, false, "", null, "R");
+         this(name, name, source, false, RCompletionType.UNKNOWN, false, false, "", null, "R", RCompletionManager.AutocompletionContext.TYPE_UNKNOWN);
       }
       
       public QualifiedName(String name,
@@ -840,7 +845,8 @@ public class CompletionRequester
                            boolean replaceToEnd,
                            String meta,
                            String helpHandler,
-                           String language)
+                           String language, 
+                           int context)
       {
          this.name = name;
          this.display = display;
@@ -852,6 +858,7 @@ public class CompletionRequester
          this.meta = meta;
          this.helpHandler = helpHandler;
          this.language = language;
+         this.context = context;
       }
 
       public static QualifiedName createSnippet(String name)
@@ -866,7 +873,8 @@ public class CompletionRequester
                false,
                "",
                null,
-               "R");
+               "R", 
+               RCompletionManager.AutocompletionContext.TYPE_UNKNOWN);
       }
       
       public QualifiedName withSuggestOnAccept()
@@ -881,7 +889,8 @@ public class CompletionRequester
             this.replaceToEnd,
             this.meta,
             this.helpHandler,
-            this.language  
+            this.language, 
+            this.context
          );
       }
       
@@ -1122,6 +1131,7 @@ public class CompletionRequester
       public final String source;
       public final boolean shouldQuote;
       public final int type;
+      public final int context;
       public final boolean suggestOnAccept;
       public final boolean replaceToEnd;
       public final String meta;

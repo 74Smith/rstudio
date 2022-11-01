@@ -4,7 +4,7 @@ aliases:
   - /r-sessions.html#workspace-management
 ---
 
-### Default Save Action
+### Default save action
 
 When a user exits an R session they need to choose whether to save their R workspace (i.e. `.RData` file). RStudio has global and per-project settings that control what happens when a workspace has unsaved changes. Possible values are:
 
@@ -23,11 +23,11 @@ session-save-action-default=no
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server).
 
-### Suspend and Resume
+### Suspend and resume
 
 When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) RStudio suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
 
-#### Session Timeout
+#### Session timeout
 
 To configure the amount of idle time to wait before suspending sessions you can use the `session-timeout-minutes` setting in the `/etc/rstudio/rsession.conf` file. For example:
 
@@ -66,7 +66,7 @@ session-timeout-suspend=0
 
 The above example will quit idle sessions after 90 minutes, discarding any unsaved data.
 
-#### Forcing Suspends
+#### Forcing suspends
 
 You can force the suspend of individual sessions or even all sessions on the server. You can do this directly from the main page of the [Administrative Dashboard](../server_management/administrative_dashboard.qmd) or from the system shell as follows:
 
@@ -88,7 +88,7 @@ session-rprofile-on-resume-default=1
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server).
 
-#### Child Processes
+#### Child processes
 
 By default, when sessions are quit or suspended, child processes created in the session will continue to run. You can specify whether or not that should occur by specifying the `session-quit-child-processes-on-exit` setting in `/etc/rstudio/rsession.conf`. The allowed values are `1` or `0` to quit child processes or leave them running, respectively.
 
@@ -101,7 +101,7 @@ session-quit-child-processes-on-exit=1
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an R session (rather than requiring a full restart of the server). Also, users can specifically override this setting in their project settings.
 
-#### Session Timeout Kill {.pro-header}
+#### Session timeout kill {.pro-header}
 
 To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify how much time should pass before a session is automatically cleaned up. This is the length of time during which a session exists without user input (**regardless of computation status**) allowing you to automatically reclaim temporary disk space used by the session, and to stop its processes and children.
 
@@ -123,7 +123,7 @@ session-timeout-kill-hours=48
 
 The default value if none is explicitly specified is 0 hours, meaning sessions will never be killed and destroyed automatically. The supplied value should be an integer representing the amount of hours a session can be idle before being killed.
 
-### Workspace Storage
+### Workspace storage
 
 Storage of workspaces (.RData files) in RStudio does not use compression by default. This differs from the behavior of base R. Compression is disabled because we've observed that for larger workspaces (> 50MB) compression can result in much lower performance for session startup and suspend/resume (on the order of 3 or 4 times slower).
 
@@ -138,7 +138,7 @@ If you wish to use different defaults you can define the `save.defaults` and/or 
 
 See <https://stat.ethz.ch/R-manual/R-devel/library/base/html/save.html> for additional details on how R saves objects and the storage and performance implications of using compression.
 
-### User State Storage
+### User state storage
 
 By default, RStudio stores each user's state in their home directory, in the following folder:
 
@@ -154,7 +154,7 @@ Because this folder can include arbitrary amounts of suspended session data, it 
 RStudio 1.3 and earlier stored user state in the folder `~/.rstudio` (non-configurable). If you are upgrading to RStudio 1.4 from an earlier release, RStudio will automatically move user state to the new location when the user starts their first IDE session after the upgrade. If there's a possibility you may downgrade to a prior RStudio release, we recommend configuring RStudio to use the old location temporarily; see below for instructions.
 :::
 
-#### Storage Location Customization
+#### Storage location customization
 
 If it is necessary to store user state in another folder to relieve disk quota pressure or comply with other requirements, you can customize it using the `XDG_DATA_HOME` environment variable. `XDG_DATA_HOME` must be set for the entire RStudio process tree, since RStudio needs to write and read user state both inside and outside R sessions (so attempting to set it in session startup scripts like `Rprofile.site` or `rsession-profile` is inadequate and may result in inconsistent behavior).
 
@@ -179,13 +179,13 @@ In the example above, the state for the user `bob` would be stored in `/mnt/stor
 
 The `$HOSTNAME` value can be useful to avoid conflicts between hosts running distinct RStudio installations that share a file system, but note that `$HOSTNAME` should only be used in installations wherein the RStudio services and R session are on the same host. It's important that all the machines in an installation agree on the path to the user state.
 
-#### Permissions Considerations
+#### Permissions considerations
 
 You must ensure that the folder that hosts user state data is writable by all RStudio users, since the R session (running as the user) will create the state folder if it does not exist. In the example above, `bob` would need write access to `/mnt/storage` to create `/mnt/storage/bob/rstudio`.
 
 Note that the user's default *umask* will be used to set permissions on this folder (i.e. RStudio does not attempt to set them). We recommend ensuring that user umasks are configured such that the folder, when created, will not be readable by other users. If you want the folder to be created with permissions other than those it would receive via umask, you can create it via some other means prior to a user's first interaction with RStudio; RStudio will not attempt to re-create the folder or change permissions if it already exists.
 
-#### Compatibility, Sharing, and Exact Locations
+#### Compatibility, sharing, and exact locations
 
 `XDG_DATA_HOME` affects many different XDG-compliant applications, and it sets a base (root) directory, to which `/rstudio` is appended to form the final path. If you wish to set the exact path, or want to avoid side effects in other applications, use the environment variable `RSTUDIO_DATA_HOME` instead of `XDG_DATA_HOME`.
 
@@ -201,7 +201,7 @@ Note however that having two different non-load-balanced RStudio installations s
 1.  Enable load balancing to continue sharing the same user state folder, or
 2.  Use `RSTUDIO_DATA_HOME` to create distinct user state folders, ensuring that these installations don't corrupt each others' states.
 
-#### Job Launcher Mounts
+#### Job Launcher mounts
 
-Finally, if you are using containerized sessions with the Job Launcher, and you mount RStudio's user state data to a folder outside their home directory, you must ensure that directory is mounted into the containers in addition to the home directory itself. See [Launcher Mounts](../job_launcher/configuration.qmd#launcher-mounts) for more information about mounting folders into containerized sessions.
+Finally, if you are using containerized sessions with the Job Launcher, and you mount RStudio's user state data to a folder outside their home directory, you must ensure that directory is mounted into the containers in addition to the home directory itself. See [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts) for more information about mounting folders into containerized sessions.
 

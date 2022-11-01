@@ -4,7 +4,7 @@ aliases:
   - /load-balancing.html
 ---
 
-## Load Balancing {.pro-header}
+## Load balancing {.pro-header}
 
 Posit Workbench can be configured to load balance sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
 

@@ -8,8 +8,8 @@ You can use PAM sessions to arrange for [Kerberos](https://en.wikipedia.org/wiki
 
 ### Configuration
 
-::: {.callout-note}
-You should be sure to understand the previous section on [PAM Sessions](pam_sessions.qmd) before attempting to modify your configuration to support Kerberos.
+::: {.callout-important}
+Review and verify that you fully understand the previous section on [PAM sessions](pam_sessions.qmd) before attempting to modify your configuration to support Kerberos.
 :::
 
 The following are simple examples of the `pam_sss` and `sssd.conf` configuration directives you would need to add to use Kerberos with RStudio. Note that the sssd Kerberos back end supports a large number of options, some of which may be required to get Kerberos working correctly in your environment. You should consult the [documentation](https://linux.die.net/man/5/sssd-krb5) before proceeding to ensure you've specified all options correctly.
@@ -28,7 +28,7 @@ account    required       pam_sss.so
 session    requisite      pam_sss.so
 ```
 
-In addition to modifying the main PAM profile, you will also need to create a custom PAM session profile for RStudio (as described in [Creating a Custom Profile](pam_sessions.qmd#creating-a-custom-profile)). This needs to include the appropriate `pam_sss` directives. For example:
+In addition to modifying the main PAM profile, creating a custom PAM session profile for RStudio (as described in [Creating a custom profile](pam_sessions.qmd#creating-a-custom-profile)) is required. This needs to include the appropriate `pam_sss` directives. For example:
 
 ```ini
 # /etc/pam.d/rstudio-session
@@ -91,9 +91,9 @@ sudo rstudio-server force-suspend-all
 sudo rstudio-server restart
 ```
 
-### Testing and Troubleshooting
+### Testing and troubleshooting
 
-After making the required configuration changes you should test your updated PAM configuration in isolation from RStudio using the `pamtester` utility as described in [Diagnosing PAM Authentication Problems](../authenticating_users/pam_authentication.qmd#diagnosing-pam-authentication-problems). The following command will test both authentication as well as issuing of Kerberos tickets:
+After making the required configuration changes you should test your updated PAM configuration in isolation from RStudio using the `pamtester` utility as described in [Diagnosing PAM authentication problems](../authenticating_users/pam_authentication.qmd#diagnosing-pam-authentication-problems). The following command will test both authentication as well as issuing of Kerberos tickets:
 
 ```bash
 sudo /usr/lib/rstudio-server/bin/pamtester --verbose \
@@ -102,6 +102,6 @@ sudo /usr/lib/rstudio-server/bin/pamtester --verbose \
 
 Note that you should substitute an actual local username for the `<user>` part of the command line.
 
-The specifics of both PAM configuration and Kerberos configuration can vary substantially by environment. As a result correct configuration likely requires additional entries and options which this guide isn't able to cover. Please refer to the documentation linked to in [More Resources](../r_sessions/pam_sessions.qmd#more-resources) as well as the [pam_krb5](http://www.eyrie.org/~eagle/software/pam-krb5/pam-krb5.html) for additional details.
+The specifics of both PAM configuration and Kerberos configuration can vary substantially by environment. As a result correct configuration likely requires additional entries and options which this guide isn't able to cover. Please refer to the documentation linked to in [More resources](../r_sessions/pam_sessions.qmd#more-resources) as well as the [pam_krb5](http://www.eyrie.org/~eagle/software/pam-krb5/pam-krb5.html) for additional details.
 
 

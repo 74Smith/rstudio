@@ -17,7 +17,7 @@ balancer = sessions
 
 This method allocates new RStudio Pro Sessions to the node with the least number of active RStudio Pro Sessions. This is a good choice if you expect that users will for the most part have similar resource requirements.
 
-### System Load
+### System load
 
 The `system-load` balancing method distributes sessions based on the active workload of available nodes:
 
@@ -28,7 +28,7 @@ balancer = system-load
 
 The metric used to establish active workload is the 5-minute [load average](http://en.wikipedia.org/wiki/Load_\(computing\)), divided by the number of cores on the machine. This is a good choice if you expect widely disparate CPU workloads and want to ensure that machines with high CPU utilization don't receive new sessions.
 
-### User Hash
+### User hash
 
 The `user-hash` balancing method attempts to distribute load evenly and consistently across nodes by hashing the username of clients:
 
@@ -62,7 +62,7 @@ This script will be passed two environment variables:
 
 The script should return the node to start the new session on using its standard output. Note that the format of the returned node should be identical to its format as passed to the script (i.e. include the host and port).
 
-#### Node Host Format
+#### Node host format
 
 In earlier versions of RStudio, the custom load balancing script would always be passed a list of raw IP addresses in `RSTUDIO_NODES`; now, `RSTUDIO_NODES` will contain the hosts as specified in the `load-balancer` file.  If you want to specify host names in your `load-balancer` file but work with raw IPs in your custom load balancing script, you can set the following option:
 

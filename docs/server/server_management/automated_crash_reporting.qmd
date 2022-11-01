@@ -6,9 +6,9 @@ aliases:
 
 RStudio allows you to automatically capture crash dumps for all RStudio processes and upload them to our crash database for easy reporting, allowing us to more easily determine the exact cause of crashes without adding administrative overhead to your team by requiring you to manually collect crash dumps. As user privacy is of utmost concern, these crash dumps **only** contain stack information, such as the names of the functions that were on the callstack at the time of the crash. **No** heap information is stored within the dumps, so no sensitive user data is captured in the crash dumps. The IP address of the machine uploading the reports is captured and used **only** to determine the unique amount of users experiencing a crash.
 
-### Crash Handler Configuration
+### Crash handler configuration
 
-A separate RStudio process is responsible for handling crashes, and may be configured similar to other RStudio processes by modifying the config file `/etc/rstudio/crash-handler.conf`. Automated crash handling is disabled by default, though we recommend that you enable it. The following shows a table of available configuration options for `/etc/rstudio/crash-handler.conf`:
+A separate RStudio process is responsible for handling crashes, and may be configured similarly to other RStudio processes by modifying the configuration file `/etc/rstudio/crash-handler.conf`. Automated crash handling is disabled by default, though we recommend that you enable it. The following shows a table of available configuration options for `/etc/rstudio/crash-handler.conf`:
 
 Config Option | Description | Required (Y/N) | Default Value
 ------------------------ | -------------------------------------------------------------------------------------------------- | ------------ | -------------------------
@@ -25,7 +25,7 @@ For most RStudio installations, it is sufficient to merely set `crash-handling-e
 crash-handling-enabled=1
 ```
 
-### Manually Uploading Crash Dumps
+### Manually uploading crash dumps
 
 In some cases, you may be unable to automatically upload crash dumps to the crash reporting service because of lack of internet connectivity or simply because you want to manually upload crash dumps. RStudio allows you to manually upload crash dumps at any time by invoking the following command:
 
@@ -33,7 +33,7 @@ In some cases, you may be unable to automatically upload crash dumps to the cras
 rstudio-server upload-minidump /path/to/minidump
 ```
 
-### Locally Collecting Crash Dumps
+### Locally collecting crash dumps
 
 In some environments it may not be possible to automatically upload crash dump or a crash dump may have been requested by Posit Support to assist in investigating an issue. In these situations crash dumps can be collected locally. When locally collecting crash dumps inside a container, make sure that the `crash-db-path` is a directory that will persist outside of the container.
 

@@ -22,6 +22,6 @@ In order to ensure that no unexpected behavior occurs, we recommend that the fol
 4. Start Posit Workbench using `sudo rstudio-server start`.
 :::
 
-### Networking Considerations
+### Networking considerations
 
-Some of the information that is saved is written by the R Session process. The R Session processes do not have direct access to the database, so they will send the information to the Posit Workbench server process over a network call. For sessions started through the [Launcher](../job_launcher/job_launcher.html) the `launcher-sessions-callback-address` must be correctly configured. For more information on configuring the `launcher-sessions-callback-address` see the [Server Options section of the Launcher Configuration chapter](../job_launcher/configuration.html#server-options). 
+Some of the information that is saved is written by the R Session process. The R Session processes do not have direct access to the database, so they will send the information to the Posit Workbench server process over a network call. For sessions started through the [Launcher](../job_launcher/job_launcher.html) the `launcher-sessions-callback-address` must be correctly configured. For more information on configuring the `launcher-sessions-callback-address` see the [Server options section of the Launcher Configuration chapter](../job_launcher/configuration.html#server-options). 

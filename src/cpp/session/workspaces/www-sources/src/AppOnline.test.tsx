@@ -18,7 +18,7 @@ import { act, render } from '@testing-library/react';
 import { MockServerImpl, SCOPE_PREFIX } from './client/MockServerImpl';
 import React from 'react';
 import App from './App';
-import HomepageClient, { LoadModelEvent } from './client/HomepageClient';
+import HomepageClient, { LoadModelEvent, ServerDisconnectEvent } from './client/HomepageClient';
 import { createJob, createLaunchSpec, createSession, parseSessionUrl, randHex } from './client/DataFactories';
 import 'isomorphic-fetch';
 import { MockServerParams } from './client/MockServer';
@@ -620,5 +620,73 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
   await new Promise(resolve => setTimeout(resolve, AUTO_JOIN_TRAN_DELAY + 100));
   expect(navigate).not.toHaveBeenCalled();
   
+});
 
+test('Server disconnect event fires when server disconnects, reconnect event also fires', async () => {
+  const mockServer = newServer();
+
+  const port = PORT++;
+  const prefix = `http://localhost:${port}`;
+  await mockServer.setPort(port, true);
+
+  const client = newClient(prefix, undefined, prefix);
+  const retryIntervals = [ 0, 0, 0, 0, 1.0, 1.0 ];
+  
+  // the logic is: if (currentTry > 3) {
+  // which means index 4 triggers,
+  // which means there must be 5 intervals before the final one 
+  // so that we can fire one "non-severe" alert (non-modal in visuals)
+  Object.assign(client, { retryIntervals });
+
+  await act(async () => {
+
+    client.reloadModelNow();
+
+    const nonSevere = new Promise<void>((resolve, reject) => {
+      client.addEventListener('server-disconnect', evt => {
+        const { severe } = evt as ServerDisconnectEvent;
+        try {
+          expect(severe).not.toBe(true);
+          resolve();
+        } catch (err){
+          reject(err);
+        }
+      }, { once: true });
+    });
+
+    mockServer.close();
+
+    await nonSevere;
+
+    // add after the 5th try has passed
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('server-disconnect', evt => {
+        const { severe } = evt as ServerDisconnectEvent;
+        try {
+          expect(severe).toBe(true);
+          resolve();
+        } catch (err){
+          reject(err);
+        }
+      }, { once: true });
+    });
+  });
+
+  // start listening again
+  mockServer.listen();
+
+  await act(async () => {
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('server-reconnect', () => {
+        try {
+          // unbelievably dirty hack
+          expect((client as unknown as { retryCount: number }).retryCount).toBe(retryIntervals.length - 1);
+          resolve();
+        } catch (err) {
+          reject();
+        }
+      }, { once: true });
+    });
+  });
+  
 });
