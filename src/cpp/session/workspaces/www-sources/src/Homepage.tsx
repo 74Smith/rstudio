@@ -38,7 +38,7 @@ import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
 import Session from './Session';
 import SessionTutorial from './SessionTutorial';
-import { Alerts, dismissAlert, error as alertError } from './Alerts';
+import alert, { Alerts, dismissAlert, error as alertError } from './Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
 import { showAbnormalExitsAlert } from './AbnormalExits';
@@ -89,6 +89,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    private launchModal = React.createRef<LaunchModal>();
    private csrf = React.createRef<HTMLInputElement>();
    private sessionShown = false;
+   private reconnectAlertTimer = -1;
 
    constructor(props: IHomepageProps) {
      super(props);
@@ -116,7 +117,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      };
 
      props.remote.addEventListener('load-model', evt => {
-       dismissAlert('server-disconnect');
        const sessions = (evt as LoadModelEvent).model.sessions;
        const sortedSessions = sessions.sort((x, y) => {
          return new Date(y.created).valueOf() - new Date(x.created).valueOf();
@@ -157,6 +157,18 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      props.remote.addEventListener('server-disconnect', evt => {
        const severe = (evt as ServerDisconnectEvent).severe;
        showServerDisconnectAlert(this.props.remote, severe);
+     });
+
+     props.remote.addEventListener('server-reconnect', () => {
+       window.clearTimeout(this.reconnectAlertTimer);
+       alert({
+         type: 'info',
+         title: 'Connection regained',
+         description: 'Connection to Workbench has been reestablished'
+       }, 'server-disconnect');
+       this.reconnectAlertTimer = window.setTimeout(() => {
+         dismissAlert('server-disconnect');
+       }, 1500);
      });
    }
 
@@ -881,4 +893,3 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      }
    }
 }
-

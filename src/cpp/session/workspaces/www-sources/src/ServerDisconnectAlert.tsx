@@ -7,7 +7,6 @@ import HomepageClient, { ServerDisconnectEvent } from './client/HomepageClient';
 
 const title = 'Disconnected from Workbench';
 const description = 'The server cannot be reached. Attempting to reconnect...';
-
   
 export function ServerDisconnectModal({ client }: { client: HomepageClient }): JSX.Element {
 
@@ -70,9 +69,15 @@ export function showServerDisconnectAlert(client: HomepageClient, severe = false
       <div key="reload">
         <button 
           className="btn btn-default"
-          onClick={ () => { 
+          onClick={ evt => { 
+            // put visual feedback here, even though it's
+            // not directly connected with the refresh itself
+            evt.currentTarget.animate([ 
+              { opacity: 0.5, pointerEvents: 'none', offset: 0.05 }, 
+              { opacity: 0.5, pointerEvents: 'none', offset: 0.9 },
+              { opacity: 1.0 }
+            ], { duration: 2000, fill: 'none' });
             client.reloadModelNow();
-            dismissAlert('server-disconnect'); 
           } }
         >
           Retry Now

@@ -919,6 +919,16 @@ bool Job::matchesTags(const std::vector<std::string>& expectedTags)
    return true;
 }
 
+bool Job::hasTag(const std::string& expectedTag)
+{
+   std::vector<std::string>::const_iterator iter = std::find_if(tags.begin(), tags.end(),
+        [expectedTag](const std::string& toMatch)
+        {
+           return expectedTag == toMatch;
+        });
+   return iter != tags.end();
+}
+
 bool Job::getJobConfig(const std::string& configOption, std::string* pValue)
 {
    for (const JobConfig& param : config)

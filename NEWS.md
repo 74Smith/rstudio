@@ -23,6 +23,7 @@
 - Build output is now truncating when very large amounts of output are produced (e.g. from C++ compilation warnings).
 - Memory usage in the environment pane now works correctly on Linux when using cgroups v2. (#11894)
 - Fixed an issue where code execution could pause in RStudio Server after closing the browser tab even with active computations. (Pro #3943)
+- Chunk output calls `format()` method on vctrs-based classes stored in a dataframe. (#6878)
   
 ### Python
 
@@ -37,7 +38,6 @@
 ### Posit Workbench
 
 - Adds `-l` (long) option to `rserver-url`. When `/usr/lib/rstudio-server/bin/rserver-url -l <port number>` is executed within a VS Code or Jupyter session, the full URL where a user can view a server proxied at that port is displayed (rstudio-pro#3620)
-- Sets the `UVICORN_ROOT_PATH` environment variable to the proxied port URL for port 8000 in VS Code and Jupyter sessions, allowing FastAPI applications to run without additional configuration. (rstudio-pro#2660)
 - Handles `SIGTERM` signals to shut down more gracefully, for better interaction with service managers like `systemd`.
 
 #### VS Code Sessions
@@ -45,6 +45,12 @@
 - Open-source code-server and the Posit Workbench extension are installed with Workbench instead of being downloaded separately (rstudio-pro#3643)
 - VS Code sessions are enabled by default in a clean Workbench installation (rstudio-pro#3643)
 - Open-source code-server is upgraded to version 4.7.1 (rstudio-pro#3643)
+#### Posit Workbench VS Code Sessions
+
+- Install VS Code session support (code-server) with Posit Workbench instead of requiring a separate download (rstudio-pro#3643)
+- Enable VS Code sessions by default on initial Workbench install (rstudio-pro#3643)
+- Updated code-server to version 4.7.1 (VS Code version 1.71.2) (rstudio-pro#3643)
+- Sets the `UVICORN_ROOT_PATH` environment variable to the proxied port URL for port 8000 in VS Code and Jupyter sessions, allowing FastAPI applications to run without additional configuration. (rstudio-pro#2660)
 
 #### Posit Workbench VS Code Extension
 
@@ -53,7 +59,7 @@
 - Rebranded the interface to match Posit Software, PBC's new branding terminology and iconography
 - Fixed extension servers appearing in Proxied Servers list (vscode-ext#116)
 - Added support for Flask, including a help dialog and the Posit Workbench Flask Interface code snippet, for proxying Flask applications (rstudio-pro#2660)
-
+- Install VS Code Extension with Posit Workbench instead of requiring a separate download (rstudio-pro#3643)
 
 #### Jupyter Extension
 
@@ -63,6 +69,7 @@
 
 - Removed the Tools / Shell command (#11253)
 - Deprecated the vscode.conf "min-ext-version" option for specifying the minimum version of the Posit Workbench VS Code extension as the extension is now bundled with Workbench and Session packages rather than being downloaded (rstudio-pro#3643)
+- Removed the "rstudio-server install-vs-code" admin command for downloading and configuring code-server; code-server is now installed with Workbench, use the "rstudio-server configure-vs-code" command for configuration (rstudio-pro#3643)
 
 ### Experimental ARM64 and RedHat 9 support
 
