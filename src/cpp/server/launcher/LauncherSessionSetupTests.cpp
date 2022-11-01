@@ -1,5 +1,5 @@
 /*
- * LauncherMainTests.cpp
+ * LauncherSessionSetupTests.cpp
  *
  * Copyright (C) 2022 by RStudio, PBC
  *
@@ -8,6 +8,7 @@
 #include <tests/TestThat.hpp>
 
 #include "LauncherSessionSetup.hpp"
+#include "LauncherOptions.hpp"
 
 #include <core/FileSerializer.hpp>
 #include <core/system/Environment.hpp>

@@ -59,6 +59,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
    add_executable(rserver-launcher-tests
       TestMain.cpp
       LauncherSessionSetup.cpp
+      LauncherOptions.cpp
       ${LAUNCHER_TEST_FILES}
       ${LAUNCHER_HEADER_FILES}
    )
