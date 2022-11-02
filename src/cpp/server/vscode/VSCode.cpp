@@ -398,8 +398,8 @@ CodeServerVersion::CodeServerVersion()
 bool validInstallation()
 {
    return FilePath(options().exe()).exists() || 
-      (!core::system::getenv(kVSCodePathEnvVar).empty() && FilePath(core::system::getenv(kVSCodePathEnvVar)).exists()) || 
-      FilePath(kVSCodePathDefault).exists();
+          (!core::system::getenv(kVSCodePathEnvVar).empty() && FilePath(core::system::getenv(kVSCodePathEnvVar)).exists()) || 
+          FilePath(kVSCodePathDefault).exists();
 }
 
 CodeServerVersion codeServerVersion()
