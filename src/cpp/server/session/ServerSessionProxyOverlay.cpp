@@ -192,8 +192,8 @@ std::map<std::string, boost::shared_ptr<http::AsyncConnection>> s_connectionInfo
 collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
 collection::LruCache<std::string, SessionJobInfo> s_sessionJobInfoCache(1000);
 collection::LruCache<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages(1000);
-collection::LruCache<std::string, std::string> s_jupyterSessionTokens(100);
-collection::LruCache<std::string, std::string> s_vscodeSessionKeys(100);
+collection::LruCache<std::string, std::string> s_jupyterSessionTokens(1000);
+collection::LruCache<std::string, std::string> s_vscodeSessionKeys(1000);
 
 void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContext, bool resumeSession)
 {
