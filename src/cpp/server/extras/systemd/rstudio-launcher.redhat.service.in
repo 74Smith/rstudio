@@ -6,8 +6,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 ExecStart=${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher
-ExecStop=/usr/bin/killall -TERM rstudio-launcher
-KillMode=none
+ExecReload=kill -HUP $MAINPID
 Restart=on-failure
 
 [Install]
