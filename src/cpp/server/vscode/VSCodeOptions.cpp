@@ -44,7 +44,7 @@ ProgramStatus Options::read()
       value<bool>(&enabled_)->default_value(false),
       "whether vscode integration is enabled")
      ("exe",
-      value<std::string>(&exe_)->default_value("/usr/lib/rstudio-server/bin/code-server/bin/code-server"),
+      value<std::string>(&exe_)->default_value(""),
       "path to the code-server executable")
      ("version",
       value<std::string>(&version_)->default_value("auto"),

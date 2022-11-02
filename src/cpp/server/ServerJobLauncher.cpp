@@ -1560,6 +1560,11 @@ void constructJob(const std::string& sessionUrl,
    pJob->name = name;
    pJob->tags = {sessionIdentifier, project, shortSessionId, kLauncherRSessionTag,
                kLauncherRSessionNameTag ":" + launchParams.name(), kSessionIdTag ":" + sessionIdentifier};
+
+   pJob->user = profile.context.username;
+   pJob->exe = getServerStringOption(kLauncherPath);
+   pJob->args = args;
+
    if (isJupyter)
    {
       pJob->tags.push_back(kLauncherJupyterSessionTag);
@@ -1577,17 +1582,25 @@ void constructJob(const std::string& sessionUrl,
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
       pJob->environment = profile.config.environment;
+
+      std::string execCommand = jupyter::options().jupyterExe();
+      if (execCommand != "") {
+         pJob->args.push_back("--" kLauncherEditorExecPath);
+         pJob->args.push_back(execCommand);
+      }
    }
    else if (isVSCode)
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
       pJob->environment = profile.config.environment;
-   }
 
-   pJob->user = profile.context.username;
-   pJob->exe = getServerStringOption(kLauncherPath);
-   pJob->args = args;
+      std::string execCommand = vscode::options().exe();
+      if (execCommand != "") {
+         pJob->args.push_back("--" kLauncherEditorExecPath);
+         pJob->args.push_back(execCommand);
+      }
+   }
 
    // Set the session storage type
    pJob->args.push_back("--session-use-file-storage");
