@@ -4,7 +4,7 @@ aliases:
   - /jupyter-sessions.html#configuration-2
 ---
 
-Configuration of the Jupyter feature is handled via the config file `/etc/rstudio/jupyter.conf`. Note that this file is not automatically created by RStudio, and must be created before being configured, and the Jupyter feature is enabled by default. The following table lists the various configuration options that are available to be specified in the `jupyter.conf` configuration file:
+Configuration of the Jupyter feature is handled via the config file `/etc/rstudio/jupyter.conf`. Note that this file is not automatically created by Workbench, and must be created before being configured, and the Jupyter feature is disabled by default. The following table lists the various configuration options that are available to be specified in the `jupyter.conf` configuration file:
 
 **/etc/rstudio/jupyter.conf**
 
@@ -79,8 +79,9 @@ When running Jupyter sessions in containers, such as by using the Kubernetes Job
 
 1)  Python 2.7 or Python 3.x
 2)  JupyterLab and/or Jupyter Notebook installation
-3)  RStudio session binaries
-4)  If creating container users (see [Server configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
+3)  Workbench session binaries
+4)  If creating container users (see [Server Configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
+
 
 The path to `jupyter` might vary from container to container. By specifying a `WORKBENCH_JUPYTER_PATH` environment variable in your container build, you can ensure that the desired Jupyter installation will be executed by workbench. If no such environment variable is found, then the `jupyter-exe` path in `jupyter.conf` will be used. Failing both of those options, Workbench will look for `jupyter` on the `PATH`.
 

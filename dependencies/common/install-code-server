@@ -33,6 +33,7 @@ else
    ARCH=amd64
 fi
 
+RSW_DIR="$(dirname "${BASH_SOURCE[0]}")/../.."
 INSTALL_DIR=$(pwd)
 S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
 CODE_SERVER_ARCHIVE="code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz"
@@ -57,4 +58,22 @@ mkdir -p "${CODE_SERVER_DIR}"
 tar zxf "/tmp/${CODE_SERVER_ARCHIVE}" --strip 1 -C "${CODE_SERVER_DIR}"
 rm "/tmp/${CODE_SERVER_ARCHIVE}"
 
+
 echo "code-server (${CODE_SERVER_VERSION}-${ARCH}) copied to ${CODE_SERVER_DIR}"
+
+# Install the javascript to perform the login check and patch it into the main workbench.html page
+HTML_DIR=${CODE_SERVER_DIR}/lib/vscode/out/vs/code/browser/workbench
+INDEX_FILE="${HTML_DIR}/workbench.html"
+LOGIN_SCRIPT_CODE="<script src=\"{{WORKBENCH_WEB_BASE_URL}}/out/vs/code/browser/workbench/rsLoginCheck.js\"></script>"
+JS_FILENAME="rsLoginCheck.js"
+
+if cp -f ${RSW_DIR}/src/cpp/server/extras/scripts/${JS_FILENAME} $HTML_DIR/$JS_FILENAME ; then
+   if grep -q $JS_FILENAME $INDEX_FILE ; then
+      echo "Workbench login check already installed"
+   else
+      echo "Installing workbench login script"
+      sed -i "s?</html>?\t${LOGIN_SCRIPT_CODE}\n</html>?" $INDEX_FILE
+   fi
+else
+   echo "Error installing login check file with command: 'cp ${RSW_DIR}/src/cpp/server/extras/scripts/${JS_FILENAME} $HTML_DIR/$JS_FILENAME'"
+fi

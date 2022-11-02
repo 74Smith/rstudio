@@ -107,6 +107,8 @@ void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& sta
 
 void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& statusUpdate);
 
+void clearInvalidSessions();
+
 } // namespace api
 } // namespace workspaces
 } // namespace session

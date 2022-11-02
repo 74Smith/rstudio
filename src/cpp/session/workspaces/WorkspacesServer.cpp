@@ -688,7 +688,8 @@ void handleRpcRequest(
                options().sharedStoragePath(),
                options().allowProjectSharing(),
                r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
-               "");
+               "",
+               nullptr);
       
       ptrConnection->response().setNoCacheHeaders();
       ptrConnection->response().setContentType("application/json");
@@ -903,6 +904,9 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec)
 
 bool Server::checkForTimeout()
 {
+   // Clear any sessions we found that were invalid...
+   api::clearInvalidSessions();
+
    if ((lastRequestTime_ + options().timeout()) < now())
    {
       stopServer();
