@@ -884,6 +884,72 @@ void getSessions(const std::string& username,
    getLauncherSessions(requestUsername, fields, statuses, onComplete, onError);
 }
 
+/*
+ * Used by the vscode browser hook rsLoginCheck.js to poll the job launcher status of a given
+ * session. It also will provide a 401 error if the user gets logged out.
+ * Example input JSON: {method:"session_status", params: ["123"]}
+ * and output JSON: {result:true/false, status:"Running"}
+ */
+void sessionStatusRpc(const std::string& username,
+                      boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   http::Response& response = pConnection->response();
+
+   json::JsonRpcRequest jsonRequest;
+   if (!validateRpcRequest(pConnection, &jsonRequest))
+   {
+      LOG_DEBUG_MESSAGE("Session status rpc validate failed");
+      return;
+   }
+
+   // read request params
+   std::string sessionId;
+   Error error = json::readParams(jsonRequest.params, &sessionId);
+
+   if (error)
+   {
+      LOG_DEBUG_MESSAGE("Session status rpc request error: " + error.asString());
+
+      json::setJsonRpcError(error, &response);
+      pConnection->writeResponse();
+      return;
+   }
+
+   http::ErrorHandler onError = boost::bind(onLauncherRpcError, pConnection, _1);
+
+   // get the job for the session
+   error = launcherClient()->getSessionJob(sessionId, username, true, false,
+    [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+    {
+      json::setJsonRpcResult(true, &pConnection->response());
+      json::JsonRpcResponse response;
+      response.setField("status", pJob->status);
+      response.setResult(true);
+
+      json::setJsonRpcResponse(response, &pConnection->response());
+      pConnection->writeResponse();
+    },
+    [=](const Error& error)
+    {
+       if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
+       {
+          // if the session job was not found, we will tell the client via
+          // the false result
+          json::setJsonRpcResult(false, &pConnection->response());
+          pConnection->writeResponse();
+          return;
+       }
+
+       onError(error);
+    });
+
+   if (error)
+   {
+      onError(error);
+      return;
+   }
+}
+
 void markSupportedClusters(const std::vector<std::string>& supportedRClusters,
                            const std::vector<std::string>& supportedJupyterClusters,
                            const std::vector<std::string>& supportedVSCodeClusters,
@@ -2259,6 +2325,8 @@ Error initialize()
                                     boost::bind(&stopResourceUtilizationStream, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/get_session_resource_utilization",
                                     boost::bind(&getSessionResourceUtilization, _1, _2));
+   session_rpc::addHttpProxyHandler("/job_launcher_rpc/session_status",
+                                    boost::bind(&sessionStatusRpc, _1, _2));
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/distribute_session_event",
                                     boost::bind(&sendDistributedEventsRpc, _1, _2));
 
