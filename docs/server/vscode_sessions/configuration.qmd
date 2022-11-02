@@ -84,8 +84,8 @@ When creating containerized VS Code sessions via the Job Launcher, you will need
 
 For more information, see [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts). Note that you can specify the `Workbench` with `VS Code` to configure mount entries that should only be mounted for VS Code sessions.
 
-::: callout-note Only a user's home folder is visible within VS Code sessions.
-To access other folders, create symbolic links to them within the home folder.
+::: callout-note
+Only a user's home folder is visible within VS Code sessions. To access other folders, create symbolic links to them within the home folder.
 :::
 
 ### Container configuration
@@ -95,10 +95,7 @@ When running VS Code sessions in containers, such as by using the Kubernetes Job
 1)  `code-server` 3.9.3 binary
 2)  the Posit Workbench VS Code extension
 3)  Posit Workbench session binaries
-4)  If creating container users (see [Server
-    configuration](../job_launcher/configuration.qmd#server-configuration)), you
-    must have the `libuser1-dev` or `libuser-devel` packages, depending on your
-    platform to install the libuser library and development tools.
+4)  If creating container users (see [Server configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
 
 The path to `code-server` might vary from container to container. By specifying a `WORKBENCH_VSCODE_PATH` environment variable in your container build, you can ensure that the desired `code-server` installation will be executed by Workbench. If no such environment variable is found, then the `exe` path in `vscode.conf` will be used. Failing both of those options, Workbench will check for its internal `code-server` installation and look for `code-server` on the `PATH`.
 
