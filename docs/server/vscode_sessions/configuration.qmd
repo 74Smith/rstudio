@@ -40,7 +40,7 @@ For the best experience, it is recommended to use the `code-server` version bund
 
 Posit Workbench version 2022.12.0 remains compatible with the older `code-server` versions 3.9.3 and 4.4.0, so it is not necessary to immediately reconfigure; however, support for older versions will be deprecated in future releases and upgrading is strongly recommended for the best user experience.
 
-Due to differences between `code-server` versions, Posit Workbench needs to know the versions of `code-server` that is in use. It can be automatically detected by Posit Workbench on start up by running the `code-server` command, or can be specified by using the `version` setting in */etc/rstudio/vscode.conf*.  Automatic version detection is done if the default value of `auto` is used.
+Due to differences between `code-server` versions, Posit Workbench needs to know the versions of `code-server` that is in use. It can be automatically detected by Posit Workbench on start up by running the `code-server` command, or can be specified by using the `version` setting in */etc/rstudio/vscode.conf*. Automatic version detection is done if the default value of `auto` is used.
 
 If you are running VS Code in a remote cluster like Kubernetes, you will need to manually specify the version of `code-server` if it is not locally installed or is not running the same version as the remote cluster. Due to version differences, running against multiple different versions of `code-server` in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
 

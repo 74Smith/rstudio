@@ -47,7 +47,7 @@ default-session-container-image=rstudio:jupyter-session
 
 ### Jupyter versions
 
-Currently, Posit Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter Notebooks 6.x. Due to differences between Jupyter versions, Posit Workbench needs to know the versions of Jupyter Notebook and Jupyter Lab that are in use.  They can be automatically detected by Posit Workbench on start up by running the Jupyter command, or can be specified by using the `lab-version` and `notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version detection is done if the default value of `auto` is used.
+Currently, Posit Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter Notebooks 6.x. Due to differences between Jupyter versions, Posit Workbench needs to know the versions of Jupyter Notebook and Jupyter Lab that are in use. They can be automatically detected by Posit Workbench on start up by running the Jupyter command, or can be specified by using the `lab-version` and `notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version detection is done if the default value of `auto` is used.
 
 If you are running Jupyter in a remote cluster like Kubernetes, you will need to manually specify the version of Jupyter if it is not locally installed or is not running the same version as the remote cluster. Due to differences in routing, running against multiple different versions of Jupyter in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
 
@@ -91,7 +91,7 @@ For ease of use, it is recommended that you use the `r-session-complete` Docker 
 
 Posit Workbench can further integrate with Jupyter Notebooks by utilizing the `rsp-jupyter` Jupyter Notebook plugin. This plugin will automatically track and write recently opened notebooks to the Workbench homepage under the *Recent Projects* section, and also provides an easy way for users to leave their notebooks and return to the homepage.
 
-If running Workbench in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container.  Otherwise, to install and enable the plugin, run the following commands:
+If running Workbench in containers via the `r-session-complete` Docker image, you do not need to install the Notebook plugin, as it comes with the container. Otherwise, to install and enable the plugin, run the following commands:
 
 ``` bash
 pip install rsp_jupyter
@@ -111,11 +111,11 @@ To upgrade the plugin, you must first uninstall and then reinstall it.
 
 Posit Workbench JupyterLab Sessions are intended to be run with the Posit Workbench JupyterLab extension installed. The extension provides JupyterLab sessions with a Posit Workbench home button and allows users to access remote web servers they are developing in their JupyterLab extensions through their browser.
 
-The JupyterLab extension can be installed using `pip`, but it must be installed within the same Python environment that Jupyter is installed in. Additionally, the extension must be installed on the node that hosts the users sessions (e.g.  the docker image used by a pod in a Kubernetes cluster). To install the extension with `pip`, an admin with write permissions to the Python directory can run the following command:
+The JupyterLab extension can be installed using `pip`, but it must be installed within the same Python environment that Jupyter is installed in. Additionally, the extension must be installed on the node that hosts the users sessions (e.g. the docker image used by a pod in a Kubernetes cluster). To install the extension with `pip`, an admin with write permissions to the Python directory can run the following command:
 
     pip install workbench_jupyterlab
 
-If a user launches a JupyterLab Session without the extension installed, Posit Workbench will attempt to install the extension while launching the session. In the most common scenario, the user will not have write access to the Python environment, and the extension will only be installed for that individual user.  To perform this install, Posit Workbench must be able to access [www.pypi.org](https://pypi.org/). To provide the best user experience, it is recommended that an admin pre-installs the Posit Workbench JupyterLab extension before users run JupyterLab sessions.
+If a user launches a JupyterLab Session without the extension installed, Posit Workbench will attempt to install the extension while launching the session. In the most common scenario, the user will not have write access to the Python environment, and the extension will only be installed for that individual user. To perform this install, Posit Workbench must be able to access [www.pypi.org](https://pypi.org/). To provide the best user experience, it is recommended that an admin pre-installs the Posit Workbench JupyterLab extension before users run JupyterLab sessions.
 
 To read more about the extension and check the latest available version number, visit <https://pypi.org/project/workbench-jupyterlab/>.
 
