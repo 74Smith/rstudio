@@ -209,6 +209,10 @@ inline void rVersionsProcessConfigFilter(
    SessionScope scope = collectSessionScopeFromEnvironment(
                                                 &(pConfig->environment));
 
+   // Don't need the R version for workspaces and if we try it creates an invalid sessions/active directory
+   if (scope.isWorkspaces())
+      return;
+
    // get access to version settings
    RVersionSettings verSettings(userScratchPath, FilePath(sharedStoragePath));
 

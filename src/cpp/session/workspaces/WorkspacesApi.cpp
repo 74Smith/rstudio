@@ -39,6 +39,7 @@
 #include <r/session/RSession.hpp>
 
 #include "WorkspacesOptions.hpp"
+#include "WorkspacesServer.hpp"
 
 #define kServerTmpDirEnvVar "RS_SERVER_TMP_DIR"
 
@@ -53,6 +54,10 @@ namespace api {
 namespace {
 
 std::set<std::string> s_initInProgressSessions;
+
+std::vector<boost::shared_ptr<r_util::ActiveSession>> s_invalidSessions;
+boost::posix_time::ptime s_invalidSessionsTime;
+boost::mutex s_invalidSessionsMutex;
 
 
 Error activeSessions(std::unique_ptr<r_util::ActiveSessions>* pActiveSessions)
@@ -352,10 +357,9 @@ void emitInitSessionEvent(const r_util::ActiveSession& activeSession)
 }
 
 bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus,
-                                      const std::string& sessionId, const json::Object& jobObj)
+                                      const std::string& sessionId, const json::Object& jobObj, const std::string& activityState)
 {
    using namespace core::r_util;
-   std::string activityState = activeSession.activityState();
    bool isRSession = activeSession.editor() == kWorkbenchRStudio;
    bool anyChanges = false;
 
@@ -373,14 +377,14 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       std::string newState = activityState == kActivityStateRunning || (isRSession && activeSession.running()) ? kActivityStateRunning : kActivityStateStarting;
       std::string curState = activityState;
       // Move the state forward from Launching/Pending/Suspended to Starting or Running when the job launcher says the session process is running
-      // Don't switch it from Suspended to Running unless at least 5 secs has passed, because the job runs for a bit after the session
+      // Don't switch it from Suspended to Running unless at least 10 secs has passed, because the job runs for a bit after the session
       // exits. When resume is chosen from the homepage, we set the state to Resuming to avoid this tricky Suspended to Started transition but leaving in
       // this time delay in case the session is resumed some other way
       if (activityState != newState &&
           !ActiveSession::isTransitionState(activityState) &&
           (!isRSession ||
            !ActiveSession::isSessionEndedState(activityState) ||
-           activeSession.lastStateUpdatedTime() + boost::posix_time::seconds(5) < boost::posix_time::microsec_clock::universal_time()))
+           activeSession.lastStateUpdatedTime() + boost::posix_time::seconds(10) < boost::posix_time::microsec_clock::universal_time()))
       {
          if (activityState != kActivityStatePending &&
              activityState != kActivityStateLaunching &&
@@ -389,6 +393,12 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             LOG_WARNING_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
          else
             LOG_DEBUG_MESSAGE("Job launcher returned 'Running' status for session: " + sessionId + " with activityState: " + activityState);
+
+         if (ActiveSession::isSessionEndedState(activityState))
+         {
+            boost::posix_time::time_duration timeSinceExit = boost::posix_time::microsec_clock::universal_time() - activeSession.lastStateUpdatedTime();
+            LOG_DEBUG_MESSAGE("Reactivating session that exited because job is still running: " + std::to_string(timeSinceExit.seconds()) + " seconds since exiting (more than 10 secs)");
+         }
 
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
          curState = newState;
@@ -627,6 +637,38 @@ Error destroySession(const boost::shared_ptr<r_util::ActiveSession>& session)
    return Success();
 }
 
+void cullInvalidSessions(const std::vector<boost::shared_ptr<r_util::ActiveSession>>& invalidSessions)
+{
+   if (invalidSessions.size() > 0)
+   {
+      LOCK_MUTEX(s_invalidSessionsMutex)
+      {
+         bool addedAny = false;
+         for (boost::shared_ptr<r_util::ActiveSession> newSession : invalidSessions)
+         {
+            bool found = false;
+            for (boost::shared_ptr<r_util::ActiveSession> oldSession : s_invalidSessions)
+            {
+                if (oldSession->id() == newSession->id())
+                {
+                   found = true;
+                   break;
+                }
+            }
+            if (!found)
+            {
+               LOG_DEBUG_MESSAGE("Adding session: " + newSession->id() + " to list to be culled later");
+               s_invalidSessions.push_back(newSession);
+               addedAny = true;
+            }
+         }
+         if (addedAny)
+            s_invalidSessionsTime = boost::posix_time::microsec_clock::universal_time();
+      }
+      END_LOCK_MUTEX
+   }
+}
+
 } // anonymous namespace
 
 json::Object getConfig()
@@ -637,9 +679,55 @@ json::Object getConfig()
    return configJson;
 }
 
+void clearInvalidSessions()
+{
+   // We're going to give these sessions a minute or so before removing them in case they are just starting up
+   if (s_invalidSessions.size() > 0)
+   {
+      if (s_invalidSessionsTime + boost::posix_time::seconds(60) < boost::posix_time::microsec_clock::universal_time())
+      {
+         LOCK_MUTEX(s_invalidSessionsMutex)
+         {
+            for (boost::shared_ptr<r_util::ActiveSession> session : s_invalidSessions)
+            {
+               if (!session->validate(options().userHomePath(), options().allowProjectSharing()))
+               {
+                  Error error = session->destroy();
+                  if (error)
+                     LOG_ERROR(error);
+                  else
+                     LOG_DEBUG_MESSAGE("Destroyed invalid session in callback");
+               }
+               else
+                  LOG_DEBUG_MESSAGE("Previously invalid session: " + session->id() + " is now valid");
+            }
+            s_invalidSessions.clear();
+         }
+         END_LOCK_MUTEX
+      }
+   }
+}
+
+std::vector<boost::shared_ptr<r_util::ActiveSession>> getActiveSessionList()
+{
+   std::unique_ptr<r_util::ActiveSessions> sessionsObj;
+   std::vector<boost::shared_ptr<r_util::ActiveSession>> invalidSessions;
+   std::vector<boost::shared_ptr<r_util::ActiveSession>> sessions;
+   Error error = activeSessions(&sessionsObj);
+   if (error)
+      LOG_ERROR(error);
+   else
+   {
+      sessions = sessionsObj->list(options().userHomePath(), options().allowProjectSharing(), true, &invalidSessions);
+      cullInvalidSessions(invalidSessions);
+   }
+   return sessions;
+}
+
 json::Array getActiveSessions(const std::string& hostPageUrl)
 {
    system::User user;
+   std::vector<boost::shared_ptr<r_util::ActiveSession>> invalidSessions;
    Error error = system::User::getCurrentUser(user);
    if (error)
    {
@@ -655,8 +743,9 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
             options().sharedStoragePath(),
             options().allowProjectSharing(),
             r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
-            hostPageUrl);
-
+            hostPageUrl,
+            &invalidSessions);
+   cullInvalidSessions(invalidSessions);
 
    // For non-launcher sessions, until rworkspaces receives job exit events, need to manually transition the state
    for (const json::Value& sessionValue : result)
@@ -677,6 +766,29 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
    return result;
 }
 
+std::string getReliableActivityState(boost::shared_ptr<r_util::ActiveSession> pSession)
+{
+   std::string res = pSession->activityState();
+   if (!res.empty())
+      return res;
+
+   // This session is an old one that's being migrated so just return empty so we reset it
+   if (!pSession->hasProperty("editor"))
+      return res;
+
+   int retryCount = 5;
+   do {
+      LOG_DEBUG_MESSAGE("Found empty activity state for session: " + pSession->id() + "sleeping for 200 millis...");
+      boost::this_thread::sleep(boost::posix_time::milliseconds(200));
+      res = pSession->activityState();
+      if (!res.empty())
+         break;
+   } while (--retryCount > 0);
+   if (res.empty())
+      LOG_WARNING_MESSAGE("Returning empty activity state for session: " + pSession->id());
+   return res;
+}
+
 /**
  * When using the job launcher, this method combined the ActiveSessions metadata with the
  * job status returned from the job launcher to produce the sessions JSON array that's
@@ -687,16 +799,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
    // enumerate active sessions
    using namespace core::r_util;
    core::json::Array sessionsJson;
-   std::unique_ptr<r_util::ActiveSessions> sessionsObj;
-   Error error = activeSessions(&sessionsObj);
-   if (error)
-   {
-      LOG_ERROR(error);
-      return sessionsJson;
-   }
 
-   std::vector<boost::shared_ptr<ActiveSession> > sessions =
-       sessionsObj->list(options().userHomePath(), options().allowProjectSharing(), true);
+   std::vector<boost::shared_ptr<ActiveSession>> sessions = getActiveSessionList();
 
    bool anyChanges = false;
 
@@ -734,6 +838,9 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       std::string submissionTime;
       bool jobIsRunning = false;
 
+      // Get the activity state doing some retries in case it's being updated by the session
+      std::string activityState = getReliableActivityState(pSession);
+
       // The user sent a request to quit/kill this session. We'll remove it once the job status says it's exited.
       bool destroyPending = pSession->activityState() == kActivityStateDestroyPending;
 
@@ -748,7 +855,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj);
+            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj, activityState);
             updateURLForNotebook(jobObj, scope, &sessionJson);
 
             // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher
@@ -941,8 +1048,7 @@ Error getActiveSessionObjects(const std::string& username, std::vector<SessionIn
    if (error)
       return error;
 
-   std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
-        sessionsObj->list(options().userHomePath(), options().allowProjectSharing(), true);
+   std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions = getActiveSessionList();
 
    BOOST_FOREACH(const boost::shared_ptr<r_util::ActiveSession>& session, sessions)
    {
@@ -2038,7 +2144,7 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
       if (sessionStatus == server_core::sessions::SessionStatusUpdate::Status::Running)
       {
          // Session might have marked itself as running before we get this event or be in the midst of exiting/suspending so ignore those transitions
-         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isSessionEndedState(oldState))
+         if (oldState != kActivityStateRunning && !r_util::ActiveSession::isSessionEndedState(oldState) && oldState != kActivityStateSuspending)
          {
             LOG_DEBUG_MESSAGE("Updating activity state to running"); 
             updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);

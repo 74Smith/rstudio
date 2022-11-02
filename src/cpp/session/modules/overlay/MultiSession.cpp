@@ -161,7 +161,8 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
                kSessionSharedStoragePath)),
       options().projectSharingEnabled(),
       storage::getSessionRpcInvoker(),
-      hostPageUrl));
+      hostPageUrl,
+      nullptr));
    return Success();
 }
 
