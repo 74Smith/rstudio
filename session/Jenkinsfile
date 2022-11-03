@@ -53,6 +53,7 @@ if (params.RSTUDIO_VERSION_SUFFIX != 0) {
 }
 
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
+messageSuffix = ""
 
 try {
     timestamps {
@@ -116,18 +117,79 @@ try {
                             sh "docker/jenkins/publish-build.sh --build session/${current_container.os}-${current_container.arch} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${current_container.arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
                         }
                     }
-                }
-            }
-        }
+                    stage('build docker image') {
+                        def build_docker_for_os = ["bionic", "centos7"]
+                        def build_docker_for_arch = ["amd64", "x86_64"]
+                        if (current_container.os in build_docker_for_os && current_container.arch in build_docker_for_arch) {
+                            withCredentials(bindings: [
+                                usernamePassword(
+                                    credentialsId: 'github-rstudio-jenkins',
+                                    usernameVariable: 'GITHUB_USERNAME',
+                                    passwordVariable: 'GITHUB_PAT'
+                                )
+                            ]) {
+                                def curl_cmd = """
+                                    curl \
+                                        --silent \
+                                        --output \${OUTPUT_FILE} \
+                                        --write-out "%{http_code}" \
+                                        -X POST \
+                                        -H "Accept: application/vnd.github+json" \
+                                        -H "Authorization: Bearer \${GITHUB_PAT}" \
+                                        https://api.github.com/repos/rstudio/rstudio-docker-products/actions/workflows/build-preview-webhook.yaml/dispatches \
+                                        -d '{"ref":"dev","inputs":{"product":"r-session-complete","os":"${current_container.os}","version":"${rstudioVersion}","type":"daily"}}'
+                                """.trim()
+                                try {
+                                    sh """
+                                       OUTPUT_FILE=\$(mktemp)
+                                       HTTP_CODE=\$(${curl_cmd})
+                                       if [ \${HTTP_CODE} -lt 200 -o \${HTTP_CODE} -gt 299 ] ; then
+                                         >&2 cat \$OUTPUT_FILE
+                                         exit 22
+                                       fi
+                                       cat \$OUTPUT_FILE
+                                       rm \$OUTPUT_FILE
+                                       """
+                                } catch (Exception e) {
+                                    messageSuffix = "Failed to trigger session docker image build"
+                                    unstable(message: messageSuffix)
+                                }
+                            } //withCredentials
+                        } // if
+                    } // stage
+                } // node
+            } // parallel_containers
+        } // for
 
         // build in parallel!
         parallel parallel_containers
 
-        // build successful
-        sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "${messagePrefix} passed"
+        // send message
+        if (currentBuild.currentResult == "SUCCESS") {
+            color = 'good'
+        } else if (currentBuild.currentResult == "UNSTABLE") {
+            color = 'warning'
+        } else {
+            color = 'danger'
+        }
+
+        message = "${messagePrefix} ${currentBuild.currentResult} ${messageSuffix}"
+
+        // send a message to slack
+        slackSend channel: params.SLACK_CHANNEL, color: color, message: message
     }
 
 } catch(err) {
-   slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${err}"
-   error("failed: ${err}")
+
+    // there was some kind of unhandled error in the build
+    // send the slack message and set the build result to failure
+
+    messageSuffix = err
+    message = "${messagePrefix} FAILURE ${messageSuffix}"
+
+    // send a message to slack
+    slackSend channel: params.SLACK_CHANNEL, color: "danger", message: message
+
+    // error the build
+    error("failed: ${err}")
 }
