@@ -34,7 +34,7 @@ else
 fi
 
 INSTALL_DIR=$(pwd)
-RESOURCES_DIR="$(dirname "${BASH_SOURCE[0]}")/resources"
+RESOURCES_DIR="$(pwd)/resources"
 
 S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
 CODE_SERVER_ARCHIVE="code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz"
@@ -76,5 +76,7 @@ if cp -f ${RESOURCES_DIR}/${JS_FILENAME} $HTML_DIR/$JS_FILENAME ; then
       sed -i "s?</html>?\t${LOGIN_SCRIPT_CODE}\n</html>?" $INDEX_FILE
    fi
 else
+   echo "Resources directory: ${RESOURCES_DIR}"
+   ls
    echo "Error installing login check file with command: 'cp ${RESOURCES_DIR}/${JS_FILENAME} $HTML_DIR/$JS_FILENAME'"
 fi
