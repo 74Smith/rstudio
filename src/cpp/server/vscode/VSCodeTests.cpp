@@ -15,6 +15,13 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/FileSerializer.hpp>
+#include <core/system/Environment.hpp>
+#include <core/system/System.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
 #include <tests/TestThat.hpp>
 
 
@@ -136,6 +143,63 @@ test_context("VSCode")
       info.version = "3.7.3";
       CodeServerVersion versionMiddleAgeCodeServer(info);
       CHECK(versionMiddleAgeCodeServer.disableSSL());
+   }
+
+   test_that("validInstallation works for configured exe")
+   {
+      // TODO: skipped because cannot dynamically set the exe
+   }
+   
+   test_that("validInstallation works for default path")
+   {
+      // TODO: skipped because cannot parameterize...
+   }
+
+   test_that("validInstallation works for environment variable")
+   {
+      // TODO: failure once we can unset the exe
+
+      // create a temp file to represent code-server
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
+      core::writeStringToFile(tempFilePath, "");
+      expect_true(tempFilePath.exists());
+
+      // set env var
+      core::system::setenv(kVSCodePathEnvVar, tempFilePath.getAbsolutePath());
+
+      CHECK(validInstallation());
+
+      // cleanup
+      core::system::unsetenv(kVSCodePathEnvVar);
+      tempFilePath.removeIfExists();
+
+   }
+
+   test_that("validInstallation works for PATH")
+   {
+      // TODO: failure once we can unset the exe
+
+      // create directory
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
+      error = tempFilePath.ensureDirectory();
+      expect_true(tempFilePath.exists());
+
+      // create "binary" and ensure it is executable
+      core::FilePath binPath = tempFilePath.completeChildPath(kVSCodeExecutableName);
+      core::writeStringToFile(binPath, "");
+      binPath.changeFileMode("0777");
+      expect_true(binPath.exists());
+
+      std::string prevPath = core::system::getenv("PATH");
+      core::system::setenv("PATH", tempFilePath.getAbsolutePath() + ":" + prevPath);
+
+      CHECK(validInstallation());
+
+      // cleanup
+      tempFilePath.removeIfExists();
+      core::system::setenv("PATH", prevPath);
    }
 }
 
