@@ -252,7 +252,7 @@ JupyterVersion::JupyterVersion(const JupyterVersionInfo& info)
 JupyterVersion::JupyterVersion(JupyterSessionType sessionType)
 {
    JupyterVersionInfo info;
-   info.jupyterExe = jupyter::options().jupyterExe();
+   info.jupyterExe = getExe();
 
    if (sessionType == JupyterSessionType::LAB)
    {
@@ -314,19 +314,38 @@ JupyterVersion notebookVersion()
    return version;
 }
 
-bool validInstallation()
+std::string getExe()
 {
+
+   // prefer env val
+   std::string envVal = core::system::getenv(kJupyterPathEnvVar);
+   if (!envVal.empty() && FilePath(envVal).exists())
+   {
+      return envVal;
+   }
+
+   // use exe 
+   if (FilePath(options().jupyterExe()).exists()) {
+      return options().jupyterExe();
+   }
+
+   // use PATH
    FilePath jupyterOnPath;
    Error error = core::system::findProgramOnPath(kJupyterExecutableName, &jupyterOnPath);
    if (error)
    {
       jupyterOnPath = FilePath();
-      std::string message = "Could not locate " + std::string(kJupyterExecutableName) + " on PATH: " + error.asString();
-      LOG_DEBUG_MESSAGE(message);
    }
-   return FilePath(options().jupyterExe()).exists() ||
-      (!core::system::getenv(kJupyterPathEnvVar).empty() && FilePath(core::system::getenv(kJupyterPathEnvVar)).exists()) ||
-      jupyterOnPath.exists();
+   if (jupyterOnPath.exists()) {
+      return jupyterOnPath.getAbsolutePath();
+   }
+
+   return "";
+}
+
+bool validInstallation()
+{
+   return getExe() != "";
 }
 
 Error initialize()

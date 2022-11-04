@@ -388,27 +388,51 @@ CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
 CodeServerVersion::CodeServerVersion()
 {
    CodeServerVersionInfo info;
-   info.codeServerExe = options().exe();
+   info.codeServerExe = getExe();
    info.version = options().version();
    info.defaultVersion = DEFAULT_VERSION;
 
    initialize(info);
 }
 
-bool validInstallation()
+std::string getExe()
 {
+
+   // prefer env val
+   std::string envVal = core::system::getenv(kVSCodePathEnvVar);
+   if (!envVal.empty() && FilePath(envVal).exists())
+   {
+      return envVal;
+   }
+
+   // use exe 
+   if (FilePath(options().exe()).exists()) {
+      return options().exe();
+   }
+
+   // use default path
+   if (FilePath(kVSCodePathDefault).exists()) 
+   {
+      return kVSCodePathDefault;
+   }
+
+   // use PATH
    FilePath vscodeOnPath;
    Error error = core::system::findProgramOnPath(kVSCodeExecutableName, &vscodeOnPath);
    if (error)
    {
       vscodeOnPath = FilePath();
-      std::string message = "Could not locate " + std::string(kVSCodeExecutableName) + " on PATH: " + error.asString();
-      LOG_DEBUG_MESSAGE(message);
    }
-   return FilePath(options().exe()).exists() || 
-          (!core::system::getenv(kVSCodePathEnvVar).empty() && FilePath(core::system::getenv(kVSCodePathEnvVar)).exists()) || 
-          FilePath(kVSCodePathDefault).exists() ||
-          vscodeOnPath.exists();
+   if (vscodeOnPath.exists())
+   {
+      return vscodeOnPath.getAbsolutePath();
+   }
+   return "";
+}
+
+bool validInstallation()
+{
+   return getExe() != "";
 }
 
 CodeServerVersion codeServerVersion()
