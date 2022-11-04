@@ -34,7 +34,8 @@ else
 fi
 
 INSTALL_DIR=$(pwd)
-RESOURCES_DIR="$(pwd)/../resources"
+#RESOURCES_DIR="$(pwd)/../resources"
+RESOURCES_DIR="$(pwd)/.."
 
 S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
 CODE_SERVER_ARCHIVE="code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz"
