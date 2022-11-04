@@ -16,6 +16,8 @@ if (RSTUDIO_SERVER)
 
    # configure and install run scripts
 
+   execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/patch-code-server.sh ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server ${CMAKE_CURRENT_SOURCE_DIR}/resources)
+
    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rsession-run.in
                   ${CMAKE_CURRENT_BINARY_DIR}/rsession-run)
    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/rsession-run
