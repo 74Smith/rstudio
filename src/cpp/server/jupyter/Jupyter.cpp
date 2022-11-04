@@ -321,7 +321,7 @@ bool validInstallation()
    if (error)
    {
       jupyterOnPath = FilePath();
-      std::string message = "Error occurred while trying to locate " + std::string(kJupyterExecutableName) + " on PATH: " + error.asString();
+      std::string message = "Could not locate " + std::string(kJupyterExecutableName) + " on PATH: " + error.asString();
       LOG_DEBUG_MESSAGE(message);
    }
    return FilePath(options().jupyterExe()).exists() ||

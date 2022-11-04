@@ -402,7 +402,7 @@ bool validInstallation()
    if (error)
    {
       vscodeOnPath = FilePath();
-      std::string message = "Error occurred while trying to locate " + std::string(kVSCodeExecutableName) + " on PATH: " + error.asString();
+      std::string message = "Could not locate " + std::string(kVSCodeExecutableName) + " on PATH: " + error.asString();
       LOG_DEBUG_MESSAGE(message);
    }
    return FilePath(options().exe()).exists() || 
