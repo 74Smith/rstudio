@@ -249,6 +249,41 @@ JupyterVersion::JupyterVersion(const JupyterVersionInfo& info)
    initialize(info);
 }
 
+
+std::string getExe()
+{
+
+   // prefer env val
+   std::string envVal = core::system::getenv(kJupyterPathEnvVar);
+   if (!envVal.empty() && FilePath(envVal).exists())
+   {
+      return envVal;
+   }
+
+   // use exe 
+   if (FilePath(options().jupyterExe()).exists()) {
+      return options().jupyterExe();
+   }
+
+   // use PATH
+   FilePath jupyterOnPath;
+   Error error = core::system::findProgramOnPath(kJupyterExecutableName, &jupyterOnPath);
+   if (error)
+   {
+      jupyterOnPath = FilePath();
+   }
+   if (jupyterOnPath.exists()) {
+      return jupyterOnPath.getAbsolutePath();
+   }
+
+   return "";
+}
+
+bool validInstallation()
+{
+   return getExe() != "";
+}
+
 JupyterVersion::JupyterVersion(JupyterSessionType sessionType)
 {
    JupyterVersionInfo info;
@@ -312,40 +347,6 @@ JupyterVersion notebookVersion()
 {
    static JupyterVersion version(JupyterSessionType::NOTEBOOK);
    return version;
-}
-
-std::string getExe()
-{
-
-   // prefer env val
-   std::string envVal = core::system::getenv(kJupyterPathEnvVar);
-   if (!envVal.empty() && FilePath(envVal).exists())
-   {
-      return envVal;
-   }
-
-   // use exe 
-   if (FilePath(options().jupyterExe()).exists()) {
-      return options().jupyterExe();
-   }
-
-   // use PATH
-   FilePath jupyterOnPath;
-   Error error = core::system::findProgramOnPath(kJupyterExecutableName, &jupyterOnPath);
-   if (error)
-   {
-      jupyterOnPath = FilePath();
-   }
-   if (jupyterOnPath.exists()) {
-      return jupyterOnPath.getAbsolutePath();
-   }
-
-   return "";
-}
-
-bool validInstallation()
-{
-   return getExe() != "";
 }
 
 Error initialize()

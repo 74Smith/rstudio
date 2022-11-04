@@ -385,16 +385,6 @@ CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
    initialize(info);
 }
 
-CodeServerVersion::CodeServerVersion()
-{
-   CodeServerVersionInfo info;
-   info.codeServerExe = getExe();
-   info.version = options().version();
-   info.defaultVersion = DEFAULT_VERSION;
-
-   initialize(info);
-}
-
 std::string getExe()
 {
 
@@ -434,6 +424,17 @@ bool validInstallation()
 {
    return getExe() != "";
 }
+
+CodeServerVersion::CodeServerVersion()
+{
+   CodeServerVersionInfo info;
+   info.codeServerExe = getExe();
+   info.version = options().version();
+   info.defaultVersion = DEFAULT_VERSION;
+
+   initialize(info);
+}
+
 
 CodeServerVersion codeServerVersion()
 {
