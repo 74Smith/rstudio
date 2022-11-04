@@ -399,8 +399,11 @@ bool validInstallation()
 {
    FilePath vscodeOnPath;
    Error error = core::system::findProgramOnPath(kVSCodeExecutableName, &vscodeOnPath);
-   if (error) {
+   if (error)
+   {
       vscodeOnPath = FilePath();
+      std::string message = "Error occurred while trying to locate " + std::string(kVSCodeExecutableName) + " on PATH: " + error.asString();
+      LOG_DEBUG_MESSAGE(message);
    }
    return FilePath(options().exe()).exists() || 
           (!core::system::getenv(kVSCodePathEnvVar).empty() && FilePath(core::system::getenv(kVSCodePathEnvVar)).exists()) || 
