@@ -101,7 +101,7 @@ launcherSessionsEnabled() {
 
 killLauncherSession() {
   echo "Killing launcher session $1"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/kill_session" "[\"$1\", \"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/kill_session" "[\"$1\", \"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
@@ -116,7 +116,7 @@ killLauncherSession() {
 
 suspendLauncherSession() {
   echo "Suspending launcher session $1"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[false]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[false]")
   if [ $? -eq 0 ]; then
     (echo $output | grep "error") &> /dev/null
     if [ $? -eq 1 ]; then
@@ -131,7 +131,7 @@ suspendLauncherSession() {
 
 forceSuspendLauncherSession() {
   echo "Force suspending launcher session $1"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[true]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[true]")
   if [ $? -eq 0 ]; then
     (echo $output | grep "error") &> /dev/null
     if [ $? -eq 1 ]; then
@@ -146,7 +146,7 @@ forceSuspendLauncherSession() {
 
 suspendAllLauncherSessions() {
   echo "Suspending all launcher sessions"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/suspend_all_sessions" "[false, \"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/suspend_all_sessions" "[false, \"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
@@ -162,7 +162,7 @@ suspendAllLauncherSessions() {
 
 forceSuspendAllLauncherSessions() {
   echo "Force suspending all launcher sessions"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/suspend_all_sessions" "[true, \"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/suspend_all_sessions" "[true, \"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
@@ -178,7 +178,7 @@ forceSuspendAllLauncherSessions() {
 
 killAllLauncherSessions() {
   echo "Killing all launcher sessions"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/kill_all_sessions" "[\"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/kill_all_sessions" "[\"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
