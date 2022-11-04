@@ -21,7 +21,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
 section "Installing VSCode Extension"
 
 # version of the rstudio-workbench extension included with Workbench
-VSCODE_EXT_VERSION=1.2.59
+VSCODE_EXT_VERSION=1.2.61
 
 INSTALL_DIR=$(pwd)
 S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
