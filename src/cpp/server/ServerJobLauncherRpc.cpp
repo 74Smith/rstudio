@@ -1662,6 +1662,10 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
    {
       // register this listener
       bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + ".*");
+      // This logic for doing nothing if a stream exists should be removed in
+      // the future. It was removed in startJobOutputStream to address Issue
+      // #3972. Instead, if the stream listener already exists, we should assume
+      // it is stale and restart the stream
       if (!inserted && streamType)
       {
          // stream already exists - no need to do anything
@@ -1774,6 +1778,10 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
    {
       // register this listener
       bool inserted = insertStreamListener(s_jobStatusListeners, sessionId + "." + jobId);
+      // This logic for doing nothing if a stream exists should be removed in
+      // the future. It was removed in startJobOutputStream to address Issue
+      // #3972. Instead, if the stream listener already exists, we should assume
+      // it is stale and restart the stream
       if (!inserted)
       {
          // stream already exists - no need to do anything
@@ -1978,13 +1986,7 @@ void startJobOutputStream(const std::string& username,
    if (streamType == DistEvtStream)
    {
       // register this listener
-      bool inserted = insertStreamListener(s_jobOutputListeners, sessionId + "." + jobId);
-      if (!inserted)
-      {
-         // stream already exists - no need to do anything
-         sendStreamOperationSuccess(pConnection);
-         return;
-      }
+      insertStreamListener(s_jobOutputListeners, sessionId + "." + jobId);
    }
    else if (streamType == HttpStream)
    {
@@ -2100,6 +2102,10 @@ void startJobResourceUtilizationStream(const std::string& username,
    {
       // register this listener
       bool inserted = insertStreamListener(s_jobResourceUtilizationListeners, sessionId + "." + jobId);
+      // This logic for doing nothing if a stream exists should be removed in
+      // the future. It was removed in startJobOutputStream to address Issue
+      // #3972. Instead, if the stream listener already exists, we should assume
+      // it is stale and restart the stream
       if (!inserted)
       {
          // stream already exists - no need to do anything
