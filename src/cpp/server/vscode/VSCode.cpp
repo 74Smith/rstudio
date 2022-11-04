@@ -397,9 +397,15 @@ CodeServerVersion::CodeServerVersion()
 
 bool validInstallation()
 {
+   FilePath vscodeOnPath;
+   Error error = core::system::findProgramOnPath(kVSCodeExecutableName, &vscodeOnPath);
+   if (error) {
+      vscodeOnPath = FilePath();
+   }
    return FilePath(options().exe()).exists() || 
           (!core::system::getenv(kVSCodePathEnvVar).empty() && FilePath(core::system::getenv(kVSCodePathEnvVar)).exists()) || 
-          FilePath(kVSCodePathDefault).exists();
+          FilePath(kVSCodePathDefault).exists() ||
+          vscodeOnPath.exists();
 }
 
 CodeServerVersion codeServerVersion()

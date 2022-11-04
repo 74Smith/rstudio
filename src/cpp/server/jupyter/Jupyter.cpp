@@ -316,7 +316,14 @@ JupyterVersion notebookVersion()
 
 bool validInstallation()
 {
-   return FilePath(options().jupyterExe()).exists();
+   FilePath jupyterOnPath;
+   Error error = core::system::findProgramOnPath(kJupyterExecutableName, &jupyterOnPath);
+   if (error) {
+      jupyterOnPath = FilePath();
+   }
+   return FilePath(options().jupyterExe()).exists() ||
+      (!core::system::getenv(kJupyterPathEnvVar).empty() && FilePath(core::system::getenv(kJupyterPathEnvVar)).exists()) ||
+      jupyterOnPath.exists();
 }
 
 Error initialize()
