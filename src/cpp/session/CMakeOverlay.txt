@@ -16,8 +16,6 @@ if (RSTUDIO_SERVER)
 
    # configure and install run scripts
 
-   execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/patch-code-server.sh ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server ${CMAKE_CURRENT_SOURCE_DIR}/resources)
-
    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/rsession-run.in
                   ${CMAKE_CURRENT_BINARY_DIR}/rsession-run)
    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/rsession-run
@@ -39,4 +37,13 @@ if (RSTUDIO_SERVER)
    install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/vscode-workbench-ext
            DESTINATION ${RSTUDIO_INSTALL_BIN}
            USE_SOURCE_PERMISSIONS)
+
+   # patch in the rsLoginCheck.js script into the main workbench.html for code-server
+   execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/code-server/patch-code-server.sh ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server ${CMAKE_CURRENT_BINARY_DIR})
+
+   # copy in the js file and replace the workbench.html
+   install(FILES ${CMAKE_CURRENT_BINARY_DIR}/workbench.html
+                 ${CMAKE_CURRENT_SOURCE_DIR}/code-server/rsLoginCheck.js
+           DESTINATION ${RSTUDIO_INSTALL_BIN}/code-server/lib/vscode/out/vs/code/browser/workbench)
+
 endif()
