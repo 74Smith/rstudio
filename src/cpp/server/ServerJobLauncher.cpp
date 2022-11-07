@@ -93,7 +93,7 @@ const char * kRSessionPortRegex = "Listener bound to address [\\S]+ port ([\\d]+
 namespace {
 
 // endpoint cache
-collection::LruCache<std::string, rstudio::job_launcher::client::SessionEndpoint> s_endpointCache(1000);
+collection::LruCache<std::string, rstudio::job_launcher::client::SessionEndpoint> s_endpointCache(2000);
 
 // key variables
 std::string s_publicKey;
