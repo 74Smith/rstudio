@@ -189,11 +189,11 @@ boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
 boost::mutex s_mutex;
 std::map<std::string, boost::shared_ptr<http::AsyncConnection>> s_connectionInfoConnections;
 
-collection::LruCache<std::string, std::string> s_sessionProxyPortCache(1000);
-collection::LruCache<std::string, SessionJobInfo> s_sessionJobInfoCache(1000);
-collection::LruCache<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages(1000);
-collection::LruCache<std::string, std::string> s_jupyterSessionTokens(1000);
-collection::LruCache<std::string, std::string> s_vscodeSessionKeys(1000);
+collection::LruCache<std::string, std::string> s_sessionProxyPortCache(2000);
+collection::LruCache<std::string, SessionJobInfo> s_sessionJobInfoCache(2000);
+collection::LruCache<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages(2000);
+collection::LruCache<std::string, std::string> s_jupyterSessionTokens(2000);
+collection::LruCache<std::string, std::string> s_vscodeSessionKeys(2000);
 
 void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContext, bool resumeSession)
 {
