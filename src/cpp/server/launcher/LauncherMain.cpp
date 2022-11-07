@@ -346,11 +346,11 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    // determine execution path for jupyter or vscode sessions
    if (profile.context.scope.isJupyter())
    {
-      setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, "jupyter", "", &profile.config.environment);
+      setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, kJupyterExecutableName, "", &profile.config.environment);
    }
    if (profile.context.scope.isVSCode())
    {
-      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, "code-server", kVSCodePathDefault, &profile.config.environment);
+      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, kVSCodePathDefault, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())

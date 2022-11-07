@@ -25,14 +25,14 @@ namespace launcher {
 void checkSetEditorExecutablePathJupyter(std::string expected)
 {
    rstudio::core::system::Options env;
-   setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, "jupyter","",&env);
+   setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, kJupyterExecutableName,"",&env);
    std::string res = core::system::getenv(env, kJupyterExecEnvVar);
    expect_equal(res, expected);
 }
 void checkSetEditorExecutablePathCodeServer(std::string expected, std::string exec = "")
 {
    rstudio::core::system::Options env;
-   setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, "code-server", exec, &env);
+   setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, exec, &env);
    std::string res = core::system::getenv(env, kVSCodeExecEnvVar);
    expect_equal(res, expected);
 }
@@ -41,13 +41,13 @@ test_context("setExecutablePathFromAllOptions")
 {
    test_that("uses default without any config")
    {
-      checkSetEditorExecutablePathJupyter("jupyter");
+      checkSetEditorExecutablePathJupyter(kJupyterExecutableName);
    }
 
    test_that("ignores environment variable when set and not exists")
    {
       core::system::setenv(kJupyterPathEnvVar, "/does/not/exist/jupyter");
-      checkSetEditorExecutablePathJupyter("jupyter");
+      checkSetEditorExecutablePathJupyter(kJupyterExecutableName);
       core::system::unsetenv(kJupyterPathEnvVar);
    }
 
@@ -55,7 +55,7 @@ test_context("setExecutablePathFromAllOptions")
    {
       // create a temp file to represent jupyter
       core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath("jupyter", tempFilePath);
+      core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
@@ -70,7 +70,7 @@ test_context("setExecutablePathFromAllOptions")
    test_that("ignores command line when set and not exists")
    {
       options().setEditorExecPath("/does/not/exist/jupyter");
-      checkSetEditorExecutablePathJupyter("jupyter");
+      checkSetEditorExecutablePathJupyter(kJupyterExecutableName);
 
       // TODO: cleanup on exit
       options().setEditorExecPath("");
@@ -80,7 +80,7 @@ test_context("setExecutablePathFromAllOptions")
    {
       // create a temp file to represent jupyter
       core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath("jupyter", tempFilePath);
+      core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
@@ -97,13 +97,13 @@ test_context("setExecutablePathFromAllOptions")
    {
       // create a temp file to represent jupyter
       core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath("jupyter", tempFilePath);
+      core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
       // create another temp file to represent jupyter
       core::FilePath tempFilePath2;
-      core::Error error2 = core::FilePath::tempFilePath("jupyter", tempFilePath2);
+      core::Error error2 = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath2);
       core::writeStringToFile(tempFilePath2, "");
       expect_true(tempFilePath2.exists());
 
@@ -124,14 +124,14 @@ test_context("setExecutablePathFromAllOptions")
 
    test_that("code-server defaultPath is ignored if it does not exist")
    {
-      checkSetEditorExecutablePathCodeServer("code-server", "/does/not/exist/code-server");
+      checkSetEditorExecutablePathCodeServer(kVSCodeExecutableName, "/does/not/exist/code-server");
    }
 
    test_that("code-server defaultPath is used if it exists")
    {
       // create a temp file to represent code-server
       core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath("code-server", tempFilePath);
+      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
@@ -144,13 +144,13 @@ test_context("setExecutablePathFromAllOptions")
    {
       // create a temp file to represent code-server
       core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath("code-server", tempFilePath);
+      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
       // create another temp file to represent code-server
       core::FilePath tempFilePath2;
-      core::Error error2 = core::FilePath::tempFilePath("code-server", tempFilePath2);
+      core::Error error2 = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath2);
       core::writeStringToFile(tempFilePath2, "");
       expect_true(tempFilePath2.exists());
 
@@ -169,13 +169,13 @@ test_context("setExecutablePathFromAllOptions")
    {
       // create a temp file to represent code-server
       core::FilePath tempFilePath;
-      core::Error error = core::FilePath::tempFilePath("code-server", tempFilePath);
+      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
       core::writeStringToFile(tempFilePath, "");
       expect_true(tempFilePath.exists());
 
       // create another temp file to represent code-server
       core::FilePath tempFilePath2;
-      core::Error error2 = core::FilePath::tempFilePath("code-server", tempFilePath2);
+      core::Error error2 = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath2);
       core::writeStringToFile(tempFilePath2, "");
       expect_true(tempFilePath2.exists());
 
