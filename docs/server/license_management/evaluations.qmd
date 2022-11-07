@@ -36,7 +36,7 @@ If you have a proxy, you can supply it using the `--proxy` argument as described
 $ sudo rstudio-server license-manager begin-evaluation-request
 ```
 
-Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to RStudio customer support (<support@rstudio.com>). You will receive a reply with a file attachment that can be used to begin the evaluation offline as follows:
+Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to Posit Support (<support@posit.co>). You will receive a reply with a file attachment that can be used to begin the evaluation offline as follows:
 
 ```bash
 $ sudo rstudio-server license-manager begin-evaluation-offline <evaluation-file>

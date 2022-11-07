@@ -12,7 +12,7 @@ When Posit Workbench starts, it will connect to the license server and obtain a 
 
 ### Floating license keys
 
-A license key which distributes floating license leases is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with RStudio customer support (<support@rstudio.com>).
+A license key which distributes floating license leases is not the same as a traditional license key, and the two cannot be used interchangeably. If you have purchased traditional license keys and wish to exchange them for a floating license key, or vice versa, please get in touch with Posit Support (<support@posit.co>).
 
 ### The Posit Workbench License Server
 
@@ -48,7 +48,7 @@ While the license server is designed to distribute licenses to ephemeral virtual
 
 It is acceptable to run the license server inside a container or a virtual machine, as long as the container or the VM always runs on the same hardware. Stopping the license server, moving it to a different physical host, and starting it again will cause it to become deactivated. Because it's often impractical to try to ensure that the server only runs on a particular host, we recommend running the license server outside containers and virtualization software.  
 
-Note that the system requirements for the license server are very low, so it can be run on almost any server. If your environment will not allow for ensuring that the server stays on a single physical host, please contact <support@rstudio.com> to discuss alternate licensing options.
+Note that the system requirements for the license server are very low, so it can be run on almost any server. If your environment will not allow for ensuring that the server stays on a single physical host, please contact <support@posit.co> to discuss alternate licensing options.
 
 ### License Server offline activation
 
@@ -58,7 +58,7 @@ The `rsp-license-server activate` command requires an internet connection. If yo
 $ sudo rsp-license-server activate-offline-request <product-key>
 ```
 
-Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to RStudio customer support (<support@rstudio.com>). You will receive a reply with a file attachment that can be used to activate offline as follows:
+Executing this command will print an offline activation request to the terminal which you should copy and paste and then send to Posit Support (<support@posit.co>). You will receive a reply with a file attachment that can be used to activate offline as follows:
 
 ```bash
 $ sudo rsp-license-server activate-offline <activation-file>
