@@ -859,8 +859,12 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj, activityState, sessionStatusTime);
+            bool stateChanged = updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj, activityState, sessionStatusTime);
+            anyChanges |= stateChanged;
             updateURLForNotebook(jobObj, scope, &sessionJson);
+
+            if (stateChanged)
+               activityState = getReliableActivityState(pSession);
 
             // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher
             // so remove the directory and don't include it in the returned metadata
@@ -870,9 +874,6 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
                destroySession(pSession);
                continue;
             }
-
-            if (anyChanges)
-               activityState = getReliableActivityState(pSession);
          }
 
          std::vector<std::string> tags;
