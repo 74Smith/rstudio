@@ -357,13 +357,15 @@ void emitInitSessionEvent(const r_util::ActiveSession& activeSession)
 }
 
 bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus,
-                                      const std::string& sessionId, const json::Object& jobObj, const std::string& activityState)
+                                      const std::string& sessionId, const json::Object& jobObj, const std::string& activityState,
+                                      const boost::posix_time::ptime& sessionStatusTime)
 {
    using namespace core::r_util;
-   bool isRSession = activeSession.editor() == kWorkbenchRStudio;
+   std::string editor = activeSession.editor();
+   bool isRSession = editor == kWorkbenchRStudio;
    bool anyChanges = false;
 
-   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with old: " + activityState + " new job status: " + jobStatus + " for editor: " + activeSession.editor());
+   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with old: " + activityState + " new job status: " + jobStatus + " for editor: " + editor);
    if (jobStatus == "Pending")
    {
       // When the session is resuming, it may be in suspended or an exited state
@@ -377,14 +379,14 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       std::string newState = activityState == kActivityStateRunning || (isRSession && activeSession.running()) ? kActivityStateRunning : kActivityStateStarting;
       std::string curState = activityState;
       // Move the state forward from Launching/Pending/Suspended to Starting or Running when the job launcher says the session process is running
-      // Don't switch it from Suspended to Running unless at least 10 secs has passed, because the job runs for a bit after the session
+      // Don't switch it from Suspended to Running unless at least 15 secs has passed, because the job runs for a bit after the session
       // exits. When resume is chosen from the homepage, we set the state to Resuming to avoid this tricky Suspended to Started transition but leaving in
       // this time delay in case the session is resumed some other way
       if (activityState != newState &&
           !ActiveSession::isTransitionState(activityState) &&
           (!isRSession ||
            !ActiveSession::isSessionEndedState(activityState) ||
-           activeSession.lastStateUpdatedTime() + boost::posix_time::seconds(10) < boost::posix_time::microsec_clock::universal_time()))
+           activeSession.lastStateUpdatedTime() + boost::posix_time::seconds(15) < sessionStatusTime))
       {
          if (activityState != kActivityStatePending &&
              activityState != kActivityStateLaunching &&
@@ -804,6 +806,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
 
    bool anyChanges = false;
 
+   boost::posix_time::ptime sessionStatusTime = boost::posix_time::microsec_clock::universal_time();
+
    for (boost::shared_ptr<ActiveSession> pSession : sessions)
    {
       // create a scope for this session (need for the url)
@@ -842,7 +846,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       std::string activityState = getReliableActivityState(pSession);
 
       // The user sent a request to quit/kill this session. We'll remove it once the job status says it's exited.
-      bool destroyPending = pSession->activityState() == kActivityStateDestroyPending;
+      bool destroyPending = activityState == kActivityStateDestroyPending;
 
       if (findJobForSessionId(jobs, pSession->id(), &jobObj))
       {
@@ -855,17 +859,20 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj, activityState);
+            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj, activityState, sessionStatusTime);
             updateURLForNotebook(jobObj, scope, &sessionJson);
 
             // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher
             // so remove the directory and don't include it in the returned metadata
-            if (destroyPending && r_util::ActiveSession::isExitedState(pSession->activityState()))
+            if (destroyPending && r_util::ActiveSession::isExitedState(activityState))
             {
-               LOG_DEBUG_MESSAGE("Destroying launcher session in exited activityState: " + pSession->activityState());
+               LOG_DEBUG_MESSAGE("Destroying launcher session in exited activityState: " + activityState);
                destroySession(pSession);
                continue;
             }
+
+            if (anyChanges)
+               activityState = getReliableActivityState(pSession);
          }
 
          std::vector<std::string> tags;
@@ -896,26 +903,28 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
 
          // Handle suspended R sessions that pre-date the addition of activityState, lastStateUpdated, and editor or marked themselves as suspending
          // when rworkspaces was not running and long enough ago that the job launcher removed the finished job.
-         std::string curActivityState = pSession->activityState();
+         std::string curActivityState = activityState;
          if (curActivityState == kActivityStateSuspending || (pSession->lastStateUpdated() == 0.0 && curActivityState == ""))
          {
             LOG_DEBUG_MESSAGE("Updating R session with no job from activityState to 'suspended' from: " + curActivityState);
             pSession->setActivityState(kActivityStateSuspended, true);
+            activityState = kActivityStateSuspended;
          }
          // The rworkspaces was not running when the job exited and now the job is gone
          else if (curActivityState == kActivityStateRunning)
          {
             LOG_DEBUG_MESSAGE("Updating R session with no job from activityState 'running' to 'finished'");
             pSession->setActivityState(kActivityStateFinished, true);
+            activityState = kActivityStateFinished;
          }
          else
-            LOG_DEBUG_MESSAGE("Not updating R session with no job: " + editor + ":" + pSession->activityState() + " lastStateUpdated: " + std::to_string(pSession->lastStateUpdated()));
+            LOG_DEBUG_MESSAGE("Not updating R session with no job: " + editor + ":" + activityState + " lastStateUpdated: " + std::to_string(pSession->lastStateUpdated()));
       }
 
       sessionJson["id"] = sessionId;
       sessionJson["launch_parameters"] = pSession->launchParameters();
       sessionJson["created"] = pSession->created();
-      sessionJson["activity_state"] = pSession->activityState();
+      sessionJson["activity_state"] = activityState;
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
       sessionJson["label"] = pSession->label();
       sessionJson["display_name"] = pSession->label();
