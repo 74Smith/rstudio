@@ -20,7 +20,7 @@ Workbench requires an installation of R version 3.3.0 or higher. We recommend in
 
 We recommend installing Python under all configurations. If you choose to enable JupyterLab and Jupyter Notebook, Python is required.
 
-We recommend installing multiple versions of Python. An environment with multiple versions of Python helps you provide a stable, reproducible environment for your Python developers. See [Installing Python](../python/installing_python.qmd). for instructions on installing Python and for guidance on installing multiple versions of Python.
+We recommend installing multiple versions of Python. An environment with multiple versions of Python helps you provide a stable, reproducible environment for your Python developers. See [Installing Python](../python/installing_python.qmd) for instructions on installing Python and for guidance on installing multiple versions of Python.
 
 | IDE              | Python Installation Required? |
 | ---------------- | ----------------------------- |
@@ -32,6 +32,10 @@ We recommend installing multiple versions of Python. An environment with multipl
 :::{.callout-note}
 RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
 :::
+
+### Quarto
+
+[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VSCode or JupyterLab, Quarto needs to be added to the `PATH` for those editors. See [Installing Quarto](https://docs.rstudio.com/resources/install-quarto/#add-quarto-editors) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
 
 ### User home directories
 
