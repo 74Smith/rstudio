@@ -307,15 +307,27 @@ int getExitCode(const json::Object& jobObj)
    return exitCode;
 }
 
+core::Error getJobSubmissionTime(const json::Object& jobObj, boost::posix_time::ptime* submissionTime)
+{
+   std::string submissionTimeStr;
+   Error error = json::getOptionalParam(jobObj, "submissionTime", std::string(), &submissionTimeStr);
+   if (error)
+      return error;
+
+   if (!submissionTimeStr.empty() && date_time::parseUtcTimeFromIso8601String(submissionTimeStr, submissionTime))
+      return Success();
+   return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
+}
+
 bool updateActivityStateFromJobStatus(r_util::ActiveSession& activeSession, const std::string& activityState,
                                       const std::string& newState, const std::string& jobStatus, const bool updateTime)
 {
    if (activityState != newState)
    {
       if (r_util::ActiveSession::isExitedState(activityState))
-         LOG_WARNING_MESSAGE("Unexpected job launcher status received: " + jobStatus + " when in activityState: " + activityState + " new state: " + newState);
+         LOG_WARNING_MESSAGE("Unexpected job launcher status received: " + jobStatus + " when in activityState: " + activityState + " new state: " + newState + " for: " + activeSession.id());
       else
-         LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for launcher job status: " + jobStatus + " with previous state: " + activityState);
+         LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for launcher job status: " + jobStatus + " with previous state: " + activityState + " for: " + activeSession.id());
       activeSession.setActivityState(newState, updateTime);
 
       return true;
@@ -329,7 +341,7 @@ void updateActivityStateFromSessionStatus(r_util::ActiveSession& activeSession, 
 {
    if (activityState != newState)
    {
-      LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for session status: " + sessionStatus + " with previous state: " + activityState);
+      LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for session status: " + sessionStatus + " with previous state: " + activityState + " for: " + activeSession.id());
       activeSession.setActivityState(newState, updateTime);
       sessionEvents().onSessionChanged();
    }
@@ -357,13 +369,15 @@ void emitInitSessionEvent(const r_util::ActiveSession& activeSession)
 }
 
 bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, const std::string& jobStatus,
-                                      const std::string& sessionId, const json::Object& jobObj, const std::string& activityState)
+                                      const std::string& sessionId, const json::Object& jobObj, const std::string& activityState,
+                                      const boost::posix_time::ptime& sessionStatusTime)
 {
    using namespace core::r_util;
-   bool isRSession = activeSession.editor() == kWorkbenchRStudio;
+   std::string editor = activeSession.editor();
+   bool isRSession = editor == kWorkbenchRStudio;
    bool anyChanges = false;
 
-   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with old: " + activityState + " new job status: " + jobStatus + " for editor: " + activeSession.editor());
+   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with old: " + activityState + " new job status: " + jobStatus + " for editor: " + editor);
    if (jobStatus == "Pending")
    {
       // When the session is resuming, it may be in suspended or an exited state
@@ -376,15 +390,19 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    {
       std::string newState = activityState == kActivityStateRunning || (isRSession && activeSession.running()) ? kActivityStateRunning : kActivityStateStarting;
       std::string curState = activityState;
+      boost::posix_time::ptime jobSubmissionTime;
+      core::Error jobError = getJobSubmissionTime(jobObj, &jobSubmissionTime);
+      if (jobError)
+      {
+         jobSubmissionTime = boost::posix_time::microsec_clock::universal_time();
+         LOG_ERROR(jobError);
+      }
+
       // Move the state forward from Launching/Pending/Suspended to Starting or Running when the job launcher says the session process is running
-      // Don't switch it from Suspended to Running unless at least 10 secs has passed, because the job runs for a bit after the session
-      // exits. When resume is chosen from the homepage, we set the state to Resuming to avoid this tricky Suspended to Started transition but leaving in
-      // this time delay in case the session is resumed some other way
+      // Don't switch it from Saved, Ended, or Suspended to Running unless the job started more recently than it was suspended.
       if (activityState != newState &&
           !ActiveSession::isTransitionState(activityState) &&
-          (!isRSession ||
-           !ActiveSession::isSessionEndedState(activityState) ||
-           activeSession.lastStateUpdatedTime() + boost::posix_time::seconds(10) < boost::posix_time::microsec_clock::universal_time()))
+          (!isRSession || !ActiveSession::isSessionEndedState(activityState) || activeSession.lastStateUpdatedTime() < jobSubmissionTime))
       {
          if (activityState != kActivityStatePending &&
              activityState != kActivityStateLaunching &&
@@ -396,8 +414,12 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
 
          if (ActiveSession::isSessionEndedState(activityState))
          {
-            boost::posix_time::time_duration timeSinceExit = boost::posix_time::microsec_clock::universal_time() - activeSession.lastStateUpdatedTime();
-            LOG_DEBUG_MESSAGE("Reactivating session that exited because job is still running: " + std::to_string(timeSinceExit.seconds()) + " seconds since exiting (more than 10 secs)");
+            boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+            boost::posix_time::time_duration timeSinceExit = now - activeSession.lastStateUpdatedTime();
+            boost::posix_time::time_duration timeSinceSubmit = now - jobSubmissionTime;
+
+            LOG_DEBUG_MESSAGE("Reactivating session that exited because job new job is running: " + std::to_string(timeSinceExit.seconds()) + " seconds since exiting and " +
+                              std::to_string(timeSinceSubmit.seconds()) + " since it was started");
          }
 
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
@@ -804,6 +826,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
 
    bool anyChanges = false;
 
+   boost::posix_time::ptime sessionStatusTime = boost::posix_time::microsec_clock::universal_time();
+
    for (boost::shared_ptr<ActiveSession> pSession : sessions)
    {
       // create a scope for this session (need for the url)
@@ -842,7 +866,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       std::string activityState = getReliableActivityState(pSession);
 
       // The user sent a request to quit/kill this session. We'll remove it once the job status says it's exited.
-      bool destroyPending = pSession->activityState() == kActivityStateDestroyPending;
+      bool destroyPending = activityState == kActivityStateDestroyPending;
 
       if (findJobForSessionId(jobs, pSession->id(), &jobObj))
       {
@@ -855,14 +879,18 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          else
          {
-            anyChanges |= updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj, activityState);
+            bool stateChanged = updateActiveSessionFromJobStatus(*pSession, jobStatus, sessionId, jobObj, activityState, sessionStatusTime);
+            anyChanges |= stateChanged;
             updateURLForNotebook(jobObj, scope, &sessionJson);
+
+            if (stateChanged)
+               activityState = getReliableActivityState(pSession);
 
             // This job launcher session was shutdown/killed previously and is now marked as exited in the job launcher
             // so remove the directory and don't include it in the returned metadata
-            if (destroyPending && r_util::ActiveSession::isExitedState(pSession->activityState()))
+            if (destroyPending && r_util::ActiveSession::isExitedState(activityState))
             {
-               LOG_DEBUG_MESSAGE("Destroying launcher session in exited activityState: " + pSession->activityState());
+               LOG_DEBUG_MESSAGE("Destroying launcher session in exited activityState: " + activityState);
                destroySession(pSession);
                continue;
             }
@@ -896,26 +924,28 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
 
          // Handle suspended R sessions that pre-date the addition of activityState, lastStateUpdated, and editor or marked themselves as suspending
          // when rworkspaces was not running and long enough ago that the job launcher removed the finished job.
-         std::string curActivityState = pSession->activityState();
+         std::string curActivityState = activityState;
          if (curActivityState == kActivityStateSuspending || (pSession->lastStateUpdated() == 0.0 && curActivityState == ""))
          {
-            LOG_DEBUG_MESSAGE("Updating R session with no job from activityState to 'suspended' from: " + curActivityState);
+            LOG_DEBUG_MESSAGE("Updating R session with no job from activityState to 'suspended' from: " + curActivityState + " for: " + pSession->id());
             pSession->setActivityState(kActivityStateSuspended, true);
+            activityState = kActivityStateSuspended;
          }
          // The rworkspaces was not running when the job exited and now the job is gone
          else if (curActivityState == kActivityStateRunning)
          {
-            LOG_DEBUG_MESSAGE("Updating R session with no job from activityState 'running' to 'finished'");
+            LOG_DEBUG_MESSAGE("Updating R session with no job from activityState 'running' to 'finished' for: " + pSession->id());
             pSession->setActivityState(kActivityStateFinished, true);
+            activityState = kActivityStateFinished;
          }
          else
-            LOG_DEBUG_MESSAGE("Not updating R session with no job: " + editor + ":" + pSession->activityState() + " lastStateUpdated: " + std::to_string(pSession->lastStateUpdated()));
+            LOG_DEBUG_MESSAGE("Not updating R session with no job: " + editor + ":" + activityState + " lastStateUpdated: " + std::to_string(pSession->lastStateUpdated()));
       }
 
       sessionJson["id"] = sessionId;
       sessionJson["launch_parameters"] = pSession->launchParameters();
       sessionJson["created"] = pSession->created();
-      sessionJson["activity_state"] = pSession->activityState();
+      sessionJson["activity_state"] = activityState;
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
       sessionJson["label"] = pSession->label();
       sessionJson["display_name"] = pSession->label();
@@ -1159,7 +1189,7 @@ void handleLauncherSessionRpcResponse(
    // status as the final source of truth and doesn't remove the session from the homepage too early.
    if (sessionInfo)
    {
-      LOG_DEBUG_MESSAGE("Launcher session with activityState: " + sessionInfo->session->activityState() + " transitioning to destroy_pending");
+      LOG_DEBUG_MESSAGE("Launcher session with activityState: " + sessionInfo->session->activityState() + " transitioning to destroy_pending for: " + sessionInfo->session->id());
       sessionInfo->session->setActivityState(r_util::kActivityStateDestroyPending, false);
    }
 }
@@ -1850,11 +1880,9 @@ public:
       BOOST_FOREACH(const core::system::FileChangeEvent& change, changes)
       {
          FilePath filePath(change.fileInfo().absolutePath());
-         LOG_DEBUG_MESSAGE("In onFilesChanged with: "+ change.fileInfo().absolutePath() + " and sessionDir: " + activeSessionsDir_.getAbsolutePath());
 
          if (filePath.isWithin(activeSessionsDir_))
          {
-            LOG_DEBUG_MESSAGE("Is within activeSessionsDir");
             if (filePath.getParent() == activeSessionsDir_)
             {
                changeTypes.push_back(ChangeTypeSessions);
