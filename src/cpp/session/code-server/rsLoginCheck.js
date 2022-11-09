@@ -17,12 +17,12 @@ function rs_navigateToWorkbench()
 function rs_showLoggedOutDialog()
 {
    sLoggedOut = true;
-   rs_showSessionDialog("RStudio Workbench: login required", "Login expired or signed out from another window.<br>Select 'Login' for a new login tab. Return here to resume session.", "Login", rs_openLoginTab);
+   rs_showSessionDialog("Posit Workbench: login required", "Login expired or signed out from another window.<br>Select 'Login' for a new login tab. Return here to resume session.", "Login", rs_openLoginTab);
 }
 
 function rs_showSessionExitDialog(sessionStatus)
 {
-   rs_showSessionDialog("RStudio Workbench Session Exited", "Session status: " + sessionStatus, "Return to RStudio", rs_navigateToWorkbench);
+   rs_showSessionDialog("Posit Workbench Session Exited", "Session status: " + sessionStatus, "Return to Posit Workbench", rs_navigateToWorkbench);
 }
 
 function rs_hideSessionDialog()
