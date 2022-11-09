@@ -17,7 +17,7 @@ function rs_navigateToWorkbench()
 function rs_showLoggedOutDialog()
 {
    sLoggedOut = true;
-   rs_showSessionDialog("Posit Workbench: login required", "Login expired or signed out from another window.<br>Select 'Login' for a new login tab. Return here to resume session.", "Login", rs_openLoginTab);
+   rs_showSessionDialog("Posit Workbench Login Required", "Login expired or signed out from another window.<br>Select 'Login' for a new login tab. Return here to resume session.", "Login", rs_openLoginTab);
 }
 
 function rs_showSessionExitDialog(sessionStatus)
