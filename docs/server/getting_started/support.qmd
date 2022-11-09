@@ -29,7 +29,7 @@ If your question is related to Posit Workbench, you can open a support ticket by
    :::
 
 
-2. Email <support@rstudio.com> with:
+2. Email <support@posit.co> with:
  - Your name and company
  - What you are trying to do
  - What you have tried
