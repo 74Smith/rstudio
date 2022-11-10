@@ -23,7 +23,7 @@ The examples in this section presume you're setting system-wide settings in `/et
 
 ### User Preferences
 
-User preferences set in the RStudio Pro IDE's *Global Options* dialog can also be set in the JSON file `rstudio-prefs.json`, located in the settings directory described above.
+User preferences set in the RStudio Pro's *Global Options* dialog can also be set in the JSON file `rstudio-prefs.json`, located in the settings directory described above.
 
 #### Schema
 
@@ -119,7 +119,7 @@ The following font formats are supported:
 - Embedded OpenType (.eot)
 - TrueType (.ttf)
 
-Only fixed-width fonts are supported by the RStudio Pro IDE. Proportional fonts will still be installed, but if users select a proportional font, they will experience cursor positioning problems.
+Only fixed-width fonts are supported by RStudio Pro. Proportional fonts will still be installed, but if users select a proportional font, they will experience cursor positioning problems.
 
 #### Naming and Directory Structure
 
