@@ -6,7 +6,7 @@ aliases:
   - /rstudio_server_configuration/rstudio_server_configuration
 ---
 
-The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of the `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect Posit Workbench.
+The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of Workbench's `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect Posit Workbench.
 
 
 ### *verify* Settings
@@ -346,6 +346,12 @@ Default: `1  `
   
 #### **launcher-sessions-container-forward-groups** {.pro-header}  
 Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **rstudio-pro-sessions-enabled** {.pro-header}  
+Indicates whether or not RStudio Pro Sessions can be started from the homepage.  
   
 Type: bool  
 Default: `1  `
