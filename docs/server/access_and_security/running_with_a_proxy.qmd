@@ -27,7 +27,7 @@ Here's the proxy_pass directive for Nginx with the /rstudio prefix and ssl-enabl
 ```tcl
 location /rstudio {
     # Removes /rstudio from the URL
-    rewrite ^/rstudio(.*)$ /$1 break;
+    rewrite ^/rstudio/(.*)$ /$1 break;
     proxy_pass http://localhost:8787;
     # other directives go here
 }
@@ -179,7 +179,7 @@ http {
     
     location /rstudio/ {
       # Needed only for a custom path prefix of /rstudio
-      rewrite ^/rstudio(.*)$ /$1 break;
+      rewrite ^/rstudio/(.*)$ /$1 break;
 
       # Use http here when ssl-enabled=0 is set in rserver.conf
       proxy_pass http://localhost:8787;
@@ -223,7 +223,7 @@ http {
 
         location /rstudio {
            # Needed only for prefix of /rstudio
-           rewrite ^/rstudio(.*)$ /$1 break;
+           rewrite ^/rstudio/(.*)$ /$1 break;
 
            # Use http here when ssl-enabled=0 is set in rserver.conf
            proxy_pass http://localhost:8787;
