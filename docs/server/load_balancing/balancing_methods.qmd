@@ -4,18 +4,18 @@ aliases:
   - /load-balancing.html#balancing-methods
 ---
 
-There are four methods available for balancing R sessions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
+There are four methods available for balancing Workbench Sessions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
 
 ### Sessions
 
-The default balancing method is `sessions`, which attempts to evenly distribute R sessions across the nodes of the cluster:
+The default balancing method is `sessions`, which attempts to evenly distribute RStudio Pro Sessions across the nodes of the cluster:
 
 ```ini
 [config]
 balancer = sessions
 ```
 
-This method allocates new R sessions to the node with the least number of active R sessions. This is a good choice if you expect that users will for the most part have similar resource requirements.
+This method allocates new RStudio Pro Sessions to the node with the least number of active RStudio Pro Sessions. This is a good choice if you expect that users will for the most part have similar resource requirements.
 
 ### System load
 
@@ -56,7 +56,7 @@ When `custom` is specified, Posit Workbench will execute the following script wh
 
 This script will be passed two environment variables:
 
-`RSTUDIO_USERNAME` --- The user on behalf or which the new R session is being created.
+`RSTUDIO_USERNAME` --- The user on behalf or which the new session is being created.
 
 `RSTUDIO_NODES` --- Comma separated list of the host and port of available nodes.
 
@@ -66,8 +66,7 @@ The script should return the node to start the new session on using its standard
 
 In earlier versions of RStudio, the custom load balancing script would always be passed a list of raw IP addresses in `RSTUDIO_NODES`; now, `RSTUDIO_NODES` will contain the hosts as specified in the `load-balancer` file.  If you want to specify host names in your `load-balancer` file but work with raw IPs in your custom load balancing script, you can set the following option:
 
-```bash
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 resolve-load-balancer-nodes=1
 ```
 

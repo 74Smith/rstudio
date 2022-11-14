@@ -28,7 +28,7 @@ It is recommended not to change any of the default values and only configure req
 | shared-process-namespace | Use a shared process namespace. This improves behavior when sending termination signals to processes. | **N** | true |
 | verify-ssl-certs  | Whether or not to verify SSL certificates when connecting to `api-url`. Only applicable if connecting over HTTPS. Do not disable this option in production use. | **N** | 1 |
 | certificate-authority | Certificate authority to use when connecting to Kubernetes over SSL and when verifying SSL certificates. This must be the Base64-encoded PEM certificate reported by Kubernetes as the certificate authority in use. Leave this blank to use the system root CA store. | **N** | |
-| watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stop. It is **strongly** recommended to not change this value unless instructed by Posit Support. | **N** | 180 |
+| watch-timeout-seconds | Number of seconds before the watch calls to Kubernetes stop. It is **strongly** recommended to not change this value unless instructed by Posit support. | **N** | 180 |
 | fetch-limit       | The maximum amount of objects to request per API call from the Kubernetes Service for GET collection requests. It is recommended you only change the default if you run into size issues with the returned payloads. | **N** | 500 |
 | use-templating    | Enables the new Kubernetes object templating feature (see [Kubernetes object templating] below). When enabled, any configured `job-json-overrides` are ignored. | **N** | 0 |
 
@@ -71,8 +71,7 @@ Per-user ([username])
 
 Here’s an example profiles file that illustrates each of these types:
 
-```ini
-# /etc/rstudio/launcher.kubernetes.profiles.conf
+```{.ini filename="/etc/rstudio/launcher.kubernetes.profiles.conf"}
 
 [*]
 placement-constraints=node,region:us,region:eu
@@ -136,8 +135,7 @@ The new preferred method for modifying objects (jobs and services) submitted to 
 To use the templating feature, enable it in */etc/rstudio/launcher.kubernetes.conf*:
 
 
-```ini
-# /etc/rstudio/launcher.kubernetes.conf
+```{.ini filename="/etc/rstudio/launcher.kubernetes.conf"}
 use-templating=1
 ```
 
@@ -696,7 +694,7 @@ In order for the Kubernetes plugin to run correctly, the following assumptions a
 
 In order to use placement constraints, you must attach labels to the node that match the given configured placement constraints. For example, if you have a node with the label `az=us-east` and have a placement constraint defined `az:us-east`, incoming jobs specified with the `az:us-east` placement constraint will be routed to the desired node. For more information on Kubernetes' placement constraints, see [here](https://kubernetes.io/docs/concepts/configuration/assign-pod-node).
 
-The following sample script can be run to create a `job-launcher` service account and `rstudio` namespace, granting the service account (and thus, the launcher) full API access to manage RStudio jobs:
+The following sample script can be run to create a `job-launcher` service account and `rstudio` namespace, granting the service account (and thus, the launcher) full API access to manage Workbench jobs:
 
 ```bash
 kubectl create namespace rstudio

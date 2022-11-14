@@ -4,21 +4,21 @@ aliases:
    - /load-balancing.html#lb-configuration
 ---
 
-There are several requirements for nodes within RStudio clusters:
+There are several requirements for nodes within Posit Workbench clusters:
 
 1.  All nodes must run the same version of Posit Workbench.
 
 2.  Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical, with the exception of options related to the address of each node (`www-host-name` in `load-balancer`, `www-address` and `www-port` in `rserver.conf`).
 
-3.  User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by RStudio users, and also to the rstudio service user account.
+3.  User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by Workbench users, and also to the Workbench service user account, `rstudio-server`.
 
 4.  The clocks on all nodes must be synchronized.
 
-5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
+5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with Posit Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
 
 6.  An explicit server-wide shared storage path also must be defined. See the [Shared storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details.
 
-7.  RStudio must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
+7.  Workbench must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for Workbench to write important cross-node state. If you have previously run Workbench with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
 
 8.  When using Launcher Sessions, see additional requirements under [Launcher considerations]. Please note that Local Launcher sessions are enabled by default.
 
@@ -61,7 +61,7 @@ If `www-host-name` is provided without a port, but a port has been set with `www
 
 When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. 
 
-For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running R sessions you could use the following configuration:
+For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running RStudio Pro Sessions you could use the following configuration:
 
 On the first node, which can be reached at `server1.example.com`:
 
@@ -124,7 +124,7 @@ The following table lists the various configuration options that are available t
 
 The following are the requirements for the secure cookie key file:
 
--   The key value must have a minimum length of 128 bits (16 bytes/characters). RStudio won't start if the key is too weak.
+-   The key value must have a minimum length of 128 bits (16 bytes/characters). Workbench won't start if the key is too weak.
 -   The key file must have restrictive permissions (i.e. 0600) to protect its contents from other users.
 -   The key file must be identical on all nodes in a load-balanced cluster, so that the nodes can communicate with each other.
 -   The key must have a secret value that cannot be guessed. Randomly generating the value is recommended; see below for one mechanism for doing so.
@@ -148,15 +148,14 @@ This secure cookie key will also be used for encrypting and decrypting the Postg
 
 You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both Posit Workbench and Package Manager simultaneously. For example:
 
-``` {.ini}
-# /etc/rstudio/rserver.conf
+``` {.ini filename="/etc/rstudio/rserver.conf"}
 secure-cookie-key-file=/mnt/rstudio/secure-cookie-key
 ```
 
 In addition, an explicit server-wide shared storage path must be defined (this is used for inter-node synchronization). This path is defined in the `/etc/rstudio/rserver.conf` file. For example:
 
-``` {.ini}
-# /etc/rstudio/rserver.conf
+
+``` {.ini filename="/etc/rstudio/rserver.conf"}
 server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
@@ -224,11 +223,11 @@ If either of the following occurs then there is an issue with file locking capab
 1)  All nodes successfully acquire the file lock (i.e. more than one node can hold it concurrently).
 2)  No nodes are able to acquire the file lock.
 
-If either of the above conditions hold then RStudio won't be able to correctly synchronize the creation of R sessions throughout the cluster (potentially resulting in duplicate sessions and lost data due to sessions overwriting each others state).
+If either of the above conditions hold then Workbench won't be able to correctly synchronize the creation of sessions throughout the cluster (potentially resulting in duplicate sessions and lost data due to sessions overwriting each others state).
 
 #### Lock configuration
 
-RStudio's file locking scheme can be configured using a file at `/etc/rstudio/file-locks`. Valid entries are:
+Workbench's file locking scheme can be configured using a file at `/etc/rstudio/file-locks`. Valid entries are:
 
 -   `lock-type=[linkbased|advisory]`
 -   `refresh-rate=[seconds]`
@@ -236,7 +235,7 @@ RStudio's file locking scheme can be configured using a file at `/etc/rstudio/fi
 -   `enable-logging=[0|1]`
 -   `log-file=[path]`
 
-The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder RStudio uses for client state (typically `~/.local/share/rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts.
+The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder Workbench uses for client state (typically `~/.local/share/rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts.
 
 ::: {.callout-note}
 If you are using EFS, the default lock type of `link-based` will not work. Instead, use the `advisory` lock type.
@@ -246,7 +245,7 @@ The `timeout-interval` and `refresh-rate` options can be used to configure how o
 
 `advisory` can be selected to use advisory file locks (using e.g. `fcntl()` or `flock()`). These locks are robust, but are not supported by all network file systems.
 
-If you are having issues with file locking, you can set `enable-logging=1`, and set the `log-file` option to a path where output should be written. When logging is enabled, RStudio will report its attempts to acquire and release locks to the log file specified by `log-file`. When `log-file` is unset, log entries will be emitted to the system logfile, typically located at `/var/log/messages` or `/var/lib/syslog`.
+If you are having issues with file locking, you can set `enable-logging=1`, and set the `log-file` option to a path where output should be written. When logging is enabled, Workbench will report its attempts to acquire and release locks to the log file specified by `log-file`. When `log-file` is unset, log entries will be emitted to the system logfile, typically located at `/var/log/messages` or `/var/lib/syslog`.
 
 ### Managing nodes
 
@@ -285,7 +284,7 @@ The `status` endpoint will return output similar to the following:
 192.168.55.104:8787 (offline)  Load: 0.033, 0.38, 0.24
 ```
 
-This output will show all of the nodes in the cluster. Each node is indicated by its address and an optional status indicating whether the node is unreachable or offline. If the node does not indicate a status, then it is healthy and servicing requests. Following the node address is its CPU `Load`, indicated by three decimal values indicating the last known 1-minute, 5-minute, and 15-minute load averages, represented as a fraction of total CPU load. On subsequent output lines, each RStudio IDE session that is running on that particular node is listed along with its process ID and running user.
+This output will show all of the nodes in the cluster. Each node is indicated by its address and an optional status indicating whether the node is unreachable or offline. If the node does not indicate a status, then it is healthy and servicing requests. Following the node address is its CPU `Load`, indicated by three decimal values indicating the last known 1-minute, 5-minute, and 15-minute load averages, represented as a fraction of total CPU load. On subsequent output lines, each RStudio Pro session that is running on that particular node is listed along with its process ID and running user.
 
 An unreachable node indicates an issue connecting to it via the network. In most cases, this indicates that the `rstudio-server` service is not running on the node and should be troubleshooted by viewing any startup issues in the system logs for that particular node (see [Diagnostics] if the service is running and healthy) and by checking the node's database status by running the command `rstudio-server list-nodes`. An offline node is one that was specifically put into offline mode via the command `sudo rstudio-server offline`, which prevents new sessions from being started on the node.
 
@@ -323,7 +322,7 @@ To temporarily remove a node from the cluster you can simply stop it:
 $ sudo rstudio-server stop
 ```
 
-R sessions running on that node will be automatically moved to another active node. Note that only the session state is moved, not the running processes. The node will now appear in the `list-nodes` command with an offline status. To restore the node you can simply start it back up again:
+RStudio Pro Sessions running on that node will be automatically moved to another active node. Note that only the session state is moved, not the running processes. The node will now appear in the `list-nodes` command with an offline status. To restore the node you can simply start it back up again:
 
 ``` {.bash}
 $ sudo rstudio-server start
@@ -331,7 +330,7 @@ $ sudo rstudio-server start
 
 To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty for default settings. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
-Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects the RStudio's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
+Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects Workbench's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
 
 The `rstudio-server delete-node` command can be used to permanently remove nodes from the database and cluster, but data loss can occur if this command is run for a node that is actively running sessions. To prevent this, the node should first be stopped. Alternatively, you can follow the instructions in [Endpoint status] to view active sessions on the node and suspend them using any of the [Session management] suspend commands. The `delete-node` command can also be used to remove entries from the database that do not represent any physical node in the cluster. These entries may exist with an invalid host or IP address and a status that is not "Online", if an attempt was made to bring a node online before it was properly configured.
 
@@ -361,7 +360,7 @@ The output from the `rstudio-server list-nodes` command above was shortened to i
 
 When the command is run, the node's database status will shortly change to 'Deleting' and then the node will be removed from the database. The node that the `delete-node` command was ran from will broadcast a message to all other online nodes in the cluster that this node has been deleted. On receipt of this message, nodes will stop routing messages to the deleted node.
 
-To permanently remove a node from the database, first stop rstudio server on that node. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
+To permanently remove a node from the database, first stop Posit Workbench on that node. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
 
 ``` {.bash}
 $ sudo rstudio-server list-nodes
@@ -389,11 +388,11 @@ When the command is run, the node's database status will shortly change to 'Dele
 
 ### Troubleshooting
 
-If users are having difficulty accessing RStudio in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
+If users are having difficulty accessing Workbench in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
 
 #### Node network instability
 
-Some scenarios may causes RStudio to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
+Some scenarios may causes Workbench to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
@@ -429,23 +428,23 @@ $ id -u jsmith
 
 #### NFS volume mounting problems
 
-If NFS volumes containing shared storage are unmounted during an RStudio session that session will become unreachable. Furthermore, unmounting can cause loss or corruption of file locks (see section below). If you are having problems related to accessing user directories then fully resetting the connections between RStudio nodes and NFS will often resolve them. To perform a full reset:
+If NFS volumes containing shared storage are unmounted during a Workbench session that session will become unreachable. Furthermore, unmounting can cause loss or corruption of file locks (see section below). If you are having problems related to accessing user directories then fully resetting the connections between Workbench nodes and NFS will often resolve them. To perform a full reset:
 
-1)  Stop RStudio on all nodes (`sudo rstudio-server stop`).
+1)  Stop the Workbench server on all nodes (`sudo rstudio-server stop`).
 
 2)  Fully unmount the NFS volume from all nodes.
 
 3)  Remount the NFS volume on all nodes.
 
-4)  Restart RStudio on all nodes (`sudo rstudio-server start`).
+4)  Restart the Workbench server on all nodes (`sudo rstudio-server start`).
 
 #### File locking problems
 
-Shared user storage (e.g. NFS) must support file locking so that RStudio can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. This condition may be surfaced as 502 HTTP errors. You can verify that file locking is working correctly by following the instructions in the [File locking] section above.
+Shared user storage (e.g. NFS) must support file locking so that Workbench can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. This condition may be surfaced as 502 HTTP errors. You can verify that file locking is working correctly by following the instructions in the [File locking] section above.
 
 #### Diagnostics
 
-To troubleshoot more complicated load balancing issues, RStudio can output detailed diagnostic information about internal load balancing traffic and state. You can enable this by using the `diagnostics` setting as follows:
+To troubleshoot more complicated load balancing issues, Workbench can output detailed diagnostic information about internal load balancing traffic and state. You can enable this by using the `diagnostics` setting as follows:
 
 ``` {.ini}
 [config]
