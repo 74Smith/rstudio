@@ -119,6 +119,10 @@ public class UserStateAccessor extends Prefs
          return this && this.accessibility || false;
       }-*/;
 
+      public final native boolean getDisableRendererAccessibility() /*-{
+         return this && this.disableRendererAccessibility || false;
+      }-*/;
+
    }
 
    /**
@@ -464,7 +468,7 @@ public class UserStateAccessor extends Prefs
    }
 
    /**
-    * Whether to show UI for publishing content to RStudio Connect.
+    * Whether to show UI for publishing content to Posit Connect.
     */
    public PrefValue<Boolean> enableRsconnectPublishUi()
    {
@@ -473,6 +477,18 @@ public class UserStateAccessor extends Prefs
          _constants.enableRsconnectPublishUiTitle(), 
          _constants.enableRsconnectPublishUiDescription(), 
          true);
+   }
+
+   /**
+    * Whether to show UI for publishing content to Posit Cloud.
+    */
+   public PrefValue<Boolean> enableCloudPublishUi()
+   {
+      return bool(
+         "enable_cloud_publish_ui",
+         _constants.enableCloudPublishUiTitle(), 
+         _constants.enableCloudPublishUiDescription(), 
+         false);
    }
 
    /**
@@ -727,6 +743,8 @@ public class UserStateAccessor extends Prefs
          showPublishUi().setValue(layer, source.getBool("show_publish_ui"));
       if (source.hasKey("enable_rsconnect_publish_ui"))
          enableRsconnectPublishUi().setValue(layer, source.getBool("enable_rsconnect_publish_ui"));
+      if (source.hasKey("enable_cloud_publish_ui"))
+         enableCloudPublishUi().setValue(layer, source.getBool("enable_cloud_publish_ui"));
       if (source.hasKey("publish_account"))
          publishAccount().setValue(layer, source.getObject("publish_account"));
       if (source.hasKey("document_outline_width"))
@@ -775,6 +793,7 @@ public class UserStateAccessor extends Prefs
       prefs.add(compileRMarkdownNotebookPrefs());
       prefs.add(showPublishUi());
       prefs.add(enableRsconnectPublishUi());
+      prefs.add(enableCloudPublishUi());
       prefs.add(publishAccount());
       prefs.add(documentOutlineWidth());
       prefs.add(connectVia());

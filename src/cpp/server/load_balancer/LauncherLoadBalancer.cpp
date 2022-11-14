@@ -133,9 +133,11 @@ void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess,
    if (!config().launcherBalancingEnabled() || !job_launcher::launcherSessionsEnabled(false))
       return;
 
+   json::Array nodes = getAllNodes();
+
    auto onComplete = [=]()
    {
-      LOG_INFO_MESSAGE("Successfully synchronized load balancer node state with the Launcher.");
+      LOG_DEBUG_MESSAGE("Successfully updated load balancer nodes: " + nodes.writeFormatted());
 
       if (onSuccess)
          onSuccess();
@@ -168,7 +170,6 @@ void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess,
          onError(error);
    };
 
-   json::Array nodes = getAllNodes();
    Error error = job_launcher::launcherClient()->setLoadBalancerNodes(options().serverUser(),
                                                                       config().launcherBalancingCluster(),
                                                                       nodes,

@@ -8,7 +8,7 @@ In a standard installation of Posit Workbench, licensing configuration operation
 
 Alternatively, the licensing system may be switched to a "userspace" model where the licensing commands are available to a non-elevated user account. This is a system-wide setting; it is not possible to mix both models on a single system.
 
-### Switching to Userspace Licensing
+### Switching to userspace licensing
 
 Before switching, stop the server, and deactivate any existing license-key or license-server.
 
@@ -24,7 +24,7 @@ Next, disable the standard system-level licensing mode by deleting the "verify" 
 $ sudo rm /var/lib/rstudio-server/verify
 ```
 
-Initialize the license system in userspace mode. Note this command must **not** be run elevated, but as the Posit Workbench account (normally `rstudio-server`) as described in [Server Account](../access_and_security/server_permissions.qmd#server-account).
+Initialize the license system in userspace mode. This command must **not** be run elevated, but as the Posit Workbench account (normally `rstudio-server`) as described in [Server account](../access_and_security/server_permissions.qmd#server-account).
 
 ```bash
 $ rstudio-server license-manager initialize --userspace

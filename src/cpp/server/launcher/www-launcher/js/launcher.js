@@ -849,6 +849,7 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.showClusterOptions = function (index) {
         var _this = this;
+        var _a, _b;
         this.options.innerHTML = "";
         this.image = null;
         this.limits = new Array();
@@ -859,8 +860,8 @@ var LauncherUI = (function () {
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
         var workbenchObj = this.info.workbenches[workbench];
-        this.canStartSession = workbenchObj.lang.available;
-        if (!this.canStartSession) {
+        this.canStartSession = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
+        if (!this.canStartSession && workbenchObj.lang) {
             var sessionName = workbench;
             if (sessionName === "RStudio") {
                 sessionName += " Pro";
@@ -876,7 +877,7 @@ var LauncherUI = (function () {
             else if (lang === "code-server") {
                 url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html";
             }
-            this.options.innerHTML = "\n         </br>\n         <p>\n           ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n           Please contact your system adminstrator for assistance.\n         </p>\n         </br>\n         <p>\n           More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n         </p>");
+            this.options.innerHTML = "\n        </br>\n        <p>\n        ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n          Please contact your system administrator for assistance.\n          </p>\n        </br>\n        <p>\n        More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n          </p>");
             return;
         }
         var filterFunc = function (property, item) {
@@ -914,8 +915,8 @@ var LauncherUI = (function () {
             this.options.appendChild(legend);
         }
         if (this.hasCollection(cluster.resourceLimits)) {
-            for (var _i = 0, _a = cluster.resourceLimits; _i < _a.length; _i++) {
-                var limit = _a[_i];
+            for (var _i = 0, _c = cluster.resourceLimits; _i < _c.length; _i++) {
+                var limit = _c[_i];
                 var control = new ResourceControl(limit);
                 control.onChange = function () {
                     var _a;
@@ -924,8 +925,8 @@ var LauncherUI = (function () {
                 this.limits.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
                 if (this.resuming()) {
-                    for (var _b = 0, _c = this.input.launch_spec.resource_limits; _b < _c.length; _b++) {
-                        var l = _c[_b];
+                    for (var _d = 0, _e = this.input.launch_spec.resource_limits; _d < _e.length; _d++) {
+                        var l = _e[_d];
                         if (l.type === limit.type) {
                             control.set(l.value);
                             break;
@@ -936,8 +937,8 @@ var LauncherUI = (function () {
         }
         if (this.hasCollection(cluster.placementConstraints)) {
             var constraints = {};
-            for (var _d = 0, _e = cluster.placementConstraints; _d < _e.length; _d++) {
-                var constraint = _e[_d];
+            for (var _f = 0, _g = cluster.placementConstraints; _f < _g.length; _f++) {
+                var constraint = _g[_f];
                 if (typeof constraints[constraint.name] === "undefined") {
                     constraints[constraint.name] = new Array();
                 }
@@ -954,8 +955,8 @@ var LauncherUI = (function () {
                 this.constraints.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
                 if (this.resuming()) {
-                    for (var _f = 0, _g = this.input.launch_spec.placement_constraints; _f < _g.length; _f++) {
-                        var p = _g[_f];
+                    for (var _h = 0, _j = this.input.launch_spec.placement_constraints; _h < _j.length; _h++) {
+                        var p = _j[_h];
                         if (p.name === constraint) {
                             control.set(p.value);
                             break;

@@ -36,10 +36,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
    // Jupyter session setup
    if (pProfile->context.scope.isJupyter())
    {
-      std::string execCommand = jupyter::options().jupyterExe();
-      pProfile->config.environment.push_back(
-         std::make_pair("JUPYTER_EXEC_COMMAND", execCommand));
-
       std::string profileOptions;
 
       bool noProfile = jupyter::options().sessionNoProfile();
@@ -55,10 +51,6 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
    // VSCode session setup
    if (pProfile->context.scope.isVSCode())
    {
-      std::string execCommand = vscode::options().exe();
-      pProfile->config.environment.push_back(
-         std::make_pair("VSCODE_EXEC_COMMAND", execCommand));
-
       std::string profileOptions;
 
       bool noProfile = vscode::options().sessionNoProfile();

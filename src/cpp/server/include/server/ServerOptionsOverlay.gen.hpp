@@ -65,6 +65,7 @@
 #define kAdminSuperuserGroup                         "admin-superuser-group"
 #define kAdminWwwPath                                "admin-www-path"
 #define kAdminMonitorLogUseServerTimeZone            "admin-monitor-log-use-server-time-zone"
+#define kPyVersionsPath                              "py-versions-path"
 #define kRVersionsPath                               "r-versions-path"
 #define kServerAclsHelperPath                        "server-acls-helper-path"
 #define kServerSessionReaperPath                     "rserver-session-reaper"

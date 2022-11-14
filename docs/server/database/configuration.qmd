@@ -14,8 +14,7 @@ You should **never** specify a SQLite directory that is on shared storage, such 
 
 Sample configuration:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 provider=sqlite
 
 # Directory in which the sqlite database will be written
@@ -30,8 +29,7 @@ Posit Workbench requires PostgreSQL to be configured for password-based authenti
 
 Sample configuration:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 # Note: when connecting to a PostgreSQL database, a default empty rstudio database must first be created!
 provider=postgresql
 
@@ -62,8 +60,7 @@ PostgreSQL connection URIs are also supported if preferred. If specifying additi
 
 For example:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
 
 # Specifies the connection URL in the form of a postgresql:// connection URL. This can be used if you need
@@ -86,8 +83,7 @@ SSL for the PostgreSQL database can be used with Posit Workbench by specifying `
 
 For example:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
 connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow
 ```
@@ -105,11 +101,11 @@ connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&option
 
 Posit Workbench will refuse to start when given a schema that does not already exist. The schema must be owned by the connecting user or by a group that contains the connecting user.
 
-#### PostgreSQL Account
+#### PostgreSQL account
 
 When setting up your PostgreSQL database for use with Posit Workbench, ensure that you do not use the default `postgres` user account that comes with a standard installation. This is to ensure that your database is secure. Always ensure that whichever account that is used to access the database contains a strong password - do **not** use an account that has no password! You should also ensure that only one PostgreSQL user has access to the Posit Workbench database for maximum security.
 
-#### PostgreSQL Password Encryption
+#### PostgreSQL password encryption
 
 A plain-text password in the `password` or `connection-uri` options of the `/etc/rstudio/database.conf` file must only be used temporarily for testing purposes. A warning will be present in Posit Workbench log output when a plain-text password is being used.
 
@@ -135,19 +131,18 @@ The password encryption uses the `secure-cookie-key` value. By default Posit Wor
 
 The same key value must be used for both encryption and decryption. If the key value used to encrypt the PostgreSQL password changes, the password must be re-encrypted with the new key and updated in `/etc/rstudio/database.conf`.
 
-If preparing Posit Workbench configuration files on one system for deployment on other system(s), you must manually generate a key and store it in `/etc/rstudio/secure-cookie-key`, then encrypt the password again, update `/etc/rstudio/database.conf`, and ensure this `secure-cookie-key` file is deployed along with other Posit Workbench configuration files. The technique for creating this file is described in [Generating a Key](../load_balancing/configuration.qmd#generating-a-key).
+If preparing Posit Workbench configuration files on one system for deployment on other system(s), you must manually generate a key and store it in `/etc/rstudio/secure-cookie-key`, then encrypt the password again, update `/etc/rstudio/database.conf`, and ensure this `secure-cookie-key` file is deployed along with other Posit Workbench configuration files. The technique for creating this file is described in [Generating a key](../load_balancing/configuration.qmd#generating-a-key).
 
-#### PostgreSQL Connection Testing and Troubleshooting
+#### PostgreSQL connection testing and troubleshooting
 
 Once the settings have been entered in `/etc/rstudio/database.conf`, use the `sudo rstudio-server verify-installation` command to test connectivity and quickly view errors and warnings.
 
-### Connection Pool
+### Connection pool
 
 Posit Workbench will create a pool of connections to the database at startup. The size of this pool defaults to the number of logical CPUs on the host running Posit Workbench, up to 20. It is not generally recommended that you adjust the size of this pool manually unless you need to address a specific problem, such as exceeding a connection limit on the database or experiencing delays in Posit Workbench caused by unavailable connections. 
 
 If you do need to adjust the size of the pool, you can do so by setting `pool-size` in `database.conf` as follows:
 
-```ini
-# /etc/rstudio/database.conf
+```{.ini filename="/etc/rstudio/database.conf"}
 pool-size=5
 ```

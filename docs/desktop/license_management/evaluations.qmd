@@ -26,5 +26,5 @@ For the final case, a virtual machine without internet access, contact Posit to 
 
 ### Extending Evaluations
 
-If you are unable to evaluate Posit professional software during the initial evaluation period, you can request an extension from Posit Support (<support@rstudio.com>), and it will be provided via a short term license file which is installed in the same fashion as a regular license file.
+If you are unable to evaluate Posit professional software during the initial evaluation period, you can request an extension from Posit Support (<support@posit.co>), and it will be provided via a short term license file which is installed in the same fashion as a regular license file.
 

@@ -15,6 +15,13 @@
 
 #include <server/jupyter/Jupyter.hpp>
 
+#include <core/FileSerializer.hpp>
+#include <core/system/Environment.hpp>
+#include <core/system/System.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
 #include <tests/TestThat.hpp>
 
 
@@ -140,6 +147,57 @@ test_context("Jupyter")
       CHECK(labVersion > JupyterVersion(9, 12, 13));
       CHECK(labVersion >= JupyterVersion(10, 12, 13));
       CHECK(labVersion >= JupyterVersion(9, 12, 13));
+   } 
+
+   test_that("validInstallation works for configured exe")
+   {
+      // TODO: skipped because cannot dynamically set the exe
+   }
+   
+   test_that("validInstallation works for environment variable")
+   {
+      // TODO: failure once we can unset the exe
+
+      // create a temp file to represent jupyter
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
+      core::writeStringToFile(tempFilePath, "");
+      expect_true(tempFilePath.exists());
+
+      // set env var
+      core::system::setenv(kJupyterPathEnvVar, tempFilePath.getAbsolutePath());
+
+      CHECK(validInstallation());
+
+      // cleanup
+      core::system::unsetenv(kJupyterPathEnvVar);
+      tempFilePath.removeIfExists();
+   }
+
+   test_that("validInstallation works for PATH")
+   {
+      // TODO: failure once we can unset the exe
+
+      // create directory
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath(kJupyterExecutableName, tempFilePath);
+      error = tempFilePath.ensureDirectory();
+      expect_true(tempFilePath.exists());
+
+      // create "binary" and ensure it is executable
+      core::FilePath binPath = tempFilePath.completeChildPath(kJupyterExecutableName);
+      core::writeStringToFile(binPath, "");
+      binPath.changeFileMode("0777");
+      expect_true(binPath.exists());
+
+      std::string prevPath = core::system::getenv("PATH");
+      core::system::setenv("PATH", tempFilePath.getAbsolutePath() + ":" + prevPath);
+
+      CHECK(validInstallation());
+
+      // cleanup
+      tempFilePath.removeIfExists();
+      core::system::setenv("PATH", prevPath);
    }
 }
 

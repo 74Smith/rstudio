@@ -33,3 +33,6 @@
 #define kLauncherJupyterSessionTag              "rstudio-jupyter-session"
 #define kLauncherVSCodeSessionTag               "rstudio-vscode-session"
 #define kLauncherJupyterNotebookTag             "jupyter-notebook"
+#define kJupyterExecEnvVar                      "JUPYTER_EXEC_COMMAND"
+#define kVSCodeExecEnvVar                       "VSCODE_EXEC_COMMAND"
+#define kLauncherEditorExecPath                 "exec-path"
