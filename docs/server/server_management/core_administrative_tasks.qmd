@@ -6,11 +6,11 @@ aliases:
 
 ### Configuration files
 
-RStudio uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
+Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
 
 |                      |                                                    |
 | -------------------- | -------------------------------------------------- |
-| rserver.conf         | Core server settings |
+| rserver.conf         | Core Workbench server settings |
 | rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
 | notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
 | logging.conf         | Configuration of the logging system including logger type, location, and level |
@@ -24,7 +24,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature} |
 | ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature} |
 | load-balancer        | Load balancing configuration  [Pro]{.pro-feature} |
-| health-check         | Template for content to return for server health checks  [Pro]{.pro-feature} |
+| health-check         | Template for content to return for Workbench server process health checks  [Pro]{.pro-feature} |
 | google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature} |
 | launcher.conf        | Configuration of the Launcher [Pro]{.pro-feature} |
 | launcher.local.conf  | Configuration of the Local Launcher Plugin [Pro]{.pro-feature} |
@@ -35,7 +35,7 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions [Pro]{.pro-feature} |
 | vscode.conf          | Configuration of VS Code sessions [Pro]{.pro-feature} |
 | file-locks           | Configuration for file locking |
-| env-vars             | Additional environment variables to set during server startup |
+| env-vars             | Additional environment variables to set during the Workbench server process startup |
 | secure-cookie-key    | Private key used to sign authentication cookies |
 | login.html           | Custom HTML for login page |
 | themes/              | Custom editor color schemes |
@@ -45,11 +45,11 @@ RStudio uses several configuration files all located within the `/etc/rstudio` d
 | templates/           | Default templates for new files created in the IDE |
 | dictionaries/        | Custom spelling languages and dictionaries |
 
-The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each RStudio user, so it should be given appropriate permissions (e.g. 644).
+The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each Workbench user, so it should be given appropriate permissions (e.g. 644).
 
 The `notifications.conf` and `r-versions` files are created, but their entries are commented out as an example.
 
-Whenever making changes to configuration files you need to restart the server for them to take effect. You can do this using the `restart` command of the server management utility:
+Whenever making changes to configuration files you need to restart the Workbench server process for them to take effect. You can do this using the `restart` command of the Workbench server management utility:
 
 ```bash
 $ sudo rstudio-server restart
@@ -96,11 +96,11 @@ Environment="RSTUDIO_CONFIG_DIR=/mnt/config/rstudio"
 
 `RSTUDIO_CONFIG_DIR` is also useful if you do not wish other XDG-compliant applications to be affected by the environment variable. If set, it takes precedence over `XDG_CONFIG_DIRS`. 
 
-If your Linux distribution does not use the `systemd` init system, consult the documentation for your Linux distribution to learn which init system it uses and the appropriate method for setting environment variables for the `rstudio-server` service.
+If your Linux distribution does not use the `systemd` init system, consult the documentation for your Linux distribution to learn which init system it uses and the appropriate method for setting environment variables for Workbench's `rstudio-server` service.
 
 #### Change and restart
 
-Finally, make any configuration changes you'd like in your new configuration folder, and then restart the server to use the new configuration files.
+Finally, make any configuration changes you'd like in your new configuration folder, and then restart the Workbench server process to use the new configuration files.
 
 ```bash
 $ sudo rstudio-server restart
@@ -120,12 +120,11 @@ The data directory defaults to `/var/run/rstudio-server` but you can change it t
 
 ### Setting environment variables
 
-You can set environment variables for Posit Workbench's server process using the `env-vars` configuration file. This is an alternative to setting the environment variables using your system's service manager. For example, to set the `HTTP_PROXY` and `XDG_DATA_HOME` environment variables for the server process:
+You can set environment variables for Posit Workbench's server process using the `env-vars` configuration file. This is an alternative to setting the environment variables using your system's service manager. For example, to set the `HTTP_PROXY` and `XDG_DATA_HOME` environment variables for the Workbench server process:
 
 
 
-```ini
-# /etc/rstudio/env-vars
+```{.ini filename="/etc/rstudio/env-vars"}
 # Set proxy for outbound HTTP requests
 HTTP_PROXY=http://192.168.1.1
 
@@ -140,7 +139,7 @@ This technique cannot be used to set the specific environment variables `XDG_CON
 :::
 
 ::: {.callout-note}
-With the exception of XDG variables, environment variables set for the server process are not generally forwarded to individual R sessions. To set environment variables such as `HTTP_PROXY` for all R sessions on the server, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when R sessions are initialized (see [Profile script execution](../r_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
+With the exception of XDG variables, environment variables set for the Workbench server process are not generally forwarded to individual RStudio Pro Sessions. To set environment variables such as `HTTP_PROXY` for all RStudio Pro Sessions running in Workbench, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when RStudio Pro Sessions are initialized (see [Profile script execution](../r_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
 :::
 
 
@@ -152,7 +151,7 @@ During installation, Posit Workbench is automatically registered as a daemon whi
 - On systems using Upstart (such as older versions of Debian and Ubuntu, and RedHat/CentOS 6), this registration is performed using an Upstart script at `/etc/init/rstudio-server.conf`. 
 - On systems using init.d, including RedHat/CentOS 5, an init.d script is installed at `/etc/init.d/rstudio-server.`
 
-To manually stop, start, and restart the server you use the following commands:
+To manually stop, start, and restart the Workbench server service you use the following commands:
 
 ```bash
 $ sudo rstudio-server stop
@@ -160,7 +159,7 @@ $ sudo rstudio-server start
 $ sudo rstudio-server restart
 ```
 
-To check the current stopped/started status of the server:
+To check the current stopped/started status of the Workbench server service:
 
 ```bash
 $ sudo rstudio-server status
@@ -168,13 +167,13 @@ $ sudo rstudio-server status
 
 ### Reloading configuration values
 
-To reload the server's configuration without restarting it, use the `reload` command:
+To reload the Workbench server's configuration without restarting it, use the `reload` command:
 
 ```bash
 $ sudo rstudio-server reload
 ```
 
-Alternately, you can send a `SIGHUP` to the `rserver` process, using a command like `kill -s SIGHUP $PID`, where `$PID` is the process ID of the `rserver` process.
+Alternately, you can send a `SIGHUP` to the Workbench `rserver` process, using a command like `kill -s SIGHUP $PID`, where `$PID` is the process ID of the `rserver` process.
 
 Note that most configuration values cannot be applied without a full restart. The following are the values and settings that will be reloaded when you send `SIGHUP` or execute the `reload` command:
 
@@ -205,7 +204,7 @@ $ sudo rstudio-server active-sessions
 
 #### Suspending sessions
 
-When R sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) Posit Workbench suspends them to disk to free up server resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
+When RStudio Pro Sessions have been idle (no processing or user interaction) for a specified period of time (2 hours by default) Posit Workbench suspends them to disk to free up system resources. When the user next interacts with their session it is restored from disk and the user resumes right back where they left off. This is all done seamlessly such that users aren't typically aware that a suspend and resume has occurred.
 
 To manually suspend an individual session:
 
@@ -226,11 +225,11 @@ $ sudo rstudio-server force-suspend-session <pid>
 $ sudo rstudio-server force-suspend-all
 ```
 
-The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active R sessions across the restart.
+The `force-suspend-all` command should be issued immediately prior to any reboot so as to preserve the data and state of active RStudio Pro Sessions across the restart.
 
 #### Killing sessions
 
-If you are for any reason unable to cooperatively suspend an R session using the commands described above you may need to force kill the session. Force killing a session results in SIGKILL being sent to the process, causing an immediate termination.
+If you are for any reason unable to cooperatively suspend an RStudio Pro Session using the commands described above you may need to force kill the session. Force killing a session results in SIGKILL being sent to the process, causing an immediate termination.
 
 To force kill an individual session:
 
@@ -278,13 +277,13 @@ $ sudo rstudio-server set-admin <username> <0 or 1>
 
 ### Locking and unlocking users {.pro-header}
 
-If you are using Posit Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to the server. Locking a user will prevent them from signing in to Posit Workbench, but will preserve their files. Locked users do not count against the named user limit on your license.
+If you are using Posit Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to Workbench. Locking a user will prevent them from signing in to Workbench, but will preserve their files. Locked users do not count against the named user limit on your license.
 
 This feature may be used when a user leaves the organization or otherwise no longer needs access to Posit Workbench on a permanent basis.
 
 To lock a user, click on the user on the *Users* admin page, and then click the *Lock* button in the upper right-hand corner of the screen.
 
-You can also lock users via the server management utility:
+You can also lock users via the Workbench server management utility:
 
 ```bash
 $ sudo rstudio-server lock-user <username>
@@ -297,31 +296,31 @@ Note that Posit Workbench's [Software License Descriptions](https://rstudio.com/
 To permanently terminate a user's access to allow re-assignment of their seat per the Posit Workbench [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/), simply lock that specific user's account.
 :::
 
-### Taking the server offline
+### Taking the Workbench server offline
 
-If you need to perform system maintenance and want users to receive a friendly message indicating the server is offline you can issue the following command:
+If you need to perform system maintenance and want users to receive a friendly message indicating the Workbench server is offline you can issue the following command:
 
 ```bash
 $ sudo rstudio-server offline
 ```
 
-When the server is once again available you should issue this command:
+When the Workbench server is once again available you should issue this command:
 
 ```bash
 $ sudo rstudio-server online
 ```
 
-When the server is taken offline all R sessions will be suspended and no new sessions can be started. Session data will be saved but any running computations will be terminated.
+When the Workbench server is taken offline all RStudio Pro Sessions will be suspended and no new sessions can be started. Session data will be saved but any running computations will be terminated.
 
 ### Upgrading to a new version
 
 If you perform an upgrade of Posit Workbench and an existing version of the service is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
 
-- Running R sessions are suspended so that future interactions with the server automatically launch the updated R session binary
+- Running RStudio Pro Sessions are suspended so that future interactions with the Workbench server automatically launch the updated RStudio Pro Session binary
 - Currently connected browser clients are notified that a new version is available and automatically refresh themselves.
-- The core server binary is restarted
+- The core Workbench server binary is restarted
  
-When load balancing is configured upgrading multiple nodes may cause brief glitches if you upgrade each server one at a time. This is due to the possibility of two servers with different versions trying to coordinate. If some downtime is acceptable, we recommend taking all nodes offline before upgrading.
+When load balancing is configured upgrading multiple nodes may cause brief glitches if you upgrade each Workbench node one at a time. This is due to the possibility of two Workbench nodes with different versions trying to coordinate. If some downtime is acceptable, we recommend taking all nodes offline before upgrading.
 
 To upgrade to a new version of Posit Workbench you simply install the new version:
 

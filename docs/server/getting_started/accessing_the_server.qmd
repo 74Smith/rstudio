@@ -45,7 +45,7 @@ If you are unable to access the server after installation, you should run the `v
 $ sudo rstudio-server verify-installation
 ```
 
-This command will start the server and run and connect to an R session. Note that this will test the correct installation of RStudio and ensure that it can connect to a locally installed version of R. However, it won't test whether networking or authentication problems are preventing access to the server.
+This command will start the server and run and connect to an RStudio Pro session. Note that this will test the correct installation of RStudio Pro and ensure that it can connect to a locally installed version of R. However, it won't test whether networking or authentication problems are preventing access to the server.
 
 If problems persist, you can consult the system log to see if there are additional messages there. On Debian/Ubuntu systems this will typically be located at:
 

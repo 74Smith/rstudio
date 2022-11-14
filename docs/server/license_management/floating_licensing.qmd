@@ -20,7 +20,7 @@ The Posit Workbench License Server supplies licenses to Posit Workbench. It is a
 
 #### Linux 
 
-The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains Linux license server downloads for all RStudio products. Download and install the license server for Posit Workbench. You then activate your license key with the command:
+The [Posit License Server site](https://www.rstudio.com/floating-license-servers/) contains Linux license server downloads for all Posit products. Download and install the license server for Posit Workbench. You then activate your license key with the command:
 
 ```bash
 $ sudo dpkg -i rsp-license-server-1.1.2-x86_64.deb
@@ -32,7 +32,7 @@ The file `/etc/rsp-license-server.conf` contains configuration settings for the 
 
 #### Mac and Windows
 
-The [RStudio License Server site](https://www.rstudio.com/floating-license-servers/) contains downloads for the Mac and Windows license servers. These require a few additional configuration steps. They can be set up as follows (order is important):
+The [Posit License Server site](https://www.rstudio.com/floating-license-servers/) contains downloads for the Mac and Windows license servers. These require a few additional configuration steps. They can be set up as follows (order is important):
 
 1. Download the license server (`TurboFloatServer`) appropriate to your platform, and place it in the directory where you wish it to run.
 2. Copy the file `/usr/lib/rstudio-server/bin/license-manager.conf` to the same directory as `TurboFloatServer`, and change its name to `TurboActivate.dat`.
@@ -77,8 +77,7 @@ sudo rsp-license-server deactivate
 
 Once your license server is up and running, you need to tell Posit Workbench to use floating licensing instead of traditional licensing.
 
-```bash
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 server-license-type=remote
 ```
 
@@ -107,7 +106,7 @@ $ sudo rstudio-server deactivate-offline-request <product-key>
 
 ### Specifying a license server 
 
-RStudio supports three methods for connecting to a license server. You can select the method by specifying the license server as follows:
+Workbench supports three methods for connecting to a license server. You can select the method by specifying the license server as follows:
 
 #### Connecting over TCP
 
@@ -151,8 +150,7 @@ Finally, if you are connecting to a hosted license server, specify the UUID of t
 
 When using floating licenses, you can optionally determine how long the license leases last by setting the `lease length` value on the licensing server. This value is in seconds, so for instance to make license leases last 30 minutes you would use the following syntax:
 
-```xml
-<!--/etc/rsp-license-server.conf-->
+```{.xml filename="/etc/rsp-license-server.conf"}
 <lease length="1800"/>
 ```
 
@@ -176,8 +174,7 @@ Under normal conditions Posit Workbench will automatically renew its license lea
 
 When Posit Workbench cannot obtain a license lease, either because there are no leases currently available or because it can't reach the licensing server, it will begin automatically attempting to acquire a lease every 10 seconds. This interval is configurable; for instance, to retry every 30 seconds instead you would set the following value:
 
-```bash
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 license-retry-seconds=30
 ```
 
@@ -193,8 +190,7 @@ $ sudo rsp-license-server activation-status
 
 If your server is activated but you're still having trouble with floating licensing, you can tell the Posit Workbench License Server to emit more detailed logs. Change the log level to `notification`:
 
-```xml
-<!--/etc/rsp-license-server.conf-->
+```{.xml filename="/etc/rsp-license-server.conf"}
 <log file="/var/log/rstudio-licensing.log" level="notification"/>
 ```
 

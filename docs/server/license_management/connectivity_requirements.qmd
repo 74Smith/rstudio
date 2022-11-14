@@ -30,7 +30,7 @@ If the port is not specified, the license manager will default to using port `10
 
 ### Offline activation
 
-If your system has no connection to the Internet it's also possible to perform an offline activation. To do this, we recommend using our offline activation application which will walk you through the process: [RStudio Offline Activation](http://apps.rstudio.com/offline-activation/)
+If your system has no connection to the Internet it's also possible to perform an offline activation. To do this, we recommend using our offline activation application which will walk you through the process: [Posit Offline Activation](http://apps.rstudio.com/offline-activation/)
 
 To activate your license offline, you first generate an offline activation request as follows:
 

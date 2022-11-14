@@ -8,9 +8,10 @@ aliases:
 
 ### System and platform requirements
 
-Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following link for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements.
+Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following links for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements:
 
-[Posit Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
+- [Posit Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
+- [Platform Support](https://www.rstudio.com/about/platform-support/)
 
 ### R
 
@@ -28,6 +29,7 @@ We recommend installing multiple versions of Python. An environment with multipl
 | VS Code          | No                            |
 | JupyterLab       | Yes                           |
 | Jupyter Notebook | Yes                           |
+
 
 :::{.callout-note}
 RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.

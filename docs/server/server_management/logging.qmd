@@ -4,17 +4,17 @@ aliases:
   - /server-management.html#logging
 ---
 
-RStudio provides the ability to change various facets of its logging functionality, such as changing the logger type (e.g. syslog vs. file) on a per-executable or per-section basis. In most configurations, it is recommended that you do not change the logging configuration, but in some circumstances it is desirable to turn on debug logging to help troubleshoot issues.
+Posit Workbench provides the ability to change various facets of its logging functionality, such as changing the logger type (e.g. syslog vs. file) on a per-executable or per-section basis. In most configurations, it is recommended that you do not change the logging configuration, but in some circumstances it is desirable to turn on debug logging to help troubleshoot issues.
 
 ### Default log file locations
 
-RStudio programs that run on behalf of the rstudio-server user, such as rserver, and rserver-launcher create log files using the executable name in the directory:
+Workbench programs that run on behalf of the rstudio-server user, such as rserver, and rserver-launcher create log files using the executable name in the directory:
 
 ```html
     /var/log/rstudio/rstudio-server
 ```
 
-When using the RStudio Launcher, the log files for the Launcher and its plugins are stored under the directory:
+When using the Job Launcher, the log files for the Launcher and its plugins are stored under the directory:
 
 ```html
     /var/log/rstudio/launcher
@@ -51,14 +51,13 @@ Once you've fixed the problem, remove the `log-level=debug` setting to improve e
 
 #### Reloading logging configuration
 
-After makes changes to the logging configuration, either [reload the configuration values](core_administrative_tasks.html#reloading-configuration-values), or [restart RStudio](core_administrative_tasks.html#stopping-and-starting) to apply the change.
+After makes changes to the logging configuration, either [reload the configuration values](core_administrative_tasks.html#reloading-configuration-values), or [restart Workbench](core_administrative_tasks.html#stopping-and-starting) to apply the change.
 
 #### Configuration example
 
 Here's a more complete example `logging.conf` file:
 
-```ini
-# /etc/rstudio/logging.conf
+```{.ini filename="/etc/rstudio/logging.conf"}
 [*]
 log-level=info
 logger-type=syslog
@@ -101,9 +100,9 @@ max-rotations            | Number of maximum log rotation files that can be crea
 delete-days              | Number of days before a rotated log file is deleted. Set to `0` to disable deletion of old log files. Only applicable if rotate is enabled. | `30`
 warn-syslog              | Whether or not to also send warn/error logs to syslog in addition to file for better admin visibility. | `1` (true)
 
-Note that if it does not exist, the specified `log-dir` will be created automatically with 775 permissions. If you want to use stricter permissions, you should ensure that the directory is created with the desired permissions before starting any RStudio services.
+Note that if it does not exist, the specified `log-dir` will be created automatically with 775 permissions. If you want to use stricter permissions, you should ensure that the directory is created with the desired permissions before starting any Workbench services.
 
-It is expected that any log files not owned by the `root` user will still be modifiable by `root`. You must ensure that the log directory that you specified is not a root squash mount, otherwise logs will not be writeable during initialization of RStudio processes.
+It is expected that any log files not owned by the `root` user will still be modifiable by `root`. You must ensure that the log directory that you specified is not a root squash mount, otherwise logs will not be writeable during initialization of Workbench processes.
 
 #### List of logging sections
 
@@ -117,13 +116,13 @@ file-locking              | Logging of file locking operations, such as processe
 
 The following three categories of executables use the logging system and can be targeted with `[@executable-name]`. 
 
-##### RStudio Server executables
+##### Posit Workbench executables
 
 These executables are run using the configured rstudio-server user and store logs in `/var/log/rstudio/rstudio-server` by default.
 
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
-rserver                      | The main server process for the rstudio-server service.
+rserver                      | The main Workbench server process for the `rstudio-server` service.
 rserver-launcher             | Launches individual user sessions.
 rsandbox                     | Start the PAM session before exec'ing the session executable.
 rserver-acls                 | Used for project sharing to adjust acls of files for managing secure access.
@@ -152,12 +151,12 @@ You can either target all rsessions with `[@rsession]` or target a specific user
 
 Executable Name              |  Description
 ---------------------------- | --------------------------------------------------------------------------
-rsession                     | The main session process for R applications run in the RStudio IDE.
+rsession                     | The main session process for R applications run in the RStudio Pro and RStudio Open Source IDE.
 rworkspaces                  | The process started for each session user in Posit Workbench for managing session metadata for the homepage.
 
-### RStudio Server monitor logging
+### Posit Workbench monitor logging
 
-The RStudio Server Monitor collects errors and warnings from multiple executables as an alternative to `logger-type=syslog` for centralized log file management. By default, it logs to the file:
+The Posit Workbench Monitor collects errors and warnings from multiple executables as an alternative to `logger-type=syslog` for centralized log file management. By default, it logs to the file:
 
 ```html
     /var/lib/rstudio-server/monitor/log/rstudio-server.log
