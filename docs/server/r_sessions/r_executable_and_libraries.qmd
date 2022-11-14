@@ -28,7 +28,7 @@ Note that this change will not take effect until the server is restarted.
 
 #### Using multiple versions of R {.pro-header}
 
-The section above describes how RStudio Pro locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R versions](../r_versions/using_multiple_versions_of_r.qmd) section describes this in more detail.
+The section above describes how RStudio Pro locates the global default version of R. It's also possible to specify alternate versions of R either by user or by group. The [R versions](../r/using_multiple_versions_of_r.qmd) section describes this in more detail.
 
 ### Locating shared libraries
 

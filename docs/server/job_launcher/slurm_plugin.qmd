@@ -152,7 +152,7 @@ If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-r
 
 ### Multiple versions of R and module loading
 
-As described in the [R versions section](../r_versions/using_multiple_versions_of_r.qmd), it is possible to use multiple versions of R and load environment modules per R Version with RStudio Pro Sessions launched via the Slurm Launcher Plugin by configuring the `/etc/rstudio/r-versions` file. In order to properly support this feature the following must be true:
+As described in the [R versions section](../r/using_multiple_versions_of_r.qmd), it is possible to use multiple versions of R and load environment modules per R Version with RStudio Pro Sessions launched via the Slurm Launcher Plugin by configuring the `/etc/rstudio/r-versions` file. In order to properly support this feature the following must be true:
 
 * R must be installed on all Slurm nodes in the same location.
 * The modules in question must be installed on all Slurm nodes.
