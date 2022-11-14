@@ -2,6 +2,7 @@
 title: "Session User Settings"
 aliases:
   - /session-user-settings.html
+  - /session_user_settings/session_user_settings
 toc: false
 ---
 

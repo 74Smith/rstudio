@@ -15,7 +15,7 @@ Posit Workbench runs on most modern Linux distributions and can be accessed in m
 
 ### R
 
-Workbench requires an installation of R version 3.3.0 or higher. We recommend installing multiple versions of R. An environment with multiple R versions helps you provide a stable, reproducible environment for your R developers. See [Installing R](../r_versions/installing_r.qmd) for instructions on installing R and for guidance on installing multiple versions of R.
+Workbench requires an installation of R version 3.3.0 or higher. We recommend installing multiple versions of R. An environment with multiple R versions helps you provide a stable, reproducible environment for your R developers. See [Installing R](../r/installing_r.qmd) for instructions on installing R and for guidance on installing multiple versions of R.
 
 ### Python
 

@@ -15,5 +15,5 @@ Workbench supports multiple database options. Currently, the supported databases
 
 When running Posit Workbench in a load balanced configuration, you *must* use a PostgreSQL database, as SQLite is insufficient for managing state between multiple nodes.
 
-The contents of the database are described in the [Data Dictionary](../data_dictionary/data_dictionary.qmd) appendix.
+The contents of the database are described in the [Data Dictionary](../reference/data_dictionary.qmd) appendix.
 

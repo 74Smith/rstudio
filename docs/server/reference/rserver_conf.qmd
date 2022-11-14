@@ -2,9 +2,13 @@
 title: "rserver.conf"
 aliases:
   - /rstudio-configuration-1.html#rserver.conf
+  - /rstudio_server_configuration/rserver_conf
+  - /rstudio_server_configuration/rserver_conf.html
+  - /rstudio_server_configuration/rstudio_server_configuration
+  - /rstudio_server_configuration/rstudio_server_configuration.html
 ---
 
-The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of the `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect RStudio Server.
+The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of Workbench's `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect Posit Workbench.
 
 
 ### *verify* Settings
@@ -67,13 +71,13 @@ Type: string
 Default: `<empty string>  `
   
 #### **server-data-dir**   
-Path to the data directory where RStudio Server will write run-time state.  
+Path to the data directory where Posit Workbench will write run-time state.  
   
 Type: string  
 Default: `/var/run/rstudio-server  `
   
 #### **server-add-header**   
-Adds a header to all responses from RStudio Server. This option can be specified multiple times to add multiple headers.  
+Adds a header to all responses from Posit Workbench. This option can be specified multiple times to add multiple headers.  
   
 Type: string  
 Default: `<empty string>  `
@@ -364,19 +368,19 @@ Default: `1  `
 ### *www* Settings
 
 #### **www-address**   
-The network address that RStudio Server will listen on for incoming connections.  
+The network address that Posit Workbench will listen on for incoming connections.  
   
 Type: string  
 Default: `0.0.0.0  `
   
 #### **www-port**   
-The port that RStudio Server will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
+The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).  
   
 Type: string  
 Default: `<empty string>  `
   
 #### **www-root-path**   
-The path prefix added by a proxy to the incoming RStudio URL. This setting is used so RStudio Server knows what path it is being served from. If running RStudio Server behind a path-modifying proxy, this should be changed to match the base RStudio Server URL.  
+The path prefix added by a proxy to the incoming RStudio URL. This setting is used so Posit Workbench knows what path it is being served from. If running Posit Workbench behind a path-modifying proxy, this should be changed to match the base Posit Workbench URL.  
   
 Type: string  
 Default: `Assume the root path '/' if not defined.  `
@@ -394,13 +398,13 @@ Type: bool
 Default: `1  `
   
 #### **www-verify-user-agent**   
-Indicates whether or not to verify connecting browser user agents to ensure they are compatible with RStudio Server.  
+Indicates whether or not to verify connecting browser user agents to ensure they are compatible with Posit Workbench.  
   
 Type: bool  
 Default: `1  `
   
 #### **www-same-site**   
-The value of the 'SameSite' attribute on the cookies issued by RStudio Server. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iframe. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by RStudio Server when 'none' is used.  
+The value of the 'SameSite' attribute on the cookies issued by Posit Workbench. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iframe. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by Posit Workbench when 'none' is used.  
   
 Type: string  
 Default: `<empty string>  `
@@ -436,7 +440,7 @@ Type: bool
 Default: `0  `
   
 #### **ssl-certificate** {.pro-header}  
-Specifies the path to the SSL certificate for RStudio Server to use.  
+Specifies the path to the SSL certificate for Posit Workbench to use.  
   
 Type: string  
 Default: `<empty string>  `
@@ -529,7 +533,7 @@ Type: string
 Default: `r-ldpath  `
   
 #### **rsession-ld-library-path**   
-Specifies additional LD_LIBRARY_PATHs to use for R sessions.  
+Specifies additional LD_LIBRARY_PATHs to use for RStudio Pro Sessions.  
   
 Type: string  
 Default: `<empty string>  `
@@ -667,14 +671,14 @@ Type: int
 Default: `5  `
   
 #### **auth-revocation-list-dir**   
-If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.  
+If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of Posit Workbench 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.  
 **This option is deprecated and should not be used.**  
   
 Type: string  
 Default: `<empty string>  `
   
 #### **auth-cookies-force-secure**   
-Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator in front of RStudio Server. Otherwise, cookies will be marked secure if SSL is configured.  
+Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator in front of Posit Workbench. Otherwise, cookies will be marked secure if SSL is configured.  
   
 Type: bool  
 Default: `0  `
@@ -878,7 +882,7 @@ Type: bool
 Default: `0  `
   
 #### **auth-pam-sessions-close** {.pro-header}  
-Indicates whether or not to close the PAM session when the R session exits.  
+Indicates whether or not to close the PAM session when the RStudio Pro Session exits.  
   
 Type: bool  
 Default: `0  `
@@ -983,7 +987,7 @@ Type: string
 Default: `csv  `
   
 #### **audit-r-sessions** {.pro-header}  
-Indicates whether or not to audit R session activity.  
+Indicates whether or not to audit RStudio Pro Session activity.  
   
 Type: bool  
 Default: `Enabled if using named user licensing. Disabled otherwise.  `

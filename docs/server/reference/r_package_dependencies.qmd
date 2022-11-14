@@ -2,6 +2,7 @@
 title: "R Package Dependencies"
 aliases:
     - /r-package-dependencies.html
+    - /r_package_dependencies/r_package_dependencies
 ---
 
 The following is a list of all of the R packages RStudio depends on in some way. None of these packages are necessary for the basic operation of RStudio; they all enable additional IDE functionality as noted in in *Features*.
