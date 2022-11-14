@@ -13,6 +13,6 @@ In addition to user creation, `sssd` can also be configured to authenticate or a
 :::
 
 ::: {.callout-important}
-When a user has an active session in RStudio, changes to his or her local account name (username) or `uid` are not supported and it can lead to unexpected behaviors in RStudio.
+When a user has an active session in Posit Workbench, changes to his or her local account name (username) or `uid` are not supported and it can lead to unexpected behaviors in Workbench.
 :::
 

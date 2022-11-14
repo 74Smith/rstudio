@@ -244,6 +244,8 @@ void detectQuartoInstallation()
    FilePath embeddedQuartoPath = session::options().quartoPath()
       .completeChildPath("bin")
       .completeChildPath(target);
+   if (embeddedQuartoPath.isEmpty())
+      return;
    auto embeddedVersion = readQuartoVersion(embeddedQuartoPath);
    if (embeddedVersion >= kQuartoRequiredVersion)
    {
@@ -654,6 +656,20 @@ SEXP rs_quartoFileProject(SEXP basenameSEXP, SEXP dirnameSEXP)
          if (proj.isString())
          {
             project.push_back(proj.getString());
+         }
+         // Schema changed in Quarto v1.2
+         else if (proj.isObject())
+         {
+            json::Value dir = proj.getObject()["dir"];
+            if (dir.isString())
+            {
+               FilePath inspectedFileDir(dirname);
+               FilePath projectDir(dir.getString());
+               std::string projectDirRelative = projectDir.getRelativePath(inspectedFileDir);
+               if (projectDirRelative == ".")
+                  projectDirRelative = "";
+               project.push_back(projectDirRelative);
+            }
          }
 
          jsonInspect["resources"].getArray().toVectorString(resources);   

@@ -20,8 +20,8 @@ The Extensions Manager comprises several components, a search box (top-center), 
 The three panels are:
 
 1. WARNING
-2. INSTALLED
-3. DISCOVER
+1. INSTALLED
+1. DISCOVER
 
 The WARNING panel contains a message about the risks of installing third-party extensions with an option to Enable or Disable extensions. The **Enable** button must be clicked to use extensions in JupyterLab.
 

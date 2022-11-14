@@ -216,7 +216,14 @@ void getUvicornRootPathEnvVarValue(const std::string& serverUrl,
                                    std::string* pUvicornRootPath)
 {
    std::string portId = server_core::transformPort(portToken, kUvicornDefaultPort);
-   *pUvicornRootPath = serverUrl + sessionUrl + "/p/" + portId + "/";
+
+   *pUvicornRootPath = serverUrl;
+   if (pUvicornRootPath->back() == '/')
+   {
+      pUvicornRootPath->pop_back();
+   }
+
+   *pUvicornRootPath += sessionUrl + "p/" + portId + "/";
 }
 
 }  // namespace server_core

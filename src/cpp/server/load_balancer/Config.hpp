@@ -26,12 +26,14 @@
 #include <core/Thread.hpp>
 #include <shared_core/FilePath.hpp>
 #include <server_core/ServerDatabase.hpp>
+#include <server/session/ServerSessionProxyOverlay.hpp>
 
 #include "Node.hpp"
 
 #define kLoadBalancerConfig       "load-balancer"
 #define kLauncherBalancingEnabled "launcher-balancing-enabled"
 #define kLauncherBalancingCluster "launcher-balancing-cluster"
+#define kLauncherLocalProxy       "launcher-local-proxy"
 
 namespace rstudio {
 namespace core {
@@ -106,7 +108,13 @@ public:
 
    std::string launcherBalancingCluster() const;
 
+   bool launcherLocalProxy() const;
+
    bool isValidNode(const std::string hostName) const;
+
+   bool findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode);
+
+   bool findNodeForHost(const std::string& host, Node* pNode);
 
 private:
    core::Error initCluster(boost::shared_ptr<database::IConnection> dbConnection);
@@ -131,6 +139,7 @@ private:
    bool verifySslCerts_;
    bool launcherBalancingEnabled_;
    std::string launcherBalancingCluster_;
+   bool launcherLocalProxy_;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);

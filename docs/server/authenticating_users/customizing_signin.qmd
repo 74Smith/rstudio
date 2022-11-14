@@ -4,7 +4,7 @@ aliases:
     - /authenticating-users.html#customizing-the-sign-in-page
 ---
 
-You can customize the content and appearance of the RStudio sign-in page by including custom HTML within the page. This is accomplished by either:
+You can customize the content and appearance of the Posit Workbench sign-in page by including custom HTML within the page. This is accomplished by either:
 
 - Providing a file at `/etc/rstudio/login.html` that includes additional HTML to include within the login page; or
 

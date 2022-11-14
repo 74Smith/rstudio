@@ -24,6 +24,8 @@
 
 #include <boost/function.hpp>
 
+#include <core/http/Util.hpp>
+
 #define kProjectNone               "none"
 #define kUserIdLen                 5
 #define kProjectIdLen              8
@@ -37,6 +39,11 @@
 #define kWorkbenchJupyterLab       "JupyterLab"
 #define kWorkbenchJupyterNotebook  "Jupyter Notebook"
 #define kWorkbenchVSCode           "VS Code"
+#define kJupyterExecutableName     "jupyter"
+#define kVSCodeExecutableName      "code-server"
+#define kJupyterPathEnvVar         "WORKBENCH_JUPYTER_PATH"
+#define kVSCodePathDefault         "/usr/lib/rstudio-server/bin/code-server/bin/code-server"
+#define kVSCodePathEnvVar          "WORKBENCH_VSCODE_PATH"
 
 #ifdef _WIN32
 typedef unsigned int uid_t;
@@ -195,6 +202,11 @@ public:
    bool operator<(const SessionScope &other) const {
        return project_ < other.project_ ||
               (project_ == other.project_ && id_ < other.id_);
+   }
+
+   const std::string sessionId() const
+   {
+      return core::http::util::urlEncode(projectId().asString()) + id();
    }
 
 private:

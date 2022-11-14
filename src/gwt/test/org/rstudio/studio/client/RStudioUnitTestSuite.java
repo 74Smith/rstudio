@@ -23,6 +23,7 @@ import org.rstudio.core.client.URIUtilsTests;
 import org.rstudio.core.client.VirtualConsoleTests;
 import org.rstudio.core.client.dom.DomUtilsTests;
 import org.rstudio.studio.client.application.model.SessionScopeTests;
+import org.rstudio.studio.client.application.ui.impl.SessionsPopupMenuTests;
 import org.rstudio.studio.client.common.r.RTokenizerTests;
 import org.rstudio.studio.client.launcher.model.LauncherJobTests;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManagerTests;
@@ -64,6 +65,7 @@ public class RStudioUnitTestSuite extends GWTTestSuite
       // Pro-only tests
       suite.addTestSuite(LauncherJobTests.class);
       suite.addTestSuite(LauncherJobsListTests.class);
+      suite.addTestSuite(SessionsPopupMenuTests.class);
 
       return suite;
    }

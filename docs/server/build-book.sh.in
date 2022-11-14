@@ -8,10 +8,10 @@ result <- system2("quarto", c("render", "--to", "all"))
 
 if (result == 0) {
 	# If the render succeeded, create a zip of the docs
-	oldwd <- setwd('_book')
+	oldwd <- setwd('_site')
 	on.exit(setwd(oldwd), add = TRUE)
-	book_files <- list.files(recursive = TRUE)
-	zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)
+	site_files <- list.files(recursive = TRUE)
+	zip('../rstudio-server-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', site_files)
 } else {
 	# The render failed :(
 	stop("Render failed with a non-zero error code")

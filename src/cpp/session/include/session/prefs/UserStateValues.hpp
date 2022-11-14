@@ -35,6 +35,7 @@ namespace prefs {
 #define kViewZoomLevel "zoomLevel"
 #define kViewWindowBounds "windowBounds"
 #define kViewAccessibility "accessibility"
+#define kViewDisableRendererAccessibility "disableRendererAccessibility"
 #define kRemoteSession "remote_session"
 #define kRemoteSessionLastRemoteSessionUrl "lastRemoteSessionUrl"
 #define kRemoteSessionAuthCookies "authCookies"
@@ -80,6 +81,7 @@ namespace prefs {
 #define kCompileRMarkdownNotebookPrefsFormat "format"
 #define kShowPublishUi "show_publish_ui"
 #define kEnableRsconnectPublishUi "enable_rsconnect_publish_ui"
+#define kEnableCloudPublishUi "enable_cloud_publish_ui"
 #define kPublishAccount "publish_account"
 #define kPublishAccountName "name"
 #define kPublishAccountServer "server"
@@ -219,10 +221,16 @@ public:
    core::Error setShowPublishUi(bool val);
 
    /**
-    * Whether to show UI for publishing content to RStudio Connect.
+    * Whether to show UI for publishing content to Posit Connect.
     */
    bool enableRsconnectPublishUi();
    core::Error setEnableRsconnectPublishUi(bool val);
+
+   /**
+    * Whether to show UI for publishing content to Posit Cloud.
+    */
+   bool enableCloudPublishUi();
+   core::Error setEnableCloudPublishUi(bool val);
 
    /**
     * The default (last) account used for publishing

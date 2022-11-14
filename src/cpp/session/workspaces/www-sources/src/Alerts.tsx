@@ -34,7 +34,7 @@ export interface IAlertProps {
 const alerts = new Map<string, IAlertProps>();
 const alertOrder = new Array<string>();
 
-function dismissAlert(hash: string) {
+export function dismissAlert(hash: string) {
   // run the dismissal hook for the individual alert first
   dismissals.get(hash)?.();
   dismissals.delete(hash);
@@ -48,8 +48,12 @@ function dismissAlert(hash: string) {
     }
 
     // update the state of any rendered Alert stacks
-    hooks.forEach(fn => fn());
+    refreshAll();
   }, 500);
+}
+
+export function alertIsVisible(hash: string) {
+  return alertOrder.includes(hash);
 }
 
 /* CSSTransition updates */
@@ -142,7 +146,7 @@ function Alert({
 
 const hooks = new Set<() => void>();
 
-function Alerts(): JSX.Element {
+export function Alerts(): JSX.Element {
 
   const layerRef = useRef<HTMLDivElement>(null);
   const [ alertOrderInternal, setAlertOrderInternal ] = useState<Array<string>>([]);
@@ -189,7 +193,7 @@ export default function alert(props: IAlertProps, id = ''): string {
   if (!alertOrder.includes(hash)) {
     alertOrder.push(hash);
   }
-  hooks.forEach(fn => fn());
+  refreshAll();
   return hash;
 }
 
@@ -207,22 +211,18 @@ function alertInternal(title: string, description: string, type: AlertType, onDi
   });
 }
 
-function info(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+export function refreshAll() {
+  hooks.forEach(fn => fn());
+}
+
+export function info(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
   return alertInternal(title, description, 'info', onDismiss);
 }
 
-function warn(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+export function warn(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
   return alertInternal(title, description, 'warn', onDismiss);
 }
 
-function error(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
+export function error(title: string, description: string, onDismiss?: (hash: string) => void): Promise<string> {
   return alertInternal(title, description, 'error', onDismiss);
 }
-
-export { 
-  Alerts,
-  dismissAlert,
-  info,
-  warn,
-  error
-};

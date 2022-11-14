@@ -12,12 +12,12 @@ getState | response from `getState` | See examples below
 error | a prior API call failed | {"message": "error", "api": "createProjFromGit", "result": "access denied", "callerID": "abcd"}
 success | a prior API call succeeded | {"message": "success", "api": "createProjFromGit", "callerID": "abcd"}
 
-There are also callbacks sent directly by RStudio (i.e. not in response to Tutorial API calls).
+There are also callbacks sent directly by RStudio Pro (i.e. not in response to Tutorial API calls).
 
 Method                   | Description                                   | Example payload
 ------------------------ | --------------------------------------------- | -----------------------------------------------------
-fileSave | contents of a file loaded in RStudio IDE were saved (including auto-save of content and/or metadata) | {"message": "fileSave"}
-sessionDisconnect | connection between RStudio IDE and its rsession process was closed | {"message": "sessionDisconnect"}
+fileSave | contents of a file loaded in RStudio Pro IDE were saved (including auto-save of content and/or metadata) | {"message": "fileSave"}
+sessionDisconnect | connection between RStudio Pro IDE and its rsession process was closed | {"message": "sessionDisconnect"}
 sessionSuspend | the rsession process has been suspended | {"message": "sessionSuspend"}
 
 ## getState
@@ -62,6 +62,7 @@ The results come via the callback. Here are some examples.
 ```
 
 ### No project and no remotes
+
 ```json
 {
   "message": "getState",

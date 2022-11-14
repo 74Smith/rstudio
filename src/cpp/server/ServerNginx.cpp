@@ -235,14 +235,14 @@ Error writeNginxConfigFile()
       // Turn on HSTS if desired (ensures no HTTP access)
       if (getServerBoolOption(kSslHsts))
       {
-         headers << "add_header Strict-Transport-Security max-age="
+         headers << "add_header Strict-Transport-Security \"max-age="
                  << getServerStringOption(kSslHstsMaxAge);
          if (getServerBoolOption(kSslHstsIncludeSubdomains))
          {
             headers << "; includeSubDomains";
          }
 
-         headers << ";";
+         headers << "\";";
       }
    }
    vars["headers"] = headers.str();
