@@ -43,5 +43,5 @@ Posit Workbench relies on non-standard HTTP headers and browser cookies to pass 
 | user-list-id       | Authentication with named user licensing                                                           |
 
 ::: callout-note
-When `www-same-site=none` is set in `rserver.conf`, Posit Workbench emits each cookie alongside an additional cookie containing a `-legacy` suffix. See [Same site cookies](access-and-security/cookies.qmd#same-site-cookies) for details.
+When `www-same-site=none` is set in `rserver.conf`, Posit Workbench emits each cookie alongside an additional cookie containing a `-legacy` suffix. See [Same site cookies](../access_and_security/cookies.qmd#same-site-cookies) for details.
 :::
