@@ -139,7 +139,7 @@ This technique cannot be used to set the specific environment variables `XDG_CON
 :::
 
 ::: {.callout-note}
-With the exception of XDG variables, environment variables set for the Workbench server process are not generally forwarded to individual RStudio Pro Sessions. To set environment variables such as `HTTP_PROXY` for all RStudio Pro Sessions running in Workbench, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when RStudio Pro Sessions are initialized (see [Profile script execution](../r_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
+With the exception of XDG variables, environment variables set for the Workbench server process are not generally forwarded to individual RStudio Pro Sessions. To set environment variables such as `HTTP_PROXY` for all RStudio Pro Sessions running in Workbench, use [Renviron.site](https://stat.ethz.ch/R-manual/R-devel/library/base/html/Startup.html) or set them in one of the scripts executed when RStudio Pro Sessions are initialized (see [Profile script execution](../rstudio_pro_sessions/r_executable_and_libraries.qmd#profile-script-execution)).
 :::
 
 

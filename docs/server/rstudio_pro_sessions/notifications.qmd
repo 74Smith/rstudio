@@ -2,6 +2,8 @@
 title: "Notifications [PRO]{.pro-header}"
 aliases:
    - /r-sessions.html#notifications
+   - /r_sessions/notifications.html
+   - /r_sessions/notifications
 ---
 
 Administrators can broadcast notifications to user sessions in real-time using the `notifications.conf` file located at `/etc/rstudio/notifications.conf`. This file comes by default with commented out entries that you can uncomment and use, and helps show you the available time and message formats.
@@ -22,8 +24,7 @@ The `notifications.conf` file is a file consisting of multiple notification entr
 
 An example `notifications.conf` file is shown below. For more information on the formatting of each field, see the subsequent sections.
 
-```ini
-# /etc/rstudio/notifications.conf
+```{.ini filename="/etc/rstudio/notifications.conf"}
 StartTime: 2017-08-30 09:00:00 -5:00
 EndTime: 2017-08-30 20:00:00 -05:00
 Message: Please remember to shut down your computers at the end of the day.
@@ -39,8 +40,7 @@ It is important that each entry consists of 2-3 fields as specified above (Start
 
 For example, this is okay:
 
-```ini
-# /etc/rstudio/notifications.conf
+```{.ini filename="/etc/rstudio/notifications.conf"}
 StartTime: 2017-08-30 12:00:00 -5:00
 EndTime: 2017-08-30 20:00:00 -05:00
 Message: Please remember to shut down your computers at the end of the day.
@@ -48,8 +48,7 @@ Message: Please remember to shut down your computers at the end of the day.
 
 But this is not:
 
-```ini
-# /etc/rstudio/notifications.conf
+```{.ini filename="/etc/rstudio/notifications.conf"}
 StartTime: 2017-08-30 12:00:00 -5:00
 
 EndTime: 2017-08-30 20:00:00 -05:00
@@ -62,8 +61,7 @@ There must be **one** empty line (2 new line characters) in between separate not
 
 For example, this is okay:
 
-```ini
-# /etc/rstudio/notifications.conf
+```{.ini filename="/etc/rstudio/notifications.conf"}
 StartTime: 2017-08-30 08:00:00 -5:00
 EndTime: 2017-08-30 20:00:00 -05:00
 Message: Please remember to shut down your computers at the end of the day.

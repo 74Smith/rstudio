@@ -26,7 +26,7 @@ Logs for the `rsession` and the `rworkspaces` programs, run on behalf of each se
     ~/.local/share/rstudio/log
 ```
 
-This path is configured with [XDG_DATA_HOME](../r_sessions/workspace_management.qmd#storage-location-customization).
+This path is configured with [XDG_DATA_HOME](../rstudio_pro_sessions/workspace_management.qmd#storage-location-customization).
 
 ### Configuration file
 

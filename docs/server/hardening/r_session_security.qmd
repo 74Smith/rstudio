@@ -20,7 +20,7 @@ See [Inactivity Timeout](../authenticating_users/authorization_timeout.qmd#inact
 
 ### Restrict system directory access
 
-RStudio Pro can optionally prevent users from browsing to system directories; see [Restricted directories](../r_sessions/directory_management.qmd#restricted-directories) for details. Enable this feature as follows:
+RStudio Pro can optionally prevent users from browsing to system directories; see [Restricted directories](../rstudio_pro_sessions/directory_management.qmd#restricted-directories) for details. Enable this feature as follows:
 
 ```{.ini filename="/etc/rstudio/rsession.conf"}
 restrict-directory-view=1

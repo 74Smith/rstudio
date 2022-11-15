@@ -104,31 +104,31 @@ website:
           - jupyter_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
-          - r_sessions/r_sessions.qmd
-          - r_sessions/r_executable_and_libraries.qmd
-          - r_sessions/session_startup_scripts.qmd
+          - rstudio_pro_sessions/index.qmd
+          - rstudio_pro_sessions/r_executable_and_libraries.qmd
+          - rstudio_pro_sessions/session_startup_scripts.qmd
           - text: "User and Group Profiles"
-            href: r_sessions/user_and_group_profiles.qmd
+            href: rstudio_pro_sessions/user_and_group_profiles.qmd
           - text: "Multiple R Sessions"
-            href: r_sessions/multiple_r_sessions.qmd
+            href: rstudio_pro_sessions/multiple_r_sessions.qmd
           - text: "PAM Sessions"
-            href: r_sessions/pam_sessions.qmd
+            href: rstudio_pro_sessions/pam_sessions.qmd
           - text: "Kerberos"
-            href: r_sessions/kerberos.qmd
-          - r_sessions/directory_management.qmd
-          - r_sessions/workspace_management.qmd
-          - r_sessions/first_project_template.qmd
+            href: rstudio_pro_sessions/kerberos.qmd
+          - rstudio_pro_sessions/directory_management.qmd
+          - rstudio_pro_sessions/workspace_management.qmd
+          - rstudio_pro_sessions/first_project_template.qmd
           - text: "Project Sharing"
-            href: r_sessions/project_sharing.qmd
-          - r_sessions/package_installation.qmd
+            href: rstudio_pro_sessions/project_sharing.qmd
+          - rstudio_pro_sessions/package_installation.qmd
           - text: "Feature Limits"
-            href: r_sessions/feature_limits.qmd
+            href: rstudio_pro_sessions/feature_limits.qmd
           - text: "Notifications"
-            href: r_sessions/notifications.qmd
-          - r_sessions/rstudio_connect_server.qmd
-          - r_sessions/rstudio_desktop_pro.qmd
-          - r_sessions/terminal_websockets.qmd
-          - r_sessions/customizing_session_settings.qmd
+            href: rstudio_pro_sessions/notifications.qmd
+          - rstudio_pro_sessions/rstudio_connect_server.qmd
+          - rstudio_pro_sessions/rstudio_desktop_pro.qmd
+          - rstudio_pro_sessions/terminal_websockets.qmd
+          - rstudio_pro_sessions/customizing_session_settings.qmd
       - section: "VS Code Sessions"
         contents:
           - vscode_sessions/vs_code_sessions.qmd

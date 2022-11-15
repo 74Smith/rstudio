@@ -21,7 +21,7 @@ auth-openid=1
 :::
 
 ::: {.callout-important}
-OpenID authentication still requires [PAM Sessions](../r_sessions/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+OpenID authentication still requires [PAM Sessions](../rstudio_pro_sessions/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 :::
 
 ### Configuring your OpenID provider
