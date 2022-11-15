@@ -2,6 +2,7 @@
 title: "RStudio Desktop Pro"
 aliases:
   - /r-sessions.html#rstudio-desktop-pro
+  - /r_sessions/rstudio_desktop_pro.html
   - /r_sessions/rstudio_desktop_pro
 ---
 

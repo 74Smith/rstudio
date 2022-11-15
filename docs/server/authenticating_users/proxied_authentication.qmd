@@ -26,7 +26,7 @@ auth-proxy-sign-in-url=http://example.com/sign-in
 :::
 
 ::: {.callout-important}
-Proxied authentication still requires [PAM Sessions](../r_sessions/pam_sessions.html) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+Proxied authentication still requires [PAM Sessions](../rstudio_pro_sessions/pam_sessions.html) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
 :::
 
 

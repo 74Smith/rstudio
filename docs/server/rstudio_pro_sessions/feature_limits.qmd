@@ -2,6 +2,7 @@
 title: "Feature Limits [PRO]{.pro-header}"
 aliases: 
   - /r-sessions.html#feature-limits
+  - /r_sessions/feature_limits.html
   - /r_sessions/feature_limits
 ---
 

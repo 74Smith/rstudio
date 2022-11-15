@@ -144,7 +144,7 @@ Additionally, both the Posit Workbench and Job Launcher root certificates need t
 
 ### Job Launcher and PAM Sessions
 
-PAM Sessions work slightly differently when used with Launcher sessions. See [PAM sessions with the Job Launcher](../r_sessions/pam_sessions.qmd#pam-sessions-with-the-job-launcher) for more information.
+PAM Sessions work slightly differently when used with Launcher sessions. See [PAM sessions with the Job Launcher](../rstudio_pro_sessions/pam_sessions.qmd#pam-sessions-with-the-job-launcher) for more information.
 
 ### Authentication
 
@@ -190,7 +190,7 @@ Once the files are created, simply copy them to each Workbench node in your clus
 
 ### Launcher sessions
 
-It is recommended that you configure the Shared Storage path (see [Shared storage](../r_sessions/project_sharing.qmd#shared-storage) for configuration) in a location that will be reachable both by the Posit Workbench instance and each Launcher Session in order to support various Workbench features. Failure to do so could cause subtle, unintended issues.
+It is recommended that you configure the Shared Storage path (see [Shared storage](../rstudio_pro_sessions/project_sharing.qmd#shared-storage) for configuration) in a location that will be reachable both by the Posit Workbench instance and each Launcher Session in order to support various Workbench features. Failure to do so could cause subtle, unintended issues.
 
 See the [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts) section for more details about how to configure this correctly with [Containerized sessions](configuration.qmd#containerized-sessions).
 
@@ -223,7 +223,7 @@ See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more i
 When creating containerized sessions via the Job Launcher, you will need to specify mount points as appropriate to mount the users' home drives and any other desired paths. In order for sessions to run properly within containers, it is **required** to mount the home directories into the containers, as well as any directories containing per-user state (e.g., a customized `XDG_DATA_HOME`). The home mount path within the container must be the same as the user's home path as seen by the Posit Workbench instance itself (generally, `/home/{USER}`).
 
 ::: {.callout-note}
-When using project sharing, all user home directories must be mounted in each cluster, so the `{USER}` tag should not be included in the mount, or a dedicated project shared directory must be configured and mounted. See [Shared projects root directory](../r_sessions/project_sharing.html#shared-projects-root-directory) for more information.
+When using project sharing, all user home directories must be mounted in each cluster, so the `{USER}` tag should not be included in the mount, or a dedicated project shared directory must be configured and mounted. See [Shared projects root directory](../rstudio_pro_sessions/project_sharing.html#shared-projects-root-directory) for more information.
 :::
 
 To specify mount points, modify the `/etc/rstudio/launcher-mounts` file to consist of multiple mount entries separated by a blank line. The following table lists the fields that are available for each mount entry in the file.
@@ -330,7 +330,7 @@ MountPath: /root
 ReadOnly: false
 ```
 
-As noted in the [Launcher sessions] section, it is recommended that you also mount the Shared Storage path (see [Shared storage](../r_sessions/project_sharing.qmd#shared-storage) for configuration) into the session container to support various RStudio features. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
+As noted in the [Launcher sessions] section, it is recommended that you also mount the Shared Storage path (see [Shared storage](../rstudio_pro_sessions/project_sharing.qmd#shared-storage) for configuration) into the session container to support various RStudio features. When mounting the shared storage path, ensure that the folder is mounted to the same path within the container to ensure that the `rsession` executable will correctly find it. For example:
 
 ```{.ini filename="/etc/rstudio/launcher-mounts"}
 MountType: NFS

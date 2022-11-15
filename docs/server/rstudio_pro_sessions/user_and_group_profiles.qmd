@@ -2,6 +2,7 @@
 title: "User and Group Profiles [PRO]{.pro-header}"
 aliases:
   - /r-sessions.html#user-and-group-profiles
+  - /r_sessions/user_and_group_profiles.html
   - /r_sessions/user_and_group_profiles
 ---
 

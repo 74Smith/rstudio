@@ -2,6 +2,7 @@
 title: "Overview"
 aliases:
   - /r-sessions.html
+  - /r_sessions/r_sessions.html
   - /r_sessions/r_sessions
 ---
 

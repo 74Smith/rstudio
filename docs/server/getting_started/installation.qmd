@@ -41,7 +41,7 @@ RStudio Pro and VS Code do not require Python. However, we recommend installing 
 
 ### User home directories
 
-Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../r_sessions/project_sharing.qmd) for additional NFS requirements.
+Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd) for additional NFS requirements.
 
 If you mount home directories with EFS, we recommend the following settings for the best performance:
 
@@ -50,7 +50,7 @@ If you mount home directories with EFS, we recommend the following settings for 
 - Mount the file system using the [Amazon package `efs-utils`](https://docs.rstudio.com/rstudio-team/integration/efs/#use-efs-utils-when-mounting-the-file-system).
 - We recommend provisioning [EC2 instances](https://docs.rstudio.com/rstudio-team/integration/efs/#ec2-instance-types) that are memory or compute-optimized (do not choose general purpose instances), and choose the network enhanced options, e.g., r5n.2xlarge.
 - Use CloudWatch to [monitor usage](https://docs.rstudio.com/rstudio-team/integration/efs/#monitoring-usage) and identify system performance bottlenecks.
-- Project Sharing must be disabled. For more information, see [Project Sharing](../r_sessions/project_sharing.qmd).
+- Project Sharing must be disabled. For more information, see [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd).
 - File locking must use the `advisory` type. For more information, see [File locking](../load_balancing/configuration.qmd).
 
 ::: {.callout-note}

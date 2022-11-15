@@ -39,7 +39,7 @@ The following is a list of the directories we recommend you include in your back
 
 #### Configuration {#backup-configuration}
 
-Posit Workbench configuration is stored under `/etc/rstudio/` by default. If you have configured a custom configuration location using `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, that location should be backed up instead. See the [Alternate configuration file location](core_administrative_tasks.qmd#alternate-configuration-file-location) and [Customizing Sessions Settings](../r_sessions/customizing_session_settings.qmd) sections for more information about custom configuration locations.
+Posit Workbench configuration is stored under `/etc/rstudio/` by default. If you have configured a custom configuration location using `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, that location should be backed up instead. See the [Alternate configuration file location](core_administrative_tasks.qmd#alternate-configuration-file-location) and [Customizing Sessions Settings](../rstudio_pro_sessions/customizing_session_settings.qmd) sections for more information about custom configuration locations.
 
 This directory includes your R version, session, Workbench, and launcher configuration. It also includes global user preferences, custom themes, and custom fonts.
 
@@ -49,7 +49,7 @@ Posit Workbench stores its state on the file system and in a [database](../datab
 
 -   `/var/lib/rstudio-server`
 
--   If modified, the [Workbench server shared storage path](../r_sessions/project_sharing.qmd#shared-storage). This defaults to `/var/lib/rstudio-server/shared-storage`
+-   If modified, the [Workbench server shared storage path](../rstudio_pro_sessions/project_sharing.qmd#shared-storage). This defaults to `/var/lib/rstudio-server/shared-storage`
 
 -   The Launcher scratch path (default `/var/lib/rstudio-launcher`) and the scratch paths for each Launcher Plugin in use (default `/var/lib/rstudio-launcher/<PluginName>`)
 

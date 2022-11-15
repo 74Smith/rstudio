@@ -30,6 +30,6 @@ Here are the various authentication mechanisms supported by Posit Workbench:
 | Others (browser-based, e.g., Kerberos [SPNEGO](https://en.wikipedia.org/wiki/SPNEGO) SSO) | [Proxied Authentication](proxied_authentication.qmd) |
 
 ::: {.callout-note}
-SAML, OpenID, and Proxied authentication still require [PAM Sessions](../r_sessions/pam_sessions.qmd) to automatically create local system accounts. Without it, local system accounts have to be provisioned manually one-by-one.
+SAML, OpenID, and Proxied authentication still require [PAM Sessions](../rstudio_pro_sessions/pam_sessions.qmd) to automatically create local system accounts. Without it, local system accounts have to be provisioned manually one-by-one.
 :::
 

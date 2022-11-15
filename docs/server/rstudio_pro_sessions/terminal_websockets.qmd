@@ -2,6 +2,7 @@
 title: "Terminal WebSockets"
 aliases:
   - /r-sessions.html#terminal-websockets
+  - /r_sessions/terminal_websockets.html
   - /r_sessions/terminal_websockets
 ---
 

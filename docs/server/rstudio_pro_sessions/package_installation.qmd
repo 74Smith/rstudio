@@ -2,6 +2,7 @@
 title: "Package Installation"
 aliases:
   - /r-sessions.html#package-installation
+  - /r_sessions/package_installation.html
   - /r_sessions/package_installation
 ---
 

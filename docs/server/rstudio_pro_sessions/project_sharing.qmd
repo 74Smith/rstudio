@@ -2,6 +2,7 @@
 title: "Project Sharing [PRO]{.pro-header}"
 aliases:
   - /r-sessions.html#project-sharing
+  - /r_sessions/project_sharing.html
   - /r_sessions/project_sharing
 ---
 

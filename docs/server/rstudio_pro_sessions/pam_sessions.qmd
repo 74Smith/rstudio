@@ -2,6 +2,7 @@
 title: "PAM Sessions [PRO]{.pro-header}"
 aliases:
     - /r-sessions.html#pam-sessions
+    - /r_sessions/pam_sessions.html
     - /r_sessions/pam_sessions
 ---
 

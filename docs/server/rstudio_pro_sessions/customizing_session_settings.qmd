@@ -2,6 +2,7 @@
 title: "Customizing Sessions Settings"
 aliases:
     - /r-sessions.html#customizing-session-settings
+    - /r_sessions/customizing_session_settings.html
     - /r_sessions/customizing_session_settings
 ---
 

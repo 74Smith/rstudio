@@ -2,6 +2,7 @@
 title: "Notifications [PRO]{.pro-header}"
 aliases:
    - /r-sessions.html#notifications
+   - /r_sessions/notifications.html
    - /r_sessions/notifications
 ---
 

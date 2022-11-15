@@ -2,6 +2,7 @@
 title: "R Executable and Libraries"
 aliases:
     - /r-sessions.html#r-executable-and-libraries
+    - /r_sessions/r_executable_and_libraries.html
     - /r_sessions/r_executable_and_libraries
 ---
 
@@ -80,7 +81,7 @@ rsession-no-profile=1
 
 RStudio Pro Sessions inherit environment variables that are explicitly exported from the  profile scripts described above. It's also possible to append paths to the `LD_LIBRARY_PATH` environment variable using the `rsession-ld-library-path` option (see previous section for details).
 
-Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by Posit Workbench includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions](../r_sessions/pam_sessions.qmd) section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
+Another source of environment variables are PAM sessions. On Debian/Ubuntu systems, the default PAM profile run by Posit Workbench includes the environment variables defined in `/etc/security/pam_env.conf` and `/etc/environment`. To learn more about setting environment variables with PAM you should consult the [PAM Sessions](../rstudio_pro_sessions/pam_sessions.qmd) section as well as the documentation on the `pam_env` module here: [http://linux.die.net/man/8/pam_env](http://linux.die.net/man/8/pam_env).
 
 #### Program supervisors
 
@@ -90,7 +91,7 @@ You may also wish to run RStudio Pro Sessions under a program supervisor that mo
 rsession-exec-command=nice -n 10
 ```
 
-This example uses the `nice` command to run all RStudio Pro Sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles](../r_sessions/user_and_group_profiles.qmd) section for more details.
+This example uses the `nice` command to run all RStudio Pro Sessions with a lower scheduling priority. See [http://linux.die.net/man/1/nice](http://linux.die.net/man/1/nice) for more details on `nice`. Note that for `nice` in particular it's possible to accomplish the same thing using user and group profiles (and even specify a custom priority level per user or group). See the [User and Group Profiles](../rstudio_pro_sessions/user_and_group_profiles.qmd) section for more details.
 
 ### Diagnosing session problems {.pro-header}
 

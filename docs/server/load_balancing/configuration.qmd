@@ -16,7 +16,7 @@ There are several requirements for nodes within Posit Workbench clusters:
 
 5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with Posit Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
 
-6.  An explicit server-wide shared storage path also must be defined. See the [Shared storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details.
+6.  An explicit server-wide shared storage path also must be defined. See the [Shared storage](../rstudio_pro_sessions/project_sharing.qmd#shared-storage) section for additional details.
 
 7.  Workbench must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for Workbench to write important cross-node state. If you have previously run Workbench with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
 

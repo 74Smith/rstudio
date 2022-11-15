@@ -2,6 +2,7 @@
 title: "Sessions Startup Scripts"
 aliases:
   - /r-sessions.html#session-startup-scripts
+  - /r_sessions/session_startup_scripts.html
   - /r_sessions/session_startup_scripts
 ---
 
