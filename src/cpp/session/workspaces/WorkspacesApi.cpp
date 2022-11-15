@@ -307,10 +307,10 @@ int getExitCode(const json::Object& jobObj)
    return exitCode;
 }
 
-core::Error getJobSubmissionTime(const json::Object& jobObj, boost::posix_time::ptime* submissionTime)
+core::Error getJobTimeProperty(const json::Object& jobObj, const std::string& propName, boost::posix_time::ptime* submissionTime)
 {
    std::string submissionTimeStr;
-   Error error = json::getOptionalParam(jobObj, "submissionTime", std::string(), &submissionTimeStr);
+   Error error = json::getOptionalParam(jobObj, propName, std::string(), &submissionTimeStr);
    if (error)
       return error;
 
@@ -391,7 +391,7 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       std::string newState = activityState == kActivityStateRunning || (isRSession && activeSession.running()) ? kActivityStateRunning : kActivityStateStarting;
       std::string curState = activityState;
       boost::posix_time::ptime jobSubmissionTime;
-      core::Error jobError = getJobSubmissionTime(jobObj, &jobSubmissionTime);
+      core::Error jobError = getJobTimeProperty(jobObj, "submissionTime", &jobSubmissionTime);
       if (jobError)
       {
          jobSubmissionTime = boost::posix_time::microsec_clock::universal_time();
@@ -446,6 +446,26 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    else if (jobStatus == "Finished")
    {
       int exitCode = getExitCode(jobObj);
+      bool staleJob = false;
+
+      // If the session is in a starting or running state, we might not have the job that corresponds to that state.
+      if (isRSession &&
+          (activityState == kActivityStateResuming  || activityState == kActivityStateStarting ||
+           activityState == kActivityStateLaunching || activityState == kActivityStateRunning))
+      {
+         boost::posix_time::ptime jobFinishedTime;
+         core::Error jobError = getJobTimeProperty(jobObj, "lastUpdateTime", &jobFinishedTime);
+         if (jobError)
+         {
+            jobFinishedTime = boost::posix_time::microsec_clock::universal_time();
+            LOG_ERROR(jobError);
+         }
+         if (activeSession.lastStateUpdatedTime() > jobFinishedTime)
+         {
+            LOG_DEBUG_MESSAGE("Ignoring stale job in Finished state with more recent session in: " + activityState);
+            staleJob = true;
+         }
+      }
 
       std::string newState = kActivityStateFinished;
       if (exitCode != 0)
@@ -468,10 +488,8 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             newState = kActivityStateSuspended;
       }
 
-      if (activityState != kActivityStateResuming)
+      if (!staleJob)
          anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
-      else
-         LOG_DEBUG_MESSAGE("Ignoring job status 'Finished' when activityState is 'resuming'");
    }
    else if (jobStatus == "Canceled")
    {
