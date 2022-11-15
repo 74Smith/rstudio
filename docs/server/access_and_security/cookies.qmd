@@ -6,12 +6,11 @@ aliases:
   - /access-and-security.html#compatibility-with-safari-13
 ---
 
-### Secure Cookies
+### Secure cookies
 
-By default, when Posit Workbench is configured with SSL, all authorization cookies are marked with the `secure` cookie attribute. If you wish to use your own SSL termination but force RStudio to mark cookies as `secure`, you can add the following configuration option:
+By default, when Posit Workbench is configured with SSL, all authorization cookies are marked with the `secure` cookie attribute. If you wish to use your own SSL termination but force Workbench to mark cookies as `secure`, you can add the following configuration option:
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 auth-cookies-force-secure=1
 ```
 
@@ -33,7 +32,7 @@ The cookie's signature makes it impossible to tamper with its value or expiratio
 
 Authorization cookies are further protected by the `secure` cookie attribute (described above), cannot be read by scripts as they are also marked `HttpOnly`, and are encrypted over the network when SSL is used.
 
-#### Secret Key
+#### Secret key
 
 The secret key used to securely sign cookies is stored here by default: 
 
@@ -56,7 +55,7 @@ The key file's contents must be a 32-digit hexadecimal value (only), as in the b
 6a5468e675464d1eb2b0e1ca3d6706d6
 ```
 
-#### Replacing or Changing the Key
+#### Replacing or changing the key
 
 The secret key is normally auto-generated from a secure random source the very first time the server starts up; it remains unchanged thereafter. It does not typically need to be manually changed. 
 
@@ -72,37 +71,35 @@ Changing the secure cookie key's value will invalidate all existing secure cooki
 In a load-balanced configuration, the secure cookie key's contents must be the same among all nodes in the cluster, so that authentication cookie signatures can be validated regardless of which node processes an HTTP request on a user's behalf. See the Load Balancing section for more information.
 :::
 
-### Same Site Cookies
+### Same site cookies
 
-Most browsers have adopted recently a new attribute for cookies called `SameSite` which enforces additional security requirements around the cookie. RStudio does not define this attribute by default but you can use the option `www-same-site` for that purpose.
+Most browsers have adopted recently a new attribute for cookies called `SameSite` which enforces additional security requirements around the cookie. Workbench does not define this attribute by default but you can use the option `www-same-site` for that purpose.
 
-For example, the value `SameSite=None` is required by certain browsers (i.e., Chrome 84+) for embedding sites into an iframe or frameset. To ensure the delivery of RStudio cookies in this scenario, use the value `www-same-site=none`.
+For example, the value `SameSite=None` is required by certain browsers (i.e., Chrome 84+) for embedding sites into an iframe or frameset. To ensure the delivery of Workbench cookies in this scenario, use the value `www-same-site=none`.
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 www-same-site=none
 ```
 
 ::: {.callout-important}
-`SameSite=None` is insufficient without SSL enabled and may still prevent RStudio from working over non-SSL connections.
+`SameSite=None` is insufficient without SSL enabled and may still prevent Workbench from working over non-SSL connections.
 :::
 
-Some browsers will not behave as expected in the presence of the `SameSite=None`; Safari 12 on MacOS 10.14 and iOS 12.x or older notably will not work. To workaround these limitations, RStudio will emit a pair of cookies, one with `SameSite=None` for standard-conforming browsers and a "legacy" cookie without `SameSite` for non-conforming browsers.
+Some browsers will not behave as expected in the presence of the `SameSite=None`; Safari 12 on MacOS 10.14 and iOS 12.x or older notably will not work. To workaround these limitations, Workbench will emit a pair of cookies, one with `SameSite=None` for standard-conforming browsers and a "legacy" cookie without `SameSite` for non-conforming browsers.
 
-You also can use the value `www-same-site=lax` to mark cookies as `SameSite=Lax` what effectively prohibits the use of RStudio embedded into an iframe or frameset on compliant browsers by blocking all RStudio cookies.
+You also can use the value `www-same-site=lax` to mark cookies as `SameSite=Lax` what effectively prohibits the use of Workbench embedded into an iframe or frameset on compliant browsers by blocking all Workbench cookies.
 
-```ini
-# /etc/rstudio/rserver.conf
+```{.ini filename="/etc/rstudio/rserver.conf"}
 www-same-site=lax
 ```
 
-### Third-Party Cookies (Safari 13+ Compatibility)
+### Third-Party cookies (Safari 13+ compatibility)
 
-Starting in Safari 13, if you are loading RStudio inside a browser frame on a completely different domain all cookies will be blocked because those will be considered third-party cookies.
+Starting in Safari 13, if you are loading Workbench inside a browser frame on a completely different domain all cookies will be blocked because those will be considered third-party cookies.
 
-Embedding RStudio in a subdomain of the main site causes its cookies to be considered first-party, allowing RStudio to work.
+Embedding Workbench in a subdomain of the main site causes its cookies to be considered first-party, allowing Workbench to work.
 
-Alternatively, you can place RStudio in the same domain as the main wrapping site but under a different URL path. This requires using a proxy in front of both the main site and RStudio. See [Running with a Proxy](running_with_a_proxy.qmd) for more information.
+Alternatively, you can place Workbench in the same domain as the main wrapping site but under a different URL path. This requires using a proxy in front of both the main site and Workbench. See [Running with a Proxy](running_with_a_proxy.qmd) for more information.
 
 ::: {.callout-note}
 In the near future, most browsers vendors plan to apply the same restrictions to cookies in some degree.

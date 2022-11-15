@@ -15,6 +15,13 @@
 
 #include <server/vscode/VSCode.hpp>
 
+#include <core/FileSerializer.hpp>
+#include <core/system/Environment.hpp>
+#include <core/system/System.hpp>
+#include <shared_core/FilePath.hpp>
+#include <shared_core/Error.hpp>
+#include <core/r_util/RSessionContext.hpp>
+
 #include <tests/TestThat.hpp>
 
 
@@ -90,6 +97,109 @@ test_context("VSCode")
       CHECK(version > CodeServerVersion(9, 12, 13));
       CHECK(version >= CodeServerVersion(10, 12, 13));
       CHECK(version >= CodeServerVersion(9, 12, 13));
+   }
+
+   test_that("Correct update flag returned based on version")
+   {
+      CodeServerVersionInfo info;
+      info.version = "4.4.0";
+      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+
+      CodeServerVersion versionRecentCodeServer(info);
+      CHECK(versionRecentCodeServer.disableUpdateSwitch() == "--disable-update-check");
+
+      info.version = "3.2.0";
+      CodeServerVersion versionAncientCodeServer(info);
+      CHECK(versionAncientCodeServer.disableUpdateSwitch() == "--disable-updates");
+
+      info.version = "3.7.3";
+      CodeServerVersion versionMiddleAgeCodeServer(info);
+      CHECK(versionMiddleAgeCodeServer.disableUpdateSwitch().empty());
+   }
+
+   test_that("Correct auth cookie name returned based on version")
+   {
+      CodeServerVersionInfo info;
+      info.version = "4.4.0";
+      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+
+      CodeServerVersion versionVSCodeServer(info);
+      CHECK(versionVSCodeServer.authKeyCookieName() == "code-server-session");
+
+      info.version = "3.7.3";
+      CodeServerVersion versionMiddleAgeCodeServer(info);
+      CHECK(versionMiddleAgeCodeServer.authKeyCookieName() == "key");
+   }
+
+   test_that("Disable SSL flag set based on version")
+   {
+      CodeServerVersionInfo info;
+      info.version = "4.4.0";
+      info.codeServerExe = "/tmp/nonexistent-code-server-exe";
+
+      CodeServerVersion versionVSCodeServer(info);
+      CHECK(!versionVSCodeServer.disableSSL());
+
+      info.version = "3.7.3";
+      CodeServerVersion versionMiddleAgeCodeServer(info);
+      CHECK(versionMiddleAgeCodeServer.disableSSL());
+   }
+
+   test_that("validInstallation works for configured exe")
+   {
+      // TODO: skipped because cannot dynamically set the exe
+   }
+   
+   test_that("validInstallation works for default path")
+   {
+      // TODO: skipped because cannot parameterize...
+   }
+
+   test_that("validInstallation works for environment variable")
+   {
+      // TODO: failure once we can unset the exe
+
+      // create a temp file to represent code-server
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
+      core::writeStringToFile(tempFilePath, "");
+      expect_true(tempFilePath.exists());
+
+      // set env var
+      core::system::setenv(kVSCodePathEnvVar, tempFilePath.getAbsolutePath());
+
+      CHECK(validInstallation());
+
+      // cleanup
+      core::system::unsetenv(kVSCodePathEnvVar);
+      tempFilePath.removeIfExists();
+
+   }
+
+   test_that("validInstallation works for PATH")
+   {
+      // TODO: failure once we can unset the exe
+
+      // create directory
+      core::FilePath tempFilePath;
+      core::Error error = core::FilePath::tempFilePath(kVSCodeExecutableName, tempFilePath);
+      error = tempFilePath.ensureDirectory();
+      expect_true(tempFilePath.exists());
+
+      // create "binary" and ensure it is executable
+      core::FilePath binPath = tempFilePath.completeChildPath(kVSCodeExecutableName);
+      core::writeStringToFile(binPath, "");
+      binPath.changeFileMode("0777");
+      expect_true(binPath.exists());
+
+      std::string prevPath = core::system::getenv("PATH");
+      core::system::setenv("PATH", tempFilePath.getAbsolutePath() + ":" + prevPath);
+
+      CHECK(validInstallation());
+
+      // cleanup
+      tempFilePath.removeIfExists();
+      core::system::setenv("PATH", prevPath);
    }
 }
 

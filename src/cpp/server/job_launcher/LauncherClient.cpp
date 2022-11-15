@@ -263,7 +263,7 @@ Error LauncherClient::getJobEndpoints(const std::string& jobId,
 Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
                                           const std::string& containerPort,
                                           const std::string& username,
-                                          const boost::regex& portRegex,
+                                          const GetPortRegexFromJob& portRegexFunc,
                                           const GetSessionEndpointsCompletionHandler& onComplete,
                                           const ErrorHandler& onError,
                                           bool requirePortBound)
@@ -274,7 +274,7 @@ Error LauncherClient::getSessionEndpoints(const std::string& sessionIdentifier,
    return getSessionJob(sessionIdentifier, username, false, false,
     [=](const JobPtr& pJob)
     {
-       instance->getEndpoints(pJob, containerPort, username, portRegex, onComplete, onError, requirePortBound);
+       instance->getEndpoints(pJob, containerPort, username, portRegexFunc(pJob), onComplete, onError, requirePortBound);
     }, onError);
 }
 

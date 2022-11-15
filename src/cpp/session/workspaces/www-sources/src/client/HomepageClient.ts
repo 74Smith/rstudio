@@ -124,6 +124,7 @@ export default class HomepageClient extends EventTarget {
 
   private retryCount = 0;
   private retryTimer = -1;
+  protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -185,6 +186,8 @@ export default class HomepageClient extends EventTarget {
         }
       }
     }
+
+    this.disconnectRetry = this.disconnectRetry.bind(this);
   }
 
   /**
@@ -814,6 +817,45 @@ export default class HomepageClient extends EventTarget {
     window.localStorage.setItem(ABNORMAL_EXITS, JSON.stringify(this.abnormalJobIds));
   }
 
+  private disconnectRetry() {
+    // assume that we are dead in the water, start a series of delays to re-poll for connection
+    // fire an event to the homepage to display an error
+    const retryIntervals = this.retryIntervals;
+    const retryPoll = async (currentTry = this.retryCount) => {
+      if (!this.activeUpdate) { return; }
+
+      this.retryCount = currentTry;
+      window.clearTimeout(this.retryTimer);
+      try {
+        const response = await fetch(`${this.urlPrefix}model?timestamp=0`, {
+          method: 'GET',
+          headers: {
+            ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+          }
+        });
+        // parsing should succeed, otherwise the response isn't valid
+        await response.json() as IModel;
+        this.poll(0, true);
+      } catch (err) {
+        // it's severe if we reach the end of retry intervals
+        if (currentTry > 3) {
+          this.dispatchEvent(new ServerDisconnectEvent(currentTry === retryIntervals.length - 1));
+        }
+        this.retryTimer = window.setTimeout(
+          () => { retryPoll(Math.min(currentTry + 1, retryIntervals.length - 1)); },
+          retryIntervals[currentTry] * 1000
+        );
+      }
+    };
+    if (!this.activeUpdate) { return; }
+    if (this.activeUpdate.readyState === XMLHttpRequest.DONE && 
+        (this.activeUpdate.status === 0 || this.activeUpdate.status >= 500) &&
+          this.activeUpdate.statusText !== 'abort') {
+      retryPoll();
+    }
+    return;
+  }
+
   /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
    * if the request is less than 30s in the past (or unless new results arrive before then), so
@@ -836,38 +878,18 @@ export default class HomepageClient extends EventTarget {
     const xhr = new XMLHttpRequest();
     xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}`);
     xhr.onload = () => {
+      // cancel all load logic if we definitely don't have a valid response
+      // some 400 errors are technically still valid within workbench
+      if (xhr.status >= 500) { return; }
+
+      window.clearTimeout(this.retryTimer);
+      if (this.retryCount > 3) {
+        this.dispatchEvent(new ServerReconnectEvent());
+      }
+      this.retryCount = 0;
+
       let result: IModel;
       let hasJobs = false;
-
-      if (xhr.status >= 400) {
-        // assume that we are dead in the water, start a series of delays to re-poll for connection
-        // fire an event to the homepage to display an error
-        this.dispatchEvent(new ServerDisconnectEvent());
-        const retryIntervals = [ 5, 5, 10, 20, 30 ];
-        const retryPoll = async (currentTry = this.retryCount) => {
-          this.retryCount = currentTry;
-          const response = await fetch(`${this.urlPrefix}model?timestamp=0`, {
-            method: 'GET',
-            headers: {
-              ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
-            }
-          });
-          try {
-            // parsing should succeed, otherwise it's a failure
-            await response.json() as IModel;
-            this.poll(0, true);
-          } catch (err) {
-            // it's severe if we reach the end of retry intervals
-            this.dispatchEvent(new ServerDisconnectEvent(currentTry === retryIntervals.length - 1));
-            this.retryTimer = window.setTimeout(
-              () => { retryPoll(Math.min(currentTry + 1, retryIntervals.length - 1)); },
-              retryIntervals[currentTry] * 1000
-            );
-          }
-        };
-        retryPoll();
-        return;
-      }
 
       const contentType = xhr.getResponseHeader('Content-Type');
       const contentLength = xhr.getResponseHeader('Content-Length') || '';
@@ -906,9 +928,8 @@ export default class HomepageClient extends EventTarget {
           return;
         }
 
-        let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions.length ||
+        let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions?.length ||
                               this.displayModel?.jobs.length !== result.jobs.length;
-        this.retryCount = 0;
         const sessionIds: string[] = [];
 
         // check the last user actions list -- if any entry is more than 30 seconds old, then
@@ -922,7 +943,7 @@ export default class HomepageClient extends EventTarget {
           }
         }
 
-        for (const session of result.sessions) {
+        for (const session of result.sessions || []) {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
           sessionIds.push(session.id);
           
@@ -996,6 +1017,7 @@ export default class HomepageClient extends EventTarget {
 
     // Save the XHR and submit it
     this.activeUpdate = xhr;
+    this.activeUpdate.addEventListener('readystatechange', this.disconnectRetry);
     this.sendRequest(xhr);
   }
 
@@ -1012,6 +1034,7 @@ export default class HomepageClient extends EventTarget {
    */
   private cancelActiveUpdate() {
     if (this.activeUpdate !== null) {
+      this.activeUpdate.removeEventListener('readystatechange', this.disconnectRetry);
       this.activeUpdate.abort();
       this.activeUpdate = null;
     }
@@ -1085,10 +1108,10 @@ export default class HomepageClient extends EventTarget {
       (update: IJobStatusUpdate) => {
         if (update && this.displayModel) {
           for (const session of this.displayModel.model.sessions) {
-            if (!session.jobs.length) { break; }
+            if (!session.jobs || !session.jobs.length) { continue; }
 
             const existingJob = session.jobs.find(job => job.id === update.jobId);
-            if (!existingJob) { break; }
+            if (!existingJob) { continue; }
 
             if (existingJob.status !== update.status) {
               // add the session id to the newSessions list if the job transitions to running

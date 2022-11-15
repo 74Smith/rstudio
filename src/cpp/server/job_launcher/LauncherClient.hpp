@@ -52,6 +52,8 @@ typedef boost::function<bool(const core::json::Object&)> OnJobOutputHandler;
 typedef boost::function<bool(const core::json::Object&)> OnJobResourceUtilizationHandler;
 typedef boost::function<void()> SetLoadBalancerNodesCompletionHandler;
 
+typedef boost::function<boost::regex(const impls::JobPtr&)> GetPortRegexFromJob;
+
 static const std::string JobOperationCancel   = "cancel";
 static const std::string JobOperationKill     = "kill";
 static const std::string JobOperationSuspend  = "suspend";
@@ -182,7 +184,7 @@ public:
    core::Error getSessionEndpoints(const std::string& sessionIdentifier,
                                    const std::string& containerPort,
                                    const std::string& username,
-                                   const boost::regex& portRegex,
+                                   const GetPortRegexFromJob& portRegexFromJobFunc,
                                    const GetSessionEndpointsCompletionHandler& onComplete,
                                    const ErrorHandler& onError,
                                    bool requirePortBound = false);

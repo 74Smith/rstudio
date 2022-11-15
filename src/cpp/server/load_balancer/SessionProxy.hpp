@@ -42,6 +42,8 @@ namespace load_balancer {
 
 typedef boost::function<void()> ProxyFailedHandler;
 
+typedef boost::function<void()> ProxyRejectedHandler;
+
 class SessionProxy :
          boost::noncopyable,
          public boost::enable_shared_from_this<SessionProxy>
@@ -50,7 +52,10 @@ public:
    static void start(
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         boost::shared_ptr<core::http::Request> pRequest,
          const core::http::Headers& extraHeaders,
+         const bool setRouteCookie,
+         ProxyRejectedHandler onRejected,
          ProxyFailedHandler onFailed,
          const session_proxy::ClientHandler& clientHandler = session_proxy::ClientHandler());
 
@@ -61,12 +66,18 @@ private:
    SessionProxy(
          const std::vector<Node>& nodes,
          boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+         boost::shared_ptr<core::http::Request> pRequest,
          const core::http::Headers& extraHeaders,
+         const bool setRouteCookie,
+         ProxyRejectedHandler onRejected,
          ProxyFailedHandler onFailed,
          const session_proxy::ClientHandler& clientHandler)
       : nodes_(nodes),
         ptrConnection_(ptrConnection),
+        pRequest_(pRequest),
         extraHeaders_(extraHeaders),
+        setRouteCookie_(setRouteCookie),
+        onRejected_(onRejected),
         onFailed_(onFailed),
         clientHandler_(clientHandler)
    {
@@ -82,15 +93,19 @@ private:
    void writeProxyResponse(
             const core::http::Response& response,
             boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+            boost::shared_ptr<core::http::Request> pRequest,
             boost::weak_ptr<core::http::Socket> ptrDownstreamSocket);
 
 private:
    std::vector<Node> nodes_;
    boost::shared_ptr<core::http::AsyncConnection> ptrConnection_;
+   boost::shared_ptr<core::http::Request> pRequest_;
    core::http::Headers extraHeaders_;
+   const bool setRouteCookie_;
    Node origRoute_;
    Node handledBy_;
    bool tryNextOn503_;
+   ProxyRejectedHandler onRejected_;
    ProxyFailedHandler onFailed_;
    session_proxy::ClientHandler clientHandler_;
 };

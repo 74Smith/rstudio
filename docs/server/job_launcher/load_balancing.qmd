@@ -15,5 +15,5 @@ However, in some cases, you may want to scale the Job Launcher separately from P
 
 It should be noted that in most cases, load balancing is not needed for performance reasons, and is generally used for redundancy purposes.
 
-The ability for the Job Launcher to be load balanced effectively depends on each plugin's individual design and whether or not it effectively supports load balancing. All RStudio-developed plugins will work properly when used in a load balancing setup, but RStudio cannot provide load balancing guarantees for third-party plugins.
+The ability for the Job Launcher to be load balanced effectively depends on each plugin's individual design and whether or not it effectively supports load balancing. All Posit-developed plugins will work properly when used in a load balancing setup, but Posit cannot provide load balancing guarantees for third-party plugins.
 

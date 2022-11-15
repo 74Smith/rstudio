@@ -21,7 +21,7 @@ To use Project Sharing, the directories hosting the projects to be shared must b
 
 Instructions for enabling ACLs vary by Linux distribution and filesystem type (see the [Guide to enabling ACLs on Ubuntu](https://help.ubuntu.com/community/FilePermissionsACLs) or [RedHat](https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/ch-acls.html), for example). Posit Workbench supports both NFSv3 (POSIX compatible) and NFSv4 ACLs.
 
-#### Shared Projects Root Directory
+#### Shared projects root directory
 
 Posit Workbench cannot grant access to shared projects in arbitrary locations. This would lead to unintended changes to the file system ACLs.
 
@@ -41,7 +41,7 @@ If you plan to use Project Sharing with NFS-mounted volumes, there are several c
 
 - ACL support on NFS is more complicated than ACL support on local file systems. Read [ACLs on Linux NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs) for a discussion of the issues; guidance for configuring specific NFS versions is provided below.
 
-##### Determining NFS Version
+##### Determining NFS version
 
 Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your Posit Workbench instance:
 
@@ -113,7 +113,7 @@ nfs-acl-version=nfsv4
 nfs4-principal-type=uid
 ```
 
-#### User Visibility
+#### User visibility
 
 Projects can only be shared with users with provisioned local system accounts unless LDAP is used for local account provisioning.
 
@@ -134,7 +134,7 @@ Alternatively, the `auth-required-user-group` setting can be used. This setting 
 
 You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.org/sssd.sssd/users/faq.html#when-should-i-enable-enumeration-in-sssd-or-why-is-enumeration-disabled-by-default).
 
-#### User Display Names
+#### User display names
 
 Inside a shared project, Posit Workbench displays a list of other user sessions that are active inside the shared project. In order to determine the name of each user, the following fields are examined; the first non-empty one will be used.
 
@@ -142,7 +142,7 @@ Inside a shared project, Posit Workbench displays a list of other user sessions 
 2. The user's display username, as supplied by [Proxied Authentication](../authenticating_users/proxied_authentication.qmd).
 3. The user's system username.
 
-#### Shared Storage
+#### Shared storage
 
 To use Project Sharing, a directory must be specified to which all users on the server can read and write. It must also have the [sticky bit](https://en.wikipedia.org/wiki/Sticky_bit) set, so that users cannot remove each others' content. In a single-server installation, Posit Workbench uses this location by default:
 
@@ -158,11 +158,11 @@ server-shared-storage-path=/shared/rstudio-server/shared-storage
 
 The `server-shared-storage-path` option (described above) configures the path used for shared project storage. Note that this storage contains only *links* to shared projects, not the projects themselves, so requires a very small amount of physical storage.
 
-##### Launcher Considerations
+##### Launcher considerations
 
-When configuring Posit Workbench to work with the Job Launcher, it is recommended to configure the [Shared Storage] path in a location that will be reachable both by the Posit Workbench instance and each Launcher Session. See the [Launcher Sessions](../job_launcher/configuration.qmd#launcher-sessions) section for more details.
+When configuring Posit Workbench to work with the Job Launcher, it is recommended to configure the [Shared Storage] path in a location that will be reachable both by the Posit Workbench instance and each Launcher Session. See the [Launcher sessions](../job_launcher/configuration.qmd#launcher-sessions) section for more details.
 
-#### Proxy Settings
+#### Proxy settings
 
 If you are running Posit Workbench with a proxy, you'll need to make sure that your proxy is correctly configured to pass websocket connections through in order for all Project Sharing features to work. See the [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) section for more on this.
 

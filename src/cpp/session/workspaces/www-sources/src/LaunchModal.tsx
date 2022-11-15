@@ -35,7 +35,7 @@ export interface ILaunchModalProps extends IModalProps {
   forceNav: boolean;
   onError: (error: string) => void;
   onCancel?: () => void;
-  rpcUrlPrefix?: string;
+  rpcUrlPrefix?: string | (() => Promise<string>)
   onLauncherUiRendered?: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
   onLaunchSpecModified?: (spec: LaunchSpec) => void;
 }
@@ -124,21 +124,24 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.props.remote.setAutoJoin(evt.target.checked);
   }
 
+
   public render() {
+    const disableDismiss = !this.state.activeWorkbench || !this.state.canStartSession;
     return (
       <Modal
         title={ this.state.title }
         visible={ this.state.visible }
         acceptText={ this.state.ok }
         onDismiss={ this.onDismiss }
-        disableDismiss={ !this.state.activeWorkbench || !this.state.canStartSession }
+        disableDismiss={ disableDismiss }
         cancellable={ !this.props.hideCancel }
         maxHeight="calc(100vh - 384px)"
         actions={ 
           <>
             <div 
+              id="modal-auto-join-button"
               title="If enabled, the page will be automatically navigated to join the session when it is ready."
-              className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}` }
+              className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}${ disableDismiss? ' disabled' : ''}` }
               onClick={ this.toggleAutoJoin }
             >
               <input 
@@ -344,7 +347,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         const { spec } = (evt as LaunchSpecModifiedEvent);
         sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
-        this.setState({canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
+        this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
       });
     });
 

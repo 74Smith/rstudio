@@ -4,13 +4,13 @@ aliases:
   - /load-balancing.html
 ---
 
-## Load Balancing {.pro-header}
+## Load balancing {.pro-header}
 
-Posit Workbench can be configured to load balance R sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
+Posit Workbench can be configured to load balance sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
 
 Load balancing with Posit Workbench **always** operates in an active-active fashion where all nodes are equally equipped to serve users. All nodes have a primary role.
 
-Note that load balancing for Posit Workbench has some particular "stickiness" requirements stemming from the fact that users must always return to the same R session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple Posit Workbench servers behind a conventional hardware or software load balancer---additional intelligence and routing is required.
+Note that load balancing for Posit Workbench has some particular "stickiness" requirements stemming from the fact that users must always return to the same session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple Posit Workbench servers behind a conventional hardware or software load balancer---additional intelligence and routing is required.
 
 Key characteristics of the Posit Workbench load balancer include:
 
@@ -23,7 +23,7 @@ Key characteristics of the Posit Workbench load balancer include:
 4. Works standalone or can be integrated with other front-end load balancing environments.
 
 ::: {.callout-note}
-The standalone load balance and higher availability characteristics of Posit Workbench are an exception among RStudio products. RStudio Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be beneficial in a failover setup. See [External Load Balancers](../load_balancing/access_and_availability.qmd#external-load-balancers) for details.
+The standalone load balance and higher availability characteristics of Posit Workbench are an exception among Posit products. Posit Connect and Shiny Server will require a front-end load balancing under the same scenarios. The use of an external load balancer can still be beneficial in a failover setup. See [External Load Balancers](../load_balancing/access_and_availability.qmd#external-load-balancers) for details.
 :::
 
 

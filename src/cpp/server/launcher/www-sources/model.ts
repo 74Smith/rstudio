@@ -33,7 +33,7 @@ interface SessionLang {
 interface WorkbenchDefaults {
    default_cluster: string;
    default_image: string;
-   lang: SessionLang;
+   lang?: SessionLang;
 }
 
 interface WorkbenchInfo {

@@ -1093,20 +1093,29 @@ public interface StudioClientCommonConstants extends com.google.gwt.i18n.client.
     String withRSConnectLabel();
 
     /**
-     * Translated "Enable publishing to RStudio Connect".
+     * Translated "Enable publishing to Posit Connect".
      *
-     * @return translated "Enable publishing to RStudio Connect"
+     * @return translated "Enable publishing to Posit Connect"
      */
-    @DefaultMessage("Enable publishing to RStudio Connect")
+    @DefaultMessage("Enable publishing to Posit Connect")
     @Key("chkEnableRSConnectLabel")
     String chkEnableRSConnectLabel();
 
     /**
-     * Translated "Information about RStudio Connect".
+     * Translated "Enable publishing to Posit Cloud".
      *
-     * @return translated "Information about RStudio Connect"
+     * @return translated "Enable publishing to Posit Cloud"
      */
-    @DefaultMessage("Information about RStudio Connect")
+    @DefaultMessage("Enable publishing to Posit Cloud")
+    @Key("chkEnableCloudLabel")
+    String chkEnableCloudLabel();
+
+    /**
+     * Translated "Information about Posit Connect".
+     *
+     * @return translated "Information about Posit Connect"
+     */
+    @DefaultMessage("Information about Posit Connect")
     @Key("checkBoxWithHelpTitle")
     String checkBoxWithHelpTitle();
 
@@ -1362,6 +1371,24 @@ public interface StudioClientCommonConstants extends com.google.gwt.i18n.client.
     @DefaultMessage("and interactive documents to the Internet.")
     @Key("newRSConnectCloudPageSub")
     String newRSConnectCloudPageSub();
+
+    /**
+     * Translated "Connect Posit Cloud account".
+     *
+     * @return translated "Connect Posit Cloud account"
+     */
+    @DefaultMessage("Connect Posit Cloud account")
+    @Key("newPositCloudPageCaption")
+    String newPositCloudPageCaption();
+
+    /**
+     * Translated "Our online service that lets you do, share, teach and learn data science in your web browser.".
+     *
+     * @return translated "Our online service that lets you do, share, teach and learn data science in your web browser."
+     */
+    @DefaultMessage("Our online service that lets you do, share, teach and learn data science in your web browser.")
+    @Key("newPositCloudPageSubTitle")
+    String newPositCloudPageSubTitle();
 
     /**
      * Translated "Connect ShinyApps.io Account".

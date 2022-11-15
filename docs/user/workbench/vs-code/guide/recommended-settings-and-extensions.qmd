@@ -60,7 +60,7 @@ The official Python extension from Microsoft provides rich language support for 
 ::: callout-note
 When using the Python extension on Posit Workbench, VS Code is not able to use the [Pylance](https://marketplace.visualstudio.com/items?itemName=ms-python.vscode-pylance) language server ([source](https://github.com/microsoft/pylance-release/blob/main/FAQ.md#can-i-load-pylance-in-code--oss)).
 
-> Pylance is licensed for use in Microsoft products and services only, so it can only be used with Posit Workbench.
+> Pylance is licensed for use in Microsoft products and services only, so it cannot be used with Posit Workbench.
 
 Pylance is an optional dependency.
 :::

@@ -349,6 +349,7 @@ public:
    std::map<std::string, boost::any> miscData;
 
    bool matchesTags(const std::vector<std::string>& tags);
+   bool hasTag(const std::string& tags);
    bool getJobConfig(const std::string& configOption, std::string* pValue);
    bool userCanAccess(const std::string& username);
 

@@ -141,7 +141,7 @@ core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT s
                 "Licensing failed because this program is running inside a "
                 "virtual machine. Evaluation inside a virtual machine requires "
                 "either internet access or an offline evaluation key. Please "
-                "contact RStudio customer support to arrange for evaluation or "
+                "contact Posit Support to arrange for evaluation or "
                 "activation on this virtual machine.");
 
       case TA_E_EDATA_LONG:
@@ -207,7 +207,7 @@ core::activation::LicenseError ActivationContextLocal::getLicenseError(HRESULT s
       case TA_E_TRIAL_EXPIRED:
          return core::activation::LicenseError(core::activation::LicError::TRIAL_EXPIRED,
                 "The trial has expired. You must request a trial "
-                "extension from RStudio customer support.");
+                "extension from Posit Support.");
 
       case TA_E_MUST_SPECIFY_TRIAL_TYPE:
          return core::activation::LicenseError(core::activation::LicError::MUST_SPECIFY_TRIAL_TYPE,

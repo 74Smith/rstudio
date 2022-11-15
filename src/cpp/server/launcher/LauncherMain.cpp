@@ -48,6 +48,7 @@
 
 #include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"
+#include "LauncherSessionSetup.hpp"
 
 #include "launcher-config.h"
 
@@ -340,6 +341,16 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
          rVersions,
          options().projectSharingEnabled(),
          options().sharedStoragePath());
+   }
+
+   // determine execution path for jupyter or vscode sessions
+   if (profile.context.scope.isJupyter())
+   {
+      setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, kJupyterExecutableName, "", &profile.config.environment);
+   }
+   if (profile.context.scope.isVSCode())
+   {
+      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, kVSCodePathDefault, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())
