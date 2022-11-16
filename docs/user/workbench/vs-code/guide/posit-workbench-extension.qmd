@@ -4,8 +4,8 @@ title: "Posit Workbench Extension in VS Code"
 
 The Posit Workbench Extension provides several useful tools when developing in VS Code sessions running on Posit Workbench.
 
-- Quick access to the Posit Workbench home page from the **Posit Workbench** home button in the Status Bar at the bottom of the screen.
-- Proxied Servers view to securely proxy application and API web servers available from the **Posit logo** in the Activity Bar on the left-hand side.
+-   Quick access to the Posit Workbench home page from the **Posit Workbench** home button in the Status Bar at the bottom of the screen.
+-   Proxied Servers view to securely proxy application and API web servers available from the **Posit logo** in the Activity Bar on the left-hand side.
 
 ![](../../images/vscode/vs-code-posit-workbench-extension-icon.png){fig-alt="VS Code Posit Workbench Extension icon"}
 
@@ -21,7 +21,7 @@ The extension determines which servers to display by searching through your curr
 
 We have ensured the following server types can be proxied when using the extension in VS Code sessions. Other application types may work as expected.
 
--   Dash (see note below)
+-   [Dash]
 -   [FastAPI]
 -   [Flask]
 -   Quarto
@@ -29,9 +29,37 @@ We have ensured the following server types can be proxied when using the extensi
 -   Shiny for R
 -   Streamlit
 
-::: callout-note
-When running a Dash application, `python-dotenv` must be installed for the proxied web server feature to function correctly. Otherwise, you may see a loading screen instead of the expected application.
-:::
+### Dash
+
+#### Requirements
+
+-   Minimum dash version of 1.10.0 (earlier versions require the user to manually set the `port` variable in the `run_server` call)
+
+-   The server must be run with the debug argument set to `True` e.g. `app.run_server(debug=True)`
+
+-   The `python-dotenv` package -- can be installed with `pip install python-dotenv`
+
+#### Environment variables
+
+Workbench proxies dash servers by managing the `PORT` and `DASH_REQUESTS_PREFIX_PATHNAME` environment variable in `.env` files. Users should avoid setting these variables in their own code.
+
+Dash doesn't always respect the port provided by `python-dotenv`, even when it is properly reading other variables from the file, such as `DASH_REQUESTS_PREFIX_PATHNAME`. Posit is looking into a long-term fix for this issue, but there are manual steps that can be taken to force dash to use the provided port.
+
+One way to force dash to use the provided port is to run your code using the Python extension and VS Code's debugger. Alternatively, update your main application file to load the `python-dotenv` file before importing Dash, as in the following:
+
+``` python
+from dotenv import load_dotenv
+load_dotenv()
+import dash
+```
+
+#### Manually setting a port number
+
+To force Workbench to use a specific port, set the desired port in the `run_server` call or add a comment to the top of the main app file containing the port number in the following format:
+
+``` python
+# .run_server(port = 'your_port_num_here').
+```
 
 ### FastAPI
 
@@ -110,7 +138,7 @@ Because Posit Workbench runs an Nginx HTTP proxy server, Flask applications must
 
 The Posit Workbench Extension provides the Posit Workbench Flask Interface code snippet so that users can quickly access this middleware. This snippet can be triggered by typing `from flask import` within a python file and provides the following code:
 
-```python
+``` python
 from flask import Flask
 import os
 app = Flask(__name__)
