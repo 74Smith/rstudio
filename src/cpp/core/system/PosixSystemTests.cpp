@@ -345,8 +345,12 @@ test_context("PosixSystemTests")
       }
       else
       {
+         ::sleep(1); // try to avoid intermittent errors with lsof returning 1
+
          // we now have a subprocess
-         FilePath cwd = currentWorkingDirViaLsof(pid);
+         FilePath cwd;
+         error = currentWorkingDirViaLsof(pid, &cwd);
+         expect_false(error);
          expect_false(cwd.isEmpty());
          expect_true(cwd.exists());
          expect_true(startingDir == cwd);
