@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.2.258">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Posit Workbench User Guide - Frequently Asked Questions in Posit Workbench</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1.6em;
+  vertical-align: middle;
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../posit-workbench/reference/other-resources.html" rel="next">
+<link href="../../posit-workbench/guide/python.html" rel="prev">
+<link href="../../images/favicon.svg" rel="icon" type="image/svg+xml">
+<script src="../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "navbar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "end",
+  "type": "overlay",
+  "limit": 20,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit"
+  }
+}</script>
+
+
+</head>
+
+<body class="nav-sidebar docked nav-fixed">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+    <nav class="navbar navbar-expand navbar-dark ">
+      <div class="navbar-container container-fluid">
+      <div class="navbar-brand-container">
+    <a href="../../index.html" class="navbar-brand navbar-brand-logo">
+    <img src="../../images/posit-icon-fullcolor.svg" alt="" class="navbar-logo">
+    </a>
+    <a class="navbar-brand" href="../../index.html">
+    <span class="navbar-title">Posit Workbench User Guide<br><strong>?var:buildType</strong> <strong>?var:version</strong></span>
+    </a>
+  </div>
+          <ul class="navbar-nav navbar-nav-scroll ms-auto">
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-version" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Version</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-version">    
+        <li>
+    <a class="dropdown-item" href="https://docs.rstudio.com/rsw/documentation/">
+ <span class="dropdown-text">Additional versions</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item dropdown ">
+    <a class="nav-link dropdown-toggle" href="#" id="nav-menu-guides" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+ <span class="menu-text">Guides</span>
+    </a>
+    <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="nav-menu-guides">    
+        <li>
+    <a class="dropdown-item" href="https://docs.rstudio.com/rsw/installation/">
+ <span class="dropdown-text">Workbench Install Guide</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://docs.rstudio.com/ide/server-pro/">
+ <span class="dropdown-text">Workbench Admin Guide</span></a>
+  </li>  
+        <li>
+    <a class="dropdown-item" href="https://docs.rstudio.com/ide/user/">
+ <span class="dropdown-text">RStudio Open Source User Guide</span></a>
+  </li>  
+    </ul>
+  </li>
+  <li class="nav-item">
+    <a class="nav-link" href="https://www.rstudio.com/products/rstudio/release-notes/">
+ <span class="menu-text">Release Notes</span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://docs.rstudio.com/"><i class="bi bi-house" role="img" aria-label="Posit Documentation website">
+</i> 
+ <span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item compact">
+    <a class="nav-link" href="https://support.rstudio.com/"><i class="bi bi-question-circle" role="img" aria-label="Posit Professional Support">
+</i> 
+ <span class="menu-text"></span></a>
+  </li>  
+  <li class="nav-item">
+    <a class="nav-link" href="https://posit.co">
+ <span class="menu-text"><img src="../../images/posit-logo-black-TM.png" id="navbar-right-logo"></span></a>
+  </li>  
+</ul>
+            <div id="quarto-search" class="" title="Search"></div>
+      </div> <!-- /container-fluid -->
+    </nav>
+  <nav class="quarto-secondary-nav" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+    <div class="container-fluid d-flex justify-content-between">
+      <h1 class="quarto-secondary-nav-title">Frequently Asked Questions in Posit Workbench</h1>
+      <button type="button" class="quarto-btn-toggle btn" aria-label="Show secondary navigation">
+        <i class="bi bi-chevron-right"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article page-navbar">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse sidebar-navigation docked overflow-auto">
+      <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+      </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <b>Posit Workbench</b>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link">Getting Started</a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-expanded="false">Guide</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../posit-workbench/guide/session-management.html" class="sidebar-item-text sidebar-link">Session Management</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../posit-workbench/guide/users-admins-superusers.html" class="sidebar-item-text sidebar-link">Users, Admins, and Superusers</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../posit-workbench/guide/r.html" class="sidebar-item-text sidebar-link">R</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../posit-workbench/guide/python.html" class="sidebar-item-text sidebar-link">Python</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-expanded="true">Reference</a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-expanded="true">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../posit-workbench/reference/faq.html" class="sidebar-item-text sidebar-link active">FAQ</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../posit-workbench/reference/other-resources.html" class="sidebar-item-text sidebar-link">Other Resources</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <br><b>RStudio Pro</b>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../rstudio-pro/getting-started/index.html" class="sidebar-item-text sidebar-link">Getting Started</a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-expanded="false">Guide</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../rstudio-pro/guide/multiple-r-versions.html" class="sidebar-item-text sidebar-link">Multiple R Versions</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../rstudio-pro/guide/project-sharing.html" class="sidebar-item-text sidebar-link">Project Sharing</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../rstudio-pro/guide/workbench-jobs.html" class="sidebar-item-text sidebar-link">Workbench Jobs</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-expanded="false">Reference</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../rstudio-pro/reference/faq.html" class="sidebar-item-text sidebar-link">FAQ</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../rstudio-pro/reference/other-resources.html" class="sidebar-item-text sidebar-link">Other Resources</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <br><b>VS Code</b>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/getting-started/index.html" class="sidebar-item-text sidebar-link">Getting Started</a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-expanded="false">Guide</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-5" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-5" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/guide/settings.html" class="sidebar-item-text sidebar-link">Settings</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/guide/extensions.html" class="sidebar-item-text sidebar-link">Extensions</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/guide/posit-workbench-extension.html" class="sidebar-item-text sidebar-link">Workbench Extension</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/guide/recommended-settings-and-extensions.html" class="sidebar-item-text sidebar-link">Recommended Settings &amp; Extensions</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/guide/git.html" class="sidebar-item-text sidebar-link">Using Git</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/guide/python-environments.html" class="sidebar-item-text sidebar-link">Python Environments</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-expanded="false">Reference</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-6" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-6" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/reference/faq.html" class="sidebar-item-text sidebar-link">FAQ</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../vs-code/reference/other-resources.html" class="sidebar-item-text sidebar-link">Other Resources</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <br><b>JupyterLab</b>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/getting-started/index.html" class="sidebar-item-text sidebar-link">Getting Started</a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-expanded="false">Guide</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-7" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-7" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/guide/settings.html" class="sidebar-item-text sidebar-link">Settings</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/guide/extensions.html" class="sidebar-item-text sidebar-link">Extensions</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/guide/posit-workbench-extension.html" class="sidebar-item-text sidebar-link">Workbench Extension</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/guide/recommended-settings-and-extensions.html" class="sidebar-item-text sidebar-link">Recommended Settings &amp; Extensions</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/guide/git.html" class="sidebar-item-text sidebar-link">Using Git</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/guide/jupyter-kernel-management.html" class="sidebar-item-text sidebar-link">Kernel Management</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-expanded="false">Reference</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-8" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-8" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/reference/faq.html" class="sidebar-item-text sidebar-link">FAQ</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-lab/reference/other-resources.html" class="sidebar-item-text sidebar-link">Other Resources</a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <br><b>Jupyter Notebook</b>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-notebook/getting-started/index.html" class="sidebar-item-text sidebar-link">Getting Started</a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-notebook/guide/index.html" class="sidebar-item-text sidebar-link">Guide</a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-expanded="false">Reference</a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-9" aria-expanded="false">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-9" class="collapse list-unstyled sidebar-section depth1 ">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-notebook/reference/faq.html" class="sidebar-item-text sidebar-link">FAQ</a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../jupyter-notebook/reference/other-resources.html" class="sidebar-item-text sidebar-link">Other Resources</a>
+  </div>
+</li>
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#what-is-the-difference-between-posit-workbench-and-rstudio-workbench" id="toc-what-is-the-difference-between-posit-workbench-and-rstudio-workbench" class="nav-link active" data-scroll-target="#what-is-the-difference-between-posit-workbench-and-rstudio-workbench">What is the difference between Posit Workbench and RStudio Workbench?</a></li>
+  <li><a href="#what-is-the-difference-between-posit-workbench-and-rstudio-server" id="toc-what-is-the-difference-between-posit-workbench-and-rstudio-server" class="nav-link" data-scroll-target="#what-is-the-difference-between-posit-workbench-and-rstudio-server">What is the difference between Posit Workbench and RStudio Server?</a></li>
+  <li><a href="#which-programming-languages-does-posit-workbench-support" id="toc-which-programming-languages-does-posit-workbench-support" class="nav-link" data-scroll-target="#which-programming-languages-does-posit-workbench-support">Which programming languages does Posit Workbench support?</a></li>
+  <li><a href="#can-workbench-sessions-integrate-with-version-control-such-as-git" id="toc-can-workbench-sessions-integrate-with-version-control-such-as-git" class="nav-link" data-scroll-target="#can-workbench-sessions-integrate-with-version-control-such-as-git">Can Workbench sessions integrate with version control, such as Git?</a></li>
+  <li><a href="#how-can-i-connect-workbench-to-my-data" id="toc-how-can-i-connect-workbench-to-my-data" class="nav-link" data-scroll-target="#how-can-i-connect-workbench-to-my-data">How can I connect Workbench to my data?</a></li>
+  <li><a href="#can-i-create-and-use-custom-docker-images" id="toc-can-i-create-and-use-custom-docker-images" class="nav-link" data-scroll-target="#can-i-create-and-use-custom-docker-images">Can I create and use custom Docker images?</a></li>
+  <li><a href="#what-if-i-find-a-bug-or-wish-to-give-product-feedback" id="toc-what-if-i-find-a-bug-or-wish-to-give-product-feedback" class="nav-link" data-scroll-target="#what-if-i-find-a-bug-or-wish-to-give-product-feedback">What if I find a bug or wish to give product feedback?</a></li>
+  <li><a href="#what-about-other-questions" id="toc-what-about-other-questions" class="nav-link" data-scroll-target="#what-about-other-questions">What about other questions?</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title d-none d-lg-block">Frequently Asked Questions in Posit Workbench</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+</header>
+
+<section id="what-is-the-difference-between-posit-workbench-and-rstudio-workbench" class="level3">
+<h3 class="anchored" data-anchor-id="what-is-the-difference-between-posit-workbench-and-rstudio-workbench">What is the difference between Posit Workbench and RStudio Workbench?</h3>
+<p>The only difference to the Workbench professional product is that we have renamed RStudio Workbench to Posit Workbench to reflect our new company name. You can read about our decision to change our company’s name from RStudio to Posit <a href="https://www.rstudio.com/blog/rstudio-is-becoming-posit/">here</a>.</p>
+</section>
+<section id="what-is-the-difference-between-posit-workbench-and-rstudio-server" class="level3">
+<h3 class="anchored" data-anchor-id="what-is-the-difference-between-posit-workbench-and-rstudio-server">What is the difference between Posit Workbench and RStudio Server?</h3>
+<p>Posit Workbench has several features that differentiate it from the open-source <a href="https://www.rstudio.com/products/rstudio/#rstudio-server">RStudio Server</a>, which you can read about <a href="https://www.rstudio.com/products/workbench/comparison/">here</a>. The main advantages of using Posit Workbench are:</p>
+<ul>
+<li>enhanced security and authentication</li>
+<li>support for multiple sessions</li>
+<li>support for multiple versions of R and Python</li>
+<li>support for multiple IDEs</li>
+<li>the ability to fine-tune the performance of the user experience</li>
+<li>the ability to monitor the performance of sessions/users</li>
+<li>a commercial license to remove the restrictions of the AGPL license</li>
+</ul>
+</section>
+<section id="which-programming-languages-does-posit-workbench-support" class="level3">
+<h3 class="anchored" data-anchor-id="which-programming-languages-does-posit-workbench-support">Which programming languages does Posit Workbench support?</h3>
+<p>Posit Workbench has been designed to support multiple languages, including both R and Python. You can easily switch between these languages and use your editor of choice for different projects without adding additional work for your IT team.</p>
+</section>
+<section id="can-workbench-sessions-integrate-with-version-control-such-as-git" class="level3">
+<h3 class="anchored" data-anchor-id="can-workbench-sessions-integrate-with-version-control-such-as-git">Can Workbench sessions integrate with version control, such as Git?</h3>
+<p>Absolutely! Posit Workbench can be used to work with projects that are version controlled in external systems. For more information, see the version control section under the editor of your choice.</p>
+<p>Version control is most useful when used with a remote repository. Remote repositories can be hosted on a variety of hosting platforms (e.g., <a href="https://github.com/">Github</a>, <a href="https://about.gitlab.com/">GitLab</a>) on-prem or cloud-based. Verify that you have credentials to access these systems. If you only want to learn how to use version control, you can manage a standalone system on your workstation but you will not be able to share code with others.</p>
+</section>
+<section id="how-can-i-connect-workbench-to-my-data" class="level3">
+<h3 class="anchored" data-anchor-id="how-can-i-connect-workbench-to-my-data">How can I connect Workbench to my data?</h3>
+<p>Coding sessions usually rely on accessing one or more data sets from the Workbench server(s). Depending on your organization’s resources and the use case, it might make sense to store that data in a database, upload it in a flat file like a csv, or some other kind of interface. Examples for connecting to different databases are in the <a href="https://solutions.rstudio.com/db/">databases documentation</a>.</p>
+<p>For enabling access for all users across the server to a data source or setting it up so that resources are loaded by default when launching a session, you can work with your <a href="https://docs.rstudio.com/rsw/integration/data-sources/">Server administrator for data source integration</a>.</p>
+</section>
+<section id="can-i-create-and-use-custom-docker-images" class="level3">
+<h3 class="anchored" data-anchor-id="can-i-create-and-use-custom-docker-images">Can I create and use custom Docker images?</h3>
+<p>Yes, you can create multiple, custom Docker images with the packages you need. Then a specific Docker image can be selected when a session is started. This workflow can be combined with <a href="https://www.rstudio.com/products/package-manager/">Posit Package Manager</a> so you always get the exact versions of packages that you expect for reproducibility. Refer to the support article on <a href="https://support.rstudio.com/hc/en-us/articles/360019253393-Using-Docker-images-with-RStudio-Workbench-RStudio-Server-Pro-Launcher-and-Kubernetes">Using Docker images with RStudio Workbench, Launcher, and Kubernetes</a> for more information.</p>
+<div class="callout-important callout callout-style-default callout-captioned">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-caption-container flex-fill">
+Important
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Docker images are only supported when your Workbench environment is deployed using <a href="https://docs.rstudio.com/rsw/integration/launcher-kubernetes/">Kubernetes</a>. If you are unsure of the architecture behind your Workbench deployment, please reach out to your server administrator.</p>
+</div>
+</div>
+</section>
+<section id="what-if-i-find-a-bug-or-wish-to-give-product-feedback" class="level3">
+<h3 class="anchored" data-anchor-id="what-if-i-find-a-bug-or-wish-to-give-product-feedback">What if I find a bug or wish to give product feedback?</h3>
+<p>If you believe you have found a bug in Posit Workbench itself, or you wish to give feedback on the product, please contact your Sales or Customer Success representative.</p>
+</section>
+<section id="what-about-other-questions" class="level3">
+<h3 class="anchored" data-anchor-id="what-about-other-questions">What about other questions?</h3>
+<p>If you have additional questions, please contact your Sales or Customer Success representative for more information and they will direct your questions to the appropriate team. Posit support hours are Monday through Friday, 9 am to 5 pm US Eastern. Detailed information about our support program can be found <a href="https://www.rstudio.com/about/support-agreement/">here</a>.</p>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const clipboard = new window.ClipboardJS('.code-copy-button', {
+    target: function(trigger) {
+      return trigger.previousElementSibling;
+    }
+  });
+  clipboard.on('success', function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  });
+  function tippyHover(el, contentFn) {
+    const config = {
+      allowHTML: true,
+      content: contentFn,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start'
+    };
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      return note.innerHTML;
+    });
+  }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var filterRegex = new RegExp(/https:\/\/unrivaled-wisp-92b56c\.netlify\.app/);
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+    var links = window.document.querySelectorAll('a:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+          // target, if specified
+          link.setAttribute("target", "_blank");
+          // default icon
+          link.classList.add("external");
+      }
+    }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../posit-workbench/guide/python.html" class="pagination-link">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Python</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../posit-workbench/reference/other-resources.html" class="pagination-link">
+        <span class="nav-page-text">Other Resources</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">Copyright © 2022 RStudio, PBC. All Rights Reserved.</div>   
+    <div class="nav-footer-right">
+      <ul class="footer-items list-unstyled">
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://www.rstudio.com">
+      <i class="bi bi-house-fill" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://support.rstudio.com/hc/en-us">
+      <i class="bi bi-question-circle-fill" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://solutions.rstudio.com">
+      <i class="bi bi-lightbulb-fill" role="img">
+</i> 
+    </a>
+  </li>  
+    <li class="nav-item compact">
+    <a class="nav-link" href="https://twitter.com/rstudio">
+      <i class="bi bi-twitter" role="img">
+</i> 
+    </a>
+  </li>  
+</ul>
+    </div>
+  </div>
+</footer>
+
+
+
+</body></html>
