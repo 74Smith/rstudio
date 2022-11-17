@@ -198,7 +198,7 @@ export default function Session({
   const transitionClass = !showAutoJoinOverlay && status.interactionEnabled ? '' : 'transitioning';
   const suspendResumeButton = session.workbench === RStudio && [ 'running', 'suspended' ].includes(statusName) ?
     <button
-      aria-label={ 'Suspend ' + nameFormatted }
+      aria-label={ `${running ? 'Suspend' : 'Resume'} ${nameFormatted}` }
       className={ `action ${transitionClass}` }
       onClick={ running ? handleOnSuspend : handleOnNavigate }
       style={ { padding: '0px' } }
