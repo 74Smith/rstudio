@@ -6,6 +6,9 @@ set -e
 s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
 server_bin_dir=/usr/lib/rstudio-server/bin
 ext_file="$server_bin_dir/vscode-workbench-ext/rstudio-workbench.vsix"
+sys_version_file="$server_bin_dir/vscode-workbench-ext/.version"
+user_vscode_extension_dir="$HOME/.local/share/rstudio/vscode-extensions"
+user_version_file="${user_vscode_extension_dir}/.version"
 
 function help() {
 	cat <<EOF
@@ -153,6 +156,7 @@ if [ ! -z $ext_version ]; then
       backup_file="$(nextsuffix "$ext_file")"
       echo -e "\nRenaming current extension to $backup_file and replacing with downloaded version"
       mv "$ext_file" "$backup_file"
+      echo "${ext_version}" | tee "${sys_version_file}"
    fi
    mv "$download_name" "$ext_file"
 fi
@@ -238,9 +242,33 @@ fi
 # install the extension bundled with Workbench
 if [[ $local -eq 1 ]]
 then
-   echo "Installing RStudio Workbench VS Code extension for $USER ..."
-   $cs_exe "$extra_cs_args" --install-extension "$ext_file"
+   # check if bundled extension needs to be installed
+   extension_already_installed=0
+   version_to_install=$(<${sys_version_file})
+   if [ -f "$user_version_file" ]
+   then
+      installed_version=$(<${user_version_file})
+   
+      if [ "$installed_version" == "$version_to_install" ]
+      then
+         extension_already_installed=1
+      fi
+   fi
 
+   # install Workbench extension 
+   if [[ $extension_already_installed -eq 0 ]]
+   then
+      echo "Installing RStudio Workbench VS Code extension for $USER ..."
+      $cs_exe "$extra_cs_args" --install-extension "$ext_file"
+
+      # update the user's version file
+      mkdir -p ${user_vscode_extension_dir}
+      echo "${version_to_install}" | tee "${user_version_file}"
+   else
+      echo "Skipping extension install ..."
+   fi
+
+   # install vscode.extensions.conf extensions
    if [[ $install_ext_file -eq 1 ]]; then
       # we don't throw an error here if the file doesn't exist because it's not required
       if [ ! -z "$extFile" ]; then
