@@ -41,7 +41,7 @@ def sentry_upload(os) {
         sh "cd package/linux/build-Session-${os}/src/cpp && ../../../../../docker/jenkins/sentry-upload.sh ${SENTRY_API_KEY} ${sentryHttpMaxRetries}"
     } catch(err) {
         // mark build as unstable if it fails
-        unstable("Sentry upload failed (${flavor.capitalize()} ${type})")
+        unstable("Sentry upload failed (${os} ${type})")
     }
   }
 }
