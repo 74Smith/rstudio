@@ -5,7 +5,7 @@ book:
   title: "RStudio Desktop Administration Guide"
   subtitle: "{{< var buildType >}} Version {{< var version >}}"
   page-navigation: true
-  site-url: https://docs.rstudio.com/ide/desktop-pro/
+  site-url: https://docs.posit.co/ide/desktop-pro/
 
   sidebar:
     collapse-level: 1
