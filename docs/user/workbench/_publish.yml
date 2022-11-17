@@ -1,0 +1,4 @@
+- source: project
+  netlify:
+    - id: 95d97f5c-6ec6-49e1-a185-c5b85454a870
+      url: 'https://unrivaled-wisp-92b56c.netlify.app'
