@@ -47,7 +47,7 @@ Error scanPyVersions()
 
       std::vector<py_util::PyVersion> versions = s_scanner->getPyVersions(pyPathsToSearch);
 
-      return py_util::writePyVersionsToFile(server::getServerPathOption(kPyVersionsPath), versions);
+      return py_util::writePyVersionsToFile(server::getServerPathOption(kRVersionsPath), versions);
    }
    END_LOCK_MUTEX
 
@@ -87,11 +87,11 @@ Error initialize()
       system::User serverUser;
       error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
 
-      server::getServerPathOption(kPyVersionsPath).changeOwnership(serverUser);
+      server::getServerPathOption(kRVersionsPath).changeOwnership(serverUser);
       if (error)
       {
          error.addProperty("description",
-                           "Could not change owner for path " + server::getServerPathOption(kPyVersionsPath).getAbsolutePath() +
+                           "Could not change owner for path " + server::getServerPathOption(kRVersionsPath).getAbsolutePath() +
                               ". Is root squash enabled?");
          LOG_ERROR(error);
       }

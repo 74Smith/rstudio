@@ -1264,7 +1264,6 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
    pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
    pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
-   pProfile->config.environment.push_back({kPyVersionsJsonFilePathEnvVar, server::getServerPathOption(kPyVersionsPath).getAbsolutePath()});
    pProfile->config.environment.push_back({kRVersionsJsonFilePathEnvVar, server::getServerPathOption(kRVersionsPath).getAbsolutePath()});
 }
 
