@@ -26,6 +26,7 @@
 #include <core/FileSerializer.hpp>
 
 #include <core/system/PosixUser.hpp>
+#include <core/system/Resources.hpp>
 
 #include <monitor/metrics/ProcessInfo.hpp>
 
@@ -160,12 +161,16 @@ Error systemMemoryData(SystemMemoryData* pData)
    }
 
    // now read memory info via cgroups and override if applicable
-   std::string data;
-   Error error = core::readStringFromFile(FilePath("/sys/fs/cgroup/memory/memory.limit_in_bytes"), &data);
+   long kb;
+   system::MemoryProvider provider;
+   Error error = system::getTotalMemory(&kb, &provider);
+   if (provider != system::MemoryProviderLinuxCgroups)
+   {
+      return Success();
+   }
    if (!error)
    {
-      boost::replace_last(data, "\n", "");
-      uint64_t limitInBytes = safe_convert::stringTo<uint64_t>(data, 0);
+      uint64_t limitInBytes = kb * 1024;
       if (limitInBytes > pData->total)
       {
          // since the cgroup memory limit is greater than the actual system value
@@ -175,12 +180,10 @@ Error systemMemoryData(SystemMemoryData* pData)
       }
       pData->total = limitInBytes;
 
-      error = core::readStringFromFile(FilePath("/sys/fs/cgroup/memory/memory.usage_in_bytes"), &data);
+      error = system::getTotalMemoryUsed(&kb, &provider);
       if (!error)
       {
-         boost::replace_last(data, "\n", "");
-         uint64_t usageInBytes = safe_convert::stringTo<uint64_t>(data, 0);
-         pData->used = usageInBytes;
+         pData->used = kb * 1024;
 
          pData->available = pData->total - pData->used;
          if (pData->total > 0)
