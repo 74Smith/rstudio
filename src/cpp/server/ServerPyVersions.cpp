@@ -41,10 +41,9 @@ Error scanPyVersions()
         s_pyVersionsPath = rVersionPathToPyVersionPath();
         if (s_pyVersionsPath.empty())
         {
-          error = Error("Empty py-versions directory",
-                      1,
-                      "Unable to determine py-versions/r-versions directory. Aborting Python scanning",
-                      ERROR_LOCATION);
+          error = Error(boost::system::errc::no_such_file_or_directory,
+                        "Unable to determine py-versions/r-versions directory: r-versions-path empty. Aborting Python scanning",
+                        ERROR_LOCATION);
         }
         else
         {
