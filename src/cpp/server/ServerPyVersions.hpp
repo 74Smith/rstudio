@@ -32,7 +32,7 @@ namespace py_versions {
 
 core::Error initialize();
 bool reloadConfiguration();
-std::string rVersionPathToPyVersionPath(std::string rVersionsPath);
+std::string rVersionPathToPyVersionPath();
 
 std::vector<core::py_util::PyVersion> getCachedVersions();
 

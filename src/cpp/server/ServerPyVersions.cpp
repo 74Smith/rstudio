@@ -31,20 +31,19 @@ namespace {
 
 boost::mutex s_versionsMutex;
 boost::shared_ptr<PyVersionsScanner> s_scanner;
-std::string s_pyVersionsPath;
+std::string s_pyVersionsPath = "";
 
 Error scanPyVersions()
 {
     Error error = Success();
     LOCK_MUTEX(s_versionsMutex)
     {
-        std::string rVersionsPath = server::getServerPathOption(kRVersionsPath).getAbsolutePath();
-        s_pyVersionsPath = rVersionPathToPyVersionPath(rVersionsPath);
+        s_pyVersionsPath = rVersionPathToPyVersionPath();
         if (s_pyVersionsPath.empty())
         {
-          error = Error("Invalid r-versions filename",
+          error = Error("Empty py-versions directory",
                       1,
-                      "r-versions-path (" + rVersionsPath + ") must point to file named \"r-versions\". Aborting Python scanning",
+                      "Unable to determine py-versions/r-versions directory. Aborting Python scanning",
                       ERROR_LOCATION);
         }
         else
@@ -60,6 +59,7 @@ Error scanPyVersions()
 
           std::vector<py_util::PyVersion> versions = s_scanner->getPyVersions(pyPathsToSearch);
 
+          LOG_INFO_MESSAGE("Writing discovered python info to: " + s_pyVersionsPath);
           return py_util::writePyVersionsToFile(FilePath(s_pyVersionsPath), versions);
         }
     }
@@ -88,17 +88,11 @@ bool reloadConfiguration()
    return !static_cast<bool>(error);
 }
 
-std::string rVersionPathToPyVersionPath(std::string rVersionsPath)
+std::string rVersionPathToPyVersionPath()
 {
-    // Change the r-versions file at the end of the path to py-versions
-    // The user-confgurable path of /r-versions/r-versions becomes /r-versions/py-versions
-    boost::regex re("(r-versions)$");
-    if (regex_utils::search(rVersionsPath, re))
-    {
-        return boost::regex_replace(rVersionsPath, re, "py-versions");
-    }
-
-    return "";
+    // Place py-versions file in the same directory as the r-versions file
+    FilePath pyVersionsDir = server::getServerPathOption(kRVersionsPath).getParent();
+    return pyVersionsDir.getAbsolutePath() + "/py-versions";
 }
 
 Error initialize()
@@ -114,7 +108,7 @@ Error initialize()
       system::User serverUser;
       error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
 
-      FilePath pyVersions(rVersionPathToPyVersionPath(server::getServerPathOption(kRVersionsPath).getAbsolutePath()));
+      FilePath pyVersions(rVersionPathToPyVersionPath());
       pyVersions.changeOwnership(serverUser);
       if (error)
       {
