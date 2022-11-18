@@ -31,27 +31,41 @@ namespace {
 
 boost::mutex s_versionsMutex;
 boost::shared_ptr<PyVersionsScanner> s_scanner;
+std::string s_pyVersionsPath;
 
 Error scanPyVersions()
 {
-   LOCK_MUTEX(s_versionsMutex)
-   {
-      s_scanner.reset(new PyVersionsScanner());
+    Error error = Success();
+    LOCK_MUTEX(s_versionsMutex)
+    {
+        std::string rVersionsPath = server::getServerPathOption(kRVersionsPath).getAbsolutePath();
+        s_pyVersionsPath = rVersionPathToPyVersionPath(rVersionsPath);
+        if (s_pyVersionsPath.empty())
+        {
+          error = Error("Invalid r-versions filename",
+                      1,
+                      "r-versions-path (" + rVersionsPath + ") must point to file named \"r-versions\". Aborting Python scanning",
+                      ERROR_LOCATION);
+        }
+        else
+        {
+          s_scanner.reset(new PyVersionsScanner());
 
-      // Search some default python locations
-      // @TODO: cmanning will want to read these locations from a config file at some point
-      std::vector<core::py_util::PythonPath> pyPathsToSearch;
-      pyPathsToSearch.emplace_back("/usr");
-      pyPathsToSearch.emplace_back("/usr/local");
-      pyPathsToSearch.emplace_back("/opt/python", true);
+          // Search some default python locations
+          // @TODO: cmanning will want to read these locations from a config file at some point
+          std::vector<core::py_util::PythonPath> pyPathsToSearch;
+          pyPathsToSearch.emplace_back("/usr");
+          pyPathsToSearch.emplace_back("/usr/local");
+          pyPathsToSearch.emplace_back("/opt/python", true);
 
-      std::vector<py_util::PyVersion> versions = s_scanner->getPyVersions(pyPathsToSearch);
+          std::vector<py_util::PyVersion> versions = s_scanner->getPyVersions(pyPathsToSearch);
 
-      return py_util::writePyVersionsToFile(server::getServerPathOption(kRVersionsPath), versions);
-   }
-   END_LOCK_MUTEX
+          return py_util::writePyVersionsToFile(FilePath(s_pyVersionsPath), versions);
+        }
+    }
+    END_LOCK_MUTEX
 
-   return Success();
+    return error;
 }
 
 } //anonymous namespace
@@ -74,6 +88,19 @@ bool reloadConfiguration()
    return !static_cast<bool>(error);
 }
 
+std::string rVersionPathToPyVersionPath(std::string rVersionsPath)
+{
+    // Change the r-versions file at the end of the path to py-versions
+    // The user-confgurable path of /r-versions/r-versions becomes /r-versions/py-versions
+    boost::regex re("(r-versions)$");
+    if (regex_utils::search(rVersionsPath, re))
+    {
+        return boost::regex_replace(rVersionsPath, re, "py-versions");
+    }
+
+    return "";
+}
+
 Error initialize()
 {
    Error error = scanPyVersions();
@@ -87,11 +114,12 @@ Error initialize()
       system::User serverUser;
       error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
 
-      server::getServerPathOption(kRVersionsPath).changeOwnership(serverUser);
+      FilePath pyVersions(rVersionPathToPyVersionPath(server::getServerPathOption(kRVersionsPath).getAbsolutePath()));
+      pyVersions.changeOwnership(serverUser);
       if (error)
       {
          error.addProperty("description",
-                           "Could not change owner for path " + server::getServerPathOption(kRVersionsPath).getAbsolutePath() +
+                           "Could not change owner for path " + pyVersions.getAbsolutePath() +
                               ". Is root squash enabled?");
          LOG_ERROR(error);
       }

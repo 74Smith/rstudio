@@ -54,7 +54,12 @@ std::vector<py_util::PyVersion> PyVersionsScanner::getPyVersions(std::vector<py_
          {
             for (const auto& b : p.relativeBinaryPaths)
             {
-               detectPyVersion(c.getAbsolutePath() + b);
+               if (detectPyVersion(c.getAbsolutePath() + b))
+               {
+                   // if we've successfully found one valid binary, stop searching
+                   // this path to avoid duplicates
+                   break;
+               }
             }
          }
       }
@@ -62,7 +67,12 @@ std::vector<py_util::PyVersion> PyVersionsScanner::getPyVersions(std::vector<py_
       {
          for (const auto& b : p.relativeBinaryPaths)
          {
-            detectPyVersion(p.path + b);
+            if (detectPyVersion(p.path + b))
+            {
+                // if we've successfully found one valid binary, stop searching
+                // this path to avoid duplicates
+                break;
+            }
          }
       }
    }
@@ -123,7 +133,7 @@ bool PyVersionsScanner::detectPyVersion(const core::FilePath& pythonBinPath,
       if (output.empty())
       {
          *pErrMsg = "PyVersionsScanner: " + pyCommand + ": did not return any stdout or stderr output. exitcode: " + std::to_string(result.exitStatus);
-         LOG_INFO_MESSAGE(*pErrMsg);
+         LOG_DEBUG_MESSAGE(*pErrMsg);
          return false;
       }
    }
@@ -132,11 +142,12 @@ bool PyVersionsScanner::detectPyVersion(const core::FilePath& pythonBinPath,
    if (!pyNum.parse(output))
    {
       *pErrMsg = "PyVersionsScanner: " + pyCommand + ": did not return expected version format: `Python X.Y.Z`. Returned: " + output;
-      LOG_INFO_MESSAGE(*pErrMsg);
+      LOG_DEBUG_MESSAGE(*pErrMsg);
       return false;
    }
 
    *pVersion = py_util::PyVersion(pythonBinPath, pyNum);
+   LOG_INFO_MESSAGE("PyVersionsScanner: Found Python version " + std::string(pyNum) + " at " + pythonBinPath.getAbsolutePath());
    if (shouldCache)
       cachedVersions_.push_back(*pVersion);
 

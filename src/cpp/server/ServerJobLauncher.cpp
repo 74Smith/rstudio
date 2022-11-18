@@ -72,6 +72,7 @@
 #include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
+#include "ServerPyVersions.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1265,6 +1266,7 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
    pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
    pProfile->config.environment.push_back({kRVersionsJsonFilePathEnvVar, server::getServerPathOption(kRVersionsPath).getAbsolutePath()});
+   pProfile->config.environment.push_back({kPyVersionsJsonFilePathEnvVar, py_versions::rVersionPathToPyVersionPath(server::getServerPathOption(kRVersionsPath).getAbsolutePath())});
 }
 
 Error setProfile(const std::string& sessionUrl,
