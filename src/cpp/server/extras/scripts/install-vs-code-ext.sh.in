@@ -244,7 +244,14 @@ if [[ $local -eq 1 ]]
 then
    # check if bundled extension needs to be installed
    extension_already_installed=0
-   version_to_install=$(<${sys_version_file})
+   version_to_install=''
+   if [ -f "$sys_version_file" ]
+   then
+      version_to_install=$(<${sys_version_file})
+   else
+      echo "Warning: The Posit Workbench VS Code extension version file is missing"
+   fi
+
    if [ -f "$user_version_file" ]
    then
       installed_version=$(<${user_version_file})
