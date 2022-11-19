@@ -666,7 +666,7 @@ Type: int
 Default: `5  `
   
 #### **auth-revocation-list-dir**   
-If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4 (the predecessor to Posit Workbench), this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.  
+If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of Workbench 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.  
 **This option is deprecated and should not be used.**  
   
 Type: string  

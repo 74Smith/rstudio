@@ -418,7 +418,7 @@
             "isDeprecated": true,
             "type": "core::FilePath",
             "defaultValue": "",
-            "description": "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4 (the predecessor to Posit Workbench), this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens."
+            "description": "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of Workbench 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens."
          },
          {
             "name": "auth-cookies-force-secure",

@@ -221,7 +221,7 @@ protected:
       "The minimum amount of time a user must wait before attempting to sign in again after signing out.")
       ("auth-revocation-list-dir",
       value<std::string>(&authRevocationListDir_)->default_value(""),
-      "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4 (the predecessor to Posit Workbench), this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.")
+      "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of Workbench 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.")
       ("auth-cookies-force-secure",
       value<bool>(&authCookiesForceSecure_)->default_value(false),
       "Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator in front of Posit Workbench. Otherwise, cookies will be marked secure if SSL is configured.");
