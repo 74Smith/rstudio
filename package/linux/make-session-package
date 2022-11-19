@@ -129,6 +129,7 @@ cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 # copy VS Code files
 cp -Rp ./install/bin/code-server/* ${OUTPUT_FOLDER}/bin/code-server/
 cp ./install/bin/vscode-workbench-ext/rstudio-workbench.vsix ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
+cp ./install/bin/vscode-workbench-ext/.version ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 
 # compose tarball
 tar czvf ${OUTPUT_FOLDER}.tar.gz ${OUTPUT_FOLDER}
