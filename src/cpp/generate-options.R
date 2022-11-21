@@ -115,11 +115,17 @@ generateQmd <- function (optionsJson, overlayOptionsJson) {
       stop(sprintf("No outputDocFile specified for %s config", configFile))
    }
    
+   aliases <- metadata$aliases
+   if (is.null(aliases)) {
+      aliases = paste0("  - /rstudio-configuration-1.html#", configFile)
+   } else {
+      aliases = paste("  - ", aliases, "\n", sep="", collapse = "")
+   }
    # header for Quarto file
    qmd <- paste("---",
                 paste0("title: \"", configFile, "\""),
                 "aliases:",
-                paste0("  - /rstudio-configuration-1.html#", configFile),
+                aliases,
                 "---",
                 "",
                 sep = "\n")

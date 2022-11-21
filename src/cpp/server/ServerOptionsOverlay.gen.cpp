@@ -212,7 +212,7 @@ void Options::addOverlayOptions(
       "Enables or disables SSL.")
       (kSslCertificate,
       value<std::string>(&overlayOptions_[kSslCertificate])->default_value(""),
-      "Specifies the path to the SSL certificate for RStudio Server to use.")
+      "Specifies the path to the SSL certificate for Posit Workbench to use.")
       (kSslCertificateKey,
       value<std::string>(&overlayOptions_[kSslCertificateKey])->default_value(""),
       "Specifies the path to the SSL certificate private key.")
@@ -395,7 +395,7 @@ void Options::addOverlayOptions(
       "Indicates whether or not to use passwords when creating PAM sessions. Requires storing of user passwords in memory, though we use industry best-practices for keeping the passwords secure.")
       (kAuthPamSessionsClose,
       value<std::string>(&overlayOptions_[kAuthPamSessionsClose])->default_value("0"),
-      "Indicates whether or not to close the PAM session when the R session exits.")
+      "Indicates whether or not to close the PAM session when the RStudio Pro Session exits.")
       (kLauncherPath,
       value<std::string>(&overlayOptions_[kLauncherPath])->default_value("bin/rserver-launcher"),
       "The relative path from the RStudio installation directory, or absolute path where the rserver-launcher binary is located.");
@@ -451,7 +451,7 @@ void Options::addOverlayOptions(
       "Specifies the format to use for the console audit log (csv or json).")
       (kAuditRSessions,
       value<std::string>(&overlayOptions_[kAuditRSessions])->default_value(kDefaultOptionValue),
-      "Indicates whether or not to audit R session activity.")
+      "Indicates whether or not to audit RStudio Pro Session activity.")
       (kAuditRSessionsLimitMonths,
       value<std::string>(&overlayOptions_[kAuditRSessionsLimitMonths])->default_value(core::safe_convert::numberToString(kAuditRSessionsLimitMonthsDefault)),
       "Specifies the number of months of session action data to retain within the audit directory.")
