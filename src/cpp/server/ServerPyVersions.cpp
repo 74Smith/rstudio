@@ -55,6 +55,7 @@ Error scanPyVersions()
           pyPathsToSearch.emplace_back("/usr");
           pyPathsToSearch.emplace_back("/usr/local");
           pyPathsToSearch.emplace_back("/opt/python", true);
+          pyPathsToSearch.emplace_back("/opt/Python", true);
 
           std::vector<py_util::PyVersion> versions = s_scanner->getPyVersions(pyPathsToSearch);
 
