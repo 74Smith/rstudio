@@ -114,7 +114,7 @@ int main(int argc, char * const argv[])
       BOOST_SCOPE_EXIT_END
 
       // print preamble
-      std::cout << "RStudio Workbench Lock Test" << std::endl
+      std::cout << "Posit Workbench Lock Test" << std::endl
                 << "---------------------------" << std::endl;
 
       char buffer[256];

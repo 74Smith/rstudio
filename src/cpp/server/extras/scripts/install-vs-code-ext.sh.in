@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# This script will install RStudio's VS Code extension.
+# This script will install Posit's VS Code extension.
 
 set -e
 
@@ -148,7 +148,7 @@ fi
 # extension will be renamed to *.bak (with a number if needed to make unique, *.bak2, etc)
 # intended for troubleshooting and testing, not for normal use
 if [ ! -z $ext_version ]; then
-   echo -e "\nDownloading version $ext_version of the RStudio Workbench VS Code extension ...\n"
+   echo -e "\nDownloading version $ext_version of the Posit Workbench VS Code extension ...\n"
    download_name="$server_bin_dir/vscode-workbench-ext/rstudio-workbench-$ext_version.vsix"
    curl -L "${s3_bucket}/rstudio-workbench-$ext_version.vsix" -o "$download_name"
    if [ -e "$ext_file" ]
@@ -212,7 +212,7 @@ fi
 if [[ $needToUpgrade -ne 1 && $wantToUpgrade -eq 1 ]]
 then
    # warn that a newer version of code-server is recommended and then continue on
-   1>&2 echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have newer" \
+   1>&2 echo -e "\nWARNING Posit Workbench VSCode Extension requires code-server to have newer" \
          "version than '$minCodeServerVersion' in order to esatablish secure SSL communication with the code-server session. " \
          "The recommended version of code-server is '$latestCodeServerVersion' and the current version is '$codeServerVersion'. " \
          "Run 'configure-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
@@ -221,7 +221,7 @@ fi
 if [[ $needToUpgrade -eq 1 ]]
 then
    # warn and exit if upgrade code-server is required
-   1>&2 echo -e "\nWARNING RStudio Workbench VSCode Extension requires code-server to have a" \
+   1>&2 echo -e "\nWARNING Posit Workbench VSCode Extension requires code-server to have a" \
          "minimum version of '$minCodeServerVersion', and the current version is '$codeServerVersion'. " \
          "The recommended version of code-server is '$latestCodeServerVersion'. " \
          "Run 'configure-vs-code' to reconfigure Workbench to use the version of code-server installed with Workbench.\n"
@@ -265,7 +265,7 @@ then
    # install Workbench extension 
    if [[ $extension_already_installed -eq 0 ]]
    then
-      echo "Installing RStudio Workbench VS Code extension for $USER ..."
+      echo "Installing Posit Workbench VS Code extension for $USER ..."
       $cs_exe "$extra_cs_args" --install-extension "$ext_file"
 
       # update the user's version file
@@ -297,7 +297,7 @@ fi
 if [ $ext_dir ]
 then
    # install extension
-   echo "Installing the RStudio Workbench VS Code extension ..."
+   echo "Installing the Posit Workbench VS Code extension ..."
    "$cs_exe" "$extra_cs_args" --extensions-dir "$ext_dir" --install-extension "$ext_file"
 
    if [ ! -z "$extFile" ]; then

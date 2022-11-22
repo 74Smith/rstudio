@@ -20,7 +20,7 @@ Positional Arguments
 
          --extensions-dir=<path>
                Specifies a global vscode extensions directory. If specified then
-               this script will also install the RStudio Workbench VS Code extension.
+               this script will also install the Posit Workbench VS Code extension.
 
 Options
    --overwrite <yes|no|prompt>
