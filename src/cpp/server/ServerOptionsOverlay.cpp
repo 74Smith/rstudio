@@ -639,6 +639,22 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
             "to run containers as the launching user." << std::endl;
       }
 
+      // warn about PAM if password forwarding was not specified
+      // this is generally required since launcher jobs do not run as root, and thus do not have permission
+      // to use the pam_rootok model to login as other users
+      if (getServerBoolOption(kAuthPamSessionsEnabled) &&
+          !getServerBoolOption(kAuthPamSessionsUsePassword))
+      {
+         osWarnings <<
+           "The " << std::string(kAuthPamSessionsEnabled) << " option"
+           " generally cannot be used without the " << std::string(kAuthPamSessionsUsePassword) <<
+           " option if using Launcher sessions, as they run as unprivileged (non-root) users"
+           " and can not use pam_rootok. If you need to run your PAM profile whenever new sessions are launched, you should enable " <<
+           std::string(kAuthPamSessionsUsePassword) <<
+           ". Otherwise, your current settings will only start PAM sessions when users visit the home page. If you do not need PAM " <<
+           " sessions at all, you should disable " << std::string(kAuthPamSessionsEnabled) << std::endl;
+      }
+
       // disable PAM logins if SSL is not used with the launcher while password forwarding is in place
       // without SSL it is not safe to forward the password into the Launcher session
       // as it could be sniffed over the network
