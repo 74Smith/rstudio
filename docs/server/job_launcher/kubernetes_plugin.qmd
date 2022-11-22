@@ -53,9 +53,9 @@ If you are running the Launcher within a Kubernetes container, a few configurati
 
 | Config Option         | Obtained From                                                                |
 | --------------------- | ---------------------------------------------------------------------------- |
-| api-url               | https://\${KUBERNETES_SERVICE_HOST}:\${KUBERNETES_SERVICE_PORT}                |
-| auth-token            | /var/run/secrets/kubernetes.io/serviceaccount/token                          |
-| certificate-authority | Base64-encoded value of /var/run/secrets/kubernetes.io/serviceaccount/ca.crt |
+| api-url               | `https://\${KUBERNETES_SERVICE_HOST}:\${KUBERNETES_SERVICE_PORT}`              |
+| auth-token            | `/var/run/secrets/kubernetes.io/serviceaccount/token`                          |
+| certificate-authority | Base64-encoded value of `/var/run/secrets/kubernetes.io/serviceaccount/ca.crt` |
 
 ### User and group profiles {#kube-profiles}
 
@@ -63,13 +63,13 @@ The Kubernetes plugin also allows you to specify user and group configuration pr
 
 Profiles are divided into sections of three different types:
 
-Global ([*])
+- Global `([*])`
 
-Per-group ([@groupname])
+- Per-group `([@groupname])`
 
-Per-user ([username])
+- Per-user `([username])`
 
-Here’s an example profiles file that illustrates each of these types:
+Here is an example profiles file that illustrates each of these types:
 
 ```{.ini filename="/etc/rstudio/launcher.kubernetes.profiles.conf"}
 
