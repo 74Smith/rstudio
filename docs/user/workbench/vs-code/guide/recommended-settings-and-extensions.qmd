@@ -69,7 +69,7 @@ Pylance is an optional dependency.
 The Python extension automatically also installs the [Jupyter](https://open-vsx.org/extension/ms-toolsai/jupyter) extension. If you are working in an offline environment and want to install the Python extension, you will need to install the Jupyter extension manually.
 :::
 
-### [R](https://open-vsx.org/extension/Ikuyadeu/r)
+### [R](https://open-vsx.org/extension/REditorSupport/r)
 
 The R extension provides support for the R programming language. For the extension to work, you must install the `languageserver` in R.
 
