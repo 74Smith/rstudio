@@ -11,7 +11,7 @@ Configuration of VS Code sessions is handled via the config file `/etc/rstudio/v
 **/etc/rstudio/vscode.conf**
 
 |          Config Option          | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Default Value                                           |
-|:--------:|---------------------------------------------------|----------|
+|:--------------:|-----------------------------------------|----------------|
 |             enabled             | Enables launching of VS Code sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                | 0 (disabled)                                            |
 |               exe               | Path to the code-server executable. VS Code sessions rely on the open source code-server project. For more information, see the project site. A `WORKBENCH_VSCODE_PATH` environment variable on the session will take precedence over this path, and `code-server` on the `PATH` will be used as a fallback.                                                                                                                                                                          | /usr/lib/rstudio-server/bin/code-server/bin/code-server |
 |             version             | The version of VS Code code-server being used. If set to auto, the version is automatically detected by running the code-server version command. If VS Code is being launched via the Launcher and is not installed locally, you are strongly encouraged to set this to the version in use. Running against multiple different code-server versions simultaneously in different Launcher clusters is not supported - they must all be running the same version, or issues will occur. | auto                                                    |
@@ -33,6 +33,10 @@ enabled=1
 default-session-cluster=Kubernetes
 default-session-container-image=rstudio:vscode-session
 ```
+
+#### SSL Configuration
+
+Many VS Code features, including displaying web views, require enabling SSL. When SSL is not enabled, sessions will display a warning dialog informing users that they are using an insecure context, and some functionality will not work as expected. See [SSL configuration](../access_and_security/secure_sockets.html#ssl-configuration) for instructions on enabling SSL.
 
 ### VS Code code-server versions
 
