@@ -39,11 +39,6 @@
 
 - Adds `-l` (long) option to `rserver-url`. When `/usr/lib/rstudio-server/bin/rserver-url -l <port number>` is executed within a VS Code or Jupyter session, the full URL where a user can view a server proxied at that port is displayed (rstudio-pro#3620)
 
-#### VS Code Sessions
-
-- Open-source code-server and the Posit Workbench extension are installed with Workbench instead of being downloaded separately (rstudio-pro#3643)
-- VS Code sessions are enabled by default in a clean Workbench installation (rstudio-pro#3643)
-- Open-source code-server is upgraded to version 4.7.1 (rstudio-pro#3643)
 #### Posit Workbench VS Code Sessions
 
 - Install VS Code session support (code-server) with Posit Workbench instead of requiring a separate download (rstudio-pro#3643)
