@@ -94,7 +94,7 @@ In some cases, the path to `jupyter` might be different depending on where the J
 
 1. The value of the `WORKBENCH_JUPYTER_PATH` environment variable, if set.
 2. The value of `exe` as defined in `jupyter.conf`.
-4. A `jupyter` installation that is on the `PATH`.
+3. A `jupyter` installation that is on the `PATH`.
 
 If there is no `jupyter` at any of those locations, JupyterLab and Jupyter Notebook sessions will fail to start.
 
