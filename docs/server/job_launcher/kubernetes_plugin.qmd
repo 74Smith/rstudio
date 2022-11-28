@@ -202,6 +202,7 @@ The following fields are available on the `.Job` object:
 | exposedPorts         | map array      | The ports that should be exposed/opened for the job.                                                                       |
 | exposedPort.protocol | string         | The protocol for the port (TCP or UDP).                                                                                    |
 | exposedPort.targetPort | string       | The port within the container to expose/open.                                                                              |
+| metadata             | map            | The arbitrary JSON object that was provided via the `metadata` field. Used to apply overrides to annotations, labels, init containers, etc. |
 | mounts               | map array      | The requested mounts for the job. This is generally complicated to work with to transform into Kubernetes objects, so `volumes` and `volumeMounts` are provided. |
 | mount.mountPath      | string         | The path where the mount should be mounted to.                                                                             |
 | mount.readOnly       | bool           | Whether or not the mount should be read-only.                                                                              |
@@ -252,7 +253,7 @@ Host Aliases are defined on `spec.template.spec`.
 ```yaml
 # job.tpl
 
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 (...omitted for brevity...)
@@ -275,7 +276,7 @@ Capabilities are defined on `spec.template.spec.securityContext`. The `securityC
 ```yaml
 # job.tpl
 
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 (...omitted for brevity...)
@@ -301,7 +302,7 @@ spec:
 ```yaml
 # job.tpl
 
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 (...omitted for brevity...)
@@ -321,7 +322,7 @@ It can be useful to annotate jobs with special annotations depending on certain 
 ```yaml
 # job.tpl
 
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -341,7 +342,7 @@ Using the `exec` function, it is also possible to obtain more information about 
 ```yaml
 # job.tpl
 
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -375,7 +376,7 @@ In this example, we use the `groups` template function to determine if the job u
 ```yaml
 # job.tpl
 
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -408,7 +409,7 @@ For example, let's assume you have written a script called `get-kube-svc-account
 *job.tpl*
 
 ``` yaml
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -477,7 +478,7 @@ You will also need to add a *nodeSelector* to the job pod (via the *job.tpl* fil
 *job.tpl*
 
 ``` yaml
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -502,7 +503,7 @@ You can extend the above example to include IAM roles per group using [kiam](htt
 ```yaml
 # job.tpl
 
-# Version: 1
+# Version: 2.2.0
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -532,7 +533,7 @@ To make the Service only be reachable from within the cluster set the `type` fie
 *service.tpl*
 
 ```yaml
-# Version: 1
+# Version: 2.2.0
 apiVersion: v1
 kind: Service
 metadata:
@@ -554,7 +555,7 @@ Your cloud provider will charge you for any infrastructure that is provisioned.
 *service.tpl*
 
 ```yaml
-# Version: 1
+# Version: 2.2.0
 apiVersion: v1
 kind: Service
 metadata:
