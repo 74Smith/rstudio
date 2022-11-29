@@ -53,6 +53,7 @@ Although session SSL is enabled by default, it's important for data security to 
 Auto-generated certificates are easy to use but may not adhere to security policies that require use of certificates explicitly created using a different process. In that case, it is also possible to manually create your own session SSL certificates, and configure Posit Workbench to use them. To enable this option, set the path names for the session to use to find the private key.pem and public cert.pem files. These files must be accessible to the session user and can make user of environment variables such as USER and HOME. For example:
 
 ``` {.ini}
+# /etc/rstudio/rserver.conf
 session-ssl-cert=/home/${USER}/cert.pem
 session-ssl-cert-key=/home/${USER}/key.pem
 ```
@@ -66,6 +67,7 @@ When creating your own certificates for session SSL, be aware that the private k
 You can disable certificate verification for session SSL connections for debugging or development purposes with this setting:
 
 ``` {.ini}
+# /etc/rstudio/rserver.conf
 session-ssl-verify-certs=0
 ```
 ::: {.callout-important}
@@ -75,6 +77,7 @@ It is strongly recommended to leave certificate verification enabled when using 
 If you are manually provisioning certificates using an authority not trusted by Openssl, configure it with:
 
 ``` {.ini}
+# /etc/rstudio/rserver.conf
 session-ssl-cert-authority=/etc/ssl/certs/sessionRootCert.pem
 ```
 
@@ -82,6 +85,7 @@ This path is accessed only by the Posit Workbench server, not the session, and c
 
 To eliminate the overhead involved with session SSL for a private, secure network, disable this feature by setting `session-ssl-enabled=0` in `rserver.conf`:
 ``` {.ini}
+# /etc/rstudio/rserver.conf
 session-ssl-enabled=0
 ```
 ::: {.callout-important}

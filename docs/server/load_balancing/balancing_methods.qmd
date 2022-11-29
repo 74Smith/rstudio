@@ -6,17 +6,6 @@ aliases:
 
 There are four methods available for balancing Workbench Sessions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
 
-### Sessions
-
-The default balancing method is `sessions`, which attempts to evenly distribute RStudio Pro Sessions across the nodes of the cluster:
-
-```ini
-[config]
-balancer = sessions
-```
-
-This method allocates new RStudio Pro Sessions to the node with the least number of active RStudio Pro Sessions. This is a good choice if you expect that users will for the most part have similar resource requirements.
-
 ### System load
 
 The `system-load` balancing method distributes sessions based on the active workload of available nodes:
@@ -38,6 +27,15 @@ balancer = user-hash
 ```
 
 The hashing algorithm used is [CityHash](http://en.wikipedia.org/wiki/CityHash), which will produce a relatively even distribution of users to nodes. This is a good choice if you want the assignment of users/sessions to nodes to be stable.
+
+### Sessions
+
+This method is currently supported for RStudio Pro Sessions only. It will evenly distribute RStudio Pro Sessions across the nodes of the cluster:
+
+```ini
+[config]
+balancer = sessions
+```
 
 ### Custom
 
