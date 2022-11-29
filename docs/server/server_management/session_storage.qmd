@@ -1,8 +1,12 @@
 ---
-title: "Session Storage (Beta)"
+title: "Session Storage" 
 aliases: 
   - /server-management.html#session-storage
 ---
+
+## Session Storage {.preview-header}
+
+{{< include /_preview_text.qmd >}}
 
 Posit Workbench needs to be able to find information about active sessions in order to correctly display that information to the user. By default this information is saved on the file system under the user's home directory. Posit Workbench can be configured to store the information in the [internal database](../database/database.html) by adding the following configuration option:
 
@@ -11,15 +15,11 @@ Posit Workbench needs to be able to find information about active sessions in or
 session-use-file-storage=0
 ```
 
-::: {.callout-note}
-This feature is in beta. Beta features are supported and unlikely to face breaking changes in a future release. Any issues found in the feature will be addressed during the regular release schedule; they will not result in immediate patches or hotfixes. We encourage customers to try these features and we welcome any feedback, but we recommend that the feature not be used in production until it is in general availability (i.e., officially released as a full feature).
-
 In order to ensure that no unexpected behavior occurs, we recommend that the following procedure is followed:
 1. All users fully quit their sessions.
 2. Stop Posit Workbench using `sudo rstudio-server stop`.
 3. Add `session-use-file-storage=0` to `/etc/rstudio/rserver.conf`.
 4. Start Posit Workbench using `sudo rstudio-server start`.
-:::
 
 ### Networking considerations
 
