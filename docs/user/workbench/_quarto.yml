@@ -91,6 +91,10 @@ website:
             href: vs-code/guide/extensions.qmd
           - text: Workbench Extension
             href: vs-code/guide/posit-workbench-extension.qmd
+          - text: Proxying Web Servers
+            href: vs-code/guide/proxying-web-servers.qmd
+          - text: Workbench Jobs
+            href: vs-code/guide/workbench-jobs.qmd
           - text: Recommended Settings & Extensions
             href: vs-code/guide/recommended-settings-and-extensions.qmd
           - text: Using Git
