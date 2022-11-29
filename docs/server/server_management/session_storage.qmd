@@ -15,17 +15,10 @@ Posit Workbench needs to be able to find information about active sessions in or
 session-use-file-storage=0
 ```
 
-
-
-
 In order to ensure that no unexpected behavior occurs, we recommend that the following procedure is followed:
-
 1. All users fully quit their sessions.
-
 2. Stop Posit Workbench using `sudo rstudio-server stop`.
-
 3. Add `session-use-file-storage=0` to `/etc/rstudio/rserver.conf`.
-
 4. Start Posit Workbench using `sudo rstudio-server start`.
 
 ### Networking considerations

@@ -128,7 +128,6 @@ In order to provide GPUs as a schedulable resource, you must first enable the fe
 
 ### Kubernetes object templating {#kube-templating} {.preview-header}
 
-
 {{< include /_preview_text.qmd >}}
 
 > Note: This feature is in beta. While its functionality is much more flexible than the [JSON overrides](#kube-json) feature, it is subject to change.
