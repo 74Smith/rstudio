@@ -196,7 +196,7 @@ Previous versions of Posit Workbench required open firewall ports between rserve
 
 5.  To permanently remove a node from the cluster, it's important to first stop all sessions running on that node. Sessions on a stopped node will remain in an active status until that node is restarted.
 
-For more information, see the [Local Plugin](https://docs.posit.co/ide/server-pro/job_launcher/local_plugin.html) section of the Job Launcher documentation.
+For more information, see the [Local Plugin](../job_launcher/local_plugin.html) section of the Job Launcher documentation.
 
 ### File locking
 
