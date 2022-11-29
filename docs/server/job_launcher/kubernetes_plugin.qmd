@@ -126,7 +126,9 @@ Note that resource limits correspond to the Kubernetes container resource limits
 
 In order to provide GPUs as a schedulable resource, you must first enable the feature in Kubernetes by installing the necessary GPU drivers and device plugins supplied by your desired vendor (AMD or NVIDIA). Once available in Kubernetes, simply set the desired default and max values for the GPU type you intend to use. If not using GPUs, no GPU configuration in the profiles is necessary. For information on adding support for GPUs in Kubernetes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/).
 
-### Kubernetes object templating (Preview) {#kube-templating}
+### Kubernetes object templating {#kube-templating} {.preview-header}
+
+{{< include /_preview_text.qmd >}}
 
 > Note: This feature is in preview. While its functionality is much more flexible than the [JSON overrides](#kube-json) feature, it is subject to change.
 
