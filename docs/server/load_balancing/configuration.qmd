@@ -14,7 +14,7 @@ There are several requirements for nodes within Posit Workbench clusters:
 
 4.  The clocks on all nodes must be synchronized.
 
-5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with Posit Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
+5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with Posit Team](https://docs.posit.co/rstudio-team/integration/efs/)).
 
 6.  An explicit server-wide shared storage path also must be defined. See the [Shared storage](../rstudio_pro_sessions/project_sharing.qmd#shared-storage) section for additional details.
 
@@ -67,7 +67,7 @@ On the first node, which can be reached at `server1.example.com`:
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-balancer=sessions
+balancer=system-load
 www-host-name=server1.example.com
 ```
 
@@ -75,7 +75,7 @@ On the second node, which can be reached at `server2.example.com`:
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-balancer=sessions
+balancer=system-load
 www-host-name=server2.example.com
 ```
 
@@ -118,6 +118,8 @@ The following table lists the various configuration options that are available t
 | launcher-balancing-enabled | Enables or disables Local Launcher load balancing node synchronization. This should be enabled when using the Local Job Launcher with load balancing. This is enabled by default automatically when load balancing is enabled and the *rserver.conf* configuration setting `launcher-address` is set to `localhost` or `127.0.0.1`. The automatic setting is recommended for most configurations. | 0 or 1             | 1                                                                            |
 +----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
 | launcher-balancing-cluster | Specifies the Local Launcher cluster to synchronize node state with for Load Balancing. This should only be set if more than one Local Launcher cluster is configured.                                                                                                                                                                                                                            |                    | Not set                                                                      |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| launcher-local-proxy       | When enabled, local job launcher session requests are first proxied to the session node's workbench instance, then forwarded to the session using a local connection. When disabled, session requests are proxied directly from the workbench instance that receives the request, requiring the system's firewall to permit connections in the session's port range (`ip_local_port_range`)       | 0 or 1             | Value of `launcher-balancing-enabled`                                          |
 +----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
 
 ### Key file requirements
@@ -185,12 +187,16 @@ Follow these additional steps to configure load balancing with Local Launcher Se
 
 -   The rserver port (configured in `rserver.conf` with `www-port`)
 -   The launcher server port (configured in `launcher.conf` with the `port` value in the `[server]` section)
--   The port range defined by linux in the file: `/proc/sys/net/ipv4/ip_local_port_range` as used by sessions started by the launcher.
+
+::: {.callout-note}
+Previous versions of Posit Workbench required open firewall ports between rservers in the range used by sessions. This is no longer required in the default configuration (see the `launcher-local-proxy` config option for details).
+:::
 
 4.  If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate for each launcher node uses the same address/hostname of the RSW service in the Subject Alternative Names field.
 
+5.  To permanently remove a node from the cluster, it's important to first stop all sessions running on that node. Sessions on a stopped node will remain in an active status until that node is restarted.
 
-For more information, see the [Local Plugin](https://docs.rstudio.com/job-launcher/{{< var version >}}/local.html) section of the Job Launcher documentation.
+For more information, see the [Local Plugin](../job_launcher/local_plugin.html) section of the Job Launcher documentation.
 
 ### File locking
 
@@ -398,7 +404,7 @@ Some scenarios may causes Workbench to wait a long time for a node to respond du
 # /etc/rstudio/load-balancer
 [config]
 
-balancer=sessions
+balancer=system-load
 timeout=5
 ...
 ```
@@ -411,7 +417,7 @@ If one of the nodes is temporarily using a self-signed or otherwise functional b
 # /etc/rstudio/load-balancer
 [config]
 
-balancer=sessions
+balancer=system-load
 verify-ssl-certs=0
 ...
 ```

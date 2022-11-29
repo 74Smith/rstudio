@@ -154,6 +154,8 @@ http {
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection $connection_upgrade;
 
+      # Set the Host header to match how users access your site. Omit :server_port if using the default 80/443
+      # so that this value will match the Origin: header for CORS (cross origin security validation)
       proxy_set_header Host $host:$server_port;
 
       proxy_read_timeout 20d;
@@ -191,7 +193,8 @@ http {
       # Not needed if www-root-path is set in rserver.conf
       proxy_set_header X-RStudio-Root-Path /rstudio;
 
-      # Optionally, use an explicit hostname and omit the port if using 80/443
+      # Set the Host header to match how users access your site. Omit :server_port if using the default 80/443
+      # so that this value will match the Origin: header for CORS (cross origin security validation)
       proxy_set_header Host $host:$server_port;
     }
   }
@@ -231,7 +234,8 @@ http {
            proxy_set_header Upgrade $http_upgrade;
            proxy_set_header Connection $connection_upgrade;
 
-           # Optionally, use an explicit hostname and omit the port if using 80/443
+           # Set the Host header to match how users access your site. Omit :server_port if using the default 80/443
+           # so that this value will match the Origin: header for CORS (cross origin security validation)
            proxy_set_header Host $host:$server_port;
 
            # Not needed if there's no prefix or www-root-path is set in rserver.conf

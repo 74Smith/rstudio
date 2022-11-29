@@ -16,7 +16,7 @@ Key characteristics of the Posit Workbench load balancer include:
 
 1. Multiple primary nodes for high availability - all nodes can balance traffic to all other nodes.
 
-2. Support for several load balancing strategies including least busy server (by active sessions or system load), even distribution by user, or a custom strategy based on an external script.
+2. Support for several load balancing strategies including least busy server by system load, even distribution by user, or a custom strategy based on an external script.
 
 3. The ability to add and remove nodes while the cluster is running.
 
