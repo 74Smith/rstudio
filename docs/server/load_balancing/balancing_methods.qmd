@@ -8,7 +8,7 @@ There are four methods available for balancing Workbench Sessions across a clust
 
 ### System load
 
-The `system-load` balancing method distributes sessions based on the active workload of available nodes:
+The default balancing method is `system-load`, which distributes sessions based on the active workload of available nodes:
 
 ```ini
 [config]
