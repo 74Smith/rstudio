@@ -149,11 +149,11 @@ website:
       - icon: house-fill
         href: https://www.rstudio.com
       - icon: question-circle-fill
-        href: https://support.rstudio.com/hc/en-us
+        href: https://support.posit.co/hc/en-us
       - icon: lightbulb-fill
-        href: https://solutions.rstudio.com
+        href: https://solutions.posit.co
       - icon: twitter
-        href: https://twitter.com/rstudio
+        href: https://twitter.com/posit_pbc
 format:
   html:
     # Controls whether external links open in new windows
