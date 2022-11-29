@@ -14,22 +14,22 @@ website:
       - text: Version
         menu:
           - text: Additional versions
-            url: https://docs.rstudio.com/rsw/documentation/
+            url: https://docs.posit.co/rsw/documentation/
       - text: "Guides"
         menu:
           - text: "Workbench Install Guide"
-            url: 'https://docs.rstudio.com/rsw/installation/'
+            url: 'https://docs.posit.co/rsw/installation/'
           - text: "Workbench Admin Guide"
-            url: 'https://docs.rstudio.com/ide/server-pro/'
+            url: 'https://docs.posit.co/ide/server-pro/'
           - text: "RStudio Open Source User Guide"
-            url: 'https://docs.rstudio.com/ide/user/'
+            url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
-        url: "https://www.rstudio.com/products/rstudio/release-notes/"      
+        url: "https://rstudio.com/products/rstudio/release-notes/"      
       - icon: house
-        url: https://docs.rstudio.com/
+        url: https://docs.posit.co/
         aria-label: Posit Documentation website
       - icon: question-circle
-        url: https://support.rstudio.com/
+        url: https://support.posit.co/
         aria-label: Posit Professional Support
       - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
         url: "https://posit.co"
@@ -144,10 +144,10 @@ website:
 
   page-footer:
     left: |
-      Copyright © 2022 RStudio, PBC. All Rights Reserved.
+      Copyright © 2022 Posit Software, PBC. All Rights Reserved.
     right:
       - icon: house-fill
-        href: https://www.rstudio.com
+        href: https://posit.co
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
       - icon: lightbulb-fill

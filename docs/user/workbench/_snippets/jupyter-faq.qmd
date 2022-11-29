@@ -1,14 +1,14 @@
 ### Can I publish my Dash/Streamlit/Bokeh/Shiny for Python application to Posit Connect?
 
-You can deploy Dash, Steamlit, Bokeh, and Shiny for Python applications to Posit Connect using the [`rsconnect-python` package](https://docs.rstudio.com/rsconnect-python/) from the terminal.
+You can deploy Dash, Steamlit, Bokeh, and Shiny for Python applications to Posit Connect using the [`rsconnect-python` package](https://docs.posit.co/rsconnect-python/) from the terminal.
 
 ### Can I deploy my Flask/FastAPI API to Posit Connect?
 
-You can deploy Flask and FastAPI APIs to Posit Connect using the [`rsconnect-python` package](https://docs.rstudio.com/rsconnect-python/) from the terminal.
+You can deploy Flask and FastAPI APIs to Posit Connect using the [`rsconnect-python` package](https://docs.posit.co/rsconnect-python/) from the terminal.
 
 ### Can I publish Jupyter Notebooks to Posit Connect?
 
-You can publish Jupyter Notebooks to Posit Connect using the [`rsconnect-python` package](https://docs.rstudio.com/rsconnect-python/) from the terminal.
+You can publish Jupyter Notebooks to Posit Connect using the [`rsconnect-python` package](https://docs.posit.co/rsconnect-python/) from the terminal.
 
 ### Can I schedule and email Jupyter Notebooks?
 

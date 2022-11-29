@@ -10,4 +10,4 @@ RStudio Pro is the commercial edition of the RStudio IDE. RStudio Pro is the ver
 
 RStudio Open Source is the freely available edition of the RStudio IDE.
 
-For more details, please refer to the [RStudio product page](https://www.rstudio.com/products/rstudio/).
+For more details, please refer to the [RStudio product page](https://posit.co/products/enterprise/rstudio/).
