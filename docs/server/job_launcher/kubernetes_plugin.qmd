@@ -53,9 +53,9 @@ If you are running the Launcher within a Kubernetes container, a few configurati
 
 | Config Option         | Obtained From                                                                |
 | --------------------- | ---------------------------------------------------------------------------- |
-| api-url               | https://\${KUBERNETES_SERVICE_HOST}:\${KUBERNETES_SERVICE_PORT}                |
-| auth-token            | /var/run/secrets/kubernetes.io/serviceaccount/token                          |
-| certificate-authority | Base64-encoded value of /var/run/secrets/kubernetes.io/serviceaccount/ca.crt |
+| api-url               | `https://\${KUBERNETES_SERVICE_HOST}:\${KUBERNETES_SERVICE_PORT}`              |
+| auth-token            | `/var/run/secrets/kubernetes.io/serviceaccount/token`                          |
+| certificate-authority | Base64-encoded value of `/var/run/secrets/kubernetes.io/serviceaccount/ca.crt` |
 
 ### User and group profiles {#kube-profiles}
 
@@ -63,13 +63,13 @@ The Kubernetes plugin also allows you to specify user and group configuration pr
 
 Profiles are divided into sections of three different types:
 
-Global ([*])
+- Global `([*])`
 
-Per-group ([@groupname])
+- Per-group `([@groupname])`
 
-Per-user ([username])
+- Per-user `([username])`
 
-Here’s an example profiles file that illustrates each of these types:
+Here is an example profiles file that illustrates each of these types:
 
 ```{.ini filename="/etc/rstudio/launcher.kubernetes.profiles.conf"}
 
@@ -130,7 +130,7 @@ In order to provide GPUs as a schedulable resource, you must first enable the fe
 
 {{< include /_preview_text.qmd >}}
 
-> Note: This feature is in beta. While its functionality is much more flexible than the [JSON overrides](#kube-json) feature, it is subject to change.
+> Note: This feature is in preview. While its functionality is much more flexible than the [JSON overrides](#kube-json) feature, it is subject to change.
 
 The new preferred method for modifying objects (jobs and services) submitted to Kubernetes is to use the new *templating* feature. This allows templating of the entire YAML payload that is submitted to the Kubernetes API using a syntax similar to [Helm charts](https://helm.sh/). This new method is easier to use than the previous `job-json-overrides` functionality, and allows for the use of conditional logic to make job modification dynamic, as opposed to the static transformations offered by `job-json-overrides`.
 
