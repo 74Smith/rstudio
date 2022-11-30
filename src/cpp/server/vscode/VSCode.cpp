@@ -510,14 +510,14 @@ Error initialize()
       {
          LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
             " is less than the required version " + minCodeServerVersion().toStr() +
-            " sessions will start without the VS Code Posit Workbench extension. To switch"
+            " sessions will start without the Posit Workbench VS Code extension. To switch"
             " to current code-server run 'rstudio-server configure-vs-code'"
             " to regenerate the vscode.conf configuration file.");
       }
 
       if (isValidInstall && !vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
       {
-         LOG_WARNING_MESSAGE("VS Code's Posit Workbench extension not found in "
+         LOG_WARNING_MESSAGE("The Posit Workbench VS Code extension not found in "
              + vscode::extensionDirectoryName() +
              ". Run 'rstudio-server install-vs-code-ext' to install the extension.");
       }
