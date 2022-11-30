@@ -929,7 +929,8 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          }
          jobIsRunning = jobStatus == "Running";
       }
-      else
+      // When only launcher jobs are enabled, don't expect the job for the session
+      else if (options().launcherSessionsEnabled())
       {
          // This is to cover the remote possibility that the job launcher loses the job corresponding for a session the user
          // tried to destroy. In that event, we still want to destroy the session here.
