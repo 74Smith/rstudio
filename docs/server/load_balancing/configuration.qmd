@@ -236,15 +236,16 @@ If either of the above conditions hold then Workbench won't be able to correctly
 Workbench's file locking scheme can be configured using a file at `/etc/rstudio/file-locks`. Valid entries are:
 
 -   `lock-type=[linkbased|advisory]`
+-   `use-symlinks=[0|1]`
 -   `refresh-rate=[seconds]`
 -   `timeout-interval=[seconds]`
 -   `enable-logging=[0|1]`
 -   `log-file=[path]`
 
-The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder Workbench uses for client state (typically `~/.local/share/rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts.
+The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder Workbench uses for client state (typically `~/.local/share/rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts. The `use-symlinks` option can be turned on with `linkbased` locking for filesystems that do not support hardlinks.
 
 ::: {.callout-note}
-If you are using EFS, the default lock type of `link-based` will not work. Instead, use the `advisory` lock type.
+If you are using EFS, the default lock type of `link-based` will not work by default. We recommend enabling `use-symlinks` for `linkbased` compatibility *or* using the `advisory` lock type.
 :::
 
 The `timeout-interval` and `refresh-rate` options can be used to configure how often the locks generated in the `linkbased` locking scheme are refreshed and reaped. By default, a process refreshes any locks it owns every 20 seconds, and scans for stale locks every 30 seconds. If an `rsession` process crashes, it can leave behind stale lock files; those lock files will be cleaned up after they expire by any newly-launched `rsession` processes.
