@@ -173,7 +173,7 @@ exec 2>&1
 echo "=============================================="
 echo "Started rstudio-diagnostics at $(date)"
 echo ""
-echo "RStudio Workbench Version: $(rstudio-server version)"
+echo "Posit Workbench Version: $(rstudio-server version)"
 
 echo "Hostname: $(hostname)"
 

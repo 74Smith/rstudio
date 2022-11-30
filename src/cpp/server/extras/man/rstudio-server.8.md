@@ -9,7 +9,7 @@ rstudio-server - a command-line interface for administering an RStudio server.
 
 # DESCRIPTION
 
-rstudio-server is a utility script containing a collection of subcommands for performing administrative actions on an RStudio Workbench instance. 
+rstudio-server is a utility script containing a collection of subcommands for performing administrative actions on an Posit Workbench instance. 
 
 # COMMANDS
 
@@ -101,16 +101,16 @@ The server's license can be managed through the **license-manager** command, whi
 : Applies an activation file from Posit Support to the server.
 
 **license-manager activate-offline-request** 
-: Starts the process of requesting a offline activation and generates a file you can send to RStudio to complete the activation. 
+: Starts the process of requesting a offline activation and generates a file you can send to Posit to complete the activation. 
 
 **license-manager acquire-lease-verbose** 
-: Attempts to acquire a lease on a floating license, printing diagnostic information while doing so. Not useful except as a troubleshooting tool; RStudio automatically acquires and releases leases during the normal course of operation, and also acquires a temporary lease while executing the **status** command.
+: Attempts to acquire a lease on a floating license, printing diagnostic information while doing so. Not useful except as a troubleshooting tool; Posit automatically acquires and releases leases during the normal course of operation, and also acquires a temporary lease while executing the **status** command.
 
 **license-manager begin-evaluation-offline** `EVALUATION-FILE`
 : Begins the evaluation period, using an evaluation file supplied by Posit Support.
 
 **license-manager begin-evaluation-request** 
-: Starts the process of requesting an evaluation period and generates a file you can send to RStudio. This typically isn't necessary except on air-gapped machines which can't automatically connect to the Internet to start an evaluation.
+: Starts the process of requesting an evaluation period and generates a file you can send to Posit. This typically isn't necessary except on air-gapped machines which can't automatically connect to the Internet to start an evaluation.
 
 **license-manager deactivate** `[--proxy=PROXY]`
 : Deactivates the current license, making it available so that it can be used on another server. If successful, removes one "activation" of the product key. Requires an Internet connection; use the `--proxy` option to specify a proxy URL.
@@ -119,7 +119,7 @@ The server's license can be managed through the **license-manager** command, whi
 : Clears a license server previously set with the **license-server** command. Used to switch from floating licensing to traditional key-based licensing.
 
 **license-manager deactivate-offline** 
-: Deactivates the current license and prints an offline deactivation request; the license won't be fully deactivated until you send the request to RStudio for processing.
+: Deactivates the current license and prints an offline deactivation request; the license won't be fully deactivated until you send the request to Posit for processing.
 
 **license-manager extend-evaluation** `EVALUATION-KEY`
 : Extends the evaluation period with an evaluation key supplied by Posit Support. Requires an Internet connection.
@@ -131,7 +131,7 @@ The server's license can be managed through the **license-manager** command, whi
 : Initializes the licensing system. This is normally done during installation, so only needs to be performed manually when using alternative installation methods or switching to userspace licensing with the `--userspace` flag (see administration guide).
 
 **license-manager license-server** `HOSTNAME|URL`
-: Sets the host (e.g. `license.corp.com:8989`) or URL (e.g. `https://license.corp.com/`) to use for floating licensing. Note that this has no effect unless RStudio is configured to use floating licensing; see documentation for `server-license-type`.
+: Sets the host (e.g. `license.corp.com:8989`) or URL (e.g. `https://license.corp.com/`) to use for floating licensing. Note that this has no effect unless Posit Workbench is configured to use floating licensing; see documentation for `server-license-type`.
 
 **license-manager verify**
 : Verifies that the current license is valid; prints basic information about the license and exits. Typically **status** will give you richer information.
@@ -148,7 +148,7 @@ The server's license can be managed through the **license-manager** command, whi
 : Tests the server's configuration for validity.
 
 **upload-minidump** `MINIDUMP`
-: Uploads a previously collected crash dump file (.dmp) to RStudio's crash reporting service. Requires an active Internet connection. Crash dump files can be found in the `crash-db-path` path set in your `crash-handler.conf` file.
+: Uploads a previously collected crash dump file (.dmp) to Workbench's crash reporting service. Requires an active Internet connection. Crash dump files can be found in the `crash-db-path` path set in your `crash-handler.conf` file.
 
 **verify-installation**
 : Performs a variety of tests to ensure that the server is installed and working correctly, including starting an R session, launching a trial job (if the Job Launcher is configured), etc.
@@ -163,7 +163,7 @@ The server's license can be managed through the **license-manager** command, whi
 : Creates the default configuration in /etc/rstudio/vscode.conf for using VS Code sessions. Pass `-h` to see additional options.
 
 **install-vs-code-ext** `[-l] [-v VERSION]`
-: Installs RStudio's VS Code extension, which enables integration between VS Code and RStudio Workbench. You may specify `-l` to install locally (only for the current user) and `-v` to download a specific version of the extension (advanced usage only).
+: Installs Posit's VS Code extension, which enables integration between VS Code and Posit Workbench. You may specify `-l` to install locally (only for the current user) and `-v` to download a specific version of the extension (advanced usage only).
 
 ## DATABASE
 

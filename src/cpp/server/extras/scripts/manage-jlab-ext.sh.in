@@ -14,7 +14,7 @@ setJupyterExecutable() {
 }
 
 echoInstallWarning() {
-   echo -e "\nWARNING An RStudio Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile, and you most likely must run the command with sudo:
+   echo -e "\nWARNING A Posit Workbench Extension has been developed for JupyterLab. To install the extension, run the following command from wherever sessions will run. Be careful to use the version of pip used by the Jupyter environment configured in $${EMPTY}configFile, and you most likely must run the command with sudo:
    sudo pip install $${EMPTY}{JLAB_EXT_NAME}"
 }
 
