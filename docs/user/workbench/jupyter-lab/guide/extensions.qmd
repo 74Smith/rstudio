@@ -29,9 +29,13 @@ The INSTALLED panel lists every extension currently installed, globally on the s
 
 The DISCOVER panel lists extensions in the NPM registry that are not installed. These are filtered by the search box at the top of the Extension Manager.
 
+::: callout-warning
+Installing extensions using the Extension Manager is currently not supported by Posit Workbench. Please refer to [Installing extensions](#installing-extensions) below for instructions on how to install extensions.
+:::
+
 ## Installing extensions
 
-We recommend installing extensions from [The Python Package Index](https://pypi.org/) (PyPI) with `pip` instead of utilizing the JuypterLab Extensions Manager UI. Installing with `pip` will allow for both source and prebuilt extensions, whereas only prebuilt extensions may be installed from the Extensions Manager UI.
+We recommend installing prebuilt extensions from [The Python Package Index](https://pypi.org/) (PyPI) with `pip`.
 
 ::: callout-note
 Installing an extension from a JupyterLab session with `pip` will default to installing in your user `site-packages` directory because the server `site-packages` directory is not writeable. To install an extension globally, an administrator with access to the server `site-packages` directory will need to execute the `pip` installation command.
@@ -44,5 +48,5 @@ After successfully installing an extension, press the refresh button located on 
 ![](../../images/jupyterlab/jupyterlab-extensions-refresh-button.png){fig-alt="JuypterLab extensions list refresh button"}
 
 ::: callout-note
-Source extensions require a rebuild of JupyterLab. After installing such an extension, restart your JupyterLab session to ensure full functionality.
+Some extensions, such as `jupyterlab-git`, have a server companion extension that require a restart of JupyterLab. After installing such an extension, start a new JupyterLab session to ensure full functionality.
 :::
