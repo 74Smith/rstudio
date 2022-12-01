@@ -5,19 +5,14 @@ FROM ubuntu:bionic
 
 ENV TZ="Etc/UTC"
 
-RUN apt-get update
-
-RUN apt-get install -y gnupg
+RUN apt-get update && apt-get install -y gnupg
 
 # set up for installation of R
 RUN set -x \
     && export DEBIAN_FRONTEND=noninteractive \
     && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu bionic-cran40/' >> /etc/apt/sources.list \
-    && apt-get update
-
-# install R and other packages needed
-RUN export DEBIAN_FRONTEND=noninteractive \
+    && apt-get update \
+    # install R and other packages needed
     && apt-get install -y --fix-missing \
     r-base \
     cmake \
