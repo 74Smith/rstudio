@@ -5031,6 +5031,12 @@ public class SessionsPopupMenuTests extends GWTTestCase
             return null;
         }
 
+        @Override
+        public AppCommand toggleRainbowFencedDivs() {
+            
+            return null;
+        }
+
     }
 
 }
