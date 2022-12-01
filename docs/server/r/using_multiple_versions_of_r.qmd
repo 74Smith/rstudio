@@ -115,6 +115,10 @@ modules-bin-path=/usr/local/Modules/4.1.3/init/sh
 
 Failure to do so will result in Posit Workbench being unable to verify the version, which will cause it to be unavailable for use.
 
+:::{.callout-note}
+Some R modules can take a long time to load, delaying the session start process. This can lead to an 'Unable to connect to service' error when trying to join the session. To avoid this error, increase the setting `rsession-proxy-max-wait-secs` in `rserver.conf` from default the default of 10 seconds to 60-300. A larger setting will have the downside of increasing the wait time until an error appears if a session exits unexpectedly.
+:::
+
 #### Reloading configuration
 
 In order for the changes to the `/etc/rstudio/r-versions` file to be detected, you must either restart RStudio (via `sudo rstudio-server restart`) or send the `SIGHUP` message to the `rserver` process. This can be done using `kill -s SIGHUP` to the server process, or via the `reload` command:
