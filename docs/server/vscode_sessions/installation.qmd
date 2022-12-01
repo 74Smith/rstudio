@@ -125,15 +125,27 @@ Installing the extension manually when a global installation directory is not in
 
 #### Manually installing extensions
 
-When VS Code sessions are configured with a global extensions directory, users without write access to this directory will not be able to install extensions and the extensions marketplace will be disabled. Otherwise, users are able to manage their own extensions, and installs must be performed on a per user basis by the user. There are three ways in which extensions can be installed:
+When VS Code sessions are configured with a global extensions directory, users without write access to this directory cannot install extensions, and the extensions marketplace will be disabled. Otherwise, users can manage their own extensions, and installs must be performed on a per-user basis by the user. There are three ways in which extensions can be installed:
 
-1.  Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI. Alternatively, this can be done via the command line with the following command, with the `--extensions-dir` argument omitted when a global directory is not in use:
+1.  Install the extension through `code-server`'s hosted repository which by default is configured to use [Open VSX](https://open-vsx.org). This can be done from within a VS Code session via the UI. Alternatively, this can be done via the command line with the following command, with the `--extensions-dir` argument omitted when a global directory is not in use:
 
-``` bash
-/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
-```
+    ``` bash
+    code-server --extensions-dir <extensions directory> --install-extension <extension publisher>.<extension name>
+    ```
 
-2.  Download an extension in VSIX format from an online marketplace such as [Open VSX](https://open-vsx.org). Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of `code-server`, it will fail to install. You can try using an older version of the extension in this case.
+    For example, when `code-server` is installed at the default location and you are using an extensions directory at `/opt/code-server/extensions`, to install the Python extension from Open VSX, run the following:
+
+    ``` python
+    /usr/lib/rstudio-server/bin/code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ms-python.python
+    ```
+
+2.  Download an extension in VSIX format from an online marketplace. Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of `code-server`, it will fail to install. You can try using an older version of the extension in this case.
+
+    For example, when `code-server` is installed at the default location, and you are using an extensions directory at `/opt/code-server/extensions`, to install an extension file named `my-extension.vsix`, run the following:
+
+    ``` bash
+    /usr/lib/rstudio-server/bin/code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ./my-extension.vsix
+    ```
 
 ::: callout-note
 It is against VS Code's Terms of Service to use the official Marketplace extensions with third party tools like `code-server`. We strongly recommend using a free and open source alternative like Open VSX.
