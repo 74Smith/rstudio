@@ -3544,8 +3544,8 @@ See `/src/gwt/tools/i18n-helpers/README.md`.
         windowMode="main"/>
 
    <cmd id="showAboutDialog"
-        label="About RStudio Pro..."
-        menuLabel="A_bout RStudio Pro"
+        label="About RStudio..."
+        menuLabel="A_bout RStudio"
         rebindable="false"
         windowMode="main"/>
 
