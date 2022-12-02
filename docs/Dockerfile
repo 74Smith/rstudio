@@ -5,16 +5,13 @@ FROM ubuntu:bionic
 
 ENV TZ="Etc/UTC"
 
-RUN apt-get update && apt-get install -y gnupg
-
+RUN apt-get update && apt-get install -y --no-install-recommends gnupg wget software-properties-common dirmngr
 # set up for installation of R
 RUN set -x \
     && export DEBIAN_FRONTEND=noninteractive \
     && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
     && apt-get update \
-    # install R and other packages needed
     && apt-get install -y --fix-missing \
-    r-base \
     cmake \
     curl \
     jq \
@@ -23,8 +20,14 @@ RUN set -x \
     libssl-dev \
     libxml2-dev \
     locales \
-    texlive-full \
-    wget
+    texlive-full
+
+# install R
+RUN wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | tee -a /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc \
+    && echo 'deb https://cloud.r-project.org/bin/linux/ubuntu bionic-cran40/' >> /etc/apt/sources.list \
+    && apt-get update \
+    && apt-get install -y r-base
+
 
 # install pandoc manually to a known good version
 RUN cd /tmp \
