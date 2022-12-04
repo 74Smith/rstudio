@@ -944,7 +944,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
          // Handle suspended R sessions that pre-date the addition of activityState, lastStateUpdated, and editor or marked themselves as suspending
          // when rworkspaces was not running and long enough ago that the job launcher removed the finished job.
          std::string curActivityState = activityState;
-         if (curActivityState == kActivityStateSuspending || (pSession->lastStateUpdated() == 0.0 && curActivityState == ""))
+         if (curActivityState == kActivityStateSaved || curActivityState == kActivityStateSuspending || (pSession->lastStateUpdated() == 0.0 && curActivityState == ""))
          {
             LOG_DEBUG_MESSAGE("Updating R session with no job from activityState to 'suspended' from: " + curActivityState + " for: " + pSession->id());
             pSession->setActivityState(kActivityStateSuspended, true);
