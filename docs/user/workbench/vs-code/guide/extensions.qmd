@@ -53,7 +53,7 @@ To return to a list of installed extensions, clear the text in the search box or
 
 ### Installing manually
 
-Extensions can be found and downloaded in VSIX format from online marketplaces such as [Open VSX](https://open-vsx.org). You can install extensions manually by uploading the VSIX file from the menu bar with the **Install from VSIX...** button. If the latest version of the extension is incompatible with the version of VS Code on Posit Workbench, it will fail to install. You can try using an older version of the extension in this case.
+Extensions can be found and downloaded from online marketplaces such as [Open VSX](https://open-vsx.org). You can install extensions manually by uploading a file in VSIX format from the menu bar with the **Install from VSIX...** button. If the latest version of the extension is incompatible with the version of VS Code on Posit Workbench, it will fail to install. You can try using an older version of the extension in this case.
 
 ![](../../images/vscode/vs-code-extensions-manual-install-example.png){fig-alt="VS Code extension manual VSIX file upload button"}
 
