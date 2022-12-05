@@ -192,9 +192,11 @@ Follow these additional steps to configure load balancing with Local Launcher Se
 Previous versions of Posit Workbench required open firewall ports between rservers in the range used by sessions. This is no longer required in the default configuration (see the `launcher-local-proxy` config option for details).
 :::
 
-4.  If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate for each launcher node uses the same address/hostname of the RSW service in the Subject Alternative Names field.
+5.  If Jupyter Labs or Jupyter Notebooks are in use, an addition range of ports beginning at `8888` will need to be opened to connect to the Jupyter sessions. Each Jupyter session requires an additional port, so the length of the range must be large enough to satisfy all the Jupyter sessions expected to run on the node. For example if 10 Jupyter sessions were expected to run on one node, a range `8888-8898` would need to be opened.
 
-5.  To permanently remove a node from the cluster, it's important to first stop all sessions running on that node. Sessions on a stopped node will remain in an active status until that node is restarted.
+6.  To permanently remove a node from the cluster, it's important to first stop all sessions running on that node. Sessions on a stopped node will remain in an active status until that node is restarted.
+
+7.  If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate for each launcher node uses the list of cluster ip-addresses in its Subject Alternative Names field. Currently the Job Launcher only uses ip-addresses to connect to each node in the cluster and so certificate verification will not work using hostnames.
 
 For more information, see the [Local Plugin](../job_launcher/local_plugin.html) section of the Job Launcher documentation.
 
