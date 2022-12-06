@@ -1,5 +1,4 @@
-
-## RStudio 2022-12.0 "Elsbeth Geranium" Release Notes
+## RStudio 2023-03.0 "Cherry Blossom" Release Notes
 
 ### New
 
@@ -88,18 +87,4 @@
 - Experimental (preview) support for RedHat Enterprise Linux 9 and compatible platforms, such as Rocky Linux 9
 
 ### Fixed
-
-- Fixed an issue where the console history scroll position was not preserved when switching focus to a separate application (#1638)
-- Fixed an issue where Find in Files could omit matches in some cases on Windows (#11736)
-- Fixed an issue where the Git History window inverted the display of merge diffs (#10150)
-- Fixed an issue where Find in Files could fail to find results with certain versions of git (#11822)
-- Fixed visual mode outline missing nested R code chunks (#11410)
-- Fixed an issue where chunks containing multibyte characters was not executed correctly (#10632)
-- Fixed bringing main window under active secondary window when executing background command (#11407)
-- Fix for schema version comparison that breaks db in downgrade -> upgrade scenarios (rstudio-pro#3572)
-- Fixed an issue in the Electron build of the IDE on Macs where users could not clone a git repository via password-protected SSH or HTTPS (#11693)
-- Fixed scroll speed sensitivity for Mac and Linux and added a preference to adjust it (#11578)
-- Fixed an issue in server environments where invoking `systemd` directly could lead to orphaned processes and undefined behavior. Processes are now cleaned up more consistently as a part of server or launcher shutdown. (rstudio/rstudio-pro#2585)
-- RStudio sessions now shut down and suspend properly when they receive a `SIGTERM` signal, as they have for `SIGUSR2` (rstudio/rstudio-pro#2585)
-- Fixed an issue where `ssl-hsts-include-subdomains=1` would render Workbench non-functional. The setting now works as expected. (rstudio/rstudio-pro#3010)
-- Fixed an issue where the `suspend-session`, `suspend-all`, and `kill-all` subcommands of `rstudio-server` did not work when using the Launcher. (rstudio/rstudio-pro#4007)
+- Fixed an issue where the plots displayed in the inline preview were incorrectly scaled on devices with high DPI (#4521, #2098, #10825, #7028, #4913).
