@@ -105,6 +105,8 @@ interface LaunchInput {
     show_clusters: ShowClusterType;
     workbenches: Array<string>;
     show_workbenches: Boolean;
+    aws_roles?: Array<string>;
+    default_aws_role?: string | null;
 }
 interface LaunchSpec {
     cluster: string;
@@ -116,6 +118,7 @@ interface LaunchSpec {
     name: string;
     resource_limits: Array<ResourceLimit>;
     resource_profile?: string;
+    aws_role?: string;
 }
 interface LauncherUIOptions {
     fieldset_class: string;
@@ -225,6 +228,7 @@ declare class LauncherUI {
     options: HTMLElement;
     workbench: HTMLSelectElement;
     cluster: HTMLSelectElement;
+    awsRole: HTMLSelectElement;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;
     constraints: Array<PlacementControl>;

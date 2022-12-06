@@ -18,6 +18,8 @@
 
 #include <shared_core/Error.hpp>
 #include <shared_core/json/Json.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 
 #include <server_core/ServerDatabase.hpp>
 
@@ -47,6 +49,14 @@ core::Error updateStoredToken(const std::string& username,
 core::Error maybeRegisterIdentity(const std::string& username,
                                   const core::json::Object& openIdResponse,
                                   boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+// RPC handler for querying a user's AWS roles, if any, from the homepage.
+void handleListAwsRoles(const std::string& username,
+                        const core::http::Request& request,
+                        core::http::Response* pResponse,
+                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+core::Error registerRpcHandlers();
 
 } // namespace openid_auth
 } // namespace server

@@ -198,6 +198,13 @@ export interface IRpcError {
   error: IError;
 }
 
+export interface IAwsRolesResult {
+  error?: IError;
+  result: boolean;
+  role_arns?: string[];
+  role_session_name?: string;
+}
+
 export interface IModel {
   username: string;
   systemUsername: string;

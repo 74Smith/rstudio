@@ -852,6 +852,36 @@ var LauncherUI = (function () {
         clusterHost.appendChild(this.cluster);
         clusterControl.addControl(clusterHost);
         form.appendChild(clusterControl.host);
+        if (this.input.aws_roles && this.input.aws_roles.length > 0) {
+            var awsRoleControl = new LabeledFormControl(this.uiOptions, 'AWS Role');
+            this.awsRole = document.createElement('select');
+            this.awsRole.id = awsRoleControl.controlId;
+            this.awsRole.className = this.uiOptions.select_class;
+            this.awsRole.addEventListener('change', function () {
+                var _a;
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+            });
+            for (var _b = 0, _c = this.input.aws_roles; _b < _c.length; _b++) {
+                var role = _c[_b];
+                var option = document.createElement('option');
+                option.value = role;
+                option.text = role;
+                if (this.input.default_aws_role === role) {
+                    option.selected = true;
+                }
+                if (this.resuming() && this.input.launch_spec.aws_role) {
+                    if (role === this.input.launch_spec.aws_role) {
+                        option.selected = true;
+                    }
+                }
+                this.awsRole.add(option);
+            }
+            var awsRoleHost = document.createElement('div');
+            awsRoleHost.className = "col-sm-6 input-group";
+            awsRoleHost.appendChild(this.awsRole);
+            awsRoleControl.addControl(awsRoleHost);
+            form.appendChild(awsRoleControl.host);
+        }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
             this.options.className = this.uiOptions.fieldset_class;
@@ -1153,6 +1183,9 @@ var LauncherUI = (function () {
             spec.container_image = "";
             spec.default_image = "";
             spec.container_images = [""];
+        }
+        if (this.awsRole && this.awsRole.value !== "None") {
+            spec.aws_role = this.awsRole.value;
         }
         if (this.resourceProfile) {
             spec.resource_profile = this.resourceProfile.profile();

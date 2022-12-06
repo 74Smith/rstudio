@@ -247,6 +247,12 @@ void openIdSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 
 Error initialize()
 {
+   Error error = registerRpcHandlers();
+   if (error)
+   {
+      return error;
+   }
+
    // register ourselves as the auth handler if requested
    if (server::getServerBoolOption(kAuthOpenId))
    {
