@@ -62,7 +62,7 @@ book:
 
   page-footer:
     left: |
-      Copyright © 2021 RStudio, PBC. All Rights Reserved.
+      Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
     right:
       - icon: house-fill
         href: https://www.rstudio.com
