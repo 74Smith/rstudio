@@ -1274,11 +1274,8 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    if (!url.isValid())
    {
       // not a valid url - we assume this is just a hostname or IP address
-      if (!boost::algorithm::contains(serverAddress, "http"))
-      {
-         protocol.append("://");
-         serverAddress.insert(0, protocol);
-      }
+      protocol.append("://");
+      serverAddress.insert(0, protocol);
 
       boost::regex urlRegex("http(s)?://[^:]+:(.*)");
       if (!boost::regex_match(serverAddress, urlRegex))
