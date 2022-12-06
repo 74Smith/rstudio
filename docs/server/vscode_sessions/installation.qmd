@@ -89,7 +89,11 @@ Extensions being installed from Open VSX will not be re-installed unless they ar
 
 #### Recommended extensions
 
-We recommend installing the following extensions.
+We recommend installing the following extensions:
+
+-   [Quarto](#quarto)
+-   [Python](#python)
+-   [R](#r)
 
 ##### [Quarto](https://open-vsx.org/extension/quarto/quarto)
 
@@ -121,50 +125,6 @@ The R extension provides support for the R programming language.
 To pre-install the latest version of the R extension from Open VSX, include the following line in `vscode.extensions.conf`:
 
     REditorSupport.r
-
-##### [Code Spell Checker](https://open-vsx.org/extension/streetsidesoftware/code-spell-checker)
-
-The Code Spell Checker extension provides basic spell checking that works with code and documents. In text-based documents like `.md` and `.qmd` files, the spell checker checks all words. In code-based documents like `.py` and `.R` files, the spell checker only checks strings and comments.
-
-To pre-install the latest version of the Code Spell Checker extension from Open VSX, include the following line in `vscode.extensions.conf`:
-
-    streetsidesoftware.code-spell-checker
-
-##### [Git Graph](https://open-vsx.org/extension/mhutchie/git-graph)
-
-Git Graph creates a visual and interactive graph of your git repository. The extension allows you to perform common git operations without using the terminal.
-
-To pre-install the latest version of the Git Graph extension from Open VSX, include the following line in `vscode.extensions.conf`:
-
-    mhutchie.git-graph
-
-##### [Project Manager](https://open-vsx.org/extension/alefragnani/project-manager)
-
-VS Code allows you to work on a specific project by opening the project's root directory with VS Code. The Project Manager extension extends this capability by adding several helpful features:
-
--   Save folders or workspaces as projects that are exposed via the sidebar
--   Auto-detection of all git repositories as projects
--   The ability to quickly switch between projects
-
-To pre-install the latest version of the Project Manager extension from Open VSX, include the following line in `vscode.extensions.conf`:
-
-    alefragnani.project-manager
-
-##### [File Utils](https://open-vsx.org/extension/sleistner/vscode-fileutils)
-
-File Utils provides a convenient way to quickly perform actions on files and directories. Users can perform common operations on files and directories, such as renaming, deleting, and moving the following by using the Command Palette or by right-clicking the file/directory.
-
-To pre-install the latest version of the File Utils extension from Open VSX, include the following line in `vscode.extensions.conf`:
-
-    sleistner.vscode-fileutils
-
-##### [Path Intellisense](https://open-vsx.org/extension/christian-kohler/path-intellisense)
-
-The Path Intellisense extension provides auto-completion for file names and directories.
-
-To pre-install the latest version of the Path Intellisense extension from Open VSX, include the following line in `vscode.extensions.conf`:
-
-    christian-kohler.path-intellisense
 
 ### Manual installation
 
