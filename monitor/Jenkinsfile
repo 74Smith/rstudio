@@ -36,6 +36,8 @@ if (params.RSTUDIO_VERSION_SUFFIX != 0) {
 
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
 
+currentBuild.displayName = "${rstudioVersion}"
+
 try {
     timestamps {
         def products = [

@@ -59,6 +59,7 @@ pipeline {
           dir(extDir) {
             sh "EXT_VERSION=${extVersion} ./configure"
           }
+          currentBuild.displayName = "${extVersion}"
         }
       }
     }
