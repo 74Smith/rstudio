@@ -541,7 +541,6 @@ try {
         // additionally, run qa-automation against the version we've just built
         if (env.JOB_NAME.startsWith('IDE/pro-pipeline')) {
           trigger_external_build('IDE/pro-docs-pipeline')
-          trigger_external_build('IDE/launcher-docs-pipeline')
           trigger_external_build('IDE/pro-desktop-docs-pipeline')
           trigger_external_build('IDE/qa-automation')
           trigger_external_build('IDE/monitor-pipeline')
