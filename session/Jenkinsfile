@@ -52,10 +52,10 @@ if (params.RSTUDIO_VERSION_SUFFIX != 0) {
     rstudioVersion = "${rstudioVersion}${params.RSTUDIO_VERSION_SUFFIX}"
 }
 
-currentBuild.displayName = "${rstudioVersion}"
-
 messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${rstudioVersion}>"
 messageSuffix = ""
+
+currentBuild.displayName = "${rstudioVersion}"
 
 try {
     timestamps {
