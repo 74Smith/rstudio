@@ -570,7 +570,6 @@ try {
           trigger_external_build('IDE/pro-docs-pipeline')
           trigger_external_build('IDE/rstudio-user-guide')
           trigger_external_build('IDE/workbench-user-guide')
-          trigger_external_build('IDE/launcher-docs-pipeline')
           trigger_external_build('IDE/pro-desktop-docs-pipeline')
           trigger_external_build('IDE/qa-automation')
           trigger_external_build('IDE/monitor-pipeline')
