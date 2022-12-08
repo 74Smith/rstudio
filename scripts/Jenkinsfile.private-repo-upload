@@ -13,6 +13,9 @@ pipeline {
     stages {
         stage('Setup') {
             steps {
+                script {
+                    currentBuild.displayName = "${RSTUDIO_VERSION}"
+                }
                 sh 'pip install --upgrade cloudsmith-cli'
             }
         }

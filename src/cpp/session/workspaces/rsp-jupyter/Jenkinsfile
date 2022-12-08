@@ -11,6 +11,9 @@ pipeline {
 
     stage('Checkout') {
       steps {
+        script {
+          currentBuild.displayName = "${rstudioVersion}"
+        }
         checkout scm
       }
     }
