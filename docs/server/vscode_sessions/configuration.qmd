@@ -36,7 +36,7 @@ default-session-container-image=rstudio:vscode-session
 
 #### SSL Configuration
 
-Many VS Code features, including displaying web views, require enabling SSL. When SSL is not enabled, sessions will display a warning dialog informing users that they are using an insecure context, and some functionality will not work as expected. See [SSL configuration](../access_and_security/secure_sockets.html#ssl-configuration) for instructions on enabling SSL.
+Many VS Code features, including displaying web views, require enabling HTTPS using a trusted certificate. When HTTPS is not enabled or the certificate used is not trusted by the user's browser, sessions will display a warning dialog informing users that they are using an insecure context, and some functionality will not work as expected. See [SSL configuration](../access_and_security/secure_sockets.html#ssl-configuration) for instructions on enabling SSL.
 
 ### VS Code code-server versions
 
