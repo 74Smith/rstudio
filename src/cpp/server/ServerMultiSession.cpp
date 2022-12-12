@@ -342,7 +342,7 @@ void sessionContextRequestFilter(
             boost::smatch match;
             boost::regex re("(/s/[0-9a-z]+/p/[0-9a-z]{8}/)");
             if (context.scope.isVSCode() && regex_utils::search(uri, match, re))
-               pRequest->addHeader(kForwardedPrefixHeader, match.str(1));         
+               pRequest->addHeader(kForwardedPrefixHeader, baseAddress + match.str(1));
          }
          else
          {
