@@ -1253,8 +1253,10 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
 {
    // add env variables required for Jupyter and VS Code port proxying to profile
    r_util::parseSessionUrl(sessionUrl, nullptr, pSessionPrefix, pUrlWithoutPrefix, pBaseUrl);
-   pProfile->config.environment.push_back({kUriSchemeEnvVar, isSecureRequest ? "https" : "http"});
+   std::string protocol = isSecureRequest ? "https" : "http";
+   pProfile->config.environment.push_back({kUriSchemeEnvVar, protocol});
 
+   // variables required to form the user's proxied servers URLs
    std::string rsServerUrl = boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "");
    std::string rsSessionUrl = *pBaseUrl + *pSessionPrefix;
    std::string rsPortToken = server_core::generateNewPortToken();
@@ -1265,6 +1267,24 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
    pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
    pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
+   
+   // env variables require for VS Code Jobs
+   std::string serverAddress = options().getOverlayOption(kLauncherSessionsCallbackAddress);
+   http::URL url(serverAddress);
+   if (!url.isValid())
+   {
+      // not a valid url - we assume this is just a hostname or IP address
+      protocol.append("://");
+      serverAddress.insert(0, protocol);
+
+      boost::regex urlRegex("http(s)?://[^:]+:(.*)");
+      if (!boost::regex_match(serverAddress, urlRegex))
+      {
+         serverAddress.append(":" + options().wwwPort());
+      }
+   }
+
+   pProfile->config.environment.push_back({kServerAddressEnvVar, serverAddress});
    pProfile->config.environment.push_back({kRVersionsJsonFilePathEnvVar, server::getServerPathOption(kRVersionsPath).getAbsolutePath()});
    pProfile->config.environment.push_back({kPyVersionsJsonFilePathEnvVar, py_versions::rVersionPathToPyVersionPath()});
 }

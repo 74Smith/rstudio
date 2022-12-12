@@ -113,7 +113,7 @@ website:
           
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC formerly RStudio, PBC. All Rights Reserved.
+      Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
     right:
       - icon: house-fill
         href: https://www.posit.co
