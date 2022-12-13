@@ -38,7 +38,6 @@ RUN cd /tmp \
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
 # temporarily configure to always pull latest Quarto release
-# only until we are ready to release 2022.06
 #ARG QUARTO_VERSION=`curl https://api.github.com/repos/quarto-dev/quarto-cli/releases | jq ".[0].tag_name" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'`
 
 ENV DEBIAN_FRONTEND=noninteractive
