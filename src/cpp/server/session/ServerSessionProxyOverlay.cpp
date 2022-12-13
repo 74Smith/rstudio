@@ -323,7 +323,7 @@ void removeProxyPortPrefixFromRedirectUrl(http::Response& response)
    {
       boost::smatch match;
       // no_mod_m flag to turn off multiline mode for '^' to match start of string only
-      boost::regex removeProxyPortRegex("^(/proxy/[0-9]+)/s/[0-9a-z]+/p/[0-9a-z]{8}/", boost::regex_constants::no_mod_m);
+      boost::regex removeProxyPortRegex("^(/proxy/[0-9]+)/.*/s/[0-9a-z]+/p/[0-9a-z]{8}/", boost::regex_constants::no_mod_m);
       if (regex_utils::search(location, match, removeProxyPortRegex))
          response.setHeader("location", location.substr(match.str(1).length()));
    }
