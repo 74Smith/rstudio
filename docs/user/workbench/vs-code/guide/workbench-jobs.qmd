@@ -4,7 +4,7 @@ title: "Utilizing the Workbench Job Launcher"
 
 ## The Workbench Jobs pane
 
-Navigate to the Posit Workbench Extension tab in the left sidebar to view the Proxied Servers pane, which provides controls for starting new jobs as well as a list for viewing the status of existing jobs.
+Navigate to the Posit Workbench Extension tab in the left sidebar to view the Workbench Jobs pane, which provides controls for starting new jobs as well as a list for viewing the status of existing jobs.
 
 ![](../../images/vscode/vscode-wb-jobs-pane.png){fig-alt="VS Code Workbench extension highlighting the Workbench Jobs pane"}
 
