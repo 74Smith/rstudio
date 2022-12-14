@@ -78,7 +78,7 @@ try {
           [os: 'opensuse15', arch: 'amd64', node: 'docker'],
           [os: 'fedora36', arch: 'amd64', node: 'docker'],
           [os: 'fedora36', arch: 'arm64', node: 'arm64'],
-          [os: 'rhel8', arch: 'amd64', node: 'docker']
+          [os: 'rhel8', arch: 'amd64', node: 'docker'],
           [os: 'rhel9', arch: 'amd64', node: 'docker']
         ]
 
