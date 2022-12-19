@@ -30,12 +30,12 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 #
 # This may need to be tweaked each release as we add/drop/change binary/OS support
 RSTUDIO_DESKTOP_SUFFIX=(
-  "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "desktop/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "desktop/jammy/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "desktop/centos7/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
-  "desktop/rhel8/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
+  "electron/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
+  "electron/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
+  "electron/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
+  "electron/jammy/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
+  "electron/centos7/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
+  "electron/rhel8/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
 )
 
 RSTUDIO_REPO=(
