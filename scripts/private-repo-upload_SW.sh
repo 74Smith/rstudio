@@ -39,12 +39,12 @@ RSTUDIO_DESKTOP_SUFFIX=(
 )
 
 RSTUDIO_REPO=(
-  "rstudio/beta/debian/buster"
-  "rstudio/beta/ubuntu/bionic"
-  "rstudio/beta/ubuntu/focal"
-  "rstudio/beta/ubuntu/jammy"
-  "rstudio/beta/el/7"
-  "rstudio/beta/el/8"
+  "rstudio/open/debian/buster"
+  "rstudio/open/ubuntu/bionic"
+  "rstudio/open/ubuntu/focal"
+  "rstudio/open/ubuntu/jammy"
+  "rstudio/open/el/7"
+  "rstudio/open/el/8"
 )
 
 len=${#RSTUDIO_DESKTOP_SUFFIX[@]}
