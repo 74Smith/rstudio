@@ -1,16 +1,23 @@
 #!/usr/bin/env bash
 
-RSTUDIO_DESKTOP_VERSION=$1
-
 # No reason to continue if no version provided
-if [ -z "$RSTUDIO_DESKTOP_VERSION" ]
+if [ -z "$1" ]
 then
   echo "No desktop version provided, aborting"
   exit 22
 fi
 
+pro_ver=$1
+if [[ ! $pro_ver =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]+\+[0-9]+\.pro[0-9]+$ ]]; then
+ echo "Invalid version; use YEAR.MONTH.PATCH+BUILD.proSUFFIX"
+ exit 1
+fi
+
+os_ver=$(echo $pro_ver | sed 's/\.pro[0-9]*//')
+
 # Change any + to -
-RSTUDIO_DESKTOP_VERSION=$(echo $RSTUDIO_DESKTOP_VERSION | sed 's/+/-/g')
+pro_ver=$(echo $pro_ver | sed 's/+/-/g')
+os_ver=$(echo $os_ver | sed 's/+/-/g')
 
 # DRY_RUN passed as parameter to Jenkins job. Defaults to the string "false"
 if [[ $DRY_RUN = "true" ]]
@@ -30,12 +37,18 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 #
 # This may need to be tweaked each release as we add/drop/change binary/OS support
 RSTUDIO_DESKTOP_SUFFIX=(
-  "electron/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "electron/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "electron/bionic/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "electron/jammy/amd64/rstudio-$RSTUDIO_DESKTOP_VERSION-amd64.deb"
-  "electron/centos7/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
-  "electron/rhel8/x86_64/rstudio-$RSTUDIO_DESKTOP_VERSION-x86_64.rpm"
+  "electron/bionic/amd64/rstudio-$os_ver-amd64.deb"
+  "electron/bionic/amd64/rstudio-$os_ver-amd64.deb"
+  "electron/bionic/amd64/rstudio-$os_ver-amd64.deb"
+  "electron/jammy/amd64/rstudio-$os_ver-amd64.deb"
+  "electron/centos7/x86_64/rstudio-$os_ver-x86_64.rpm"
+  "electron/rhel8/x86_64/rstudio-$os_ver-x86_64.rpm"
+  "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb"
+  "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb"
+  "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb"
+  "desktop/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb"
+  "desktop/centos7/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "desktop/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
 )
 
 RSTUDIO_REPO=(
@@ -45,6 +58,12 @@ RSTUDIO_REPO=(
   "rstudio/open/ubuntu/jammy"
   "rstudio/open/el/7"
   "rstudio/open/el/8"
+  "rstudio/pro/debian/buster"
+  "rstudio/pro/ubuntu/bionic"
+  "rstudio/pro/ubuntu/focal"
+  "rstudio/pro/ubuntu/jammy"
+  "rstudio/pro/el/7"
+  "rstudio/pro/el/8"
 )
 
 len=${#RSTUDIO_DESKTOP_SUFFIX[@]}
