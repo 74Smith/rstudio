@@ -45,8 +45,6 @@ RSTUDIO_SUFFIX=(
   "electron/centos7/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/rhel8/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/opensuse15/x86_64/rstudio-$os_ver-x86_64.rpm"
-  "electron/windows/RStudio-$os_ver.exe"
-  "electron/macos/RStudio-$os_ver.dmg"
   # OSS
   "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #debian10
   "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu18
@@ -63,8 +61,6 @@ RSTUDIO_SUFFIX=(
   "desktop/centos7/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   "desktop/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   "desktop/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  "desktop/windows/RStudio-pro-$pro_ver.exe"
-  "desktop/macos/RStudio-pro-$pro_ver.dmg"
   # Workbench
   "server/bionic/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian10
   "server/bionic/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu18
@@ -84,8 +80,6 @@ RSTUDIO_REPO=(
   "rstudio/open/el/7"
   "rstudio/open/el/8"
   "rstudio/open/opensuse/15"
-  "rstudio/open/windows"
-  "rstudio/open/macos"
   # OSS
   "rstudio/open/debian/buster"
   "rstudio/open/ubuntu/bionic"
@@ -102,8 +96,6 @@ RSTUDIO_REPO=(
   "rstudio/pro/el/7"
   "rstudio/pro/el/8"
   "rstudio/pro/opensuse/15"
-  "rstudio/pro/windows"
-  "rstudio/pro/macos"
   # Workbench
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/bionic"
