@@ -44,6 +44,9 @@ RSTUDIO_SUFFIX=(
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb"
   "electron/centos7/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/rhel8/x86_64/rstudio-$os_ver-x86_64.rpm"
+  "electron/opensuse15/x86_64/rstudio-$oss_ver-x86_64.rpm"
+  "electron/windows/RStudio-$oss_ver.exe"
+  "electron/macos/RStudio-$oss_ver.dmg"
   # OSS
   "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #debian10
   "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu18
@@ -51,6 +54,7 @@ RSTUDIO_SUFFIX=(
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb"
   "server/centos7/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/rhel8/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
+  "server/opensuse15/x86_64/rstudio-server-$oss_ver-x86_64.rpm"
   # Desktop Pro
   "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
   "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu18
@@ -58,6 +62,9 @@ RSTUDIO_SUFFIX=(
   "desktop/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb"
   "desktop/centos7/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   "desktop/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "desktop/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "desktop/windows/RStudio-pro-$pro_ver.exe"
+  "desktop/macos/RStudio-pro-$pro_ver.dmg"
   # Workbench
   "server/bionic/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian10
   "server/bionic/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu18
@@ -65,6 +72,7 @@ RSTUDIO_SUFFIX=(
   "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb"
   "server/centos7/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
   "server/rhel8/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
+  "server/opensuse15/x86_64/rstudio-workbench-$pro_ver-x86_64.rpm"
 )
 
 RSTUDIO_REPO=(
@@ -75,6 +83,9 @@ RSTUDIO_REPO=(
   "rstudio/open/ubuntu/jammy"
   "rstudio/open/el/7"
   "rstudio/open/el/8"
+  "rstudio/open/opensuse/15"
+  "rstudio/open/windows"
+  "rstudio/open/macos"
   # OSS
   "rstudio/open/debian/buster"
   "rstudio/open/ubuntu/bionic"
@@ -82,6 +93,7 @@ RSTUDIO_REPO=(
   "rstudio/open/ubuntu/jammy"
   "rstudio/open/el/7"
   "rstudio/open/el/8"
+  "rstudio/open/opensuse/15"
   # Desktop Pro
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/bionic"
@@ -89,6 +101,9 @@ RSTUDIO_REPO=(
   "rstudio/pro/ubuntu/jammy"
   "rstudio/pro/el/7"
   "rstudio/pro/el/8"
+  "rstudio/pro/opensuse/15"
+  "rstudio/pro/windows"
+  "rstudio/pro/macos"
   # Workbench
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/bionic"
@@ -96,6 +111,7 @@ RSTUDIO_REPO=(
   "rstudio/pro/ubuntu/jammy"
   "rstudio/pro/el/7"
   "rstudio/pro/el/8"
+  "rstudio/pro/opensuse/15"
 )
 
 len=${#RSTUDIO_SUFFIX[@]}
