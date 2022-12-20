@@ -44,9 +44,9 @@ RSTUDIO_SUFFIX=(
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb"
   "electron/centos7/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/rhel8/x86_64/rstudio-$os_ver-x86_64.rpm"
-  "electron/opensuse15/x86_64/rstudio-$oss_ver-x86_64.rpm"
-  "electron/windows/RStudio-$oss_ver.exe"
-  "electron/macos/RStudio-$oss_ver.dmg"
+  "electron/opensuse15/x86_64/rstudio-$os_ver-x86_64.rpm"
+  "electron/windows/RStudio-$os_ver.exe"
+  "electron/macos/RStudio-$os_ver.dmg"
   # OSS
   "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #debian10
   "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu18
@@ -54,7 +54,7 @@ RSTUDIO_SUFFIX=(
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb"
   "server/centos7/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/rhel8/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
-  "server/opensuse15/x86_64/rstudio-server-$oss_ver-x86_64.rpm"
+  "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm"
   # Desktop Pro
   "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
   "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu18
@@ -113,6 +113,11 @@ RSTUDIO_REPO=(
   "rstudio/pro/el/8"
   "rstudio/pro/opensuse/15"
 )
+
+if [ ! ${#RSTUDIO_SUFFIX[@]} -eq ${#RSTUDIO_REPO[@]} ]; then
+ echo "RSTUDIO_SUFFIX and RSTUDIO_REPO shoud be the same length"
+ exit 1
+fi
 
 len=${#RSTUDIO_SUFFIX[@]}
 
