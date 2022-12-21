@@ -135,10 +135,6 @@ set(CORE_SOURCE_FILES
    zlib/zlib.cpp
 )
 
-if (RSTUDIO_HAS_SOCI)
-   list(APPEND CORE_SOURCE_FILES Database.cpp)
-endif()
-
 # UNIX specific
 if (UNIX)
 
@@ -351,11 +347,17 @@ target_link_libraries(rstudio-core
    rstudio-core-hunspell
    ${Boost_LIBRARIES}
    ${CRASHPAD_LIBRARIES}
-   ${SOCI_LIBRARIES}
    ${CORE_SYSTEM_LIBRARIES}
    ${YAML_CPP_LIBRARIES}
    fmt::fmt
 )
+
+# define a shared library for components that use the database
+if (RSTUDIO_HAS_SOCI)
+   add_library(rstudio-core-db STATIC Database.cpp ${CORE_HEADER_FILES})
+   define_source_file_names(rstudio-core-db)
+   target_link_libraries(rstudio-core-db rstudio-core ${SOCI_LIBRARIES})
+endif()
 
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)
@@ -380,6 +382,10 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       ${SOCI_LIBRARIES}
       ${CORE_SYSTEM_LIBRARIES}
    )
+
+   if(RSTUDIO_HAS_SOCI)
+      target_link_libraries(rstudio-core-tests rstudio-core-db)
+   endif()
 
    if(WIN32)
       target_link_libraries(rstudio-core-tests rstudio-core-zlib)
