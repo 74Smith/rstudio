@@ -130,7 +130,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **default-rsconnect-server**   
-Specifies the default Posit Connect server URL.  
+Specifies the default RStudio Connect server URL.  
   
 Type: string  
 Default: `<empty string>  `
