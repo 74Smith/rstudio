@@ -3,7 +3,7 @@
 
 ## Purpose
 
-This folder contains build scripts which produce the *Monitor Package*, which is an assortment of binaries that are compiled from sources in RStudio Workbench and packaged for consumption in other RStudio professional products, including Shiny Server Pro, RStudio Package Manager, and Posit Connect.
+This folder contains build scripts which produce the *Monitor Package*, which is an assortment of binaries that are compiled from sources in RStudio Workbench and packaged for consumption in other RStudio professional products, including Shiny Server Pro, Posit Package Manager, and Posit Connect.
 
 These binaries include:
 
