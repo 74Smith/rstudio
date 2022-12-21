@@ -79,7 +79,7 @@ RSTUDIO_REPO=(
   "rstudio/open/ubuntu/jammy"
   "rstudio/open/el/7"
   "rstudio/open/el/8"
-  "rstudio/open/opensuse/15"
+  "rstudio/open/opensuse/15.4"
   # OSS
   "rstudio/open/debian/buster"
   "rstudio/open/ubuntu/bionic"
@@ -87,7 +87,7 @@ RSTUDIO_REPO=(
   "rstudio/open/ubuntu/jammy"
   "rstudio/open/el/7"
   "rstudio/open/el/8"
-  "rstudio/open/opensuse/15"
+  "rstudio/open/opensuse/15.4"
   # Desktop Pro
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/bionic"
@@ -95,7 +95,7 @@ RSTUDIO_REPO=(
   "rstudio/pro/ubuntu/jammy"
   "rstudio/pro/el/7"
   "rstudio/pro/el/8"
-  "rstudio/pro/opensuse/15"
+  "rstudio/pro/opensuse/15.4"
   # Workbench
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/bionic"
@@ -103,7 +103,7 @@ RSTUDIO_REPO=(
   "rstudio/pro/ubuntu/jammy"
   "rstudio/pro/el/7"
   "rstudio/pro/el/8"
-  "rstudio/pro/opensuse/15"
+  "rstudio/pro/opensuse/15.4"
 )
 
 if [ ! ${#RSTUDIO_SUFFIX[@]} -eq ${#RSTUDIO_REPO[@]} ]; then
