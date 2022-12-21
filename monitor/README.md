@@ -3,7 +3,7 @@
 
 ## Purpose
 
-This folder contains build scripts which produce the *Monitor Package*, which is an assortment of binaries that are compiled from sources in RStudio Workbench and packaged for consumption in other RStudio professional products, including Shiny Server Pro, RStudio Package Manager, and RStudio Connect.
+This folder contains build scripts which produce the *Monitor Package*, which is an assortment of binaries that are compiled from sources in RStudio Workbench and packaged for consumption in other RStudio professional products, including Shiny Server Pro, Posit Package Manager, and Posit Connect.
 
 These binaries include:
 
@@ -26,7 +26,7 @@ The `Jenkinsfile` in this folder is also useful when working out how builds of t
 
 To test changes or produce a Monitor Package locally (without configuring your machine), use the `docker-compile-monitor.sh` script, which will create a Docker container (using the same `Dockerfile` used in the build lab) and then build the Monitor Package inside the container.
 
-The command takes (1) an Linux flavor, (2) the product for which to build binaries, and (3) the version to give the resultant package. For example, to produce the Monitor Package for RStudio Connect and give it the version 2021-07.0.200:
+The command takes (1) an Linux flavor, (2) the product for which to build binaries, and (3) the version to give the resultant package. For example, to produce the Monitor Package for Posit Connect and give it the version 2021-07.0.200:
 
 ```bash
 ./docker-compile-monitor.sh bionic connect 2021-07.0.200
