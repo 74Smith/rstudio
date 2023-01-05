@@ -427,7 +427,7 @@ test('test that launcher displays a message when all workbenches are disabled', 
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const expectedMessage = 'All types of sessions were disabled in the Posit Workbench configuration. Please contact your system administrator for assistance.';
+            const expectedMessage = 'All types of sessions are disabled in the Posit Workbench configuration. Please contact your system administrator for assistance.';
             const workbenchSelector = document.querySelector('div.workbench-selection') as HTMLDivElement; 
             
             expect(workbenchSelector.textContent).toBe(expectedMessage);

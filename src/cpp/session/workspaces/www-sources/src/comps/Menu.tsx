@@ -26,6 +26,9 @@ const reposition = (nodeRef: React.RefObject<HTMLElement>, mainRef: React.RefObj
   return [ 0, 0 ];
 };
 
+
+let openerEl: HTMLElement | null = null;
+
 export default function FloatingMenu({
   nodeRef,
   className,
@@ -49,6 +52,7 @@ export default function FloatingMenu({
     const noVisibility = () => {
       onDismiss?.(active);
       setMenuVisible(false);
+      openerEl?.focus();
     };
 
     const onKeyUp = (evt: KeyboardEvent) => {
@@ -62,6 +66,7 @@ export default function FloatingMenu({
     };
 
     if (propsVisible) {
+      openerEl = document.activeElement as HTMLElement;
       window.addEventListener('keyup', onKeyUp);
       window.addEventListener('resize', onResize);
     } else {
@@ -102,6 +107,7 @@ export default function FloatingMenu({
 
   return !propsVisible ? null : ReactDOM.createPortal(
     <div 
+      { ...modal && { 'aria-modal': true } }
       className={ `menu-layer visible${ modal ? ' modal' : ''}` }
       onClick={ handleOnClick }
     >
@@ -149,6 +155,7 @@ function MenuItem({
   ...props 
 }: IMenuItemProps): JSX.Element {
   return <li 
+    role="menuitem"
     className={ `${className ? className + ' ' : ''}${active ? 'active' : ''}` }
     { ...{ ...onClick && { onClick } } }
     { ...props }

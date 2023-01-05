@@ -22,10 +22,11 @@ import React from 'react';
 import './Icons.css';
 import { JupyterLab, JupyterNotebook, RStudio, VSCode } from '../client/Workbenches';
 
-export interface IconProps extends React.HTMLAttributes<HTMLDivElement> {
-  width?: number,
-  height?: number,
+export interface IconProps extends React.HTMLAttributes<HTMLButtonElement> {
+  width?: number
+  height?: number
   text?: string
+  focus?: boolean
   href: string
 }
 
@@ -34,36 +35,66 @@ export default function Icon({
   height = width,
   className = '',
   text,
+  title,
   href,
+  focus,
   ...rest
 }: IconProps): JSX.Element {
-  return <div 
-    title={ text } 
+  return <button
+    title={ title || text } 
+    aria-label={ title || text }
     className={ `icon-container${ className ? ` ${className}` : ''}` }
+    tabIndex={ 0 }
+    { ...focus && { ref: (el: HTMLElement | null) => el?.focus() } }
     { ...rest }
   >
-    <img className="icon-image" src={ href } style= { { height, width } }/>
+    <img className="icon-image" src={ href } style= { { height, width } } role="presentation"/>
     { !text ? null
       :
       <div className="icon-text">{ text }</div>
     }
-  </div>;
+  </button>;
 }
 
 export type LogoProps = Omit<IconProps, 'href' | 'text'> & { text?: boolean }
 
+const newSessionTitle = (text?: string) => {
+  if (!text) { return ''; }
+  return `New ${text} session`;
+};
+
 export function RStudioLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? `${RStudio} Pro` : '' } href={ rstudioLogo } />;
+  return <Icon 
+    { ...props } 
+    text={ text ? `${RStudio} Pro` : '' } 
+    title={ newSessionTitle(`${RStudio} Pro`) } 
+    href={ rstudioLogo } 
+  />;
 }
 
 export function JupyterLabLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? JupyterLab : '' } href={ jupyterLabLogo } />;
+  return <Icon 
+    { ...props } 
+    text={ text ? JupyterLab : '' } 
+    title={ newSessionTitle(JupyterLab) }
+    href={ jupyterLabLogo } 
+  />;
 }
 
 export function JupyterNotebookLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? JupyterNotebook : '' } href={ jupyterNotebookLogo } />;
+  return <Icon 
+    { ...props } 
+    text={ text ? JupyterNotebook : '' } 
+    title={ newSessionTitle(JupyterNotebook) }
+    href={ jupyterNotebookLogo } 
+  />;
 }
 
 export function VSCodeLogo({ text, ...props }: LogoProps): JSX.Element {
-  return <Icon { ...props } text={ text ? VSCode : '' } href={ vsCodeLogo } />;
+  return <Icon 
+    { ...props } 
+    text={ text ? VSCode : '' } 
+    title={ newSessionTitle(VSCode) }
+    href={ vsCodeLogo } 
+  />;
 }

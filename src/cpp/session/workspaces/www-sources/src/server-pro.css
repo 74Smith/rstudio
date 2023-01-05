@@ -470,10 +470,6 @@ select.form-control > option {
   height: 2em;
 }
 
-input:focus,
-textarea:focus {
-  outline: 3px solid rgba(117, 170, 219, 0.2);
-}
 input.useDialog,
 textarea.useDialog {
   background-image: url(./images/inputDialog.svg);
@@ -572,10 +568,6 @@ a.button.default.disabled {
   background-color: var(--grey93);
   color: var(--grey62);
 }
-button:focus,
-a.button:focus {
-  outline: 3px solid rgba(117, 170, 219, 0.2);
-}
 
 a.button {
   border-radius: 3px;
@@ -596,16 +588,21 @@ select {
 select.full {
   width: 100%;
 }
+
 select:disabled {
   border: 1px solid var(--grey93);
   color: var(--grey62);
 }
-select:focus {
-  outline: 3px solid rgba(117, 170, 219, 0.2);
+
+:focus {
+  outline: 1px solid var(--d-primary) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--black-s), 75%) !important;
 }
 
-a:focus {
-  outline: 3px solid rgba(117, 170, 219, 0.2);
+:focus-visible {
+  outline-offset: 0;
+  outline: 2px solid var(--primary) !important;
+  box-shadow: inset 0 0 0 1px rgb(var(--black-s), 75%) !important;
 }
 
 label.labelAbove {
@@ -1811,6 +1808,7 @@ body {
 .listItem .itemDetails .itemHeader .itemTitle {
   font-size: var(--font-large);
   display: block;
+  padding: 0 0.2em;
 }
 
 span.itemTitle {
@@ -1820,6 +1818,7 @@ span.itemTitle {
 .listItem .itemDetails .itemHeader .itemTitleSmall {
   font-size: var(--font-med);
   display: block;
+  padding: 0 0.2em;
 }
 .listItem .itemDetails .itemHeader .itemActions {
   flex-shrink: 0;
@@ -2861,4 +2860,13 @@ table.contentListing.sortableColumns th.unsortable:hover {
   justify-content: center;
   align-items: center;
   padding: 0;
+}
+
+.visually-hidden {
+  display: block;
+  height: 0;
+  width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }

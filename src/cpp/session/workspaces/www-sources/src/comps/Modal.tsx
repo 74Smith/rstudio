@@ -13,7 +13,7 @@
  *
  */
 
-import React from 'react';
+import React, { createRef } from 'react';
 import ReactDOM from 'react-dom';
 import { useRef, useState, useEffect } from 'react';
 import './Modal.css';
@@ -22,8 +22,13 @@ const modalLayer = document.createElement('div');
 modalLayer.className = 'rstudio-modal modal-layer';
 document.body.appendChild(modalLayer);
 
+const appLayer = document.getElementById('app') as HTMLDivElement;
+
 const setLayerVisible = (show = true) => {
   modalLayer.classList.toggle('visible', show);
+  modalLayer.tabIndex = show ? 0 : -1;
+  modalLayer.setAttribute('aria-hidden', `${!show}`);
+  appLayer.setAttribute('aria-hidden', `${show}`);
 };
 
 type DismissFn = (accepted: boolean, checked: boolean, input: string) => void;
@@ -43,6 +48,7 @@ export interface IModalProps {
   children?: React.ReactNode;
   maxHeight?: string;
   actions?: React.ReactNode;
+  autoFocus?: boolean
 }
 
 const dismissals = new Set<DismissFn>();
@@ -68,6 +74,9 @@ const dismissOthers = (fn?: DismissFn) => {
   }
 };
 
+let timerId = -1;
+let openerEl: HTMLElement | null = null;
+
 export default function Modal({
   title,
   checkbox,
@@ -82,6 +91,7 @@ export default function Modal({
   children,
   maxHeight,
   actions,
+  autoFocus = true,
   disableDismiss = false
 }: IModalProps): JSX.Element | null {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -91,14 +101,18 @@ export default function Modal({
 
   const [ rendered, setRendered ] = useState(propVisible ?? false);
 
+  const dialogRef = createRef<HTMLDivElement>();
+
   useEffect(() => {
-    let timerId = -1;
     const setModalVisible = (show = true) => {
       if (!show) {
+        const returnFocusEl = openerEl;
         timerId = window.setTimeout(() => {
           setRendered(false);
+          returnFocusEl?.focus();
         }, 150);
       } else {
+        openerEl = document.activeElement as HTMLElement;
         setRendered(true);
         timerId = window.setTimeout(() => {
           inputRef.current?.select();
@@ -137,24 +151,35 @@ export default function Modal({
 
   useEffect(() => {
     const onKeyUp = (evt: KeyboardEvent) => {
-      if (evt.key === 'Escape') {
+      if (evt.code === 'Escape') {
         onDismiss?.(false, false, '');
+        return;
       }
     };
+
+    const onFocus = () => {
+      // this is a focus trap
+      if (!dialogRef.current) { return; } 
+      dialogRef.current.focus();
+    };
+
     if (propVisible) {
       dismissOthers(onDismiss);
       addDismissal(onDismiss);
       window.addEventListener('keyup', onKeyUp);
+      modalLayer.addEventListener('focus', onFocus);
     } else {
       removeDismissal(onDismiss);
       window.removeEventListener('keyup', onKeyUp);
+      modalLayer.removeEventListener('focus', onFocus);
     }
 
     return () => {
       removeDismissal(onDismiss);
       window.removeEventListener('keyup', onKeyUp);
+      modalLayer.removeEventListener('focus', onFocus);
     };
-  }, [ propVisible, onDismiss ]);
+  }, [ propVisible, onDismiss, dialogRef ]);
    
   // either return no element, so nothing is added to DOM,
   // or return a portal to the element using the modal-layer
@@ -162,7 +187,14 @@ export default function Modal({
     null
     :
     ReactDOM.createPortal(
-      <div className={ `modal-dialog${rendered ? ' visible' : ''}` } role="document">
+      <div 
+        className={ `modal-dialog${rendered ? ' visible' : ''}` } 
+        role="dialog"
+        tabIndex={ 0 } 
+        aria-label="New Session Dialog"
+        aria-modal
+        ref={ dialogRef }
+      >
         <div className="rstudio-modal modal-content">
           <div className="modal-header">
             <h4 className="modal-title">{ title }</h4>
@@ -210,20 +242,40 @@ export default function Modal({
             { actions ? actions : null }
             { cancellable && (
               <button
-                type="button"
                 id="modalCancelBtn"
                 className="btn btn-default"
                 data-dismiss="modal"
                 onClick={ onCancel }
+                { ...(autoFocus && disableDismiss) && { 
+                  ref: (el: HTMLElement | null) => { el?.focus(); }
+                } }
               >
                 { cancelText }
               </button>
             ) }
-            <button id="modalOkBtn" type="button" className={ `btn btn-primary${ disableDismiss ? ' disabled' : ''}` } onClick={ onAccept }>
+            <button 
+              id="modalOkBtn" 
+              className={ `btn btn-primary${ disableDismiss ? ' disabled' : ''}` } 
+              disabled={ disableDismiss }
+              onClick={ onAccept }
+              { ...(autoFocus && !disableDismiss) && { 
+                ref: (el: HTMLElement | null) => { el?.focus(); }
+              } }
+            >
               { acceptText || 'Close' }
             </button>
           </div>
         </div>
+        <div 
+          id="focus-trap-end"
+          className="visually-hidden"
+          tabIndex={ 0 }
+          onFocus={ () => { 
+            // this is a focus trap
+            if (!dialogRef.current) { return; } 
+            dialogRef.current.focus();
+          } }
+        />
       </div>,
       modalLayer
     );
