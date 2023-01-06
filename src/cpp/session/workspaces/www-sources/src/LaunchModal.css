@@ -63,3 +63,7 @@
   opacity: 60%; 
   filter: saturate(0);
 }
+
+.launcher-ui:not(:empty) {
+  margin-top: 1em;
+}

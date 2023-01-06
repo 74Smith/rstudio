@@ -22,7 +22,7 @@ import React from 'react';
 import './Icons.css';
 import { JupyterLab, JupyterNotebook, RStudio, VSCode } from '../client/Workbenches';
 
-export interface IconProps extends React.HTMLAttributes<HTMLButtonElement> {
+export interface IconProps extends React.HTMLAttributes<HTMLDivElement> {
   width?: number
   height?: number
   text?: string
@@ -36,16 +36,15 @@ export default function Icon({
   className = '',
   text,
   title,
+  focus = false,
   href,
-  focus,
   ...rest
 }: IconProps): JSX.Element {
-  return <button
+  return <div
     title={ title || text } 
     aria-label={ title || text }
     className={ `icon-container${ className ? ` ${className}` : ''}` }
-    tabIndex={ 0 }
-    { ...focus && { ref: (el: HTMLElement | null) => el?.focus() } }
+    { ...focus && { ref: (el: HTMLElement | null) => { el?.focus(); } } }
     { ...rest }
   >
     <img className="icon-image" src={ href } style= { { height, width } } role="presentation" alt=""/>
@@ -53,7 +52,7 @@ export default function Icon({
       :
       <div className="icon-text">{ text }</div>
     }
-  </button>;
+  </div>;
 }
 
 export type LogoProps = Omit<IconProps, 'href' | 'text'> & { text?: boolean }

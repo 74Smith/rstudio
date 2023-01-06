@@ -347,6 +347,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         }
         <div
           className="launcher-ui"
+          id="launcher-ui"
           ref={ el => {
             if (this.state.activeWorkbench) {
               el?.appendChild(this.plugin);

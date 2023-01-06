@@ -2,10 +2,6 @@
   display: flex;
 }
 
-.workbench-selection:not([data-active-workbench=""]) {
-  padding-bottom: 1em;
-}
-
 .workbench-selection .icon-container {
   border: 1px solid var(--grey68);
   flex: 1;
