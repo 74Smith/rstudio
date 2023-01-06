@@ -192,7 +192,7 @@ export default function Modal({
         className={ `modal-dialog${rendered ? ' visible' : ''}` } 
         role="dialog"
         tabIndex={ 0 } 
-        aria-label="New Session Dialog"
+        aria-label={ title }
         aria-modal
         ref={ dialogRef }
       >
