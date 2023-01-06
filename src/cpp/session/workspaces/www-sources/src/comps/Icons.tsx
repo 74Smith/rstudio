@@ -48,7 +48,7 @@ export default function Icon({
     { ...focus && { ref: (el: HTMLElement | null) => el?.focus() } }
     { ...rest }
   >
-    <img className="icon-image" src={ href } style= { { height, width } } role="presentation"/>
+    <img className="icon-image" src={ href } style= { { height, width } } role="presentation" alt=""/>
     { !text ? null
       :
       <div className="icon-text">{ text }</div>
