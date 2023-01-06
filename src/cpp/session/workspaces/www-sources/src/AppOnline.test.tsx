@@ -447,10 +447,10 @@ test('session info modal automatically updates when model refreshes', async () =
   expect(document.querySelector('.modal-layer.visible')).not.toBeNull();
 
   // check the status tag in the Details tab -- it should say 'Pending'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-session"] .status-tag')?.textContent).toBe('Pending');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-session"] .status-tag')?.textContent).toBe('Pending');
 
   // check the status tag in the Launcher Diagnostics tab -- it should say 'Pending'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-launcher"] .status-tag')?.textContent).toBe('Pending');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-launcher"] .status-tag')?.textContent).toBe('Pending');
 
   // update the session to running and send a model update to the homepage
   session.activity_state = 'running';
@@ -476,10 +476,10 @@ test('session info modal automatically updates when model refreshes', async () =
   expect(document.querySelector('.modal-layer.visible')).not.toBeNull();
 
   // check the status tag in the Details tab -- it should say 'Active'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-session"] .status-tag')?.textContent).toBe('Active');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-session"] .status-tag')?.textContent).toBe('Active');
 
   // check the status tag in the Launcher Diagnostics tab -- it should say 'Running'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-launcher"] .status-tag')?.textContent).toBe('Running');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-launcher"] .status-tag')?.textContent).toBe('Running');
 
 });
 

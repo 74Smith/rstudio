@@ -22,6 +22,17 @@ const modalLayer = document.createElement('div');
 modalLayer.className = 'rstudio-modal modal-layer';
 document.body.appendChild(modalLayer);
 
+// create a focus trap for people who tab into the document
+// from outside of it. Focus will be automatically forwarded
+// to the modalLayer, which forwards focus to any dialog
+const focusTrap = document.createElement('div');
+focusTrap.style.position = 'fixed';
+focusTrap.className = 'visually-hidden';
+focusTrap.tabIndex = 0;
+focusTrap.addEventListener('focus', () => {
+  modalLayer.focus();
+});
+
 const appLayer = document.getElementById('app') as HTMLDivElement | undefined;
 
 const setLayerVisible = (show = true) => {
@@ -29,6 +40,13 @@ const setLayerVisible = (show = true) => {
   modalLayer.tabIndex = show ? 0 : -1;
   modalLayer.setAttribute('aria-hidden', `${!show}`);
   appLayer?.setAttribute('aria-hidden', `${show}`);
+  if (show) { 
+    document.body.prepend(focusTrap);
+    appLayer?.setAttribute('inert', ''); 
+  } else { 
+    focusTrap.remove();
+    appLayer?.removeAttribute('inert'); 
+  }
 };
 
 type DismissFn = (accepted: boolean, checked: boolean, input: string) => void;
