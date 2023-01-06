@@ -3,8 +3,6 @@
 
 This folder contains the sources for the RStudio Workbench Homepage. These sources are used by Wepback to produce the production HTML, Javascript, and CSS assets in the adjacent `../www-workspaces` folder.
 
-**Please Note:** We check the final (compiled) production scripts into git. Be sure to add changes in `../www-workspaces` when preparing a commit. Webpack will automatically copy files during development, but it will not stage them.
-
 ### Dev Setup
 
 The Homepage is built with React, Typescript and Bootstrap. Consequently, you need a working installation of Node and the Node Package Manager to work with it. Install `npm` with your favorite package manager, then enter this directory and run:
