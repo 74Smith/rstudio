@@ -466,7 +466,7 @@ test('test that launcher displays a message when JupyterLab session components a
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="JupyterLab"]') as HTMLDivElement;             
+            const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="New JupyterLab session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {
@@ -515,7 +515,7 @@ test('test that launcher displays a message when Jupyter Notebook session compon
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="Jupyter Notebook"]') as HTMLDivElement;             
+            const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="New Jupyter Notebook session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {
@@ -564,7 +564,7 @@ test('test that launcher displays a message when RStudio Pro session components 
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="RStudio Pro"]') as HTMLDivElement;             
+            const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="New RStudio Pro session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {
@@ -613,7 +613,7 @@ test('test that launcher displays a message when VS Code session components are 
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="VS Code"]') as HTMLDivElement;             
+            const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="New VS Code session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {

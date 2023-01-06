@@ -22,13 +22,13 @@ const modalLayer = document.createElement('div');
 modalLayer.className = 'rstudio-modal modal-layer';
 document.body.appendChild(modalLayer);
 
-const appLayer = document.getElementById('app') as HTMLDivElement;
+const appLayer = document.getElementById('app') as HTMLDivElement | undefined;
 
 const setLayerVisible = (show = true) => {
   modalLayer.classList.toggle('visible', show);
   modalLayer.tabIndex = show ? 0 : -1;
   modalLayer.setAttribute('aria-hidden', `${!show}`);
-  appLayer.setAttribute('aria-hidden', `${show}`);
+  appLayer?.setAttribute('aria-hidden', `${show}`);
 };
 
 type DismissFn = (accepted: boolean, checked: boolean, input: string) => void;
@@ -105,6 +105,7 @@ export default function Modal({
 
   useEffect(() => {
     const setModalVisible = (show = true) => {
+      window.clearTimeout(timerId);
       if (!show) {
         const returnFocusEl = openerEl;
         timerId = window.setTimeout(() => {

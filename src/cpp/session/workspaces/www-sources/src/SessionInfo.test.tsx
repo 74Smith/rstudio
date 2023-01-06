@@ -66,7 +66,7 @@ test('render session info for session 1 of launcher model', done => {
     // This has to be at the document level because the modal renders a portal
     expect(document.querySelector('div.job-status.Running')).toBeTruthy();
 
-    fireEvent.keyUp(window, { key: 'Escape' });
+    fireEvent.keyUp(window, { key: 'Escape', code: 'Escape' });
   };
   model.beginPoll(callback);
 });
@@ -90,7 +90,7 @@ test('render session info for jupyter model and verify Last Used is NOT visible'
     const lastUsed = output.queryByText(content => content.toLowerCase().startsWith('last used'));
     expect(lastUsed).toBeNull();
 
-    fireEvent.keyUp(window, { key: 'Escape' });
+    fireEvent.keyUp(window, { key: 'Escape', code: 'Escape' });
   };
   model.beginPoll(callback);
 });
@@ -117,7 +117,7 @@ test('ensure that the tab identifiers remain constant', done => {
     expect(sessionTab).toBeTruthy();
     expect(launcherTab).toBeTruthy();
 
-    fireEvent.keyUp(window, { key: 'Escape' });
+    fireEvent.keyUp(window, { key: 'Escape', code: 'Escape' });
   };
   model.beginPoll(callback);
 });
