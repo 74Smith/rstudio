@@ -595,8 +595,8 @@ select:disabled {
 }
 
 :focus {
-  outline: 1px solid var(--d-primary) !important;
-  box-shadow: inset 0 0 0 1px rgb(var(--black-s), 75%) !important;
+  outline: none !important;
+  box-shadow: none !important;
 }
 
 :focus-visible {
