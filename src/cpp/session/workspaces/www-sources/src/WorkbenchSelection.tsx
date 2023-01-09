@@ -126,6 +126,7 @@ export default function WorkbenchSelection({
         setActiveWorkbench(workbenches[index]);
         onSelectActiveWorkbench(workbenches[index]);
       } }
+      aria-label="Selected editor"
     >
       { items }
     </div>
