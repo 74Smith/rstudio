@@ -15,7 +15,7 @@
 
 import React from 'react';
 import App from './App';
-import JobPage from './JobPage';
+import JobPage from './jobs/JobPage';
 
 class AppRoute extends React.Component {
   public render() {

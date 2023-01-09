@@ -15,18 +15,18 @@
 
 /* tslint:disable:no-reference */
 
-import { IRecentProject, ISession } from './client/Interface';
+import { IRecentProject, ISession } from '../client/Interface';
 import React from 'react';
-import DisplayModel from './client/DisplayModel';
-import HomepageClient from './client/HomepageClient';
-import Modal, { IModalProps } from './comps/Modal';
-import SessionLauncher from './client/SessionLauncher';
-import { error as alertError } from './Alerts';
+import DisplayModel from '../client/DisplayModel';
+import HomepageClient from '../client/HomepageClient';
+import Modal, { IModalProps } from '../comps/Modal';
+import SessionLauncher from '../client/SessionLauncher';
+import { error as alertError } from '../alerts/Alerts';
 
 import './LaunchModal.css';
-import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from './client/Launcher';
+import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from '../client/Launcher';
 import WorkbenchSelection from './WorkbenchSelection';
-import { RStudio } from './client/Workbenches';
+import { RStudio } from '../client/Workbenches';
 
 export interface ILaunchModalProps extends IModalProps {
   remote: HomepageClient;

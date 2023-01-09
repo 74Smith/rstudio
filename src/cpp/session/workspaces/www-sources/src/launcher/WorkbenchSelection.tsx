@@ -1,13 +1,13 @@
 import React, { useCallback, useMemo } from 'react';
 import { useEffect, useState } from 'react';
-import { JupyterLab, JupyterNotebook, VSCode } from './client/Workbenches';
+import { JupyterLab, JupyterNotebook, VSCode } from '../client/Workbenches';
 import { 
   LogoProps,
   JupyterLabLogo,
   JupyterNotebookLogo,
   RStudioLogo,
   VSCodeLogo 
-} from './comps/Icons';
+} from '../comps/Icons';
 
 import './WorkbenchSelection.css';
 

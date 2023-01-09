@@ -15,17 +15,17 @@
 
 import React from 'react';
 
-import { IModel } from './client/Interface';
-import { OfflineModel } from './client/HomepageClient';
+import { IModel } from '../client/Interface';
+import { OfflineModel } from '../client/HomepageClient';
 
-import loadTestModels from './client/TestModelLoader';
+import loadTestModels from '../client/TestModelLoader';
 
 import { render } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import SessionDetails from './SessionDetails';
-import DisplayModel from './client/DisplayModel';
-import Formatter from './client/Formatter';
-import { sessionStatus } from './client/Status';
+import DisplayModel from '../client/DisplayModel';
+import Formatter from '../client/Formatter';
+import { sessionStatus } from '../client/Status';
 
 const modelData: IModel[] = [];
 

@@ -13,7 +13,7 @@
  *
  */
 
-import { IJobOutput } from './client/Interface';
+import { IJobOutput } from '../client/Interface';
 import React from 'react';
 
 interface IJobOutputProps {

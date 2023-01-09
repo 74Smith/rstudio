@@ -13,13 +13,13 @@
  *
  */
 
-import { IJob } from './client/Interface';
-import JobList from './JobList';
+import { IJob } from '../client/Interface';
+import JobList from '../jobs/JobList';
 import React, { useState } from 'react';
 import alert from './Alerts';
 
-import Modal, { IModalProps } from './comps/Modal';
-import HomepageClient from './client/HomepageClient';
+import Modal, { IModalProps } from '../comps/Modal';
+import HomepageClient from '../client/HomepageClient';
 
 interface IAbnormalExitsProps extends IModalProps {
   client: HomepageClient

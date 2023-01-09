@@ -13,7 +13,7 @@
  *
  */
 
-import { IJob } from './client/Interface';
+import { IJob } from '../client/Interface';
 import React, { useCallback } from 'react';
 
 import JobDetails from './JobDetails';

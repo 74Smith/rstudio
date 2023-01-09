@@ -19,14 +19,14 @@ import {
   IJobResourceUtilization,
   IJobResult,
   IJobStatusUpdate
-} from './client/Interface';
+} from '../client/Interface';
 import React from 'react';
 import JobDetails from './JobDetails';
 import JobOutput from './JobOutput';
 import JobResources from './JobResources';
-import LoadSpinner from './LoadSpinner';
-import HomepageClient from './client/HomepageClient';
-import { Alerts, error as alertError } from './Alerts';
+import LoadSpinner from '../LoadSpinner';
+import HomepageClient from '../client/HomepageClient';
+import { Alerts, error as alertError } from '../alerts/Alerts';
 
 interface IJobPageState {
    job: IJob | null;

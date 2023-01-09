@@ -21,7 +21,7 @@ import HomepageClient from './client/HomepageClient';
 import RdpLaunch from './RdpLaunch';
 import CSSLoader from './CSSLoader';
 import { DEVELOPMENT } from './dev_switch';
-import { ServerDisconnectModal } from './ServerDisconnectAlert';
+import { ServerDisconnectModal } from './alerts/ServerDisconnectAlert';
 import { RStudio } from './client/Workbenches';
 
 interface IAppProps {

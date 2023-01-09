@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 
 import alert, { dismissAlert } from './Alerts';
-import Modal from './comps/Modal';
+import Modal from '../comps/Modal';
 
-import HomepageClient, { ServerDisconnectEvent } from './client/HomepageClient';
+import HomepageClient, { ServerDisconnectEvent } from '../client/HomepageClient';
 
 const title = 'Disconnected from Workbench';
 const description = 'The server cannot be reached. Attempting to reconnect...';

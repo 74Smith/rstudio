@@ -13,7 +13,7 @@
  *
  */
 
-import { IJobResourceUtilization } from './client/Interface';
+import { IJobResourceUtilization } from '../client/Interface';
 import React from 'react';
 
 interface IJobResourcesProps {
