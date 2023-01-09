@@ -427,7 +427,7 @@ test('test that launcher displays a message when all workbenches are disabled', 
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const expectedMessage = 'All types of sessions were disabled in the Posit Workbench configuration. Please contact your system administrator for assistance.';
+            const expectedMessage = 'All types of sessions are disabled in the Posit Workbench configuration. Please contact your system administrator for assistance.';
             const workbenchSelector = document.querySelector('div.workbench-selection') as HTMLDivElement; 
             
             expect(workbenchSelector.textContent).toBe(expectedMessage);
@@ -466,7 +466,7 @@ test('test that launcher displays a message when JupyterLab session components a
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="JupyterLab"]') as HTMLDivElement;             
+            const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="New JupyterLab session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {
@@ -515,7 +515,7 @@ test('test that launcher displays a message when Jupyter Notebook session compon
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="Jupyter Notebook"]') as HTMLDivElement;             
+            const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="New Jupyter Notebook session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {
@@ -564,7 +564,7 @@ test('test that launcher displays a message when RStudio Pro session components 
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="RStudio Pro"]') as HTMLDivElement;             
+            const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="New RStudio Pro session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {
@@ -613,7 +613,7 @@ test('test that launcher displays a message when VS Code session components are 
         onError={ () => { /* do nothing */ } }
         onLauncherUiRendered={ () => { 
           try {
-            const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="VS Code"]') as HTMLDivElement;             
+            const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="New VS Code session"]') as HTMLDivElement;             
 
             // must set an active editor here in order to display the workbench options
             act(() => {

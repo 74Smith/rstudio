@@ -71,6 +71,7 @@ function resetSize(el: HTMLElement | null) {
 
 export default class LaunchModal extends React.Component<ILaunchModalProps, IModalState> {
   private plugin = document.createElement('p');
+  private nameFocusId = -1;
   private homepageLauncher: HomepageLauncherUI | null;
   private project: IRecentProject | null;
   private session: ISession | null;
@@ -122,70 +123,6 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       autoJoin: evt.target.checked
     });
     this.props.remote.setAutoJoin(evt.target.checked);
-  }
-
-
-  public render() {
-    const disableDismiss = !this.state.activeWorkbench || !this.state.canStartSession;
-    return (
-      <Modal
-        title={ this.state.title }
-        visible={ this.state.visible }
-        acceptText={ this.state.ok }
-        onDismiss={ this.onDismiss }
-        disableDismiss={ disableDismiss }
-        cancellable={ !this.props.hideCancel }
-        maxHeight="calc(100vh - 384px)"
-        actions={ 
-          <>
-            <div 
-              id="modal-auto-join-button"
-              title="If enabled, the page will be automatically navigated to join the session when it is ready."
-              className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}${ disableDismiss? ' disabled' : ''}` }
-              onClick={ this.toggleAutoJoin }
-            >
-              <input 
-                type="checkbox" 
-                role="checkbox" 
-                aria-label="enable auto-join"
-                checked={ this.state.autoJoin }
-                onChange={ this.onAutoJoinInputChanged }
-              />
-              <span style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
-            </div>
-            <div style={ { flex: 1 } }/>
-          </>
-        }
-      >
-        { this.state.hideWorkbenchSelection ? null :
-          <WorkbenchSelection
-            activeWorkbench={ this.state.activeWorkbench }
-            workbenches={ this.state.workbenches }
-            onSelectActiveWorkbench={ activeWorkbench => { 
-              this.setState({ activeWorkbench }); 
-              const launcher = this.homepageLauncher?.launcher;
-              if (!launcher) { return; }
-
-              launcher.workbench.value = activeWorkbench;
-              launcher.workbench.dispatchEvent(new Event('change'));
-              this.setState({ canStartSession: launcher.canStartSession });
-            } }
-
-          />
-        }
-        <div
-          className="launcher-ui"
-          ref={ el => {
-            if (this.state.activeWorkbench) {
-              el?.appendChild(this.plugin);
-              sizeToContent(el, this.state.workbenches.length === 1);
-            } else {
-              sizeToContent(el, true);
-            }
-          } }
-        />
-      </Modal>
-    );
   }
 
   private setModalVisible(show = true) {
@@ -290,6 +227,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.homepageLauncher.addEventListener('ui-rendered', evt => {
       const { info, uiOptions } = (evt as UiRenderedEvent);
       this.props.onLauncherUiRendered?.(info, uiOptions);
+      this.homepageLauncher?.launcher?.name?.focus();
     });
 
     this.homepageLauncher.initialize();
@@ -353,4 +291,74 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     homepageLauncher.initialize();
   }
+
+  public render() {
+    const disableDismiss = !this.state.activeWorkbench || !this.state.canStartSession;
+    return (
+      <Modal
+        title={ this.state.title }
+        visible={ this.state.visible }
+        acceptText={ this.state.ok }
+        onDismiss={ this.onDismiss }
+        disableDismiss={ disableDismiss }
+        cancellable={ !this.props.hideCancel }
+        maxHeight="calc(100vh - 384px)"
+        autoFocus={ false }
+        actions={ 
+          <>
+            <div 
+              id="modal-auto-join-button"
+              title="If enabled, the page will be automatically navigated to join the session when it is ready."
+              className={ `auto-join${ this.state.autoJoin ? ' checked' : ''}${ disableDismiss? ' disabled' : ''}` }
+              onClick={ this.toggleAutoJoin }
+            >
+              <input 
+                type="checkbox" 
+                role="checkbox" 
+                aria-label="enable auto-join"
+                aria-disabled={ disableDismiss }
+                checked={ this.state.autoJoin }
+                onChange={ this.onAutoJoinInputChanged }
+                disabled={ disableDismiss }
+              />
+              <span style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
+            </div>
+            <div style={ { flex: 1 } }/>
+          </>
+        }
+      >
+        { this.state.hideWorkbenchSelection ? null :
+          <WorkbenchSelection
+            activeWorkbench={ this.state.activeWorkbench }
+            workbenches={ this.state.workbenches }
+            onSelectActiveWorkbench={ activeWorkbench => { 
+              this.setState({ activeWorkbench }); 
+              const launcher = this.homepageLauncher?.launcher;
+              if (!launcher) { return; }
+
+              launcher.workbench.value = activeWorkbench;
+              launcher.workbench.dispatchEvent(new Event('change'));
+              this.setState({ canStartSession: launcher.canStartSession });
+              
+              window.clearTimeout(this.nameFocusId);
+            } }
+
+          />
+        }
+        <div
+          className="launcher-ui"
+          id="launcher-ui"
+          ref={ el => {
+            if (this.state.activeWorkbench) {
+              el?.appendChild(this.plugin);
+              sizeToContent(el, this.state.workbenches.length === 1);
+            } else {
+              sizeToContent(el, true);
+            }
+          } }
+        />
+      </Modal>
+    );
+  }
+
 }

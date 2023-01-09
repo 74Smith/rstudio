@@ -100,6 +100,6 @@ test('Show modal, validate global escape handler', done => {
     />
   );
 
-  fireEvent.keyUp(window, { key: 'Escape' });
+  fireEvent.keyUp(window, { key: 'Escape', code: 'Escape' });
 
 });

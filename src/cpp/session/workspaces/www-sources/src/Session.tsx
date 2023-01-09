@@ -50,6 +50,14 @@ function noProp<T extends React.SyntheticEvent>(fn: (e: T) => void): (e: T) => v
   };
 }
 
+function keyboardConfirm<T extends React.KeyboardEvent>(fn: (e: T) => void): (e: T) => void {
+  return (e: T) => {
+    if (e.code !== 'Enter' && e.code !== 'Space') { return; }
+    e.stopPropagation();
+    fn(e);
+  };
+}
+
 /* CSSTransition updates */
 const sizeToContent = (ref: RefObject<HTMLDivElement>) => {
   if (!ref.current?.parentElement) return;
@@ -219,6 +227,7 @@ export default function Session({
       target="_blank"
       onClick={ e => { e.preventDefault(); } }
       style={ { ...!running && { pointerEvents: 'none' } } }
+      aria-label={ `${nameFormatted}, ${session.activity_state}` }
     >
       <span className="itemTitle" title={ nameFormatted }>
         { getTruncatedString(nameFormatted) }
@@ -305,6 +314,8 @@ export default function Session({
               }
               { session.jobs?.length ? 
                 <button 
+                  title={ `${summaryExpanded ? 'Hide' : 'Show'} launcher summary for ${nameFormatted}` }
+                  aria-controls={ `job-summary-${session.id}` }
                   className={ `dropdown bi ${ summaryExpanded ? 'bi-chevron-up' : 'bi-chevron-down'}` }
                   style={ { position: 'absolute', bottom: 0, right: 0 } }
                   onClick={ noProp(handleOnSummaryExpanded) }
@@ -412,7 +423,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
 
   const lastRunning = jobsCategorized.get('running')?.at(-1);
 
-  const handleOnSelect = (status: string): (e: React.MouseEvent<HTMLDivElement>) => void => {
+  const handleOnSelect = (status: string): () => void => {
     return () => {
       const firstOfStatus = jobsCategorized.get(status)?.[0];
       if (!firstOfStatus) { return; }
@@ -430,6 +441,8 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
       color: 'var(--grey50)' 
     };
 
+  const activeJobTitle = lastRunning ? `Active ${lastRunning.cluster ? 'on ' + lastRunning.cluster.toUpperCase() : ''}` : '';
+
   return (
     <CSSTransition
       in={ expanded }
@@ -441,15 +454,24 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
       onExit={ heightContent }
       onExiting={ heightZero }
     >
-      <div className="job-summary">
+      <div 
+        id={ `job-summary-${session.id}` }
+        className="job-summary"
+        aria-label={ `Launcher summary for ${session.formatted.get('display_name') as string}` }
+        aria-expanded={ expanded }
+      >
         {
           !lastRunning ?
             null
             :
             <div 
               className="job-summary-details" 
+              tabIndex={ expanded ? 0 : -1 }
               style={ { '--status-col': status.color } as React.CSSProperties }
               onClick={ noProp(handleOnSelect('running')) }
+              onKeyUp={ keyboardConfirm(handleOnSelect('running')) }
+              role="button"
+              aria-label={ activeJobTitle }
             >
               <div 
                 className="status-tag plain" 
@@ -458,7 +480,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
                   '--status-col': status.color 
                 } as React.CSSProperties }
               >
-                { `Active ${lastRunning.cluster ? 'on ' + lastRunning.cluster.toUpperCase() : ''}` }
+                { activeJobTitle }
               </div>
               <div className="job-summary-label">NAME</div> 
               <div className="job-summary-value">{ lastRunning.name }</div> 
@@ -473,10 +495,15 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
           if (key === 'running') { return null; }
 
           const status = jobStatus(value[0]); 
+          const text = formatCategoryText(key, jobsCategorized);
           return <div 
             key={ key }
             className="job-summary-details" 
+            tabIndex={ expanded ? 0 : -1 }
             onClick={ noProp(handleOnSelect(key)) }
+            onKeyUp={ keyboardConfirm(handleOnSelect(key)) }
+            role="button"
+            aria-label={ text }
           >
             <div 
               className="status-tag plain" 
@@ -485,7 +512,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
                 '--status-col': status.color
               } as React.CSSProperties }
             >
-              { formatCategoryText(key, jobsCategorized) }
+              { text }
             </div>
           </div>;
         }) }

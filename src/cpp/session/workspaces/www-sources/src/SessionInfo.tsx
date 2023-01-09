@@ -96,7 +96,7 @@ export default function SessionInfo({
   }
 
   return (
-    <Modal { ...{ ...modalProps, visible, title: session?.display_name || 'Session' } }>
+    <Modal { ...{ ...modalProps, visible, title: session?.display_name || 'Session' } } autoFocus={ false }>
       { !jobs.length && <SessionDetails session={ session } /> }
       { !!jobs.length && (
         <TabPanel

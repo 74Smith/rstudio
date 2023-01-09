@@ -2,10 +2,6 @@
   display: flex;
 }
 
-.workbench-selection:not([data-active-workbench=""]) {
-  padding-bottom: 1em;
-}
-
 .workbench-selection .icon-container {
   border: 1px solid var(--grey68);
   flex: 1;
@@ -13,6 +9,14 @@
   overflow: hidden;
   cursor: pointer;
   user-select: none;
+}
+
+.workbench-selection .icon-container:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--primary-fg), inset 0 0 0 3px var(--primary) !important;
+}
+
+.workbench-selection .icon-container:focus {
+  outline: none !important;
 }
 
 .workbench-selection .icon-container:first-child {

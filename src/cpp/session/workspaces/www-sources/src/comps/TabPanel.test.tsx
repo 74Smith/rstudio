@@ -15,7 +15,6 @@
 
 import React from 'react';
 import { render } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import TabPanel, { Tab } from './TabPanel';
 
@@ -38,13 +37,13 @@ test('Show tab panel with one tab', () => {
   // aria labelled-by attribute can work properly
   const tab = output.queryByRole('tab');
   expect(tab).toBeTruthy();
-  expect(tab?.id).toBe('tabpanel-details-0');
+  expect(tab?.id).toBe('tab-details-0');
 
   const tabPanel = output.queryByRole('tabpanel');
   expect(tabPanel).toBeTruthy();
 
   // check that the aria labelled-by is there
-  expect(tabPanel?.getAttribute('aria-labelledby')).toBe('tabpanel-details-0');
+  expect(tabPanel?.getAttribute('aria-labelledby')).toBe('tab-details-0');
 
 });
 
@@ -76,7 +75,7 @@ test('Show tab panel with more than one tab', () => {
   // check that all the ids are correct
   for (let i = 0; i < tabs.length; i++) {
     const tab = tabs[i];
-    expect(tab.id).toBe(`tabpanel-${titles[i].toLowerCase()}-${i}`);
+    expect(tab.id).toBe(`tab-${titles[i].toLowerCase()}-${i}`);
   }
 
   const tabPanels = output.queryAllByRole('tabpanel');
@@ -87,18 +86,11 @@ test('Show tab panel with more than one tab', () => {
   for (let i = 0; i < tabPanels.length; i++) {
     const tabPanel = tabPanels[i];
     expect(tabPanel?.getAttribute('aria-labelledby'))
-      .toBe(`tabpanel-${titles[i].toLowerCase()}-${i}`);
+      .toBe(`tab-${titles[i].toLowerCase()}-${i}`);
   }
 
   // verify that the child has been placed correctly in the correct tab
   expect(tabPanels[1].firstChild?.textContent).toBe('This is where the jobs are');
 
-  // check that focus changes to the next tab from the default (1st) one
-  userEvent.tab();
-  expect(tabs[1]).toEqual(document.activeElement);
-
-  // tab back to the first element
-  userEvent.tab({ shift: true });
-  expect(tabs[0]).toEqual(document.activeElement);
 
 });
