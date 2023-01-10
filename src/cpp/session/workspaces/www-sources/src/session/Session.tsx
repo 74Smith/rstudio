@@ -13,7 +13,7 @@
  *
  */
 
-import { IJob, ISession } from './client/Interface';
+import { IJob, ISession } from '../client/Interface';
 import React, { useEffect, useState, useRef, RefObject } from 'react';
 
 import HomepageClient, { 
@@ -22,14 +22,14 @@ import HomepageClient, {
   SetNewSessionsEvent,
   SetPendingAutoJoinEvent,
   UserAction 
-} from './client/HomepageClient';
-import { getTruncatedString } from './utils';
-import { sessionStatus, jobStatus, IJobState } from './client/Status';
-import StatusIndicator from './StatusIndicator';
+} from '../client/HomepageClient';
+import { getTruncatedString } from '../utils';
+import { sessionStatus, jobStatus, IJobState } from '../client/Status';
+import StatusIndicator from '../comps/StatusIndicator';
 
 import './Session.css';
 import { CSSTransition } from 'react-transition-group';
-import { RStudio } from './client/Workbenches';
+import { RStudio } from '../client/Workbenches';
 
 interface ISessionProps {
    launcher: boolean;

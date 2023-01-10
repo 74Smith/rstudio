@@ -13,9 +13,9 @@
  *
  */
 
-import { IJob } from './client/Interface';
+import { IJob } from '../client/Interface';
 import React from 'react';
-import { jobStatus } from './client/Status';
+import { jobStatus } from '../client/Status';
 
 interface IJobDetailsProps {
    job: IJob;

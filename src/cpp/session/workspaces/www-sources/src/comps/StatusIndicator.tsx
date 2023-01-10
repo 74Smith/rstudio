@@ -14,9 +14,9 @@
  */
 
 import React, { useState, useRef } from 'react';
-import { IJobState, ISessionState } from './client/Status';
+import { IJobState, ISessionState } from '../client/Status';
 
-import FloatingMenu, { MenuItem } from './comps/Menu';
+import FloatingMenu, { MenuItem } from '../comps/Menu';
 import './StatusIndicator.css';
 
 export interface StatusIndicatorProps {

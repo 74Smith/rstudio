@@ -23,9 +23,9 @@ import {
 } from './client/Interface';
 import React from 'react';
 import DisplayModel from './client/DisplayModel';
-import Job from './Job';
-import LaunchModal from './LaunchModal';
-import SessionInfo, { ISessionInfoProps } from './SessionInfo';
+import Job from './jobs/Job';
+import LaunchModal from './launcher/LaunchModal';
+import SessionInfo, { ISessionInfoProps } from './session/SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
 import HomepageClient, { 
   LoadModelEvent,
@@ -36,16 +36,16 @@ import HomepageClient, {
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
-import Session from './Session';
-import SessionTutorial from './SessionTutorial';
-import alert, { Alerts, dismissAlert, error as alertError } from './Alerts';
+import Session from './session/Session';
+import SessionTutorial from './session/SessionTutorial';
+import alert, { Alerts, dismissAlert, error as alertError } from './alerts/Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
-import { showAbnormalExitsAlert } from './AbnormalExits';
-import { showAutoJoinAlert } from './AutoJoinSession';
+import { showAbnormalExitsAlert } from './alerts/AbnormalExits';
+import { showAutoJoinAlert } from './alerts/AutoJoinSession';
 import { ISessionState, sessionStatus } from './client/Status';
 import { navigate } from './client/Navigation';
-import { showServerDisconnectAlert } from './ServerDisconnectAlert';
+import { showServerDisconnectAlert } from './alerts/ServerDisconnectAlert';
 import { RStudio } from './client/Workbenches';
 import WorkbenchIcon from './comps/WorkbenchIcon';
 

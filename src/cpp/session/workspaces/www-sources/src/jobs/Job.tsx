@@ -13,11 +13,11 @@
  *
  */
 
-import { IJob } from './client/Interface';
+import { IJob } from '../client/Interface';
 import React from 'react';
-import { getTruncatedString } from './utils';
-import { jobStatus } from './client/Status';
-import StatusIndicator from './StatusIndicator';
+import { getTruncatedString } from '../utils';
+import { jobStatus } from '../client/Status';
+import StatusIndicator from '../comps/StatusIndicator';
 
 interface IJobProps {
    job: IJob;

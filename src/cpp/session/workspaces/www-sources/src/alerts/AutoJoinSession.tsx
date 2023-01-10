@@ -13,11 +13,11 @@
  *
  */
 
-import { INewSession } from './client/Interface';
-import { AUTO_JOIN_LONG as AJL, AUTO_JOIN_VERY_LONG as AJVL } from './client/Timing';
+import { INewSession } from '../client/Interface';
+import { AUTO_JOIN_LONG as AJL, AUTO_JOIN_VERY_LONG as AJVL } from '../client/Timing';
 import alert, { dismissAlert } from './Alerts';
 
-import HomepageClient from './client/HomepageClient';
+import HomepageClient from '../client/HomepageClient';
 import React from 'react';
 
 export function showAutoJoinAlert(client: HomepageClient, newSession?: INewSession | null) {

@@ -14,8 +14,8 @@
  */
 
 import { showAbnormalExitsAlert } from './AbnormalExits';
-import HomepageClient from './client/HomepageClient';
-import { createJob } from './client/DataFactories';
+import HomepageClient from '../client/HomepageClient';
+import { createJob } from '../client/DataFactories';
 import { Alerts } from './Alerts';
 
 import { act, render } from '@testing-library/react';

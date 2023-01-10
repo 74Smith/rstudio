@@ -16,15 +16,15 @@
 import React from 'react';
 
 import { IModel } from 'client/Interface';
-import { OfflineModel } from './client/HomepageClient';
+import { OfflineModel } from '../client/HomepageClient';
 
-import loadTestModels from './client/TestModelLoader';
+import loadTestModels from '../client/TestModelLoader';
 
 import { render } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
 import Session from './Session';
-import DisplayModel from './client/DisplayModel';
+import DisplayModel from '../client/DisplayModel';
 
 const modelData: IModel[] = [];
 // let authResult: AuthResult;

@@ -13,10 +13,10 @@
  *
  */
 
-import { ISession } from './client/Interface';
+import { ISession } from '../client/Interface';
 import React from 'react';
-import { sessionStatus } from './client/Status';
-import { RStudioDesktopPro, RStudio } from './client/Workbenches';
+import { sessionStatus } from '../client/Status';
+import { RStudioDesktopPro, RStudio } from '../client/Workbenches';
 
 interface ISessionDetailsProps {
    session: ISession;
