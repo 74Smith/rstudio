@@ -18,7 +18,7 @@ Download the self-extracting installer (.exe) and execute it. Follow the prompts
 A zip file may be downloaded instead of the self-extracting installer. Download and extract the .zip to any location. RStudio may then be run directly from that location via `rstudio.exe` (in the `bin` folder).
 
 ### Mac
-RStudio for Mac requires macOS 1 (Big Sur), or newer. Download the disk image (.dmg) and open it. Drag the RStudio icon to Applications then eject the disk image once complete. To uninstall, move RStudio from where it was installed to the trash.
+RStudio for Mac requires macOS 11 (Big Sur), or newer. Download the disk image (.dmg) and open it. Drag the RStudio icon to Applications then eject the disk image once complete. To uninstall, move RStudio from where it was installed to the trash.
 
 ![RStudio Pro Mac Disk Image Contents](../images/mac-image.png)
 
