@@ -159,6 +159,18 @@ void redirectToHomePage(const http::Request& request,
    continuation(response);
 }
 
+void forwardProxyHeaders(const http::Request& fromRequest, http::Request& toRequest)
+{
+   static const std::string headerNames[] = { "Host", "X-Forwarded-Proto", "X-Forwarded-Host", "X-Forwarded-Port", "Forwarded", "X-RStudio-Request"};
+
+   for (const std::string& headerName : headerNames)
+   {
+      const std::string& headerVal = fromRequest.headerValue(headerName);
+      if (!headerVal.empty())
+         toRequest.setHeader(headerName, headerVal);
+   }
+}
+
 void redirectToLastProjectOpened(boost::asio::io_service& ioService,
                                  const http::Request& request,
                                  http::RequestFilterContinuation continuation)
@@ -200,7 +212,10 @@ void redirectToLastProjectOpened(boost::asio::io_service& ioService,
    projRequest.setUri(uri);
    bool sslEnabled = getServerBoolOption(kSslEnabled);
    std::string wwwPort = options().wwwPort(sslEnabled);
-   projRequest.setHost("localhost:" + wwwPort);
+
+   // As this is a loopback request to locahost, it needs to set the Host, and X-Forwarded-* headers like a regular proxy server.
+   forwardProxyHeaders(request, projRequest);
+
    projRequest.setHeader("Accept", "*/*");
    projRequest.setHeader("Connection", "close");
    projRequest.setHeader("Cookie", request.headerValue("cookie"));
