@@ -13,7 +13,7 @@
  *
  */
 
-import React, { createRef } from 'react';
+import React, { createRef, useCallback } from 'react';
 import ReactDOM from 'react-dom';
 import { useRef, useState, useEffect } from 'react';
 import './Modal.css';
@@ -199,6 +199,10 @@ export default function Modal({
       modalLayer.removeEventListener('focus', onFocus);
     };
   }, [ propVisible, onDismiss, dialogRef ]);
+
+  const onRef = useCallback((el: HTMLElement | null) => {
+    el?.focus();
+  }, []);
    
   // either return no element, so nothing is added to DOM,
   // or return a portal to the element using the modal-layer
@@ -236,7 +240,7 @@ export default function Modal({
                     size={ 48 }
                     defaultValue={ input }
                     onChange={ updatePrompt }
-                    onKeyUp={ (evt: React.KeyboardEvent<HTMLInputElement>) => {
+                    onKeyDown={ (evt: React.KeyboardEvent<HTMLInputElement>) => {
                       if (evt.key === 'Enter') {
                         onAccept();
                       }
@@ -266,7 +270,7 @@ export default function Modal({
                 data-dismiss="modal"
                 onClick={ onCancel }
                 { ...(autoFocus && disableDismiss) && { 
-                  ref: (el: HTMLElement | null) => { el?.focus(); }
+                  ref: onRef
                 } }
               >
                 { cancelText }
@@ -278,7 +282,7 @@ export default function Modal({
               disabled={ disableDismiss }
               onClick={ onAccept }
               { ...(autoFocus && !disableDismiss) && { 
-                ref: (el: HTMLElement | null) => { el?.focus(); }
+                ref: onRef 
               } }
             >
               { acceptText || 'Close' }
