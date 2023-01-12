@@ -271,12 +271,5 @@ if(APPLE AND RSTUDIO_PACKAGE_BUILD)
          COMMAND install_name_tool -change `otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_FILE} | awk '{ print $$1 }'` @executable_path/../Frameworks/${LIB_FILE} ${CMAKE_CURRENT_BINARY_DIR}/license-manager)
    endforeach()
 
-   # do something similar to the above to fix paths to SOCI libraries
-   foreach(lib ${SOCI_DEPENDENCIES})
-      get_filename_component(LIB_NAME "${lib}" NAME_WE)
-      add_custom_command (TARGET license-manager POST_BUILD
-          COMMAND install_name_tool -change `otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_NAME} | awk '{ print $$1 }'` @executable_path/../Frameworks/$$\(otool -L ${CMAKE_CURRENT_BINARY_DIR}/license-manager | grep ${LIB_NAME} | awk '{ print $$1 }' | xargs basename\) ${CMAKE_CURRENT_BINARY_DIR}/license-manager)
-   endforeach()
-
 endif()
 
