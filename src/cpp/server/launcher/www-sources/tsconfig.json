@@ -14,7 +14,8 @@
         "placement.ts", 
         "queue.ts", 
         "resource.ts",
-        "labeled-control.ts"
+        "labeled-control.ts",
+        "resourceProfile.ts",
     ]
 }
 

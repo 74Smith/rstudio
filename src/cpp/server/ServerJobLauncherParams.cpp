@@ -37,13 +37,15 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
                                    const std::string& name,
                                    const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
                                    const std::vector<rstudio::job_launcher::impls::ResourceLimit>& limits,
-                                   const std::vector<std::string>& queues) :
+                                   const std::vector<std::string>& queues,
+                                   const std::string& resourceProfile) :
    cluster_(cluster),
    containerImage_(containerImage),
    name_(name),
    constraints_(constraints),
    limits_(limits),
-   queues_(queues)
+   queues_(queues),
+   resourceProfile_(resourceProfile)
 {
 }
 
@@ -75,6 +77,11 @@ json::Object LaunchParameters::toJson() const
    }
    result["queues"] = queuesArray;
 
+   if (!resourceProfile_.empty())
+   {
+      result["resource_profile"] = resourceProfile_;
+   }
+
    return result;
 }
 
@@ -95,6 +102,11 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
       return error;
 
    error = json::getOptionalParam(params, "container_image", std::string(), &(pOut->containerImage_));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "resource_profile", std::string(),
+                                  &(pOut->resourceProfile_));
    if (error)
       return error;
 
