@@ -311,8 +311,7 @@ export default function Session({
             <div className="itemInfo">
               <StatusIndicator status={ status }/>
               { session.r_version &&
-                session.workbench !== JupyterNotebook &&
-                session.workbench !== VSCode ?
+                session.workbench === RStudio ?
                 <span className="chunk">
                   <span>R { session.r_version }</span> 
                   { session.r_version_label ? '(' + session.r_version_label + ')' : null }
@@ -329,8 +328,7 @@ export default function Session({
                 <span className="label">created: { session.formatted.get('created') }</span>
               </span>
               { session.r_version &&
-                session.workbench !== JupyterNotebook &&
-                session.workbench !== VSCode &&
+                session.workbench === RStudio &&
                 (session.formatted.get('last_used') as string)?.length > 0 ? 
                 <span className="chunk uppercased">
                   <span className="label">last used: { session.formatted.get('last_used') }</span>
