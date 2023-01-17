@@ -26,10 +26,21 @@ import HomepageClient, {
 import { getTruncatedString } from '../utils';
 import { sessionStatus, jobStatus, IJobState } from '../client/Status';
 import StatusIndicator from '../comps/StatusIndicator';
+import { 
+  JupyterLabLogo,
+  JupyterNotebookLogo,
+  RStudioLogo,
+  VSCodeLogo 
+} from '../comps/Icons';
+import { 
+  JupyterLab,
+  JupyterNotebook,
+  RStudio,
+  VSCode 
+} from '../client/Workbenches';
 
 import './Session.css';
 import { CSSTransition } from 'react-transition-group';
-import { RStudio } from '../client/Workbenches';
 
 interface ISessionProps {
    launcher: boolean;
@@ -191,14 +202,29 @@ export default function Session({
 
   const nameFormatted = session.formatted.get('display_name') as string;
 
-  let iconType = 'rstudio';
-  if (session.workbench?.toLowerCase().includes('jupyter')) {
-    iconType = 'jupyterNotebook';
-  } else if (session.workbench?.toLowerCase().includes('vs')) {
-    iconType = 'vsCode';
+  let comp = RStudioLogo;
+  switch(session.workbench) {
+  case JupyterLab:
+    comp = JupyterLabLogo;
+    break;
+  case JupyterNotebook:
+    comp = JupyterNotebookLogo;
+    break;
+  case VSCode:
+    comp = VSCodeLogo;
+    break;
   }
 
-  const iconClass = 'itemImage ' + iconType;
+  const icon = React.createElement(comp, { 
+    id: `icon-for-${session.id}`,
+    style: { 
+      alignItems: 'flex-start',
+      pointerEvents: 'none'
+    },
+    tabIndex: -1,
+    'aria-label': `${session.workbench === RStudio ? `${session.workbench} Pro` : session.workbench } session`,
+    'aria-hidden': true
+  });
 
   const statusName = status.name.toLowerCase();
   const running = statusName === 'running';
@@ -228,6 +254,7 @@ export default function Session({
       onClick={ e => { e.preventDefault(); } }
       style={ { ...!running && { pointerEvents: 'none' } } }
       aria-label={ `${nameFormatted}, ${session.activity_state}` }
+      aria-describedby={ `icon-for-${session.id}` }
     >
       <span className="itemTitle" title={ nameFormatted }>
         { getTruncatedString(nameFormatted) }
@@ -245,7 +272,7 @@ export default function Session({
         onClick={ handleOnNavigate } 
         onMouseUp={ onMouseUp }
       >
-        <div className={ iconClass } />
+        { icon }
         <div className="itemDetails">
           <div className="itemHeader">
             { sessionLink }
@@ -284,8 +311,7 @@ export default function Session({
             <div className="itemInfo">
               <StatusIndicator status={ status }/>
               { session.r_version &&
-                iconType !== 'jupyterNotebook' &&
-                iconType !== 'vsCode' ?
+                session.workbench === RStudio ?
                 <span className="chunk">
                   <span>R { session.r_version }</span> 
                   { session.r_version_label ? '(' + session.r_version_label + ')' : null }
@@ -301,16 +327,14 @@ export default function Session({
               <span className="chunk uppercased">
                 <span className="label">created: { session.formatted.get('created') }</span>
               </span>
-              {
-                session.r_version &&
-                iconType !== 'jupyterNotebook' &&
-                iconType !== 'vsCode' &&
+              { session.r_version &&
+                session.workbench === RStudio &&
                 (session.formatted.get('last_used') as string)?.length > 0 ? 
-                  <span className="chunk uppercased">
-                    <span className="label">last used: { session.formatted.get('last_used') }</span>
-                  </span>
-                  : 
-                  null
+                <span className="chunk uppercased">
+                  <span className="label">last used: { session.formatted.get('last_used') }</span>
+                </span>
+                : 
+                null
               }
               { session.jobs?.length ? 
                 <button 
@@ -359,7 +383,7 @@ export default function Session({
           <div className="session-transition" ref={ overlay }>
             <div className="underlay"/>
             <div className="listItem transition-container" >
-              <div className={ iconClass } />
+              { icon }
               <div className="itemDetails">
                 <div className="itemHeader">
                   <span className="itemTitle" title={ nameFormatted }>
@@ -486,8 +510,13 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
               <div className="job-summary-value">{ lastRunning.name }</div> 
               <div className="job-summary-label">CLUSTER</div> 
               <div className="job-summary-value">{ lastRunning.cluster }</div> 
-              <div className="job-summary-label">IMAGE</div> 
-              <div className="job-summary-value">{ lastRunning.container?.image }</div> 
+              { lastRunning.container?.image ?
+                <>
+                  <div className="job-summary-label">IMAGE</div> 
+                  <div className="job-summary-value">{ lastRunning.container?.image }</div> 
+                </>
+                : null
+              }
             </div>
         }
         { Array.from(jobsCategorized.entries()).map(entry => {
