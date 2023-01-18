@@ -32,6 +32,13 @@ then
    exit 1
 fi
 
+# find node and put it on the path
+find-program NODE node \
+   "${PKG_DIR}/../../dependencies/common/node/${RSUTDIO_NODE_VERSION}/bin" \
+   "/opt/rstudio-tools/dependencies/common/node/${RSTUDIO_NODE_VERSION}/bin"
+NODE_PATH=$(dirname "${NODE}")
+PATH="${NODE_PATH}:${PATH}"
+
 # create build folder if it doesn't already exist
 BUILD_FOLDER=build-Session-$DISTRO
 rm -rf ${BUILD_FOLDER}
