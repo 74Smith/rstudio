@@ -72,6 +72,8 @@ namespace {
 boost::mutex s_mutex;
 
 typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
+typedef boost::function<void(const rstudio::job_launcher::impls::JobPtr& job)> ValidateJobSuccessCallback;
+typedef boost::function<void(const core::Error & error)> ValidateJobFailureCallback;
 
 StreamMap s_jobStatusListeners;
 StreamMap s_jobOutputListeners;
@@ -103,6 +105,123 @@ bool getRequestParams(const http::Request& request,
       return false;
 
    return true;
+}
+
+/**
+ * @brief Set container parameters for a job
+ * @param pJob Job to set container params for
+ * @param username Username of the user submitting the job
+ * @return Success if the params could be set, Error otherwise
+ *
+ * This function sets the container parameters for a job. Specifically, it sets
+ * the user and group IDs for the job to run as, and the supplemental group IDs
+ * for the job to run with (if available). It will override any existing values
+ * to ensure that the job is run as the correct user.
+ */
+Error setJobContainerParams(const rstudio::job_launcher::impls::JobPtr& pJob,
+                            const std::string& username)
+{
+   if (!pJob->container.has_value())
+   {
+      LOG_ERROR_MESSAGE("Job does not have a container");
+      return Success();
+   }
+   // Get user info
+   core::system::User userInfo;
+   auto userIdError =
+       core::system::User::getUserFromIdentifier(username, userInfo);
+   if (userIdError)
+   {
+      return userIdError;
+   }
+   pJob->container.get().runAsUserId = userInfo.getUserId();
+   pJob->container.get().runAsGroupId = userInfo.getGroupId();
+
+   std::vector<core::system::group::Group> groups;
+   auto userGroupError = core::system::group::userGroups(username, &groups);
+   if (userGroupError)
+   {
+      // could not get user's supplemental groups - we do not
+      // consider this a hard error since these are generally not
+      // critical, so just log it
+      LOG_ERROR_MESSAGE("Cannot get user's supplemental groups for user " +
+                        username);
+      LOG_ERROR(userGroupError);
+   }
+   else
+   {
+      pJob->container.get().supplementalGroupIds.clear();
+      for (const auto& group : groups)
+      {
+         pJob->container.get().supplementalGroupIds.push_back(group.groupId);
+      }
+   }
+   return Success();
+}
+
+/**
+ * @brief Validate job parameters
+ * @param pJob Job to validate
+ * @param username Username of the user submitting the job
+ * @param onSuccess Success callback
+ * @param onFailure Failure callback
+ *
+ * This function is called by the job launcher client to validate job
+ * parameters before submitting the job. It is called before the job is
+ * submitted to the job launcher.
+ *
+ * If the job is containerized, this function will also set container
+ * parameters for the job (e.g. user and group IDs).
+ */
+void validateJobParams(const rstudio::job_launcher::impls::JobPtr& pJob,
+                       const std::string& username,
+                       const ValidateJobSuccessCallback onSuccess,
+                       const ValidateJobFailureCallback onFailure)
+{
+   // Get cluster info
+   launcherClient()->getCluster(
+       pJob->cluster,
+       username,
+       [=](const json::Object& cluster)
+       {
+          bool supportsContainers;
+          Error error = json::getOptionalParam(
+              cluster, "supportsContainers", false, &supportsContainers);
+          if (error)
+          {
+             onFailure(error);
+             return;
+          }
+          if (supportsContainers)
+          {
+             // If the job is containerized, override container params
+             // runAsUserId, runAsGroupId, and supplementalGroupIds
+             if (pJob->container.has_value())
+             {
+                auto setParamError = setJobContainerParams(pJob, username);
+                if (setParamError)
+                {
+                   onFailure(setParamError);
+                   return;
+                }
+             }
+             else
+             {
+                // return failure with an error message stating that if the
+                // cluster supports containers, the job must be containerized
+                LOG_ERROR_MESSAGE(
+                    "Job Submission failed: Cluster " + pJob->cluster +
+                    " supports containers, but job is not containerized.");
+                onFailure(Error(json::errc::ParamMissing,
+                                pJob->cluster +
+                                    " requires the \"container\" parameter",
+                                ERROR_LOCATION));
+             }
+          }
+
+          onSuccess(pJob);
+       },
+       [=](const core::Error& error) { onFailure(error); });
 }
 
 bool validateLauncherRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -1287,12 +1406,21 @@ void submitJob(const std::string& username,
       pConnection->writeResponse();
    };
 
-   error = job_launcher::submitJob(username, *pJob, applyConfigSettings, onComplete, onError);
-   if (error)
+   const auto onValidationSuccess =
+       [=](const rstudio::job_launcher::impls::JobPtr& pJob)
    {
-      onError(error);
-      return;
-   }
+      Error error = job_launcher::submitJob(
+          username, *pJob, applyConfigSettings, onComplete, onError);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+   };
+
+   const auto onValidationFailure = [=](const Error& error) { onError(error); };
+
+   validateJobParams(pJob, username, onValidationSuccess, onValidationFailure);
 }
 
 void submitJobRpc(const std::string& username,
