@@ -69,8 +69,8 @@ pipeline {
     stage('upload') {
       steps {
         script {
-          // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
-          withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'jenkins-aws']]) {
+          // Explicitly assume the ide-build role in the main AWS account
+          withAWS(role: 'ide-build') {
             bat 'aws s3 cp package\\win32\\build\\RStudio-pro-%RSTUDIO_VERSION_MAJOR%.%RSTUDIO_VERSION_MINOR%.%RSTUDIO_VERSION_PATCH%-%RSTUDIO_VERSION_SUFFIX%-RelWithDebInfo.exe s3://rstudio-ide-build/desktop/windows/RStudio-pro-%RSTUDIO_VERSION_MAJOR%.%RSTUDIO_VERSION_MINOR%.%RSTUDIO_VERSION_PATCH%-%RSTUDIO_VERSION_SUFFIX%.exe'
             bat 'aws s3 cp package\\win32\\build\\RStudio-pro-%RSTUDIO_VERSION_MAJOR%.%RSTUDIO_VERSION_MINOR%.%RSTUDIO_VERSION_PATCH%-%RSTUDIO_VERSION_SUFFIX%-RelWithDebInfo.zip s3://rstudio-ide-build/desktop/windows/RStudio-pro-%RSTUDIO_VERSION_MAJOR%.%RSTUDIO_VERSION_MINOR%.%RSTUDIO_VERSION_PATCH%-%RSTUDIO_VERSION_SUFFIX%.zip'
           }
