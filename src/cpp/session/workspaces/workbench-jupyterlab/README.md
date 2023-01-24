@@ -4,8 +4,6 @@ This directory contains the JupyterLab plugins for integrating JupyterLab with v
 
 ## Development
 
-In order to allow for variable configuration, this repo contains a `package.json.in` file rather than a `package.json` file. To generate the `package.json` file, run `./extensions/configure`.
-
 To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in `./extensions`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
 
 ```
@@ -44,7 +42,6 @@ pip install build
 From the extension's source directory, create `dist/workbench_jupyterlab-*.whl` and install it by running:
 
 ```
-./configure
 python -m build
 sudo pip install dist/workbench_jupyterlab-0.1.0-py3-none-any.whl
 ```
@@ -60,7 +57,6 @@ docker run -u jenkins:jenkins -it --mount type=bind,source="$(pwd)",target=/app 
 cd app
 sudo chown -R jenkins:jenkins *
 cd extensions
-./configure
 jlpm install
 jlpm build
 python -m build

@@ -114,6 +114,3 @@ dmypy.json
 
 # OSX files
 .DS_Store
-
-# package.json is created from package.json.in
-package.json
