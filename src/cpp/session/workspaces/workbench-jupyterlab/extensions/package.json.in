@@ -1,6 +1,6 @@
 {
   "name": "workbench_jupyterlab",
-  "version": "9.9.9",
+  "version": "{{VERSION}}",
   "description": "Enhance experience of running JupyterLab in Posit Workbench.",
   "keywords": [
     "jupyter",
