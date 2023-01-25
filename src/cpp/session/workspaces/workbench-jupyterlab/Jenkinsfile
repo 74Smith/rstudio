@@ -57,7 +57,7 @@ pipeline {
               returnStdout: true).trim()
           }
           dir(extDir) {
-            sh "EXT_VERSION=${extVersion} node ./configure.py"
+            sh "EXT_VERSION=${extVersion} node ./configure.mjs"
           }
           currentBuild.displayName = "${extVersion}"
         }
