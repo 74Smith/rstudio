@@ -57,7 +57,7 @@ pipeline {
               returnStdout: true).trim()
           }
           dir(extDir) {
-            sh "EXT_VERSION=${extVersion} /opt/python/${PYTHON_VERSION}/bin/python ./configure.py"
+            sh "EXT_VERSION=${extVersion} ./configure"
           }
           currentBuild.displayName = "${extVersion}"
         }
