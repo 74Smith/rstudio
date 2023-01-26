@@ -39,6 +39,12 @@ To package the build, you'll need to install the `build` Python package:
 pip install build
 ```
 
+If you want to use a custom version number to make it clear that you have your own development build installed locally, run
+```
+EXT_VERSION=123.4.5 node ./configure.mjs
+```
+to set the version in the `package.json` file. This script modifies the file, so remember to revert this change when checking in code.
+
 From the extension's source directory, create `dist/workbench_jupyterlab-*.whl` and install it by running:
 
 ```
@@ -57,6 +63,7 @@ docker run -u jenkins:jenkins -it --mount type=bind,source="$(pwd)",target=/app 
 cd app
 sudo chown -R jenkins:jenkins *
 cd extensions
+EXT_VERSION=123.4.5 node ./configure.mjs #optional if testing with custom version
 jlpm install
 jlpm build
 python -m build
