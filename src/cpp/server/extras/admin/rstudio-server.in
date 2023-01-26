@@ -450,6 +450,6 @@ Are you sure you want to delete node '$2' (y or n)? " yn
     *)
         echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
         echo ""
-        echo "See the RStudio Administration Guide or run 'man rstudio-server' for documentation on supported commands."
+        echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2
 esac
