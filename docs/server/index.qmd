@@ -43,5 +43,5 @@ This guide describes *Posit Workbench*, which adds many enhancements to the open
 The documentation applies to both RStudio Server (Open Source) and Posit Workbench (Pro) unless the section is specifically marked `Pro`, in which case it only applies to Posit Workbench.
 
 :::{.callout-note}
-This guide is intended for Posit Workbench server administrators. If you are a Posit Workbench user, please refer to the [Posit Workbench User Guide](https://docs.rstudio.com/ide/user). For more information on running Posit Workbench in your organization, please visit <https://www.rstudio.com/products/workbench/>.
+This guide is intended for Posit Workbench server administrators. If you are a Posit Workbench user, please refer to the [Posit Workbench User Guide](https://docs.rstudio.com/ide/server-pro/user). For more information on running Posit Workbench in your organization, please visit <https://www.rstudio.com/products/workbench/>.
 :::
