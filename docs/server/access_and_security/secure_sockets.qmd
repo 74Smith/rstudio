@@ -1,5 +1,5 @@
 ---
-title: "Secure Sockets (SSL)"
+title: "Secure Sockets (SSL) [PRO]{.pro-header}"
 aliases:
   - /access-and-security.html#secure-sockets-ssl
   - /access-and-security.html#ssl-ports
