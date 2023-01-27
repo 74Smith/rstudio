@@ -121,10 +121,68 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | default-amd-gpus | Number of AMD GPUs available to a job by default if not specified by the job. See below for more information.                | **N**          | 0 |
 | max-nvidia-gpus | Maximum number of NVIDIA GPUs available to a job. See below for more information.                                             | **N**          | 0 |
 | max-amd-gpus | Maximum number of AMD GPUs available to a job. See below for more information.                                                   | **N**          | 0 |
+| resource-profiles | Available resource profiles. See [Resource profiles](#kube-resource-profiles).                                              | **N**          |   |
+| allow-custom-resources  | Whether jobs can use the `custom` resource profile. See [Resource profiles](#kube-resource-profiles).                 | **N**          | 1 |
 
 Note that resource limits correspond to the Kubernetes container resource limits, which represent hard caps for the resources a job can use. Kubernetes allows jobs to `request` less resources and occasionally burst up to the `limit` amount, and this can be controlled by setting the `cpu-request-ratio` and `memory-request-ratio` settings as detailed above. Note that resource management in Kubernetes is a complex topic, and in general you should simply leave these to the default value of `1.0` unless you understand the implications of using both `requests` and `limits`. See [here](https://kubernetes.io/docs/concepts/configuration/manage-compute-resources-container) for more information.
 
 In order to provide GPUs as a schedulable resource, you must first enable the feature in Kubernetes by installing the necessary GPU drivers and device plugins supplied by your desired vendor (AMD or NVIDIA). Once available in Kubernetes, simply set the desired default and max values for the GPU type you intend to use. If not using GPUs, no GPU configuration in the profiles is necessary. For information on adding support for GPUs in Kubernetes, see the [Kubernetes documentation](https://kubernetes.io/docs/tasks/manage-gpus/scheduling-gpus/).
+
+### Resource profiles {#kube-resource-profiles}
+
+Resource profiles greatly simplify the task of assigning CPU, memory, or GPU resources for a job (provided that GPUs are available). They are configured in the optional `/etc/rstudio/launcher.kubernetes.resources.conf` file. For example:
+
+**/etc/rstudio/launcher.kubernetes.resources.conf**
+
+``` ini
+[default]
+name = "Default" # optional, derived from the section name when absent
+cpus=1
+mem-mb=4096
+[small]
+cpus=1
+mem-mb=512
+[default-gpu]
+cpus=1
+mem-mb=4096
+nvidia-gpus=1
+amd-gpus=0
+[hugemem]
+name = "Huge Memory"
+cpus=8
+mem-mb=262144
+```
+
+By default, all profiles are available to all users, and jobs can also use a special `custom` profile to specify CPU, memory, and GPU resources directly instead. However, users are still subject to the constraints in [User and group profiles](#kube-profiles), and administrators may also limit access to individual resource profiles with that configuration file.
+
+For example, suppose an admin wants to restrict the resource profiles above such that (1) GPUs and large memory jobs are only available to users in the `bioinformatics` group; and (2) only users in the `posit-power-users` group can use the `custom` resource profile to set their own resources directly. This might result in the following `/etc/rstudio/launcher.kubernetes.profiles.conf` file:
+
+**/etc/rstudio/launcher.kubernetes.profiles.conf**
+
+``` ini
+[*]
+resource-profiles=default,small
+allow-custom-resources=0
+[@bioinformatics]
+resource-profiles=default,small,default-gpu,hugemem
+[@posit-power-users]
+resource-profiles=default,small,default-gpu,hugemem
+allow-custom-resources=1
+```
+
+The settings available in each section of the `/etc/rstudio/launcher.kubernetes.resources.conf` file are described in more depth in the table below:
+
+**/etc/rstudio/launcher.kubernetes.resources.conf**
+
+| Config Option  | Description                                                                          | Required (Y/N) | Default Value     |
+|----------------|--------------------------------------------------------------------------------------|----------------|-------------------|
+| name           | A user-friendly name for the profile, e.g. `Default (1 CPU, 4G mem)` or `m4.xlarge`. | **N**          | The section title |
+| cpus           | The CPU limit.                                                                       | **Y**          |                   |
+| cpus-request   | The CPU request.                                                                     | **N**          |                   |
+| mem-mb         | The memory limit, in megabytes.                                                      | **Y**          |                   |
+| mem-mb-request | The memory request, in megabytes.                                                    | **N**          |                   |
+| nvidia-gpus    | Number of NVIDIA GPUs, if supported by the cluster.                                  | **N**          | 0                 |
+| amd-gpus       | Number of AMD GPUs, if supported by the cluster.                                     | **N**          | 0                 |
 
 ### Kubernetes object templating {#kube-templating} {.preview-header}
 
