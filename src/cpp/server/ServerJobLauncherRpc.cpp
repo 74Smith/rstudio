@@ -137,23 +137,14 @@ Error setJobContainerParams(const rstudio::job_launcher::impls::JobPtr& pJob,
    pJob->container.get().runAsUserId = userInfo.getUserId();
    pJob->container.get().runAsGroupId = userInfo.getGroupId();
 
-   std::vector<core::system::group::Group> groups;
-   auto userGroupError = core::system::group::userGroups(username, &groups);
-   if (userGroupError)
+   if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
    {
-      // could not get user's supplemental groups - we do not
-      // consider this a hard error since these are generally not
-      // critical, so just log it
-      LOG_ERROR_MESSAGE("Cannot get user's supplemental groups for user " +
-                        username);
-      LOG_ERROR(userGroupError);
-   }
-   else
-   {
+      auto userGroupIds = core::system::group::userGroupIds(userInfo);
       pJob->container.get().supplementalGroupIds.clear();
-      for (const auto& group : groups)
+      for (const auto& groupId : userGroupIds)
       {
-         pJob->container.get().supplementalGroupIds.push_back(group.groupId);
+         pJob->container.get().supplementalGroupIds.push_back(
+             static_cast<int>(groupId));
       }
    }
    return Success();
@@ -185,7 +176,7 @@ void validateJobParams(const rstudio::job_launcher::impls::JobPtr& pJob,
        [=](const json::Object& cluster)
        {
           bool supportsContainers;
-          Error error = json::getOptionalParam(
+          auto error = json::getOptionalParam(
               cluster, "supportsContainers", false, &supportsContainers);
           if (error)
           {
