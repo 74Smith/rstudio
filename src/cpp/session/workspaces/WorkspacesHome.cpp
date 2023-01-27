@@ -620,7 +620,7 @@ private:
       pConnection->response().setNoCacheHeaders();
       pConnection->response().setContentType("application/json");
       std::stringstream str;
-      modelJson.writeFormatted(str);
+      modelJson.write(str);
       pConnection->response().setBody(str);
       pConnection->writeResponse();
    }
