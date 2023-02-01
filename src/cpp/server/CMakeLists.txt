@@ -67,6 +67,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAdmin.cpp
    ServerDistributedEvents.cpp
    ServerHealthCheck.cpp
+   ServerMetrics.cpp
    ServerMonitor.cpp
    ServerMultiSession.cpp
    ServerNginx.cpp
@@ -196,6 +197,8 @@ include_directories(
    ${CORE_INCLUDE_DIRS}
    ${MONITOR_SOURCE_DIR}/include
    ${EXT_SOURCE_DIR}
+   ${prometheus-cpp_BINARY_DIR}/core/include # for generated headers
+   ${prometheus-cpp_SOURCE_DIR}/core/include
    ${ACLS_SOURCE_DIR}/include
    ${SESSION_SOURCE_DIR}/include
    ${SHARED_CORE_SOURCE_DIR}/include
@@ -213,6 +216,7 @@ target_link_libraries(rserver
    rstudio-core
    rstudio-server-core
    rstudio-monitor
+   prometheus-cpp::core
    ${CRASHPAD_LIBRARIES}
    ${SOCI_LIBRARIES}
    ${SERVER_SYSTEM_LIBRARIES}
@@ -431,6 +435,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      rstudio-core
      rstudio-server-core
      rstudio-monitor
+     prometheus-cpp::core
      ${CRASHPAD_LIBRARIES}
      ${SOCI_LIBRARIES}
      ${SERVER_SYSTEM_LIBRARIES}

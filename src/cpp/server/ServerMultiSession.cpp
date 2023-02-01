@@ -42,6 +42,7 @@
 #include <server/session/ServerSessionProxy.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
+#include "ServerMetrics.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -239,6 +240,8 @@ void sessionContextRequestFilter(
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
 {
+   metrics::httpStart();
+
    // the root path (or index.htm) isn't valid in multi-session mode
    std::string path = pRequest->path();
 
@@ -461,7 +464,10 @@ void sessionContextResponseFilter(const http::Request& originalRequest,
       // (bail if there is none)
       Context context = contextForUri(originalRequest.baseUri());
       if (context.uriPrefix.empty())
+      {
+         metrics::httpEnd(originalRequest, *pResponse);
          return;
+      }
 
       // rewrite location if we have it
       if (!location.empty())
@@ -481,6 +487,8 @@ void sessionContextResponseFilter(const http::Request& originalRequest,
                                        pResponse);
       }
    }
+
+   metrics::httpEnd(originalRequest, *pResponse);
 }
 
 bool sessionContextForRequest(
