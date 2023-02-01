@@ -17,3 +17,11 @@ project (EXT)
 
 add_subdirectory(fmt)
 
+set(ENABLE_PULL OFF)
+set(ENABLE_PUSH OFF)
+set(ENABLE_TESTING OFF)
+set(USE_THIRDPARTY_LIBRARIES OFF)
+set(OVERRIDE_CXX_STANDARD_FLAGS OFF)
+set(GENERATE_PKGCONFIG OFF)
+add_subdirectory(prometheus-cpp)
+
