@@ -151,11 +151,10 @@ Error setJobContainerParams(const rstudio::job_launcher::impls::JobPtr& pJob,
    }
    pJob->container.get().runAsUserId = userId;
    pJob->container.get().runAsGroupId = groupId;
-
+   pJob->container.get().supplementalGroupIds.clear();
    if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
    {
       const auto userGroupIds = core::system::group::userGroupIds(userInfo);
-      pJob->container.get().supplementalGroupIds.clear();
       for (const auto& groupId : userGroupIds)
       {
          pJob->container.get().supplementalGroupIds.push_back(
