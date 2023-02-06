@@ -128,18 +128,33 @@ Error setJobContainerParams(const rstudio::job_launcher::impls::JobPtr& pJob,
    }
    // Get user info
    core::system::User userInfo;
-   auto userIdError =
+   const auto userIdError =
        core::system::User::getUserFromIdentifier(username, userInfo);
    if (userIdError)
    {
       return userIdError;
    }
-   pJob->container.get().runAsUserId = userInfo.getUserId();
-   pJob->container.get().runAsGroupId = userInfo.getGroupId();
+   const auto userId = static_cast<int>(userInfo.getUserId());
+   const auto groupId = static_cast<int>(userInfo.getGroupId());
+   if (pJob->container.get().runAsUserId.has_value())
+   {
+      const auto existingRunAsUserId = pJob->container.get().runAsUserId.get();
+      if (existingRunAsUserId != userId)
+      {
+         LOG_WARNING_MESSAGE(
+             "Server Job Launcher submit job: runAsUserId " +
+             std::to_string(existingRunAsUserId) + " does not match user id " +
+             std::to_string(userId) + " for user " + username +
+             ". Overriding runAsUserId to " +
+             std::to_string(userId) + ".");
+      }
+   }
+   pJob->container.get().runAsUserId = userId;
+   pJob->container.get().runAsGroupId = groupId;
 
    if (getServerBoolOption(kLauncherSessionsContainerForwardGroups))
    {
-      auto userGroupIds = core::system::group::userGroupIds(userInfo);
+      const auto userGroupIds = core::system::group::userGroupIds(userInfo);
       pJob->container.get().supplementalGroupIds.clear();
       for (const auto& groupId : userGroupIds)
       {
@@ -176,7 +191,7 @@ void validateJobParams(const rstudio::job_launcher::impls::JobPtr& pJob,
        [=](const json::Object& cluster)
        {
           bool supportsContainers;
-          auto error = json::getOptionalParam(
+          const auto error = json::getOptionalParam(
               cluster, "supportsContainers", false, &supportsContainers);
           if (error)
           {
@@ -189,7 +204,7 @@ void validateJobParams(const rstudio::job_launcher::impls::JobPtr& pJob,
              // runAsUserId, runAsGroupId, and supplementalGroupIds
              if (pJob->container.has_value())
              {
-                auto setParamError = setJobContainerParams(pJob, username);
+                const auto setParamError = setJobContainerParams(pJob, username);
                 if (setParamError)
                 {
                    onFailure(setParamError);
