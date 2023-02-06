@@ -383,7 +383,7 @@ bool reloadConfiguration()
       return false;
    }
 
-   if (FilePath("/var/run/rstudio-server/rserver-http.pid").exists())
+   if (FilePath("/var/run/rserver-http.pid").exists())
    {
       std::vector<std::string> args;
       args.push_back("-s");
@@ -462,7 +462,7 @@ Error initialize()
    // run the stop command in case there is an existing instance running
    FilePath nginxPath = getServerPathOption(kServerNginxPathOption);
 #ifndef __APPLE__
-   if (FilePath("/var/run/rstudio-server/rserver-http.pid").exists())
+   if (FilePath("/var/run/rserver-http.pid").exists())
    {
       std::vector<std::string> args;
       args.push_back("-s");
