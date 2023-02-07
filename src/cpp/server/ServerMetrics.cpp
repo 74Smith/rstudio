@@ -34,6 +34,7 @@ boost::shared_ptr<prometheus::Registry> s_pRegistry;
 boost::shared_ptr<prometheus::Gauge> s_pHttpInFlight;
 boost::shared_ptr<prometheus::Family<prometheus::Counter>> s_pHttpResponseSize;
 boost::shared_ptr<prometheus::Family<prometheus::Counter>> s_pHttpRequests;
+std::vector<boost::shared_ptr<prometheus::Collectable>> s_collectors;
 
 } // anonymous namespace
 
@@ -45,6 +46,11 @@ boost::shared_ptr<prometheus::Registry> registry()
    }
 
    return s_pRegistry;
+}
+
+void registerCollector(boost::shared_ptr<prometheus::Collectable> collector)
+{
+   s_collectors.push_back(std::move(collector));
 }
 
 std::string prefix()
@@ -79,6 +85,10 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
    pResponse->setContentType("text/plain;version=0.0.4");
    std::stringstream str;
    ser.Serialize(str, s_pRegistry->Collect());
+   for (const auto& c : s_collectors)
+   {
+      ser.Serialize(str, c->Collect());
+   }
    pResponse->setBody(str);
    pResponse->setStatusCode(200);
 }

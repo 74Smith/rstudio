@@ -81,6 +81,9 @@ uint32_t sessions();
 // Returns whether or not usage of the Job Launcher is allowed
 bool launcherEnabled(int gracePeriodDays);
 
+// Returns the date of license expiry.
+boost::posix_time::ptime expiration();
+
 } // namespace activation
 } // namespace core
 } // namespace rstudio

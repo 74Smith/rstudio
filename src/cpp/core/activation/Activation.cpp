@@ -460,6 +460,12 @@ bool launcherEnabled(int gracePeriodDays)
    }
 }
 
+boost::posix_time::ptime expiration()
+{
+   LicenseState state = s_licenseState.get();
+   return state.expiration;
+}
+
 } // namespace activation
 } // namespace core
 } // namespace rstudio

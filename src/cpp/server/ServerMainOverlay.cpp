@@ -177,6 +177,11 @@ void getDesktopSessionLaunchInfo(const http::Request& request,
 
 } // anonymous namespace
 
+// forward-declare for Workbench-specific metrics initialization
+namespace metrics {
+Error initialize();
+} // metrics
+
 Error initialize()
 {
    // create global sessions directory
@@ -246,6 +251,7 @@ Error initialize()
       (server::jupyter::initialize)
       (server::external_api::initialize)
       (server::vscode::initialize)
+      (metrics::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }

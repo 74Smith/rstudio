@@ -36,6 +36,10 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
 
 boost::shared_ptr<prometheus::Registry> registry();
 
+// prometheus-cpp has no native convention for "just-in-time" collectors, so we
+// have to keep track of them ourselves.
+void registerCollector(boost::shared_ptr<prometheus::Collectable> collector);
+
 std::string prefix();
 
 void httpStart();
