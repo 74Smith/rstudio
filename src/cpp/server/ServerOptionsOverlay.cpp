@@ -198,7 +198,7 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
       if (getServerBoolOption(kLauncherSessionsEnabled) && 
          !(getServerStringOption(kLauncherSessionsCallbackAddress).substr(0, 5) == "https"))
       {
-         LOG_WARNING_MESSAGE("Server ssl is enabled, but the launcher-sessions-callback-address is not an 'https' address. This may cause problems with sessions, consider changing launcher-sessions-callback-address to an https address in rserver.conf");
+         LOG_WARNING_MESSAGE("Server ssl is enabled, but the launcher-sessions-callback-address is not an 'https' address. This may cause problems with workbench jobs and project sharing, consider changing launcher-sessions-callback-address to an https address in rserver.conf");
       }
    }
 
