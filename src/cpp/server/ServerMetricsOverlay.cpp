@@ -20,11 +20,17 @@
 #include <boost/date_time/posix_time/conversion.hpp>
 
 #include <core/activation/Activation.hpp>
+#include <core/PeriodicCommand.hpp>
 
+#include <server_core/launcher/LauncherConstants.hpp>
+#include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/ServerDatabase.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/ServerOptions.hpp>
+#include <server/ServerScheduler.hpp>
+
+#include "ServerJobLauncher.hpp"
 
 using namespace rstudio::server::metrics;
 
@@ -78,6 +84,156 @@ private:
   const boost::posix_time::time_duration dbTimeout_;
 };
 
+class SessionMetrics : public prometheus::Collectable {
+public:
+   SessionMetrics() :
+      sessionsMetricName_(prefix() + "sessions"),
+      seenMetricName_(prefix() + "last_active_session_time")
+   {
+   }
+
+   void syncSessionsFromLauncher(const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+   {
+      LOCK_MUTEX(mutex_)
+      {
+         sessions_.clear();
+         int activeCount = 0;
+         for (const auto& job : jobs)
+         {
+            std::string workbench;
+            for (const auto& tag : job->tags)
+            {
+               if (tag == kLauncherRSessionTag)
+               {
+                  workbench = "rstudio-pro";
+               }
+               else if (tag == kLauncherJupyterSessionTag)
+               {
+                  workbench = "jupyter";
+               }
+               else if (tag == kLauncherVSCodeSessionTag)
+               {
+                  workbench = "vscode";
+               }
+            }
+
+            if (workbench.empty())
+               continue;
+
+            // TODO: This will not identify RStudio Pro sessions that are
+            // suspended, nor will it identify sessions with nonzero exit codes
+            // -- both of which are generally helpful to know about.
+            prometheus::Labels labels = {
+              {"cluster", job->cluster},
+              {"status", job->status},
+              {"type", workbench},
+            };
+            sessions_[labels] += 1;
+
+            if (job->status == "Running" || job->status == "Pending")
+            {
+               activeCount += 1;
+            }
+         }
+         if (activeCount > 0)
+         {
+            seen_ = std::time(NULL);
+         }
+      }
+      END_LOCK_MUTEX
+   }
+
+   bool poll()
+   {
+      if (job_launcher::launcherSessionsEnabled(false))
+      {
+         std::vector<std::string> fields = {"cluster", "user", "status", "tags"};
+         auto onComplete = [=](const std::vector<rstudio::job_launcher::impls::JobPtr>& jobs)
+         {
+            syncSessionsFromLauncher(jobs);
+         };
+         auto onError = [](const core::Error& error)
+         {
+            LOG_ERROR(error);
+         };
+         server::job_launcher::launcherClient()->getJobs(fields, {}, {},
+                                                         options().serverUser(),
+                                                         onComplete, onError);
+      }
+      else
+      {
+         // Without Launcher, we have more limited information: we only support R
+         // sessions, and we only know how many are actually running.
+
+         std::vector<server_core::sessions::SessionInfo> info;
+         core::Error error = server_core::sessions::getActiveSessions(&info);
+         if (error)
+         {
+            LOG_ERROR(error);
+            return true; // retry later
+         }
+
+         prometheus::Labels labels = {
+            {"cluster", "none"},
+            {"status", "Running"},
+            {"type", "rstudio-pro"},
+         };
+         LOCK_MUTEX(mutex_)
+         {
+            sessions_.clear();
+            sessions_[labels] = info.size();
+            if (info.size() > 0)
+            {
+               seen_ = std::time(NULL);
+            }
+         }
+         END_LOCK_MUTEX
+      }
+
+      return true;
+   }
+
+   std::vector<prometheus::MetricFamily> Collect() const override
+   {
+      prometheus::MetricFamily sessionFamily;
+      sessionFamily.name = sessionsMetricName_;
+      sessionFamily.help = "Workbench sessions, by status.";
+      sessionFamily.type = prometheus::MetricType::Gauge;
+
+      prometheus::MetricFamily seenFamily;
+      seenFamily.name = seenMetricName_;
+      seenFamily.help = "Timestamp for the last-known active Workbench session.";
+      seenFamily.type = prometheus::MetricType::Gauge;
+
+      LOCK_MUTEX(mutex_)
+      {
+        for (const auto& it : sessions_)
+        {
+           prometheus::ClientMetric cm;
+           cm.gauge.value = it.second;
+           for (const auto& label : it.first)
+           {
+              cm.label.push_back({label.first, label.second});
+           }
+           sessionFamily.metric.push_back(cm);
+        }
+        prometheus::ClientMetric cm;
+        cm.gauge.value = seen_;
+        seenFamily.metric.push_back(cm);
+      }
+      END_LOCK_MUTEX
+      return { sessionFamily, seenFamily };
+   }
+private:
+   std::unordered_map<prometheus::Labels, int, prometheus::detail::LabelHasher> sessions_;
+   std::time_t seen_ = 0;
+   const std::string sessionsMetricName_;
+   const std::string seenMetricName_;
+   mutable boost::mutex mutex_;
+};
+
+boost::shared_ptr<SessionMetrics> s_pSessionMetrics;
+
 } // anonymous namespace
 
 core::Error initialize()
@@ -95,6 +251,16 @@ core::Error initialize()
       .Add({}, core::activation::users());
 
    registerCollector(boost::make_shared<ActiveUsersMetric>());
+
+   s_pSessionMetrics.reset(new SessionMetrics());
+   registerCollector(s_pSessionMetrics);
+   server::scheduler::addCommand(boost::make_shared<core::PeriodicCommand>(
+      boost::posix_time::seconds(10),
+      []()
+      {
+         return s_pSessionMetrics->poll();
+      },
+      false));
 
    return core::Success();
 }
