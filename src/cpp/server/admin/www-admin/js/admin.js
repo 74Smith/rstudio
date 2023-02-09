@@ -86,9 +86,7 @@ function getLicenseUsage(fnCompleted) {
 }
 
 function updateLicenseUsage() {
-   getLicenseUsage(function(result) {
-
-      var obj = JSON.parse(result);
+   getLicenseUsage(function(obj) {
       var currentSessions = obj.currentSessions;
       var currentUsers = obj.currentUsers;
       var maxUsers = obj.maxUsers;

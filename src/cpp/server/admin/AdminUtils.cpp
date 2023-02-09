@@ -210,6 +210,7 @@ void licenseUsageHandler(boost::shared_ptr<core::http::AsyncConnection> pConnect
             // do not refresh credentials since graphs are updated automatically
             pConnection->response().addHeader(kRStudioRpcRefreshAuthCreds, "0");
 
+            pConnection->response().setContentType("application/json");
             pConnection->response().setBody(responseObj.write());
             pConnection->writeResponse();
          }
