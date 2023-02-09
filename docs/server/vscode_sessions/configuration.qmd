@@ -40,7 +40,7 @@ Many VS Code features, including displaying web views, require enabling HTTPS us
 
 ### VS Code code-server versions
 
-For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.7.1).
+For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.9.1).
 
 Posit Workbench version 2022.12.0 remains compatible with the older `code-server` versions 3.9.3 and 4.4.0, so it is not necessary to immediately reconfigure; however, support for older versions will be deprecated in future releases and upgrading is strongly recommended for the best user experience.
 
@@ -52,7 +52,7 @@ You can manually specify the version number like so:
 
 ``` ini
 # /etc/rstudio/vscode.conf
-version=4.7.1
+version=4.9.1
 ```
 
 ### VS Code user settings

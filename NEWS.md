@@ -49,3 +49,6 @@
 - Keyboard support has been added to the job summary drop-down in session list items on the homepage
 - Improved alt-text and updated link to posit.co on sign-in page logo (rstudio-pro #4096)
 - Help pane home page switches to single-column display at narrow widths (#12643)
+
+### Posit Workbench VS Code Sessions
+- Updated code-server to version 4.9.1 (VS Code version 1.73.1) (rstudio-pro#4150)
