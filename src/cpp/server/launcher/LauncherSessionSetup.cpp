@@ -86,6 +86,32 @@ void setEditorExecutablePath(
    core::system::setenv(env, targetEnvVar, execPath);
 }
 
+void setAwsEnvironment(const std::string& roleArn,
+                       const std::string& roleSessionName,
+                       const core::FilePath& runtimeDir,
+                       core::system::Options *env)
+{
+   if (roleArn.empty() || runtimeDir.isEmpty())
+   {
+      return;
+   }
+   // For details on AWS_WEB_IDENTITY_TOKEN_FILE and related environment
+   // variables, see
+   // https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html
+   system::setenv(env, "AWS_ROLE_ARN", roleArn);
+   system::setenv(env, "AWS_WEB_IDENTITY_TOKEN_FILE",
+                  runtimeDir.completePath("id_token").getAbsolutePath());
+
+   // This is optional and AWS will generate one automatically if not present.
+   // Best practice is for it to identify the user.
+   if (!roleSessionName.empty())
+   {
+      system::setenv(env, "AWS_ROLE_SESSION_NAME", roleSessionName);
+   }
+
+   LOG_INFO_MESSAGE("Setting AWS environment variables for use with role '" + roleArn + "'");
+}
+
 } // launcher namespace
 
 } // rstudio namespace
