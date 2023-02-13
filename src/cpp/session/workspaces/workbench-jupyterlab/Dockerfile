@@ -21,7 +21,7 @@ RUN ln -s /opt/R/${R_VERSION}/bin/R /usr/local/bin/R \
     && ln -s /opt/R/${R_VERSION}/bin/Rscript /usr/local/bin/Rscript
 
 # Install Quarto for automated tests
-ARG QUARTO_VERSION=1.2.269
+ARG QUARTO_VERSION=1.2.335
 RUN curl -fsSL -o /tmp/quarto-${QUARTO_VERSION}-linux-amd64.deb -O "https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}/quarto-${QUARTO_VERSION}-linux-amd64.deb" \
     && sudo apt-get install -y "/tmp/quarto-${QUARTO_VERSION}-linux-amd64.deb"
 
