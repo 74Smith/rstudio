@@ -8,6 +8,12 @@ In order to activate or deactivate Posit Workbench, internet connectivity is req
 
 Additionally, your server should have a synchronized system clock, using `ntp` or some other clock syncing service. If the server's clock is sufficiently incorrect, licensing verification will fail.
 
+::: {.callout-note collapse=true }
+### licensing
+something header
+:::
+
+
 ### Proxy servers
 
 If your server is behind an internet proxy, you may need to add an additional command line flag indicating the address and credentials required to communicate through the proxy. This may not be necessary if either the `http_proxy` or `all_proxy` environment variable is defined (these are read and used by the license manager when available).
