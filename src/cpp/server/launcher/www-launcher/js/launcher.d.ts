@@ -35,6 +35,11 @@ interface ResourceLimit {
     defaultValue?: string;
     maxValue?: string;
 }
+interface ResourceProfile {
+    name: string;
+    displayName?: string;
+    limits: Array<ResourceLimit>;
+}
 interface SessionLang {
     name: string;
     available: boolean;
@@ -62,6 +67,7 @@ interface Cluster {
     supportsContainers: boolean;
     defaultImage: string;
     allowUnknownImages: boolean;
+    resourceProfiles: Array<ResourceProfile>;
     workbenches: Map<string, WorkbenchInfo>;
 }
 interface Version {
@@ -109,6 +115,7 @@ interface LaunchSpec {
     queues: Array<string>;
     name: string;
     resource_limits: Array<ResourceLimit>;
+    resource_profile?: string;
 }
 interface LauncherUIOptions {
     fieldset_class: string;
@@ -183,6 +190,17 @@ declare class LabeledFormControl {
     private controlParent;
     readonly controlId: string;
 }
+declare class ResourceProfileControl extends LauncherControl {
+    readonly profiles: Array<ResourceProfile>;
+    constructor(profiles: Array<ResourceProfile>);
+    label(): string;
+    create(column: HTMLElement, group: HTMLElement): void;
+    isCustom(): boolean;
+    profile(): string;
+    limits(): Array<ResourceLimit>;
+    set(value: string): void;
+    select: HTMLSelectElement;
+}
 declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string | (() => Promise<string>);
@@ -214,6 +232,8 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
     availableClusters: Array<Cluster>;
+    resourceProfile: ResourceProfileControl;
+    limitElements: Array<LimitInput>;
     canStartSession: boolean;
 }
 declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

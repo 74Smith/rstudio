@@ -471,7 +471,8 @@ Error launchSession(const std::string& cluster,
                                                "Session Test Job",
                                                constraints,
                                                limits,
-                                               queues);
+                                               queues,
+                                               "");
 
    core::system::Options extraArgs;
    if (!context.scope.isJupyter() && !context.scope.isVSCode())
