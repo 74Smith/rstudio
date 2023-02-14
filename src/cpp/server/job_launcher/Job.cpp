@@ -30,9 +30,7 @@ namespace {
 class CommonMountSourceVisitor : public boost::static_visitor<>
 {
 public:
-   CommonMountSourceVisitor(std::string* pType,
-                            json::Object* pSource) :
-      pType(pType), pSource(pSource) {}
+   CommonMountSourceVisitor(std::string* pType, json::Object* pSource) : pType(pType), pSource(pSource) {}
 
    void operator()(const HostMount& mount) const
    {
@@ -77,9 +75,7 @@ private:
 
 } // anonymous namespace
 
-Error parseError(const std::string& objectName,
-                 const json::Object& object,
-                 const core::Error& error)
+Error parseError(const std::string& objectName, const json::Object& object, const core::Error& error)
 {
    Error err = error;
 
@@ -93,10 +89,9 @@ Error parseError(const std::string& objectName,
    return err;
 }
 
-Error ExposedPort::fromJson(const json::Object &json, ExposedPort* pOut)
+Error ExposedPort::fromJson(const json::Object& json, ExposedPort* pOut)
 {
-   Error error = json::readObject(json,
-                                  "targetPort", pOut->targetPort);
+   Error error = json::readObject(json, "targetPort", pOut->targetPort);
    if (error)
       return parseError("exposedPort", json, error);
 
@@ -125,14 +120,9 @@ json::Object ExposedPort::toJson() const
    return object;
 }
 
-MountSource::MountSource() :
-   type("Unknown")
-{
-}
+MountSource::MountSource() : type("Unknown") {}
 
-MountSource::MountSource(const std::string& type,
-                         const json::Object& source) :
-   type(type), source(source)
+MountSource::MountSource(const std::string& type, const json::Object& source) : type(type), source(source)
 {
    Error constructError;
 
@@ -191,15 +181,12 @@ MountSource::MountSource(const CommonMountSource& mountSource)
    mount = mountSource;
 }
 
-Error MountSource::fromJson(const json::Object& json,
-                            MountSource* pOut)
+Error MountSource::fromJson(const json::Object& json, MountSource* pOut)
 {
    std::string type;
    json::Object source;
 
-   Error error = json::readObject(json,
-                                  "type", type,
-                                  "source", source);
+   Error error = json::readObject(json, "type", type, "source", source);
    if (error)
       return parseError("mountSource", json, error);
 
@@ -218,12 +205,10 @@ json::Object MountSource::toJson() const
    return mountSource;
 }
 
-Error Mount::fromJson(const json::Object &json, Mount *pOut)
+Error Mount::fromJson(const json::Object& json, Mount* pOut)
 {
    json::Object mountSourceObj;
-   Error error = json::readObject(json,
-                                  "mountPath", pOut->mountPath,
-                                  "mountSource", mountSourceObj);
+   Error error = json::readObject(json, "mountPath", pOut->mountPath, "mountSource", mountSourceObj);
 
    if (error)
       return parseError("mount", json, error);
@@ -248,10 +233,9 @@ json::Object Mount::toJson() const
    return object;
 }
 
-Error HostMount::fromJson(const json::Object &json, HostMount *pOut)
+Error HostMount::fromJson(const json::Object& json, HostMount* pOut)
 {
-   Error error = json::readObject(json,
-                                  "path", pOut->path);
+   Error error = json::readObject(json, "path", pOut->path);
    return parseError("hostMount", json, error);
 }
 
@@ -262,11 +246,9 @@ json::Object HostMount::toJson() const
    return object;
 }
 
-Error NfsMount::fromJson(const json::Object &json, NfsMount *pOut)
+Error NfsMount::fromJson(const json::Object& json, NfsMount* pOut)
 {
-   Error error = json::readObject(json,
-                                  "host", pOut->host,
-                                  "path", pOut->path);
+   Error error = json::readObject(json, "host", pOut->host, "path", pOut->path);
    return parseError("nfsMount", json, error);
 }
 
@@ -280,8 +262,7 @@ json::Object NfsMount::toJson() const
 
 Error CephFsMount::fromJson(const json::Object& json, CephFsMount* pOut)
 {
-   Error error = json::readObject(json,
-                                  "monitors", pOut->monitors);
+   Error error = json::readObject(json, "monitors", pOut->monitors);
    if (error)
       return parseError("cephFsMount", json, error);
 
@@ -318,9 +299,7 @@ json::Object CephFsMount::toJson() const
 
 Error GlusterFsMount::fromJson(const json::Object& json, GlusterFsMount* pOut)
 {
-   Error error = json::readObject(json,
-                                  "endpoints", pOut->endpoints,
-                                  "path", pOut->path);
+   Error error = json::readObject(json, "endpoints", pOut->endpoints, "path", pOut->path);
    return parseError("glusterFsMount", json, error);
 }
 
@@ -334,9 +313,7 @@ json::Object GlusterFsMount::toJson() const
 
 Error AzureFileMount::fromJson(const json::Object& json, AzureFileMount* pOut)
 {
-   Error error = json::readObject(json,
-                                  "secretName", pOut->secretName,
-                                  "shareName", pOut->shareName);
+   Error error = json::readObject(json, "secretName", pOut->secretName, "shareName", pOut->shareName);
    return parseError("azureFileMount", json, error);
 }
 
@@ -348,11 +325,9 @@ json::Object AzureFileMount::toJson() const
    return object;
 }
 
-Error JobConfig::fromJson(const json::Object &json, JobConfig *pOut)
+Error JobConfig::fromJson(const json::Object& json, JobConfig* pOut)
 {
-   Error error = json::readObject(json,
-                                  "name", pOut->name,
-                                  "value", pOut->value);
+   Error error = json::readObject(json, "name", pOut->name, "value", pOut->value);
    if (error)
       return parseError("jobConfig", json, error);
 
@@ -371,11 +346,9 @@ json::Object JobConfig::toJson() const
    return object;
 }
 
-Error ResourceLimit::fromJson(const json::Object &json, ResourceLimit *pOut)
+Error ResourceLimit::fromJson(const json::Object& json, ResourceLimit* pOut)
 {
-   Error error = json::readObject(json,
-                                  "type", pOut->type,
-                                  "value", pOut->value);
+   Error error = json::readObject(json, "type", pOut->type, "value", pOut->value);
    return parseError("resourceLimit", json, error);
 }
 
@@ -447,8 +420,7 @@ json::Object Container::toJson() const
    return container;
 }
 
-Error PlacementConstraint::fromJson(const json::Object& json,
-                                    PlacementConstraint* pConstraint)
+Error PlacementConstraint::fromJson(const json::Object& json, PlacementConstraint* pConstraint)
 {
    Error error = json::readObject(json, "name", pConstraint->name);
    if (error)
@@ -461,8 +433,7 @@ Error PlacementConstraint::fromJson(const json::Object& json,
    return Success();
 }
 
-Error PlacementConstraint::arrayFromStr(const std::string& placementStr,
-                                        std::vector<PlacementConstraint>* pConstraints)
+Error PlacementConstraint::arrayFromStr(const std::string& placementStr, std::vector<PlacementConstraint>* pConstraints)
 {
    if (placementStr.empty())
       return Success();
@@ -482,9 +453,8 @@ Error PlacementConstraint::arrayFromStr(const std::string& placementStr,
       {
          if (index == constraint.size() - 1)
          {
-            return systemError(boost::system::errc::invalid_argument,
-                               "Constraint " + constraint + " missing value",
-                               ERROR_LOCATION);
+            return systemError(
+               boost::system::errc::invalid_argument, "Constraint " + constraint + " missing value", ERROR_LOCATION);
          }
 
          pConstraints->emplace_back(constraint.substr(0, index), constraint.substr(index + 1));
@@ -503,9 +473,7 @@ json::Object PlacementConstraint::toJson() const
    return constraint;
 }
 
-Error Job::fromJson(const json::Object &jobJson,
-                    JobPtr *pOut,
-                    bool validate)
+Error Job::fromJson(const json::Object& jobJson, JobPtr* pOut, bool validate)
 {
    pOut->reset(new Job());
    Job* const job = pOut->get();
@@ -513,8 +481,7 @@ Error Job::fromJson(const json::Object &jobJson,
    if (validate)
    {
       // when validating a job object, the job name is required
-      Error error = json::readObject(jobJson,
-                                     "name", job->name);
+      Error error = json::readObject(jobJson, "name", job->name);
       if (error)
          return error;
    }
@@ -527,6 +494,10 @@ Error Job::fromJson(const json::Object &jobJson,
 
    // read optional params
    Error error = json::getOptionalParam(jobJson, "user", std::string(), &job->user);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "group", std::string(), &job->group);
    if (error)
       return error;
 
@@ -553,6 +524,10 @@ Error Job::fromJson(const json::Object &jobJson,
       return error;
 
    error = json::getOptionalParam(jobJson, "statusMessage", std::string(), &job->statusMessage);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "statusCode", std::string(), &job->statusCode);
    if (error)
       return error;
 
@@ -587,21 +562,17 @@ Error Job::fromJson(const json::Object &jobJson,
       job->container = c;
    }
 
-   if (job->command.empty() && job->exe.empty() &&
-       (!job->container || job->container.get().image.empty()) &&
-       validate)
+   if (job->command.empty() && job->exe.empty() && (!job->container || job->container.get().image.empty()) && validate)
    {
       Error paramError = Error(core::json::errc::ParamMissing, ERROR_LOCATION);
-      paramError.addProperty("description",
-                             "Must specify one of command, exe, or container.image");
+      paramError.addProperty("description", "Must specify one of command, exe, or container.image");
       return paramError;
    }
 
    if (!job->command.empty() && !job->exe.empty())
    {
       Error paramError = Error(core::json::errc::ParamInvalid, ERROR_LOCATION);
-      paramError.addProperty("description",
-                             "Cannot specify both command and exe");
+      paramError.addProperty("description", "Cannot specify both command and exe");
       return paramError;
    }
 
@@ -793,6 +764,14 @@ Error Job::fromJson(const json::Object &jobJson,
       job->tags.push_back(value.getString());
    }
 
+   error = json::getOptionalParam(jobJson, "metadata", json::Object(), &job->metadata);
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(jobJson, "resourceProfile", std::string(), &job->resourceProfile);
+   if (error)
+      return error;
+
    return Success();
 }
 
@@ -803,6 +782,8 @@ json::Object Job::toJson() const
    if (!cluster.empty())
       object["cluster"] = cluster;
    object["name"] = name;
+   if (!group.empty())
+      object["group"] = group;
    object["user"] = user;
    object["queues"] = json::toJsonArray(queues);
    object["workingDirectory"] = workingDirectory;
@@ -815,6 +796,8 @@ json::Object Job::toJson() const
 
    if (!statusMessage.empty())
       object["statusMessage"] = statusMessage;
+   if (!statusCode.empty())
+      object["statusCode"] = statusCode;
 
    if (pid != boost::none)
       object["pid"] = pid.get();
@@ -854,39 +837,32 @@ json::Object Job::toJson() const
       object["submissionTime"] = date_time::format(submissionTime, date_time::kIso8601Format);
 
    json::Array portsArray;
-   std::for_each(exposedPorts.begin(), exposedPorts.end(), [&](const ExposedPort& port)
-   {
-      portsArray.push_back(port.toJson());
-   });
+   std::for_each(
+      exposedPorts.begin(), exposedPorts.end(), [&](const ExposedPort& port) { portsArray.push_back(port.toJson()); });
    object["exposedPorts"] = portsArray;
 
    json::Array mountsArray;
-   std::for_each(mounts.begin(), mounts.end(), [&](const Mount& mount)
-   {
-      mountsArray.push_back(mount.toJson());
-   });
+   std::for_each(mounts.begin(), mounts.end(), [&](const Mount& mount) { mountsArray.push_back(mount.toJson()); });
    object["mounts"] = mountsArray;
 
    json::Array configArray;
-   std::for_each(config.begin(), config.end(), [&](const JobConfig& config)
-   {
-      configArray.push_back(config.toJson());
-   });
+   std::for_each(
+      config.begin(), config.end(), [&](const JobConfig& config) { configArray.push_back(config.toJson()); });
    object["config"] = configArray;
 
    json::Array limitsArray;
-   std::for_each(resourceLimits.begin(), resourceLimits.end(), [&](const ResourceLimit& limit)
-   {
-      limitsArray.push_back(limit.toJson());
-   });
+   std::for_each(resourceLimits.begin(),
+                 resourceLimits.end(),
+                 [&](const ResourceLimit& limit) { limitsArray.push_back(limit.toJson()); });
    object["resourceLimits"] = limitsArray;
 
    json::Array tagsArray;
-   std::for_each(tags.begin(), tags.end(), [&](const std::string& tag)
-   {
-      tagsArray.push_back(json::Value(tag));
-   });
+   std::for_each(tags.begin(), tags.end(), [&](const std::string& tag) { tagsArray.push_back(json::Value(tag)); });
    object["tags"] = tagsArray;
+
+   object["metadata"] = metadata;
+
+   object["resourceProfile"] = resourceProfile;
 
    return object;
 }
@@ -948,8 +924,7 @@ bool Job::userCanAccess(const std::string& username)
    return (username == "*" || username == user);
 }
 
-boost::unique_lock<boost::mutex>
-Job::lock()
+boost::unique_lock<boost::mutex> Job::lock()
 {
    return boost::unique_lock<boost::mutex>(mutex_);
 }

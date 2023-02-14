@@ -25,6 +25,12 @@ interface ResourceLimit {
    maxValue?: string;
 }
 
+interface ResourceProfile {
+   name: string;
+   displayName?: string;
+   limits: Array<ResourceLimit>;
+}
+
 interface SessionLang {
    name: string;
    available: boolean;
@@ -56,6 +62,7 @@ interface Cluster {
    supportsContainers: boolean; 
    defaultImage: string;
    allowUnknownImages: boolean;
+   resourceProfiles: Array<ResourceProfile>;
    workbenches: Map<string, WorkbenchInfo>;
 }
 
@@ -111,6 +118,7 @@ interface LaunchSpec {
    queues: Array<string>;
    name: string;
    resource_limits: Array<ResourceLimit>;
+   resource_profile?: string;
 }
 
 interface LauncherUIOptions {
