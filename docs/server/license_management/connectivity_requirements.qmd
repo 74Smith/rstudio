@@ -9,8 +9,15 @@ In order to activate or deactivate Posit Workbench, internet connectivity is req
 Additionally, your server should have a synchronized system clock, using `ntp` or some other clock syncing service. If the server's clock is sufficiently incorrect, licensing verification will fail.
 
 ::: {.callout-note collapse=true }
-### licensing
-something header
+### Licensing
+Posit uses wyDay's LimeLM TurboActivate and TurboFloat for license management as an approved part of our software delivery infrastructure. As such, for online license activation, you need to allow outbound access to wyday.com.
+
+If needed, add the port number from where the activation key is being downloaded so it can be added to a safe sites list by your networking team:
+
+```
+Address | https://www.wyday.com
+Port | 443
+```
 :::
 
 
