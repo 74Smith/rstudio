@@ -1020,6 +1020,9 @@ var LauncherUI = (function () {
             this.limitElements = new Array();
             for (var _i = 0, _c = cluster.resourceLimits; _i < _c.length; _i++) {
                 var limit = _c[_i];
+                if (limit.type == "CPU Request" || limit.type == "Memory Request") {
+                    continue;
+                }
                 var control = new ResourceControl(limit);
                 control.onChange = function () {
                     var _a;

@@ -520,6 +520,13 @@ class LauncherUI {
          // disable them dynamically when using resource profiles.
          this.limitElements = new Array<LimitInput>();
          for (let limit of cluster.resourceLimits) {
+            if (limit.type == "CPU Request" || limit.type == "Memory Request") {
+               // Skip Kubernetes-specific resource requests, which we expect to
+               // be managed by the ratio settings in the plugin configuration
+               // file.
+               continue;
+            }
+
             let control = new ResourceControl(limit);
             control.onChange = () => {
               this.onLaunchSpecModified?.(this.getLaunchSpec());
