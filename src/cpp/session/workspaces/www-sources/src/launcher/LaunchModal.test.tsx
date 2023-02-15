@@ -644,3 +644,64 @@ test('test that launcher displays a message when VS Code session components are 
   };
   model.beginPoll(callback);
 });
+
+test('test that using resource profiles changes the behaviour of resource inputs', done => {
+  const model = new OfflineModel('', modelData[0]);
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+
+    render(
+      <LaunchModal
+        remote={ model }
+        display={ displayModel }
+        hideCancel={ false }
+        forceNav={ false }
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        onLauncherUiRendered={ () => {
+          try {
+            // we must set an active editor here in order to display the workbench options
+            const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+            act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+            const profileSelect = document.querySelector('#rstudio_label_resource_profile') as HTMLSelectElement;
+            const memoryInput = document.querySelector('#rstudio_label_memory') as HTMLInputElement;
+            const cpuInput = document.querySelector('#rstudio_label_cpus') as HTMLInputElement;
+
+            // switch to a non-custom profile, which should disable resource inputs
+            userEvent.selectOptions(profileSelect, 'default');
+            expect(memoryInput.value).toBe('4096');
+            expect(cpuInput.value).toBe('1');
+            expect(memoryInput.disabled).toBe(true);
+            expect(cpuInput.disabled).toBe(true);
+
+            // switch to the custom profile, which should enable resource inputs
+            userEvent.selectOptions(profileSelect, 'custom');
+            expect(profileSelect.options[3].value).toBe('custom');
+            expect(memoryInput.disabled).toBe(false);
+            expect(cpuInput.disabled).toBe(false);
+
+            // modify a resource input
+            userEvent.clear(memoryInput);
+            userEvent.type(memoryInput, '8192');
+            expect(memoryInput.value).toBe('8192');
+
+            // switch out of the custom profile, which should revert the modification
+            userEvent.selectOptions(profileSelect, 'default');
+            expect(memoryInput.value).toBe('4096');
+
+            done();
+          } catch (err) {
+            done(err);
+          }
+        } }
+        rpcUrlPrefix={ loadLauncherGetInfo('resource_profiles.json') }
+      />);
+
+    act(() => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    });
+  };
+  model.beginPoll(callback);
+});

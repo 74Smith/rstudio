@@ -1640,6 +1640,12 @@ void constructJob(const std::string& sessionUrl,
    if (!launchParams.queues().empty())
       pJob->queues = launchParams.queues();
 
+   // set resource profile if defined
+   if (!launchParams.resourceProfile().empty())
+   {
+      pJob->resourceProfile = launchParams.resourceProfile();
+   }
+
    // enable stderr logging so any logs are available in the job output
    pJob->args.push_back("--log-stderr");
 
