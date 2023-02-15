@@ -1440,6 +1440,12 @@ Error setProfile(const std::string& sessionUrl,
       // disable telemetry
       args.push_back({"--disable-telemetry", std::string()});
 
+      // disable Code Server's Get Started page override introduced in 4.8.2
+      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(4, 8, 2))
+      {
+         args.push_back({"--disable-getting-started-override", std::string()});
+      }
+
       pProfile->config.args = args;
 
       if (!vscode::globalExtensionsDir().isEmpty())
