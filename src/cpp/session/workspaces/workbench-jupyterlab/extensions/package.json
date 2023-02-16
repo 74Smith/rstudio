@@ -7,7 +7,7 @@
     "jupyterlab",
     "jupyterlab-extension"
   ],
-  "homepage": "https://github.com/rstudio/rstudio-pro/tree/main/src/cpp/session/workspaces/rsp-jupyter-lab",
+  "homepage": "https://docs.posit.co/ide/server-pro/user/jupyter-lab/guide/posit-workbench-extension.html",
   "author": {
     "name": "Posit Software, PBC",
     "email": ""
@@ -22,7 +22,7 @@
   "style": "style/index.css",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rstudio/rstudio-pro/tree/main/src/cpp/session/workspaces/rsp-jupyter-lab.git"
+    "url": "https://github.com/rstudio/rstudio-pro/tree/main/src/cpp/session/workspaces/workbench-jupyterlab"
   },
   "scripts": {
     "build": "jlpm build:lib && jlpm build:labextension:dev",
