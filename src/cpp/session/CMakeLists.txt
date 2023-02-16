@@ -455,19 +455,6 @@ if(RSTUDIO_ADDINS_PATH)
 
 endif()
 
-if(RSTUDIO_SERVER)
-   # This is a pretty horrible hack to get the database features needed by the
-   # Zotero module -- which uses SOCI and Sqlite -- without having to link the
-   # session components against libpq and all its dependencies.
-   add_definitions(-DRSTUDIO_SOCI_POSTGRES_DISABLED)
-   list(APPEND SESSION_SOURCE_FILES ../core/Database.cpp )
-   # We need config.h from core.
-   list(APPEND CORE_INCLUDE_DIRS ${CMAKE_CURRENT_BINARY_DIR}/../core)
-   list(APPEND SESSION_DB_LIBRARIES ${SOCI_SQLITE_LIB} ${SQLITE_LIB} ${SOCI_CORE_LIB} ${DL_LIB})
-else()
-   list(APPEND SESSION_DB_LIBRARIES rstudio-core-db)
-endif()
-
 # config file
 configure_file(${CMAKE_CURRENT_SOURCE_DIR}/session-config.h.in
                ${CMAKE_CURRENT_BINARY_DIR}/session-config.h)
@@ -596,7 +583,6 @@ set(SESSION_LIBRARIES
    rstudio-r
    rstudio-session-workers
    ${SESSION_SYSTEM_LIBRARIES}
-   ${SESSION_DB_LIBRARIES}
    ${CMAKE_DL_LIBS}
    ${CRASHPAD_LIBRARIES})
 

@@ -30,6 +30,10 @@ set (SERVER_CORE_SOURCE_FILES
    UrlPorts.cpp
 )
 
+if (RSTUDIO_HAS_SOCI)
+   list(APPEND SERVER_CORE_SOURCE_FILES ServerDatabase.cpp)
+endif()
+
 # pro-specific source files
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    ConnectionContext.cpp
@@ -82,17 +86,6 @@ target_link_libraries(
    rstudio-core
    ${SERVER_CORE_SYSTEM_LIBRARIES}
 )	
-
-# define a shared library for components that use the database
-if (RSTUDIO_HAS_SOCI)
-   add_library(rstudio-server-core-db STATIC ServerDatabase.cpp ${SERVER_CORE_HEADER_FILES})
-   define_source_file_names(rstudio-server-core-db)
-   target_link_libraries(
-      rstudio-server-core-db
-      rstudio-server-core
-      rstudio-core
-      rstudio-core-db)
-endif()
 
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)

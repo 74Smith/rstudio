@@ -179,7 +179,6 @@ public:
 
    Error operator()(const PostgresqlConnectionOptions& options) const
    {
-#ifndef RSTUDIO_SOCI_POSTGRES_DISABLED // Allow using SOCI & sqlite without linking to libpq
       try
       {
          std::string connectionStr;
@@ -232,11 +231,6 @@ public:
       {
          return DatabaseError(error);
       }
-#else
-      return systemError(boost::system::errc::not_supported,
-                         "PostgreSQL connections are disabled",
-                         ERROR_LOCATION);
-#endif
    }
 
    Error parseConnectionUri(const std::string& uri,
