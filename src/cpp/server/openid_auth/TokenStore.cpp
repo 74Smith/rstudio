@@ -308,6 +308,50 @@ void handleListAwsRoles(const std::string& username,
    json::setJsonRpcResponse(response, pResponse);
 }
 
+void handleGetIdToken(const std::string& username,
+                      const http::Request& request,
+                      http::Response* pResponse,
+                      boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse ID Token RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object identity;
+   bool exists;
+   error = awsWebIdentity(username, &identity, &exists, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If there is no AWS web identity, inform the client via the 'false' result.
+   json::JsonRpcResponse response;
+   response.setResult(exists);
+   if (!exists)
+   {
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   response.setField("token", identity["token"]);
+   response.setField("expiry", identity["expiry"]);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
 Error registerRpcHandlers()
 {
    // For use from the Homepage, no auth cookie required.
@@ -317,6 +361,13 @@ Error registerRpcHandlers()
       pConn->writeResponse();
    };
    session_rpc::addHttpProxyHandler("/aws_roles", listAwsRoles);
+
+   auto getIdToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleGetIdToken(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHandler("/id_token", getIdToken);
 
    return Success();
 }
