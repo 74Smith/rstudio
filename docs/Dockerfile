@@ -35,17 +35,15 @@ RUN cd /tmp \
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
 # install quarto manually to a known good version at release
-ARG QUARTO_VERSION="1.2.335"
-ARG QUARTO_URL_BASE="https://s3.amazonaws.com/rstudio-buildtools/quarto/${QUARTO_VERSION}"
+ARG QUARTO_VERSION=1.2.335
 
 # temporarily configure to always pull latest Quarto release
 #ARG QUARTO_VERSION=`curl https://api.github.com/repos/quarto-dev/quarto-cli/releases | jq ".[0].tag_name" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'`
-#ARG QUARTO_URL_BASE="https://github.com/quarto-dev/quarto-cli/releases/download/v${QUARTO_VERSION}"
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN cd /tmp \
-	&& wget -q ${QUARTO_URL_BASE}/quarto-${QUARTO_VERSION}-linux-amd64.deb \
-	&& dpkg -i quarto-${QUARTO_VERSION}-linux-amd64.deb
+	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
+	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
 
 # Add root directory to path so that Quarto can see it at render time
 ENV PATH="${PATH}:/root/bin" 
