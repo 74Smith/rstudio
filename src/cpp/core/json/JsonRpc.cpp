@@ -464,6 +464,9 @@ std::string JsonRpcErrorCategory::message( int ev ) const
 
       case errc::DirectoryViewListingProhibited:
          return "Viewing of this directory/file is prohibited as per configuration";
+		 
+      case errc::RedirectNotImplementedError:
+         return "Unsupported redirection requested";
 
       default:
          BOOST_ASSERT(false);
