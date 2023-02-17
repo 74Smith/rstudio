@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Date;
 
 import org.rstudio.core.client.resources.ImageResource2x;
+import org.rstudio.core.client.resources.SvgImageResource;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
@@ -307,6 +308,17 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 
       // icon
       ImageResource image = new ImageResource2x(ThemeResources.INSTANCE.rstudio2x());
+      switch(session.getWorkbench()) {
+         case "VS Code":
+            image = new SvgImageResource(ThemeResources.INSTANCE.vsCode());
+            break;
+         case "JupyterLab":
+            image = new SvgImageResource(ThemeResources.INSTANCE.jupyterLab());
+            break;
+         case "Jupyter Notebook":
+            image = new SvgImageResource(ThemeResources.INSTANCE.jupyterNotebook());
+            break;
+      }
             
       // determine if we need a session button
       SessionButton sessionButton = isCurrentSession(session) ?
@@ -386,7 +398,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                             boolean hasQuit)
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
-      SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
+      SafeHtmlUtil.appendPresentationImage(sb, RES.styles().icon(), icon);
      
       // info sub-builder
       SafeHtmlBuilder sib = new SafeHtmlBuilder();
