@@ -22,7 +22,7 @@
   "style": "style/index.css",
   "repository": {
     "type": "git",
-    "url": "https://github.com/rstudio/rstudio-pro/tree/main/src/cpp/session/workspaces/workbench-jupyterlab"
+    "url": "https://github.com/rstudio/rstudio-pro/tree/main/src/cpp/session/workspaces/workbench-jupyterlab/extensions"
   },
   "scripts": {
     "build": "jlpm build:lib && jlpm build:labextension:dev",
