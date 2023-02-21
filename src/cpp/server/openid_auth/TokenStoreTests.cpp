@@ -18,8 +18,9 @@
 #include <boost/filesystem.hpp>
 
 #include <core/DateTime.hpp>
-#include <core/system/System.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <core/system/System.hpp>
 
 #include "TokenStore.hpp"
 
@@ -321,5 +322,92 @@ TEST_CASE("Token Store (Registration)", "[auth]")
     "refresh_token": "y"
 })__STR_LITERAL"));
       REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+   }
+}
+
+TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
+{
+   json::JsonRpcRequest rpcRequest;
+   rpcRequest.method = "placeholder";
+
+   http::Request req;
+   req.setBody(rpcRequest.toJsonObject().write());
+
+   http::Response resp;
+   json::JsonRpcResponse rpcResponse;
+   json::Object object, subObject;
+
+   SECTION("Empty requests generate errors")
+   {
+      req.setBody("");
+      handleListAwsRoles("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
+   }
+
+   SECTION("Unknown users have no AWS roles")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users can have no AWS roles")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users with registered AWS web identities have AWS roles")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerAwsWebIdentity("nobody",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           {"arn:aws:iam::1234567890:role/test"},
+                                           "nobody@example.com",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::vector<std::string> roleArns;
+      std::string roleSessionName;
+      CHECK_FALSE(rpcResponse.getField("role_arns", &roleArns));
+      CHECK_FALSE(rpcResponse.getField("role_session_name", &roleSessionName));
+      CHECK(roleSessionName == "nobody@example.com");
+      REQUIRE(roleArns.size() == 1);
+      CHECK(roleArns[0] == "arn:aws:iam::1234567890:role/test");
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
    }
 }

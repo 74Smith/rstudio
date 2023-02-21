@@ -14,9 +14,11 @@
  */
 
 #include <core/DateTime.hpp>
+#include <core/json/JsonRpc.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <server/ServerOptions.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 #include "TokenStore.hpp"
 
@@ -260,6 +262,63 @@ Error maybeRegisterIdentity(const std::string& username,
                                  roleSessionName ? *roleSessionName : "", expiry,
                                  refreshToken ? *refreshToken : "",
                                  connection);
+}
+
+void handleListAwsRoles(const std::string& username,
+                        const http::Request& request,
+                        http::Response* pResponse,
+                        boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse AWS Roles RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object identity;
+   bool exists;
+   error = awsWebIdentity(username, &identity, &exists, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If there is no AWS web identity, inform the client via the 'false' result.
+   json::JsonRpcResponse response;
+   response.setResult(exists);
+   if (!exists)
+   {
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   response.setField("role_arns", identity["role_arns"]);
+   response.setField("role_session_name", identity["role_session_name"]);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+Error registerRpcHandlers()
+{
+   // For use from the Homepage, no auth cookie required.
+   auto listAwsRoles = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleListAwsRoles(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHttpProxyHandler("/aws_roles", listAwsRoles);
+
+   return Success();
 }
 
 } // namespace openid_auth

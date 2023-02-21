@@ -14,6 +14,7 @@
  */
 
 import {
+  IAwsRolesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -60,6 +61,7 @@ export interface UserAction {
 const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
+const DEFAULT_AWS_ROLE = 'default-aws-role';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
 
@@ -121,6 +123,13 @@ export default class HomepageClient extends EventTarget {
   // we can use logical OR here because getItem returns a string. The string "false" isn't a falsy condition
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
+
+  protected awsRoles: string[] = [];
+
+  // Store the last AWS Role ARN selection, if any, as the default. This is to
+  // improve the experience when a user has several roles but we have no other
+  // way to detect what might be a sensible default between them.
+  protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
 
   private retryCount = 0;
   private retryTimer = -1;
@@ -188,6 +197,12 @@ export default class HomepageClient extends EventTarget {
     }
 
     this.disconnectRetry = this.disconnectRetry.bind(this);
+
+    this.fetchAwsRoles()
+      .catch((err: Error) => {
+        this.dispatchEvent(new ErrorEvent(err));
+        this.onError?.(err.message);
+      });
   }
 
   /**
@@ -601,6 +616,60 @@ export default class HomepageClient extends EventTarget {
   public isSessionPendingAutoJoin(id: string) {
     if (!this.autoJoin || !this.pendingAutoJoin) return false;
     return this.pendingAutoJoin.id === id;
+  }
+
+  public getAwsRoles() {
+    return this.awsRoles;
+  }
+
+  public getDefaultAwsRole() {
+    return this.defaultAwsRole;
+  }
+
+  public setDefaultAwsRole(role: string) {
+    this.defaultAwsRole = role;
+    window.localStorage.setItem(DEFAULT_AWS_ROLE, role);
+  }
+
+  /**
+   * Populates available AWS roles.
+   */
+  public async fetchAwsRoles() {
+    const response = await fetch(`${this.rpcUrlPrefix}aws_roles`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        method: 'aws_roles'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch AWS roles. Request failed with status ${response.statusText}`);
+    }
+
+    let result: IAwsRolesResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch AWS roles: ${result?.error.message}`);
+    }
+
+    if (!result.result) {
+      // No AWS roles available.
+      return;
+    }
+
+    const roles: string[] = result.role_arns ?? [];
+    roles.sort((a:string, b:string) => a.localeCompare(b));
+    roles.push('None'); // Always give users a way to opt out.
+    this.awsRoles = roles;
   }
 
   /**

@@ -258,7 +258,9 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       launch_spec: null,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: allowedWorkbenches
+      workbenches: allowedWorkbenches,
+      aws_roles: this.props.remote.getAwsRoles(),
+      default_aws_role: this.props.remote.getDefaultAwsRole()
     });
     this.homepageLauncher = homepageLauncher;
 
@@ -286,6 +288,11 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
         this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
+
+        // use the current selection as a heuristic for future defaults
+        if (spec.aws_role) {
+          this.props.remote.setDefaultAwsRole(spec.aws_role);
+        }
       });
     });
 
