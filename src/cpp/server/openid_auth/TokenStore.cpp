@@ -18,8 +18,11 @@
 #include <shared_core/SafeConvert.hpp>
 
 #include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
+#include "OAuthUtils.hpp"
+#include "ServerOpenIDAuth.hpp"
 #include "TokenStore.hpp"
 
 using namespace rstudio::core;
@@ -35,6 +38,105 @@ bool getConnectionWithTimeout(boost::shared_ptr<database::IConnection>* pConnect
    return server_core::database::getConnection(
       boost::posix_time::seconds(server::options().dbConnectionTimeout()),
       pConnection);
+}
+
+void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
+                          boost::shared_ptr<database::IConnection> connection = boost::shared_ptr<database::IConnection>())
+{
+   json::Object identity = *pIdentity;
+   std::string refreshToken;
+   json::readObject(identity, "refresh_token", refreshToken);
+   if (refreshToken.empty())
+   {
+      // Nothing to refresh with.
+      return;
+   }
+
+   std::string expiryStr;
+   json::readObject(identity, "expiry", expiryStr);
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   boost::posix_time::ptime expiry;
+   if (date_time::parseUtcTimeFromIso8601String(expiryStr, &expiry) &&
+       expiry - now > boost::posix_time::minutes(6))
+   {
+      // Refreshing with five minutes to spare is a common choice -- even if it
+      // is rather arbitrary -- and we add one extra minute of wiggle room to
+      // account for clock drift between the sessions and the server (which
+      // should itself try to refresh when there are about 5 minutes left).
+      return;
+   }
+
+   static bool triedDiscovery = false;
+   static std::string tokenEndpoint;
+
+   // We only attempt discovery once; if it fails we assume tokens cannot be
+   // refreshed.
+   if (!triedDiscovery)
+   {
+      triedDiscovery = true;
+      Error error = discoverTokenEndpoint(getServerStringOption(kAuthOpenIdIssuer),
+                                          &tokenEndpoint);
+      if (error)
+      {
+         LOG_ERROR(error);
+         LOG_WARNING_MESSAGE("Endpoint discovery failed. "
+                             "OpenID Connect tokens will not be refreshed.");
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("OpenID Connect tokens will be refreshed at " +
+                          tokenEndpoint);
+      }
+   }
+
+   if (tokenEndpoint.empty())
+   {
+      // No endpoint to refresh against.
+      return;
+   }
+
+   json::Object result;
+   std::string idToken;
+   Error error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
+                                     clientSecret().secret, refreshToken,
+                                     &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+
+      // Refresh failed. We erase the existing refresh token to avoid spamming
+      // further requests that are (probably) destined to fail as well.
+      json::readObject(identity, "token", idToken);
+      refreshToken = "";
+   }
+   else
+   {
+      json::readObject(result, "id_token", idToken);
+      json::readObject(result, "refresh_token", refreshToken);
+      int exp = 0;
+      json::readObject(result, "expires_in", exp);
+      expiry = now + boost::posix_time::seconds(exp);
+   }
+
+   error = updateStoredToken(username, idToken, expiry, refreshToken);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (refreshToken.empty())
+   {
+      return;
+   }
+
+   identity["token"] = idToken;
+   expiryStr = date_time::format(expiry, date_time::kIso8601Format);
+   identity["expiry"] = expiryStr;
+   *pIdentity = identity;
+
+   LOG_DEBUG_MESSAGE("Refreshed token for user '" + username +
+                     "', next expiry is " + expiryStr);
 }
 
 } // anonymous namespace
@@ -346,6 +448,9 @@ void handleGetIdToken(const std::string& username,
       json::setJsonRpcResponse(response, pResponse);
       return;
    }
+
+   // Opportunistically attempt to refresh tokens that have expired.
+   maybeRefreshIdentity(username, &identity, connection);
 
    response.setField("token", identity["token"]);
    response.setField("expiry", identity["expiry"]);
