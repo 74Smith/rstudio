@@ -346,9 +346,16 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
       CHECK(object["message"].getString() == "Invalid json-rpc request");
+
+      handleGetIdToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
    }
 
-   SECTION("Unknown users have no AWS roles")
+   SECTION("Unknown users have no AWS roles or tokens")
    {
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
@@ -359,10 +366,15 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.result().isBool());
       CHECK(!rpcResponse.result().getBool());
 
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
 
-   SECTION("Users can have no AWS roles")
+   SECTION("Users can have no AWS roles or tokens")
    {
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
@@ -375,10 +387,15 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(rpcResponse.result().isBool());
       CHECK(!rpcResponse.result().getBool());
 
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
 
-   SECTION("Users with registered AWS web identities have AWS roles")
+   SECTION("Users with registered AWS web identities have AWS roles and tokens")
    {
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
@@ -407,6 +424,16 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       CHECK(roleSessionName == "nobody@example.com");
       REQUIRE(roleArns.size() == 1);
       CHECK(roleArns[0] == "arn:aws:iam::1234567890:role/test");
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::string token, expiryStr;
+      CHECK_FALSE(rpcResponse.getField("token", &token));
+      CHECK_FALSE(rpcResponse.getField("expiry", &expiryStr));
+      CHECK(token == "cf9075bca107d70217d97caa344c8db1");
+      CHECK(expiryStr == date_time::format(expiry, date_time::kIso8601Format));
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }

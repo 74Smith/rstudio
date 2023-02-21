@@ -56,6 +56,12 @@ void handleListAwsRoles(const std::string& username,
                         core::http::Response* pResponse,
                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
+// RPC handler for querying a user's OIDC token, if any, from a session.
+void handleGetIdToken(const std::string& username,
+                      const core::http::Request& request,
+                      core::http::Response* pResponse,
+                      boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
 core::Error registerRpcHandlers();
 
 } // namespace openid_auth

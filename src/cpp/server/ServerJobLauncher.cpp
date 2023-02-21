@@ -73,6 +73,7 @@
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 #include "ServerPyVersions.hpp"
+#include "openid_auth/TokenStore.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1807,6 +1808,59 @@ void constructJob(const std::string& sessionUrl,
             break;
          }
       }
+   }
+
+   // Support for injecting AWS web identities into RStudio Pro sessions.
+   if (!launchParams.awsRoleArn().empty() && (!isJupyter && !isVSCode))
+   {
+      // Enforce that this user actually has access to this role.
+      json::Object identity;
+      bool exists;
+      Error error = openid_auth::awsWebIdentity(profile.context.username,
+                                                &identity, &exists);
+      if (error)
+      {
+         // Fail closed.
+         LOG_ERROR(error);
+      }
+      else
+      {
+         std::string roleSessionName;
+         json::readObject(identity, "role_session_name", roleSessionName);
+         pJob->args.push_back("--aws-role-session-name");
+         pJob->args.push_back(roleSessionName);
+
+         std::vector<std::string> roleArns;
+         json::readObject(identity, "role_arns", roleArns);
+         if (std::find(roleArns.begin(), roleArns.end(), launchParams.awsRoleArn()) != roleArns.end())
+         {
+            pJob->args.push_back("--aws-role-arn");
+            pJob->args.push_back(launchParams.awsRoleArn());
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Denying access to role '" +
+                                launchParams.awsRoleArn() + "' for user " +
+                                profile.context.username +
+                                " when launching session");
+         }
+      }
+
+      std::string runtimeDir = "/var/run/posit-workbench";
+      if (!isContainerSession)
+      {
+         // Use the systemd-maintained runtime directory for the user at e.g.
+         // /var/run/user/1000 for the AWS session data. This should exist on
+         // all our supported platforms -- they all use systemd -- and is
+         // considerably more secure in a multitenant system than using /tmp.
+         // Containers will not have systemd available, but in that case it's
+         // safe to fall back to a global directory, knowing that it will be
+         // scoped to a single container.
+         runtimeDir = "/var/run/user/" + std::to_string(user.getUserId()) +
+           "/posit-workbench";
+      }
+      pJob->args.push_back("--runtime-dir");
+      pJob->args.push_back(runtimeDir);
    }
 
    // forward any XDG environment variables
