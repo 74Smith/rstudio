@@ -12,9 +12,12 @@ import { RStudioWorkbenchWidget } from './widget';
 
 import { Panel, Widget } from '@lumino/widgets';
 import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application';
+import { showDialog, Dialog } from '@jupyterlab/apputils';
 import { ICommandPalette } from '@jupyterlab/apputils';
 import { LabIcon } from '@jupyterlab/ui-components';
 import { ServerConnection } from '@jupyterlab/services';
+import {requestAPI} from './handler';
+import {kHeartbeatEndpoint} from './constants';
 
 let homeUrl: string = '/home';
 
@@ -31,6 +34,34 @@ const rstudioPanelIcon = new LabIcon({
 function returnHome(): void {
   location.assign(homeUrl);
 }
+
+let heartbeatId = -1
+
+function heartbeat() {
+  heartbeatId = window.setTimeout(async () => {
+    try {
+      const result = await requestAPI<{ result: boolean }>(kHeartbeatEndpoint);
+      if (!result.result) { throw new Error('response was invalid'); }
+      heartbeat();
+    } catch (err) {
+      const homeButton = Dialog.createButton({
+        accept: true,
+        label: 'Return to Workbench'
+      });
+
+      await showDialog({
+        body: 'The underlying JupyterLab connection has been closed.',
+        title: 'Disconnected from Workbench',
+        hasClose: false,
+        buttons: [ homeButton ]
+      });
+
+      // there's only one option, all roads lead to Workbench
+      returnHome();
+    }
+  }, 30_000);
+}
+
 
 function registerCommands(app: JupyterFrontEnd, palette: ICommandPalette): void {
   var regex = /(s\/[\w]{5}[\w]{8}[\w]{8}\/)/g;
@@ -76,6 +107,11 @@ function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
   registerCommands(app, palette);
   addRStudioIcon(app);
   addSideBar(app);
+  heartbeat();
+}
+
+function deactivate() {
+  window.clearTimeout(heartbeatId)
 }
 
 const plugin: JupyterFrontEndPlugin<void> = {
@@ -83,7 +119,8 @@ const plugin: JupyterFrontEndPlugin<void> = {
   id: 'workbench-jupyterlab',
   autoStart: true,
   requires: [ICommandPalette],
-  activate: activate,
+  activate, 
+  deactivate
 };
 
 export default plugin;
