@@ -46,7 +46,7 @@ function heartbeat() {
     } catch (err) {
       const homeButton = Dialog.createButton({
         accept: true,
-        label: 'Return to Workbench'
+        label: 'Workbench Home'
       });
 
       await showDialog({
