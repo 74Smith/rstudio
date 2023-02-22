@@ -27,14 +27,19 @@
 
 #include "SandboxOptions.hpp"
 
+#include <fcntl.h>
+#include <pwd.h>
 #include <sched.h>
 #include <signal.h>
+#include <stdio.h>
+#include <sys/eventfd.h>
 #include <sys/mount.h>
 #include <sys/prctl.h>
-#include <linux/fs.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
 #include <iostream>
-#include <stdio.h>
+#include <vector>
 
 #include <boost/bind/bind.hpp>
 #include <boost/foreach.hpp>
@@ -46,6 +51,7 @@
 
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/PosixGroup.hpp>
 #include <core/system/Process.hpp>
 #include <server_core/system/PAMSession.hpp>
 #include <core/system/System.hpp>
@@ -61,6 +67,10 @@ using rstudio::core::system::PAMSession;
 
 // forward declarations
 Error bindMount(const rstudio::sandbox::Mount& mount);
+Error mapProcUsersGroups(pid_t pid);
+Error sendSync(int syncfd);
+Error waitForSync(int syncfd);
+Error waitForChild(int pid);
 
 namespace { // anonymous namespace
 
@@ -70,6 +80,8 @@ const int kPipeWrite = 1;
 
 // Special exit code indicating failure to establish the PAM session.
 const int kAuthFailure = 70;
+
+const uint64_t kPipeSyncValue = 0x06;
 
 // Execute a privileged operation before returning to a specified user.
 void executePrivileged(std::string username, std::string groupname, boost::function<void()> func)
@@ -91,18 +103,18 @@ void executePrivileged(std::string username, std::string groupname, boost::funct
 }
 
 // Mark that processes should die when our parent dies.
-   void onAfterFork()
+void setParentDeathSignal()
+{
+   // Set a bit indicating we want to die when our parent dies.
+   //
+   // SIGTERM is a softer option, but SIGKILL ensures that user code won't
+   // trap & prevent death.
+   int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+   if (res == -1)
    {
-      // Set a bit indicating we want to die when our parent dies.
-      //
-      // SIGTERM is a softer option, but SIGKILL ensures that user code won't
-      // trap & prevent death.
-      int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
-      if (res == -1)
-      {
-         LOG_ERROR(systemError(errno, ERROR_LOCATION));
-      }
+      LOG_ERROR(systemError(errno, ERROR_LOCATION));
    }
+}
 
 } // anonymous name space
 
@@ -110,9 +122,10 @@ int main(int argc, char * const argv[])
 {
    try
    {
-      // initialize log
+      // initialize log. no config reload, since that starts a thread, and threads cause
+      // unshare(CLONE_NEWUSER) calls to err.
       rstudio::core::log::setProgramId("rsandbox");
-      rstudio::core::system::initializeStderrLog("rsandbox", rstudio::core::log::LogLevel::WARN);
+      rstudio::core::system::initializeStderrLog("rsandbox", rstudio::core::log::LogLevel::WARN, false);
 
       // read options
       rstudio::sandbox::Options& options = rstudio::sandbox::options();
@@ -300,16 +313,82 @@ int main(int argc, char * const argv[])
       // STDIN via a child process.
       if (privilegedUser)
       {
-         error = rstudio::core::system::restorePriv();
-         if (error)
+         if (!options.userns())
          {
-            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-         }
+            error = rstudio::core::system::restorePriv();
+            if (error)
+            {
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
 
-         error = rstudio::core::system::permanentlyDropPriv(options.username(), options.groupname());
-         if (error)
+            error = rstudio::core::system::permanentlyDropPriv(options.username(), options.groupname());
+            if (error)
+            {
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
+         }
+         else
          {
-            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            // userns
+            error = rstudio::core::system::restorePriv();
+            if (error)
+            {
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
+
+            int syncfd = ::eventfd(0, 0);
+            if (syncfd < 0)
+            {
+               Error error = systemError(errno, ERROR_LOCATION);
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
+            
+            pid_t ppid = getpid();
+            pid_t syncpid = fork();
+            if (syncpid < 0)
+            {
+               Error error = systemError(errno, ERROR_LOCATION);
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            } else if (syncpid == 0)
+            {
+               // child; make sure it dies should the parent die.
+               setParentDeathSignal();
+               
+               error = waitForSync(syncfd);
+               if (error)
+               {
+                  return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+               }
+
+               error = mapProcUsersGroups(ppid);
+               if (error)
+               {
+                  return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+               }
+
+               return 0;
+            } else {
+               // parent (process that will drop privs and create namespace)
+            }
+            
+            
+            error = rstudio::core::system::permanentlyDropPriv(options.username(), options.groupname());
+            if (error)
+            {
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
+
+            if (::unshare(CLONE_NEWUSER) == -1)
+            {
+               Error error = systemError(errno, ERROR_LOCATION);
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
+
+            // Indicate that the privileged forked child should update our uid and gid maps, then
+            // wait for the writes to complete.
+            sendSync(syncfd);
+            close(syncfd);
+            waitForChild(syncpid);
          }
       }
 
@@ -338,8 +417,8 @@ int main(int argc, char * const argv[])
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // After forking, configure process death.
-      onAfterFork();
+      // After forking, configure process death for both the parent and child.
+      setParentDeathSignal();
 
       if (pid==0)
       {
@@ -354,7 +433,7 @@ int main(int argc, char * const argv[])
       }
       else
       {
-         // Parent.
+         // Parent. Launch the target command via exec*(), replacing this process with the target.
 
          // STDIN comes from the STDOUT of our child.
          rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeWrite]), ERROR_LOCATION);
@@ -401,8 +480,204 @@ int main(int argc, char * const argv[])
       return EXIT_FAILURE;
 }
 
+// partial-second sleeping.
+//
+// may return before the full duration elapses upon signal interrupt; see nanosleep(2).
+static inline int nsleep(long nsec)
+{
+	struct timespec waittime = {
+		.tv_sec   =  0,
+		.tv_nsec  = nsec
+	};
+	return nanosleep(&waittime, NULL);
+}
 
-// form a mount error
+// convert ms to ns; helper for callers to nsleep
+#define MILLISECONDS(n) ((n) * 1000 * 1000)
+
+// Send the kPipeSyncValue to the file descriptor fd
+Error sendSync(int fd)
+{
+   uint64_t ch = kPipeSyncValue;
+   int tries = 0;
+
+   while (tries++ < 5)
+   {
+      ssize_t bytesWritten = ::write(fd, &ch, sizeof(ch));
+      if (bytesWritten < 0)
+      {
+         if (errno == EINTR)
+         {
+            nsleep(MILLISECONDS(250));
+            continue; // retry
+         }
+         return systemError(errno, ERROR_LOCATION);
+      }
+      if (bytesWritten != sizeof(ch))
+      {
+         // incomplete write. should we keep writing?
+         return systemError(bad_message, ERROR_LOCATION);
+      }
+      // successfully wrote the entire sync value.
+      return Success();
+   }
+   // unable to write after a number of retries.
+   return systemError(bad_message, ERROR_LOCATION);
+}
+
+// Read from the file descriptor fd and confirm that kPipeSyncValue is received
+Error waitForSync(int fd)
+{
+   uint64_t ch = 0;
+   int tries = 0;
+   
+   while (tries++ < 5)
+   {
+      ssize_t bytesRead = ::read(fd, &ch, sizeof(ch));
+      if (bytesRead < 0)
+      {
+         if (errno == EINTR)
+         {
+            nsleep(MILLISECONDS(250));
+            continue; // retry
+         }
+         return systemError(errno, ERROR_LOCATION);
+      }
+      if (bytesRead != sizeof(ch))
+      {
+         // incomplete read. should we keep reading?
+         return systemError(bad_message, ERROR_LOCATION);
+      }
+      else if (ch != kPipeSyncValue)
+      {
+         return systemError(bad_message, ERROR_LOCATION);
+      }
+      // successfully read the sync value.
+      return Success();
+   }
+   return systemError(bad_message, ERROR_LOCATION);
+}
+
+// Wait for child pid to complete; errs if that child is unsuccessful.
+Error waitForChild(int pid)
+{
+	int rc, status;
+
+	do
+   {
+		rc = ::waitpid(pid, &status, 0);
+		if (rc < 0)
+      {
+			if (errno == EINTR)
+         {
+				continue;
+         }
+         return systemError(errno, ERROR_LOCATION);
+		}
+		if (WIFEXITED(status) && WEXITSTATUS(status) != EXIT_SUCCESS)
+      {
+         Error error = systemError(protocol_error, ERROR_LOCATION);
+         error.addProperty("code", WEXITSTATUS(status));
+         return error;
+      }
+	} while (rc < 0);
+
+   return Success();
+}
+
+// Create an error associated with manipulation of /proc/[PID]/XX files. Annotates the returned
+// error with the target filename.
+Error procError(int err, const char* description, const char* fn, const ErrorLocation loc)
+{
+   Error error = systemError(err, description, loc);
+   error.addProperty("filename", fn);
+   return error;
+}
+
+// construct a named /proc/[PID]/uid_map (or /proc/[PID]/gid_map) file which maps every uid (gid)
+// into the user namespace of [PID].
+//
+// The "from" user namespace varies depending on the user namespace of this calling function. See
+// user_namespace(7) for details.
+//
+// Currently, mapProcIds is called by a privileged child process created before the parent process
+// enters its new user namespace. The "from" user namespace and the user namespace of that child
+// process is the original user namespace of the parent process (prior to the construction of its
+// new user namespace).
+Error mapProcIds(const char *fn)
+{
+   int fd;
+   if ((fd = ::open(fn, O_RDWR)) < 0)
+   {
+      return procError(errno, "opening /proc id map", fn, ERROR_LOCATION);
+   }
+   if (::dprintf(fd, "0 0 4294967295\n") < 0)
+   {
+      return procError(errno, "writing /proc id map", fn, ERROR_LOCATION);
+   }
+   if (::close(fd) == -1)
+   {
+      return procError(errno, "closing /proc id map", fn, ERROR_LOCATION);
+   }
+   return Success();
+}
+
+// modify a named /proc/[PID]/setgroups file with "deny", as required by recent versions of Linux.
+// See user_namespace(7) for details.
+Error setProcSetgroupsDeny(const char *fn)
+{
+   int fd;
+   if ((fd = ::open(fn, O_RDWR)) < 0)
+   {
+      return procError(errno, "opening setgroups", fn, ERROR_LOCATION);
+   }
+   if (::dprintf(fd, "deny") < 0)
+   {
+      return procError(errno, "modifying setgroups", fn, ERROR_LOCATION);
+   }
+   if (::close(fd) == -1)
+   {
+      return procError(errno, "closing setgroups", fn, ERROR_LOCATION);
+   }
+   return Success();
+}
+
+// modify the /proc/[PID]/{uid_map, setgroups, gid_map} files to map every uid and gid into the user
+// namespace of [PID]. See user_namespace(7) for details about each of these files. See proc(5) for
+// details about the /proc filesystem and its permissions.
+Error mapProcUsersGroups(pid_t pid)
+{
+   char uid_path[PATH_MAX];
+   char setgroups_path[PATH_MAX];
+   char gid_path[PATH_MAX];
+
+   ::snprintf(uid_path, PATH_MAX, "/proc/%ld/uid_map", (long) pid);
+   ::snprintf(setgroups_path, PATH_MAX, "/proc/%ld/setgroups", (long) pid);
+   ::snprintf(gid_path, PATH_MAX, "/proc/%ld/gid_map", (long) pid);
+
+   Error error;
+   error = mapProcIds(uid_path);
+   if (error)
+   {
+      return error;
+   }
+   error = setProcSetgroupsDeny(setgroups_path);
+   if (error)
+   {
+      return error;
+   }
+   error = mapProcIds(gid_path);
+   if (error)
+   {
+      return error;
+   }
+
+   return Success();
+}
+
+
+// Create an error associated with a bind mount operation. Annotates the returned error with the
+// mount source and target directories.
 Error mountError(int err, const rstudio::sandbox::Mount& mount, const ErrorLocation loc)
 {
    Error error = systemError(err, "Error in bind mount", loc);
