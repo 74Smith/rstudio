@@ -38,14 +38,16 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
                                    const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
                                    const std::vector<rstudio::job_launcher::impls::ResourceLimit>& limits,
                                    const std::vector<std::string>& queues,
-                                   const std::string& resourceProfile) :
+                                   const std::string& resourceProfile,
+                                   const std::string& awsRoleArn) :
    cluster_(cluster),
    containerImage_(containerImage),
    name_(name),
    constraints_(constraints),
    limits_(limits),
    queues_(queues),
-   resourceProfile_(resourceProfile)
+   resourceProfile_(resourceProfile),
+   awsRoleArn_(awsRoleArn)
 {
 }
 
@@ -82,6 +84,11 @@ json::Object LaunchParameters::toJson() const
       result["resource_profile"] = resourceProfile_;
    }
 
+   if (!awsRoleArn_.empty())
+   {
+      result["aws_role"] = awsRoleArn_;
+   }
+
    return result;
 }
 
@@ -107,6 +114,11 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
 
    error = json::getOptionalParam(params, "resource_profile", std::string(),
                                   &(pOut->resourceProfile_));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "aws_role", std::string(),
+                                  &(pOut->awsRoleArn_));
    if (error)
       return error;
 

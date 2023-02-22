@@ -180,6 +180,21 @@ public:
       editorExecPath_ = val;
    }
 
+   std::string awsRoleArn() const
+   {
+      return awsRoleArn_;
+   }
+
+   std::string awsRoleSessionName() const
+   {
+      return awsRoleSessionName_;
+   }
+
+   core::FilePath runtimeDir() const
+   {
+      return core::FilePath(runtimeDir_);
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -205,6 +220,9 @@ private:
    int connectionTimeout_;
    bool sessionUseFileStorage_;
    std::string editorExecPath_;
+   std::string awsRoleArn_;
+   std::string awsRoleSessionName_;
+   std::string runtimeDir_;
 };
 
 } // namespace launcher

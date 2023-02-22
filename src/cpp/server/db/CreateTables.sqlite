@@ -42,6 +42,21 @@ CREATE TABLE licensed_users(
    /* The Posix/Operating-System-Level ID of the user */
    user_id integer NOT NULL DEFAULT -1,
 
+   /* One or more AWS roles for the user, if any */
+   aws_role_arn text,
+
+   /* An AWS role session name for the user, if any */
+   aws_role_session_name text,
+
+   /* A security token for the user */
+   id_token text,
+
+   /* An optional refresh token, for offline access */
+   refresh_token text,
+
+   /* The time after which the security token expires */
+   token_expiry text,
+
    /* Auto incrementing ID for each user for internal FK relationships. */
    id integer PRIMARY KEY
 );
@@ -127,4 +142,4 @@ CREATE TABLE licensed_users_metadata(
    uid text NOT NULL
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20220610180402900844286', 'Spotted Wakerobin');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230214200015380047036', 'Cherry Blossom');

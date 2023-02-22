@@ -33,6 +33,7 @@
 
 #include "../ServerLoginPages.hpp"
 #include "../ServerEnvVars.hpp"
+#include "TokenStore.hpp"
 
 #define kServerOpenIdSecretEnvVar     "RS_SERVER_OPENID_SECRET"
 #define kServerOpenIdSocketPathEnvVar "RS_SERVER_OPENID_SOCKET_PATH"
@@ -46,16 +47,6 @@ using namespace boost::placeholders;
 namespace rstudio {
 namespace server {
 namespace openid_auth {
-
-namespace {
-
-struct ClientSecret
-{
-   std::string id;
-   std::string secret;
-
-   bool empty() const { return id.empty() || secret.empty(); }
-};
 
 ClientSecret& clientSecret()
 {
@@ -97,6 +88,8 @@ ClientSecret& clientSecret()
 
    return instance;
 }
+
+namespace {
 
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                 const LoginState& loginState,
@@ -165,12 +158,33 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    // transform to local username
    username = auth::handler::userIdentifierToLocalUsername(username);
 
-   auth::common::doSignIn(ptrConnection->request(),
-                          &ptrConnection->response(),
-                          username,
-                          state.appUri,
-                          state.staySignedIn);
+   bool signedIn = auth::common::doSignIn(ptrConnection->request(),
+                                          &ptrConnection->response(),
+                                          username,
+                                          state.appUri,
+                                          state.staySignedIn);
+
    ptrConnection->writeResponse(&ptrConnection->response());
+
+   // no point persisting tokens if sign-on failed
+   if (!signedIn)
+   {
+      return;
+   }
+
+   if (!openId.hasMember("id_token"))
+   {
+      // This should only happen for developer builds that haven't updated their
+      // version of rserver-openid to 0.5.0 or later.
+      LOG_WARNING_MESSAGE("Outdated rserver-openid version detected");
+      return;
+   }
+
+   Error error = maybeRegisterIdentity(username, openId);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
 }
 
 void handleOpenIdError(boost::shared_ptr<core::http::AsyncConnection> pConn,
@@ -233,6 +247,12 @@ void openIdSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 
 Error initialize()
 {
+   Error error = registerRpcHandlers();
+   if (error)
+   {
+      return error;
+   }
+
    // register ourselves as the auth handler if requested
    if (server::getServerBoolOption(kAuthOpenId))
    {

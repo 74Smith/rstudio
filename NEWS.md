@@ -4,6 +4,7 @@
 ### New
 - Adopt panmirror (visual editor) migration to quarto-dev/quarto project #12316
 - Upgrade Electron to 22.0.0 #11734
+- Upgrade Quarto to 1.2.335 #12697
 - Session components no longer link to libpq or its dependencies (rstudio/rstudio-pro#2138)
 - roxygen2 completions show description and complete as a snippet #11957
 - data frame and data frame columns completions show more information #12308
@@ -41,6 +42,9 @@
 - Fixed data viewer's "Show in new window" results in empty window #12468
 - Fixed uncaught Shiny error breaks RStudio's "Run in Window" feature #12569
 - Fixed intermittent hanging logins in Workbench using ActiveDirectory (rstudio-pro #4285)
+- Fixed previewing rendered html_document causes URLs to open in browser #12494
+- Fixed link opens in browser after Render with qml file when hypothes.is comments are turned on in `_quarto.yml` #12413
+- Fixed incorrect icons displayed in the sessions drop-down menu in RStudio Pro (rstudio-pro #4257) 
 
 ### Accessibility Improvements
 
@@ -56,3 +60,4 @@
 
 ### Posit Workbench VS Code Sessions
 - Updated code-server to version 4.9.1 (VS Code version 1.73.1) (rstudio-pro#4150)
+- RStudio Pro sessions drop-down panel icons marked with role="presentation" (rstudio-pro #4257)
