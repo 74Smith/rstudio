@@ -1426,10 +1426,18 @@ Error setProfile(const std::string& sessionUrl,
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
+      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
+
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
           vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
+      {
          args.push_back({"--home=" + homeUrl, std::string()});
-      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
+      } 
+      else if (vscode::codeServerVersion() >= vscode::CodeServerVersion(4, 8, 2))
+      {
+         // disable Code Server's Get Started page override introduced in 4.8.2
+         args.push_back({"--disable-getting-started-override", std::string()});
+      }
 
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
