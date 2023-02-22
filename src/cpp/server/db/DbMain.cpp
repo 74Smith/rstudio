@@ -15,6 +15,7 @@
 
 
 #include <boost/date_time/c_local_time_adjustor.hpp>
+#include <boost/regex.hpp>
 
 #include <core/CrashHandler.hpp>
 #include <core/DateTime.hpp>
@@ -368,6 +369,218 @@ Error listNodes()
    return Success();
 }
 
+// safely converts an unhappy rpcResponse to an Error object,
+// we also enrich the error message with as much metadata as
+// we can find.
+Error rpcResponseToError(json::JsonRpcResponse response, std::string& message)
+{
+   if (response.error().isObject())
+   {
+      json::Object object = response.error().getObject();
+      json::Object errorObject;
+      if (object["error"].isObject())
+      {
+         errorObject = object["error"].getObject();
+      }
+
+      int errorCode;
+      if (errorObject["code"].isInt())
+      {
+         errorCode = errorObject["code"].getInt();
+      }
+      else
+      {
+         errorCode = boost::system::errc::operation_canceled;
+      }
+      std::string errorMsg = message;
+      if (errorObject["message"].isString())
+      {
+         errorMsg = errorMsg + ": " + errorObject["message"].getString();
+      }
+      if (object["properties"].isObject())
+      {
+         json::Object properties = object["properties"].getObject();
+         if (properties["description"].isString())
+         {
+            errorMsg = errorMsg + ": " + properties["description"].getString();
+         }
+      }
+      if (errorObject["location"].isString())
+      {
+         errorMsg = errorMsg + " AT " + errorObject["location"].getString();
+      }
+      return systemError(
+         errorCode,
+         errorMsg,
+         ERROR_LOCATION
+      );
+   }
+   return Success();
+}
+
+Error getAwsRoleArns(const std::string& user) 
+{
+   Error error = userExists(user);
+   if (error)
+      return error;
+
+   json::Array params;
+   params.push_back(user);
+
+   json::JsonRpcResponse response;
+   error = runRpcSend("/aws_roles", params, &response);
+   if (error)
+   {
+      return error;
+   }
+
+   // handle error first
+   std::string baseError = "Failed to get AWS Role ARNs for user " + user;
+   error = rpcResponseToError(response, baseError);
+   if (error)
+   {
+      return error;
+   }
+
+   json::Value result = response.result();
+   if (result.isBool())
+   {
+      bool hasResult = result.getBool();
+      if (hasResult)
+      {
+         std::vector<std::string> roleArns;
+         Error error = response.getField("role_arns", &roleArns);
+
+         json::Array roleArnsArray = json::toJsonArray(roleArns);
+         roleArnsArray.writeFormatted(std::cout);
+         std::cout << std::endl;
+      }
+      else
+      {
+         json::Array emptyRoleArnsArray;
+         emptyRoleArnsArray.writeFormatted(std::cout);
+         std::cout << std::endl;
+      }
+   }
+   else
+   {
+      std::cout << "An unexpected error occured while getting AWS role ARNs for user: " <<
+      user << "." << std::endl;
+      response.getRawResponse().writeFormatted(std::cout);
+      std::cout << std::endl;
+   }
+
+   return Success();
+};
+
+bool isEmptyString(const std::string& input)
+{
+   boost::regex whitespaceOnly("^\\s*$");
+   return boost::regex_match(input, whitespaceOnly);
+}
+
+json::Array parseAwsRoleArns(const std::string& roleArnString)
+{
+   std::vector<std::string> res;
+   boost::split(res, roleArnString, boost::is_any_of(",|"));
+   
+   // drop items that are empty
+   res.erase(std::remove_if(res.begin(), res.end(), isEmptyString), res.end());
+
+   return json::toJsonArray(res);
+}
+
+Error validateAwsRoleArns(const json::Array roleArnArray)
+{
+   bool foundError = false;
+   std::vector<std::string> badArns;
+
+   boost::regex arnCheck("^arn:aws:iam::\\d{12}:role\\/[\\w+=,.@-]{1,64}$");
+
+   for (const auto& val : roleArnArray)
+   {
+      std::string arn = val.getString();
+      bool validArn = boost::regex_match(arn, arnCheck);
+      if (!validArn)
+      {
+         foundError = true;
+         badArns.push_back(arn);
+      }
+   }
+
+   if (foundError)
+   {
+      return systemError(
+         boost::system::errc::invalid_argument,
+         "Invalid AWS role ARNs provided. Did not match ARN regex: " + boost::join(badArns, ", "),
+         ERROR_LOCATION
+      );
+   }
+   return Success();
+}
+
+Error setAwsRoleArns(const std::string& user, const std::string& awsRoles) 
+{
+
+   Error error = userExists(user);
+   if (error)
+   {
+      return error;
+   }
+
+   json::Array params;
+   params.push_back(user);
+
+   json::Array rolesArray = parseAwsRoleArns(awsRoles);
+   error = validateAwsRoleArns(rolesArray);
+   if (error)
+   {
+      return error;
+   }
+   params.push_back(rolesArray);
+
+   json::JsonRpcResponse response;
+   error = runRpcSend("/set_aws_roles", params, &response);
+   if (error)
+   {
+      return error;
+   }
+
+   // handle error first
+   std::string baseError = "Failed to set AWS Role ARNs for user " + user;
+   error = rpcResponseToError(response, baseError);
+   if (error)
+   {
+      return error;
+   }
+
+   json::Value result = response.result();
+   if (result.isBool())
+   {
+      if (result.getBool()) {
+         std::cout << "AWS Role ARNs Updated" << std::endl;
+      }
+      else
+      {
+         return systemError(
+            boost::system::errc::operation_canceled,
+            "Setting AWS Role ARNs for user " + user + " was unsuccessful", 
+            ERROR_LOCATION
+         );
+      }
+   }
+   else
+   {
+      std::cout << "An unexpected error occured while setting AWS Role ARNs for user: " <<
+      user << "." << std::endl;
+      response.getRawResponse().writeFormatted(std::cout);
+      std::cout << std::endl;
+   }
+
+   return Success();
+};
+
+
 Error deleteNode(const std::string& nodeId)
 {
    json::Array params;
@@ -539,6 +752,24 @@ int main(int argc, char * const argv[])
          Error error = resetCluster();
          if (error)
          {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "get-aws-role-arns")
+      {
+         LOG_DEBUG_MESSAGE("Running get-aws-role-arns for user: '" + options.user() + "'");
+         Error error = getAwsRoleArns(options.user());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "set-aws-role-arns") {
+         LOG_DEBUG_MESSAGE("Running set-aws-role-arns for user: '" + options.user() + "' with roles: '" + options.awsRoleArns() + "'");
+         Error error = setAwsRoleArns(options.user(), options.awsRoleArns());
+         if (error) {
             LOG_ERROR(error);
             return EXIT_FAILURE;
          }

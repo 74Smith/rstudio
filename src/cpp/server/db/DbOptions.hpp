@@ -63,11 +63,17 @@ public:
       return nodeId_;
    }
 
+   std::string awsRoleArns() const
+   {
+      return awsRoleArnString_;
+   }
+
 private:
    std::string command_;
    std::string user_;
    std::string databaseConfigFile_;
    std::string nodeId_;
+   std::string awsRoleArnString_;
 
    bool isAdmin_;
 };
