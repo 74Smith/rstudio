@@ -40,6 +40,17 @@ core::Error awsWebIdentity(const std::string& username,
                            bool* pExists,
                            boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
+core::Error registerIdentityToken(const std::string& username,
+                                  const std::string& idToken,
+                                  const boost::posix_time::ptime& expiry,
+                                  const std::string& refreshToken,
+                                  boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+core::Error identityToken(const std::string& username,
+                          core::json::Object* pIdentity,
+                          bool* pExists,
+                          boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
 core::Error updateStoredToken(const std::string& username,
                               const std::string& idToken,
                               const boost::posix_time::ptime& expiry,
@@ -55,6 +66,12 @@ void handleListAwsRoles(const std::string& username,
                         const core::http::Request& request,
                         core::http::Response* pResponse,
                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+// RPC handler for modifying a user's AWS roles directly. Admin-only.
+void handleSetAwsRoles(const std::string& username,
+                       const core::http::Request& request,
+                       core::http::Response* pResponse,
+                       boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 // RPC handler for querying a user's OIDC token, if any, from a session.
 void handleGetIdToken(const std::string& username,

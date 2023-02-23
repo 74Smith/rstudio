@@ -347,6 +347,13 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
       CHECK(object["message"].getString() == "Invalid json-rpc request");
 
+      handleSetAwsRoles("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
+
       handleGetIdToken("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
@@ -434,6 +441,121 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       CHECK_FALSE(rpcResponse.getField("expiry", &expiryStr));
       CHECK(token == "cf9075bca107d70217d97caa344c8db1");
       CHECK(expiryStr == date_time::format(expiry, date_time::kIso8601Format));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users with only an OIDC token have no AWS roles but do have tokens")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerIdentityToken("nobody",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          "d78f7c0635c66b4564d13278e5a38480",
+                                          connection));
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::string token, expiryStr;
+      CHECK_FALSE(rpcResponse.getField("token", &token));
+      CHECK_FALSE(rpcResponse.getField("expiry", &expiryStr));
+      CHECK(token == "cf9075bca107d70217d97caa344c8db1");
+      CHECK(expiryStr == date_time::format(expiry, date_time::kIso8601Format));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users with AWS roles but no tokens have no web identity")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      json::Array roles, params;
+      roles.push_back("arn:aws:iam::1234567890:role/test");
+      params.push_back("nobody");
+      params.push_back(roles);
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleSetAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      rpcRequest.params = json::Array();
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      // Now, register a token and the web identity should become available.
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerIdentityToken("nobody",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          "d78f7c0635c66b4564d13278e5a38480",
+                                          connection));
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Root can list AWS roles for other users")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerAwsWebIdentity("nobody",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           {"arn:aws:iam::1234567890:role/test"},
+                                           "nobody@example.com",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+      json::Array params;
+      params.push_back("nobody");
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
