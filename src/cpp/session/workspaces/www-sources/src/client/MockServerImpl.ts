@@ -699,6 +699,13 @@ export class MockServerImpl extends MockServer {
       });
     }, false);
 
+    this.addHandler('aws_roles', /\/aws_roles/, (url, req, res) => {
+      return new Promise((resolve, reject) => {
+        url;
+        req;
+      });
+    });
+
     // add a fallback
     this.addHandler('fallback', /.*/g, (url, req, res) => {
       return new Promise((resolve, reject) => {
