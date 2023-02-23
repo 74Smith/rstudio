@@ -296,32 +296,41 @@ class LauncherUI {
 
       // Create the AWS Role selection control, if applicable
       if (this.input.aws_roles && this.input.aws_roles.length > 0) {
-          let awsRoleControl = new LabeledFormControl(this.uiOptions, 'AWS Role');
-          this.awsRole = document.createElement('select');
-          this.awsRole.id = awsRoleControl.controlId;
-          this.awsRole.className = this.uiOptions.select_class;
-          this.awsRole.addEventListener('change', () => {
-              this.onLaunchSpecModified?.(this.getLaunchSpec());
-          });
-          for (const role of this.input.aws_roles) {
-              let option = <HTMLOptionElement> document.createElement('option');
-              option.value = role;
-              option.text = role;
-              if (this.input.default_aws_role === role) {
-                  option.selected = true;
-              }
-              if (this.resuming() && this.input.launch_spec.aws_role) {
-                  if (role === this.input.launch_spec.aws_role) {
-                      option.selected = true;
-                  }
-              }
-              this.awsRole.add(option);
-          }
-          let awsRoleHost = document.createElement('div');
-          awsRoleHost.className = "col-sm-6 input-group";
-          awsRoleHost.appendChild(this.awsRole);
-          awsRoleControl.addControl(awsRoleHost);
-          form.appendChild(awsRoleControl.host);
+         let awsRoleControl = new LabeledFormControl(this.uiOptions, 'AWS Role');
+         this.awsRole = document.createElement('select');
+         this.awsRole.id = awsRoleControl.controlId;
+         this.awsRole.className = this.uiOptions.select_class;
+         this.awsRole.addEventListener('change', () => {
+             this.onLaunchSpecModified?.(this.getLaunchSpec());
+         });
+         for (const role of this.input.aws_roles) {
+             let option = <HTMLOptionElement> document.createElement('option');
+             option.value = role;
+             option.text = role;
+             if (this.input.default_aws_role === role) {
+                 option.selected = true;
+             }
+             if (this.resuming() && this.input.launch_spec.aws_role) {
+                 if (role === this.input.launch_spec.aws_role) {
+                     option.selected = true;
+                 }
+             }
+             this.awsRole.add(option);
+         }
+         let awsRoleHost = document.createElement('div');
+         awsRoleHost.className = "col-sm-6 input-group";
+         awsRoleHost.appendChild(this.awsRole);
+         awsRoleControl.addControl(awsRoleHost);
+         form.appendChild(awsRoleControl.host);
+
+         const controlVisibility = () => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio';
+            awsRoleControl.host.style.display = hide ? 'none' : '';
+            awsRoleControl.host.ariaHidden = `${hide}`;
+         }
+
+         this.workbench.addEventListener("change", controlVisibility)
       }
 
       // Append the fieldset hosting cluster-specific options; empty for now.
@@ -454,6 +463,7 @@ class LauncherUI {
         <p>
         More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
           </p>`;
+        // `
         return;
       }
 

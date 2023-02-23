@@ -198,11 +198,6 @@ export default class HomepageClient extends EventTarget {
 
     this.disconnectRetry = this.disconnectRetry.bind(this);
 
-    this.fetchAwsRoles()
-      .catch((err: Error) => {
-        this.dispatchEvent(new ErrorEvent(err));
-        this.onError?.(err.message);
-      });
   }
 
   /**
@@ -634,7 +629,7 @@ export default class HomepageClient extends EventTarget {
   /**
    * Populates available AWS roles.
    */
-  public async fetchAwsRoles() {
+  public async fetchAwsRoles(): Promise<string[]> {
     const response = await fetch(`${this.rpcUrlPrefix}aws_roles`, {
       method: 'POST',
       headers: {
@@ -663,13 +658,14 @@ export default class HomepageClient extends EventTarget {
 
     if (!result.result) {
       // No AWS roles available.
-      return;
+      return [];
     }
 
     const roles: string[] = result.role_arns ?? [];
     roles.sort((a:string, b:string) => a.localeCompare(b));
     roles.push('None'); // Always give users a way to opt out.
     this.awsRoles = roles;
+    return roles;
   }
 
   /**
@@ -1387,6 +1383,8 @@ export class OfflineModel extends HomepageClient {
     super(urlPrefix);
     this.modelData = model;
   }
+
+  public async fetchAwsRoles() { return this.getAwsRoles(); }
 
   protected startStatusStream() { /* do nothing */ }
 
