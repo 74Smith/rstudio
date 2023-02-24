@@ -385,7 +385,7 @@ test('test that launcher displays a message when JupyterLab session components a
         expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 
@@ -416,7 +416,7 @@ test('test that launcher displays a message when Jupyter Notebook session compon
         expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 
@@ -447,7 +447,7 @@ test('test that launcher displays a message when RStudio Pro session components 
         expect(fieldSetEl.textContent?.includes('More details about installing R can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/resources/install-r/');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/resources/install-r/');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 
@@ -478,7 +478,7 @@ test('test that launcher displays a message when VS Code session components are 
         expect(fieldSetEl.textContent?.includes('More details about installing code-server can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 
@@ -536,8 +536,7 @@ test('test that using resource profiles changes the behaviour of resource inputs
 // create a test client class that returns something for "fetchAwsRoles" when invoked
 class AwsHomepageClient extends OfflineModel {
   public async fetchAwsRoles(): Promise<string[]> {
-    this.awsRoles = [ 'aws:role' ];
-    return this.awsRoles;
+    return [ 'aws:role' ];
   }
 }
 

@@ -464,6 +464,8 @@ class LauncherUI {
         More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
           </p>`;
         // `
+        // prevent vim/neovim syntax highlighting from breaking below this line
+        // it doesn't play well with multi-line template literals
         return;
       }
 

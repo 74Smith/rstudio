@@ -124,8 +124,6 @@ export default class HomepageClient extends EventTarget {
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
 
-  protected awsRoles: string[] = [];
-
   // Store the last AWS Role ARN selection, if any, as the default. This is to
   // improve the experience when a user has several roles but we have no other
   // way to detect what might be a sensible default between them.
@@ -613,10 +611,6 @@ export default class HomepageClient extends EventTarget {
     return this.pendingAutoJoin.id === id;
   }
 
-  public getAwsRoles() {
-    return this.awsRoles;
-  }
-
   public getDefaultAwsRole() {
     return this.defaultAwsRole;
   }
@@ -664,7 +658,6 @@ export default class HomepageClient extends EventTarget {
     const roles: string[] = result.role_arns ?? [];
     roles.sort((a:string, b:string) => a.localeCompare(b));
     roles.push('None'); // Always give users a way to opt out.
-    this.awsRoles = roles;
     return roles;
   }
 
@@ -1384,7 +1377,7 @@ export class OfflineModel extends HomepageClient {
     this.modelData = model;
   }
 
-  public async fetchAwsRoles() { return this.getAwsRoles(); }
+  public async fetchAwsRoles(): Promise<string[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 
