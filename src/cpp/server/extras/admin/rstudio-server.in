@@ -50,6 +50,14 @@ unlockUser() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
 }
 
+getAwsRoleArns() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db get-aws-role-arns "$1"
+}
+
+setAwsRoleArns() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db set-aws-role-arns "$1" --role-arns="$2"
+}
+
 stopNode() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db stop-node
 }
@@ -392,6 +400,14 @@ case "$1" in
         unlockUser $2
         ;;
 
+    get-aws-role-arns)
+        getAwsRoleArns "$2"
+        ;;
+    
+    set-aws-role-arns)
+        setAwsRoleArns "$2" "$3"
+        ;;
+    
     list-nodes)
        listNodes
        ;;

@@ -46,7 +46,11 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "entity to perform action on, either a user or a node ID")
       ("is-admin",
        value<bool>(&isAdmin_)->default_value(false),
-       "when the entity is a user, whether or not the user should be an admin");
+       "when the entity is a user, whether or not the user should be an admin")
+      ("role-arns",
+       value<std::string>(&awsRoleArnString_)->default_value(""),
+       "comma or pipe delimited list of AWS role ARNs to set for a user. This will overwrite Role ARNs provided via SSO, and Role ARNs provided via SSO will overwrite these Role ARNs at login")
+   ;
    
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-db");
