@@ -71,6 +71,8 @@ Error mapProcUsersGroups(pid_t pid);
 Error sendSync(int syncfd);
 Error waitForSync(int syncfd);
 Error waitForChild(int pid);
+Error restoreThenPermanentlyDropPriv(const std::string& username, const std::string& groupname);
+Error restoreThenPermanentlyDropPrivInUserNamespace(const std::string& username, const std::string& groupname);
 
 namespace { // anonymous namespace
 
@@ -315,13 +317,7 @@ int main(int argc, char * const argv[])
       {
          if (!options.userns())
          {
-            error = rstudio::core::system::restorePriv();
-            if (error)
-            {
-               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-            }
-
-            error = rstudio::core::system::permanentlyDropPriv(options.username(), options.groupname());
+            error = restoreThenPermanentlyDropPriv(options.username(), options.groupname());
             if (error)
             {
                return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
@@ -329,69 +325,11 @@ int main(int argc, char * const argv[])
          }
          else
          {
-            // userns
-            error = rstudio::core::system::restorePriv();
+            error = restoreThenPermanentlyDropPrivInUserNamespace(options.username(), options.groupname());
             if (error)
             {
                return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
             }
-
-            int syncfd = ::eventfd(0, 0);
-            if (syncfd < 0)
-            {
-               Error error = systemError(errno, ERROR_LOCATION);
-               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-            }
-            
-            pid_t ppid = getpid();
-            pid_t syncpid = fork();
-            if (syncpid < 0)
-            {
-               Error error = systemError(errno, ERROR_LOCATION);
-               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-            }
-            else if (syncpid == 0)
-            {
-               // child; make sure it dies should the parent die.
-               setParentDeathSignal();
-               
-               error = waitForSync(syncfd);
-               if (error)
-               {
-                  return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-               }
-
-               error = mapProcUsersGroups(ppid);
-               if (error)
-               {
-                  return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-               }
-
-               return 0;
-            }
-            else
-            {
-               // parent (process that will drop privs and create namespace)
-            }
-            
-            
-            error = rstudio::core::system::permanentlyDropPriv(options.username(), options.groupname());
-            if (error)
-            {
-               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-            }
-
-            if (::unshare(CLONE_NEWUSER) == -1)
-            {
-               Error error = systemError(errno, ERROR_LOCATION);
-               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-            }
-
-            // Indicate that the privileged forked child should update our uid and gid maps, then
-            // wait for the writes to complete.
-            sendSync(syncfd);
-            close(syncfd);
-            waitForChild(syncpid);
          }
       }
 
@@ -451,7 +389,7 @@ int main(int argc, char * const argv[])
          // Standard input for this process comes from the launch profile.
 
          // configure the soft resource limits from the profile after having dropped privs
-         // Note: if needed, we could support privileged limits as well by making this call earlier. 
+         // Note: if needed, we could support privileged limits as well by making this call earlier.
          rstudio::core::system::setProcessLimits(profile.config.limits);
 
 
@@ -482,6 +420,129 @@ int main(int argc, char * const argv[])
       // if we got this far we had an unexpected exception
       return EXIT_FAILURE;
 }
+
+// Called when we are currently an unprivileged user with a saved (privileged) set-user-id.
+// Momentarily switch to the privileged user before permanently switching to the target user and
+// group.
+//
+// Subsequent attempts to re-escalate privileges will fail. This action happens immediately before
+// calling fork(2) (to handle STDIN) and execvpe(2) (to run the target command). Both of these
+// actions MUST run as the unprivileged user with no chance of re-escalation.
+Error restoreThenPermanentlyDropPriv(const std::string& username, const std::string& groupname)
+{
+   Error error;
+   error = rstudio::core::system::restorePriv();
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   error = rstudio::core::system::permanentlyDropPriv(username, groupname);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   return Success();
+}
+
+// Called when we are currently an unprivileged user with a saved (privileged) set-user-id. Switch
+// to the privileged user and perform a little dance to permanently switch to the unprivileged user
+// and create a user namespace that maps all uid:gid.
+//
+// RSANDBOX                      MAPPING-CHILD
+//     |
+//     |
+// restorePriv
+// fork()
+//     +-----------------------------+
+//     |                             |
+// permanentlyDropPriv()         waitForSync(syncfd)
+// unshare(NEWUSER)                  |
+// sendSync(syncfd)                  |
+// waitForChild(syncpid)             |
+//     |                         mapProcUsersGroups(ppid)
+//     |                         exit(0)
+//     |
+// fork(2) + execvpe(2)
+//
+// The MAPPING-CHILD process must run as the privileged user in order to map all uid:gid by
+// modifying the /proc/[PID]/* files. If this mapping is performed by the unprivileged user, only
+// the current uid:gid can be mapped into the container.
+//
+// Requires CAP_SYS_ADMIN. See user_namespaces(2).
+Error restoreThenPermanentlyDropPrivInUserNamespace(const std::string& username, const std::string& groupname)
+{
+   Error error;
+   error = rstudio::core::system::restorePriv();
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+
+   int syncfd = ::eventfd(0, 0);
+   if (syncfd < 0)
+   {
+      return systemError(errno, ERROR_LOCATION);
+   }
+
+   pid_t ppid = getpid();
+   pid_t syncpid = fork();
+   if (syncpid < 0)
+   {
+      return systemError(errno, ERROR_LOCATION);
+   }
+   else if (syncpid == 0)
+   {
+      // child; make sure it dies should the parent die.
+      setParentDeathSignal();
+
+      error = waitForSync(syncfd);
+      if (error)
+      {
+         LOG_ERROR(error);
+         ::exit(EXIT_FAILURE);
+      }
+
+      error = mapProcUsersGroups(ppid);
+      if (error)
+      {
+         LOG_ERROR(error);
+         ::exit(EXIT_FAILURE);
+      }
+
+      // Child program exits.
+      ::exit(EXIT_SUCCESS);
+   }
+
+   // only the parent reaches here. (process that will drop privs and create namespace)
+
+   error = rstudio::core::system::permanentlyDropPriv(username, groupname);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+
+   if (::unshare(CLONE_NEWUSER) == -1)
+   {
+      return systemError(errno, ERROR_LOCATION);
+   }
+
+   // Indicate that the privileged forked child should update our uid and gid maps, then
+   // wait for the writes to complete.
+   error = sendSync(syncfd);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   close(syncfd);
+   error = waitForChild(syncpid);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
 
 // partial-second sleeping.
 //
@@ -533,7 +594,7 @@ Error waitForSync(int fd)
 {
    uint64_t ch = 0;
    int tries = 0;
-   
+
    while (tries++ < 5)
    {
       ssize_t bytesRead = ::read(fd, &ch, sizeof(ch));
@@ -663,17 +724,17 @@ Error mapProcUsersGroups(pid_t pid)
    error = mapProcIds(uid_path);
    if (error)
    {
-      return error;
+      return Error(permission_denied, error, ERROR_LOCATION);
    }
    error = setProcSetgroupsDeny(setgroups_path);
    if (error)
    {
-      return error;
+      return Error(permission_denied, error, ERROR_LOCATION);
    }
    error = mapProcIds(gid_path);
    if (error)
    {
-      return error;
+      return Error(permission_denied, error, ERROR_LOCATION);
    }
 
    return Success();
