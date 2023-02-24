@@ -14,7 +14,7 @@ The monitor bundle can either come from a CI build or by using the build
 scripts within the top-level `monitor` directory.
 
 ```bash
-cp ../../../../../package/linux/build-Monitor-connect-jammy/rsp-monitor-connect-amd64-2023-02.0.100.tar.gz
+cp ../../../../../package/linux/build-Monitor-connect-jammy/rsp-monitor-connect-amd64-2023-02.0.100.tar.gz .
 docker build --build-arg BUNDLE=rsp-monitor-connect-amd64-2023-02.0.100.tar.gz -t test-rsandbox .
 ```
 
@@ -414,7 +414,7 @@ docker run -i --init --rm --cap-add=CAP_SYS_ADMIN \
     test-rsandbox \
     /rsp-monitor/rsandbox \
     -U bob \
-    --userns=true \
+    --userns \
     -- /data/program.py < eol.json
 ```
 
@@ -439,7 +439,7 @@ docker run -i --init --rm --cap-add=CAP_SYS_ADMIN \
     /rsp-monitor/rsandbox \
     -U bob \
     --unprivileged \
-    --userns=true \
+    --userns \
     -- /data/program.py < eol.json
 ```
 
@@ -468,7 +468,7 @@ docker run -i --init --rm \
     /rsp-monitor/rsandbox \
     -U bob \
     --unprivileged \
-    --userns=true \
+    --userns \
     -- /data/program.py < eol.json
 ```
 
