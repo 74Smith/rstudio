@@ -19,8 +19,7 @@
  * Implements labeled form control with optional table-based layout
  */
 class LabeledFormControl {
-   constructor(readonly uiOptions: LauncherUIOptions,
-               labelText: string) {
+   constructor(readonly uiOptions: LauncherUIOptions, labelText: string) {
 
       // div that holds the control (including optional table)
       this.host = document.createElement('div');

@@ -39,7 +39,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (_) try {
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -853,9 +853,9 @@ var LauncherUI = (function () {
         clusterControl.addControl(clusterHost);
         form.appendChild(clusterControl.host);
         if (this.input.aws_roles && this.input.aws_roles.length > 0) {
-            var awsRoleControl = new LabeledFormControl(this.uiOptions, 'AWS Role');
+            var awsRoleControl_1 = new LabeledFormControl(this.uiOptions, 'AWS Role');
             this.awsRole = document.createElement('select');
-            this.awsRole.id = awsRoleControl.controlId;
+            this.awsRole.id = awsRoleControl_1.controlId;
             this.awsRole.className = this.uiOptions.select_class;
             this.awsRole.addEventListener('change', function () {
                 var _a;
@@ -879,8 +879,15 @@ var LauncherUI = (function () {
             var awsRoleHost = document.createElement('div');
             awsRoleHost.className = "col-sm-6 input-group";
             awsRoleHost.appendChild(this.awsRole);
-            awsRoleControl.addControl(awsRoleHost);
-            form.appendChild(awsRoleControl.host);
+            awsRoleControl_1.addControl(awsRoleHost);
+            form.appendChild(awsRoleControl_1.host);
+            var controlVisibility = function () {
+                var workbench = _this.input.workbenches[_this.workbench.selectedIndex];
+                var hide = workbench !== 'RStudio';
+                awsRoleControl_1.host.style.display = hide ? 'none' : '';
+                awsRoleControl_1.host.ariaHidden = "".concat(hide);
+            };
+            this.workbench.addEventListener("change", controlVisibility);
         }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
@@ -965,13 +972,13 @@ var LauncherUI = (function () {
             var lang = workbenchObj.lang.name;
             var url = "";
             if (lang === "Jupyter") {
-                url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+                url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
             }
             else if (lang === "R") {
-                url = "https://docs.rstudio.com/resources/install-r/";
+                url = "https://docs.posit.co/resources/install-r/";
             }
             else if (lang === "code-server") {
-                url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html";
+                url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html";
             }
             this.options.innerHTML = "\n        </br>\n        <p>\n        ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n          Please contact your system administrator for assistance.\n          </p>\n        </br>\n        <p>\n        More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n          </p>");
             return;

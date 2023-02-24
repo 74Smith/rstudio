@@ -14,8 +14,8 @@
  */
 
 import { showAbnormalExitsAlert } from './AbnormalExits';
-import HomepageClient from '../client/HomepageClient';
-import { createJob } from '../client/DataFactories';
+import { OfflineModel as HomepageClient } from '../client/HomepageClient';
+import { createJob, createModel } from '../client/DataFactories';
 import { Alerts } from './Alerts';
 
 import { act, render } from '@testing-library/react';
@@ -35,7 +35,7 @@ test('message for 1 abnormal session exit and NO abnormal workbench job exits', 
   const output = render(<Alerts/>);
 
   act(() => {
-    showAbnormalExitsAlert(new HomepageClient(), jobs);
+    showAbnormalExitsAlert(new HomepageClient('', createModel()), jobs);
   });
 
   const alert = output.container.querySelector('div.alert-description') as HTMLDivElement;
@@ -50,7 +50,7 @@ test('message for 1 abnormal workbench job exit and NO abnormal session exits', 
   const output = render(<Alerts/>);
 
   act(() => {
-    showAbnormalExitsAlert(new HomepageClient(), jobs);
+    showAbnormalExitsAlert(new HomepageClient('', createModel()), jobs);
   });
 
   const alert = output.container.querySelector('div.alert-description') as HTMLDivElement;
@@ -65,7 +65,7 @@ test('message for 1 abnormal session exit and 1 abnormal workbench job exit', ()
   const output = render(<Alerts/>);
 
   act(() => {
-    showAbnormalExitsAlert(new HomepageClient(), jobs);
+    showAbnormalExitsAlert(new HomepageClient('', createModel()), jobs);
   });
 
   const alert = output.container.querySelector('div.alert-description') as HTMLDivElement;
@@ -80,7 +80,7 @@ test('message for 2 abnormal session exits and 2 abnormal workbench job exits', 
   const output = render(<Alerts/>);
 
   act(() => {
-    showAbnormalExitsAlert(new HomepageClient(), jobs);
+    showAbnormalExitsAlert(new HomepageClient('', createModel()), jobs);
   });
 
   const alert = output.container.querySelector('div.alert-description') as HTMLDivElement;
