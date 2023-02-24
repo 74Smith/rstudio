@@ -485,11 +485,11 @@ int main(int argc, char * const argv[])
 // may return before the full duration elapses upon signal interrupt; see nanosleep(2).
 static inline int nsleep(long nsec)
 {
-	struct timespec waittime = {
-		.tv_sec   =  0,
-		.tv_nsec  = nsec
-	};
-	return nanosleep(&waittime, NULL);
+   struct timespec waittime = {
+      .tv_sec   =  0,
+      .tv_nsec  = nsec
+   };
+   return nanosleep(&waittime, NULL);
 }
 
 // convert ms to ns; helper for callers to nsleep
@@ -561,26 +561,26 @@ Error waitForSync(int fd)
 // Wait for child pid to complete; errs if that child is unsuccessful.
 Error waitForChild(int pid)
 {
-	int rc, status;
+   int rc, status;
 
-	do
+   do
    {
-		rc = ::waitpid(pid, &status, 0);
-		if (rc < 0)
+      rc = ::waitpid(pid, &status, 0);
+      if (rc < 0)
       {
-			if (errno == EINTR)
+         if (errno == EINTR)
          {
-				continue;
+            continue;
          }
          return systemError(errno, ERROR_LOCATION);
-		}
-		if (WIFEXITED(status) && WEXITSTATUS(status) != EXIT_SUCCESS)
+      }
+      if (WIFEXITED(status) && WEXITSTATUS(status) != EXIT_SUCCESS)
       {
          Error error = systemError(protocol_error, ERROR_LOCATION);
          error.addProperty("code", WEXITSTATUS(status));
          return error;
       }
-	} while (rc < 0);
+   } while (rc < 0);
 
    return Success();
 }
@@ -611,6 +611,7 @@ Error mapProcIds(const char *fn)
    {
       return procError(errno, "opening /proc id map", fn, ERROR_LOCATION);
    }
+   // A value of 4294967295 leaves ((uid_t)-1) unmapped. See user_namespace(7) for details.
    if (::dprintf(fd, "0 0 4294967295\n") < 0)
    {
       return procError(errno, "writing /proc id map", fn, ERROR_LOCATION);
