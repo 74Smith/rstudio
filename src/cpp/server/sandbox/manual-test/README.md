@@ -2,16 +2,20 @@
 
 This directory contains some (manual) tests to run against an `rsandbox` binary.
 It requires an `rsandbox` binary built for the same platform as the Docker
-image (currently Ubuntu 18.04 (Bionic Beaver)).
+image (currently Ubuntu 22.04 (Jammy Jellyfish)).
 
 ## Docker container
 
 Build the test image. It is currently expecting a
-`rsp-monitor-connect-amd64-2021-07.0.200.tar.gz` file in this same directory,
+`rsp-monitor-connect-amd64-2023-02.0.100.tar.gz` file in this same directory,
 but the `BUNDLE` build argument can be used to indicate any other archive.
 
+The monitor bundle can either come from a CI build or by using the build
+scripts within the top-level `monitor` directory.
+
 ```bash
-docker build --build-arg BUNDLE=rsp-monitor-connect-amd64-2021-07.0.202.tar.gz -t test-rsandbox .
+cp ../../../../../package/linux/build-Monitor-connect-jammy/rsp-monitor-connect-amd64-2023-02.0.100.tar.gz
+docker build --build-arg BUNDLE=rsp-monitor-connect-amd64-2023-02.0.100.tar.gz -t test-rsandbox .
 ```
 
 Run this image.

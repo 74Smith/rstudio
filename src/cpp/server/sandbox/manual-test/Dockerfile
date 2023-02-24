@@ -1,4 +1,4 @@
-FROM ubuntu:bionic
+FROM ubuntu:jammy
 
 RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
@@ -19,7 +19,7 @@ RUN touch /data/source/source.txt /data/target/target.txt
 
 COPY *.json *.py /data/
 
-ARG BUNDLE=rsp-monitor-connect-amd64-2021-07.0.200.tar.gz
+ARG BUNDLE=rsp-monitor-connect-amd64-2023-02.0.100.tar.gz
 COPY ${BUNDLE} /bundle.tar.gz
 RUN mkdir /rsp-monitor \
     && cd /rsp-monitor \
