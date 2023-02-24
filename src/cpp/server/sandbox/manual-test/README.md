@@ -356,7 +356,7 @@ docker run -i --init --rm \
     -- /data/program.py < eol.json
 ```
 
-This output shows the `unshare` system call failing.
+This output shows the `unshare(CLONE_NEWNS)` system call failing.
 
 ```
 2022-08-23T20:52:07.162163Z [rsandbox] ERROR system error 1 (Operation not permitted); OCCURRED AT int main(int, char* const*) src/cpp/server/sandbox/SandboxMain.cpp:149; LOGGED FROM: int main(int, char* const*) src/cpp/server/sandbox/SandboxMain.cpp:150
@@ -402,4 +402,78 @@ This output shows that the memory rlimit has been set.
 
 ```
 memlimit=(524288000, 524288000)
+```
+
+### User namespace (OK)
+
+The root user can run a command as another user in a user namespace within a
+container having the `CAP_SYS_ADMIN` capability.
+
+```bash
+docker run -i --init --rm --cap-add=CAP_SYS_ADMIN \
+    test-rsandbox \
+    /rsp-monitor/rsandbox \
+    -U bob \
+    --userns=true \
+    -- /data/program.py < eol.json
+```
+
+This output shows that we are running as `bob` with 1001.
+
+```
+ruid=1001, suid=1001
+rgid=1001, sgid=1001
+USER=bob
+USERNAME=bob
+LOGNAME=bob
+```
+
+### User namespace with `--unprivileged` (OK)
+
+The root user can run a command as another user in a user namespace within a
+container having the `CAP_SYS_ADMIN` capability.
+
+```bash
+docker run -i --init --rm --cap-add=CAP_SYS_ADMIN \
+    test-rsandbox \
+    /rsp-monitor/rsandbox \
+    -U bob \
+    --unprivileged \
+    --userns=true \
+    -- /data/program.py < eol.json
+```
+
+This output shows that we are running as `bob` with 1001.
+
+```
+ruid=1001, suid=1001
+rgid=1001, sgid=1001
+USER=bob
+USERNAME=bob
+LOGNAME=bob
+```
+
+### User namespace without CAP_SYS_ADMIN (OK-ERR)
+
+The root user can run a command as another user in a user namespace within a
+container NOT having the `CAP_SYS_ADMIN` capability.
+
+> Note: This may be a Docker restriction, not a general one
+> (<https://github.com/moby/moby/issues/42441>).
+
+
+```bash
+docker run -i --init --rm \
+    test-rsandbox \
+    /rsp-monitor/rsandbox \
+    -U bob \
+    --unprivileged \
+    --userns=true \
+    -- /data/program.py < eol.json
+```
+
+This output shows the `unshare(CLONE_NEWUSER)` system call failing.
+
+```
+2023-02-24T18:07:25.955562Z [rsandbox] ERROR system error 1 (Operation not permitted); OCCURRED AT int main(int, char* const*) src/cpp/server/sandbox/SandboxMain.cpp:383; LOGGED FROM: int main(int, char* const*) src/cpp/server/sandbox/SandboxMain.cpp:384
 ```
