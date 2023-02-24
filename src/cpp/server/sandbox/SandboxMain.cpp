@@ -349,7 +349,8 @@ int main(int argc, char * const argv[])
             {
                Error error = systemError(errno, ERROR_LOCATION);
                return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-            } else if (syncpid == 0)
+            }
+            else if (syncpid == 0)
             {
                // child; make sure it dies should the parent die.
                setParentDeathSignal();
@@ -367,7 +368,9 @@ int main(int argc, char * const argv[])
                }
 
                return 0;
-            } else {
+            }
+            else
+            {
                // parent (process that will drop privs and create namespace)
             }
             
