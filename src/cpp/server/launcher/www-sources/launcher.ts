@@ -446,11 +446,11 @@ class LauncherUI {
         const lang = workbenchObj.lang.name;
         let url = "";
         if (lang === "Jupyter") {
-          url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+          url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
         } else if (lang === "R") {
-          url = "https://docs.rstudio.com/resources/install-r/";
+          url = "https://docs.posit.co/resources/install-r/";
         } else if (lang === "code-server") {
-          url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html"
+          url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html"
         }
 
         this.options.innerHTML = `
