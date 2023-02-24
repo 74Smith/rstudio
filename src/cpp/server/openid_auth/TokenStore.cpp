@@ -141,6 +141,37 @@ void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
 
 } // anonymous namespace
 
+Error registerAwsRoles(const std::string& username,
+                       const std::vector<std::string>& roleArns,
+                       const std::string& roleSessionName,
+                       boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to register AWS web identity: timed out",
+                         ERROR_LOCATION);
+   }
+
+   std::string roleArnStr = boost::join(roleArns, "|");
+   database::Query updateQuery = connection->query(
+      "UPDATE licensed_users "
+      "SET aws_role_arn = :role_arn, aws_role_session_name = :role_session_name "
+      "WHERE user_name = :user_name")
+      .withInput(roleArnStr)
+      .withInput(roleSessionName)
+      .withInput(username);
+   Error error = connection->execute(updateQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not insert an AWS role into the database");
+      return error;
+   }
+
+   return Success();
+}
+
 Error registerAwsWebIdentity(const std::string& username,
                              const std::string& idToken,
                              const std::vector<std::string>& roleArns,
@@ -197,7 +228,8 @@ Error awsWebIdentity(const std::string& username, json::Object* pIdentity,
    database::Rowset rows;
    database::Query selectQuery = connection->query(
       "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
-      "FROM licensed_users WHERE user_name = :user_name AND aws_role_arn IS NOT NULL")
+      "FROM licensed_users WHERE user_name = :user_name "
+         "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
          .withInput(username);
    Error error = connection->execute(selectQuery, rows);
    if (error)
@@ -226,6 +258,84 @@ Error awsWebIdentity(const std::string& username, json::Object* pIdentity,
       json::Object out;
       out["role_arns"] = roleArns;
       out["role_session_name"] = roleSessionName;
+      out["token"] = idToken;
+      out["expiry"] = expiry;
+      out["refresh_token"] = refreshToken;
+      *pIdentity = out;
+      *pExists = true;
+      return Success();
+   }
+
+   *pExists = false;
+   return Success();
+}
+
+Error registerIdentityToken(const std::string& username,
+                            const std::string& idToken,
+                            const boost::posix_time::ptime& expiry,
+                            const std::string& refreshToken,
+                            boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to register AWS web identity: timed out",
+                         ERROR_LOCATION);
+   }
+
+   std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
+   database::Query updateQuery = connection->query(
+      "UPDATE licensed_users "
+      "SET id_token = :id_token, "
+         "refresh_token = :refresh_token, "
+         "token_expiry = :token_expiry "
+      "WHERE user_name = :user_name")
+      .withInput(idToken)
+      .withInput(refreshToken)
+      .withInput(expiryStr)
+      .withInput(username);
+   Error error = connection->execute(updateQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not insert an identity token into the database");
+      return error;
+   }
+
+   return Success();
+}
+
+Error identityToken(const std::string& username, json::Object* pIdentity,
+                    bool* pExists,
+                    boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to get identity token: timed out",
+                         ERROR_LOCATION);
+   }
+
+   database::Rowset rows;
+   database::Query selectQuery = connection->query(
+      "SELECT id_token, token_expiry, refresh_token "
+      "FROM licensed_users WHERE user_name = :user_name AND id_token IS NOT NULL")
+         .withInput(username);
+   Error error = connection->execute(selectQuery, rows);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not query a user's tokens from the database");
+      return error;
+   }
+
+   for (const auto& row : rows)
+   {
+      const std::string& idToken = row.get<std::string>(0);
+      const std::string& expiry = row.get<std::string>(1);
+      const std::string& refreshToken = row.get<std::string>(2);
+
+      json::Object out;
       out["token"] = idToken;
       out["expiry"] = expiry;
       out["refresh_token"] = refreshToken;
@@ -291,12 +401,6 @@ Error maybeRegisterIdentity(const std::string& username,
       return error;
    }
 
-   if (!claims.hasMember("aws_role_arn"))
-   {
-      // No AWS claims, nothing to do.
-      return Success();
-   }
-
    std::string idToken;
    error = json::readObject(openIdResponse, "id_token", idToken);
    if (error)
@@ -328,6 +432,15 @@ Error maybeRegisterIdentity(const std::string& username,
    }
    exp = safe_convert::stringTo(expStr, 0.0);
    boost::posix_time::ptime expiry = date_time::timeFromSecondsSinceEpoch(exp);
+
+   if (!claims.hasMember("aws_role_arn"))
+   {
+      // No AWS claims -- store just the ID token anyway so that AWS roles can
+      // be provided later by the /set_aws_roles RPC mechanism.
+      return registerIdentityToken(username, idToken, expiry,
+                                   refreshToken ? *refreshToken : "",
+                                   connection);
+   }
 
    // We accept either a single ARN or an array of them.
    std::vector<std::string> roleArns;
@@ -385,9 +498,26 @@ void handleListAwsRoles(const std::string& username,
       return;
    }
 
+   // Allow listing roles for other users from an admin CLI.
+   std::string targetUser = username;
+   if (username == "root" && rpcRequest.params.getSize() > 0)
+   {
+      if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
+      {
+         error = systemError(boost::system::errc::protocol_error,
+                             "Missing or invalid RPC parameters", ERROR_LOCATION);
+         error.addProperty("user", username);
+         json::setJsonRpcError(error, pResponse, true);
+         LOG_ERROR(error);
+         return;
+      }
+
+      targetUser = rpcRequest.params[0].getString();
+   }
+
    json::Object identity;
    bool exists;
-   error = awsWebIdentity(username, &identity, &exists, connection);
+   error = awsWebIdentity(targetUser, &identity, &exists, connection);
    if (error)
    {
       error.addProperty("user", username);
@@ -407,6 +537,55 @@ void handleListAwsRoles(const std::string& username,
 
    response.setField("role_arns", identity["role_arns"]);
    response.setField("role_session_name", identity["role_session_name"]);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+void handleSetAwsRoles(const std::string& username,
+                       const http::Request& request,
+                       http::Response* pResponse,
+                       boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse Set AWS Roles RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::vector<std::string> roleArns;
+   if (rpcRequest.params.getSize() != 2 ||
+       !rpcRequest.params[0].isString() ||
+       !rpcRequest.params[1].isArray() ||
+       !rpcRequest.params[1].getArray().toVectorString(roleArns) ||
+       roleArns.size() == 0)
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   const std::string targetUser = rpcRequest.params[0].getString();
+   error = registerAwsRoles(targetUser, roleArns, targetUser, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::JsonRpcResponse response;
+   response.setResult(true);
    json::setJsonRpcResponse(response, pResponse);
 }
 
@@ -431,7 +610,7 @@ void handleGetIdToken(const std::string& username,
 
    json::Object identity;
    bool exists;
-   error = awsWebIdentity(username, &identity, &exists, connection);
+   error = identityToken(username, &identity, &exists, connection);
    if (error)
    {
       error.addProperty("user", username);
@@ -466,6 +645,14 @@ Error registerRpcHandlers()
       pConn->writeResponse();
    };
    session_rpc::addHttpProxyHandler("/aws_roles", listAwsRoles);
+
+   // Admin-only endpoint to modify users' AWS roles.
+   auto setAwsRoles = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleSetAwsRoles(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHandler("/set_aws_roles", setAwsRoles, false);
 
    auto getIdToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
