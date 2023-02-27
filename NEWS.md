@@ -18,6 +18,7 @@
 - Sessions now have lower CPU priority during suspension on macOS and Linux #12623
 - Sessions run on Kubernetes or Slurm will no longer exit with nonzero codes under normal circumstances (rstudio/rstudio-pro#3375)
 - Updated code-server to version 4.9.1 (VS Code version 1.73.1) (rstudio-pro#4150)
+- Add RTools 4.3 support #12528 
 
 ### Fixed
 
