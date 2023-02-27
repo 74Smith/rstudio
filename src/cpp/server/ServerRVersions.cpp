@@ -206,7 +206,7 @@ Error initialize()
    if (getCachedVersions().empty() && options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
    {
       LOG_WARNING_MESSAGE("RStudio Pro sessions are enabled but the R installation is not valid. "
-         "To install R please follow the instructions here: https://docs.rstudio.com/resources/install-r/. "
+         "To install R please follow the instructions here: https://docs.posit.co/resources/install-r/. "
          "To disable RStudio Pro sessions, set rstudio-pro-sessions-enabled=0 in rserver.conf.");
    }
 
