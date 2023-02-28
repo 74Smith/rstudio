@@ -559,4 +559,92 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
+
+   SECTION("Root can override and unset existing AWS roles")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerAwsWebIdentity("nobody",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           {"arn:aws:iam::1234567890:role/test"},
+                                           "nobody@example.com",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+
+      // modify the roles
+      json::Array paramsSet;
+      paramsSet.push_back("nobody");
+      std::string role = "arn:aws:iam::1234567890:role/test2";
+      std::vector<std::string> roleArr = {role};
+      paramsSet.push_back(json::toJsonArray(roleArr));
+      rpcRequest.params = paramsSet;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleSetAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // list again
+      json::Array params;
+      params.push_back("nobody");
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::vector<std::string> arns;
+      CHECK_FALSE(rpcResponse.getField("role_arns", &arns));
+      CHECK(arns[0] == role);
+
+      // unset the roles
+      json::Array paramsEmpty;
+      paramsEmpty.push_back("nobody");
+      paramsEmpty.push_back(json::Array());
+      rpcRequest.params = paramsEmpty;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleSetAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // list again
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      REQUIRE_FALSE(rpcResponse.result().getBool());
+
+      // make sure database record is as we expect
+      database::Rowset rows;
+      std::string username = "nobody";
+      database::Query selectQuery = connection->query(
+         "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
+         "FROM licensed_users WHERE user_name = :user_name "
+            "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
+            .withInput(username);
+      Error error = connection->execute(selectQuery, rows);
+      bool hasRows = false;
+      for (const auto& row : rows)
+      {
+         CHECK(row.size() == 0);
+         hasRows = true;
+      }
+
+      REQUIRE_FALSE(hasRows);
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
 }

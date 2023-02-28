@@ -153,13 +153,20 @@ Error registerAwsRoles(const std::string& username,
                          ERROR_LOCATION);
    }
 
-   std::string roleArnStr = boost::join(roleArns, "|");
+   boost::optional<std::string> roleSessionNameStr;
+   boost::optional<std::string> roleArnStr;
+   if (roleArns.size() != 0)
+   {
+      roleSessionNameStr = roleSessionName;
+      roleArnStr = boost::join(roleArns, "|");
+   }
+
    database::Query updateQuery = connection->query(
       "UPDATE licensed_users "
       "SET aws_role_arn = :role_arn, aws_role_session_name = :role_session_name "
       "WHERE user_name = :user_name")
       .withInput(roleArnStr)
-      .withInput(roleSessionName)
+      .withInput(roleSessionNameStr)
       .withInput(username);
    Error error = connection->execute(updateQuery);
    if (error)
@@ -246,6 +253,12 @@ Error awsWebIdentity(const std::string& username, json::Object* pIdentity,
       const std::string& refreshToken = row.get<std::string>(2);
       const std::string& roleArnStr = row.get<std::string>(3);
       const std::string& roleSessionName = row.get<std::string>(4);
+
+      // empty strings mean there is nothing in the database
+      if (roleArnStr.size() == 0 || roleSessionName.size() == 0)
+      {
+         break;
+      }
 
       json::Array roleArns;
       std::vector<std::string> arns;
@@ -563,8 +576,7 @@ void handleSetAwsRoles(const std::string& username,
    if (rpcRequest.params.getSize() != 2 ||
        !rpcRequest.params[0].isString() ||
        !rpcRequest.params[1].isArray() ||
-       !rpcRequest.params[1].getArray().toVectorString(roleArns) ||
-       roleArns.size() == 0)
+       !rpcRequest.params[1].getArray().toVectorString(roleArns))
    {
       error = systemError(boost::system::errc::protocol_error,
                           "Missing or invalid RPC parameters", ERROR_LOCATION);

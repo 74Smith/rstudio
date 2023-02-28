@@ -766,10 +766,21 @@ int main(int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
-      else if (options.command() == "set-aws-role-arns") {
+      else if (options.command() == "set-aws-role-arns")
+      {
          LOG_DEBUG_MESSAGE("Running set-aws-role-arns for user: '" + options.user() + "' with roles: '" + options.awsRoleArns() + "'");
          Error error = setAwsRoleArns(options.user(), options.awsRoleArns());
          if (error) {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "unset-aws-role-arns")
+      {
+         LOG_DEBUG_MESSAGE("Running unset-aws-role-arns for user: '" + options.user() + "'");
+         Error error = setAwsRoleArns(options.user(), "");
+         if (error)
+         {
             LOG_ERROR(error);
             return EXIT_FAILURE;
          }
