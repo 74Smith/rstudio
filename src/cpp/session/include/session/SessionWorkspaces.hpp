@@ -89,6 +89,13 @@ inline core::Error mergeSettings(const core::FilePath& path, core::json::Object*
    core::Error error = core::readStringFromFile(path, &contents);
    if (error)
       return error;
+
+   if (contents.empty())
+   {
+      // No point parsing an empty file.
+      return core::Success();
+   }
+
    error = values.parse(contents);
    if (error)
       return core::Error(error.getName(), error.getCode(), "Failed to parse settings.", error, ERROR_LOCATION);
