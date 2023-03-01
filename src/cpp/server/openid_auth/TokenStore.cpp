@@ -40,6 +40,34 @@ bool getConnectionWithTimeout(boost::shared_ptr<database::IConnection>* pConnect
       pConnection);
 }
 
+std::string getTokenEndpoint()
+{
+   static bool triedDiscovery = false;
+   static std::string tokenEndpoint;
+
+   // We only attempt discovery once; if it fails we assume tokens cannot be
+   // refreshed.
+   if (!triedDiscovery)
+   {
+      triedDiscovery = true;
+      Error error = discoverTokenEndpoint(getServerStringOption(kAuthOpenIdIssuer),
+                                          &tokenEndpoint);
+      if (error)
+      {
+         LOG_ERROR(error);
+         LOG_WARNING_MESSAGE("Endpoint discovery failed. "
+                             "OpenID Connect tokens will not be refreshed.");
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("OpenID Connect tokens will be refreshed at " +
+                          tokenEndpoint);
+      }
+   }
+
+   return tokenEndpoint;
+}
+
 void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
                           boost::shared_ptr<database::IConnection> connection = boost::shared_ptr<database::IConnection>())
 {
@@ -66,29 +94,7 @@ void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
       return;
    }
 
-   static bool triedDiscovery = false;
-   static std::string tokenEndpoint;
-
-   // We only attempt discovery once; if it fails we assume tokens cannot be
-   // refreshed.
-   if (!triedDiscovery)
-   {
-      triedDiscovery = true;
-      Error error = discoverTokenEndpoint(getServerStringOption(kAuthOpenIdIssuer),
-                                          &tokenEndpoint);
-      if (error)
-      {
-         LOG_ERROR(error);
-         LOG_WARNING_MESSAGE("Endpoint discovery failed. "
-                             "OpenID Connect tokens will not be refreshed.");
-      }
-      else
-      {
-         LOG_INFO_MESSAGE("OpenID Connect tokens will be refreshed at " +
-                          tokenEndpoint);
-      }
-   }
-
+   std::string tokenEndpoint = getTokenEndpoint();
    if (tokenEndpoint.empty())
    {
       // No endpoint to refresh against.
@@ -648,6 +654,142 @@ void handleGetIdToken(const std::string& username,
    json::setJsonRpcResponse(response, pResponse);
 }
 
+void handleGetDelegatedAzureToken(const std::string& username,
+                                  const http::Request& request,
+                                  http::Response* pResponse,
+                                  const std::string& tokenEndpoint,
+                                  boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse ID Token RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object identity;
+   bool exists;
+   error = identityToken(username, &identity, &exists, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If there is no OIDC identity, inform the client via the 'false' result.
+   json::JsonRpcResponse response;
+   if (!exists)
+   {
+      response.setResult(false);
+      response.setField("detail",
+                        "Workbench is not configured to use Azure AD for sign-in.");
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   std::string refreshToken;
+   json::readObject(identity, "refresh_token", refreshToken);
+   if (refreshToken.empty())
+   {
+      // Nothing to refresh with.
+      response.setResult(false);
+      response.setField("detail",
+                        "Workbench is not configured to request Azure AD tokens "
+                        "with the 'offline_access' scope during sign-in, so "
+                        "delegated tokens are not available. You will need to "
+                        "contact an administrator to remedy this.");
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   std::string scope = rpcRequest.params[0].getString();
+   if (boost::algorithm::ends_with(scope, "/"))
+   {
+      scope +=  ".default";
+   }
+   else
+   {
+      scope +=  "/.default";
+   }
+
+   if (tokenEndpoint.empty())
+   {
+      // No endpoint to refresh against. Mostly for unit testing.
+      error = systemError(boost::system::errc::protocol_error,
+                          "No token endpoint provided", ERROR_LOCATION);
+      error.addProperty("user", username);
+      error.addProperty("scope", scope);
+      json::setJsonRpcError(error, pResponse, true);
+      return;
+   }
+
+   json::Object result;
+   error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
+                               clientSecret().secret, refreshToken,
+                               &result, scope);
+   if (error)
+   {
+      // Treat OAuth2-level errors differently: allow them to be passed down to
+      // end users so they can diagnose potential issues.
+      if (error.getProperty("oauth2_error_code").empty())
+      {
+         error.addProperty("user", username);
+         error.addProperty("scope", scope);
+         response.setError(error);
+         json::setJsonRpcResponse(response, pResponse);
+         LOG_ERROR(error);
+         return;
+      }
+
+      // Use a simple heuristic to detect the case of "using SSO but not using
+      // Azure AD", which is otherwise difficult to catch. This works because
+      // Azure AD does not (to my knowledge) return this error code for this
+      // flow, but other OIDC providers usually will.
+      if (error.getProperty("oauth2_error_code") == "access_denied")
+      {
+         response.setField("detail",
+                           "Are you sure Workbench is using Azure AD for sign-in?");
+      }
+
+      json::Object body;
+      body["error"] = error.getProperty("oauth2_error_code");
+      body["error_description"] = error.getProperty("oauth2_error_description");
+      body["error_uri"] = error.getProperty("oauth2_error_uri");
+
+      response.setResult(false);
+      response.setField("oauth2_error", body);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   // Callers can't use the refresh token, since they don't have access to our
+   // client credentials. Remove it so as not to mislead them.
+   result.erase("refresh_token");
+
+   response.setResult(true);
+   response.setField("token", result);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
 Error registerRpcHandlers()
 {
    // For use from the Homepage, no auth cookie required.
@@ -672,6 +814,13 @@ Error registerRpcHandlers()
       pConn->writeResponse();
    };
    session_rpc::addHandler("/id_token", getIdToken);
+
+   auto getDelegatedAzureToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleGetDelegatedAzureToken(username, pConn->request(), &pConn->response(), getTokenEndpoint());
+      pConn->writeResponse();
+   };
+   session_rpc::addHandler("/delegated_azure_token", getDelegatedAzureToken);
 
    return Success();
 }

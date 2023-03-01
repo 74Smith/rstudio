@@ -299,16 +299,23 @@ TEST_CASE("OAuth Utils", "[http]")
       REQUIRE(error);
       CHECK(error.getCode() == boost::system::errc::protocol_error);
       CHECK(error.getProperty("description") == "OAuth error: invalid_request");
+      CHECK(error.getProperty("oauth2_error_code") == "invalid_request");
+      CHECK(error.getProperty("oauth2_error_description") == "");
+      CHECK(error.getProperty("oauth2_error_uri") == "");
 
       resp.setStatusCode(500);
       resp.setBody(R"__STR_LITERAL({
     "error": "server_error",
-    "error_description": "The server encountered an unexpected error"
+    "error_description": "The server encountered an unexpected error",
+    "error_uri": "https://login.microsoftonline.com/error?code=500011"
 })__STR_LITERAL");
       error = parseTokenResponse(resp, &result);
       REQUIRE(error);
       CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "OAuth error: server_error: The server encountered an unexpected error");
+      CHECK(error.getProperty("description") == "OAuth error: server_error");
+      CHECK(error.getProperty("oauth2_error_code") == "server_error");
+      CHECK(error.getProperty("oauth2_error_description") == "The server encountered an unexpected error");
+      CHECK(error.getProperty("oauth2_error_uri") == "https://login.microsoftonline.com/error?code=500011");
    }
 
    SECTION("Unexpected OAuth token responses generate errors")
@@ -342,8 +349,9 @@ TEST_CASE("OAuth Utils", "[http]")
       resp.setBody("{}");
       error = parseTokenResponse(resp, &result);
       REQUIRE(error);
-      CHECK(error.getCode() == boost::system::errc::protocol_error);
+      CHECK(error.getCode() == (int) json::JsonReadError::MISSING_MEMBER);
       CHECK(error.getProperty("description") == "Received unexpected error response format from the OAuth server: {}");
+      CHECK(error.getMessage() == "Member error does not exist in the specified JSON object.");
    }
 }
 
