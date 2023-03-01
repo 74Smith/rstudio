@@ -72,6 +72,8 @@ public:
 
    bool unprivileged() const { return unprivileged_; }
 
+   bool userns() const { return userns_; }
+
    const std::vector<Mount>& mounts() const { return mounts_; }
 
    bool hasMountTo(const rstudio::core::FilePath& toPath) const;
@@ -93,6 +95,7 @@ private:
    std::string pamProfile_;
    bool pamRequirePasswordPrompt_;
    bool unprivileged_;
+   bool userns_;
    std::vector<Mount> mounts_;
    std::string command_;
    std::vector<std::string> commandArgs_;
