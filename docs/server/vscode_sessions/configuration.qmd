@@ -103,9 +103,11 @@ When running VS Code sessions in containers, such as by using the Kubernetes Job
 
 For ease of use, it is recommended that you use the [`r-session-complete` Docker image](https://hub.docker.com/r/rstudio/r-session-complete) as a base for any VS Code session images you intend to create.
 
-### Varied installation locations {.preview-header}
+### Varied installation locations
 
-{{< include /_preview_text.qmd >}}
+::: {.callout-note}
+Varied VS Code installation locations are only supported for `code-server` 4.8.2 or higher.
+:::
 
 In some cases, the path to `code-server` might be different depending on where the VS Code session is running. For example, the path to `code-server` might vary from container to container. By specifying a `WORKBENCH_VSCODE_PATH` environment variable in your container build, you can ensure that the desired `code-server` installation will be executed by Workbench. The `WORKBENCH_VSCODE_PATH` can also be set in the `launcher-env` file as described in the [Launcher environment section](../job_launcher/configuration.html#launcher-environment). Workbench will resolve which `code-server` executable should by used with the following priority:
 
