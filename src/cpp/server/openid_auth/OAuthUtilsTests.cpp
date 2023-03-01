@@ -250,10 +250,11 @@ TEST_CASE("OAuth Utils", "[http]")
 
       // Not JSON.
       resp.setStatusCode(200);
+      resp.setContentType("text/html");
       error = parseDiscoverTokenEndpointResponse(resp, &endpoint);
       REQUIRE(error);
       CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Received non-JSON response from OpenID Connect issuer");
+      CHECK(error.getProperty("description") == "Received non-JSON response from OpenID Connect issuer: text/html");
 
       // No body.
       resp.setStatusCode(200);
@@ -314,10 +315,11 @@ TEST_CASE("OAuth Utils", "[http]")
    {
       // Not JSON.
       resp.setStatusCode(200);
+      resp.setContentType("text/html");
       error = parseTokenResponse(resp, &result);
       REQUIRE(error);
       CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Received non-JSON response from OAuth server");
+      CHECK(error.getProperty("description") == "Received non-JSON response from OAuth server: text/html");
 
       // No body.
       resp.setStatusCode(200);
