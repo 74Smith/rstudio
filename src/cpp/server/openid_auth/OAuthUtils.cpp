@@ -39,6 +39,7 @@ Error discoverTokenEndpoint(const std::string& issuer, std::string* pOutEndpoint
    request.setHost(url.host());
    request.setUri(wellKnownUrl);
    request.setMethod("GET");
+   request.setHeader("Accept", "application/json");
    http::Response response;
    Error error = http::sendSslRequest(url.host(), "443", true, request, &response);
    if (error)
@@ -60,10 +61,11 @@ Error parseDiscoverTokenEndpointResponse(const http::Response& response,
                          ERROR_LOCATION);
    }
 
-   if (response.contentType() != "application/json")
+   if (response.contentType().find("application/json") == std::string::npos)
    {
       return systemError(boost::system::errc::protocol_error,
-                         "Received non-JSON response from OpenID Connect issuer",
+                         "Received non-JSON response from OpenID Connect issuer: " +
+                         response.contentType(),
                          ERROR_LOCATION);
    }
 
@@ -71,6 +73,8 @@ Error parseDiscoverTokenEndpointResponse(const http::Response& response,
    Error error = result.parse(response.body());
    if (error)
    {
+      error.addProperty("description", "Received malformed JSON response from "
+                        "OpenID Connect issuer");
       return error;
    }
 
@@ -96,6 +100,7 @@ Error requestUpdatedToken(const std::string& endpoint,
    request.setHost(url.host());
    request.setUri(endpoint);
    request.setMethod("POST");
+   request.setHeader("Accept", "application/json");
    request.setContentType("application/x-www-form-urlencoded");
    request.setBody("grant_type=refresh_token"
                    "&refresh_token=" + refreshToken +
@@ -114,10 +119,11 @@ Error requestUpdatedToken(const std::string& endpoint,
 
 Error parseTokenResponse(const http::Response& response, json::Object* pResult)
 {
-   if (response.contentType() != "application/json")
+   if (response.contentType().find("application/json") == std::string::npos)
    {
       return systemError(boost::system::errc::protocol_error,
-                         "Received non-JSON response from OAuth server",
+                         "Received non-JSON response from OAuth server: " +
+                         response.contentType(),
                          ERROR_LOCATION);
    }
 
@@ -125,6 +131,8 @@ Error parseTokenResponse(const http::Response& response, json::Object* pResult)
    Error error = result.parse(response.body());
    if (error)
    {
+      error.addProperty("description", "Received malformed JSON response from "
+                        "OAuth server");
       return error;
    }
 
