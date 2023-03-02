@@ -6,6 +6,10 @@ aliases:
 
 The Kubernetes Job Launcher Plugin provides the capability to launch executables on a Kubernetes cluster.
 
+::: {.callout-note}
+The Kubernetes Job Launcher Plugin supports version 1.24 of Kubernetes.
+:::
+
 ### Configuration {#kube-config}
 
 It is recommended not to change any of the default values and only configure required fields as outlined below.
