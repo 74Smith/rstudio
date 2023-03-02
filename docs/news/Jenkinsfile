@@ -1,0 +1,111 @@
+#!groovy
+
+// make a nicer slack message
+messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect>"
+
+def versionFlower = ""
+
+pipeline {
+  agent {
+    label 'linux && amd64'
+  }
+
+  options {
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(artifactDaysToKeepStr: '',
+                              artifactNumToKeepStr: '',
+                              daysToKeepStr: '',
+                              numToKeepStr: '100'))
+  }
+
+  parameters {
+    string(name: 'BRANCH_NAME', defaultValue: 'main', description: 'Branch name to build')
+    string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+  }
+
+  environment {
+    AWS_ACCOUNT_ID = '749683154838'
+  }
+
+  stages {
+
+    stage('Load Utils') {
+      steps {
+        script {
+          sh 'printenv'
+          sh "echo 'Loading utils from ${env.WORKSPACE}/utils.groovy'"
+          utils = load "${env.WORKSPACE}/utils.groovy"
+        }
+      }
+    }
+
+    stage ('Checkout') {
+      steps {
+        checkout([$class: 'GitSCM',
+                  branches: [[name: "${env.BRANCH_NAME}"]],
+                  extensions: [],
+                  userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: "${GIT_URL}"]]])
+      }
+    }
+
+    stage('Set Version') {
+      steps {
+        script {
+          versionFlower = utils.getFlower()
+        }
+      }
+    }
+    
+    stage('Prepare Docs Container') {
+      steps {
+        withAWS(role: 'ide-build') {
+          pullBuildPush(
+            image_name: 'jenkins/ide-docs',
+            image_tag: "${versionFlower}",
+            docker_context: 'docs/',
+            build_args: utils.jenkins_user_build_args())
+        }
+      }
+    }
+
+    stage ('Build Release Notes') {
+      agent {
+        docker {
+          image "jenkins/ide-docs:${versionFlower}"
+          registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+          registryCredentialsId 'ecr:us-east-1:aws-build-role'
+          reuseNode true
+        }
+      }
+
+      stages {
+        stage ('Build Docs') {
+          steps {
+            dir ('docs/news') {
+              sh 'cmake . && make'
+            }
+          }
+          post {
+            failure {
+              sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "${messagePrefix} FAILURE"
+            }
+          }
+        }
+    
+        stage ('Upload Docs') {
+          steps {
+            echo "Uploading release notes"
+            withAWS(role: 'ide-build') {
+              s3Upload(file:'./docs/news/_site', bucket:'docs.rstudio.com/ide/news')
+            }
+          }
+          post {
+            failure {
+              sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "${messagePrefix} FAILURE"
+            }
+          }
+        }
+      }
+    }
+  }
+}
