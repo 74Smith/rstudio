@@ -49,7 +49,7 @@ if [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT}" ]]; then
       USER_ID=$(id -u $USER)
       CERT_TEMP_DIR=/var/run/user/$${EMPTY}{USER_ID}
       if [ -w $CERT_TEMP_DIR ] ; then
-          CERT_DIR=$CERT_TEMP_DIR/pwb-ssl
+          CERT_DIR=$CERT_TEMP_DIR/posit-workbench/ssl
           NEEDS_CLEAN=false
       fi
    fi
