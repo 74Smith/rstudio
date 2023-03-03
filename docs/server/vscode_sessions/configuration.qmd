@@ -105,10 +105,6 @@ For ease of use, it is recommended that you use the [`r-session-complete` Docker
 
 ### Varied installation locations
 
-::: {.callout-note}
-Varied VS Code installation locations are only supported for `code-server` 4.8.2 or higher.
-:::
-
 In some cases, the path to `code-server` might be different depending on where the VS Code session is running. For example, the path to `code-server` might vary from container to container. By specifying a `WORKBENCH_VSCODE_PATH` environment variable in your container build, you can ensure that the desired `code-server` installation will be executed by Workbench. The `WORKBENCH_VSCODE_PATH` can also be set in the `launcher-env` file as described in the [Launcher environment section](../job_launcher/configuration.html#launcher-environment). Workbench will resolve which `code-server` executable should by used with the following priority:
 
 1. The value of the `WORKBENCH_VSCODE_PATH` environment variable, if set.
@@ -119,5 +115,5 @@ In some cases, the path to `code-server` might be different depending on where t
 If there is no `code-server` at any of those locations, VS Code sessions will fail to start.
 
 ::: {.callout-note}
-Please note that `code-server` must still be installed at the location configured in `vscode.conf` on the Workbench host. Additionally, the same version of `code-server` should be installed on the Workbench host and in the containers or on the session hosts.
+Please note that `code-server` must still be installed at the location configured in `vscode.conf` on the Workbench host. Additionally, the same version of `code-server` must be installed on the Workbench host and in the containers or on the session hosts.
 :::
