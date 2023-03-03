@@ -107,7 +107,7 @@ cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
 
 # quarto is not available on these platforms yet
-if [[ "${DISTRO}" != "centos7" ]] && [[ ${ARCH} != "arm64" ]]; then
+if [[ ${ARCH} != "arm64" ]]; then
   cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
 fi
  
