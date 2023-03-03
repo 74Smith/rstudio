@@ -58,6 +58,10 @@ setAwsRoleArns() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db set-aws-role-arns "$1" --role-arns="$2"
 }
 
+unsetAwsRoleArns() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unset-aws-role-arns "$1"
+}
+
 stopNode() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db stop-node
 }
@@ -406,6 +410,10 @@ case "$1" in
     
     set-aws-role-arns)
         setAwsRoleArns "$2" "$3"
+        ;;
+    
+    unset-aws-role-arns)
+        unsetAwsRoleArns "$2" " "
         ;;
     
     list-nodes)
