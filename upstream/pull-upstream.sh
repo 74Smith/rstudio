@@ -55,8 +55,18 @@ if [ "${UPSTREAM_VERSION}" = "${CURRENT_VERSION}" ]; then
   exit 0
 fi
 
-# perform the merge
-git merge "open-source/${BRANCH}"
+# Find out if a merge is in progress.
+STATUS=$(git status)
+if [[ "${STATUS}" =~ " unmerged " ]]; then
+  echo "Unable to complete pull-upstream due to merge conflicts. Resolve conflicts and then re-run."
+  exit 1
+else if [[  "${STATUS}" =~ " merging." ]]; then
+  git merge --continue
+else 
+  # perform the merge
+  git merge "open-source/${BRANCH}"
+fi
+
 
 # record the version merged and amend the merge commit with it
 echo "${UPSTREAM_VERSION}" > upstream/VERSION
