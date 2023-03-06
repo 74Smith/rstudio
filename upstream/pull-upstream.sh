@@ -60,7 +60,7 @@ STATUS=$(git status)
 if [[ "${STATUS}" =~ " unmerged " ]]; then
   echo "Unable to complete pull-upstream due to merge conflicts. Resolve conflicts and then re-run."
   exit 1
-else if [[  "${STATUS}" =~ " merging." ]]; then
+elif [[  "${STATUS}" =~ " merging." ]]; then
   git merge --continue
 else 
   # perform the merge
