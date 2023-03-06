@@ -322,7 +322,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      const modelJobsErrors =
          model.jobs_error == null ? null : (
-           <div className="job-error alert alert-warning" role="region">
+           <div 
+             className="job-error alert alert-warning" 
+             role="alert" 
+             tabIndex={ 0 }
+             aria-describedby="job-error-details"
+           >
              <span className="bi-exclamation-triangle-fill" />
                &nbsp;&nbsp;
              { errorHeadline }
@@ -333,8 +338,9 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                   &nbsp;
                <button
                  id="jobsErrorDetailsBtn"
-                 data-toggle="collapse"
-                 data-target="#job-error-details"
+                 onClick={ () => {
+                   document.getElementById('job-error-details')?.classList.toggle('show');
+                 } }
                >
                  Error Details
                </button>
