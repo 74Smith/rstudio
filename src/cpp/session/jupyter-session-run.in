@@ -28,29 +28,16 @@ if [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT}" ]]; then
       exit 10
    fi
 
-   CERT_DIR="$${EMPTY}{HOME}/.local/share/rstudio/ssl"
-   NEEDS_CLEAN=true
-   if command -v id &> /dev/null ; then
-      USER_ID=$(id -u $USER)
-      CERT_TEMP_DIR=/var/run/user/$${EMPTY}{USER_ID}
-      if [ -w $CERT_TEMP_DIR ] ; then
-          CERT_DIR=$CERT_TEMP_DIR/posit-workbench/ssl
-          NEEDS_CLEAN=false
-      fi
-   fi
+   CERT_DIR="/tmp/pwb-$${EMPTY}{USER}"
+   mkdir -m 700 -p "$${EMPTY}{CERT_DIR}"
 
-   mkdir -p "$${EMPTY}{CERT_DIR}"
-
-   if $${EMPTY}{NEEDS_CLEAN} ; then
-      find "$${EMPTY}{CERT_DIR}" -maxdepth 1 -name "cert-*.pem" -mtime +10 -exec rm -f {} \;
-      find "$${EMPTY}{CERT_DIR}" -maxdepth 1 -name "key-*.pem" -mtime +10 -exec rm -f {} \;
-   fi
    CERT_ID=$(date +%s.%N)
    CERT_FILE="$${EMPTY}{CERT_DIR}/cert-$${EMPTY}{CERT_ID}.pem"
    KEY_FILE="$${EMPTY}{CERT_DIR}/key-$${EMPTY}{CERT_ID}.pem"
    rm -f $${EMPTY}{CERT_FILE} $${EMPTY}{KEY_FILE}
-   echo "$${EMPTY}{RS_SESSION_SSL_CERT}" > "$${EMPTY}{CERT_FILE}"
-   echo "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" > "$${EMPTY}{KEY_FILE}"
+   (umask 077;
+    echo "$${EMPTY}{RS_SESSION_SSL_CERT}" > "$${EMPTY}{CERT_FILE}";
+    echo "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" > "$${EMPTY}{KEY_FILE}")
    JUPYTER_ARGS="$${EMPTY}{JUPYTER_ARGS} --certfile $${EMPTY}{CERT_FILE} --keyfile $${EMPTY}{KEY_FILE}"
 elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    # eval variables like $HOME and $USER in RS_SESSION_CERT_PATH
