@@ -4,14 +4,18 @@
       "namespace": "rstudio::session",
       "includeGuard": "SESSION_SESSION_OPTIONS_GEN_HPP",
       "configFile": "rsession.conf",
-      "docDescription": "The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various R session parameters.",
+      "docDescription": "The following is a list of available options that can be specified in the `rsession.conf` configuration file, which controls behavior of the `rsession` process, allowing you to tune various RStudio Pro Session parameters.",
       "outputSourceFile": "session/include/session/SessionOptions.gen.hpp",
-      "outputDocFile": "../../docs/server/rstudio_server_configuration/rsession_conf.qmd",
+      "outputDocFile": "../../docs/server/reference/rsession_conf.qmd",
       "additionalIncludes": [
          "<core/system/Xdg.hpp>",
          "<session/SessionConstants.hpp>",
          "<core/http/Request.hpp>",
          "<core/http/Cookie.hpp>"
+      ],
+      "aliases": [
+         "/rstudio-configuration-1.html#rsession.conf",
+         "/rstudio_server_configuration/rsession_conf"
       ]
    },
    "options": {
@@ -249,7 +253,7 @@
             "name": "default-rsconnect-server",
             "type": "string",
             "memberName": "defaultRSConnectServer_",
-            "description": "Specifies the default RStudio Connect server URL."
+            "description": "Specifies the default Posit Connect server URL."
          },
          {
             "name": {"constant": "kTerminalPortOption", "value": "terminal-port"},
@@ -366,7 +370,7 @@
             "type": "bool",
             "memberName": "handleOfflineEnabled_",
             "defaultValue": true,
-            "description": "Enables offline request handling. When the R session is busy, some requests are allowed to run"
+            "description": "Enables offline request handling. When the R process is busy, some requests are allowed to run"
          },
          {
             "name": {"constant": "kSessionHandleOfflineTimeoutMs", "value": "session-handle-offline-timeout-ms"},
@@ -561,7 +565,7 @@
             "name": "r-compatible-graphics-engine-version",
             "type": "int",
             "memberName": "rCompatibleGraphicsEngineVersion_",
-            "defaultValue": 15,
+            "defaultValue": 16,
             "description": "Specifies the maximum graphics engine version that this version of RStudio is compatible with."
          },
          {

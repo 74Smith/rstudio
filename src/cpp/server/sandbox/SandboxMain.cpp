@@ -27,14 +27,19 @@
 
 #include "SandboxOptions.hpp"
 
+#include <fcntl.h>
+#include <pwd.h>
 #include <sched.h>
 #include <signal.h>
+#include <stdio.h>
+#include <sys/eventfd.h>
 #include <sys/mount.h>
 #include <sys/prctl.h>
-#include <linux/fs.h>
+#include <sys/types.h>
+#include <sys/wait.h>
 
 #include <iostream>
-#include <stdio.h>
+#include <vector>
 
 #include <boost/bind/bind.hpp>
 #include <boost/foreach.hpp>
@@ -46,9 +51,11 @@
 
 #include <core/system/ProcessArgs.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <core/system/PosixGroup.hpp>
 #include <core/system/Process.hpp>
 #include <server_core/system/PAMSession.hpp>
 #include <core/system/System.hpp>
+#include <core/StringUtils.hpp>
 
 #include <core/r_util/RSessionLaunchProfile.hpp>
 
@@ -60,88 +67,97 @@ using rstudio::core::system::PAMSession;
 
 // forward declarations
 Error bindMount(const rstudio::sandbox::Mount& mount);
+Error mapProcUsersGroups(pid_t pid);
+Error sendSync(int syncfd);
+Error waitForSync(int syncfd);
+Error waitForChild(int pid);
+Error restoreThenPermanentlyDropPriv(const std::string& username, const std::string& groupname);
+Error restoreThenPermanentlyDropPrivInUserNamespace(const std::string& username, const std::string& groupname);
 
 namespace { // anonymous namespace
 
 // pipe handle indexes
-   const int kPipeRead = 0;
-   const int kPipeWrite = 1;
+const int kPipeRead = 0;
+const int kPipeWrite = 1;
 
-   // Special exit code indicating failure to establish the PAM session.
-   const int kAuthFailure = 70;
+// Special exit code indicating failure to establish the PAM session.
+const int kAuthFailure = 70;
 
-   // Execute a privileged operation before returning to a specified user.
-   void executePrivileged(std::string username, std::string groupname, boost::function<void()> func)
+const uint64_t kPipeSyncValue = 0x06;
+
+// Execute a privileged operation before returning to a specified user.
+void executePrivileged(std::string username, std::string groupname, boost::function<void()> func)
+{
+   Error error = rstudio::core::system::restorePriv();
+   if (error)
    {
-      Error error = rstudio::core::system::restorePriv();
-      if (error) {
-         LOG_ERROR(error);
-      }
-
-      func();
-
-      // The log dir should be owned by the server user, not the sandbox user.
-      error = rstudio::core::system::temporarilyDropPriv(username, groupname, false);
-      if (error) {
-         LOG_ERROR(error);
-      }
+      LOG_ERROR(error);
    }
 
-   // Permanently drops privileges to a named user and marks that the child
-   // should die when the parent dies.
-   void onAfterFork(std::string username, std::string groupname)
+   func();
+
+   // The log dir should be owned by the server user, not the sandbox user.
+   error = rstudio::core::system::temporarilyDropPriv(username, groupname, false);
+   if (error)
    {
-      // determine if we are root
-      // if not, we will not log any errors related to attempting to change users
-      bool isRoot = rstudio::core::system::realUserIsRoot();
-
-      Error error = rstudio::core::system::restorePriv();
-      if (error && isRoot) {
-         LOG_ERROR(error);
-      }
-
-      error = rstudio::core::system::permanentlyDropPriv(username, groupname);
-      if (error && isRoot) {
-         LOG_ERROR(error);
-      }
-
-      // Set a bit indicating we want to die when our parent dies.
-      //
-      // SIGTERM is a softer option, but SIGKILL ensures that user code won't
-      // trap & prevent death.
-      int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
-      if (res == -1)
-         LOG_ERROR(systemError(errno, ERROR_LOCATION));
+      LOG_ERROR(error);
    }
+}
+
+// Mark that processes should die when our parent dies.
+void setParentDeathSignal()
+{
+   // Set a bit indicating we want to die when our parent dies.
+   //
+   // SIGTERM is a softer option, but SIGKILL ensures that user code won't
+   // trap & prevent death.
+   int res = ::prctl(PR_SET_PDEATHSIG, SIGKILL);
+   if (res == -1)
+   {
+      LOG_ERROR(systemError(errno, ERROR_LOCATION));
+   }
+}
+
 } // anonymous name space
 
 int main(int argc, char * const argv[])
 {
    try
    {
-      // initialize log
+      // initialize log. no config reload, since that starts a thread, and threads cause
+      // unshare(CLONE_NEWUSER) calls to err.
       rstudio::core::log::setProgramId("rsandbox");
-      rstudio::core::system::initializeStderrLog("rsandbox", rstudio::core::log::LogLevel::WARN);
+      rstudio::core::system::initializeStderrLog("rsandbox", rstudio::core::log::LogLevel::WARN, false);
 
       // read options
       rstudio::sandbox::Options& options = rstudio::sandbox::options();
       ProgramStatus status = options.read(argc, argv);
       if (status.exit())
-         return status.exitCode();
-
-      // must have priv to run if not running in unprivileged mode
-      if (rstudio::core::system::realUserIsRoot())
       {
-         if (!rstudio::core::system::effectiveUserIsRoot())
+         return status.exitCode();
+      }
+
+      bool privilegedUser = false;
+      if (rstudio::core::system::effectiveUserIsRoot())
+      {
+         privilegedUser = true;
+
+      }
+      else if (rstudio::core::system::realUserIsRoot())
+      {
+         privilegedUser = true;
+
+         // restore effective root privilege
+         Error error = rstudio::core::system::restoreRoot();
+         if (error)
          {
-            // restore effective root privilege
-            Error error = rstudio::core::system::restoreRoot();
-            if (error)
-               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
       }
-      else if (!options.unprivileged())
+
+      if (!rstudio::core::system::effectiveUserIsRoot() && !options.unprivileged())
       {
+         // must have priv to run if not running in unprivileged mode
          Error error = systemError(permission_denied, ERROR_LOCATION);
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
@@ -168,7 +184,8 @@ int main(int argc, char * const argv[])
          // https://access.redhat.com/documentation/en-US/Red_Hat_Enterprise_Linux/6/html/Storage_Administration_Guide/sect-Using_the_mount_Command-Mounting-Bind.html
          // From the command line, you can cat /proc/self/mountinfo to see if any
          // mounts are shared.
-         if (mount("none", "/", NULL, MS_SLAVE | MS_REC , NULL) < 0) {
+         if (mount("none", "/", NULL, MS_SLAVE | MS_REC , NULL) < 0)
+         {
             Error error = systemError(errno, ERROR_LOCATION);
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
@@ -178,7 +195,9 @@ int main(int argc, char * const argv[])
          {
             Error error = bindMount(mount);
             if (error)
+            {
                return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
          }
       }
 
@@ -190,20 +209,18 @@ int main(int argc, char * const argv[])
       // restrict core dumps and ptrace
       Error error = rstudio::core::system::restrictCoreDumps();
       if (error)
+      {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
-
-      // NOTE: additional resource related restrictions can be placed
-      // on the process by calling:
-      //
-      //  rstudio::core::system::setProcessLimits
-      //
+      }
 
       // drop privilege
       if (rstudio::core::system::effectiveUserIsRoot())
       {
          error = rstudio::core::system::temporarilyDropPriv(options.username(), options.groupname(), false);
          if (error)
+         {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
       }
 
       // determine if we need to set a working directory, defaulting to '/'
@@ -218,14 +235,13 @@ int main(int argc, char * const argv[])
       {
          Error error = workingDir.makeCurrentPath();
          if (error)
+         {
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+         }
       }
 
       // read standard input
-      std::string input;
-      char ch;
-      while((ch = ::fgetc(stdin)) != EOF)
-         input.push_back(ch);
+      std::string input = string_utils::consumeStdin(string_utils::StdinMultiLine);
 
       // parse input to json object
       json::Value inputJsonValue;
@@ -253,13 +269,15 @@ int main(int argc, char * const argv[])
                             false,
                             false,
                             options.pamRequirePasswordPrompt());
-      if (!options.pamProfile().empty()) {
+      if (!options.pamProfile().empty())
+      {
          // login (assume priv first)
          executePrivileged(options.username(),
                            options.groupname(),
                            boost::bind(&PAMSession::login, &pamSession,
                                        profile.context.username, profile.password));
-         if (pamSession.status() != PAM_SUCCESS) {
+         if (pamSession.status() != PAM_SUCCESS)
+         {
             return kAuthFailure;
          }
 
@@ -268,7 +286,8 @@ int main(int argc, char * const argv[])
          for (rstudio::core::system::Options::const_iterator
                  it = pamEnv.begin();
               it != pamEnv.end();
-              ++it) {
+              ++it)
+         {
             rstudio::core::system::setenv(&profile.config.environment,
                                           it->first,
                                           it->second);
@@ -279,14 +298,38 @@ int main(int argc, char * const argv[])
       rstudio::core::system::Options globalEnv;
       rstudio::core::system::environment(&globalEnv);
       for (rstudio::core::system::Options::const_iterator it = globalEnv.begin();
-              it != globalEnv.end();
-              it++) {
+           it != globalEnv.end();
+           it++)
+      {
          if(rstudio::core::system::getenv(
-                 profile.config.environment,
-                 it->first) == std::string()) {
-             rstudio::core::system::setenv(&profile.config.environment,
-             it->first,
-             it->second);
+               profile.config.environment,
+               it->first) == std::string())
+         {
+            rstudio::core::system::setenv(&profile.config.environment,
+                                          it->first,
+                                          it->second);
+         }
+      }
+
+      // permanently switch to our target user as we prepare to run the target command and pipe its
+      // STDIN via a child process.
+      if (privilegedUser)
+      {
+         if (!options.userns())
+         {
+            error = restoreThenPermanentlyDropPriv(options.username(), options.groupname());
+            if (error)
+            {
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
+         }
+         else
+         {
+            error = restoreThenPermanentlyDropPrivInUserNamespace(options.username(), options.groupname());
+            if (error)
+            {
+               return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
+            }
          }
       }
 
@@ -304,34 +347,39 @@ int main(int argc, char * const argv[])
       pid_t pid = 0;
       int fdInput[2] = {0,0};
       error = rstudio::core::system::posix::posixCall<int>(boost::bind(::pipe, fdInput), ERROR_LOCATION);
-      if (error) {
+      if (error)
+      {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
       error = rstudio::core::system::posix::posixCall<pid_t>(::fork, ERROR_LOCATION, &pid);
-      if (error) {
+      if (error)
+      {
          return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
       }
 
-      // After forking, both processes permanently drop privs and configure their death.
-      onAfterFork(options.username(), options.groupname());
+      // After forking, configure process death for both the parent and child.
+      setParentDeathSignal();
 
-      if (pid==0) {
+      if (pid==0)
+      {
          // Child. Write STDIN for our parent to STDOUT.
 
          rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeRead]), ERROR_LOCATION);
          rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[kPipeWrite], STDOUT_FILENO),
-                            ERROR_LOCATION);
+                                                   ERROR_LOCATION);
          std::cout << profile.config.stdInput;
          std::cout.flush();
 
-      } else {
-         // Parent.
+      }
+      else
+      {
+         // Parent. Launch the target command via exec*(), replacing this process with the target.
 
          // STDIN comes from the STDOUT of our child.
          rstudio::core::system::safePosixCall<int>(boost::bind(::close, fdInput[kPipeWrite]), ERROR_LOCATION);
          rstudio::core::system::safePosixCall<int>(boost::bind(::dup2, fdInput[kPipeRead], STDIN_FILENO),
-                            ERROR_LOCATION);
+                                                   ERROR_LOCATION);
 
          // We obtain our embedded command from the remainder of our command-line
          // and ignore what might be specified in the launch profile.
@@ -340,25 +388,26 @@ int main(int argc, char * const argv[])
          //
          // Standard input for this process comes from the launch profile.
 
-         // NOTE: additional resource related restrictions can be placed
-         // on the process by calling:
-         //
-         //  rstudio::core::system::setProcessLimits
-         //
+         // configure the soft resource limits from the profile after having dropped privs
+         // Note: if needed, we could support privileged limits as well by making this call earlier.
+         rstudio::core::system::setProcessLimits(profile.config.limits);
+
 
          // Unroll environment config
          rstudio::core::system::ProcessArgs *environment;
          std::vector<std::string> env;
          for(rstudio::core::system::Options::const_iterator it = profile.config.environment.begin();
-                 it != profile.config.environment.end();
-                 it++) {
-             env.push_back(it->first + "=" + it->second);
+             it != profile.config.environment.end();
+             it++)
+         {
+            env.push_back(it->first + "=" + it->second);
          }
          environment = new rstudio::core::system::ProcessArgs(env);
 
          rstudio::core::system::ProcessArgs processArgs(options.commandArgs());
          int res = ::execvpe(options.command().c_str(), processArgs.args(), environment->args());
-         if (res == -1) {
+         if (res == -1)
+         {
             Error error = systemError(errno, ERROR_LOCATION);
             return rstudio::core::system::exitFailure(error, ERROR_LOCATION);
          }
@@ -368,12 +417,332 @@ int main(int argc, char * const argv[])
    }
    CATCH_UNEXPECTED_EXCEPTION
 
-   // if we got this far we had an unexpected exception
-   return EXIT_FAILURE;
+      // if we got this far we had an unexpected exception
+      return EXIT_FAILURE;
+}
+
+// Called when we are currently an unprivileged user with a saved (privileged) set-user-id.
+// Momentarily switch to the privileged user before permanently switching to the target user and
+// group.
+//
+// Subsequent attempts to re-escalate privileges will fail. This action happens immediately before
+// calling fork(2) (to handle STDIN) and execvpe(2) (to run the target command). Both of these
+// actions MUST run as the unprivileged user with no chance of re-escalation.
+Error restoreThenPermanentlyDropPriv(const std::string& username, const std::string& groupname)
+{
+   Error error;
+   error = rstudio::core::system::restorePriv();
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   error = rstudio::core::system::permanentlyDropPriv(username, groupname);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   return Success();
+}
+
+// Called when we are currently an unprivileged user with a saved (privileged) set-user-id. Switch
+// to the privileged user and perform a little dance to permanently switch to the unprivileged user
+// and create a user namespace that maps all uid:gid.
+//
+// RSANDBOX                      MAPPING-CHILD
+//     |
+//     |
+// restorePriv
+// fork()
+//     +-----------------------------+
+//     |                             |
+// permanentlyDropPriv()         waitForSync(syncfd)
+// unshare(NEWUSER)                  |
+// sendSync(syncfd)                  |
+// waitForChild(syncpid)             |
+//     |                         mapProcUsersGroups(ppid)
+//     |                         exit(0)
+//     |
+// fork(2) + execvpe(2)
+//
+// The MAPPING-CHILD process must run as the privileged user in order to map all uid:gid by
+// modifying the /proc/[PID]/* files. If this mapping is performed by the unprivileged user, only
+// the current uid:gid can be mapped into the container.
+//
+// Requires CAP_SYS_ADMIN. See user_namespaces(2).
+Error restoreThenPermanentlyDropPrivInUserNamespace(const std::string& username, const std::string& groupname)
+{
+   Error error;
+   error = rstudio::core::system::restorePriv();
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+
+   int syncfd = ::eventfd(0, 0);
+   if (syncfd < 0)
+   {
+      return systemError(errno, ERROR_LOCATION);
+   }
+
+   pid_t ppid = getpid();
+   pid_t syncpid = fork();
+   if (syncpid < 0)
+   {
+      return systemError(errno, ERROR_LOCATION);
+   }
+   else if (syncpid == 0)
+   {
+      // child; make sure it dies should the parent die.
+      setParentDeathSignal();
+
+      error = waitForSync(syncfd);
+      if (error)
+      {
+         LOG_ERROR(error);
+         ::exit(EXIT_FAILURE);
+      }
+
+      error = mapProcUsersGroups(ppid);
+      if (error)
+      {
+         LOG_ERROR(error);
+         ::exit(EXIT_FAILURE);
+      }
+
+      // Child program exits.
+      ::exit(EXIT_SUCCESS);
+   }
+
+   // only the parent reaches here. (process that will drop privs and create namespace)
+
+   error = rstudio::core::system::permanentlyDropPriv(username, groupname);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+
+   if (::unshare(CLONE_NEWUSER) == -1)
+   {
+      return systemError(errno, ERROR_LOCATION);
+   }
+
+   // Indicate that the privileged forked child should update our uid and gid maps, then
+   // wait for the writes to complete.
+   error = sendSync(syncfd);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   close(syncfd);
+   error = waitForChild(syncpid);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+
+   return Success();
 }
 
 
-// form a mount error
+// partial-second sleeping.
+//
+// may return before the full duration elapses upon signal interrupt; see nanosleep(2).
+static inline int nsleep(long nsec)
+{
+   struct timespec waittime = {
+      .tv_sec   =  0,
+      .tv_nsec  = nsec
+   };
+   return nanosleep(&waittime, NULL);
+}
+
+// convert ms to ns; helper for callers to nsleep
+#define MILLISECONDS(n) ((n) * 1000 * 1000)
+
+// Send the kPipeSyncValue to the file descriptor fd
+Error sendSync(int fd)
+{
+   uint64_t ch = kPipeSyncValue;
+   int tries = 0;
+
+   while (tries++ < 5)
+   {
+      ssize_t bytesWritten = ::write(fd, &ch, sizeof(ch));
+      if (bytesWritten < 0)
+      {
+         if (errno == EINTR)
+         {
+            nsleep(MILLISECONDS(250));
+            continue; // retry
+         }
+         return systemError(errno, ERROR_LOCATION);
+      }
+      if (bytesWritten != sizeof(ch))
+      {
+         // incomplete write. should we keep writing?
+         return systemError(bad_message, ERROR_LOCATION);
+      }
+      // successfully wrote the entire sync value.
+      return Success();
+   }
+   // unable to write after a number of retries.
+   return systemError(bad_message, ERROR_LOCATION);
+}
+
+// Read from the file descriptor fd and confirm that kPipeSyncValue is received
+Error waitForSync(int fd)
+{
+   uint64_t ch = 0;
+   int tries = 0;
+
+   while (tries++ < 5)
+   {
+      ssize_t bytesRead = ::read(fd, &ch, sizeof(ch));
+      if (bytesRead < 0)
+      {
+         if (errno == EINTR)
+         {
+            nsleep(MILLISECONDS(250));
+            continue; // retry
+         }
+         return systemError(errno, ERROR_LOCATION);
+      }
+      if (bytesRead != sizeof(ch))
+      {
+         // incomplete read. should we keep reading?
+         return systemError(bad_message, ERROR_LOCATION);
+      }
+      else if (ch != kPipeSyncValue)
+      {
+         return systemError(bad_message, ERROR_LOCATION);
+      }
+      // successfully read the sync value.
+      return Success();
+   }
+   return systemError(bad_message, ERROR_LOCATION);
+}
+
+// Wait for child pid to complete; errs if that child is unsuccessful.
+Error waitForChild(int pid)
+{
+   int rc, status;
+
+   do
+   {
+      rc = ::waitpid(pid, &status, 0);
+      if (rc < 0)
+      {
+         if (errno == EINTR)
+         {
+            continue;
+         }
+         return systemError(errno, ERROR_LOCATION);
+      }
+      if (WIFEXITED(status) && WEXITSTATUS(status) != EXIT_SUCCESS)
+      {
+         Error error = systemError(protocol_error, ERROR_LOCATION);
+         error.addProperty("code", WEXITSTATUS(status));
+         return error;
+      }
+   } while (rc < 0);
+
+   return Success();
+}
+
+// Create an error associated with manipulation of /proc/[PID]/XX files. Annotates the returned
+// error with the target filename.
+Error procError(int err, const char* description, const char* fn, const ErrorLocation loc)
+{
+   Error error = systemError(err, description, loc);
+   error.addProperty("filename", fn);
+   return error;
+}
+
+// construct a named /proc/[PID]/uid_map (or /proc/[PID]/gid_map) file which maps every uid (gid)
+// into the user namespace of [PID].
+//
+// The "from" user namespace varies depending on the user namespace of this calling function. See
+// user_namespace(7) for details.
+//
+// Currently, mapProcIds is called by a privileged child process created before the parent process
+// enters its new user namespace. The "from" user namespace and the user namespace of that child
+// process is the original user namespace of the parent process (prior to the construction of its
+// new user namespace).
+Error mapProcIds(const char *fn)
+{
+   int fd;
+   if ((fd = ::open(fn, O_RDWR)) < 0)
+   {
+      return procError(errno, "opening /proc id map", fn, ERROR_LOCATION);
+   }
+   // A value of 4294967295 leaves ((uid_t)-1) unmapped. See user_namespace(7) for details.
+   if (::dprintf(fd, "0 0 4294967295\n") < 0)
+   {
+      return procError(errno, "writing /proc id map", fn, ERROR_LOCATION);
+   }
+   if (::close(fd) == -1)
+   {
+      return procError(errno, "closing /proc id map", fn, ERROR_LOCATION);
+   }
+   return Success();
+}
+
+// modify a named /proc/[PID]/setgroups file with "deny", as required by recent versions of Linux.
+// See user_namespace(7) for details.
+Error setProcSetgroupsDeny(const char *fn)
+{
+   int fd;
+   if ((fd = ::open(fn, O_RDWR)) < 0)
+   {
+      return procError(errno, "opening setgroups", fn, ERROR_LOCATION);
+   }
+   if (::dprintf(fd, "deny") < 0)
+   {
+      return procError(errno, "modifying setgroups", fn, ERROR_LOCATION);
+   }
+   if (::close(fd) == -1)
+   {
+      return procError(errno, "closing setgroups", fn, ERROR_LOCATION);
+   }
+   return Success();
+}
+
+// modify the /proc/[PID]/{uid_map, setgroups, gid_map} files to map every uid and gid into the user
+// namespace of [PID]. See user_namespace(7) for details about each of these files. See proc(5) for
+// details about the /proc filesystem and its permissions.
+Error mapProcUsersGroups(pid_t pid)
+{
+   char uid_path[PATH_MAX];
+   char setgroups_path[PATH_MAX];
+   char gid_path[PATH_MAX];
+
+   ::snprintf(uid_path, PATH_MAX, "/proc/%ld/uid_map", (long) pid);
+   ::snprintf(setgroups_path, PATH_MAX, "/proc/%ld/setgroups", (long) pid);
+   ::snprintf(gid_path, PATH_MAX, "/proc/%ld/gid_map", (long) pid);
+
+   Error error;
+   error = mapProcIds(uid_path);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   error = setProcSetgroupsDeny(setgroups_path);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+   error = mapProcIds(gid_path);
+   if (error)
+   {
+      return Error(permission_denied, error, ERROR_LOCATION);
+   }
+
+   return Success();
+}
+
+
+// Create an error associated with a bind mount operation. Annotates the returned error with the
+// mount source and target directories.
 Error mountError(int err, const rstudio::sandbox::Mount& mount, const ErrorLocation loc)
 {
    Error error = systemError(err, "Error in bind mount", loc);
@@ -403,7 +772,9 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
    // App-specific dirs shouldn't need devices or setuid binaries
    unsigned long flags = MS_BIND | MS_REC | MS_NODEV | MS_NOSUID;
    if (!mount.writeable)
+   {
       flags |= MS_RDONLY;
+   }
 
    int res = ::mount(mount.from.getAbsolutePath().c_str(),
                      mount.to.getAbsolutePath().c_str(),
@@ -411,7 +782,9 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
                      flags,
                      NULL);
    if (res == -1)
+   {
       return mountError(errno, mount, ERROR_LOCATION);
+   }
 
    // re-mount for readonly
    if (!mount.writeable)
@@ -422,7 +795,9 @@ Error bindMount(const rstudio::sandbox::Mount& mount)
                         MS_REMOUNT | MS_BIND | MS_RDONLY,
                         NULL);
       if (res == -1)
+      {
          return mountError(errno, mount, ERROR_LOCATION);
+      }
    }
 
    return Success();

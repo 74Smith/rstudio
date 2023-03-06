@@ -116,8 +116,20 @@ ProgramStatus Options::read(int argc, char * const argv[])
        "Specifies the connection timeout for RPCs (used in Launcher mode).")
       ("session-use-file-storage",
        value<bool>(&sessionUseFileStorage_)->default_value(true),
-       "Specifies the type of storage to use for session metadata.");
-   
+       "Specifies the type of storage to use for session metadata.")
+      (kLauncherEditorExecPath,
+       value<std::string>(&editorExecPath_)->default_value(""),
+       "Specifies the path configured to use for the editor executable.")
+      ("aws-role-arn",
+       value<std::string>(&awsRoleArn_)->default_value(""),
+       "The AWS role ARN to assume for the session, if any.")
+      ("aws-role-session-name",
+       value<std::string>(&awsRoleSessionName_)->default_value(""),
+       "The AWS role session name to assume for the session, if any.")
+      ("runtime-dir",
+       value<std::string>(&runtimeDir_)->default_value(""),
+       "A path to a runtime directory for session data.");
+
    // define program options (allow positional specification)
    program_options::OptionsDescription optionsDesc("rserver-launcher");
    optionsDesc.commandLine.add(launcher);

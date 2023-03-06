@@ -16,6 +16,7 @@
 #include <server/jupyter/Jupyter.hpp>
 
 #include <core/RegexUtils.hpp>
+#include <core/http/HeaderCookieConstants.hpp>
 #include <core/system/PosixChildProcess.hpp>
 
 #include <shared_core/SafeConvert.hpp>
@@ -24,8 +25,6 @@
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/ServerUriHandlers.hpp>
-
-#include <server_core/http/HeaderConstants.hpp>
 
 #include <session/SessionConstants.hpp>
 
@@ -250,10 +249,45 @@ JupyterVersion::JupyterVersion(const JupyterVersionInfo& info)
    initialize(info);
 }
 
+
+std::string getExe()
+{
+
+   // prefer env val
+   std::string envVal = core::system::getenv(kJupyterPathEnvVar);
+   if (!envVal.empty() && FilePath(envVal).exists())
+   {
+      return envVal;
+   }
+
+   // use exe 
+   if (FilePath(options().jupyterExe()).exists()) {
+      return options().jupyterExe();
+   }
+
+   // use PATH
+   FilePath jupyterOnPath;
+   Error error = core::system::findProgramOnPath(kJupyterExecutableName, &jupyterOnPath);
+   if (error)
+   {
+      jupyterOnPath = FilePath();
+   }
+   if (jupyterOnPath.exists()) {
+      return jupyterOnPath.getAbsolutePath();
+   }
+
+   return "";
+}
+
+bool validInstallation()
+{
+   return getExe() != "";
+}
+
 JupyterVersion::JupyterVersion(JupyterSessionType sessionType)
 {
    JupyterVersionInfo info;
-   info.jupyterExe = jupyter::options().jupyterExe();
+   info.jupyterExe = getExe();
 
    if (sessionType == JupyterSessionType::LAB)
    {
@@ -328,7 +362,11 @@ Error initialize()
    parseSessionsContainerImages();
    parseAdhocJobsContainerImages();
 
-   if (jupyter::options().labsEnabled())
+   const bool isValidInstallation = validInstallation();
+   const bool labsEnabled = options().labsEnabled();
+   const bool nbEnabled = options().notebooksEnabled();
+
+   if (isValidInstallation && labsEnabled)
    {
       JupyterVersion version = labVersion();
       if (!version.isValid())
@@ -340,7 +378,7 @@ Error initialize()
       LOG_INFO_MESSAGE("Detected JupyterLab version " + version.toStr());
    }
 
-   if (jupyter::options().notebooksEnabled())
+   if (isValidInstallation && nbEnabled)
    {
       JupyterVersion version = notebookVersion();
       if (!version.isValid())
@@ -352,8 +390,25 @@ Error initialize()
       LOG_INFO_MESSAGE("Detected Jupyter Notebook version " + version.toStr());
    }
 
-   if (jupyter::options().labsEnabled() ||
-       jupyter::options().notebooksEnabled())
+   if (!isValidInstallation && (labsEnabled || nbEnabled))
+   {
+      std::string sessions = labsEnabled ? "JupyterLab" : "";
+      sessions += (nbEnabled ? ((sessions.empty() ? "" : " and ") + std::string("Jupyter Notebook")) : "");
+
+      std::string disable = labsEnabled ? "labs-enabled=0" : "";
+      if (nbEnabled && !disable.empty())
+         disable += " and notebooks-enabled=0, respectively,";
+      else if (nbEnabled)
+         disable = "notebooks-enabled=0";
+
+      std::string errMsg = sessions + " sessions are enabled but the Jupyter installation is not valid. \
+To install Jupyter please follow the instructions here: https://docs.rstudio.com/rsw/integration/jupyter-standalone/. \
+To disable " + sessions + " sessions, set " + disable + " in jupyter.conf.";
+
+      LOG_WARNING_MESSAGE(errMsg);
+   }
+
+   if (labsEnabled || nbEnabled)
    {
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/jupyter", auth::secureAsyncHttpHandler(session_proxy::proxyJupyterRequest,

@@ -1,5 +1,7 @@
 #!groovy
 
+import org.jenkinsci.plugins.workflow.steps.FlowInterruptedException
+
 properties([
     disableConcurrentBuilds(),
     buildDiscarder(logRotator(artifactDaysToKeepStr: '',
@@ -13,6 +15,8 @@ properties([
                 string(name: 'FLAVOR_FILTER', defaultValue: '', description: 'Pattern to limit builds by matching FLAVOR')
                 ])
 ])
+
+sentryUploadRetryLimit=5
 
 def compile_package(os, type, flavor, variant) {
   // start with major, minor, and patch versions
@@ -104,7 +108,7 @@ def s3_upload(type, flavor, os, arch) {
   def renamedTarballFile = ""
   
   // add installer-less tarball if desktop
-  if (flavor == "electron") {
+  if (flavor == "desktop" || flavor == "electron") {
     tarballFile = sh (
       script: "basename `ls ${buildFolder}/_CPack_Packages/Linux/${type}/*.tar.gz`",
       returnStdout: true
@@ -124,11 +128,10 @@ def s3_upload(type, flavor, os, arch) {
   // update daily build redirect
   withCredentials([file(credentialsId: 'www-rstudio-org-pem', variable: 'wwwRstudioOrgPem')]) {
     sh "docker/jenkins/publish-daily-binary.sh https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${packageFile} ${wwwRstudioOrgPem}"
-    // for the last linux build, on OS only we also update windows to avoid the need for publish-daily-binary.bat
     if (flavor == "electron" && os == "rhel8") {
-       def packageName = "RStudio-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+       def packageName = "RStudio-pro-${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
        packageName = packageName.replace('+', '-')
-       sh "docker/jenkins/publish-daily-binary.sh https://s3.amazonaws.com/rstudio-ide-build/electron/windows/${packageName}.exe ${wwwRstudioOrgPem}"
+       sh "docker/jenkins/publish-daily-binary.sh https://s3.amazonaws.com/rstudio-ide-build/desktop/windows/${packageName}.exe ${wwwRstudioOrgPem}"
     }
   }
 
@@ -138,7 +141,9 @@ def s3_upload(type, flavor, os, arch) {
     // derive product
     def product="${flavor}"
     if (rstudioVersionSuffix.contains("pro")) {
-        if (product == "electron") {
+        if (product == "desktop") {
+            product = "desktop-pro"
+        } else if (product == "electron") {
             product = "electron-pro"
         } else if (product == "server") {
             product = "workbench"
@@ -146,30 +151,39 @@ def s3_upload(type, flavor, os, arch) {
     }
 
     // publish the build
-    sh "docker/jenkins/publish-build.sh --build ${product}/${os} --url https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+    sh "docker/jenkins/publish-build.sh --build ${product}/${os}-${arch} --url https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
 
     // publish the installer-less version of the build if we made one
     if (tarballFile) {
-      sh "docker/jenkins/publish-build.sh --build ${product}/${os}-xcopy --url https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${renamedTarballFile} --pat ${GITHUB_PAT} --file ${buildFolder}/_CPack_Packages/Linux/${type}/${renamedTarballFile} --version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
+      sh "docker/jenkins/publish-build.sh --build ${product}/${os}-${arch}-xcopy --url https://s3.amazonaws.com/rstudio-ide-build/${flavor}/${os}/${arch}/${renamedTarballFile} --pat ${GITHUB_PAT} --file ${buildFolder}/_CPack_Packages/Linux/${type}/${renamedTarballFile} --version ${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
     }
   }
 }
 
 def sentry_upload(type, flavor) {
   withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
-    retry(5) {
-      // timeout sentry in 15 minutes
-      timeout(activity: true, time: 15) {
-    sh "cd package/linux/build-${flavor.capitalize()}-${type}/src/cpp && ../../../../../docker/jenkins/sentry-upload.sh ${SENTRY_API_KEY}"
+    // timeout sentry in 15 minutes
+    timeout(activity: true, time: 15) {
+      try {
+        // attempt to run sentry uplaod
+        sh "cd package/linux/build-${flavor.capitalize()}-${type}/src/cpp && ../../../../../docker/jenkins/sentry-upload.sh ${SENTRY_API_KEY} ${sentryUploadRetryLimit}"
+      } catch(err) {
+        // mark build as unstable if it fails
+        unstable("Sentry upload failed (${flavor.capitalize()} ${type})")
       }
     }
   }
 }
 
-def jenkins_user_build_args() {
+def jenkins_user_build_args(arch) {
+  // all builds run on AMD64 (x86_64) architecture except ARM64 builds
+  def container_arch = 'amd64'
+  if (arch == 'arm64') {
+    container_arch = 'arm64'
+  }
   def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
   def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid} --build-arg ARCH=${container_arch}"
 }
 
 def get_type_from_os(os) {
@@ -211,6 +225,7 @@ rstudioVersionMinor  = 0
 rstudioVersionPatch  = 0
 rstudioVersionSuffix = 0
 rstudioBuildCommit   = ""
+rstudioVersionFlower = ""
 
 // compute release branch by parsing the job name (env.GIT_BRANCH should work here but doesn't appear to), e.g.
 // "IDE/pro-pipeline/v4.3" => "v4.3"
@@ -236,17 +251,27 @@ try {
 
     timestamps {
         def containers = [
+          [os: 'opensuse15', arch: 'x86_64', flavor: 'desktop',  variant: '',  package_os: 'OpenSUSE 15'],
           [os: 'opensuse15', arch: 'x86_64', flavor: 'electron', variant: '',  package_os: 'OpenSUSE 15'],
           [os: 'opensuse15', arch: 'x86_64', flavor: 'server',   variant: '',  package_os: 'OpenSUSE 15'],
+          [os: 'centos7',    arch: 'x86_64', flavor: 'desktop',  variant: '',  package_os: 'CentOS 7'],
           [os: 'centos7',    arch: 'x86_64', flavor: 'electron', variant: '',  package_os: 'CentOS 7'],
           [os: 'centos7',    arch: 'x86_64', flavor: 'server',   variant: '',  package_os: 'CentOS 7'],
           [os: 'bionic',     arch: 'amd64',  flavor: 'server',   variant: '',  package_os: 'Ubuntu Bionic'],
+          [os: 'bionic',     arch: 'amd64',  flavor: 'desktop',  variant: '',  package_os: 'Ubuntu Bionic'],
           [os: 'bionic',     arch: 'amd64',  flavor: 'electron', variant: '',  package_os: 'Ubuntu Bionic'],
           [os: 'jammy',      arch: 'amd64',  flavor: 'server',   variant: '',  package_os: 'Ubuntu Jammy'],
+          [os: 'jammy',      arch: 'amd64',  flavor: 'desktop',  variant: '',  package_os: 'Ubuntu Jammy'],
           [os: 'jammy',      arch: 'amd64',  flavor: 'electron', variant: '',  package_os: 'Ubuntu Jammy'],
-          [os: 'fedora36',   arch: 'x86_64', flavor: 'server',   variant: '',  package_os: 'Fedora 36'],
-          [os: 'fedora36',   arch: 'x86_64', flavor: 'electron', variant: '',  package_os: 'Fedora 36'],
+          [os: 'jammy',      arch: 'arm64',  flavor: 'server',   variant: '',  package_os: 'Ubuntu Jammy'],
+          [os: 'jammy',      arch: 'arm64',  flavor: 'electron', variant: '',  package_os: 'Ubuntu Jammy'],
+          [os: 'rhel9',      arch: 'x86_64', flavor: 'server',   variant: '',  package_os: 'RHEL 9'],
+          [os: 'rhel9',      arch: 'arm64',  flavor: 'server',   variant: '',  package_os: 'RHEL 9'],
+          [os: 'rhel9',      arch: 'x86_64', flavor: 'desktop',  variant: '',  package_os: 'RHEL 9'],
+          [os: 'rhel9',      arch: 'x86_64', flavor: 'electron', variant: '',  package_os: 'RHEL 9'],
+          [os: 'rhel9',      arch: 'arm64',  flavor: 'electron', variant: '',  package_os: 'RHEL 9'],
           [os: 'rhel8',      arch: 'x86_64', flavor: 'server',   variant: '',  package_os: 'RHEL 8'],
+          [os: 'rhel8',      arch: 'x86_64', flavor: 'desktop',  variant: '',  package_os: 'RHEL 8'],
           [os: 'rhel8',      arch: 'x86_64', flavor: 'electron', variant: '',  package_os: 'RHEL 8']
         ]
         containers = limit_builds(containers)
@@ -257,14 +282,17 @@ try {
                 prepareWorkspace()
                 archiveArtifacts artifacts: 'version/RELEASE', followSymlinks: false
 
-                container = pullBuildPush(image_name: 'jenkins/ide', dockerfile: "docker/jenkins/Dockerfile.versioning", image_tag: "rstudio-versioning", build_args: jenkins_user_build_args(), retry_image_pull: 5)
+                container = pullBuildPush(image_name: 'jenkins/ide', dockerfile: "docker/jenkins/Dockerfile.versioning", image_tag: "rstudio-versioning", build_args: jenkins_user_build_args('amd64'), retry_image_pull: 5)
                 container.inside() {
                     stage('bump version') {
                         def rstudioVersion = sh (
-                          script: "docker/jenkins/rstudio-version.sh bump ${params.RSTUDIO_VERSION_PATCH}",
+                          script: "docker/jenkins/rstudio-version.sh ${params.RSTUDIO_VERSION_PATCH}",
                           returnStdout: true
                         ).trim()
                         echo "RStudio build version: ${rstudioVersion}"
+                        script {
+                            currentBuild.displayName = "${rstudioVersion}"
+                        }
 
                         // Split on [-+] first to avoid having to worry about splitting out .pro<n>
                         def version = rstudioVersion.split('[-+]')
@@ -282,7 +310,9 @@ try {
                             rstudioVersionSuffix = '+' + version[1]
 
                         // update slack message to include build version
-                        messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
+                        messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${rstudioVersion}>"
+
+                        rstudioVersionFlower = readFile(file: 'version/RELEASE').replaceAll(" ", "-").toLowerCase().trim()
                     }
                 }
             }
@@ -293,22 +323,22 @@ try {
         for (int i = 0; i < containers.size(); i++) {
             // derive the tag for this image
             def current_image = containers[i]
-            def image_tag = "${current_image.os}-${current_image.arch}-${rstudioReleaseBranch}-pro"
+            def image_tag = "${current_image.os}-${current_image.arch}-${rstudioVersionFlower}-pro"
 
             // ensure that this image tag has not already been built (since we
             // recycle tags for many platforms to e.g. build desktop and server
             // on the same image)
             if (!parallel_images.keySet().contains(image_tag)) {
                 parallel_images[image_tag] = {
-                    node('docker') {
+                    node("${current_image.arch} && linux") {
                         stage('prepare Linux container') {
                             prepareWorkspace()
                             withCredentials([usernameColonPassword(credentialsId: 'github-rstudio-jenkins', variable: "github_login")]) {
                               def github_args = "--build-arg GITHUB_LOGIN=${github_login}"
                               pullBuildPush(image_name: 'jenkins/ide',
-                                dockerfile: "docker/jenkins/Dockerfile.${current_image.os}-${current_image.arch}",
+                                dockerfile: "docker/jenkins/Dockerfile.${current_image.os}",
                                 image_tag: image_tag,
-                                build_args: github_args + " " + jenkins_user_build_args(),
+                                build_args: github_args + " " + jenkins_user_build_args(current_image.arch),
                                 retry_image_pull: 5)
                             }
                         }
@@ -318,6 +348,7 @@ try {
         }
 
         def windows_containers = [
+          [os: 'windows', arch: 'x86_64', flavor: 'desktop',  variant: '', package_os: 'Windows'],
           [os: 'windows', arch: 'x86_64', flavor: 'electron',  variant: '', package_os: 'Windows']
         ]
  
@@ -325,7 +356,7 @@ try {
         for (int i = 0; i < windows_containers.size(); i++) {
           // derive the tag for this image
           def current_image = windows_containers[i]
-          def image_tag = "${current_image.os}-${rstudioReleaseBranch}"
+          def image_tag = "${current_image.os}-${rstudioVersionFlower}"
 
           // ensure that this image tag has not already been built (since we
           // recycle tags for many platforms to e.g. build desktop and electron
@@ -361,13 +392,14 @@ try {
             def index = i
             parallel_containers["${containers[i].os}-${containers[i].arch}-${containers[i].flavor}-${containers[i].variant}"] = {
                 def current_container = containers[index]
-                node('ide') {
+                node("${current_container.arch} && linux") {
                     def current_image
-                    docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
+                    docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:aws-build-role') {
                         stage('prepare ws/container') {
                           prepareWorkspace()
-                          def image_tag = "${current_container.os}-${current_container.arch}-${rstudioReleaseBranch}-pro"
+                          def image_tag = "${current_container.os}-${current_container.arch}-${rstudioVersionFlower}-pro"
                           current_image = docker.image("jenkins/ide:" + image_tag)
+                          current_image.pull() // this is necessary even though it's called by current_image.inside() to avoid using the locally cached image
                         }
                         current_image.inside("--privileged") {
                             timeout(time: 180, units: 'MINUTES', activity: false) {
@@ -404,8 +436,8 @@ try {
                     node('windows') {
                         stage('prepare container') {
                             checkout scm
-                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
-                                def image_tag = "${current_container.os}-${rstudioReleaseBranch}"
+                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:aws-build-role') {
+                                def image_tag = "${current_container.os}-${rstudioVersionFlower}"
                                 windows_image = docker.image("jenkins/ide:" + image_tag)
                                 windows_image.pull()
                                 image_name = windows_image.imageName()
@@ -413,11 +445,6 @@ try {
                         }
                         docker.image(image_name).inside() {
                             timeout(time: 180, units: 'MINUTES', activity: false) {
-                                stage('dependencies') {
-                                    withCredentials([usernameColonPassword(credentialsId: 'github-rstudio-jenkins', variable: "GITHUB_LOGIN")]) {
-                                        bat 'cd dependencies/windows && set RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN && set RSTUDIO_SKIP_QT=1 && install-dependencies.cmd && cd ../..'
-                                    }
-                                }
                                 stage('build'){
                                     def env = "set \"RSTUDIO_VERSION_MAJOR=${rstudioVersionMajor}\" && set \"RSTUDIO_VERSION_MINOR=${rstudioVersionMinor}\" && set \"RSTUDIO_VERSION_PATCH=${rstudioVersionPatch}\" && set \"RSTUDIO_VERSION_SUFFIX=${rstudioVersionSuffix}\""
                                     bat "cd package/win32 && ${env} && set \"PACKAGE_OS=Windows\" && make-package.bat clean ${current_container.flavor} && cd ../.."
@@ -427,7 +454,7 @@ try {
                                         bat 'cd package/win32/build/src/cpp && rstudio-tests.bat --scope core'
                                     }
                                     catch(err){
-                                        currentBuild.result = "UNSTABLE"
+                                        unstable("C++ tests failed on Windows")
                                     }
                                 }
                                 if (current_container.flavor == "electron") {
@@ -436,7 +463,7 @@ try {
                                             bat 'cd src/node/desktop && scripts\\run-unit-tests.cmd'
                                         }
                                         catch(err){
-                                            currentBuild.result = "UNSTABLE"
+                                            unstable("Electron tests failed on Windows")
                                         }
                                     }
                                 }
@@ -444,7 +471,7 @@ try {
                                     def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
                                     packageVersion = packageVersion.replace('+', '-')
 
-                                    def packageName = "RStudio-${packageVersion}-RelWithDebInfo"
+                                    def packageName = "RStudio-pro-${packageVersion}-RelWithDebInfo"
 
                                     withCredentials([file(credentialsId: 'ide-windows-signing-pfx', variable: 'pfx-file'), string(credentialsId: 'ide-pfx-passphrase', variable: 'pfx-passphrase')]) {
                                         bat "\"C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.19041.0\\x86\\signtool\" sign /f %pfx-file% /p %pfx-passphrase% /v /debug /n \"RStudio PBC\" /t http://timestamp.digicert.com  package\\win32\\build\\${packageName}.exe"
@@ -457,15 +484,14 @@ try {
                                     packageVersion = packageVersion.replace('+', '-')
 
                                     def buildDest = "s3://rstudio-ide-build/${current_container.flavor}/windows"
-                                    def packageName = "RStudio-${packageVersion}"
+                                    def packageName = "RStudio-pro-${packageVersion}"
 
                                     // strip unhelpful suffixes from filenames
                                     bat "move package\\win32\\build\\${packageName}-RelWithDebInfo.exe package\\win32\\build\\${packageName}.exe"
                                     bat "move package\\win32\\build\\${packageName}-RelWithDebInfo.zip package\\win32\\build\\${packageName}.zip"
 
-                                    // windows docker container cannot reach instance-metadata endpoint. supply credentials at upload.
-
-                                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'jenkins-aws']]) {
+                                    // Explicitly assume the ide-build role in the main AWS account
+                                    withAWS(role: 'ide-build') {
                                         retry(5) {
                                             bat "aws s3 cp package\\win32\\build\\${packageName}.exe ${buildDest}/${packageName}.exe"
                                             bat "aws s3 cp package\\win32\\build\\${packageName}.zip ${buildDest}/${packageName}.zip"
@@ -473,11 +499,11 @@ try {
                                     }
 
                                 }
-                                    stage ('publish') {
+                                stage ('publish') {
                                     def packageVersion = "${rstudioVersionMajor}.${rstudioVersionMinor}.${rstudioVersionPatch}${rstudioVersionSuffix}"
                                     packageVersion = packageVersion.replace('+', '-')
 
-                                    def packageName = "RStudio-${packageVersion}"
+                                    def packageName = "RStudio-pro-${packageVersion}"
                                     withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
 
                                         // derive product
@@ -500,12 +526,20 @@ try {
                                         // convert the PDB symbols to breakpad format (PDB not supported by Sentry)
                                         bat '''
                                         cd package\\win32\\build
-                                        FOR /F %%G IN ('dir /s /b *.pdb') DO (..\\..\\..\\dependencies\\windows\\breakpad-tools-windows\\dump_syms %%G > %%G.sym)
+                                        FOR /F %%G IN ('dir /s /b *.pdb') DO (c:\\rstudio-tools\\dependencies\\windows\\breakpad-tools-windows\\dump_syms %%G > %%G.sym)
                                         '''
 
-                                        // upload the breakpad symbols
-                                        withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]) {
-                                            bat "cd package\\win32\\build\\src\\cpp && ..\\..\\..\\..\\..\\dependencies\\windows\\sentry-cli.exe --auth-token %SENTRY_API_KEY% upload-dif --log-level=debug --org rstudio --project ide-backend -t breakpad ."
+                                        retry(sentryUploadRetryLimit) {
+                                            // upload the breakpad symbols
+                                            withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]) {
+                                                try {
+                                                    // attempt to run sentry uplaod
+                                                    bat "cd package\\win32\\build\\src\\cpp && c:\\rstudio-tools\\dependencies\\windows\\sentry-cli.exe --auth-token %SENTRY_API_KEY% upload-dif --log-level=debug --org rstudio --project ide-backend -t breakpad ."
+                                                } catch(err) {
+                                                    // mark build as unstable if it fails
+                                                    unstable("Sentry upload failed on Windows")
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -517,14 +551,14 @@ try {
         }
 
         // trigger macos build if we're in open-source repo
-        if (env.JOB_NAME.startsWith('IDE/open-source-pipeline')) {
+        if (env.JOB_NAME.startsWith('IDE/OS-Builds/open-source-pipeline')) {
           trigger_external_build('IDE/macos-electron')
         }
 
         parallel parallel_containers
 
         // Ensure we don't build automation on the branches that don't exist
-        if (env.JOB_NAME.startsWith('IDE/open-source-pipeline') &&
+        if (env.JOB_NAME.startsWith('IDE/OS-Builds/open-source-pipeline') &&
             ("${rstudioReleaseBranch}" != "release-ghost-orchid") &&
             ("${rstudioReleaseBranch}" != "v1.4-juliet-rose")) {
           trigger_external_build('IDE/qa-opensource-automation')
@@ -535,17 +569,26 @@ try {
         // additionally, run qa-automation against the version we've just built
         if (env.JOB_NAME.startsWith('IDE/pro-pipeline')) {
           trigger_external_build('IDE/pro-docs-pipeline')
-          trigger_external_build('IDE/launcher-docs-pipeline')
+          trigger_external_build('IDE/rstudio-user-guide')
+          trigger_external_build('IDE/workbench-user-guide')
           trigger_external_build('IDE/pro-desktop-docs-pipeline')
           trigger_external_build('IDE/qa-automation')
           trigger_external_build('IDE/monitor-pipeline')
+          trigger_external_build('IDE/macos-pro-pipeline')
           trigger_external_build('IDE/macos-electron-pro-pipeline')
           trigger_external_build('IDE/session-pipeline')
         }
 
-        slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'good', message: "${messagePrefix} passed (${currentBuild.result})"
+        if (currentBuild.result == "UNSTABLE") {
+          slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'warning', message: "${messagePrefix} ${currentBuild.result}"
+        } else {
+          slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'good', message: "${messagePrefix} passed (${currentBuild.result})"
+        }
     }
 
+} catch(FlowInterruptedException interrupted) {
+   slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${interrupted.getCause()}"
+   error("failed: ${interrupted.getCause()}")
 } catch(err) {
    slackSend channel: params.get('SLACK_CHANNEL', '#ide-builds'), color: 'bad', message: "${messagePrefix} failed: ${err}"
    error("failed: ${err}")

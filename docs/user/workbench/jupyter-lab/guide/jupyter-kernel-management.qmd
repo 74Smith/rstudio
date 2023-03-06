@@ -1,0 +1,83 @@
+---
+title: "Managing Jupyter Kernels in JupyterLab"
+---
+
+Kernels are processes that run independently and interact with JupyterLab. [ipykernel](https://github.com/ipython/ipykernel) provides the [IPython](https://ipython.org/) kernel for Jupyter, which provides an interactive Python development environment. Kernels in JupyterLab allow the use of different Python versions and virtual environments. By default, one or more kernels will exist when you log into JupyterLab running on Posit Workbench.
+
+::: callout-note
+Server administrators can set up additional Jupyter kernels available to all users. Please contact your administrator and refer them to these [installation instructions](../../../../server/jupyter_sessions/configuration.qmd#adding-python-environments-to-jupyter).
+:::
+
+## Kernel management
+
+### Viewing installed kernels
+
+Installed kernels can be seen on the Launcher page or from the terminal.
+
+![Installed kernels from the Launcher](../../images/jupyterlab/jupyterlab-kernel-overview-ui.png){fig-alt="JupyterLab kernel overview from the UI Launcher page"}
+
+From the terminal, run the `jupyter kernelspec list` command to view the installed kernels.
+
+### Manage running kernels
+
+Each time you open a notebook, a kernel runs in the background. When a notebook is closed, the kernel continues to run, allowing for long-running computations. Use the **Running Terminals and Kernels** tab to get an overview of tabs opened, kernels running, and terminals running.
+
+![](../../images/jupyterlab/jupyterlab-kernel-running-ui.png){fig-alt="JupyterLab Running Terminals and Kernels tab access"}
+
+From the **Running Terminals and Kernels** panel, open tabs, running kernels, and running terminals can individually be closed/shut down by hovering to the right side of the tab for an item and clicking the **X** that appears. Entire sections can be closed by clicking the **Close All** or **Shut Down All** buttons.
+
+![Close/shut down single item](../../images/jupyterlab/jupyterlab-kernel-running-ui-shutdown-single.png){fig-alt="Close/shut down a single item from the JupyterLab UI"}
+
+![Close/shut down multiple items in a section](../../images/jupyterlab/jupyterlab-kernel-running-ui-shutdown-all.png){fig-alt="Close/shut down multiple items in a section from the JupyterLab UI"}
+
+The **Kernel** menu bar button also offers a set of kernel management options. From here, you can restart, shut down, and change kernels. You must have a notebook backed by a running kernel open to use most of these commands.
+
+![Kernel management menu bar section](../../images/jupyterlab/jupyterlab-kernel-running-management-options.png){fig-alt="Kernel management menu bar section"}
+
+## User-Created kernels
+
+### Creating kernels
+
+Virtual environments are an excellent way to create consistent, isolated, and reproducible environments. To use virtual environments with notebooks in JupyterLab, the environment must be registered first as a Jupyter kernel. To register a kernel run the following lines from the terminal:
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+```
+
+Install `ipykernel` in the virtual environment:
+
+```bash
+python -m pip install ipykernel
+```
+
+Register the virtual environment as a Jupyter kernel: 
+
+```bash
+python -m ipykernel install --name {MACHINE_NAME} --display-name "{DISPLAY_NAME}" --user
+```
+
+- {MACHINE_NAME} is a placeholder for the machine project name. This name can only contain ASCII letters and numbers and these separators: dash, underscore, and period.
+- {PROJECT-NAME} is a placeholder for the human-readable project name. This name may contain spaces and is shown on the Launcher page.
+
+For example, a valid command to register a kernel as Shiny Test:
+
+```bash
+python -m ipykernel install --name shiny-test --display-name "Shiny Test" --user
+```
+
+Once registered, the kernel will be available on the Launcher page.
+
+![User registered kernels available from the Launcher](../../images/jupyterlab/jupyterlab-kernel-user-installed-example.png){fig-alt="User registered Jupyter kernels from the Launcher."}
+
+### Removing kernels
+
+Use the `jupyter kernelspec list` command from the terminal to view the currently installed kernels. Use this list to find the correct kernel name. Then use the following command to uninstall the kernel:
+
+```bash
+jupyter kernelspec uninstall {KERNEL_NAME}
+```
+
+- {KERNEL_NAME} is the kernel's name in the `jupyter kernelspec list` command and the `--name` argument in the `ipykernel install` command used to create the kernel.

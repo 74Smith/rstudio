@@ -65,11 +65,11 @@ public:
 
       LOCK_MUTEX(mutex_)
       {
-         NodeSelectionMap::iterator it = cache_.find(context);
-         if (it != cache_.end())
+         using namespace boost::posix_time;
+         NodeSelectionMap::iterator it = ctxCache_.find(context);
+         ptime now = second_clock::universal_time();
+         if (it != ctxCache_.end())
          {
-            using namespace boost::posix_time;
-            ptime now = second_clock::universal_time();
             ptime ts = it->second.timestamp;
             if ( (now - ts) < boost::posix_time::seconds(30) )
             {
@@ -78,8 +78,17 @@ public:
             }
             else
             {
-               cache_.erase(context);
+               ctxCache_.erase(context);
             }
+         }
+         // If there's no specific cached value for this session, check the global cache for a recent node status
+         // this is to limit the total number of node status requests sent in the cluster since they are expensive
+         // and can be generated when errors occur proxying a request, i.e. to start a new rworkspaces on the least
+         // busy node.
+         if (nodes.empty())
+         {
+            if (!timeCache_.nodes.empty() && (now - timeCache_.timestamp) < boost::posix_time::seconds(2))
+               nodes = timeCache_.nodes;
          }
       }
       END_LOCK_MUTEX
@@ -95,7 +104,9 @@ public:
 
       LOCK_MUTEX(mutex_)
       {
-         cache_[context] = selection;
+         ctxCache_[context] = selection;
+
+         timeCache_ = selection;
       }
       END_LOCK_MUTEX
    }
@@ -108,7 +119,8 @@ private:
       std::vector<Node> nodes;
    };
    typedef std::map<core::r_util::SessionContext, NodeSelection> NodeSelectionMap;
-   NodeSelectionMap cache_;
+   NodeSelectionMap ctxCache_; // Stores session-id to NodeSelection map to ensure a session's requests follow the same route
+   NodeSelection timeCache_;   // Stores the last NodeSelection collected, used to prevent too many node status collection requests
 };
 
 NodeSelectionCache& cache()
@@ -139,7 +151,7 @@ bool compareBySessions(const NodeStatus& node1, const NodeStatus& node2)
 
 bool compareByLoad(const NodeStatus& node1, const NodeStatus& node2)
 {
-   return (node1.load5 / node1.cores) < (node2.load5 / node2.cores);
+   return (node1.load5 / std::max(node1.cores, 1)) < (node2.load5 / std::max(node2.cores, 1));
 }
 
 std::string selectedNode(std::vector<Node> nodes)
@@ -190,6 +202,13 @@ std::vector<Node> balanceByLoad(std::vector<NodeStatus> nodeStatus)
 std::vector<Node> balanceByHash(const std::string& username,
                                 std::vector<NodeStatus> nodeStatus)
 {
+   // Avoid divide-by-zero for modulo operator in the unlikely case there are no nodes
+   if (nodeStatus.size() == 0)
+   {
+      LOG_WARNING_MESSAGE("No available nodes to balance request");
+      return toNodes(nodeStatus);
+   }
+
    // compute a hash on the username
    uint64 hash = CityHash64(username.data(), username.length());
 

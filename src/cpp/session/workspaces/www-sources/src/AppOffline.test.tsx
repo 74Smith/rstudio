@@ -1,10 +1,10 @@
 /*
  * AppOffline.test.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -16,7 +16,7 @@
 import React from 'react';
 import App from './App';
 
-import { IModel, INewSession } from 'client/Interface';
+import { IModel, INewSession } from './client/Interface';
 import { FoundAbnormalExitsEvent, OfflineModel, SetPendingAutoJoinEvent } from './client/HomepageClient';
 import Formatter from './client/Formatter';
 
@@ -28,6 +28,7 @@ import { act } from 'react-dom/test-utils';
 import '@testing-library/jest-dom';
 
 import { navigate } from './client/Navigation';
+import { RStudio } from './client/Workbenches';
 jest.mock('./client/Navigation');
 
 // disable the artificial auth and online tests for now. They will be used later
@@ -41,11 +42,11 @@ beforeAll(async () => {
   // jest.useFakeTimers();
 
   Array.prototype.push.apply(modelData, await loadTestModels([ 
-    './test_resources/launcher_model.json',
-    './test_resources/non_launcher_model.json',
-    './test_resources/r_and_vs_model.json',
-    './test_resources/jupyter_model.json',
-    './test_resources/abnormal_exits.json'
+    './test_resources/model/launcher.json',
+    './test_resources/model/non_launcher.json',
+    './test_resources/model/r_and_vs.json',
+    './test_resources/model/jupyter.json',
+    './test_resources/model/abnormal_exits.json'
   ]));
 
   return;
@@ -57,6 +58,20 @@ afterAll(async () => {
 
 beforeEach(() => {
   jest.resetAllMocks();
+
+  Range.prototype.getBoundingClientRect = jest.fn(() => {
+    return {
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      toJSON: jest.fn()
+    };
+  });
 });
 
 test('render full app with launcher model', done => {
@@ -66,7 +81,7 @@ test('render full app with launcher model', done => {
       const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
 
       // this model should only ever have one single session
-      expect(output.queryAllByText('RStudio Session').length).toBe(1);
+      expect(output.queryAllByText(`${RStudio} Pro Session`).length).toBe(1);
 
       // check that the session has rendered all the elements that it needs to
       // created date
@@ -78,13 +93,14 @@ test('render full app with launcher model', done => {
       // just whatever the formatter has produced.
       // this might fail based on locale...
       expect(submissionTimeLabel.textContent === 'created: 11/12/2021' ||
-             submissionTimeLabel.textContent === 'created: 12/11/2021').toBeTruthy();
+             submissionTimeLabel.textContent === 'created: 12/11/2021' || 
+             submissionTimeLabel.textContent === 'created: 2021-11-12').toBeTruthy();
 
       // last-used date
       matchString = `last used: ${new Formatter().formatTime()(modelData[0].sessions[0].last_used)}`;
       expect(output.getByText(matchString)).toBeTruthy();
 
-      const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
+      const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Pro Session"]`);
       // session should render with an "Info" button
       expect(infoButton).toBeTruthy();
 
@@ -95,7 +111,7 @@ test('render full app with launcher model', done => {
 
         try {
           const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
-          expect(h4?.textContent).toBe('RStudio Session');
+          expect(h4?.textContent).toBe(`${RStudio} Pro Session`);
           done();
         } catch (err) {
           done(err);
@@ -118,8 +134,8 @@ test('test that only one unique modal can be (effectively) visible at a time', d
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
     const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
-    const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
-    const renameButton = output.container.querySelector('button[aria-label="Rename RStudio Session"]');
+    const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Pro Session"]`);
+    const renameButton = output.container.querySelector(`button[aria-label="Rename ${RStudio} Pro Session"]`);
     if (infoButton && renameButton) {
 
       // ultra-hack to get the visibility timer to work properly without triggering
@@ -176,7 +192,7 @@ test('test that suspended, non-launcher R sessions will navigate the window when
   model.beginPoll(callback);
 });
 
-test('test that non-R-sessions will navigate the window when clicked, suspended R sessions show "Resume Session" modal', done => {
+test('test that non-R sessions will navigate the window when clicked, suspended R sessions show "Resume Session" modal', done => {
   // non-R-sessions (like VSCode) do not have a concept of suspending or
   // resuming. They should simply attempt to navigate to the url when clicked
   // without displaying any kind of resume dialog
@@ -212,10 +228,10 @@ test('test that non-R-sessions will navigate the window when clicked, suspended 
       return;
     }
 
-    // get the RStudio session
-    sessionItem = output.getByLabelText('RStudio Session')?.querySelector?.('.listItem.navigable');
+    // get the RStudio Pro session
+    sessionItem = output.getByLabelText(`${RStudio} Pro Session`)?.querySelector?.('.listItem.navigable');
     if (!sessionItem) {
-      done(Error('could not locate the RStudio session item to click on'));
+      done(Error(`could not locate the ${RStudio} Pro session item to click on`));
       return;
     }
 
@@ -299,7 +315,7 @@ test('test the alerts for pending auto join', done => {
       id: '1234',
       project_id: '1234',
       when: Date.now(),
-      name: 'RStudio Session'
+      name: `${RStudio} Pro Session`
     };
 
     // check that the alert appears when this event is fired and the
@@ -317,7 +333,7 @@ test('test the alerts for pending auto join', done => {
 
     try {
       expect(alert).not.toBeNull();
-      expect(alert?.textContent?.toLowerCase()).toContain('"rstudio session" will be auto-joined when ready.');
+      expect(alert?.textContent?.toLowerCase()).toContain(`"${RStudio.toLowerCase()} pro session" will be auto-joined when ready.`);
     } catch (err) {
       done(err);
       return;

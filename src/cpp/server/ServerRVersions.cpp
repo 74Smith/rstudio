@@ -77,6 +77,7 @@ Error scanRVersions()
 {
    LOCK_MUTEX(s_versionsMutex)
    {
+      bool rSessions = options().getOverlayOption(kRStudioProSessionsEnabled) == "1";
       // create an R version scanner to scan for versions available on this system
       s_scanner.reset(
                new RVersionsScanner(getServerBoolOption(kServerRVersionsScan),
@@ -102,7 +103,8 @@ Error scanRVersions()
       bool success = s_scanner->detectSystemRVersion(&sysVersion, &errorMessage);
       if (!success)
       {
-         LOG_ERROR_MESSAGE(errorMessage);
+         if (rSessions)
+            LOG_ERROR_MESSAGE(errorMessage);
       }
       else
       {
@@ -172,14 +174,23 @@ Error initialize()
    if (error)
       LOG_ERROR(error);
 
+
+   const FilePath& rVersionsPath = server::getServerPathOption(kRVersionsPath);
    if (core::system::effectiveUserIsRoot())
    {
       // ensure versions file is owned by the server user
       // this ensures that it can be written to even when we drop privilege
       system::User serverUser;
       error = system::User::getUserFromIdentifier(options().serverUser(), serverUser);
+      if (error) 
+      {
+         error.addProperty("description",
+                           "Could not retrieve system information for user " + options().serverUser() +
+                           ". Is 'server-user' in rserver.conf configured correctly and does the configured user exist?");
+         LOG_ERROR(error);
+      }
 
-      server::getServerPathOption(kRVersionsPath).changeOwnership(serverUser);
+      error = rVersionsPath.changeOwnership(serverUser);
       if (error)
       {
          error.addProperty("description",
@@ -191,6 +202,13 @@ Error initialize()
 
    // install a session launch profile filter to pass along the kRVersionsPath
    sessionManager().addSessionLaunchProfileFilter(filterSessionLaunchProfile);
+
+   if (getCachedVersions().empty() && options().getOverlayOption(kRStudioProSessionsEnabled) == "1")
+   {
+      LOG_WARNING_MESSAGE("RStudio Pro sessions are enabled but the R installation is not valid. "
+         "To install R please follow the instructions here: https://docs.rstudio.com/resources/install-r/. "
+         "To disable RStudio Pro sessions, set rstudio-pro-sessions-enabled=0 in rserver.conf.");
+   }
 
    // success!
    return Success();

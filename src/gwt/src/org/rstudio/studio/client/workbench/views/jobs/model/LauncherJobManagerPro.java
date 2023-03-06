@@ -684,7 +684,12 @@ public class LauncherJobManagerPro extends LauncherJobManager
             Debug.logError(error);
             checkingFeatureConfig_ = false;
             ableToInvokeLauncher_ = Optional.of(false);
-            onLauncherConfigError();
+
+            if(error.getCode() == ServerError.REDIRECT_ERROR) {
+               onLauncherRedirect();
+            } else {
+               onLauncherConfigError();
+            }
          }
       };
 
@@ -705,6 +710,21 @@ public class LauncherJobManagerPro extends LauncherJobManager
          }
       };
       callTimeout_.schedule(3500); // 3.5 second timeout
+   }
+
+   private void onLauncherRedirect()
+   {
+      if (launcherConfigErrorShown_)
+         return;
+
+      launcherConfigErrorShown_ = true;
+      RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
+            GlobalDisplay.MSG_ERROR,
+            "Configuration Error",
+            "The Workbench Jobs feature is not configured correctly.\n\n" +
+            "Received a redirect request from the server which is not implemented.\n\n" +
+            "This is often because launcher-sessions-callback-address was an http address when it should be https.\n\n"  +
+            "Check the launcher-sessions-callback-address in /etc/rstudio/rserver.conf.");
    }
 
    private void onLauncherConfigError()

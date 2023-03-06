@@ -1,10 +1,10 @@
 /*
  * ServerOptions.gen.hpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -90,21 +90,21 @@ protected:
       "If set, overrides the default path of the secure-cookie-key file used for encrypting cookies.")
       ("server-data-dir",
       value<std::string>(&serverDataDir_)->default_value("/var/run/rstudio-server"),
-      "Path to the data directory where RStudio Server will write run-time state.")
+      "Path to the data directory where Posit Workbench will write run-time state.")
       ("server-add-header",
       value<std::vector<std::string>>(&serverAddHeaders_)->default_value(std::vector<std::string>())->multitoken(),
-      "Adds a header to all responses from RStudio Server. This option can be specified multiple times to add multiple headers.");
+      "Adds a header to all responses from Posit Workbench. This option can be specified multiple times to add multiple headers.");
 
    pWww->add_options()
       ("www-address",
       value<std::string>(&wwwAddress_)->default_value("0.0.0.0"),
-      "The network address that RStudio Server will listen on for incoming connections.")
+      "The network address that Posit Workbench will listen on for incoming connections.")
       ("www-port",
       value<std::string>(&wwwPort_)->default_value(""),
-      "The port that RStudio Server will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).")
+      "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL).")
       ("www-root-path",
       value<std::string>(&wwwRootPath_)->default_value(kRequestDefaultRootPath),
-      "The path prefix added by a proxy to the incoming RStudio URL. This setting is used so RStudio Server knows what path it is being served from. If running RStudio Server behind a path-modifying proxy, this should be changed to match the base RStudio Server URL.")
+      "The path prefix added by a proxy to the incoming RStudio URL. This setting is used so Posit Workbench knows what path it is being served from. If running Posit Workbench behind a path-modifying proxy, this should be changed to match the base Posit Workbench URL.")
       ("www-local-path",
       value<std::string>(&wwwLocalPath_)->default_value("www"),
       "The relative path from the RStudio installation directory, or absolute path where web assets are stored.")
@@ -122,13 +122,13 @@ protected:
       "Indicates whether or not to proxy requests to localhost ports over the main server port. This should generally be enabled, and is used to proxy HTTP traffic within a session that belongs to code running within the session (e.g. Shiny or Plumber APIs)")
       ("www-verify-user-agent",
       value<bool>(&wwwVerifyUserAgent_)->default_value(true),
-      "Indicates whether or not to verify connecting browser user agents to ensure they are compatible with RStudio Server.")
+      "Indicates whether or not to verify connecting browser user agents to ensure they are compatible with Posit Workbench.")
       ("www-same-site",
       value<std::string>(wwwSameSite)->default_value(""),
-      "The value of the 'SameSite' attribute on the cookies issued by RStudio Server. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iFrame. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by RStudio Server when 'none' is used.")
+      "The value of the 'SameSite' attribute on the cookies issued by Posit Workbench. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iframe. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by Posit Workbench when 'none' is used.")
       ("www-frame-origin",
       value<std::string>(&wwwFrameOrigin_)->default_value("none"),
-      "Specifies the allowed origin for the iFrame hosting RStudio if iFrame embedding is enabled.")
+      "Specifies the allowed origin for the iframe hosting RStudio if iframe embedding is enabled.")
       ("www-enable-origin-check",
       value<bool>(&wwwEnableOriginCheck_)->default_value(false),
       "If enabled, cause RStudio to enforce that incoming request origins are from the host domain. This can be added for additional security. See https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html#verifying-origin-with-standard-headers")
@@ -137,7 +137,7 @@ protected:
       "Specifies an additional origin that requests are allowed from, even if it does not match the host domain. Used if origin checking is enabled. May be specified multiple times for multiple origins.")
       ("session-use-file-storage",
       value<bool>(&sessionUseFileStorage_)->default_value(true),
-      "Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session Storage](../server_management/session_storage.html) for more information.");
+      "Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session storage](../server_management/session_storage.html) for more information.");
 
    pRsession->add_options()
       ("rsession-which-r",
@@ -151,7 +151,7 @@ protected:
       "The path to the r-ldpath script which specifies extra library paths for R versions.")
       ("rsession-ld-library-path",
       value<std::string>(&rsessionLdLibraryPath_)->default_value(""),
-      "Specifies additional LD_LIBRARY_PATHs to use for R sessions.")
+      "Specifies additional LD_LIBRARY_PATHs to use for RStudio Pro Sessions.")
       ("rsession-config-file",
       value<std::string>(&rsessionConfigFile_)->default_value(""),
       "If set, overrides the path to the /etc/rstudio/rsession.conf configuration file. The specified path may be a relative path from the RStudio installation directory, or an absolute path.")
@@ -174,7 +174,10 @@ protected:
       "If set, overrides the path to the /etc/rstudio/database.conf configuration file.")
       ("db-command",
       value<std::string>(&dbCommand_)->default_value(std::string()),
-      "Executes the shell command specified injecting the current database configuration in the command.");
+      "Executes the shell command specified injecting the current database configuration in the command.")
+      ("db-connection-timeout",
+      value<int>(&dbConnectionTimeout_)->default_value(15),
+      "Specifies the number of seconds to wait for making a new db connection");
 
    pAuth->add_options()
       ("auth-none",
@@ -218,10 +221,10 @@ protected:
       "The minimum amount of time a user must wait before attempting to sign in again after signing out.")
       ("auth-revocation-list-dir",
       value<std::string>(&authRevocationListDir_)->default_value(""),
-      "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.")
+      "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of Workbench 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens.")
       ("auth-cookies-force-secure",
       value<bool>(&authCookiesForceSecure_)->default_value(false),
-      "Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator infront of RStudio Server. Otherwise, cookies will be marked secure if SSL is configured.");
+      "Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator in front of Posit Workbench. Otherwise, cookies will be marked secure if SSL is configured.");
 
    pMonitor->add_options()
       (kMonitorIntervalSeconds,
@@ -265,6 +268,7 @@ public:
    int rsessionProxyMaxWaitSeconds() const { return rsessionProxyMaxWaitSeconds_; }
    std::string databaseConfigFile() const { return databaseConfigFile_; }
    std::string dbCommand() const { return dbCommand_; }
+   int dbConnectionTimeout() const { return dbConnectionTimeout_; }
    bool authNone() const { return authNone_; }
    bool authValidateUsers() const { return authValidateUsers_; }
    int authStaySignedInDays() const { return authStaySignedInDays_; }
@@ -318,6 +322,7 @@ protected:
    int deprecatedUserProcessLimit_;
    std::string databaseConfigFile_;
    std::string dbCommand_;
+   int dbConnectionTimeout_;
    bool authNone_;
    bool authValidateUsers_;
    int authStaySignedInDays_;

@@ -1,4 +1,9 @@
 pipeline {
+    parameters {
+        string(name: 'RSTUDIO_VERSION', description: 'The version to upload (e.g. 2021.09.1+372.pro1). This version must be a valid version that can be downloaded from https://s3.amazonaws.com/rstudio-ide-build/desktop/* for RStudio Desktop Pro, and https://s3.amazonaws.com/rstudio-ide-build/electron/* for RStudio Desktop Open Source. The "pro" suffix will be trimmed for open source.', trim: true)
+
+        booleanParam(name: 'DRY_RUN', description: 'If set, no artifacts will be uploaded. Useful for checking syntax/link and repo validity/credentials, etc.')
+    }
     agent {
         docker { 
             image 'python:3.9-slim-buster'
@@ -8,6 +13,9 @@ pipeline {
     stages {
         stage('Setup') {
             steps {
+                script {
+                    currentBuild.displayName = "${RSTUDIO_VERSION}"
+                }
                 sh 'pip install --upgrade cloudsmith-cli'
             }
         }
@@ -17,7 +25,7 @@ pipeline {
             }
             steps {
                 sh 'apt-get update && apt-get install -y wget'
-                sh 'cd scripts && ./private-repo-upload.sh $RSTUDIO_VERSION'
+                sh 'cd scripts && ./private-repo-upload_SW.sh $RSTUDIO_VERSION'
             }
         }
     }

@@ -108,6 +108,8 @@ struct SessionStatusUpdate
    {
       static constexpr const char* Running = "running";
       static constexpr const char* Failed = "failed";
+      static constexpr const char* NoJobForSession = "noJobForSession";
+      static constexpr const char* RequestError = "requestError";
    };
 };
 

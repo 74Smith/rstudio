@@ -103,6 +103,8 @@ void sessionProfileFilter(core::r_util::SessionLaunchProfile* pProfile)
 
       // additional workbenches
       pProfile->config.args.push_back(
+         std::make_pair("--rstudio-pro-enabled", server::options().getOverlayOption(kRStudioProSessionsEnabled)));
+      pProfile->config.args.push_back(
          std::make_pair("--vscode-enabled", vscode::options().enabled() ? "1" : "0"));
 
       // which type of session storage to use
@@ -190,7 +192,8 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
          return;
       }
 
-      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints)
+      auto onSessionEndpoints = [=](const rstudio::job_launcher::client::SessionEndpoints& endpoints,
+                                    const rstudio::job_launcher::impls::JobPtr& pJob)
       {
          if (endpoints.size() != 0)
          {
@@ -203,15 +206,23 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
       auto onSessionEndpointsError = [=](const Error& error)
       {
          Error newError = error;
-         newError.addProperty("description", "Error trying to get session endpoints for new session for workspaces");
-         LOG_ERROR(error);
-         sendSessionStatusUpdate(initSession.username, initSession.sessionId, "failed", "Error response retrieving endpoints");
+         if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
+         {
+            newError.addProperty("description", "No jobs found for session");
+            sendSessionStatusUpdate(initSession.username, initSession.sessionId, server_core::sessions::SessionStatusUpdate::Status::NoJobForSession, "No job found for session");
+            LOG_DEBUG_MESSAGE("No jobs found for session for initSession event: " + initSession.sessionId);
+         }
+         else
+         {
+            newError.addProperty("description", "Error trying to get session endpoints for new session for workspaces");
+            sendSessionStatusUpdate(initSession.username, initSession.sessionId, server_core::sessions::SessionStatusUpdate::Status::RequestError, "Error response retrieving endpoints");
+            LOG_ERROR(error);
+         }
       };
 
       using namespace session_proxy::overlay;
       error = getLauncherSessionEndpoints(initSession.sessionId,
                                           initSession.username,
-                                          r_util::SessionScope::fromSessionId(initSession.sessionId, initSession.editor),
                                           onSessionEndpoints,
                                           onSessionEndpointsError);
       if (error)

@@ -28,6 +28,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 
 #include <core/r_util/RSessionContext.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -52,8 +53,6 @@
 #include "workspaces/Workspaces.hpp"
 
 #define kDistributedEventsPath  kLoadBalancerPath kDistributedEventsEndpoint
-#define kEventChecksumHeader    "X-RS-Distributed-Event-Checksum"
-#define kEventTimestampHeader   "X-RS-Distributed-Event-Timestamp"
 
 using namespace rstudio::core;
 using namespace rstudio::server_core;
@@ -480,10 +479,45 @@ Error proxyLauncherSessionEvent(boost::shared_ptr<http::AsyncConnection> pConnec
           if (!originSessionId.empty() && isSessionJob(pJob, originSessionId))
              continue;
 
+          auto onStaleEndpointGiveupHandler = [=]()
+          {
+             LOG_DEBUG_MESSAGE("Stale endpoint after retry - giving up on proxying a launcher session event");
+          };
+
+          auto proxyErrorHandler = [=](const core::Error& proxyError)
+          {
+             if (proxyError.getCode() == load_balancer::kProxyRejectStatusCode)
+             {
+                // We proxied this request to another rserver that we thought was on the same node as this session,
+                // but it discovered that the session job moved to a different node so we need to clear the session
+                // caches and retry just once
+                LOG_DEBUG_MESSAGE("Session job not found on expected node - clearing cache and retrying proxy of distributed event");
+
+                std::string sessionId;
+                if (job_launcher::getSessionIdFromJob(pJob, &sessionId))
+                   job_launcher::removeSessionCaches(sessionId, pJob->user);
+
+                job_launcher::sendJobSessionRequest(*pRequest, pJob, handleSessionRpcResponse,
+                                                    handleSessionRpcError, onStaleEndpointGiveupHandler);
+             }
+             else
+                handleSessionRpcError(proxyError);
+          };
+
+          auto onStaleEndpointHandler = [=]()
+          {
+             LOG_DEBUG_MESSAGE("Retrying proxyLauncherSessionEvent - stale cache requires proxying to another node");
+             Error staleError = job_launcher::sendJobSessionRequest(*pRequest, pJob, handleSessionRpcResponse,
+                                                                    handleSessionRpcError, onStaleEndpointGiveupHandler);
+             if (staleError)
+                LOG_ERROR(staleError);
+          };
+
           Error error = job_launcher::sendJobSessionRequest(*pRequest,
                                                             pJob,
                                                             handleSessionRpcResponse,
-                                                            handleSessionRpcError);
+                                                            proxyErrorHandler,
+                                                            onStaleEndpointHandler);
           if (error)
              LOG_ERROR(error);
        }
@@ -653,7 +687,7 @@ void handleSessionEventRequest(
       return;
    }
 
-   // proxy to our local sessions and write the response
+   // proxy to our local sessions or job launcher sessions and write the response
    error = proxySessionEventRequest(pConnection, pConnection->request());
    if (error)
    {

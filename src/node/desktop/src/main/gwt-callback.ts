@@ -1,10 +1,10 @@
 /*
  * gwt-callback.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -13,7 +13,7 @@
  *
  */
 
-import { exec } from 'child_process';
+import { exec, execSync } from 'child_process';
 import {
   app,
   BrowserWindow,
@@ -23,17 +23,17 @@ import {
   Rectangle,
   screen,
   shell,
-  webContents,
   webFrameMain
 } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
-import { existsSync, mkdtempSync, writeFileSync } from 'fs';
+import { existsSync, writeFileSync } from 'fs';
+import { platform, release } from 'os';
 import i18next from 'i18next';
 import { findFontsSync } from 'node-system-fonts';
 import path, { dirname } from 'path';
 import { pathToFileURL } from 'url';
-import { FilePath, normalizeSeparatorsNative } from '../core/file-path';
+import { FilePath, normalizeSeparatorsNative, tempFilename } from '../core/file-path';
 import { logger } from '../core/logger';
 import { isCentOS } from '../core/system';
 import { resolveTemplateVar } from '../core/template-filter';
@@ -49,7 +49,7 @@ import {
   filterFromQFileDialogFilter, findRepoRoot,
   getAppPath, handleLocaleCookies, resolveAliasedPath
 } from './utils';
-import { activateWindow } from './window-utils';
+import { activateWindow, focusedWebContents } from './window-utils';
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -71,20 +71,6 @@ function formatSelectedVersionForUi(rBinDir: string) {
   } else {
     return rHome;
   }
-}
-
-// The documentation for getFocusedWebContents() has:
-//
-// /**
-//  * The web contents that is focused in this application, otherwise returns `null`.
-//  */
-//
-//  static getFocusedWebContents(): WebContents;
-//
-// and so the documentation appears to state that the return value may be 'null',
-// but the type definition doesn't propagate that reality. Hence, this wrapper function.
-function focusedWebContents(): Electron.WebContents | null {
-  return webContents.getFocusedWebContents();
 }
 
 /**
@@ -139,7 +125,7 @@ export class GwtCallback extends EventEmitter {
         console.log('desktop_get_open_file_name');
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
-          defaultPath: resolveAliasedPath(dir),
+          defaultPath: normalizeSeparatorsNative(resolveAliasedPath(dir)),
           buttonLabel: label,
         };
         openDialogOptions.properties = ['openFile'];
@@ -178,17 +164,17 @@ export class GwtCallback extends EventEmitter {
         forceDefaultExtension: boolean,
         focusOwner: boolean,
       ) => {
-        console.log('desktop_get_save_file_name');
         const saveDialogOptions: SaveDialogOptions = {
           title: caption,
-          defaultPath: resolveAliasedPath(dir),
+          defaultPath: normalizeSeparatorsNative(resolveAliasedPath(dir)),
           buttonLabel: label,
         };
+        logger().logDebug(`Using path: ${saveDialogOptions.defaultPath}`);
 
         if (defaultExtension) {
           saveDialogOptions['filters'] = [{ name: '', extensions: [defaultExtension.replace('.', '')] }];
         }
-
+        
         let focusedWindow = BrowserWindow.getFocusedWindow();
         if (focusOwner) {
           focusedWindow = this.getSender('desktop_open_minimal_window', event.processId, event.frameId).window;
@@ -204,10 +190,9 @@ export class GwtCallback extends EventEmitter {
     ipcMain.handle(
       'desktop_get_existing_directory',
       async (event, caption: string, label: string, dir: string, focusOwner: boolean) => {
-        console.log('desktop_get_existing_directory');
         const openDialogOptions: OpenDialogOptions = {
           title: caption,
-          defaultPath: resolveAliasedPath(dir),
+          defaultPath: normalizeSeparatorsNative(resolveAliasedPath(dir)),
           buttonLabel: label,
           properties: ['openDirectory', 'createDirectory', 'promptToCreate'],
         };
@@ -288,7 +273,7 @@ export class GwtCallback extends EventEmitter {
     // return the path to that file.
     ipcMain.handle('desktop_get_clipboard_image', () => {
       // if we don't have any image, bail
-      if (!clipboard.has('image/png')) {
+      if (!clipboard.availableFormats().includes('image/png')) {
         return '';
       }
 
@@ -296,11 +281,15 @@ export class GwtCallback extends EventEmitter {
       const image = clipboard.readImage('clipboard');
       const pngData = image.toPNG();
 
-      // write to file
       const scratchDir = appState().scratchTempDir(new FilePath('/tmp'));
-      const prefix = path.join(scratchDir.getAbsolutePath(), 'rstudio-clipboard', 'image-');
-      const tempdir = mkdtempSync(prefix);
-      const pngPath = path.join(tempdir, 'image.png');
+      const tempPathName = path.join(scratchDir.getAbsolutePath(), 'rstudio-clipboard');
+
+      const tempPath = new FilePath(tempPathName);
+      tempPath.ensureDirectorySync();
+
+      const pngPath = path.join(tempPathName, tempFilename('png', 'image').getFilename());
+
+      // write image to file
       writeFileSync(pngPath, pngData);
 
       // return file path
@@ -353,31 +342,29 @@ export class GwtCallback extends EventEmitter {
       });
     });
 
+    function showFileInSystemViewer(file: string) {
+      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(file))).catch((value) => {
+        console.log('error:', value);
+        logger().logErrorMessage(value);
+      });
+    }
+
     ipcMain.on('desktop_show_file', (event, file: string) => {
-      shell.showItemInFolder(file);
+      showFileInSystemViewer(file);
     });
 
     ipcMain.on('desktop_show_word_doc', (event, wordDoc: string) => {
-      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(wordDoc))).catch((value) => {
-        console.log('error:', value);
-        logger().logErrorMessage(value);
-      });
+      showFileInSystemViewer(wordDoc);
     });
 
     ipcMain.on('desktop_show_ppt_presentation', (event, pptDoc: string) => {
-      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(pptDoc))).catch((value) => {
-        console.log('error:', value);
-        logger().logErrorMessage(value);
-      });
+      showFileInSystemViewer(pptDoc);
     });
 
     ipcMain.on('desktop_show_pdf', (event, path: string, pdfPage: string) => {
       // TODO: when desktop_external_synctex_view is implemented, use synctex viewer as appropriate
       // pdfPage is only relevant for synctex
-      shell.openPath(resolveAliasedPath(normalizeSeparatorsNative(path))).catch((value) => {
-        console.log('error:', value);
-        logger().logErrorMessage(value);
-      });
+      showFileInSystemViewer(path);
     });
 
     ipcMain.on('desktop_prepare_show_word_doc', () => {
@@ -399,6 +386,7 @@ export class GwtCallback extends EventEmitter {
       // discover available R installations
       const rInstalls = findRInstallationsWin32();
       if (rInstalls.length === 0) {
+        logger().logErrorMessage('No R installations found via registry or common R install locations.');
         return '';
       }
 
@@ -496,6 +484,7 @@ export class GwtCallback extends EventEmitter {
           name: name,
           allowExternalNavigate: allowExternalNavigate,
           showToolbar: showToolbar,
+          mainWindow: this.mainWindow,
         });
       },
     );
@@ -515,9 +504,38 @@ export class GwtCallback extends EventEmitter {
       },
     );
 
-    ipcMain.on('desktop_export_page_region_to_file', (event, targetPath, format, left, top, width, height) => {
-      GwtCallback.unimpl('desktop_export_page_region_to_file');
-    });
+    ipcMain.handle(
+      'desktop_copy_image_at_xy_to_clipboard',
+      (_event, x: number, y: number) => {
+        const focusedWindow = BrowserWindow.getFocusedWindow();
+        if (focusedWindow?.webContents) {
+          focusedWindow.webContents.copyImageAt(x, y);
+        } else {
+          logger().logError(`Failed to copy image at x: ${x}, y: ${y} to clipboard`);
+        }
+      },
+    );
+
+    ipcMain.on('desktop_export_page_region_to_file', 
+      (event, targetPath, format, left, top, width, height) => {
+        const rect: Rectangle = { x: left, y: top, width, height };
+        targetPath = resolveAliasedPath(targetPath);
+        this.mainWindow.window
+          .capturePage(rect)
+          .then((image) => {
+            let buffer: Buffer;
+            if (format == 'jpeg') {
+              buffer = image.toJPEG(100);
+            } else {
+              buffer = image.toPNG();
+            }
+            writeFileSync(targetPath, buffer);
+          })
+          .catch((error) => {
+            logger().logError(error);
+          });
+      },
+    );
 
     ipcMain.handle('desktop_supports_clipboard_metafile', () => {
       return process.platform === 'win32';
@@ -552,7 +570,7 @@ export class GwtCallback extends EventEmitter {
 
       // bring main window under active window by focusing main window then back to active
       if (activeWindow && mainWindow !== activeWindow) {
-        mainWindow.focus();
+        mainWindow.show();
         activeWindow.focus();
       }
     });
@@ -676,6 +694,10 @@ export class GwtCallback extends EventEmitter {
       ElectronDesktopOptions().setAccessibility(enable);
     });
 
+    ipcMain.on('desktop_set_disable_renderer_accessibility', (event, disable) => {
+      ElectronDesktopOptions().setDisableRendererAccessibility(disable);
+    });
+
     ipcMain.handle('desktop_get_ignore_gpu_exclusion_list', (event, ignore) => {
       return !ElectronDesktopOptions().useGpuExclusionList();
     });
@@ -762,14 +784,18 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_set_tutorial_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_tutorial_url');
+      this.getSender('desktop_set_tutorial_url', event.processId, event.frameId).setTutorialUrl(url);
     });
 
     ipcMain.on('desktop_set_viewer_url', (event, url) => {
       this.getSender('desktop_set_viewer_url', event.processId, event.frameId).setViewerUrl(url);
     });
 
-    ipcMain.on('desktop_reload_viewer_zoom_window', (event, url) => {
+    ipcMain.on('desktop_set_presentation_url', (event, url) => {
+      this.getSender('desktop_set_presentation_url', event.processId, event.frameId).setPresentationUrl(url);
+    });
+
+    ipcMain.on('desktop_reload_viewer_zoom_window', (_event, url) => {
       const browser = appState().windowTracker.getWindow('_rstudio_viewer_zoom');
       if (browser) {
         void browser.window.webContents.loadURL(url);
@@ -777,7 +803,11 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_set_shiny_dialog_url', (event, url) => {
-      GwtCallback.unimpl('desktop_set_shiny_dialog_url');
+      this.getSender('desktop_set_shiny_dialog_url', event.processId, event.frameId).setShinyDialogUrl(url);
+    });
+
+    ipcMain.handle('desktop_allow_navigation', (event, url) => {
+      return this.getSender('desktop_allow_navigation', event.processId, event.frameId).allowNavigation(url);
     });
 
     ipcMain.handle('desktop_is_macos', () => {
@@ -885,8 +915,35 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_startup_error_info', async (event, varName: string) => {
+      if (varName === 'launch_failed') {
+        this.addMacOSVersionError();
+      }
       return resolveTemplateVar(varName, this.errorPageData);
     });
+  }
+
+  addMacOSVersionError(): void {
+    if (platform() === 'darwin') {
+      const release_major = parseInt(release().substring(0, release().indexOf('.')));
+      // macOS 11.0 uses darwin 20.0.0
+      if (release_major < 20) {
+        const versionProductName = execSync('sw_vers -productName').toString().trim();
+        const versionProductVersion = execSync('sw_vers -productVersion').toString().trim();
+        let versionError =
+          'You are using an unsupported operating system: ' +
+          versionProductName +
+          ' ' +
+          versionProductVersion +
+          '. RStudio requires macOS 11 (Big Sur) or higher.';
+        if (this.errorPageData.get('process_error')) {
+          const launch_failed = this.errorPageData.get('process_error');
+          if (!launch_failed?.includes('No error available')) {
+            versionError += '\n\n' + launch_failed;
+          }
+        }
+        this.errorPageData.set('process_error', versionError);
+      }
+    }
   }
 
   setRemoteDesktop(isRemoteDesktop: boolean): void {
@@ -967,8 +1024,21 @@ export class GwtCallback extends EventEmitter {
     const frame = webFrameMain.fromId(processId, frameId);
     if (frame) {
       for (const win of this.owners) {
-        if (win.window.webContents.mainFrame === frame) {
-          return win;
+        try {
+          // Some owners in this.owners may not have been unregistered, but have
+          // since been closed/destroyed. If that's the case for an owner, its
+          // WebContents (win.window.webContents) will have been destoyed.
+          // As a result, when we iterate through owners and hit one that has
+          // been destroyed, we get: "TypeError: Object has been destroyed".
+          // Then, we error out and cause a satellite window to have blank contents.
+          // See https://github.com/rstudio/rstudio/issues/12468 and
+          //     https://github.com/rstudio/rstudio/issues/12569
+          // To avoid failing, we catch the error and move on to check the next owner.
+          if (win.window.webContents.mainFrame === frame) {
+            return win;
+          }
+        } catch (error) {
+          logger().logDebug("Window WebContents has been destroyed. Skipping this window.");
         }
       }
     }

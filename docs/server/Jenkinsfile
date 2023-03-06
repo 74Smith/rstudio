@@ -30,7 +30,9 @@ def jenkins_user_build_args() {
 
 // make a nicer slack message
 rstudioVersion = "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}${RSTUDIO_VERSION_SUFFIX}"
-messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
+messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${rstudioVersion}>"
+
+currentBuild.displayName = "${rstudioVersion}"
 
 try {
     timestamps {
@@ -57,8 +59,8 @@ try {
           }
           stage('upload docs') {
             retry(5) {
-              sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/${rstudioVersion}/"
-              sh "aws s3 sync docs/server/_book/ s3://docs.rstudio.com/ide/server-pro/latest/"
+              sh "aws s3 sync docs/server/_site/ s3://docs.rstudio.com/ide/server-pro/${rstudioVersion}/"
+              sh "aws s3 sync docs/server/_site/ s3://docs.rstudio.com/ide/server-pro/latest/"
             }
           }
         }

@@ -1,10 +1,10 @@
 /*
  * AppOnline.test.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -18,7 +18,7 @@ import { act, render } from '@testing-library/react';
 import { MockServerImpl, SCOPE_PREFIX } from './client/MockServerImpl';
 import React from 'react';
 import App from './App';
-import HomepageClient, { LoadModelEvent } from './client/HomepageClient';
+import HomepageClient, { LoadModelEvent, ServerDisconnectEvent } from './client/HomepageClient';
 import { createJob, createLaunchSpec, createSession, parseSessionUrl, randHex } from './client/DataFactories';
 import 'isomorphic-fetch';
 import { MockServerParams } from './client/MockServer';
@@ -27,6 +27,7 @@ import userEvent from '@testing-library/user-event';
 import { AUTO_JOIN_TRAN_DELAY } from './client/Timing';
 
 import { navigate } from './client/Navigation';
+import { RStudio } from './client/Workbenches';
 jest.mock('./client/Navigation');
 jest.setTimeout(5000);
 
@@ -103,7 +104,7 @@ test('hide auto-join indicator on session start failure', async () => {
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false);
+    }, createLaunchSpec(), 'k8s', RStudio, false);
   });
 
   await act(async () => {
@@ -189,7 +190,7 @@ test('start status stream on session launch', async () => {
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false);
+    }, createLaunchSpec(), 'k8s', RStudio, false);
   });
 
   expect(mockStreamHandler).toHaveBeenCalled();
@@ -368,7 +369,7 @@ test('session info modal automatically hides when session is removed from model'
     });
   });
 
-  const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
+  const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Session"]`);
   expect(infoButton).not.toBeNull();
 
   await act(async () => {
@@ -435,7 +436,7 @@ test('session info modal automatically updates when model refreshes', async () =
     });
   });
 
-  const infoButton = output.container.querySelector('button[aria-label="Info on RStudio Session"]');
+  const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Session"]`);
   expect(infoButton).not.toBeNull();
 
   await act(async () => {
@@ -446,10 +447,10 @@ test('session info modal automatically updates when model refreshes', async () =
   expect(document.querySelector('.modal-layer.visible')).not.toBeNull();
 
   // check the status tag in the Details tab -- it should say 'Pending'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-session"] .status-tag')?.textContent).toBe('Pending');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-session"] .status-tag')?.textContent).toBe('Pending');
 
   // check the status tag in the Launcher Diagnostics tab -- it should say 'Pending'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-launcher"] .status-tag')?.textContent).toBe('Pending');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-launcher"] .status-tag')?.textContent).toBe('Pending');
 
   // update the session to running and send a model update to the homepage
   session.activity_state = 'running';
@@ -475,10 +476,10 @@ test('session info modal automatically updates when model refreshes', async () =
   expect(document.querySelector('.modal-layer.visible')).not.toBeNull();
 
   // check the status tag in the Details tab -- it should say 'Active'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-session"] .status-tag')?.textContent).toBe('Active');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-session"] .status-tag')?.textContent).toBe('Active');
 
   // check the status tag in the Launcher Diagnostics tab -- it should say 'Running'
-  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tabpanel-launcher"] .status-tag')?.textContent).toBe('Running');
+  expect(document.querySelector('.modal-layer.visible [aria-labelledby^="tab-launcher"] .status-tag')?.textContent).toBe('Running');
 
 });
 
@@ -502,7 +503,7 @@ test('enable auto-join and verify navigation for new sessions', async () => {
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false);
+    }, createLaunchSpec(), 'k8s', RStudio, false);
   });
 
   await act(async () => {
@@ -572,7 +573,7 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
   await act(async () => {
     await client.launchSession({
       ...newSession
-    }, createLaunchSpec(), 'k8s', 'RStudio', false, false, false);
+    }, createLaunchSpec(), 'k8s', RStudio, false, false, false);
   });
 
   await act(async () => {
@@ -619,5 +620,73 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
   await new Promise(resolve => setTimeout(resolve, AUTO_JOIN_TRAN_DELAY + 100));
   expect(navigate).not.toHaveBeenCalled();
   
+});
 
+test('Server disconnect event fires when server disconnects, reconnect event also fires', async () => {
+  const mockServer = newServer();
+
+  const port = PORT++;
+  const prefix = `http://localhost:${port}`;
+  await mockServer.setPort(port, true);
+
+  const client = newClient(prefix, undefined, prefix);
+  const retryIntervals = [ 0, 0, 0, 0, 1.0, 1.0 ];
+  
+  // the logic is: if (currentTry > 3) {
+  // which means index 4 triggers,
+  // which means there must be 5 intervals before the final one 
+  // so that we can fire one "non-severe" alert (non-modal in visuals)
+  Object.assign(client, { retryIntervals });
+
+  await act(async () => {
+
+    client.reloadModelNow();
+
+    const nonSevere = new Promise<void>((resolve, reject) => {
+      client.addEventListener('server-disconnect', evt => {
+        const { severe } = evt as ServerDisconnectEvent;
+        try {
+          expect(severe).not.toBe(true);
+          resolve();
+        } catch (err){
+          reject(err);
+        }
+      }, { once: true });
+    });
+
+    mockServer.close();
+
+    await nonSevere;
+
+    // add after the 5th try has passed
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('server-disconnect', evt => {
+        const { severe } = evt as ServerDisconnectEvent;
+        try {
+          expect(severe).toBe(true);
+          resolve();
+        } catch (err){
+          reject(err);
+        }
+      }, { once: true });
+    });
+  });
+
+  // start listening again
+  mockServer.listen();
+
+  await act(async () => {
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('server-reconnect', () => {
+        try {
+          // unbelievably dirty hack
+          expect((client as unknown as { retryCount: number }).retryCount).toBe(retryIntervals.length - 1);
+          resolve();
+        } catch (err) {
+          reject();
+        }
+      }, { once: true });
+    });
+  });
+  
 });

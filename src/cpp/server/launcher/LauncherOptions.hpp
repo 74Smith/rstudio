@@ -169,6 +169,32 @@ public:
       return sessionUseFileStorage_;
    }
 
+   std::string editorExecPath() const
+   {
+      return editorExecPath_;
+   }
+
+   // set method mostly for testing
+   void setEditorExecPath(const std::string& val)
+   {
+      editorExecPath_ = val;
+   }
+
+   std::string awsRoleArn() const
+   {
+      return awsRoleArn_;
+   }
+
+   std::string awsRoleSessionName() const
+   {
+      return awsRoleSessionName_;
+   }
+
+   core::FilePath runtimeDir() const
+   {
+      return core::FilePath(runtimeDir_);
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -193,6 +219,10 @@ private:
    bool verifySslCerts_;
    int connectionTimeout_;
    bool sessionUseFileStorage_;
+   std::string editorExecPath_;
+   std::string awsRoleArn_;
+   std::string awsRoleSessionName_;
+   std::string runtimeDir_;
 };
 
 } // namespace launcher

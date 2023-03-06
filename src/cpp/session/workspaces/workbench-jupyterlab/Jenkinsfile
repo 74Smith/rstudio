@@ -16,8 +16,8 @@ pipeline {
 
   parameters {
     booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') 
-    string name: 'JL_EXT_MAJOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Major Version'
-    string name: 'JL_EXT_MINOR', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Minor Version'
+    string name: 'JL_EXT_MAJOR', defaultValue: '1', description: 'RStudio Workbench JupyterLab Extension Major Version'
+    string name: 'JL_EXT_MINOR', defaultValue: '1', description: 'RStudio Workbench JupyterLab Extension Minor Version'
     string name: 'JL_EXT_PATCH', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Patch Version'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack Channel'
   }
@@ -57,8 +57,9 @@ pipeline {
               returnStdout: true).trim()
           }
           dir(extDir) {
-            sh "EXT_VERSION=${extVersion} ./configure"
+            sh "EXT_VERSION=${extVersion} node ./configure.mjs"
           }
+          currentBuild.displayName = "${extVersion}"
         }
       }
     }
@@ -132,7 +133,7 @@ pipeline {
 
   post {
        always {
-          sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}> ${currentBuild.result ?: 'SUCCESS'}"
+          sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${extVersion}> ${currentBuild.result ?: 'SUCCESS'}"
        }
   } // post
 

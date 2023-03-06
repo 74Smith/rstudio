@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+
+#
+# install-code-server
+#
+# Copyright (C) 2022 by RStudio, PBC
+#
+# Unless you have received this program directly from RStudio pursuant
+# to the terms of a commercial license agreement with RStudio, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+#
+#
+
+set -e
+
+source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
+section "Installing code-server"
+
+# Keep the code-server version number in VSCode.cpp in sync with this script.
+#
+# const std::string CodeServerVersion::DEFAULT_VERSION = "x.x.x";
+#
+CODE_SERVER_VERSION=4.9.1
+
+# choose which architecture to install
+if [[ $(uname -m) == "aarch64" ]]; then
+   ARCH=arm64
+else
+   ARCH=amd64
+fi
+
+INSTALL_DIR=$(pwd)
+S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
+CODE_SERVER_ARCHIVE="code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz"
+CODE_SERVER_DIR="${INSTALL_DIR}/code-server"
+
+# Check for existing version; if found and version matches, we're done; otherwise delete
+# existing folder before reinstalling.
+if [ -e ${CODE_SERVER_DIR} ]; then
+  if [ -e ${CODE_SERVER_DIR}/package.json ]; then
+    if egrep -q "\"version\": \"${CODE_SERVER_VERSION}\"" ${CODE_SERVER_DIR}/package.json; then
+      echo "VSCode version ${CODE_SERVER_VERSION} already installed"
+      exit 0
+    fi
+  fi
+  echo "Removing previously installed code-server at '${CODE_SERVER_DIR}'"
+  rm -rf "${CODE_SERVER_DIR}"
+fi
+
+# Download and extract
+curl -L "${S3_BUCKET}/code-server/${CODE_SERVER_ARCHIVE}" -o "/tmp/${CODE_SERVER_ARCHIVE}"
+mkdir -p "${CODE_SERVER_DIR}"
+tar zxf "/tmp/${CODE_SERVER_ARCHIVE}" --strip 1 -C "${CODE_SERVER_DIR}"
+rm "/tmp/${CODE_SERVER_ARCHIVE}"
+
+echo "code-server (${CODE_SERVER_VERSION}-${ARCH}) copied to ${CODE_SERVER_DIR}"

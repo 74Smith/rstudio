@@ -18,6 +18,7 @@ pipeline {
       string(name: 'GIT_REVISION', defaultValue: 'main', description: 'Git revision to build')
       string(name: 'BRANCH_NAME', defaultValue: 'origin/main', description: 'Branch name to build')
       string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+      booleanParam(name: 'PUBLISH', defaultValue: true, description: 'Runs publish stage if true')
   }
 
   environment {
@@ -36,6 +37,9 @@ pipeline {
       }
 
       steps {
+        script {
+          currentBuild.displayName = "${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
+        }
         withCredentials([usernameColonPassword(credentialsId: 'github-rstudio-jenkins', variable: "GITHUB_LOGIN")]) {
           sh 'cd dependencies/osx && RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN ./install-dependencies-osx && cd ../..'
         }
@@ -90,6 +94,11 @@ pipeline {
 
     stage('notarize and upload') {
 
+      when {
+        expression {
+          return params.PUBLISH
+        }
+      }
       environment {
         PATH = "${env.HOME}/opt/bin:${env.PATH}"
       }
@@ -119,19 +128,19 @@ pipeline {
             sh "docker/jenkins/notarize-release.sh package/osx/build/${packageFile}"
           }
 
-          // this job is going to run on a macOS slave, which cannot use an instance-profile
-          withCredentials([[$class: 'AmazonWebServicesCredentialsBinding', credentialsId: 'jenkins-aws']]) {
+          // Explicitly assume the ide-build role in the main AWS account
+          withAWS(role: 'ide-build') {
             retry(5) {
               sh "aws s3 cp package/osx/build/${packageFile} ${buildDest}"
             }
           }
 
-          /*
-
+          /* COMMENTED OUT IN PRO ONLY
           // upload daily build redirects
           withCredentials([file(credentialsId: 'www-rstudio-org-pem', variable: 'wwwRstudioOrgPem')]) {
             sh "docker/jenkins/publish-daily-binary.sh https://s3.amazonaws.com/rstudio-ide-build/${product}/macos/${packageFile} ${wwwRstudioOrgPem}"
           }
+          COMMENTED OUT IN PRO ONLY */
 
           // upload debug symbols to Sentry
           withCredentials([string(credentialsId: 'ide-sentry-api-key', variable: 'SENTRY_API_KEY')]){
@@ -160,8 +169,6 @@ pipeline {
               }
             }
           }
-
-          */
 
           // publish build to dailies page
           withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {

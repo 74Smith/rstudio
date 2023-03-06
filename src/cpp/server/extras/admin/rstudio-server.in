@@ -50,6 +50,18 @@ unlockUser() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
 }
 
+getAwsRoleArns() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db get-aws-role-arns "$1"
+}
+
+setAwsRoleArns() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db set-aws-role-arns "$1" --role-arns="$2"
+}
+
+unsetAwsRoleArns() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unset-aws-role-arns "$1"
+}
+
 stopNode() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db stop-node
 }
@@ -78,8 +90,8 @@ migrateDb() {
   ${CMAKE_INSTALL_PREFIX}/bin/migrate.sh
 }
 
-installVSCode() {
-  ${CMAKE_INSTALL_PREFIX}/extras/scripts/install-vs-code "$@"
+configureVSCode() {
+  ${CMAKE_INSTALL_PREFIX}/extras/scripts/configure-vs-code "$@"
 }
 
 installVSCodeExt() {
@@ -101,7 +113,7 @@ launcherSessionsEnabled() {
 
 killLauncherSession() {
   echo "Killing launcher session $1"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/kill_session" "[\"$1\", \"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/kill_session" "[\"$1\", \"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
@@ -116,7 +128,7 @@ killLauncherSession() {
 
 suspendLauncherSession() {
   echo "Suspending launcher session $1"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[false]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[false]")
   if [ $? -eq 0 ]; then
     (echo $output | grep "error") &> /dev/null
     if [ $? -eq 1 ]; then
@@ -131,7 +143,7 @@ suspendLauncherSession() {
 
 forceSuspendLauncherSession() {
   echo "Force suspending launcher session $1"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[true]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_session_rpc/$(serverUser)/$1/suspend_session" "[true]")
   if [ $? -eq 0 ]; then
     (echo $output | grep "error") &> /dev/null
     if [ $? -eq 1 ]; then
@@ -146,7 +158,7 @@ forceSuspendLauncherSession() {
 
 suspendAllLauncherSessions() {
   echo "Suspending all launcher sessions"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/suspend_all_sessions" "[false, \"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/suspend_all_sessions" "[false, \"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
@@ -162,7 +174,7 @@ suspendAllLauncherSessions() {
 
 forceSuspendAllLauncherSessions() {
   echo "Force suspending all launcher sessions"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/suspend_all_sessions" "[true, \"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/suspend_all_sessions" "[true, \"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
@@ -178,7 +190,7 @@ forceSuspendAllLauncherSessions() {
 
 killAllLauncherSessions() {
   echo "Killing all launcher sessions"
-  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "job_launcher_rpc/kill_all_sessions" "[\"$(serverUser)\"]")
+  output=$(${CMAKE_INSTALL_PREFIX}/bin/rpcsend "/job_launcher_rpc/kill_all_sessions" "[\"$(serverUser)\"]")
   if [ $? -eq 0 ]; then
     (echo $output | grep '"result":true') &> /dev/null
     if [ $? -eq 0 ]; then
@@ -209,15 +221,11 @@ case "$1" in
     stop)
         if isServerRunning ; then stopNode; fi
         daemonCmd "stop"
-        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
-        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     restart)
         testConfig || exit $?
         daemonCmd "restart"
-        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
-        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     test-config)
@@ -326,8 +334,6 @@ case "$1" in
         mkdir -p /var/lib/rstudio-server
         touch /var/lib/rstudio-server/offline
         daemonCmd "restart"
-        if (pidof rsession >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rsession; fi
-        if (pidof rworkspaces >/dev/null); then killall -s USR2 $2 $3 $4 $5 $6 $7 $8 $9 rworkspaces; fi
         ;;
 
     online)
@@ -398,6 +404,18 @@ case "$1" in
         unlockUser $2
         ;;
 
+    get-aws-role-arns)
+        getAwsRoleArns "$2"
+        ;;
+    
+    set-aws-role-arns)
+        setAwsRoleArns "$2" "$3"
+        ;;
+    
+    unset-aws-role-arns)
+        unsetAwsRoleArns "$2" " "
+        ;;
+    
     list-nodes)
        listNodes
        ;;
@@ -441,7 +459,12 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ;;
 
     install-vs-code)
-        installVSCode "$${EMPTY}{@:2}"
+           echo "The install-vs-code command is deprecated, use configure-vs-code instead"
+           exit 1
+           ;;
+ 
+    configure-vs-code)
+        configureVSCode "$${EMPTY}{@:2}"
         ;;
 
     install-vs-code-ext)
@@ -449,8 +472,8 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|install-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
         echo ""
-        echo "See the RStudio Administration Guide or run 'man rstudio-server' for documentation on supported commands."
+        echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2
 esac

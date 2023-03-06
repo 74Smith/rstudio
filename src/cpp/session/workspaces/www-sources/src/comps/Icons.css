@@ -1,0 +1,23 @@
+.icon-container{
+  background-color: transparent;
+  border-radius: 0;
+  color: var(--black);
+}
+
+.icon-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.75em;
+}
+
+.icon-container > * {
+  z-index: 100;
+}
+
+.icon-container .icon-image {
+  overflow: hidden;
+  filter: drop-shadow(0 -1px 0 var(--grey68)) drop-shadow(0 1px 0 var(--grey68))
+          drop-shadow(-1px 0 0 var(--grey68)) drop-shadow(1px 0 0 var(--grey68));
+}

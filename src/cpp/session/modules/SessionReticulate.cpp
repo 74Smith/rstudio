@@ -1,10 +1,10 @@
 /*
  * SessionReticulate.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -56,6 +56,8 @@ void updateReticulatePython(bool forInit)
    s_reticulatePython = core::system::getenv("RETICULATE_PYTHON");
    if (s_reticulatePython.empty())
    {
+      // Will check if RETICULATE_PYTHON_FALLBACK is set,
+      // unless higher priority Python config has already been found
       Error error = r::exec::RFunction(".rs.inferReticulatePython")
             .call(&s_reticulatePython);
 

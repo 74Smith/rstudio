@@ -1,10 +1,10 @@
 /*
  * Modal.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -13,7 +13,7 @@
  *
  */
 
-import React from 'react';
+import React, { createRef, useCallback } from 'react';
 import ReactDOM from 'react-dom';
 import { useRef, useState, useEffect } from 'react';
 import './Modal.css';
@@ -22,8 +22,31 @@ const modalLayer = document.createElement('div');
 modalLayer.className = 'rstudio-modal modal-layer';
 document.body.appendChild(modalLayer);
 
+// create a focus trap for people who tab into the document
+// from outside of it. Focus will be automatically forwarded
+// to the modalLayer, which forwards focus to any dialog
+const focusTrap = document.createElement('div');
+focusTrap.style.position = 'fixed';
+focusTrap.className = 'visually-hidden';
+focusTrap.tabIndex = 0;
+focusTrap.addEventListener('focus', () => {
+  modalLayer.focus();
+});
+
+const appLayer = document.getElementById('app') as HTMLDivElement | undefined;
+
 const setLayerVisible = (show = true) => {
   modalLayer.classList.toggle('visible', show);
+  modalLayer.tabIndex = show ? 0 : -1;
+  modalLayer.setAttribute('aria-hidden', `${!show}`);
+  appLayer?.setAttribute('aria-hidden', `${show}`);
+  if (show) { 
+    document.body.prepend(focusTrap);
+    appLayer?.setAttribute('inert', ''); 
+  } else { 
+    focusTrap.remove();
+    appLayer?.removeAttribute('inert'); 
+  }
 };
 
 type DismissFn = (accepted: boolean, checked: boolean, input: string) => void;
@@ -38,10 +61,12 @@ export interface IModalProps {
   cancelText?: string;
   acceptText?: string;
   onDismiss?: DismissFn;
+  disableDismiss?: boolean;
   visible?: boolean;
   children?: React.ReactNode;
   maxHeight?: string;
   actions?: React.ReactNode;
+  autoFocus?: boolean
 }
 
 const dismissals = new Set<DismissFn>();
@@ -67,6 +92,9 @@ const dismissOthers = (fn?: DismissFn) => {
   }
 };
 
+let timerId = -1;
+let openerEl: HTMLElement | null = null;
+
 export default function Modal({
   title,
   checkbox,
@@ -80,7 +108,9 @@ export default function Modal({
   visible: propVisible,
   children,
   maxHeight,
-  actions
+  actions,
+  autoFocus = true,
+  disableDismiss = false
 }: IModalProps): JSX.Element | null {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -89,14 +119,19 @@ export default function Modal({
 
   const [ rendered, setRendered ] = useState(propVisible ?? false);
 
+  const dialogRef = createRef<HTMLDivElement>();
+
   useEffect(() => {
-    let timerId = -1;
     const setModalVisible = (show = true) => {
+      window.clearTimeout(timerId);
       if (!show) {
+        const returnFocusEl = openerEl;
         timerId = window.setTimeout(() => {
           setRendered(false);
+          returnFocusEl?.focus();
         }, 150);
       } else {
+        openerEl = document.activeElement as HTMLElement;
         setRendered(true);
         timerId = window.setTimeout(() => {
           inputRef.current?.select();
@@ -114,6 +149,7 @@ export default function Modal({
   useEffect(() => {
     setInput(propInput || '');
   }, [ propInput, propVisible ]);
+
 
   const toggleCheckbox = () => {
     setChecked(!checked);
@@ -134,26 +170,39 @@ export default function Modal({
 
   useEffect(() => {
     const onKeyUp = (evt: KeyboardEvent) => {
-      if (evt.key === 'Escape') {
+      if (evt.code === 'Escape') {
         onDismiss?.(false, false, '');
+        return;
       }
     };
+
+    const onFocus = () => {
+      // this is a focus trap
+      if (!dialogRef.current) { return; } 
+      dialogRef.current.focus();
+    };
+
     if (propVisible) {
-      if (propVisible) {
-        dismissOthers(onDismiss);
-      }
+      dismissOthers(onDismiss);
       addDismissal(onDismiss);
       window.addEventListener('keyup', onKeyUp);
+      modalLayer.addEventListener('focus', onFocus);
     } else {
       removeDismissal(onDismiss);
       window.removeEventListener('keyup', onKeyUp);
+      modalLayer.removeEventListener('focus', onFocus);
     }
 
     return () => {
       removeDismissal(onDismiss);
       window.removeEventListener('keyup', onKeyUp);
+      modalLayer.removeEventListener('focus', onFocus);
     };
-  }, [ propVisible, onDismiss ]);
+  }, [ propVisible, onDismiss, dialogRef ]);
+
+  const onRef = useCallback((el: HTMLElement | null) => {
+    el?.focus();
+  }, []);
    
   // either return no element, so nothing is added to DOM,
   // or return a portal to the element using the modal-layer
@@ -161,7 +210,14 @@ export default function Modal({
     null
     :
     ReactDOM.createPortal(
-      <div className={ `modal-dialog${rendered ? ' visible' : ''}` } role="document">
+      <div 
+        className={ `modal-dialog${rendered ? ' visible' : ''}` } 
+        role="dialog"
+        tabIndex={ 0 } 
+        aria-label={ title }
+        aria-modal
+        ref={ dialogRef }
+      >
         <div className="rstudio-modal modal-content">
           <div className="modal-header">
             <h4 className="modal-title">{ title }</h4>
@@ -184,7 +240,7 @@ export default function Modal({
                     size={ 48 }
                     defaultValue={ input }
                     onChange={ updatePrompt }
-                    onKeyUp={ (evt: React.KeyboardEvent<HTMLInputElement>) => {
+                    onKeyDown={ (evt: React.KeyboardEvent<HTMLInputElement>) => {
                       if (evt.key === 'Enter') {
                         onAccept();
                       }
@@ -209,20 +265,40 @@ export default function Modal({
             { actions ? actions : null }
             { cancellable && (
               <button
-                type="button"
                 id="modalCancelBtn"
                 className="btn btn-default"
                 data-dismiss="modal"
                 onClick={ onCancel }
+                { ...(autoFocus && disableDismiss) && { 
+                  ref: onRef
+                } }
               >
                 { cancelText }
               </button>
             ) }
-            <button id="modalOkBtn" type="button" className="btn btn-primary" onClick={ onAccept }>
+            <button 
+              id="modalOkBtn" 
+              className={ `btn btn-primary${ disableDismiss ? ' disabled' : ''}` } 
+              disabled={ disableDismiss }
+              onClick={ onAccept }
+              { ...(autoFocus && !disableDismiss) && { 
+                ref: onRef 
+              } }
+            >
               { acceptText || 'Close' }
             </button>
           </div>
         </div>
+        <div 
+          id="focus-trap-end"
+          className="visually-hidden"
+          tabIndex={ 0 }
+          onFocus={ () => { 
+            // this is a focus trap
+            if (!dialogRef.current) { return; } 
+            dialogRef.current.focus();
+          } }
+        />
       </div>,
       modalLayer
     );

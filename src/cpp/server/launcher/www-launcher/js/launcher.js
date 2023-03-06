@@ -13,6 +13,53 @@ var __extends = (this && this.__extends) || (function () {
         d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
     };
 })();
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g;
+    return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
 var LauncherControl = (function () {
     function LauncherControl() {
     }
@@ -89,8 +136,10 @@ var ImageControl = (function (_super) {
             other.text = "Other...";
             this.select.appendChild(other);
             this.select.addEventListener('change', function () {
+                var _a;
                 if (_this.select.selectedIndex === _this.select.options.length - 1) {
                     _this.buildInput();
+                    (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, _this.input.value);
                 }
             });
         }
@@ -112,9 +161,11 @@ var ImageControl = (function (_super) {
         if (this.images && this.images.length > 0) {
             var more = document.createElement('a');
             more.className = this.uiOptions.link_label_class;
-            more.innerText = "Show list";
+            more.textContent = "Show list";
             more.addEventListener('click', function () {
+                var _a;
                 _this.buildSelect();
+                (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, _this.select.value);
             });
             this.group.appendChild(more);
         }
@@ -132,11 +183,11 @@ var ImageControl = (function (_super) {
         fixed.id = this.controlId;
         if (this.defaultImage) {
             this.fixed = this.defaultImage;
-            fixed.innerText = this.defaultImage;
+            fixed.textContent = this.defaultImage;
         }
         else {
             this.fixed = "";
-            fixed.innerText = "Default";
+            fixed.textContent = "Default";
         }
         this.group.appendChild(fixed);
     };
@@ -210,7 +261,7 @@ var LimitInput = (function () {
         else {
             this.input.placeholder = "Default";
         }
-        this.input.addEventListener("blur", function (evt) {
+        this.input.addEventListener("blur", function () {
             _this.validateInput();
         });
         this.clearHint();
@@ -338,32 +389,41 @@ var PlacementControl = (function (_super) {
         return _this;
     }
     PlacementControl.prototype.label = function () {
-        return this.name.substr(0, 1).toUpperCase() + this.name.substr(1);
+        return this.name.slice(0, 1).toUpperCase() + this.name.slice(1);
     };
     PlacementControl.prototype.create = function (column, group) {
+        var _this = this;
         if (this.values.length > 0) {
-            var select = document.createElement('select');
-            select.className = this.uiOptions.select_class;
-            select.id = this.controlId;
+            var select_1 = document.createElement('select');
+            select_1.className = this.uiOptions.select_class;
+            select_1.id = this.controlId;
             var defaultVal = document.createElement('option');
             defaultVal.value = "";
             defaultVal.text = "Default";
-            select.add(defaultVal);
+            select_1.add(defaultVal);
             for (var _i = 0, _a = this.values; _i < _a.length; _i++) {
                 var val = _a[_i];
                 var option = document.createElement('option');
                 option.value = val;
                 option.text = val;
-                select.add(option);
+                select_1.add(option);
             }
-            this.select = select;
-            group.appendChild(select);
+            select_1.addEventListener('change', function () {
+                var _a;
+                (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, select_1.value);
+            });
+            this.select = select_1;
+            group.appendChild(select_1);
         }
         else {
             this.input = document.createElement('input');
             this.input.type = "text";
             this.input.className = this.uiOptions.textbox_class;
             this.input.id = this.controlId;
+            this.input.addEventListener('change', function () {
+                var _a;
+                (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, _this.input.value);
+            });
             group.appendChild(this.input);
         }
     };
@@ -437,6 +497,7 @@ var ResourceControl = (function (_super) {
         return description;
     };
     ResourceControl.prototype.create = function (column, group) {
+        var _this = this;
         var units = this.resourceUnits(this.limit.type);
         var controlParent = group;
         var groupTable;
@@ -470,6 +531,13 @@ var ResourceControl = (function (_super) {
         var hint = document.createElement('small');
         column.appendChild(hint);
         this.input = new LimitInput(input, hint, this.uiOptions, this.limit, units);
+        input.addEventListener('blur', function () {
+            var _a;
+            if (!_this.input.validateInput()) {
+                return;
+            }
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, _this.input.value());
+        });
     };
     ResourceControl.prototype.value = function () {
         if (this.input.value() === "") {
@@ -490,6 +558,7 @@ var LabeledFormControl = (function () {
         this.uiOptions = uiOptions;
         this.host = document.createElement('div');
         this.host.className = uiOptions.form_group_class;
+        this.host.id = LabeledFormControl.idFromLabel(labelText).replace('rstudio_label_', 'rstudio_group_');
         this.controlParent = this.host;
         this.controlId = LabeledFormControl.idFromLabel(labelText);
         var label = document.createElement('label');
@@ -534,97 +603,184 @@ var LabeledFormControl = (function () {
     };
     return LabeledFormControl;
 }());
+var ResourceProfileControl = (function (_super) {
+    __extends(ResourceProfileControl, _super);
+    function ResourceProfileControl(profiles) {
+        var _this = _super.call(this) || this;
+        _this.profiles = profiles;
+        _this.select = null;
+        return _this;
+    }
+    ResourceProfileControl.prototype.label = function () {
+        return 'Resource Profile';
+    };
+    ResourceProfileControl.prototype.create = function (column, group) {
+        var _this = this;
+        var _a;
+        var prettifyName = function (p) { return p.replace(/[-_]/g, ' ').
+            replace(/(^|\s)\S/g, function (t) { return t.toUpperCase(); }); };
+        var select = document.createElement('select');
+        select.className = this.uiOptions.select_class;
+        select.id = this.controlId;
+        for (var _i = 0, _b = this.profiles; _i < _b.length; _i++) {
+            var profile = _b[_i];
+            var option = document.createElement('option');
+            option.text = (_a = profile.displayName) !== null && _a !== void 0 ? _a : prettifyName(profile.name);
+            option.value = profile.name;
+            select.add(option);
+        }
+        select.addEventListener('change', function () {
+            var _a;
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, select.value);
+        });
+        this.select = select;
+        group.appendChild(select);
+    };
+    ResourceProfileControl.prototype.isCustom = function () {
+        var _a, _b;
+        return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.options[this.select.selectedIndex].value) === 'custom') !== null && _b !== void 0 ? _b : false;
+    };
+    ResourceProfileControl.prototype.profile = function () {
+        var _a;
+        return (_a = this.select) === null || _a === void 0 ? void 0 : _a.options[this.select.selectedIndex].value;
+    };
+    ResourceProfileControl.prototype.limits = function () {
+        var current = this.profile();
+        for (var _i = 0, _a = this.profiles; _i < _a.length; _i++) {
+            var profile = _a[_i];
+            if (current == profile.name) {
+                return profile.limits;
+            }
+        }
+        return new Array();
+    };
+    ResourceProfileControl.prototype.set = function (value) {
+        if (value === null) {
+            return;
+        }
+        if (this.select !== null) {
+            for (var i = 0; i < this.select.options.length; i++) {
+                if (this.select.options[i].value === value) {
+                    this.select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+    };
+    return ResourceProfileControl;
+}(LauncherControl));
 var LauncherUI = (function () {
     function LauncherUI(host, rpcUrlPrefix, input, uiOptions) {
         this.host = host;
         this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
         this.uiOptions = uiOptions;
+        this.canStartSession = true;
     }
     LauncherUI.prototype.initialize = function () {
-        var _this = this;
-        this.host.innerText = "Loading...";
-        if (this.uiOptions == undefined) {
-            this.uiOptions = {
-                fieldset_class: "",
-                form_group_class: "form-group",
-                input_addon_class: "input-group-addon",
-                input_hint_class: "form-text text-muted",
-                input_hint_error_class: "form-text text-muted input-error",
-                job_name_label: "Session Name",
-                job_name_placeholder: "New Session",
-                label_class: "col-sm-3 control-label",
-                link_label_class: "",
-                select_class: "form-control",
-                show_legend: true,
-                table_layout: false,
-                textbox_class: "form-control",
-                textbox_error_class: "form-control input-error"
-            };
-            this.availableClusters = [];
-        }
-        var metas = document.getElementsByTagName("meta");
-        var csrfToken = "";
-        for (var i = 0; i < metas.length; i++) {
-            if (metas[i].getAttribute("name") === "rs-csrf-token") {
-                var val = metas[i].getAttribute("content");
-                if (val != null) {
-                    csrfToken = val;
+        var _a;
+        return __awaiter(this, void 0, void 0, function () {
+            var metas, csrfToken, i, val, resultText, result, xhr;
+            var _this = this;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        this.host.textContent = "Loading...";
+                        this.availableClusters = [];
+                        this.uiOptions = __assign({ fieldset_class: "", form_group_class: "form-group", input_addon_class: "input-group-addon", input_hint_class: "form-text text-muted", input_hint_error_class: "form-text text-muted input-error", job_name_label: "Session Name", job_name_placeholder: "New Session", label_class: "col-sm-3 control-label", link_label_class: "", select_class: "form-control", show_legend: true, table_layout: false, textbox_class: "form-control", textbox_error_class: "form-control input-error" }, this.uiOptions);
+                        metas = document.getElementsByTagName("meta");
+                        csrfToken = "";
+                        for (i = 0; i < metas.length; i++) {
+                            if (metas[i].getAttribute("name") === "rs-csrf-token") {
+                                val = metas[i].getAttribute("content");
+                                if (val != null) {
+                                    csrfToken = val;
+                                }
+                            }
+                        }
+                        if (!(typeof this.rpcUrlPrefix === 'function')) return [3, 2];
+                        return [4, this.rpcUrlPrefix()];
+                    case 1:
+                        resultText = _b.sent();
+                        result = null;
+                        try {
+                            result = JSON.parse(resultText);
+                        }
+                        catch (e) {
+                            this.host.textContent = "Failed to parse result: " + resultText;
+                            console.error(e);
+                            return [2];
+                        }
+                        try {
+                            this.renderUI(result, this.uiOptions);
+                            (_a = this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(this, this.getLaunchSpec());
+                        }
+                        catch (e) {
+                            this.host.textContent = "Failed to render UI from server result: " + JSON.stringify(result, null, 2);
+                            console.error(e);
+                        }
+                        return [2];
+                    case 2:
+                        xhr = new XMLHttpRequest();
+                        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
+                        xhr.setRequestHeader('Content-Type', 'application/json');
+                        xhr.timeout = 5000;
+                        if (csrfToken !== "") {
+                            xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
+                        }
+                        xhr.onload = function () {
+                            var _a;
+                            var result = null;
+                            try {
+                                result = JSON.parse(xhr.responseText);
+                            }
+                            catch (e) {
+                                _this.host.textContent = "Failed to parse result: " + xhr.responseText;
+                                return;
+                            }
+                            if (result.hasOwnProperty("error")) {
+                                console.log("Failed to execute job_launcher_rpc/get_info");
+                                console.log(result);
+                                _this.renderError(result.error);
+                                return;
+                            }
+                            try {
+                                _this.renderUI(result, _this.uiOptions);
+                                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+                            }
+                            catch (e) {
+                                _this.host.textContent = "Failed to render UI from server result: " + xhr.responseText;
+                            }
+                        };
+                        xhr.onerror = function () {
+                            _this.host.textContent = xhr.statusText;
+                        };
+                        xhr.send(JSON.stringify({ method: "get_info" }));
+                        return [2];
                 }
-            }
-        }
-        var xhr = new XMLHttpRequest();
-        xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
-        xhr.setRequestHeader('Content-Type', 'application/json');
-        xhr.timeout = 5000;
-        if (csrfToken !== "") {
-            xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
-        }
-        xhr.onload = function () {
-            var _a;
-            var result = null;
-            try {
-                result = JSON.parse(xhr.responseText);
-            }
-            catch (e) {
-                _this.host.innerText = "Failed to parse result: " + xhr.responseText;
-                return;
-            }
-            if (result.hasOwnProperty("error")) {
-                console.log("Failed to execute job_launcher_rpc/get_info");
-                console.log(result);
-                _this.renderError(result.error);
-                return;
-            }
-            try {
-                _this.renderUI(result, _this.uiOptions);
-                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
-            }
-            catch (e) {
-                _this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
-            }
-        };
-        xhr.onerror = function () {
-            _this.host.innerText = xhr.statusText;
-        };
-        xhr.send(JSON.stringify({ method: "get_info" }));
+            });
+        });
     };
     LauncherUI.prototype.setOnLaunchSpecModified = function (value) {
         this.onLaunchSpecModified = value;
+    };
+    LauncherUI.prototype.setOnUiRender = function (value) {
+        this.onUiRender = value;
     };
     LauncherUI.prototype.renderError = function (error) {
         this.host.innerHTML = "";
         var bar = document.createElement('div');
         bar.className = "alert alert-danger";
-        bar.innerText = "Error " + error.code + ": " + error.message;
+        bar.textContent = "Error " + error.code + ": " + error.message;
         this.host.appendChild(bar);
         var msg = document.createElement('p');
-        msg.innerText = error.error.category + " error " + error.error.code + ": " +
+        msg.textContent = error.error.category + " error " + error.error.code + ": " +
             error.error.message;
         this.host.appendChild(msg);
     };
     LauncherUI.prototype.renderUI = function (info, uiOptions) {
         var _this = this;
+        var _a;
         this.info = info;
         this.host.innerHTML = "";
         var form = document.createElement('form');
@@ -654,9 +810,12 @@ var LauncherUI = (function () {
         if (!this.input.show_workbenches) {
             workbenchControl.host.style.display = "none";
         }
+        var allWorkbenches = Object.keys(info.workbenches);
+        var filteredWorkbenches = this.input.workbenches.filter(function (workbench) { return allWorkbenches.indexOf(workbench) !== -1; });
+        this.input.workbenches = filteredWorkbenches;
         this.workbench.className = this.uiOptions.select_class;
-        for (var _i = 0, _a = this.input.workbenches; _i < _a.length; _i++) {
-            var workbench = _a[_i];
+        for (var _i = 0, filteredWorkbenches_1 = filteredWorkbenches; _i < filteredWorkbenches_1.length; _i++) {
+            var workbench = filteredWorkbenches_1[_i];
             var option = document.createElement('option');
             option.value = workbench;
             option.text = workbench;
@@ -669,16 +828,12 @@ var LauncherUI = (function () {
             if (!dirty) {
                 nameInput.value = _this.input.default_names[target.selectedIndex] || _this.input.default_names[0];
             }
-            _this.populateAvailableClusters(_this.input.workbenches[target.selectedIndex]);
+            _this.populateAvailableClusters(filteredWorkbenches[target.selectedIndex]);
             _this.showClusterOptions(_this.cluster.selectedIndex);
             (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
         });
-        var index = this.input.workbenches.indexOf("RStudio");
-        if (index == -1) {
-            index = 0;
-        }
-        this.workbench.selectedIndex = index;
-        var workbenchName = this.input.workbenches[index];
+        this.workbench.selectedIndex = 0;
+        var workbenchName = this.input.workbenches[0];
         workbenchHost.appendChild(this.workbench);
         workbenchControl.addControl(workbenchHost);
         form.appendChild(workbenchControl.host);
@@ -697,12 +852,50 @@ var LauncherUI = (function () {
         clusterHost.appendChild(this.cluster);
         clusterControl.addControl(clusterHost);
         form.appendChild(clusterControl.host);
+        if (this.input.aws_roles && this.input.aws_roles.length > 0) {
+            var awsRoleControl_1 = new LabeledFormControl(this.uiOptions, 'AWS Role');
+            this.awsRole = document.createElement('select');
+            this.awsRole.id = awsRoleControl_1.controlId;
+            this.awsRole.className = this.uiOptions.select_class;
+            this.awsRole.addEventListener('change', function () {
+                var _a;
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+            });
+            for (var _b = 0, _c = this.input.aws_roles; _b < _c.length; _b++) {
+                var role = _c[_b];
+                var option = document.createElement('option');
+                option.value = role;
+                option.text = role;
+                if (this.input.default_aws_role === role) {
+                    option.selected = true;
+                }
+                if (this.resuming() && this.input.launch_spec.aws_role) {
+                    if (role === this.input.launch_spec.aws_role) {
+                        option.selected = true;
+                    }
+                }
+                this.awsRole.add(option);
+            }
+            var awsRoleHost = document.createElement('div');
+            awsRoleHost.className = "col-sm-6 input-group";
+            awsRoleHost.appendChild(this.awsRole);
+            awsRoleControl_1.addControl(awsRoleHost);
+            form.appendChild(awsRoleControl_1.host);
+            var controlVisibility = function () {
+                var workbench = _this.input.workbenches[_this.workbench.selectedIndex];
+                var hide = workbench !== 'RStudio';
+                awsRoleControl_1.host.style.display = hide ? 'none' : '';
+                awsRoleControl_1.host.ariaHidden = "".concat(hide);
+            };
+            this.workbench.addEventListener("change", controlVisibility);
+        }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
             this.options.className = this.uiOptions.fieldset_class;
         form.appendChild(this.options);
         this.host.appendChild(form);
         this.showClusterOptions(this.cluster.selectedIndex);
+        (_a = this.onUiRender) === null || _a === void 0 ? void 0 : _a.call(this, info, uiOptions);
     };
     LauncherUI.prototype.hasCollection = function (collection) {
         return typeof collection !== "undefined" &&
@@ -759,12 +952,37 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.showClusterOptions = function (index) {
         var _this = this;
+        var _a, _b;
         this.options.innerHTML = "";
         this.image = null;
         this.limits = new Array();
         this.constraints = new Array();
         var cluster = this.availableClusters[index];
+        if (!cluster) {
+            return;
+        }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
+        var workbenchObj = this.info.workbenches[workbench];
+        this.canStartSession = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
+        if (!this.canStartSession && workbenchObj.lang) {
+            var sessionName = workbench;
+            if (sessionName === "RStudio") {
+                sessionName += " Pro";
+            }
+            var lang = workbenchObj.lang.name;
+            var url = "";
+            if (lang === "Jupyter") {
+                url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
+            }
+            else if (lang === "R") {
+                url = "https://docs.posit.co/resources/install-r/";
+            }
+            else if (lang === "code-server") {
+                url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html";
+            }
+            this.options.innerHTML = "\n        </br>\n        <p>\n        ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n          Please contact your system administrator for assistance.\n          </p>\n        </br>\n        <p>\n        More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n          </p>");
+            return;
+        }
         var filterFunc = function (property, item) {
             var workbenchInfo = item.workbenches[workbench];
             if (workbenchInfo) {
@@ -788,6 +1006,7 @@ var LauncherUI = (function () {
                 break;
         }
         if (!this.hasCollection(cluster.resourceLimits) &&
+            !this.hasCollection(cluster.resourceProfiles) &&
             !this.hasCollection(cluster.placementConstraints) &&
             !this.hasCollection(cluster.queues) &&
             !this.hasCollection(availableImages)) {
@@ -795,19 +1014,72 @@ var LauncherUI = (function () {
         }
         if (this.uiOptions.show_legend) {
             var legend = document.createElement('legend');
-            legend.innerText = 'Options';
+            legend.textContent = 'Cluster Options';
             legend.className = 'options';
             this.options.appendChild(legend);
         }
+        if (this.hasCollection(cluster.resourceProfiles) && cluster.resourceProfiles.length > 0) {
+            var control_1 = new ResourceProfileControl(cluster.resourceProfiles);
+            control_1.onChange = function () {
+                var _a;
+                if (control_1.isCustom()) {
+                    for (var _i = 0, _b = _this.limitElements; _i < _b.length; _i++) {
+                        var elem = _b[_i];
+                        elem.input.disabled = false;
+                    }
+                }
+                else {
+                    for (var _c = 0, _d = _this.limitElements; _c < _d.length; _c++) {
+                        var elem = _d[_c];
+                        elem.input.disabled = true;
+                        for (var _e = 0, _f = control_1.limits(); _e < _f.length; _e++) {
+                            var plimit = _f[_e];
+                            if (elem.limit.type == plimit.type) {
+                                elem.set(plimit.value);
+                            }
+                        }
+                    }
+                }
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+            };
+            this.resourceProfile = control_1;
+            this.options.appendChild(control_1.make(this.uiOptions));
+            if (this.resuming()) {
+                if (this.input.launch_spec.resource_profile) {
+                    control_1.set(this.input.launch_spec.resource_profile);
+                }
+                else if (this.input.launch_spec.resource_limits.length > 0) {
+                    control_1.set("custom");
+                }
+            }
+        }
         if (this.hasCollection(cluster.resourceLimits)) {
-            for (var _i = 0, _a = cluster.resourceLimits; _i < _a.length; _i++) {
-                var limit = _a[_i];
+            this.limitElements = new Array();
+            for (var _i = 0, _c = cluster.resourceLimits; _i < _c.length; _i++) {
+                var limit = _c[_i];
+                if (limit.type == "CPU Request" || limit.type == "Memory Request") {
+                    continue;
+                }
                 var control = new ResourceControl(limit);
+                control.onChange = function () {
+                    var _a;
+                    (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+                };
                 this.limits.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
+                if (this.resourceProfile && !this.resourceProfile.isCustom()) {
+                    control.input.input.disabled = true;
+                    for (var _d = 0, _e = this.resourceProfile.limits(); _d < _e.length; _d++) {
+                        var plimit = _e[_d];
+                        if (limit.type == plimit.type) {
+                            control.set(plimit.value);
+                        }
+                    }
+                }
+                this.limitElements.push(control.input);
                 if (this.resuming()) {
-                    for (var _b = 0, _c = this.input.launch_spec.resource_limits; _b < _c.length; _b++) {
-                        var l = _c[_b];
+                    for (var _f = 0, _g = this.input.launch_spec.resource_limits; _f < _g.length; _f++) {
+                        var l = _g[_f];
                         if (l.type === limit.type) {
                             control.set(l.value);
                             break;
@@ -818,8 +1090,8 @@ var LauncherUI = (function () {
         }
         if (this.hasCollection(cluster.placementConstraints)) {
             var constraints = {};
-            for (var _d = 0, _e = cluster.placementConstraints; _d < _e.length; _d++) {
-                var constraint = _e[_d];
+            for (var _h = 0, _j = cluster.placementConstraints; _h < _j.length; _h++) {
+                var constraint = _j[_h];
                 if (typeof constraints[constraint.name] === "undefined") {
                     constraints[constraint.name] = new Array();
                 }
@@ -829,11 +1101,15 @@ var LauncherUI = (function () {
             }
             for (var constraint in constraints) {
                 var control = new PlacementControl(constraint, constraints[constraint]);
+                control.onChange = function () {
+                    var _a;
+                    (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+                };
                 this.constraints.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
                 if (this.resuming()) {
-                    for (var _f = 0, _g = this.input.launch_spec.placement_constraints; _f < _g.length; _f++) {
-                        var p = _g[_f];
+                    for (var _k = 0, _l = this.input.launch_spec.placement_constraints; _k < _l.length; _k++) {
+                        var p = _l[_k];
                         if (p.name === constraint) {
                             control.set(p.value);
                             break;
@@ -850,7 +1126,6 @@ var LauncherUI = (function () {
                 control.set(this.input.launch_spec.queues[0]);
             }
         }
-        var workbenchObj = this.info.workbenches[workbench];
         var defaultImage = "";
         if (workbenchObj)
             defaultImage = workbenchObj.default_image;
@@ -875,7 +1150,7 @@ var LauncherUI = (function () {
         var spec = {};
         spec.name = this.name.value;
         var selected = this.cluster.options[this.cluster.selectedIndex];
-        spec.cluster = selected.value;
+        spec.cluster = (selected === null || selected === void 0 ? void 0 : selected.value) || '';
         var ok = true;
         for (var _i = 0, _a = this.limits; _i < _a.length; _i++) {
             var limit = _a[_i];
@@ -915,6 +1190,15 @@ var LauncherUI = (function () {
             spec.container_image = "";
             spec.default_image = "";
             spec.container_images = [""];
+        }
+        if (this.awsRole && this.awsRole.value !== "None") {
+            spec.aws_role = this.awsRole.value;
+        }
+        if (this.resourceProfile) {
+            spec.resource_profile = this.resourceProfile.profile();
+            if (!this.resourceProfile.isCustom()) {
+                spec.resource_limits = new Array();
+            }
         }
         return spec;
     };

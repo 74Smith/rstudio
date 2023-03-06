@@ -1,10 +1,10 @@
 #
 #  compile-themes.R
 #
-# Copyright (C) 2022 by RStudio, PBC
+# Copyright (C) 2022 by Posit Software, PBC
 #
-# Unless you have received this program directly from RStudio pursuant
-# to the terms of a commercial license agreement with RStudio, then
+# Unless you have received this program directly from Posit Software pursuant
+# to the terms of a commercial license agreement with Posit Software, then
 # this program is licensed to you under the terms of version 3 of the
 # GNU Affero General Public License. This program is distributed WITHOUT
 # ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -647,6 +647,18 @@
            background)
 })
 
+.rs.addFunction("show_xterm16", function() {
+  names <- sprintf("%-8s ", c("black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"))
+  colors <- glue::glue(
+    "{names}  ", 
+    "\033[{40 + 0:7}m     \033[49m \033[{30 + 0:7}mxtermColor{0:7}\033[39m", "    ",
+    "\033[{100 + 0:7}m     \033[49m \033[{90 + 0:7}mxtermColor{8 + 0:7}\033[39m", 
+  )
+  cat("name       standard             bright\n\n")
+  writeLines(colors)
+  cat("\n")
+})
+
 .rs.addFunction("create_xterm_color_rules", function(background, foreground, isDark, xterm16ColorMap = NULL) {
 
    default_16_colors_light <- c(
@@ -1196,6 +1208,30 @@
          ".xtermBgColor255 { background-color: #eeeeee; }")
 })
 
+.rs.addFunction("themes_rainbow_indent_guides", function(colors = c("#ed90a4", "#d3a263", "#99b657", "#33c192", "#00bdce", "#94a9eb", "#dc91db")) {
+   n <- length(colors)
+
+   content <- "/* Rainbow indent lines */"
+   for (i in seq_len(n)) {
+      content <- c(content, 
+         paste0(".rstudio_rainbow_indent_guides .ace_line .ace_indent-guide:nth-child(", n ,"n+", i, "){" ), 
+         paste0("    background: linear-gradient(to left, ", colors[i], "bb 1px, transparent 1px, transparent);"),
+         "}"
+      )
+   }
+
+   content <- c(content, "/* Rainbow indent fills */")
+   for (i in seq_len(n)) {
+      content <- c(content, 
+         paste0(".rstudio_rainbow_indent_fills .ace_line .ace_indent-guide:nth-child(", n ,"n+", i, "){" ), 
+         paste0("    background: linear-gradient(to left, ", colors[i], "bb 1px, ", colors[i], "77 1px, ",colors[i],"77 );"),
+         "}"
+      )
+   }
+
+   content
+})
+
 .rs.addFunction("themes_static_rules", function(isDark) {
    content <- paste(".editor_dark.ace_editor_theme a {",
                     "   color: #FFF !important;",
@@ -1416,6 +1452,11 @@
    content <- c(content,
                 .rs.themes_static_rules(isDark)) 
    
+   # rainbow indent guides
+   content <- c(content, 
+      .rs.themes_rainbow_indent_guides()
+   )
+
    # All done, return the lines.
    content
 })

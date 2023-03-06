@@ -1,10 +1,10 @@
 /*
  * Homepage.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -23,27 +23,31 @@ import {
 } from './client/Interface';
 import React from 'react';
 import DisplayModel from './client/DisplayModel';
-import Job from './Job';
-import LaunchModal from './LaunchModal';
-import SessionInfo, { ISessionInfoProps } from './SessionInfo';
+import Job from './jobs/Job';
+import LaunchModal from './launcher/LaunchModal';
+import SessionInfo, { ISessionInfoProps } from './session/SessionInfo';
 import Modal, { IModalProps } from './comps/Modal';
 import HomepageClient, { 
   LoadModelEvent,
   FoundAbnormalExitsEvent,
-  SetPendingAutoJoinEvent
+  SetPendingAutoJoinEvent,
+  ServerDisconnectEvent
 } from './client/HomepageClient';
 import Project from './Project';
 import ProjectTutorial from './ProjectTutorial';
 import Published from './Published';
-import Session from './Session';
-import SessionTutorial from './SessionTutorial';
-import { Alerts, error as alertError } from './Alerts';
+import Session from './session/Session';
+import SessionTutorial from './session/SessionTutorial';
+import alert, { Alerts, dismissAlert, error as alertError } from './alerts/Alerts';
 import ThemeControl from './comps/ThemeControl';
 import { DEVELOPMENT } from './dev_switch';
-import { showAbnormalExitsAlert } from './AbnormalExits';
-import { showAutoJoinAlert } from './AutoJoinSession';
+import { showAbnormalExitsAlert } from './alerts/AbnormalExits';
+import { showAutoJoinAlert } from './alerts/AutoJoinSession';
 import { ISessionState, sessionStatus } from './client/Status';
 import { navigate } from './client/Navigation';
+import { showServerDisconnectAlert } from './alerts/ServerDisconnectAlert';
+import { RStudio } from './client/Workbenches';
+import WorkbenchIcon from './comps/WorkbenchIcon';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -85,6 +89,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    private launchModal = React.createRef<LaunchModal>();
    private csrf = React.createRef<HTMLInputElement>();
    private sessionShown = false;
+   private reconnectAlertTimer = -1;
 
    constructor(props: IHomepageProps) {
      super(props);
@@ -147,6 +152,23 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
        window.addEventListener('keyup', onEscape);
 
+     });
+
+     props.remote.addEventListener('server-disconnect', evt => {
+       const severe = (evt as ServerDisconnectEvent).severe;
+       showServerDisconnectAlert(this.props.remote, severe);
+     });
+
+     props.remote.addEventListener('server-reconnect', () => {
+       window.clearTimeout(this.reconnectAlertTimer);
+       alert({
+         type: 'info',
+         title: 'Connection regained',
+         description: 'Connection to Workbench has been reestablished'
+       }, 'server-disconnect');
+       this.reconnectAlertTimer = window.setTimeout(() => {
+         dismissAlert('server-disconnect');
+       }, 1500);
      });
    }
 
@@ -251,10 +273,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        <div id="rStudioHeader" role="banner">
          <div className="band">
            <div className="innards bandContent">
-             <div id="logoContainer">
-               <span className="productLogo" />
-             </div>
-
+             <WorkbenchIcon/>
              <div id="rightSideContainer">
                <div className="flexCenter">
                  { !!DEVELOPMENT ? <a onClick={ downloadModelContents }>DEVELOPMENT</a> : null }
@@ -346,10 +365,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          { model.remaining_sessions > 0 && (
            <button
              id="newSessionBtn"
-             className="action newSession emphasize"
+             className="action emphasize"
              type="button"
              onClick={ launchEmptyLambda }
+             style={ { padding: '0 0.3em' } }
            >
+             <span className="bi bi-plus" style={ { color: 'var(--fg-primary)', fontSize: '18pt' } }></span>
              <span className="actionTitle">New Session</span>
            </button>
          ) }
@@ -515,14 +536,14 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        <div id="rStudioFooter" className="band" role="contentinfo">
          <div className="bandContent verticalPadding">
            <div id="versionInfo">
-             RStudio Workbench { model.version }, &ldquo;{ model.release_name }&rdquo; (
+             Posit Workbench { model.version }, &ldquo;{ model.release_name }&rdquo; (
              { model.short_commit }){ model.debug_build && <span> - DEBUG</span> }
            </div>
            <div id="logos">
              <div id="copyright">
                &copy; 2009 &ndash; { model.copyright_year } &nbsp;
                <a href="https://www.rstudio.com" target="_blank" rel="noopener noreferrer">
-                 RStudio, PBC
+                 Posit Software, PBC
                </a>
              </div>
            </div>
@@ -559,7 +580,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              { modelJobsErrors }
              <div className="splitColumns withMobileMargins" role="main">
                <div className="visuallyHidden" role="heading" aria-level={ 1 }>
-                 RStudio Workbench Home
+                 Posit Workbench Home
                </div>
                { /* Left column */ }
                <div className="column50">
@@ -781,13 +802,13 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    }
 
    private getIsRSession(session: ISession): boolean {
-     return !session.workbench || session.workbench === 'RStudio';
+     return !session.workbench || session.workbench === RStudio;
    }
 
    private navigateSession(session: ISession, newTab = true): void {
-     // In the case of RStudio sessions we need to check whether
+     // In the case of RStudio Pro sessions we need to check whether
      // the session needs to be resumed
-     if (session.workbench === 'RStudio' && this.props.display.model.launcher_sessions) {
+     if (session.workbench === RStudio && this.props.display.model.launcher_sessions) {
        // this is all launcher-specific behavior
        this.props.remote.isSessionJobActive(
          session,
@@ -849,10 +870,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        if (this.launchModal.current === null) {
          return;
        }
+       const workbenches = project ? (project.workbenches || [ RStudio ]) : model.workbenches;
        this.launchModal.current.launchProjectSession(
          project,
-         this.props.display.newSessionName(projectId, model.workbenches),
-         model.workbenches
+         this.props.display.newSessionName(projectId, workbenches),
+         workbenches
        );
      } else {
        // We aren't using the launcher for sessions, so allocate a new session URL and navigate
@@ -861,7 +883,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          {
            launch_parameters: null,
            project_id: projectId,
-           workbench: 'RStudio', // external workbench sessions require the launcher
+           workbench: RStudio, // external workbench sessions require the launcher
            working_directory: workingDir
          },
          (newSession: INewSession) => {
@@ -871,4 +893,3 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      }
    }
 }
-

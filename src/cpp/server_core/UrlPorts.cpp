@@ -1,10 +1,10 @@
 /*
  * UrlPorts.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -208,6 +208,22 @@ bool portmapPathForLocalhostUrl(const std::string& url, const std::string& token
    {
       return false;
    }
+}
+
+void getUvicornRootPathEnvVarValue(const std::string& serverUrl,
+                                   const std::string& sessionUrl,
+                                   const std::string& portToken,
+                                   std::string* pUvicornRootPath)
+{
+   std::string portId = server_core::transformPort(portToken, kUvicornDefaultPort);
+
+   *pUvicornRootPath = serverUrl;
+   if (pUvicornRootPath->back() == '/')
+   {
+      pUvicornRootPath->pop_back();
+   }
+
+   *pUvicornRootPath += sessionUrl + "p/" + portId + "/";
 }
 
 }  // namespace server_core

@@ -1,10 +1,10 @@
 /*
  * ServerOptionsOverlay.gen.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -84,7 +84,7 @@ void Options::addOverlayOptions(
       "Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.")
       (kResolveLoadBalancerNodes,
       value<std::string>(&overlayOptions_[kResolveLoadBalancerNodes])->default_value("0"),
-      "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the the IP address is in the CN/SAN.")
+      "Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.")
       (kServerBalancerPath,
       value<std::string>(&overlayOptions_[kServerBalancerPath])->default_value("bin/rserver-balancer"),
       "The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located.")
@@ -189,19 +189,22 @@ void Options::addOverlayOptions(
       "Specifies a comma-separated list of available clusters for launching interactive sessions (or all Launcher clusters if empty).")
       (kLauncherAdhocJobsClusters,
       value<std::string>(&overlayOptions_[kLauncherAdhocJobsClusters])->default_value(""),
-      "Specifies a comma-separated list of available clusters for launching adhoc jobs (or all Launcher clusters if empty).")
+      "Specifies a comma-separated list of available clusters for launching ad hoc jobs (or all Launcher clusters if empty).")
       (kLauncherSessionsContainerImages,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerImages])->default_value(""),
       "Specifies a comma-separated list of available container images for launching interactive sessions (or all cluster images if empty). Only applicable for container-based job systems.")
       (kLauncherAdhocJobsContainerImages,
       value<std::string>(&overlayOptions_[kLauncherAdhocJobsContainerImages])->default_value(""),
-      "Specifies a comma-separated list of available container images for launching ad-hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.")
+      "Specifies a comma-separated list of available container images for launching ad hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.")
       (kLauncherSessionsForwardContainerEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardContainerEnvironment])->default_value("1"),
       "Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems.")
       (kLauncherSessionsContainerForwardGroups,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])->default_value("1"),
-      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.");
+      "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.")
+      (kRStudioProSessionsEnabled,
+      value<std::string>(&overlayOptions_[kRStudioProSessionsEnabled])->default_value("1"),
+      "Indicates whether or not RStudio Pro Sessions can be started from the homepage.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -209,7 +212,7 @@ void Options::addOverlayOptions(
       "Enables or disables SSL.")
       (kSslCertificate,
       value<std::string>(&overlayOptions_[kSslCertificate])->default_value(""),
-      "Specifies the path to the SSL certificate for RStudio Server to use.")
+      "Specifies the path to the SSL certificate for Posit Workbench to use.")
       (kSslCertificateKey,
       value<std::string>(&overlayOptions_[kSslCertificateKey])->default_value(""),
       "Specifies the path to the SSL certificate private key.")
@@ -320,7 +323,7 @@ void Options::addOverlayOptions(
       "Specifies the path to the XML SAML metadata file. Overrides the metadata URL option if present.")
       (kAuthSamlMetadataUrl,
       value<std::string>(&overlayOptions_[kAuthSamlMetadataUrl])->default_value(""),
-      "Specifies the location of the XML SAML metadata on the Identity Provider. Requires backend connectivity.")
+      "Specifies the location of the XML SAML metadata on the Identity Provider. Requires back-end connectivity.")
       (kAuthSamlIdpEntityId,
       value<std::string>(&overlayOptions_[kAuthSamlIdpEntityId])->default_value(""),
       "Specifies the entity identifier (name or URI) of the Identity Provider. Only used if no metadata is defined.")
@@ -392,7 +395,7 @@ void Options::addOverlayOptions(
       "Indicates whether or not to use passwords when creating PAM sessions. Requires storing of user passwords in memory, though we use industry best-practices for keeping the passwords secure.")
       (kAuthPamSessionsClose,
       value<std::string>(&overlayOptions_[kAuthPamSessionsClose])->default_value("0"),
-      "Indicates whether or not to close the PAM session when the R session exits.")
+      "Indicates whether or not to close the PAM session when the RStudio Pro Session exits.")
       (kLauncherPath,
       value<std::string>(&overlayOptions_[kLauncherPath])->default_value("bin/rserver-launcher"),
       "The relative path from the RStudio installation directory, or absolute path where the rserver-launcher binary is located.");
@@ -448,7 +451,7 @@ void Options::addOverlayOptions(
       "Specifies the format to use for the console audit log (csv or json).")
       (kAuditRSessions,
       value<std::string>(&overlayOptions_[kAuditRSessions])->default_value(kDefaultOptionValue),
-      "Indicates whether or not to audit R session activity.")
+      "Indicates whether or not to audit RStudio Pro Session activity.")
       (kAuditRSessionsLimitMonths,
       value<std::string>(&overlayOptions_[kAuditRSessionsLimitMonths])->default_value(core::safe_convert::numberToString(kAuditRSessionsLimitMonthsDefault)),
       "Specifies the number of months of session action data to retain within the audit directory.")

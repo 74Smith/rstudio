@@ -1,10 +1,10 @@
 /*
  * main.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -84,10 +84,11 @@ class RStudioMain {
   }
 
   private async initializeAccessibility() {
-    // disable chromium renderer accessibility by default (it can cause 
-    // slowdown when used in conjunction with some applications; see e.g. 
+    // there have been cases, historically, where Chromium accessibility
+    // would enable itself and introduce performance issues even though the
+    // user was not using an accessibility aid such as a screen reader, e.g.:
     // https://github.com/rstudio/rstudio/issues/1990) 
-    if (!ElectronDesktopOptions().accessibility()) {
+    if (ElectronDesktopOptions().disableRendererAccessibility()) {
       app.commandLine.appendSwitch('disable-renderer-accessibility');
     }
   }

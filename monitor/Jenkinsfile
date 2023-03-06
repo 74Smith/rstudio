@@ -22,10 +22,10 @@ def prepareWorkspace(){ // accessory to clean workspace and checkout
   sh 'git reset --hard && git clean -ffdx' // lifted from rstudio/connect
 }
 
-def jenkins_user_build_args() {
+def jenkins_user_build_args(arch) {
   def jenkins_uid = sh (script: 'id -u jenkins', returnStdout: true).trim()
   def jenkins_gid = sh (script: 'id -g jenkins', returnStdout: true).trim()
-  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid}"
+  return " --build-arg JENKINS_UID=${jenkins_uid} --build-arg JENKINS_GID=${jenkins_gid} --build-arg ARCH=${arch}"
 }
 
 // make a nicer slack message
@@ -34,7 +34,9 @@ if (params.RSTUDIO_VERSION_SUFFIX != 0) {
     rstudioVersion = "${rstudioVersion}${params.RSTUDIO_VERSION_SUFFIX}"
 }
 
-messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${env.BUILD_DISPLAY_NAME}>, version: ${rstudioVersion}"
+messagePrefix = "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${rstudioVersion}>"
+
+currentBuild.displayName = "${rstudioVersion}"
 
 try {
     timestamps {
@@ -64,13 +66,20 @@ try {
            userspace: 'rstudio-workbench',
            install: 'rstudio-workbench/bin']
         ]
+        // arm64 builds require a very recent compiler toolchain due to
+        // dependencies embedded in the linked LimeLM aarch64 binaries;
+        // currently only available on jammy and fedora36/rhel9 in this build
+        // matrix
         def containers = [
-          [os: 'bionic', arch: 'x86_64'],
-          [os: 'jammy', arch: 'x86_64'],
-          [os: 'centos7', arch: 'x86_64'],
-          [os: 'opensuse15', arch: 'x86_64'],
-          [os: 'fedora36', arch: 'x86_64'],
-          [os: 'rhel8', arch: 'x86_64']
+          [os: 'bionic', arch: 'amd64', node: 'docker'],
+          [os: 'jammy', arch: 'amd64', node: 'docker'],
+          [os: 'jammy', arch: 'arm64', node: 'arm64'],
+          [os: 'centos7', arch: 'amd64', node: 'docker'],
+          [os: 'opensuse15', arch: 'amd64', node: 'docker'],
+          [os: 'fedora36', arch: 'amd64', node: 'docker'],
+          [os: 'fedora36', arch: 'arm64', node: 'arm64'],
+          [os: 'rhel8', arch: 'amd64', node: 'docker'],
+          [os: 'rhel9', arch: 'amd64', node: 'docker']
         ]
 
         // build each container image
@@ -78,13 +87,13 @@ try {
         for (int i = 0; i < containers.size(); i++) {
             def current_image = containers[i]
             parallel_images["${current_image.os}-${current_image.arch}"] = {
-                node('docker') {
+                node(current_image.node) {
                     stage('prepare container') {
                         prepareWorkspace()
                         pullBuildPush(image_name: 'jenkins/ide',
-                            image_tag: "monitor-${current_image.os}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
-                            dockerfile: "monitor/docker/Dockerfile.${current_image.os}-${current_image.arch}",
-                            build_args: jenkins_user_build_args(),
+                            image_tag: "monitor-${current_image.os}-${current_image.arch}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}",
+                            dockerfile: "monitor/docker/Dockerfile.${current_image.os}",
+                            build_args: jenkins_user_build_args(current_image.arch),
                             retry_image_pull: 5)
                     }
                 }
@@ -101,11 +110,11 @@ try {
                 parallel_containers["${products[i].product}-${containers[j].os}-${containers[j].arch}"] = {
                     def current_container = containers[index]
                     def current_image
-                    node('docker') {
+                    node(current_container.node) {
                         stage('pull container') {
                             // pull the container image from the registry
-                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
-                                current_image = docker.image("jenkins/ide:monitor-${current_container.os}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}")
+                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:aws-build-role') {
+                                current_image = docker.image("jenkins/ide:monitor-${current_container.os}-${current_container.arch}-${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}")
                                 retry(5) {
                                    current_image.pull()
                                 }
@@ -113,7 +122,7 @@ try {
                         }
                         stage('build monitor package') {
                             prepareWorkspace()
-                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
+                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:aws-build-role') {
                                 current_image.inside() {
                                     def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
                                     // add version suffix if present

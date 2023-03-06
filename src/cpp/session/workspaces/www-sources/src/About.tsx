@@ -1,10 +1,10 @@
 /*
  * About.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -41,11 +41,11 @@ export default class About extends React.Component {
               <img src="images/rstudio-2x.png" /> RStudio
             </h4>
             <ul className="list-unstyled">
-              <li><a rel="noreferrer" href="https://www.rstudio.org/links/rstudio-support" target="_blank">RStudio IDE Support</a></li>
+              <li><a rel="noreferrer" href="https://www.rstudio.org/links/rstudio-support" target="_blank">Posit Support</a></li>
               <li><a rel="noreferrer" href="https://www.rstudio.org/links/cheat_sheets" target="_blank">RStudio Cheat Sheets</a></li>
               <li><a rel="noreferrer" href="https://twitter.com/rstudiotips" target="_blank">RStudio Tip of the Day</a></li>
               <li><a rel="noreferrer" href="https://www.rstudio.org/links/rstudio-r-packages" target="_blank">RStudio Packages</a></li>
-              <li><a rel="noreferrer" href="https://www.rstudio.org/links/rstudio-products" target="_blank">RStudio Products</a></li>
+              <li><a rel="noreferrer" href="https://www.rstudio.org/links/rstudio-products" target="_blank">Posit Products</a></li>
             </ul>
           </div>
         </div>

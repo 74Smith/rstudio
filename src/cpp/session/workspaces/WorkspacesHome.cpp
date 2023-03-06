@@ -620,7 +620,7 @@ private:
       pConnection->response().setNoCacheHeaders();
       pConnection->response().setContentType("application/json");
       std::stringstream str;
-      modelJson.writeFormatted(str);
+      modelJson.write(str);
       pConnection->response().setBody(str);
       pConnection->writeResponse();
    }
@@ -778,7 +778,7 @@ private:
       json::Array sessionsJson;
 
       // When launcher sessions are enabled, we'll compute the sessions list when we have the jobs later
-      if (!options().launcherSessionsEnabled() ||options().launcherJobsEnabled())
+      if (!options().launcherSessionsEnabled())
       {
          // active sessions
          sessionsJson = api::getActiveSessions(hostPageUrl);
@@ -885,7 +885,8 @@ private:
 
       // available workbenches
       json::Array workbenches;
-      workbenches.push_back(json::Value(kWorkbenchRStudio));
+      if (options().rstudioProEnabled())
+         workbenches.push_back(json::Value(kWorkbenchRStudio));
 
       if (options().jupyterLabsEnabled())
          workbenches.push_back(json::Value(kWorkbenchJupyterLab));

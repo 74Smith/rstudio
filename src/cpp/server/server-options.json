@@ -4,9 +4,9 @@
       "namespace": "rstudio::server",
       "includeGuard": "SERVER_SERVER_OPTIONS_GEN_HPP",
       "configFile": "rserver.conf",
-      "docDescription": "The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of the `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect RStudio Server.",
+      "docDescription": "The following is a list of available options that can be specified in the `rserver.conf` configuration file, which controls behavior of Workbench's `rserver` process, allowing you to tune HTTP, authorization options, and other settings that broadly affect Posit Workbench.",
       "outputSourceFile": "server/include/server/ServerOptions.gen.hpp",
-      "outputDocFile": "../../docs/server/rstudio_server_configuration/rserver_conf.qmd",
+      "outputDocFile": "../../docs/server/reference/rserver_conf.qmd",
       "additionalIncludes": [
          "<boost/regex.hpp>", 
          "<boost/utility.hpp>",
@@ -16,6 +16,13 @@
          "<monitor/MonitorConstants.hpp>",
          "<core/http/Request.hpp>",
          "<core/http/Cookie.hpp>"
+      ],
+      "aliases": [
+         "/rstudio-configuration-1.html#rserver.conf",
+         "/rstudio_server_configuration/rserver_conf",
+         "/rstudio_server_configuration/rserver_conf.html",
+         "/rstudio_server_configuration/rstudio_server_configuration",
+         "/rstudio_server_configuration/rstudio_server_configuration.html"
       ]
    },
    "options": {
@@ -86,7 +93,7 @@
             "memberName": "serverDataDir_",
             "type": "core::FilePath",
             "defaultValue": "/var/run/rstudio-server",
-            "description": "Path to the data directory where RStudio Server will write run-time state."
+            "description": "Path to the data directory where Posit Workbench will write run-time state."
          },
          {
             "name": "server-add-header",
@@ -94,7 +101,7 @@
             "type": "stringList",
             "isMultitoken": true,
             "defaultValue": null,
-            "description": "Adds a header to all responses from RStudio Server. This option can be specified multiple times to add multiple headers."
+            "description": "Adds a header to all responses from Posit Workbench. This option can be specified multiple times to add multiple headers."
          }
       ],
       "www": [
@@ -103,7 +110,7 @@
             "memberName": "wwwAddress_",
             "type": "string",
             "defaultValue": "0.0.0.0",
-            "description": "The network address that RStudio Server will listen on for incoming connections."
+            "description": "The network address that Posit Workbench will listen on for incoming connections."
          },
          {
             "name": "www-port",
@@ -111,14 +118,14 @@
             "type": "string",
             "defaultValue": "",
             "skipAccessorGeneration": true,
-            "description": "The port that RStudio Server will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL)."
+            "description": "The port that Posit Workbench will bind to while listening for incoming connections. If left empty, the port will be automatically determined based on your SSL settings (443 for SSL, 80 for no SSL)."
          },
          {
             "name": "www-root-path",
             "memberName": "wwwRootPath_",
             "type": "string",
             "defaultValue": {"code": "kRequestDefaultRootPath", "description": "Assume the root path '/' if not defined."},
-            "description": "The path prefix added by a proxy to the incoming RStudio URL. This setting is used so RStudio Server knows what path it is being served from. If running RStudio Server behind a path-modifying proxy, this should be changed to match the base RStudio Server URL."
+            "description": "The path prefix added by a proxy to the incoming RStudio URL. This setting is used so Posit Workbench knows what path it is being served from. If running Posit Workbench behind a path-modifying proxy, this should be changed to match the base Posit Workbench URL."
          },
          {
             "name": "www-local-path",
@@ -163,7 +170,7 @@
             "memberName": "wwwVerifyUserAgent_",
             "type": "bool",
             "defaultValue": true,
-            "description": "Indicates whether or not to verify connecting browser user agents to ensure they are compatible with RStudio Server."
+            "description": "Indicates whether or not to verify connecting browser user agents to ensure they are compatible with Posit Workbench."
          },
          {
             "name": "www-same-site",
@@ -172,14 +179,14 @@
             "tempName": "wwwSameSite",
             "tempType": "string",
             "defaultValue": "",
-            "description": "The value of the 'SameSite' attribute on the cookies issued by RStudio Server. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iFrame. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by RStudio Server when 'none' is used."
+            "description": "The value of the 'SameSite' attribute on the cookies issued by Posit Workbench. Accepted values are 'none' or 'lax'. The value 'none' should be used only when RStudio is hosted into an iframe. For compatibility with some browsers (i.e. Safari 12), duplicate cookies will be issued by Posit Workbench when 'none' is used."
          },
          {
             "name": "www-frame-origin",
             "memberName": "wwwFrameOrigin_",
             "type": "string",
             "defaultValue": "none",
-            "description": "Specifies the allowed origin for the iFrame hosting RStudio if iFrame embedding is enabled."
+            "description": "Specifies the allowed origin for the iframe hosting RStudio if iframe embedding is enabled."
          },
          {
             "name": "www-enable-origin-check",
@@ -203,7 +210,7 @@
             "memberName": "sessionUseFileStorage_",
             "type": "bool",
             "defaultValue": true,
-            "description": "Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session Storage](../server_management/session_storage.html) for more information."
+            "description": "Whether to use the file system to store metadata about the session storage or the internal database. Setting this to false may require special network configuration. See [Session storage](../server_management/session_storage.html) for more information."
          }
       ],
       "rsession": [
@@ -233,7 +240,7 @@
             "memberName": "rsessionLdLibraryPath_",
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies additional LD_LIBRARY_PATHs to use for R sessions."
+            "description": "Specifies additional LD_LIBRARY_PATHs to use for RStudio Pro Sessions."
          },
          {
             "name": "rsession-config-file",
@@ -294,6 +301,13 @@
             "isHidden": true,
             "memberName": "dbCommand_",
             "description": "Executes the shell command specified injecting the current database configuration in the command."
+         },
+         {
+            "name": "db-connection-timeout",
+            "type": "int",
+            "memberName": "dbConnectionTimeout_",
+            "defaultValue": 15,
+            "description": "Specifies the number of seconds to wait for making a new db connection"
          }
       ],
       "auth": [
@@ -404,14 +418,14 @@
             "isDeprecated": true,
             "type": "core::FilePath",
             "defaultValue": "",
-            "description": "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of RStudio Server 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens."
+            "description": "If set, overrides the path to the directory which contains the revocation list to be used for storing expired tokens. As of Workbench 1.4, this has been moved to database storage, and so this setting is deprecated, but will be used to port over any existing file-based expired tokens."
          },
          {
             "name": "auth-cookies-force-secure",
             "memberName": "authCookiesForceSecure_",
             "type": "bool",
             "defaultValue": false,
-            "description": "Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator infront of RStudio Server. Otherwise, cookies will be marked secure if SSL is configured."
+            "description": "Indicates whether or not auth cookies should be forcefully marked as secure. This should be enabled if running an SSL terminator in front of Posit Workbench. Otherwise, cookies will be marked secure if SSL is configured."
          }
       ],
       "monitor": [

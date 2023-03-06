@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Date;
 
 import org.rstudio.core.client.resources.ImageResource2x;
+import org.rstudio.core.client.resources.SvgImageResource;
 import org.rstudio.core.client.SafeHtmlUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.command.AppCommand;
@@ -28,7 +29,7 @@ import org.rstudio.core.client.widget.ScrollableToolbarPopupMenu;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.ApplicationAction;
 import org.rstudio.studio.client.application.Desktop;
-import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.application.events.FireEvents;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.events.SessionLabelChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
@@ -63,7 +64,7 @@ import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
 public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
 {
    public SessionsPopupMenu(ApplicationServerOperations server,
-                            EventBus eventBus,
+                            FireEvents eventBus,
                             GlobalDisplay globalDisplay,
                             Commands commands)
    {
@@ -101,7 +102,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
            {       
               // clear progress menu
               clearItems();
-              
+
               // add a menu for each session; record current session label
               String label = "";
               ArrayList<ActiveSession> displaySessions = 
@@ -283,37 +284,41 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    {
       // build info html
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
-      sb.appendEscaped("R " + session.getRVersion());
-      sb.appendHtmlConstant("<br/>");
-      sb.appendEscaped(session.getWorkingDir());
-      sb.appendHtmlConstant("<br/>");
-      if (session.getExecuting())
-      {
-         SafeHtmlUtil.appendSpan(sb, 
-                                 RES.styles().executingIcon(), 
-                                 "");
-         SafeHtmlUtil.appendSpan(sb, 
-                                 RES.styles().executingCaption(), 
-                                 "Executing");
+      if(!session.getRVersion().isEmpty()) {
+         sb.appendEscaped("R " + session.getRVersion());
+         sb.appendHtmlConstant("<br/>");
       }
-      else if (session.getRunning())
-      {
-         SafeHtmlUtil.appendSpan(sb, RES.styles().status(), "Idle");
+      if(!session.getWorkingDir().isEmpty()) {
+         sb.appendEscaped(session.getWorkingDir());
+         sb.appendHtmlConstant("<br/>");
       }
-      else
+      String status = getSessionStatus(session);
+      if (session.getLastUsed() > 0) 
       {
          String suspendedInfo = formatSessionLastUsed(session);
-         if (session.getSuspendedSize() != 0)
+         if (session.getSuspendedSize() != 0) 
          {
             suspendedInfo += "; " + StringUtil.formatFileSize(
                   session.getSuspendedSize());
          }
-         SafeHtmlUtil.appendSpan(sb, RES.styles().status(),
-            "Suspended (" + suspendedInfo + ")");
+         status = status + " (" + suspendedInfo + ")";
       }
-     
+      SafeHtmlUtil.appendSpan(sb, RES.styles().status(),
+            status);
+
       // icon
       ImageResource image = new ImageResource2x(ThemeResources.INSTANCE.rstudio2x());
+      switch(session.getWorkbench()) {
+         case "VS Code":
+            image = new SvgImageResource(ThemeResources.INSTANCE.vsCode());
+            break;
+         case "JupyterLab":
+            image = new SvgImageResource(ThemeResources.INSTANCE.jupyterLab());
+            break;
+         case "Jupyter Notebook":
+            image = new SvgImageResource(ThemeResources.INSTANCE.jupyterNotebook());
+            break;
+      }
             
       // determine if we need a session button
       SessionButton sessionButton = isCurrentSession(session) ?
@@ -327,7 +332,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                                session.getLabel(),
                                sb.toSafeHtml(),
                                sessionButton,
-                               true);
+                               session.getWorkbench() == "RStudio");
    }
    
    String formatSessionLastUsed(ActiveSession session)
@@ -335,6 +340,32 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
       Double lastUsed = session.getLastUsed();
       Date lastUsedDate = new Date(lastUsed.longValue());
       return LAST_USED_FORMAT.format(lastUsedDate);
+   }
+
+   String getSessionStatus(ActiveSession session)
+   {
+      switch(session.getActivityState()) 
+      {
+         case "resume":
+         case "resuming":
+            return "Resuming";
+         case "shutdown":
+         case "shutting_down":
+         case "destroy_pending":
+         case "ended":
+            return "Shutting Down";
+         case "running":
+            if(session.getExecuting()) 
+            {
+               return "Executing";
+            } 
+            else 
+            {
+               return "Active";
+            }
+         default:
+            return StringUtil.capitalizeAllWords(session.getActivityState().replaceAll("_", " "));
+      }
    }
    
    private static final DateTimeFormat LAST_USED_FORMAT
@@ -367,7 +398,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
                             boolean hasQuit)
    {
       SafeHtmlBuilder sb = new SafeHtmlBuilder();
-      SafeHtmlUtil.appendImage(sb, RES.styles().icon(), icon);
+      SafeHtmlUtil.appendPresentationImage(sb, RES.styles().icon(), icon);
      
       // info sub-builder
       SafeHtmlBuilder sib = new SafeHtmlBuilder();
@@ -565,7 +596,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
    private static final Resources RES = GWT.create(Resources.class);
    
    private ApplicationServerOperations server_;
-   private EventBus eventBus_;
+   private FireEvents eventBus_;
    private Commands commands_;
    private GlobalDisplay globalDisplay_;
    private SessionOpener sessionOpener_;

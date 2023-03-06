@@ -1,10 +1,10 @@
 /*
  * Modal.test.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -48,7 +48,7 @@ test('Show modal with text prompt, and validate onAccept', done => {
   expect(output.queryByText('Confirm')).toBeTruthy();
 
   fireEvent.change(output.getByRole('textbox'), { target: { value: NEW_INPUT_VALUE } });
-  fireEvent.keyUp(output.getByRole('textbox'), { key: 'Enter' });
+  fireEvent.keyDown(output.getByRole('textbox'), { key: 'Enter' });
 
 });
 
@@ -100,6 +100,6 @@ test('Show modal, validate global escape handler', done => {
     />
   );
 
-  fireEvent.keyUp(window, { key: 'Escape' });
+  fireEvent.keyUp(window, { key: 'Escape', code: 'Escape' });
 
 });

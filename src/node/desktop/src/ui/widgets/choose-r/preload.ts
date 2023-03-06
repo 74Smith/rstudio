@@ -1,10 +1,10 @@
 /*
  * preload.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -13,8 +13,7 @@
  *
  */
 import { contextBridge, ipcRenderer } from 'electron';
-import { existsSync } from 'fs';
-import path from 'path';
+import { getDesktopLoggerBridge } from '../../../renderer/logger-bridge';
 import { normalizeSeparatorsNative } from '../../utils';
 
 export interface CallbackData {
@@ -30,7 +29,10 @@ export interface Callbacks {
   cancel(): void;
 }
 
-ipcRenderer.on('css', (event, data) => {
+// this needs to be done in the preload of any widget wanting to use logging
+contextBridge.exposeInMainWorld('desktopLogger', getDesktopLoggerBridge());
+
+ipcRenderer.on('css', (_event, data) => {
   const styleEl = document.createElement('style');
   styleEl.setAttribute('language', 'text/css');
   styleEl.innerText = data;
@@ -38,16 +40,21 @@ ipcRenderer.on('css', (event, data) => {
 });
 
 // initialize select input
-ipcRenderer.on('initialize', (event, data) => {
+ipcRenderer.on('initialize', (_event, data) => {
+  const use32 = document.getElementById('use-default-32') as HTMLInputElement;
+  const use64 = document.getElementById('use-default-64') as HTMLInputElement;
+  const useCustomEl = document.getElementById('use-custom') as HTMLInputElement;
+  const selectCustom = document.getElementById('select') as HTMLSelectElement;
+  const buttonOk = document.getElementById('button-ok') as HTMLButtonElement;
+
   // if we have a default 32-bit R installation, enable it
   const default32Bit = data.default32bitPath as string;
   let isDefault32Selected = false;
   if (default32Bit) {
-    const el = document.getElementById('use-default-32') as any;
-    el?.removeAttribute('disabled');
+    use32?.removeAttribute('disabled');
 
     if (isRVersionSelected('' + data.selectedRVersion, default32Bit + '/bin/i386/R.exe')) {
-      el.checked = true;
+      use32.checked = true;
       isDefault32Selected = true;
     }
   }
@@ -56,11 +63,10 @@ ipcRenderer.on('initialize', (event, data) => {
   const default64Bit = data.default64bitPath as string;
   let isDefault64Selected = false;
   if (default64Bit) {
-    const el = document.getElementById('use-default-64') as any;
-    el?.removeAttribute('disabled');
+    use64?.removeAttribute('disabled');
 
     if (isRVersionSelected('' + data.selectedRVersion, default64Bit + '/bin/x64/R.exe')) {
-      el.checked = true;
+      use64.checked = true;
       isDefault64Selected = true;
     }
   }
@@ -86,11 +92,11 @@ ipcRenderer.on('initialize', (event, data) => {
   });
 
   const selectWidget = document.getElementById('select') as HTMLSelectElement;
-  selectWidget.disabled = true;
+  selectWidget.disabled = !(rInstalls.length > 0 && useCustomEl.checked);
 
-  rInstalls.forEach((rInstall) => {
+  rInstalls.forEach(async (rInstall) => {
     // normalize separators, etc
-    rInstall = normalizeSeparatorsNative(path.normalize(rInstall));
+    rInstall = normalizeSeparatorsNative(await ipcRenderer.invoke('path_normalize', rInstall));
 
     // skip if we've already seen this
     if (visitedInstallations[rInstall]) {
@@ -100,7 +106,7 @@ ipcRenderer.on('initialize', (event, data) => {
 
     // check for 64 bit executable
     const r64 = `${rInstall}/bin/x64/R.exe`;
-    if (existsSync(r64)) {
+    if (await ipcRenderer.invoke('fs_existsSync', r64)) {
       const optionEl = window.document.createElement('option');
       optionEl.value = r64;
       optionEl.innerText = `[64-bit] ${rInstall}`;
@@ -119,7 +125,7 @@ ipcRenderer.on('initialize', (event, data) => {
 
     // check for 32 bit executable
     const r32 = `${rInstall}/bin/i386/R.exe`;
-    if (existsSync(r32)) {
+    if (await ipcRenderer.invoke('fs_existsSync', r32)) {
       const optionEl = window.document.createElement('option');
       optionEl.value = r32;
       optionEl.innerText = `[32-bit] ${rInstall}`;
@@ -136,6 +142,11 @@ ipcRenderer.on('initialize', (event, data) => {
       }
     }
   });
+
+  useCustomEl.checked = !default32Bit && !default64Bit && (rInstalls.length > 0);
+  selectWidget.disabled = !useCustomEl.checked;
+
+  buttonOk.disabled = !((useCustomEl.checked && selectCustom.value) || use32.checked || use64.checked) ;
 });
 
 // export callbacks

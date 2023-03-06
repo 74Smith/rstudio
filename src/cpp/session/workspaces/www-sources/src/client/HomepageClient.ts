@@ -1,10 +1,10 @@
 /*
- * Model.ts
+ * HomepageClient.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -14,6 +14,7 @@
  */
 
 import {
+  IAwsRolesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -36,6 +37,8 @@ import {
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
+import { RStudio } from './Workbenches';
+import { actionAllowed } from './Status';
 
 interface IErrorProperties {
   [propertyName: string]: string;
@@ -58,6 +61,7 @@ export interface UserAction {
 const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
+const DEFAULT_AWS_ROLE = 'default-aws-role';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
 
@@ -120,6 +124,15 @@ export default class HomepageClient extends EventTarget {
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
 
+  // Store the last AWS Role ARN selection, if any, as the default. This is to
+  // improve the experience when a user has several roles but we have no other
+  // way to detect what might be a sensible default between them.
+  protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
+
+  private retryCount = 0;
+  private retryTimer = -1;
+  protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
+
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
   // <root> URL may be behind a reverse-proxied path, such that the ultimate RPC url path is
@@ -180,6 +193,9 @@ export default class HomepageClient extends EventTarget {
         }
       }
     }
+
+    this.disconnectRetry = this.disconnectRetry.bind(this);
+
   }
 
   /**
@@ -277,12 +293,18 @@ export default class HomepageClient extends EventTarget {
 
     const timestamp = new Date().getTime();
     for (const sessionId of sessionIds) {
-      this.lastUserActions.set(sessionId, {
-        name: op,
-        sessionId,
-        timestamp 
-      });
-      this.markNewSessionUsed(sessionId, true);
+      // do not set the last user action if the session state is a derivative of the target action
+      const session = this.displayModel?.model?.sessions?.find?.(session => session.id === sessionId);
+      if (!session || 
+          (session && actionAllowed(op, session))
+      ) {
+        this.lastUserActions.set(sessionId, {
+          name: op,
+          sessionId,
+          timestamp 
+        });
+        this.markNewSessionUsed(sessionId, true);
+      }
     }
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
@@ -589,6 +611,56 @@ export default class HomepageClient extends EventTarget {
     return this.pendingAutoJoin.id === id;
   }
 
+  public getDefaultAwsRole() {
+    return this.defaultAwsRole;
+  }
+
+  public setDefaultAwsRole(role: string) {
+    this.defaultAwsRole = role;
+    window.localStorage.setItem(DEFAULT_AWS_ROLE, role);
+  }
+
+  /**
+   * Populates available AWS roles.
+   */
+  public async fetchAwsRoles(): Promise<string[]> {
+    const response = await fetch(`${this.rpcUrlPrefix}aws_roles`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        method: 'aws_roles'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch AWS roles. Request failed with status ${response.statusText}`);
+    }
+
+    let result: IAwsRolesResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch AWS roles: ${result?.error.message}`);
+    }
+
+    if (!result.result) {
+      // No AWS roles available.
+      return [];
+    }
+
+    const roles: string[] = result.role_arns ?? [];
+    roles.sort((a:string, b:string) => a.localeCompare(b));
+    roles.push('None'); // Always give users a way to opt out.
+    return roles;
+  }
+
   /**
    * Launches a new session. Note that the session ID must already be allocated.
    */
@@ -606,7 +678,7 @@ export default class HomepageClient extends EventTarget {
     const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
 
     this.lastUserActions.set(newSession.id, {
-      name: existingSession?.workbench === 'RStudio' ? 'resume' : 'launch',
+      name: existingSession?.workbench === RStudio ? 'resume' : 'launch',
       sessionName: params.name,
       sessionId: newSession.id,
       timestamp 
@@ -658,7 +730,7 @@ export default class HomepageClient extends EventTarget {
       }
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
-      if (this.pendingAutoJoin && workbench === 'RStudio') {
+      if (this.pendingAutoJoin && workbench === RStudio) {
         this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 
@@ -706,23 +778,26 @@ export default class HomepageClient extends EventTarget {
     this.dispatchEvent(new LoadModelEvent(displayModel.model));
 
     // process pending session, if any
-    if (this.pendingAutoJoin !== null) {
-      for (const session of this.displayModel.model.sessions) {
-        if (session.id !== this.pendingAutoJoin.id) { continue; }
+    for (const session of this.displayModel.model.sessions) {
+      if ([ 'canceled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
+        this.markNewSessionUsed(session.id);
+      }
 
-        if (session.activity_state === 'running' || this.forceNav) {
-          // that event's handlers should not cause a navigation
-          this.dispatchEvent(new AutoJoinSessionEvent(session));
-          window.clearTimeout(this.autoJoinTimer);
-          this.autoJoinTimer = window.setTimeout(() => {
-            // this delay is aesthetic almost guaranteed to cause issues with jest
-            this.markNewSessionUsed(session.id);
-            navigate(session.url, true);
-          }, AUTO_JOIN_TRAN_DELAY);
-          return;
-        } else if (session.activity_state === 'failed') {
-          this.setPendingAutoJoin(null);
-        }
+      if (!this.pendingAutoJoin) { continue; }
+      if (session.id !== this.pendingAutoJoin.id) { continue; }
+
+      if (session.activity_state === 'running' || this.forceNav) {
+        // that event's handlers should not cause a navigation
+        this.dispatchEvent(new AutoJoinSessionEvent(session));
+        window.clearTimeout(this.autoJoinTimer);
+        this.autoJoinTimer = window.setTimeout(() => {
+          // this delay is aesthetic almost guaranteed to cause issues with jest
+          this.markNewSessionUsed(session.id);
+          navigate(session.url, true);
+        }, AUTO_JOIN_TRAN_DELAY);
+        return;
+      } else if (session.activity_state === 'failed') {
+        this.setPendingAutoJoin(null);
       }
     }
   }
@@ -800,6 +875,45 @@ export default class HomepageClient extends EventTarget {
     window.localStorage.setItem(ABNORMAL_EXITS, JSON.stringify(this.abnormalJobIds));
   }
 
+  private disconnectRetry() {
+    // assume that we are dead in the water, start a series of delays to re-poll for connection
+    // fire an event to the homepage to display an error
+    const retryIntervals = this.retryIntervals;
+    const retryPoll = async (currentTry = this.retryCount) => {
+      if (!this.activeUpdate) { return; }
+
+      this.retryCount = currentTry;
+      window.clearTimeout(this.retryTimer);
+      try {
+        const response = await fetch(`${this.urlPrefix}model?timestamp=0`, {
+          method: 'GET',
+          headers: {
+            ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+          }
+        });
+        // parsing should succeed, otherwise the response isn't valid
+        await response.json() as IModel;
+        this.poll(0, true);
+      } catch (err) {
+        // it's severe if we reach the end of retry intervals
+        if (currentTry > 3) {
+          this.dispatchEvent(new ServerDisconnectEvent(currentTry === retryIntervals.length - 1));
+        }
+        this.retryTimer = window.setTimeout(
+          () => { retryPoll(Math.min(currentTry + 1, retryIntervals.length - 1)); },
+          retryIntervals[currentTry] * 1000
+        );
+      }
+    };
+    if (!this.activeUpdate) { return; }
+    if (this.activeUpdate.readyState === XMLHttpRequest.DONE && 
+        (this.activeUpdate.status === 0 || this.activeUpdate.status >= 500) &&
+          this.activeUpdate.statusText !== 'abort') {
+      retryPoll();
+    }
+    return;
+  }
+
   /**
    * Starts a new XmlHTTPRequest for the raw data model. The server typically does not return data
    * if the request is less than 30s in the past (or unless new results arrive before then), so
@@ -810,6 +924,7 @@ export default class HomepageClient extends EventTarget {
   private poll(timestamp: number, forceRefresh = false) {
 
     if (this.inProgressOp || this.haltPolling) {
+      window.clearTimeout(this.retryTimer);
       // console.log('Cancelling model return because of in progress op');
       return;
     }
@@ -821,21 +936,18 @@ export default class HomepageClient extends EventTarget {
     const xhr = new XMLHttpRequest();
     xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}`);
     xhr.onload = () => {
+      // cancel all load logic if we definitely don't have a valid response
+      // some 400 errors are technically still valid within workbench
+      if (xhr.status >= 500) { return; }
+
+      window.clearTimeout(this.retryTimer);
+      if (this.retryCount > 3) {
+        this.dispatchEvent(new ServerReconnectEvent());
+      }
+      this.retryCount = 0;
+
       let result: IModel;
       let hasJobs = false;
-
-      if (xhr.status >= 400) {
-        if (
-          window.confirm(
-            'Error communicating with server. Error code: ' + xhr.status + '. Reload page?'
-          )
-        ) {
-          window.location.reload();
-        } else {
-          window.location.assign('../../../auth-sign-in');
-        }
-        return;
-      }
 
       const contentType = xhr.getResponseHeader('Content-Type');
       const contentLength = xhr.getResponseHeader('Content-Length') || '';
@@ -845,7 +957,7 @@ export default class HomepageClient extends EventTarget {
         const message = 'You must sign in to view this page.';
         this.onError?.(message);
         this.dispatchEvent(new ErrorEvent(new Error(message)));
-        window.location.assign('../../../auth-sign-in');
+        navigate('../../../auth-sign-in');
         return;
       }
 
@@ -874,7 +986,7 @@ export default class HomepageClient extends EventTarget {
           return;
         }
 
-        let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions.length ||
+        let foundDifference = this.displayModel?.model?.sessions?.length !== result.sessions?.length ||
                               this.displayModel?.jobs.length !== result.jobs.length;
         const sessionIds: string[] = [];
 
@@ -889,7 +1001,7 @@ export default class HomepageClient extends EventTarget {
           }
         }
 
-        for (const session of result.sessions) {
+        for (const session of result.sessions || []) {
           const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id) as ISessionPrimitive;
           sessionIds.push(session.id);
           
@@ -963,6 +1075,7 @@ export default class HomepageClient extends EventTarget {
 
     // Save the XHR and submit it
     this.activeUpdate = xhr;
+    this.activeUpdate.addEventListener('readystatechange', this.disconnectRetry);
     this.sendRequest(xhr);
   }
 
@@ -979,6 +1092,7 @@ export default class HomepageClient extends EventTarget {
    */
   private cancelActiveUpdate() {
     if (this.activeUpdate !== null) {
+      this.activeUpdate.removeEventListener('readystatechange', this.disconnectRetry);
       this.activeUpdate.abort();
       this.activeUpdate = null;
     }
@@ -1052,10 +1166,10 @@ export default class HomepageClient extends EventTarget {
       (update: IJobStatusUpdate) => {
         if (update && this.displayModel) {
           for (const session of this.displayModel.model.sessions) {
-            if (!session.jobs.length) { break; }
+            if (!session.jobs || !session.jobs.length) { continue; }
 
             const existingJob = session.jobs.find(job => job.id === update.jobId);
-            if (!existingJob) { break; }
+            if (!existingJob) { continue; }
 
             if (existingJob.status !== update.status) {
               // add the session id to the newSessions list if the job transitions to running
@@ -1243,6 +1357,18 @@ export class LongStateEvent extends Event {
   }
 }
 
+export class ServerDisconnectEvent extends Event {
+  severe: boolean
+  constructor(severe = false) {
+    super('server-disconnect');
+    this.severe = severe;
+  }
+}
+
+export class ServerReconnectEvent extends Event {
+  constructor() { super('server-reconnect'); }
+}
+
 export class OfflineModel extends HomepageClient {
   modelData: IModel
 
@@ -1250,6 +1376,8 @@ export class OfflineModel extends HomepageClient {
     super(urlPrefix);
     this.modelData = model;
   }
+
+  public async fetchAwsRoles(): Promise<string[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 

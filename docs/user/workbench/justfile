@@ -1,0 +1,16 @@
+preview:
+    quarto preview
+
+render format="all":
+    rm -rf _site
+    rm -rf .quarto
+    quarto render --to {{format}}
+
+clean:
+    rm -rf _site
+    rm -rf .quarto
+
+lint:
+    quarto render --to html
+    # https://github.com/lycheeverse/lychee
+    lychee _site/*

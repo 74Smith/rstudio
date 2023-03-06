@@ -4,9 +4,9 @@ aliases:
   - /auditing-and-monitoring.html#monitoring-configuration
 ---
 
-### System and Per-User Resources
+### System and per-user resources
 
-RStudio Workbench monitors the use of resources (CPU, memory, etc.) on both a per-user and system wide basis. By default, monitoring data is written to a set of [RRD](http://oss.oetiker.ch/rrdtool/) files and can be viewed using the [Administrative Dashboard](../server_management/administrative_dashboard.qmd). 
+Posit Workbench monitors the use of resources (CPU, memory, etc.) on both a per-user and system wide basis. By default, monitoring data is written to a set of [RRD](http://oss.oetiker.ch/rrdtool/) files and can be viewed using the [Administrative dashboard](../server_management/administrative_dashboard.qmd). 
 
 The storage of system monitoring data requires about 20MB of disk space and the storage of user monitoring data requires about 3.5MB per user. This data is stored by default at `/var/lib/rstudio-server/monitor`. If you have a large number of users you may wish to specify an alternate volume for monitoring data. You can do this using the `monitor-data-path` setting. For example:
 
@@ -14,14 +14,14 @@ The storage of system monitoring data requires about 20MB of disk space and the 
 # /etc/rstudio/rserver.conf
 monitor-data-path=/monitor-data
 ```
-When RStudio Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server Permissions](../access_and_security/server_permissions.qmd). If it is unable to change the ownership on this directory, it may be unable to write monitoring logs and data under it.
+When Posit Workbench starts, it will change the ownership of this folder and its children to be owned by the `server-user` that is configured in `/etc/rstudio/rserver.conf`, as described in [Server permissions](../access_and_security/server_permissions.qmd). If it is unable to change the ownership on this directory, it may be unable to write monitoring logs and data under it.
 
 ::: {.callout-note}
-When running RStudio Workbench in a Load Balanced cluster (see [Load Balancing](../load_balancing/load_balancing.qmd) for more details), the `monitor-data-path` should be distinct for each instance of RStudio Workbench to prevent the servers from overwriting each others' data.
+When running Posit Workbench in a Load Balanced cluster (see [Load balancing](../load_balancing/load_balancing.qmd) for more details), the `monitor-data-path` should be distinct for each instance of Posit Workbench to prevent the servers from overwriting each others' data.
 :::
 
 ::: {.callout-note}
-When runnning RStudio Workbench with the [Job Launcher](../job_launcher/job_launcher.html) configured, the per session RRD files will not be produced, meaning the historical record of session resource use will not be shown in the admin dashboard, and may produce errors in the logs with the form `ERROR Rrd dump error: ERROR: opening '<RRD File Name>': No such file or directory`. These errors may be safely ignored. The admin dashboard will still show the CPU and memory usage for currently active sessions. 
+When running Posit Workbench with the [Job Launcher](../job_launcher/job_launcher.html) configured, the per session RRD files will not be produced, meaning the historical record of session resource use will not be shown in the admin dashboard, and may produce errors in the logs with the form `ERROR Rrd dump error: ERROR: opening '<RRD File Name>': No such file or directory`. These errors may be safely ignored. The admin dashboard will still show the CPU and memory usage for currently active sessions. 
 :::
 
 You also might wish to disable monitoring with RRD entirely. You can do this using the `monitor-rrd-enabled` setting. For example:

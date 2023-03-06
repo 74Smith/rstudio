@@ -8,16 +8,22 @@ DISTRO=$2
 
 # create build folder if it doesn't already exist
 BUILD_FOLDER=build-Monitor-$PRODUCT-$DISTRO
-rm -rf ${BUILD_FOLDER}
+if [ -z "${REBUILD}" ]; then
+    rm -rf ${BUILD_FOLDER}
+fi
 
 mkdir -p ${BUILD_FOLDER}/src/cpp
 
 # enter the build folder
 cd ${BUILD_FOLDER}
-rm -f CMakeCache.txt
+if [ -z "${REBUILD}" ]; then
+    rm -f CMakeCache.txt
+fi
 
 # perform pre-compilation steps
-cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1
+if [ -z "${REBUILD}" ]; then
+    cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1
+fi
 
 # if we've already built the core libraries, copy them to save build time
 if [ -d ../build-Server-$DISTRO/src/cpp/core ]
@@ -27,9 +33,16 @@ then
 fi
 
 # perform the compilation
-make
+cmake --build .
 
-OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
+# form filename based on system architecture
+if [ $(uname -m) = "aarch64" ]; then
+  ARCH=arm64
+else
+  ARCH=amd64
+fi
+
+OUTPUT_FOLDER=rsp-monitor-${PRODUCT}-${ARCH}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
   OUTPUT_FOLDER="$OUTPUT_FOLDER$RSTUDIO_VERSION_SUFFIX"
 fi

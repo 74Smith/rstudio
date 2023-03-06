@@ -194,6 +194,9 @@ Error Config::read()
          std::string diagnostics;
          std::string connectionTimeout;
          std::string verifySslCerts;
+         std::string launcherBalancingEnabled;
+         std::string launcherBalancingCluster;
+         std::string launcherLocalProxy;
          std::vector<Node> legacyNodes;
          for (const std::string& line: lines)
          {
@@ -253,6 +256,18 @@ Error Config::read()
                   {
                      diagnostics = matches[2];
                   }
+                  else if (name == kLauncherBalancingEnabled)
+                  {
+                     launcherBalancingEnabled = matches[2];
+                  }
+                  else if (name == kLauncherBalancingCluster)
+                  {
+                     launcherBalancingCluster = matches[2];
+                  }
+                  else if (name == kLauncherLocalProxy)
+                  {
+                     launcherLocalProxy = matches[2];
+                  }
                   else if (name == "timeout")
                   {
                      connectionTimeout = matches[2];
@@ -309,14 +324,14 @@ Error Config::read()
                   // (not the temporary node) since it will have the external
                   // hostname
                   wwwHostName = clusterNode->host + ":" + clusterNode->port;
-                  LOG_INFO_MESSAGE("Attempting to initialize node from legacy configuration with " + wwwHostName);
+                  LOG_INFO_MESSAGE("Load balanced node name configured from legacy nodes list: " + wwwHostName);
                   break;
                }
             }
          }
          else if (!wwwHostName.empty())
          {
-            LOG_INFO_MESSAGE("Attempting to initialize node from wwwHostName: " + wwwHostName);
+            LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
          }
 
          error = initLocalNode(wwwHostName, dbConnection);
@@ -404,6 +419,28 @@ Error Config::read()
             verifySslCerts_ = true;
          else
             verifySslCerts_ = (verifySslCerts != "0");
+
+         if (launcherBalancingEnabled.empty())
+         {
+            // only enable local launcher load balancing node synchronization if we
+            // are configured to point to our local launcher - incompatible complicated setups
+            // would be configured to point to an off-node address
+            // (such as the hostname of a load balancer)
+            std::string launcherAddress = getServerStringOption(kLauncherAddress);
+            launcherBalancingEnabled_ =
+                  launcherAddress == "localhost" || launcherAddress == "127.0.0.1";
+         }
+         else
+         {
+            launcherBalancingEnabled_ = (launcherBalancingEnabled != "0");
+         }
+
+         launcherBalancingCluster_ = launcherBalancingCluster;
+
+         if (launcherLocalProxy.empty())
+            launcherLocalProxy_ = launcherBalancingEnabled_;
+         else
+            launcherLocalProxy_ = (launcherLocalProxy != "0");
       }
 
       // validate that there is a secure-cookie-key and that it
@@ -499,6 +536,8 @@ Error Config::read()
                      Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
                      if (error)
                         LOG_ERROR(error);
+                     else
+                        LOG_DEBUG_MESSAGE("Updated last seen time in DB for load balanced node");
                   }
                   return true;
                }
@@ -755,6 +794,44 @@ bool Config::verifySslCerts() const
    return verifySslCerts;
 }
 
+bool Config::launcherBalancingEnabled() const
+{
+   bool launcherBalancingEnabled = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      launcherBalancingEnabled = launcherBalancingEnabled_;
+   }
+   END_LOCK_MUTEX
+
+   return launcherBalancingEnabled;
+}
+
+std::string Config::launcherBalancingCluster() const
+{
+   std::string launcherBalancingCluster;
+
+   LOCK_MUTEX(mutex_)
+   {
+      launcherBalancingCluster = launcherBalancingCluster_;
+   }
+   END_LOCK_MUTEX
+
+   return launcherBalancingCluster;
+}
+
+bool Config::launcherLocalProxy() const
+{
+   bool launcherLocalProxy = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      launcherLocalProxy = launcherLocalProxy_;
+   }
+   END_LOCK_MUTEX
+
+   return launcherLocalProxy;
+}
 
 Error Config::initCluster(boost::shared_ptr<IConnection> dbConnection)
 {
@@ -1011,6 +1088,56 @@ bool Config::isValidNode(const std::string hostName) const
 
    return false;
 }
+
+bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode)
+{
+   bool found = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      for(const Node& node : nodes_)
+      {
+         for (job_launcher::client::SessionEndpoint endpoint : jobInfo.endpoints)
+         {
+            if (node.host == endpoint.host || node.ipv4 == endpoint.host)
+            {
+               *pNode = node;
+               found = true;
+               // prefer the local node if there is more than one in the list with the same host
+               if (node == localNode_)
+                  return true;
+            }
+         }
+      }
+   }
+   END_LOCK_MUTEX
+
+   return found;
+}
+
+bool Config::findNodeForHost(const std::string& host, Node* pNode)
+{
+   bool found = false;
+
+   LOCK_MUTEX(mutex_)
+   {
+      for(const Node& node : nodes_)
+      {
+         if (node.host == host || node.ipv4 == host)
+         {
+            *pNode = node;
+            found = true;
+            // prefer the local node if there is more than one in the list with the same host
+            if (node == localNode_)
+               return true;
+         }
+      }
+   }
+   END_LOCK_MUTEX
+
+   return found;
+}
+
 
 std::ostream& operator<<(std::ostream& os, const Config& config)
 {

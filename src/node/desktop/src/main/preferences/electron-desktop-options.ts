@@ -2,10 +2,10 @@
  *
  * electron-desktop-options.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -31,6 +31,7 @@ const kFixedWidthFont = 'font.fixedWidthFont';
 const kZoomLevel = 'view.zoomLevel';
 const kWindowBounds = 'view.windowBounds';
 const kAccessibility = 'view.accessibility';
+const kDisableRendererAccessibility = 'view.disableRendererAccessibility';
 
 const kLastRemoteSessionUrl = 'session.lastRemoteSessionUrl';
 const kAuthCookies = 'session.authCookies';
@@ -213,6 +214,15 @@ export class DesktopOptionsImpl implements DesktopOptions {
   public accessibility(): boolean {
     return this.config.get(kAccessibility, properties.view.default.accessibility);
   }
+
+  public setDisableRendererAccessibility(accessibility: boolean): void {
+    this.config.set(kDisableRendererAccessibility, accessibility);
+  }
+
+  public disableRendererAccessibility(): boolean {
+    return this.config.get(kDisableRendererAccessibility, properties.view.default.disableRendererAccessibility);
+  }
+
 
   public setLastRemoteSessionUrl(lastRemoteSessionUrl: string): void {
     this.config.set(kLastRemoteSessionUrl, lastRemoteSessionUrl);

@@ -4,25 +4,25 @@ aliases:
    - /load-balancing.html#lb-configuration
 ---
 
-There are several requirements for nodes within RStudio clusters:
+There are several requirements for nodes within Posit Workbench clusters:
 
-1.  All nodes must run the same version of RStudio Workbench.
+1.  All nodes must run the same version of Posit Workbench.
 
 2.  Server configurations (i.e. contents of the `/etc/rstudio` directory) must be identical, with the exception of options related to the address of each node (`www-host-name` in `load-balancer`, `www-address` and `www-port` in `rserver.conf`).
 
-3.  User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by RStudio users, and also to the rstudio service user account.
+3.  User accounts must be accessible from each node and usernames and user ids must be identical on all nodes. The same applies for any groups used by Workbench users, and also to the Workbench service user account, `rstudio-server`.
 
 4.  The clocks on all nodes must be synchronized.
 
-5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs/)).
+5.  User home directories must be accessible via **shared storage** (e.g., all nodes mounting the same NFS volume or Amazon EFS. See [Using Amazon EFS with Posit Team](https://docs.posit.co/rstudio-team/integration/efs/)).
 
-6.  An explicit server-wide shared storage path also must be defined. See the [Shared Storage](../r_sessions/project_sharing.qmd#shared-storage) section for additional details.
+6.  An explicit server-wide shared storage path also must be defined. See the [Shared storage](../rstudio_pro_sessions/project_sharing.qmd#shared-storage) section for additional details.
 
-7.  RStudio must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for RStudio to write important cross-node state. If you have previously run RStudio with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
+7.  Workbench must be configured to use a [PostgreSQL](../database/configuration.qmd#postgresql) database, and an empty database must be present for Workbench to write important cross-node state. If you have previously run Workbench with a [SQLite](../database/configuration.qmd#sqlite) database, it is strongly advised that you execute the database [Migration](../database/migration.qmd#migration) to the PostgreSQL database first. For more information, see [Database](../database/database.qmd).
 
-8.  When using Launcher Sessions, see additional requirements under [Launcher Considerations].
+8.  When using Launcher Sessions, see additional requirements under [Launcher considerations]. Please note that Local Launcher sessions are enabled by default.
 
-### Defining The Cluster
+### Defining the cluster
 
 Only one load balancing cluster can exist per database, and this cluster is defined by the first node that comes online within the cluster. The cluster data contains the hash of the secure cookie key and the communication protocol (http, https, or https no verify). When each node comes online, it verifies its own secure cookie key and protocol against the cluster's data and will only come online if this data matches. There are two ways to reset the data stored in the cluster:
 
@@ -32,7 +32,7 @@ Only one load balancing cluster can exist per database, and this cluster is defi
 To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. This will display all nodes in the cluster, ordered by whether or not they are online and the node's ID.
 It shows the status, health, and last seen time for each node using the server's local time zone. When a node is Online and healthy, it updates the last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests. Failed requests to any node are routed to the next available one but this might introduce delays in processing. If you see the "Missed check-in" status, check to see if the node is running. If so, check the error logs to see if there are errors related to the database when updating the last seen time. 
 
-### Defining Nodes
+### Defining nodes
 
 To define a cluster node, two configuration files need to be provided:
 
@@ -53,7 +53,7 @@ Each setting in the load balancing configuration file has a default value, so th
 
 4.  Use a system call to determine the machine's IP addresses and use the last v4, non-loopback, non-multicast address provided.
 
-Most users will want to configure RStudio Workbench to use one of the first two approaches.
+Most users will want to configure Posit Workbench to use one of the first two approaches.
 
 ::: {.callout-note}
 If `www-host-name` is provided without a port, but a port has been set with `www-port` in `rserver.conf`, `www-host-name` will be used with the custom `www-port` as the load balancing address.
@@ -61,13 +61,13 @@ If `www-host-name` is provided without a port, but a port has been set with `www
 
 When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. 
 
-For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running R sessions you could use the following configuration:
+For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running RStudio Pro Sessions you could use the following configuration:
 
 On the first node, which can be reached at `server1.example.com`:
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-balancer=sessions
+balancer=system-load
 www-host-name=server1.example.com
 ```
 
@@ -75,7 +75,7 @@ On the second node, which can be reached at `server2.example.com`:
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-balancer=sessions
+balancer=system-load
 www-host-name=server2.example.com
 ```
 
@@ -87,47 +87,51 @@ a55e5dc0-d6ae-11e3-9334-000c29635f71
 The secure cookie key file above is only an example; you need to generate your own unique key to share among the nodes in your cluster.
 
 ::: {.callout-note}
-Previous versions of RStudio Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
+Previous versions of Posit Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
 :::
 
 The following table lists the various configuration options that are available to be specified in the `load-balancer` configuration file:
 
-+------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| Config Option    | Description                                                                                          | Possible Values    | Default Value                                                                |
-+==================+======================================================================================================+====================+==============================================================================+
-| www-host-name    | The hostname or IP address that other nodes in the cluster should use to communicate with this node. |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
-+------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| balancer         | The balancing method used by the cluster.                                                            | `sessions`         | `system-load`                                                                   |
-|                  |                                                                                                      |                    |                                                                              |
-|                  | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                      | `system-load`      |                                                                              |
-|                  |                                                                                                      |                    |                                                                              |
-|                  |                                                                                                      | `user-hash`        |                                                                              |
-|                  |                                                                                                      |                    |                                                                              |
-|                  |                                                                                                      | `custom`           |                                                                              |
-+------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| diagnostics      | Enables detailed diagnostic logging for load balancing traffic and state.                            | `tmp`              | Not set, detailed diagnostics are not available.                             |
-|                  |                                                                                                      |                    |                                                                              |
-|                  | See [Diagnostics] for details.                                                                       | `stderr`           |                                                                              |
-+------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| timeout          | Amount of time in seconds that a node will wait for a response.                                      | A positive integer | 10                                                                           |
-|                  |                                                                                                      |                    |                                                                              |
-|                  | See [Node network instability] for details.                                                          |                    |                                                                              |
-+------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| verify-ssl-certs | Whether to skip SSL certificate verification. Should never be set to `1` in production, except for   | 0 or 1             | 1                                                                            |
-|                  | troubleshooting purposes or if the connection between nodes is secured by other means.               |                    |                                                                              |
-|                  | See [SSL] for details.                                                                               |                    |                                                                              |
-+------------------+------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| Config Option              | Description                                                                                                                                                                                                                                                                                                                                                                                       | Possible Values    | Default Value                                                                |
++============================+===================================================================================================================================================================================================================================================================================================================================================================================================+====================+==============================================================================+
+| www-host-name              | The hostname or IP address that other nodes in the cluster should use to communicate with this node.                                                                                                                                                                                                                                                                                              |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| balancer                   | The balancing method used by the cluster.                                                                                                                                                                                                                                                                                                                                                         | `sessions`         | `system-load`                                                                |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                                                                                                                                                                                                                                                                                                                   | `system-load`      |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   | `user-hash`        |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   | `custom`           |                                                                              |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| diagnostics                | Enables detailed diagnostic logging for load balancing traffic and state.                                                                                                                                                                                                                                                                                                                         | `tmp`              | Not set, detailed diagnostics are not available.                             |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            | See [Diagnostics] for details.                                                                                                                                                                                                                                                                                                                                                                    | `stderr`           |                                                                              |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| timeout                    | Amount of time in seconds that a node will wait for a response.                                                                                                                                                                                                                                                                                                                                   | A positive integer | 10                                                                           |
+|                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
+|                            | See [Node network instability] for details.                                                                                                                                                                                                                                                                                                                                                       |                    |                                                                              |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| verify-ssl-certs           | Whether to skip SSL certificate verification. Should never be set to `1` in production, except for troubleshooting purposes or if the connection between nodes is secured by other means. See [SSL] for details.                                                                                                                                                                                  | 0 or 1             | 1                                                                            |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| launcher-balancing-enabled | Enables or disables Local Launcher load balancing node synchronization. This should be enabled when using the Local Job Launcher with load balancing. This is enabled by default automatically when load balancing is enabled and the *rserver.conf* configuration setting `launcher-address` is set to `localhost` or `127.0.0.1`. The automatic setting is recommended for most configurations. | 0 or 1             | 1                                                                            |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| launcher-balancing-cluster | Specifies the Local Launcher cluster to synchronize node state with for Load Balancing. This should only be set if more than one Local Launcher cluster is configured.                                                                                                                                                                                                                            |                    | Not set                                                                      |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
+| launcher-local-proxy       | When enabled, local job launcher session requests are first proxied to the session node's workbench instance, then forwarded to the session using a local connection. When disabled, session requests are proxied directly from the workbench instance that receives the request, requiring the system's firewall to permit connections in the session's port range (`ip_local_port_range`)       | 0 or 1             | Value of `launcher-balancing-enabled`                                          |
++----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
 
-### Key File Requirements
+### Key file requirements
 
 The following are the requirements for the secure cookie key file:
 
--   The key value must have a minimum length of 128 bits (16 bytes/characters). RStudio won't start if the key is too weak.
+-   The key value must have a minimum length of 128 bits (16 bytes/characters). Workbench won't start if the key is too weak.
 -   The key file must have restrictive permissions (i.e. 0600) to protect its contents from other users.
 -   The key file must be identical on all nodes in a load-balanced cluster, so that the nodes can communicate with each other.
 -   The key must have a secret value that cannot be guessed. Randomly generating the value is recommended; see below for one mechanism for doing so.
 
-### Generating a Key
+### Generating a key
 
 You can create a secure cookie key using the `uuid` utility as follows:
 
@@ -142,59 +146,63 @@ You do not need to generate a `secure-cookie-key` file on each server; generate 
 
 This secure cookie key will also be used for encrypting and decrypting the PostgreSQL database password, if applicable. See [PostgreSQL Password Encryption](../database/configuration.qmd#postgresql-password-encryption) for more details.
 
-#### Key File Location
+#### Key file location
 
-You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both RStudio Workbench and Package Manager simultaneously. For example:
+You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both Posit Workbench and Package Manager simultaneously. For example:
 
-``` {.ini}
-# /etc/rstudio/rserver.conf
+``` {.ini filename="/etc/rstudio/rserver.conf"}
 secure-cookie-key-file=/mnt/rstudio/secure-cookie-key
 ```
 
 In addition, an explicit server-wide shared storage path must be defined (this is used for inter-node synchronization). This path is defined in the `/etc/rstudio/rserver.conf` file. For example:
 
-``` {.ini}
-# /etc/rstudio/rserver.conf
+
+``` {.ini filename="/etc/rstudio/rserver.conf"}
 server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
 For convenience, this path will often be located on the same volume used for shared home directory storage (e.g. at path `/home/rstudio-server/shared-storage`).
 
-### Launcher Considerations
+### Launcher considerations
 
-If you are running RStudio Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
+If you are running Posit Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
 
-For more information, see [RStudio Workbench Integration](../job_launcher/configuration.html#rstudio-workbench-integration).
+For more information, see [Posit Workbench integration](../job_launcher/configuration.html#rstudio-workbench-integration).
 
 ::: {.callout-note}
 Note that the `sessions` balancer type is not supported with the Launcher. For the Local Launcher Plugin, we strongly recommend you use `system-load` or a custom balancing algorithm. For the other Plugins, either `system-load`, `user-hash`, or a custom balancing algorithm will work well.
 :::
 
-#### Local Launcher Plugin
+#### Local Launcher plugin
 
-When the Job Launcher is configured to use Local sessions, RStudio Workbench chooses the server to start the session using the configured load balancing strategy.
+When the Job Launcher is configured to use Local sessions, Posit Workbench chooses the server to start the session using the configured load balancing strategy.
 
 Follow these additional steps to configure load balancing with Local Launcher Sessions:
 
-1. Ensure that each cluster node has a unique hostname.
+1.  Ensure that each cluster node has a unique hostname. If `www-host-name` was manually specified, you should ensure that the same values are specified for the Local Launcher plugins in their respective `launcher.local.conf` files.
 
-2. Set the `scratch-path` attribute in `launcher.conf` to the path of a network shared directory that's writable by the rstudio-server user. This directory is used by different launcher instances to share cluster and job information.
+2.  Ensure that individual servers in the cluster can reach each other by their configured addresses (host or IP). The same address of the RSW service will be used for the node. This can be determined from the output of the `rstudio-server list-nodes` command.
 
-3. Ensure that individual servers in the cluster can reach each other by their configured ip-addresses. You can see the list of addresses used by the Job Launcher for one cluster member to route requests to sessions running on another by looking in the `Local/jobs` sub-directory of the `scratch-path`. As each launcher instance is started, it creates a sub-directory of the `jobs` directory using its hostname. Inside of that directory, it creates a file called `addrs` that contains the list of ip-addresses found that for that host. Make sure that at least one ip-address in that list can be used by other nodes in the cluster.
+3.  Ensure the following ports are open to allow the exchange of session metadata, proxying requests between rservers, the launcher servers, and sessions started by the local launcher plugin:
 
-4. Ensure the following ports are open to allow the exchange of session metadata, proxying requests between rservers, the launcher servers, and sessions started by the local launcher plugin:
+-   The rserver port (configured in `rserver.conf` with `www-port`)
+-   The launcher server port (configured in `launcher.conf` with the `port` value in the `[server]` section)
 
-* The rserver port (configured in `rserver.conf` with `www-port`)
-* The launcher server port (configured in `launcher.conf` with the `port` value in the `[server]` section)
-* The port range defined by linux in the file: `/proc/sys/net/ipv4/ip_local_port_range` as used by sessions started by the launcher.
+::: {.callout-note}
+Previous versions of Posit Workbench required open firewall ports between rservers in the range used by sessions. This is no longer required in the default configuration (see the `launcher-local-proxy` config option for details).
+:::
 
-5. If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate for each launcher node uses the list of cluster ip-addresses in its Subject Alternative Names field. Currently the Job Launcher only uses ip-addresses to connect to each node in the cluster and so certificate verification will not work using hostnames.
+5.  If Jupyter Labs or Jupyter Notebooks are in use, a range of ports beginning at `8888` will need to be opened to connect to the Jupyter sessions. Each Jupyter session requires an additional port, so the length of the range must be large enough to satisfy all the Jupyter sessions expected to run on the node. For example if 10 Jupyter sessions were expected to run on one node, a range `8888-8898` would need to be opened.
 
-For more information, see the [Local Plugin](https://docs.rstudio.com/job-launcher/{{< var version >}}/local.html) section of the Job Launcher documentation.
+6.  If you have enabled SSL for the Job Launcher with `launcher-use-ssl=1` in `launcher.conf`, make sure the SSL certificate Subject Alternative Names field includes each node's address as used by other nodes in the cluster. The Job Launcher nodes will use the same address as Workbench when `launcher-balancing-enabled=1`.  You can see these addresses using `rstudio-server list-nodes`.  When `launcher-balancing-enabled=0`, the Job Launcher is using nfs-based load balancing.  In this case, the node's IP address is used by other nodes in the cluster.
 
-### File Locking
+7.  To permanently remove a node from the cluster, it's important to first stop all sessions running on that node. Sessions on a stopped node will remain in an active status until that node is restarted.
 
-In order to synchronize the creation of sessions across multiple nodes RStudio Workbench uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. RStudio Workbench includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
+For more information, see the [Local Plugin](../job_launcher/local_plugin.html) section of the Job Launcher documentation.
+
+### File locking
+
+In order to synchronize the creation of sessions across multiple nodes Posit Workbench uses a cross-node locking scheme. This scheme relies on the clocks on all nodes being synchronized. Posit Workbench includes a `locktester` utility which you can use to verify that file locking is working correctly. To use the `locktester` you should login (e.g. via SSH or telnet) to at least two nodes using the same user account and then invoke the utility from both sessions as follows:
 
 ``` {.bash}
 $ /usr/lib/rstudio-server/bin/locktester
@@ -214,7 +222,7 @@ The second and subsequent nodes you execute the utility will attempt to acquire 
 
     Your filesystem appears to support link-based locks.
 
-In this example, advisory locks are not supported (because both nodes were able to acquire an advisory lock), but link-based locks are. See [Lock Configuration] for more information on configuring lock types.
+In this example, advisory locks are not supported (because both nodes were able to acquire an advisory lock), but link-based locks are. See [Lock configuration] for more information on configuring lock types.
 
 If you interrupt the first node (e.g. via Ctrl+C) the lock will be released and you can then acquire it from the other nodes.
 
@@ -223,33 +231,34 @@ If either of the following occurs then there is an issue with file locking capab
 1)  All nodes successfully acquire the file lock (i.e. more than one node can hold it concurrently).
 2)  No nodes are able to acquire the file lock.
 
-If either of the above conditions hold then RStudio won't be able to correctly synchronize the creation of R sessions throughout the cluster (potentially resulting in duplicate sessions and lost data due to sessions overwriting each others state).
+If either of the above conditions hold then Workbench won't be able to correctly synchronize the creation of sessions throughout the cluster (potentially resulting in duplicate sessions and lost data due to sessions overwriting each others state).
 
-#### Lock Configuration
+#### Lock configuration
 
-RStudio's file locking scheme can be configured using a file at `/etc/rstudio/file-locks`. Valid entries are:
+Workbench's file locking scheme can be configured using a file at `/etc/rstudio/file-locks`. Valid entries are:
 
 -   `lock-type=[linkbased|advisory]`
+-   `use-symlinks=[0|1]`
 -   `refresh-rate=[seconds]`
 -   `timeout-interval=[seconds]`
 -   `enable-logging=[0|1]`
 -   `log-file=[path]`
 
-The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder RStudio uses for client state (typically `~/.local/share/rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts.
+The default locking scheme, `linkbased`, uses a file locking scheme whereby locks are considered acquired when the process successfully hardlinks a dummy file to a location within the folder Workbench uses for client state (typically `~/.local/share/rstudio`). This scheme is generally more robust with older network file systems, and the locks should survive temporary filesystem mounts / unmounts. The `use-symlinks` option can be turned on with `linkbased` locking for filesystems that do not support hardlinks.
 
 ::: {.callout-note}
-If you are using EFS, the default lock type of `link-based` will not work. Instead, use the `advisory` lock type.
+If you are using EFS, the default lock type of `link-based` will not work by default. We recommend enabling `use-symlinks` for `linkbased` compatibility *or* using the `advisory` lock type.
 :::
 
 The `timeout-interval` and `refresh-rate` options can be used to configure how often the locks generated in the `linkbased` locking scheme are refreshed and reaped. By default, a process refreshes any locks it owns every 20 seconds, and scans for stale locks every 30 seconds. If an `rsession` process crashes, it can leave behind stale lock files; those lock files will be cleaned up after they expire by any newly-launched `rsession` processes.
 
 `advisory` can be selected to use advisory file locks (using e.g. `fcntl()` or `flock()`). These locks are robust, but are not supported by all network file systems.
 
-If you are having issues with file locking, you can set `enable-logging=1`, and set the `log-file` option to a path where output should be written. When logging is enabled, RStudio will report its attempts to acquire and release locks to the log file specified by `log-file`. When `log-file` is unset, log entries will be emitted to the system logfile, typically located at `/var/log/messages` or `/var/lib/syslog`.
+If you are having issues with file locking, you can set `enable-logging=1`, and set the `log-file` option to a path where output should be written. When logging is enabled, Workbench will report its attempts to acquire and release locks to the log file specified by `log-file`. When `log-file` is unset, log entries will be emitted to the system logfile, typically located at `/var/log/messages` or `/var/lib/syslog`.
 
-### Managing Nodes
+### Managing nodes
 
-#### Starting Up
+#### Starting up
 
 When configuring each node, be sure to copy all of the configuration files from `/etc/rstudio/` to each node. Then add the `load-balancer` configuration file with the optional `www-host-name` option which will be unique for each node. Assuming that the server is already installed and running on each node, you can then apply the load balancing configuration by restarting the server:
 
@@ -257,9 +266,9 @@ When configuring each node, be sure to copy all of the configuration files from 
 $ sudo rstudio-server restart
 ```
 
-#### Current Status
+#### Current status
 
-##### Endpoint Status
+##### Endpoint status
 
 Once the cluster is running you can inspect its state (which sessions are running where) using the load balancing status HTTP endpoint. For example, when running the server on the default port (8787):
 
@@ -284,11 +293,11 @@ The `status` endpoint will return output similar to the following:
 192.168.55.104:8787 (offline)  Load: 0.033, 0.38, 0.24
 ```
 
-This output will show all of the nodes in the cluster. Each node is indicated by its address and an optional status indicating whether the node is unreachable or offline. If the node does not indicate a status, then it is healthy and servicing requests. Following the node address is its CPU `Load`, indicated by three decimal values indicating the last known 1-minute, 5-minute, and 15-minute load averages, represented as a fraction of total CPU load. On subsequent output lines, each RStudio IDE session that is running on that particular node is listed along with its process ID and running user.
+This output will show all of the nodes in the cluster. Each node is indicated by its address and an optional status indicating whether the node is unreachable or offline. If the node does not indicate a status, then it is healthy and servicing requests. Following the node address is its CPU `Load`, indicated by three decimal values indicating the last known 1-minute, 5-minute, and 15-minute load averages, represented as a fraction of total CPU load. On subsequent output lines, each RStudio Pro session that is running on that particular node is listed along with its process ID and running user.
 
 An unreachable node indicates an issue connecting to it via the network. In most cases, this indicates that the `rstudio-server` service is not running on the node and should be troubleshooted by viewing any startup issues in the system logs for that particular node (see [Diagnostics] if the service is running and healthy) and by checking the node's database status by running the command `rstudio-server list-nodes`. An offline node is one that was specifically put into offline mode via the command `sudo rstudio-server offline`, which prevents new sessions from being started on the node.
 
-##### Database Status
+##### Database status
 
 While the status endpoint retrieves information from each node via HTTP requests, each node also maintains its own Status field within the Postgres database. These statuses can be viewed in the output of the `rstudio-server list-nodes` command under the 'Status' column. The possible statuses are found in the following table.
 
@@ -314,7 +323,7 @@ While the status endpoint retrieves information from each node via HTTP requests
 | Online                                   | The node is properly configured and online. A node may also have this status when it was not properly shutdown. When `rstudio-server list-nodes` is run and the node's Last Seen column has not been updated in the last 10 minutes, this value will be displayed as "Missed check-in".          |
 +------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
-#### Adding and Removing Nodes
+#### Adding and removing nodes
 
 To temporarily remove a node from the cluster you can simply stop it:
 
@@ -322,7 +331,7 @@ To temporarily remove a node from the cluster you can simply stop it:
 $ sudo rstudio-server stop
 ```
 
-R sessions running on that node will be automatically moved to another active node. Note that only the session state is moved, not the running processes. The node will now appear in the `list-nodes` command with an offline status. To restore the node you can simply start it back up again:
+RStudio Pro Sessions running on that node will be automatically moved to another active node. Note that only the session state is moved, not the running processes. The node will now appear in the `list-nodes` command with an offline status. To restore the node you can simply start it back up again:
 
 ``` {.bash}
 $ sudo rstudio-server start
@@ -330,9 +339,9 @@ $ sudo rstudio-server start
 
 To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty for default settings. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
-Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects the RStudio's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
+Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects Workbench's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
 
-The `rstudio-server delete-node` command can be used to permanently remove nodes from the database and cluster, but data loss can occur if this command is run for a node that is actively running sessions. To prevent this, the node should first be stopped. Alternatively, you can follow the instructions in [Endpoint Status] to view active sessions on the node and suspend them using any of the [Session Management] suspend commands. The `delete-node` command can also be used to remove entries from the database that do not represent any physical node in the cluster. These entries may exist with an invalid host or IP address and a status that is not "Online", if an attempt was made to bring a node online before it was properly configured.
+The `rstudio-server delete-node` command can be used to permanently remove nodes from the database and cluster, but data loss can occur if this command is run for a node that is actively running sessions. To prevent this, the node should first be stopped. Alternatively, you can follow the instructions in [Endpoint status] to view active sessions on the node and suspend them using any of the [Session management] suspend commands. The `delete-node` command can also be used to remove entries from the database that do not represent any physical node in the cluster. These entries may exist with an invalid host or IP address and a status that is not "Online", if an attempt was made to bring a node online before it was properly configured.
 
 The node must be deleted from an active node and requires knowing the to-be-deleted node's ID, which can be retrieved with the `list-nodes` command. For example, after starting the server with a typo in `www-host-name`, your commands may look like the following:
 
@@ -360,7 +369,7 @@ The output from the `rstudio-server list-nodes` command above was shortened to i
 
 When the command is run, the node's database status will shortly change to 'Deleting' and then the node will be removed from the database. The node that the `delete-node` command was ran from will broadcast a message to all other online nodes in the cluster that this node has been deleted. On receipt of this message, nodes will stop routing messages to the deleted node.
 
-To permanently remove a node from the database, first stop rstudio server on that node. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
+To permanently remove a node from the database, first stop Posit Workbench on that node. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
 
 ``` {.bash}
 $ sudo rstudio-server list-nodes
@@ -388,17 +397,17 @@ When the command is run, the node's database status will shortly change to 'Dele
 
 ### Troubleshooting
 
-If users are having difficulty accessing RStudio in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
+If users are having difficulty accessing Workbench in a load balanced configuration it's likely due to one of the load balancing requirements not being satisfied. This section describes several scenarios where a failure due to unsatisfied requirements might occur.
 
 #### Node network instability
 
-Some scenarios may causes RStudio to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
+Some scenarios may causes Workbench to wait a long time for a node to respond due to network instability. You can limit how long is this waiting period with the `timeout` option, which is set to 10 seconds by default. This disable this timeout and use the system defaults, set it to zero.
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
 [config]
 
-balancer=sessions
+balancer=system-load
 timeout=5
 ...
 ```
@@ -411,12 +420,12 @@ If one of the nodes is temporarily using a self-signed or otherwise functional b
 # /etc/rstudio/load-balancer
 [config]
 
-balancer=sessions
+balancer=system-load
 verify-ssl-certs=0
 ...
 ```
 
-#### User Accounts Not Synchronized
+#### User accounts not synchronized
 
 One of the load balancing requirements is that user accounts must be accessible from each node and usernames and user ids must be identical on all nodes. If a user has the same username but *different* user ids on different nodes then permissions problems will result when the same user attempts to access shared storage using different user-ids.
 
@@ -426,25 +435,25 @@ You can determine the ID for a given username via the `id` command. For example:
 $ id -u jsmith
 ```
 
-#### NFS Volume Mounting Problems
+#### NFS volume mounting problems
 
-If NFS volumes containing shared storage are unmounted during an RStudio session that session will become unreachable. Furthermore, unmounting can cause loss or corruption of file locks (see section below). If you are having problems related to accessing user directories then fully resetting the connections between RStudio nodes and NFS will often resolve them. To perform a full reset:
+If NFS volumes containing shared storage are unmounted during a Workbench session that session will become unreachable. Furthermore, unmounting can cause loss or corruption of file locks (see section below). If you are having problems related to accessing user directories then fully resetting the connections between Workbench nodes and NFS will often resolve them. To perform a full reset:
 
-1)  Stop RStudio on all nodes (`sudo rstudio-server stop`).
+1)  Stop the Workbench server on all nodes (`sudo rstudio-server stop`).
 
 2)  Fully unmount the NFS volume from all nodes.
 
 3)  Remount the NFS volume on all nodes.
 
-4)  Restart RStudio on all nodes (`sudo rstudio-server start`).
+4)  Restart the Workbench server on all nodes (`sudo rstudio-server start`).
 
-#### File Locking Problems
+#### File locking problems
 
-Shared user storage (e.g. NFS) must support file locking so that RStudio can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. This condition may be surfaced as 502 HTTP errors. You can verify that file locking is working correctly by following the instructions in the [File Locking] section above.
+Shared user storage (e.g. NFS) must support file locking so that Workbench can synchronize access to sessions across the various nodes in the cluster. File locking will not work correctly if the clocks on all nodes in the cluster are not synchronized. This condition may be surfaced as 502 HTTP errors. You can verify that file locking is working correctly by following the instructions in the [File locking] section above.
 
 #### Diagnostics
 
-To troubleshoot more complicated load balancing issues, RStudio can output detailed diagnostic information about internal load balancing traffic and state. You can enable this by using the `diagnostics` setting as follows:
+To troubleshoot more complicated load balancing issues, Workbench can output detailed diagnostic information about internal load balancing traffic and state. You can enable this by using the `diagnostics` setting as follows:
 
 ``` {.ini}
 [config]
@@ -453,4 +462,4 @@ diagnostics=tmp
 
 Set this on *every* server in the cluster, and restart the servers to apply the change. This will write a file `/tmp/rstudio-load-balancer-diagnostics` on each server containing the diagnostic information.
 
-The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your RStudio Workbench instance runs non-daemonized.
+The value `stderr` can be used in place of `tmp` to send diagnostics from the `rserver` process to standard error instead of a file on disk; this is useful if your Posit Workbench instance runs non-daemonized.

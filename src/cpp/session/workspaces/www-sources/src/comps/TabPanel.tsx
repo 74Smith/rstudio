@@ -1,10 +1,10 @@
 /*
  * TabPanel.tsx
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -13,7 +13,7 @@
  *
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useState, useEffect } from 'react';
 import './TabPanel.css';
 
@@ -25,9 +25,13 @@ export interface ITabPanelProps {
 export default function TabPanel({ activeTab: propActiveTab, children }: ITabPanelProps): JSX.Element {
 
   const [ activeTab, setActiveTab ] = useState(propActiveTab);
+  const [ selectedIndex, setSelectedIndex ] = useState(0);
+
+  const childrenArray = useMemo(() => {
+    return React.Children.toArray(children) as Array<React.ReactElement<ITabProps>>;
+  }, [ children ]);
 
   useEffect(() => {
-    const childrenArray = React.Children.toArray(children) as Array<React.ReactElement<ITabProps>>;
     const validActive = childrenArray.find(child => {
       const { title, index } = child.props;
       return activeTab === (index || title);
@@ -36,12 +40,14 @@ export default function TabPanel({ activeTab: propActiveTab, children }: ITabPan
       if (childrenArray[0]) {
         const { title, index } = childrenArray[0].props;
         setActiveTab(index || title);
+        setSelectedIndex(0);
       }
     } else if (validActive) {
       const { title, index, onActivate } = validActive.props;
       onActivate?.(index || title);
+      setSelectedIndex(childrenArray.indexOf(validActive));
     }
-  }, [ children, activeTab ]);
+  }, [ childrenArray, activeTab ]);
 
   useEffect(() => {
     if (!propActiveTab) { return; }
@@ -50,7 +56,36 @@ export default function TabPanel({ activeTab: propActiveTab, children }: ITabPan
 
   return (
     <div className="rstudio-tab-panel">
-      <div className="tab-line" role="tablist">
+      <div 
+        className="tab-line" 
+        role="tablist"
+        tabIndex={ 0 }
+        onKeyUp={ evt => {
+          let index = selectedIndex;
+          switch (evt.code) {
+          case 'ArrowLeft':
+            index--;
+            break;
+          case 'ArrowRight':
+            index++;
+            break;
+          case 'Home':
+            index=0;
+            break;
+          case 'End':
+            index = childrenArray.length - 1;
+            break;
+          default:
+            return;
+          }
+          // wrap index at ends
+          index = (index + childrenArray.length) % childrenArray.length;
+
+          setSelectedIndex(index);
+          const tab = childrenArray[index];
+          setActiveTab(tab.props.index || tab.props.title);
+        } }
+      >
         { children ? React.Children.map(children, (child, i) => {
           const { title, index } = child.props;
           const tab = index || title;
@@ -58,13 +93,16 @@ export default function TabPanel({ activeTab: propActiveTab, children }: ITabPan
           return <button
             { ...{ ... isActive && { ref: el => { el?.focus(); } } } }
             key={ title }
-            role="tab"
-            id={ `tabpanel-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
+            id={ `tab-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
             className={ `tab-title${activeTab === tab ? ' active' : ''}` }
-            tabIndex={ 0 }
+            tabIndex={ -1 }
             onClick={ () => {
               setActiveTab(tab);
             } }
+            role="tab"
+            aria-selected={ isActive }
+            aria-controls={ `tabpanel-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
+            data-active={ isActive }
           >
             { title }
           </button>;
@@ -74,11 +112,13 @@ export default function TabPanel({ activeTab: propActiveTab, children }: ITabPan
         { children ? React.Children.map(children, (child, i) => {
           const { title, index } = child.props;
           const tab = index || title;
+          const isActive = activeTab === tab;
           return <div
-            role="tabpanel"
-            aria-labelledby={ `tabpanel-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
-            className={ `tab-wrapper${activeTab === tab ? ' active' : ''}` }
+            id={ `tabpanel-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
+            className={ `tab-wrapper${isActive ? ' active' : ''}` }
             key={ `wrapper-${title}` }
+            role="tabpanel"
+            aria-labelledby={ `tab-${tab.toLowerCase().replace(/\s+/g, '-')}-${i}` }
           >
             { child }
           </div>;

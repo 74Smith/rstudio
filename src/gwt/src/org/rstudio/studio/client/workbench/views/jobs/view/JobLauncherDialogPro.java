@@ -282,8 +282,8 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    protected Widget createMainWidget()
    {
       VerticalFlexPanel vertPanel = new VerticalFlexPanel();
-      DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel("Job Launcher");
-      tabPanel.addWidgetPanel(clusterControls_, "Launcher Options", ElementIds.JOB_LAUNCHER_PRO_OPTIONS);
+      DialogTabLayoutPanel tabPanel = new DialogTabLayoutPanel("Workbench Jobs");
+      tabPanel.addWidgetPanel(clusterControls_, "Workbench Job Options", ElementIds.JOB_LAUNCHER_PRO_OPTIONS);
       tabPanel.addWidgetPanel(envControls_, "Environment", ElementIds.JOB_LAUNCHER_PRO_ENVIRONMENT);
       tabPanel.getElement().getStyle().setProperty("flex", "1 1 auto");
       vertPanel.setWidth("485px");
@@ -291,8 +291,8 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 
       // If no script selected and source code not supplied, select the
       // Environment tab so user can select a script, otherwise show the
-      // launcher settings tab.
-      int defaultTab = 0; // Launcher Options
+      // Workbench Job options tab.
+      int defaultTab = 0; // Workbench Job Options
       if (code_ == null && StringUtil.isNullOrEmpty(envControls_.scriptPath()))
       {
          defaultTab = 1;  // Environment

@@ -57,6 +57,7 @@
 
 #define kWorkspacesSessionStatusEventMethod "session_status_event"
 #define kWorkspacesSessionStatusUpdateMethod "session_status_update"
+#define kWorkspacesGetSessionInfoMethod "get_session_info"
 
 #define kWorkspacesRpc                      "/rpc"
 #define kWorkspacesDefaultSessionScope      "/default_session_scope"
@@ -88,6 +89,13 @@ inline core::Error mergeSettings(const core::FilePath& path, core::json::Object*
    core::Error error = core::readStringFromFile(path, &contents);
    if (error)
       return error;
+
+   if (contents.empty())
+   {
+      // No point parsing an empty file.
+      return core::Success();
+   }
+
    error = values.parse(contents);
    if (error)
       return core::Error(error.getName(), error.getCode(), "Failed to parse settings.", error, ERROR_LOCATION);
@@ -218,7 +226,8 @@ inline core::json::Array getActiveSessions(
                               const core::FilePath& sharedStoragePath,
                               bool sharedProjectsEnabled,
                               core::r_util::InvokeRpc invokeRpcFunc,
-                              const std::string& hostPageUrl)
+                              const std::string& hostPageUrl,
+                              std::vector<boost::shared_ptr<core::r_util::ActiveSession>>* invalidSessions)
 {
    // enumerate active sessions
    using namespace core::r_util;
@@ -233,7 +242,7 @@ inline core::json::Array getActiveSessions(
 
 
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-       ActiveSessions(storage, userScratchPath).list(userHomePath, sharedProjectsEnabled, true);
+       ActiveSessions(storage, userScratchPath).list(userHomePath, sharedProjectsEnabled, true, invalidSessions);
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // create a scope for this session (need for the url)

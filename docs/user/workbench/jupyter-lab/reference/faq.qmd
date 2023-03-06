@@ -1,0 +1,13 @@
+---
+title: Frequently Asked Questions in JupyterLab
+---
+
+{{< include ../../_snippets/jupyter-faq.qmd >}}
+
+### Can I install JupyterLab extensions?
+
+You can install and customize JupyterLab extensions. See the [Installing Extensions](../guide/extensions.qmd#installing-extensions) section of the Using Extensions page for more details.
+
+### Can I use version control with JupyterLab?
+
+You can use version control systems such as Git with JupyterLab via the terminal or third-party git extensions.

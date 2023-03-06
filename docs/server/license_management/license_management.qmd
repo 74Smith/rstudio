@@ -4,6 +4,6 @@ aliases:
   - /license-management.html
 ---
 
-## License Management {.pro-header}
+## License management {.pro-header}
 
-RStudio Workbench uses a built-in license management system.  A license controls the number of users that can connect to the server, as well as activation of the job launcher feature and the number of concurrent sessions that can be run.  The license server supports named users as well as floating licenses.
+Posit Workbench uses a built-in license management system.  A license controls the number of users that can connect to Workbench, as well as activation of the job launcher feature and the number of concurrent sessions that can be run.  The license server supports named users as well as floating licenses.

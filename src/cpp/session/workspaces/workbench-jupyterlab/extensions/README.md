@@ -1,12 +1,12 @@
 # workbench_jupyterlab
 
-The workbench_jupyterlab JupyterLab plugin provides features for integrating JupyterLab with RStudio Workbench. 
+The workbench_jupyterlab JupyterLab plugin provides features for integrating JupyterLab with Posit Workbench. 
 
 ## Features
 
-* Provides a button on the main toolbar that will bring the user to the RStudio Workbench homepage
-* Provides the command "Return to RStudio Workbench Home" that can be accessed through the Command Palette to bring the user to the RStudio Workbench homepage.
-* Provides a "Proxied Servers" sidebar view that allows users to access their remote servers from RStudio Workbench environments.
+* Provides a button on the main toolbar that will bring the user to the Posit Workbench homepage
+* Provides the command "Return to Posit Workbench Home" that can be accessed through the Command Palette to bring the user to the Posit Workbench homepage.
+* Provides a "Proxied Servers" sidebar view that allows users to access their remote servers from Posit Workbench environments.
 
 ## Requirements
 

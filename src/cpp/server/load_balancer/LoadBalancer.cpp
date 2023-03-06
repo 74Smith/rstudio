@@ -35,6 +35,7 @@
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClientSsl.hpp>
 #include <server_core/http/SecureCookie.hpp>
@@ -43,6 +44,7 @@
 
 #include <server_core/ServerDatabase.hpp>
 
+#include <server/ServerObject.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerScheduler.hpp>
 #include <server/ServerUriHandlers.hpp>
@@ -59,11 +61,13 @@
 
 #include "Common.hpp"
 #include "Config.hpp"
+#include "LauncherLoadBalancer.hpp"
 #include "LoadBalancerDb.hpp"
 #include "NodeStatus.hpp"
 #include "NodeSelector.hpp"
 #include "SessionProxy.hpp"
 #include "../ServerDistributedEvents.hpp"
+#include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -74,6 +78,16 @@ namespace server {
 namespace load_balancer {
   
 namespace {
+
+bool s_loadBalancingEnabled = false;
+bool s_loadBalancingEnabledSet = false;
+
+// Forward declarations
+
+bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                             boost::shared_ptr<core::http::Request> pRequest,
+                             const core::r_util::SessionContext& context,
+                             const session_proxy::ClientHandler& clientHandler);
 
 void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
 {
@@ -88,11 +102,24 @@ void filterSessionLaunch(core::r_util::SessionLaunchProfile* pProfile)
                         session::routeToString(route));
 }
 
-void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                 boost::shared_ptr<core::http::Request> pRequest)
 {
    http::Response response;
+   LOG_DEBUG_MESSAGE("Proxy request to load balanced node failed: " + pRequest->uri());
+
    response.setError(http::status::BadGateway,
-                     "Unable to reach RStudio Server");
+                     "Unable to reach RStudio Server: " + pRequest->uri());
+   ptrConnection->writeResponse(response);
+}
+
+void proxyRejected(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                 boost::shared_ptr<core::http::Request> pRequest)
+{
+   http::Response response;
+   LOG_DEBUG_MESSAGE("Proxy request to load balanced node rejected - stale cached endpoint on sender: " + pRequest->uri());
+
+   response.setError(kProxyRejectStatusCode, "Session not on this node");
    ptrConnection->writeResponse(response);
 }
 
@@ -103,6 +130,7 @@ void unauthorizedNode(boost::shared_ptr<http::Response> pResponse)
 
 void handleSelectNodes(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      boost::shared_ptr<core::http::Request> pRequest,
       std::vector<Node> nodes)
 {
    if (nodes.size() > 0)
@@ -120,63 +148,230 @@ void handleSelectNodes(
                first = false;
          }
 
-         LOG_DEBUG_MESSAGE("Start new session with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
+         LOG_DEBUG_MESSAGE("Start new session with node list: " + nodesOut.str() + " for: " + pRequest->uri());
       }
 
       SessionProxy::start(nodes,
                           ptrConnection,
+                          pRequest,
                           core::http::Headers(),
-                          boost::bind(proxyFailed, ptrConnection));
+                          false,
+                          // the handler for rejected requests: node status requests should never be rejected
+                          boost::bind(proxyFailed, ptrConnection, pRequest),
+                          // the error handler
+                          boost::bind(proxyFailed, ptrConnection, pRequest));
    }
    else
    {
       DIAGNOSTICS("Unable to find any nodes to proxy to",
-                  ptrConnection->request().uri());
+                  pRequest->uri());
 
-      proxyFailed(ptrConnection);
+      proxyFailed(ptrConnection, pRequest);
    }
 }
 
 void handleNodeStatus(
       const r_util::SessionContext& context,
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      boost::shared_ptr<core::http::Request> pRequest,
       std::vector<NodeStatus> nodeStatus)
 {
    selectNodes(context,
                nodeStatus,
-               boost::bind(handleSelectNodes, ptrConnection, _1));
+               boost::bind(handleSelectNodes, ptrConnection, pRequest, _1));
 }
 
 void existingSessionFailed(
       const r_util::SessionContext& context,
-      boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      boost::shared_ptr<core::http::Request> pRequest)
 {
    DIAGNOSTICS("Unable to locate session",
-               ptrConnection->request().uri(),
+               pRequest->uri(),
                context);
 
    // discover the current status of all of the nodes
    nodeStatus(ptrConnection->ioService(),
-              boost::bind(handleNodeStatus, context, ptrConnection, _1),
+              boost::bind(handleNodeStatus, context, ptrConnection, pRequest, _1),
               true /* excludeMissedCheckIn */);
 }
 
+void retryJobSessionProxy(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                          boost::shared_ptr<core::http::Request> pRequest,
+                          const core::r_util::SessionContext& context,
+                          const session_proxy::ClientHandler& clientHandler)
+{
+    // try again in case we have stale job info
+    job_launcher::removeSessionCaches(context.scope.sessionId(), context.username);
+    if (!loadBalancerProxyFilter(ptrConnection, pRequest, context, clientHandler))
+    {
+       // This should never happen because we will identify it as a job launcher session again
+       // and the cache has been cleared so it needs to at least do a loopback proxy request
+       LOG_ERROR_MESSAGE("Proxy filter for job launcher session did not handle the request");
+       proxyFailed(ptrConnection, pRequest);
+    }
+}
 
-bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+void jobLauncherProxyRejected(
+      boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+      boost::shared_ptr<core::http::Request> pRequest,
+      const r_util::SessionContext& context,
+      const session_proxy::ClientHandler& clientHandler,
+      const bool cachedJobInfo,
+      const std::string& nodeDebug)
+{
+   if (cachedJobInfo)
+   {
+      LOG_DEBUG_MESSAGE("Proxy to rserver in cluster failed using cached endpoint with " +
+                        nodeDebug + " - retrying");
+      retryJobSessionProxy(ptrConnection, pRequest, context, clientHandler);
+   }
+   else
+   {
+      LOG_ERROR_MESSAGE("Proxy to rserver cluster member rejecting proxy request " + pRequest->uri() + ": " + nodeDebug);
+      proxyFailed(ptrConnection, pRequest);
+   }
+}
+
+// Can we tell from the cache whether it's ok to skip the load balancing proxy filter and handle this
+// request on this node as normal.
+bool isCachedNeedsLocalProxy(const std::string& sessionId, const std::string& username)
+{
+   session_proxy::overlay::SessionJobInfo jobInfo;
+   if (session_proxy::overlay::getCachedSessionJobInfo(sessionId, username, &jobInfo))
+   {
+      Node jobNode;
+      bool clusterNode = config().findNodeForJobEndpoint(jobInfo, &jobNode);
+      // It's not a local session so make a direct connection without proxying to another rserver
+      // Possibly we should add cluster-type to the JobInfo and base this on that?
+      if (!clusterNode)
+      {
+         return false;
+      }
+      // If it's a cluster node, we'll proxy to the local server unless it's for this node
+      if (clusterNode && jobNode == config().localNode())
+      {
+         return false;
+      }
+   }
+   return true;
+}
+
+bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
+                 boost::shared_ptr<core::http::Request> pRequest,
                  const core::r_util::SessionContext& context,
                  const session_proxy::ClientHandler& clientHandler)
 {
+   bool jobLauncherSession = getServerBoolOption(kLauncherSessionsEnabled) && !context.scope.isWorkspaces();
    // leave the request alone if it came from us
-   std::string via = ptrConnection->request().headerValue(kViaHeader);
-   if (boost::algorithm::contains(via, kViaHeaderValue))
-      return false;
+   std::string via = pRequest->headerValue(kViaHeader);
+   bool alreadyProxied = boost::algorithm::contains(via, kViaHeaderValue);
 
-   // otherwise we need to proxy it...
+   std::string hostNode = pRequest->queryParamValue("host_node");
+
+   // Host node is used to direct the request to a specific node that's independent of the session, for project sharing
+   if (jobLauncherSession && hostNode.empty())
+   {
+      // If the job launcher is using a different cluster or local routing is disabled proxy requests directly from this rserver to the session
+      if (!config().launcherLocalProxy())
+         return false;
+
+      // An optimization to avoid a loopback request if we need to lookup the job endpoint and find it's for this node
+      if (!isCachedNeedsLocalProxy(context.scope.sessionId(), context.username))
+      {
+         return false;
+      }
+
+      session_proxy::overlay::getLauncherSessionJobInfo(context.scope.sessionId(), context.username,
+         [=](const session_proxy::overlay::SessionJobInfo& jobInfo, bool cachedJobInfo)
+         {
+            std::string nodeDebug;
+            // Look for an rserver cluster node that matches the job's ip/host - if we don't find one, send it directly
+            Node jobNode;
+            std::vector<Node> nodes;
+            if (jobInfo.endpoints.size() == 0)
+            {
+                LOG_ERROR_MESSAGE("No endpoints found for job launcher session - rejecting request: " + pRequest->uri());
+                proxyFailed(ptrConnection, pRequest);
+                return;
+            }
+            if (config().findNodeForJobEndpoint(jobInfo, &jobNode))
+            {
+               bool isLocalNode = jobNode == config().localNode();
+               if (alreadyProxied && !isLocalNode)
+               {
+                   // We've already proxied, and the node doesn't match - need to retry with a clean cache
+                   if (cachedJobInfo)
+                   {
+                      // If we used cached info, clear the cache and retry
+                      LOG_DEBUG_MESSAGE("Received proxy request for launcher session on a different node: " + jobNode.host + " - clearing endpoints cache and retrying");
+                      retryJobSessionProxy(ptrConnection, pRequest, context, clientHandler);
+                   }
+                   else
+                   {
+                      // Return an error so the other node will clear it's cache and retry
+                      LOG_DEBUG_MESSAGE("Rejecting proxy request for launcher session on a different node: " + jobNode.host);
+                      proxyRejected(ptrConnection, pRequest);
+                   }
+                   return;
+               }
+               nodeDebug = (isLocalNode ? "loopback request to this node: " : "remote node job endpoint: ") + jobNode.host;
+
+               LOG_DEBUG_MESSAGE("Proxying job launcher session for a " + nodeDebug + " with uri: " + pRequest->uri());
+            }
+            else
+            {
+               // Use a loopback connection to this node handle this request
+               jobNode = config().localNode();
+
+               nodeDebug = "loopback proxy for non-cluster jobEndpoint: " + jobInfo.endpoints.front().host;
+
+               LOG_DEBUG_MESSAGE("Using " + nodeDebug + " for: " + pRequest->uri());
+            }
+
+            // Proxy the request to the server node that is running the job
+            nodes.push_back(jobNode);
+
+            core::http::Headers headers;
+
+            // require a session on the receiving node (maybe not needed for job launcher sessions?)
+            headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
+
+            SessionProxy::start(
+               nodes,
+               ptrConnection,
+               pRequest,
+               headers,
+               false,
+               // for when the other node rejects the request and asks us to clear caches and retry the proxy
+               boost::bind(jobLauncherProxyRejected, ptrConnection, pRequest, context, clientHandler, cachedJobInfo, nodeDebug),
+               // for other proxy errors
+               boost::bind(proxyFailed, ptrConnection, pRequest),
+               clientHandler);
+         },
+         [=](const core::Error& error)
+         {
+            // Unreachable session error
+            Error newError = error;
+            newError.addProperty("description", "Unable to get job endpoints for load balancer proxy");
+            LOG_ERROR(newError);
+            proxyFailed(ptrConnection, pRequest);
+         }, "load balancing proxy filter for: " + pRequest->uri());
+
+       return true;
+   }
+
+   // handle the request if proxied from another rserver in the cluster
+   if (alreadyProxied)
+   {
+      LOG_DEBUG_MESSAGE("Not proxying previously proxied request: " + pRequest->uri());
+      return false;
+   }
+
    std::vector<Node> nodes;
    core::http::Headers headers;
 
    // check to see if the host node has been specified already
-   std::string hostNode = ptrConnection->request().queryParamValue("host_node");
    if (!hostNode.empty())
    {
       if (!config().isValidNode(hostNode))
@@ -186,6 +381,8 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          // Ignoring invalid host_node parameters
          hostNode = std::string();
       }
+      else
+         LOG_DEBUG_MESSAGE("Load balancing - explicit proxy of request: " + pRequest->uri() + ": to hostNode: " + hostNode);
    }
 
    bool fromCookie = false;
@@ -195,6 +392,11 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       Node route = connectionRoute(ptrConnection);
 
       fromCookie = !route.empty();
+
+      if (fromCookie)
+         LOG_DEBUG_MESSAGE("Load balancer route cookie: " + pRequest->uri() + ": " + route.host);
+      else
+         LOG_DEBUG_MESSAGE("Load balancer no route");
 
       // get the list of nodes (with route ordered first)
       nodes = config().onlineNodes(true, route);
@@ -225,7 +427,7 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
          }
       }
 
-      LOG_DEBUG_MESSAGE("Start load balanced proxy with node list: " + nodesOut.str() + " for: " + ptrConnection->request().uri());
+      LOG_DEBUG_MESSAGE("Start load balanced proxy with node list: " + nodesOut.str() + " for: " + pRequest->uri());
    }
 
 
@@ -233,8 +435,13 @@ bool proxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
    SessionProxy::start(
       nodes,
       ptrConnection,
+      pRequest,
       headers,
-      boost::bind(existingSessionFailed, context, ptrConnection),
+      true,
+      // this handler for rejected proxy requests should not happen unless its a job launcher session
+      boost::bind(existingSessionFailed, context, ptrConnection, pRequest),
+      // this is the regular proxy error handler
+      boost::bind(existingSessionFailed, context, ptrConnection, pRequest),
       clientHandler);
 
    // true indicates we handled the request
@@ -283,8 +490,227 @@ bool sortByOnlineStatusThenID(const Node& pNode1,
    return pNode1.id < pNode2.id;
 }
 
+void retrySessionRpcProxy(boost::shared_ptr<http::Request> pRequest,
+                          const std::string& sessionId,
+                          const std::string& username,
+                          const http::ResponseHandler& onResponse,
+                          const http::ErrorHandler& onError)
+{
+   job_launcher::removeSessionCaches(sessionId, username);
+   if (!proxySessionRpcRequest(pRequest, sessionId, username, onResponse, onError))
+   {
+      LOG_ERROR_MESSAGE("Failed to handle request in retry session rpc request"); // remove from cache failed?
+      onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+   }
+}
+
+/*
+ * For session rpc calls such as abort, this is the success callback for a session rpc request we proxied to an
+ * intermediate rserver. It handles an explicit 'reject' response by flushing the caches and retrying. Otherwise,
+ * just proxy the result back to the caller.
+ */
+void sessionRpcProxyResponse(
+      const http::Response& response,
+      boost::shared_ptr<http::Request> pRequest,
+      const std::string& sessionId,
+      const std::string& username,
+      const bool cachedJobInfo,
+      const std::string& nodeDebug,
+      const http::ResponseHandler& onResponse,
+      const http::ErrorHandler& onError)
+{
+   LOG_DEBUG_MESSAGE("In sessionRpcProxyResponse with code: " + std::to_string(response.statusCode()));
+
+   if (response.statusCode() == load_balancer::kProxyRejectStatusCode)
+   {
+      if (cachedJobInfo)
+      {
+         LOG_DEBUG_MESSAGE("Proxy to rserver in cluster failed with " + nodeDebug + " - retrying");
+         retrySessionRpcProxy(pRequest, sessionId, username, onResponse, onError);
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("Proxy session rpc to rserver cluster member rejected but job info is not cached - returning connection refused error");
+         onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+      }
+   }
+   else
+   {
+      onResponse(response);
+   }
+}
+
+std::string createServerRpcProxyAuthCookie(const std::string& username,
+                                           const http::Request& request)
+{
+   http::Cookie authCookie =
+       http::secure_cookie::createSecureCookie(kRStudioRpcCookieHeader, username, request,
+                                               boost::posix_time::time_duration(1, 0, 0, 0));
+   return authCookie.cookieHeaderValue();
+}
+
+void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobInfo,
+                              bool cachedJobInfo,
+                              boost::shared_ptr<http::Request> &pRequest,
+                              const bool alreadyProxied,
+                              const std::string& sessionId,
+                              const std::string username,
+                              http::ResponseHandler onResponse,
+                              http::ErrorHandler onError)
+{
+   if (jobInfo.endpoints.size() == 0)
+   {
+      LOG_ERROR_MESSAGE("No endpoints found for proxy rpc request: " + pRequest->uri() + " for session: " + sessionId);
+      onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
+      return;
+   }
+
+   std::string nodeDebug;
+   // Look for an rserver cluster node that matches the job's ip/host - if we don't find one, send it directly
+   Node jobNode;
+   //std::vector<Node> nodes;
+
+   LOG_DEBUG_MESSAGE("In onJobInfo for proxySessionRpc for: " + pRequest->uri() + " alreadyProxied: " + std::to_string(alreadyProxied));
+
+   if (config().findNodeForJobEndpoint(jobInfo, &jobNode))
+   {
+      bool isLocalNode = jobNode == config().localNode();
+      if (alreadyProxied && !isLocalNode)
+      {
+          // We've already proxied, and the node doesn't match - need to retry with a clean cache
+          if (cachedJobInfo)
+          {
+             // If we used cached info, clear the cache and retry
+             LOG_DEBUG_MESSAGE("Received proxy request for launcher session on a different node: " + jobNode.host + " - clearing endpoints cache and retrying");
+             retrySessionRpcProxy(pRequest, sessionId, username, onResponse, onError);
+          }
+          else
+          {
+             // Return an error so the other node will clear it's cache and retry
+             LOG_DEBUG_MESSAGE("Rejecting proxy session rpc request for launcher session on a different node: " + jobNode.host);
+             onError(systemError(kProxyRejectStatusCode, ERROR_LOCATION));
+          }
+          return;
+      }
+      nodeDebug = (isLocalNode ? "loopback request to this node: " : "remote node job endpoint: ") + jobNode.host;
+
+      LOG_DEBUG_MESSAGE("Proxying session rpc request for a " + nodeDebug + " with uri: " + pRequest->uri());
+   }
+   else
+   {
+      // Use a loopback connection to this node handle this request
+      jobNode = config().localNode();
+
+      nodeDebug = "loopback proxy for non-cluster jobEndpoint: " + jobInfo.endpoints.front().host;
+
+      LOG_DEBUG_MESSAGE("Proxy session rpc: " + nodeDebug + " for: " + pRequest->uri());
+   }
+
+   // Proxy the request to the server node that is running the job
+   core::http::Headers headers;
+
+   // require a session on the receiving node (maybe not needed for job launcher sessions?)
+   headers.push_back(core::http::Header(kRStudioSessionRequiredHeader, "1"));
+   // Authorize this server-to-server request for the session user
+   headers.push_back(core::http::Header(kRStudioRpcCookieHeader, createServerRpcProxyAuthCookie(username, *pRequest)));
+   headers.push_back(viaHeader(*pRequest));
+
+   // If this request came from rworkspaces, it will have the session-rpc-key in the request which is not
+   // the same (and causes an error if we include it, even with a valiud cookie) for other servers in the cluster
+   pRequest->removeHeader(kServerRpcSecretHeader);
+
+   sendRequest(server::server()->ioService(),
+               jobNode,
+               *pRequest,
+               headers,
+               boost::bind(sessionRpcProxyResponse, _1, pRequest, sessionId, username, cachedJobInfo,
+                           nodeDebug, onResponse, onError),
+               onError,
+               boost::shared_ptr<core::http::AsyncConnection>(),
+               session_proxy::ClientHandler(),
+               config().connectionTimeout());
+}
+
 } // anonymous namespace
 
+
+bool launcherLocalProxyEnabled()
+{
+   if (!isLoadBalanced() || !getServerBoolOption(kLauncherSessionsEnabled) || !config().launcherLocalProxy())
+      return false;
+   return true;
+}
+
+/* Returns true if we need to use the rserver proxy to send a request to a session with this endpoint */
+bool needsServerProxy(const std::string& host)
+{
+   if (!launcherLocalProxyEnabled())
+      return false;
+
+   Node hostNode;
+   bool clusterNode = config().findNodeForHost(host, &hostNode);
+   return clusterNode && config().localNode() != hostNode;
+}
+
+// Route a session rpc request such as 'abort' to the local rserver when kLauncherDirectLoadBalancing is enabled
+bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
+                            const std::string& sessionId,
+                            const std::string username,
+                            http::ResponseHandler onResponse,
+                            http::ErrorHandler onError)
+{
+   if (!launcherLocalProxyEnabled())
+      return false;
+
+   if (!isCachedNeedsLocalProxy(sessionId, username))
+   {
+      return false;
+   }
+
+   std::string via = pRequest->headerValue(kViaHeader);
+   bool alreadyProxied = boost::algorithm::contains(via, kViaHeaderValue);
+
+   LOG_DEBUG_MESSAGE("In proxySessionRpcRequest for: " + sessionId + " proxied: " + std::to_string(alreadyProxied) + " for: " + pRequest->uri());
+
+   session_proxy::overlay::getLauncherSessionJobInfo(sessionId, username,
+               boost::bind(onJobInfoProxySessionRpc, _1, _2, pRequest, alreadyProxied, sessionId, username, onResponse, onError),
+               onError, "proxySessionRpcRequest for: " + pRequest->uri());
+
+   return true;
+}
+
+
+/*
+ * Route an rpc request targeted for the session that corresponds to a specified jobId
+ * Note that unlike proxySessionRpcRequest where the pRequest param is handled by rserver, here
+ * the pSessionRequest param is for the session itself. The only case needed right now is
+ * for sending the session a distributed event so we are not passing in the URI of pSessionRequest.
+ */
+bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pSessionRequest,
+                               const std::string& sessionId,
+                               const std::string username,
+                               const std::string jobId,
+                               http::ResponseHandler onResponse,
+                               http::ErrorHandler onError)
+{
+   if (!launcherLocalProxyEnabled())
+      return false;
+
+   // The only job session rpc request we need to proxy now is for distributed events
+   if (pSessionRequest->uri() != kDistributedEventsEndpoint)
+      return false;
+
+   if (!isCachedNeedsLocalProxy(sessionId, username))
+   {
+      return false;
+   }
+
+   boost::shared_ptr<http::Request> pServerRequest = boost::make_shared<http::Request>();
+   pServerRequest->assign(*pSessionRequest);
+   pServerRequest->setUri(http::util::addQueryParam("/job_launcher_rpc/distribute_session_event", "jobId=" + jobId));
+
+   return proxySessionRpcRequest(pServerRequest, sessionId, username, onResponse, onError);
+}
 
 bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Response> pResponse)
 {
@@ -348,8 +774,11 @@ bool balanceRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection
    if (boost::algorithm::contains(via, kViaHeaderValue))
       return false;
 
+   boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
+   pRequest->assign(ptrConnection->request());
+
    nodeStatus(ptrConnection->ioService(),
-              boost::bind(handleNodeStatus, context, ptrConnection, _1),
+              boost::bind(handleNodeStatus, context, ptrConnection, pRequest, _1),
               true /* excludeMissingCheckIn */);
 
    // we've handled the request
@@ -368,13 +797,19 @@ std::vector<Node> nodes()
 
 bool isLoadBalanced()
 {
-   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
+   if (s_loadBalancingEnabledSet)
+      return s_loadBalancingEnabled;
+   s_loadBalancingEnabled = core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
+   s_loadBalancingEnabledSet = true;
+   return s_loadBalancingEnabled;
 }
 
 Error distributeNodeStatus(const Node& node)
 {
    if (!node.empty())
    {
+      syncLauncherLoadBalancerNodeState();
+
       // create and send update node event
       json::Object data = nodeAsJson(node);
       DistributedEvent event(DistEvtServerNodeUpdate, data, "server");
@@ -518,6 +953,8 @@ void handleDistributedEvent(const DistributedEvent& event)
 
       Node node(id, host, ipv4, port, lastSeen, status);
       config().readNodeUpdate(node);
+
+      syncLauncherLoadBalancerNodeState();
    }
 }
 
@@ -534,7 +971,7 @@ Error initialize()
    {
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
-      server::session_proxy::setProxyFilter(proxyFilter);
+      server::session_proxy::setProxyFilter(loadBalancerProxyFilter);
 
       // When multi-session is enabled, its request filter calls load_balancer::verifyRequest, 
       // but when it is disable we need to manually set the request filter.
@@ -558,26 +995,43 @@ Error initialize()
       // that happen after the initial database read
       distributed_events::addServerDistributedEventHandler(handleDistributedEvent);
 
-      // schedule distributed event to announce ourselves to the other nodes
-      // once the http server is started
-      // scheduling this during verifyInstallation will cause rsession to hang
       if (!options().verifyInstallation())
       {
-        scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-           boost::posix_time::seconds(5), 
-           []()
-           {
-              Error error = distributeNodeStatus();
-              if (error)
-              {
-                 error.addProperty("description",
-                    "Attempt to notify other nodes of this node's status failed.");
-                 LOG_ERROR(error);
-              }
-              return false;
-           },
-           true
-        )));
+         // schedule distributed event to announce ourselves to the other nodes
+         // once the http server is started
+         // scheduling this during verifyInstallation will cause rsession to hang
+         scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+            boost::posix_time::seconds(5),
+            []()
+            {
+               Error error = distributeNodeStatus();
+               if (error)
+               {
+                  error.addProperty("description",
+                     "Attempt to notify other nodes of this node's status failed.");
+                  LOG_ERROR(error);
+               }
+               return false;
+            },
+            true
+         )));
+
+         // schedule a periodic command to make sure we update load balance state
+         // of the local launcher to make sure the state does not stay out of sync
+         // if it changes process IDs (such as after a crash)
+         scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+            boost::posix_time::seconds(60),
+            []()
+            {
+               syncLauncherLoadBalancerNodeState();
+               return true;
+            },
+            true
+         )));
+
+         // maintain a persistent connection with Launcher to resync node state
+         // quickly if it restarts for whatever reason
+         monitorLauncher();
       }
    }
 
@@ -587,6 +1041,13 @@ Error initialize()
 void stopNode()
 {
    config().stopLocalNode();
+   Error error = distributeNodeStatus();
+   if (error)
+   {
+      error.addProperty("description",
+         "Attempt to notify other nodes of this node going offline failed.");
+      LOG_ERROR(error);
+   }
 }
 
 } // namespace load_balancer

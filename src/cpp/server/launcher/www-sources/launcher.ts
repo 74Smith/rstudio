@@ -20,48 +20,50 @@
 /// <reference path="placement.ts" />
 /// <reference path="resource.ts" />
 /// <reference path="labeled-control.ts" />
+/// <reference path="resourceProfile.ts" />
 
 class LauncherUI {
 
    private onLaunchSpecModified: (spec: LaunchSpec) => void;
+   private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
 
    constructor(readonly host: HTMLElement,
-               readonly rpcUrlPrefix: string,
+               readonly rpcUrlPrefix: string | (() => Promise<string>),
                readonly input: LaunchInput,
                public uiOptions?: LauncherUIOptions) {
+      this.canStartSession = true;
    }
 
    /**
     * Initialize the launcher UI by loading the cluster information from the
     * server. 
     */
-   initialize(): void {
+   async initialize() {
       // Indicate that we're waiting for the server to return info (also
       // clears out any previous copy of the launcher UI from the host
       // element)
-      this.host.innerText = "Loading...";
+      this.host.textContent = "Loading...";
 
       // set default UI options (bootstrap layout/session launching)
-      if (this.uiOptions == undefined) {
-         this.uiOptions = {
-            fieldset_class: "",
-            form_group_class: "form-group",
-            input_addon_class: "input-group-addon",
-            input_hint_class: "form-text text-muted",
-            input_hint_error_class: "form-text text-muted input-error",
-            job_name_label: "Session Name",
-            job_name_placeholder: "New Session",
-            label_class: "col-sm-3 control-label",
-            link_label_class: "",
-            select_class: "form-control",
-            show_legend: true,
-            table_layout: false,
-            textbox_class: "form-control",
-            textbox_error_class: "form-control input-error"
-         };
+      this.availableClusters = [];
 
-         this.availableClusters = [];
-      }
+      this.uiOptions = {
+        fieldset_class: "",
+        form_group_class: "form-group",
+        input_addon_class: "input-group-addon",
+        input_hint_class: "form-text text-muted",
+        input_hint_error_class: "form-text text-muted input-error",
+        job_name_label: "Session Name",
+        job_name_placeholder: "New Session",
+        label_class: "col-sm-3 control-label",
+        link_label_class: "",
+        select_class: "form-control",
+        show_legend: true,
+        table_layout: false,
+        textbox_class: "form-control",
+        textbox_error_class: "form-control input-error",
+        ...this.uiOptions,
+      };
 
       // Read the CSRF token from the document head
       const metas = document.getElementsByTagName("meta");
@@ -79,58 +81,83 @@ class LauncherUI {
          }
       }
 
+      if (typeof this.rpcUrlPrefix === 'function') {
+        const resultText = await this.rpcUrlPrefix();
+        let result: Object = null;
+        try {
+          result = JSON.parse(resultText);
+        } catch (e) {
+          this.host.textContent = "Failed to parse result: " + resultText;
+          console.error(e);
+          return;
+        }
+
+        try {
+          this.renderUI(<InfoResult> result, this.uiOptions);
+          this.onLaunchSpecModified?.(this.getLaunchSpec());
+        } catch (e) {
+          this.host.textContent = "Failed to render UI from server result: " + JSON.stringify(result, null, 2);
+          console.error(e);
+        }
+        return;
+      } 
+
       // Request cluster information from the server
       const xhr = new XMLHttpRequest();
       xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
       xhr.setRequestHeader('Content-Type', 'application/json');
       xhr.timeout = 5000;
-      
+
       // only set CSRF token header if we successfully read a token
       // if this page was requested cross-origin (e.g. Desktop Pro),
       // it is possible that no CSRF token is available
       if (csrfToken !== "") {
-         xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
+        xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
       }
 
       xhr.onload = () => {
-         let result: Object = null;
+        let result: Object = null;
 
-         // Parse the result
-         try {
-            result = JSON.parse(xhr.responseText);
-         } catch (e) {
-            this.host.innerText = "Failed to parse result: " + xhr.responseText;
-            return;
-         }
+        // Parse the result
+        try {
+          result = JSON.parse(xhr.responseText);
+        } catch (e) {
+          this.host.textContent = "Failed to parse result: " + xhr.responseText;
+          return;
+        }
 
-         // If it looks like an error, show the error in a reasonable way
-         if (result.hasOwnProperty("error")) {
+        // If it looks like an error, show the error in a reasonable way
+        if (result.hasOwnProperty("error")) {
 
-            // Log the result to the debug console
-            console.log("Failed to execute job_launcher_rpc/get_info");
-            console.log(result);
+          // Log the result to the debug console
+          console.log("Failed to execute job_launcher_rpc/get_info");
+          console.log(result);
 
-            // Show error details to user
-            this.renderError((<ErrorResult>result).error);
-            return;
-         }
+          // Show error details to user
+          this.renderError((<ErrorResult>result).error);
+          return;
+        }
 
-         // Otherwise, render the result
-         try {
-            this.renderUI(<InfoResult> result, this.uiOptions);
-            this.onLaunchSpecModified?.(this.getLaunchSpec());
-         } catch (e) {
-            this.host.innerText = "Failed to render UI from server result: " + xhr.responseText;
-         }
+        // Otherwise, render the result
+        try {
+          this.renderUI(<InfoResult> result, this.uiOptions);
+          this.onLaunchSpecModified?.(this.getLaunchSpec());
+        } catch (e) {
+          this.host.textContent = "Failed to render UI from server result: " + xhr.responseText;
+        }
       }
       xhr.onerror = () => {
-         this.host.innerText = xhr.statusText;
+        this.host.textContent = xhr.statusText;
       }
       xhr.send(JSON.stringify({method: "get_info"}));
    }
 
    public setOnLaunchSpecModified(value: (spec: LaunchSpec) => void) {
       this.onLaunchSpecModified = value;
+   }
+
+   public setOnUiRender(value: (info: InfoResult, uiOptions: LauncherUIOptions) => void) {
+      this.onUiRender = value;
    }
 
    /**
@@ -143,12 +170,12 @@ class LauncherUI {
       // Draw a bar with the server error
       let bar = document.createElement('div');
       bar.className = "alert alert-danger";
-      bar.innerText = "Error " + error.code + ": " + error.message;
+      bar.textContent = "Error " + error.code + ": " + error.message;
       this.host.appendChild(bar);
 
       // Show the detailed error beneath
       let msg = document.createElement('p');
-      msg.innerText = error.error.category + " error " + error.error.code + ": " +
+      msg.textContent = error.error.category + " error " + error.error.code + ": " +
          error.error.message;
       this.host.appendChild(msg);
    }
@@ -204,8 +231,12 @@ class LauncherUI {
         workbenchControl.host.style.display = "none";
       }
 
+      const allWorkbenches = Object.keys(info.workbenches);
+      const filteredWorkbenches = this.input.workbenches.filter(workbench => allWorkbenches.indexOf(workbench) !== -1 );
+      this.input.workbenches = filteredWorkbenches;
+
       this.workbench.className = this.uiOptions.select_class;
-      for (let workbench of this.input.workbenches) {
+      for (let workbench of filteredWorkbenches) {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = workbench;
          option.text = workbench;
@@ -222,7 +253,7 @@ class LauncherUI {
         }
 
         // Repopulate the available clusters based on selected workbench
-        this.populateAvailableClusters(this.input.workbenches[target.selectedIndex]);
+        this.populateAvailableClusters(filteredWorkbenches[target.selectedIndex]);
 
         // redraw the cluster info
         this.showClusterOptions(this.cluster.selectedIndex);
@@ -230,14 +261,9 @@ class LauncherUI {
         this.onLaunchSpecModified?.(this.getLaunchSpec());
      });
 
-      // Default the workbench to RStudio if it is available
-      let index = this.input.workbenches.indexOf("RStudio");
-      if (index == -1) {
-         index = 0;
-      }
-      this.workbench.selectedIndex = index;
-
-      const workbenchName = this.input.workbenches[index];
+      // default to index 0
+      this.workbench.selectedIndex = 0;
+      const workbenchName = this.input.workbenches[0];
 
       // Add workbench selector to form
       workbenchHost.appendChild(this.workbench);
@@ -268,6 +294,45 @@ class LauncherUI {
       clusterControl.addControl(clusterHost);
       form.appendChild(clusterControl.host);
 
+      // Create the AWS Role selection control, if applicable
+      if (this.input.aws_roles && this.input.aws_roles.length > 0) {
+         let awsRoleControl = new LabeledFormControl(this.uiOptions, 'AWS Role');
+         this.awsRole = document.createElement('select');
+         this.awsRole.id = awsRoleControl.controlId;
+         this.awsRole.className = this.uiOptions.select_class;
+         this.awsRole.addEventListener('change', () => {
+             this.onLaunchSpecModified?.(this.getLaunchSpec());
+         });
+         for (const role of this.input.aws_roles) {
+             let option = <HTMLOptionElement> document.createElement('option');
+             option.value = role;
+             option.text = role;
+             if (this.input.default_aws_role === role) {
+                 option.selected = true;
+             }
+             if (this.resuming() && this.input.launch_spec.aws_role) {
+                 if (role === this.input.launch_spec.aws_role) {
+                     option.selected = true;
+                 }
+             }
+             this.awsRole.add(option);
+         }
+         let awsRoleHost = document.createElement('div');
+         awsRoleHost.className = "col-sm-6 input-group";
+         awsRoleHost.appendChild(this.awsRole);
+         awsRoleControl.addControl(awsRoleHost);
+         form.appendChild(awsRoleControl.host);
+
+         const controlVisibility = () => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio';
+            awsRoleControl.host.style.display = hide ? 'none' : '';
+            awsRoleControl.host.ariaHidden = `${hide}`;
+         }
+
+         this.workbench.addEventListener("change", controlVisibility)
+      }
+
       // Append the fieldset hosting cluster-specific options; empty for now.
       this.options = document.createElement('fieldset');
       if (uiOptions.fieldset_class.length > 0)
@@ -278,6 +343,7 @@ class LauncherUI {
 
       // Load the options for the first cluster
       this.showClusterOptions(this.cluster.selectedIndex);
+      this.onUiRender?.(info, uiOptions); 
    }
 
    hasCollection(collection: Array<any>): boolean {
@@ -362,10 +428,47 @@ class LauncherUI {
       this.limits = new Array<ResourceControl>();
       this.constraints = new Array<PlacementControl>();
 
-      let cluster = this.availableClusters[index];
+      const cluster = this.availableClusters[index];
+      if (!cluster) { return; }
 
       // Populate the allowed list of images for the selected workbench
       const workbench = this.input.workbenches[this.workbench.selectedIndex];
+
+      // Get the currently selected workbench's default cluster image
+      const workbenchObj = this.info.workbenches[workbench];
+      this.canStartSession = workbenchObj.lang?.available ?? true;
+      if (!this.canStartSession && workbenchObj.lang) {
+        let sessionName = workbench;
+        if (sessionName === "RStudio") {
+          sessionName += " Pro"
+        }
+
+        const lang = workbenchObj.lang.name;
+        let url = "";
+        if (lang === "Jupyter") {
+          url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
+        } else if (lang === "R") {
+          url = "https://docs.posit.co/resources/install-r/";
+        } else if (lang === "code-server") {
+          url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html"
+        }
+
+        this.options.innerHTML = `
+        </br>
+        <p>
+        ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
+          Please contact your system administrator for assistance.
+          </p>
+        </br>
+        <p>
+        More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
+          </p>`;
+        // `
+        // prevent vim/neovim syntax highlighting from breaking below this line
+        // it doesn't play well with multi-line template literals
+        return;
+      }
+
       const filterFunc = (property, item) =>  {
          const workbenchInfo = item.workbenches[workbench];
          if (workbenchInfo) {
@@ -393,6 +496,7 @@ class LauncherUI {
       // Short circuit when no options are available (so we don't draw an
       // empty Options group)
       if (!this.hasCollection(cluster.resourceLimits) &&
+          !this.hasCollection(cluster.resourceProfiles) &&
           !this.hasCollection(cluster.placementConstraints) &&
           !this.hasCollection(cluster.queues) &&
           !this.hasCollection(availableImages)) {
@@ -402,17 +506,87 @@ class LauncherUI {
       // Add legend
       if (this.uiOptions.show_legend) {
          let legend = document.createElement('legend');
-         legend.innerText = 'Options';
+         legend.textContent = 'Cluster Options';
          legend.className = 'options';
          this.options.appendChild(legend);
       }
 
+      // Show resource profiles, if available.
+      if (this.hasCollection(cluster.resourceProfiles) && cluster.resourceProfiles.length > 0) {
+         let control = new ResourceProfileControl(cluster.resourceProfiles);
+         control.onChange = () => {
+            // Enabled/disable resource limit sections, if any.
+            if (control.isCustom()) {
+               for (const elem of this.limitElements) {
+                  elem.input.disabled = false;
+               }
+            } else {
+               for (const elem of this.limitElements) {
+                  elem.input.disabled = true;
+                  for (const plimit of control.limits()) {
+                     // Set the resource limit's value to what is used in the
+                     // profile. This has the effect of surfacing
+                     // resource-related information about the resource profile
+                     // to the user, regardless of what the profile is called.
+                     if (elem.limit.type == plimit.type) {
+                        elem.set(plimit.value);
+                     }
+                  }
+               }
+            }
+            // This should trigger a reflow of content so that newly-disabled or
+            // enabled limits don't cause visual artifacts.
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+         this.resourceProfile = control;
+         this.options.appendChild(control.make(this.uiOptions));
+
+         // Copy the resource profile from the previous launch spec, if
+         // applicable.
+         if (this.resuming()) {
+            if (this.input.launch_spec.resource_profile) {
+               control.set(this.input.launch_spec.resource_profile);
+            } else if (this.input.launch_spec.resource_limits.length > 0) {
+               // When resuming sessions that had resource limits but no profile
+               // (perhaps because profiles were just enabled by an admin), use
+               // the Custom profile by default so that these limits remain in
+               // place.
+               control.set("custom");
+            }
+         }
+      }
+
       // Show the resource limits
       if (this.hasCollection(cluster.resourceLimits)) {
+         // We need to track UI elements added for resource limits so we can
+         // disable them dynamically when using resource profiles.
+         this.limitElements = new Array<LimitInput>();
          for (let limit of cluster.resourceLimits) {
+            if (limit.type == "CPU Request" || limit.type == "Memory Request") {
+               // Skip Kubernetes-specific resource requests, which we expect to
+               // be managed by the ratio settings in the plugin configuration
+               // file.
+               continue;
+            }
+
             let control = new ResourceControl(limit);
+            control.onChange = () => {
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+            };
             this.limits.push(control);
             this.options.appendChild(control.make(this.uiOptions));
+
+            // Enable/disable the limit and set its value based on the resource
+            // profile, if present.
+            if (this.resourceProfile && !this.resourceProfile.isCustom()) {
+               control.input.input.disabled = true;
+               for (const plimit of this.resourceProfile.limits()) {
+                  if (limit.type == plimit.type) {
+                     control.set(plimit.value);
+                  }
+               }
+            }
+            this.limitElements.push(control.input);
 
             // Copy resource settings from previous launch spec if applicable
             if (this.resuming()) {
@@ -443,6 +617,9 @@ class LauncherUI {
          // Add each constraint
          for (let constraint in constraints) {
             let control = new PlacementControl(constraint, constraints[constraint]);
+            control.onChange = () => {
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+            };
             this.constraints.push(control);
             this.options.appendChild(control.make(this.uiOptions));
 
@@ -470,8 +647,6 @@ class LauncherUI {
          }
       }
 
-      // Get the currently selected workbench's default cluster image
-      let workbenchObj = this.info.workbenches[workbench];
       let defaultImage = "";
       if (workbenchObj)
          defaultImage = workbenchObj.default_image;
@@ -517,7 +692,7 @@ class LauncherUI {
       spec.name = this.name.value;
 
       let selected = this.cluster.options[this.cluster.selectedIndex];
-      spec.cluster = selected.value;
+      spec.cluster = selected?.value || '';
 
       // Validate all resource limits, and return a null spec if invalid
       let ok = true;
@@ -570,6 +745,22 @@ class LauncherUI {
          spec.container_images = [""];
       }
 
+       // Populate the AWS Role ARN, if present
+       if (this.awsRole && this.awsRole.value !== "None") {
+           spec.aws_role = this.awsRole.value;
+       }
+
+      // Handle resource profiles and their interaction with limits.
+      if (this.resourceProfile) {
+         spec.resource_profile = this.resourceProfile.profile();
+         if (!this.resourceProfile.isCustom()) {
+            // Erase any limits that we're storing. This is most likely to arise
+            // when the user switches to the 'custom' profile, enters limits,
+            // but then goes back to a non-custom profile before submission.
+            spec.resource_limits = new Array<ResourceLimit>();
+         }
+      }
+
       return spec;
    }
 
@@ -602,6 +793,7 @@ class LauncherUI {
    options: HTMLElement;
    workbench: HTMLSelectElement;
    cluster: HTMLSelectElement;
+   awsRole: HTMLSelectElement;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;
@@ -609,9 +801,13 @@ class LauncherUI {
    image: ImageControl;
    info: InfoResult;
    availableClusters: Array<Cluster>;
+   resourceProfile: ResourceProfileControl;
+   limitElements: Array<LimitInput>;
+
+   public canStartSession : boolean;
 }
 
-function launcherUi(host: HTMLElement, rpcUrlPrefix: string, input: LaunchInput, uiOptions?: LauncherUIOptions) {
+function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions) {
    let ui = new LauncherUI(host, rpcUrlPrefix, input, uiOptions);
    ui.initialize();
    return ui;

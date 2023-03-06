@@ -1,10 +1,10 @@
 /*
  * DesktopApplicationHeader.java
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -447,9 +447,15 @@ public class DesktopApplicationHeader implements ApplicationHeader,
          @Override
          public void onError(ServerError error)
          {
-            globalDisplay_.showErrorMessage(constants_.errorCheckingUpdatesMessage(),
-                  constants_.errorOccurredCheckingUpdatesMessage()
-                  + error.getMessage());
+            // Only show the error message when manually checking for updates 
+            if (manual)
+            {
+               globalDisplay_.showErrorMessage(constants_.errorCheckingUpdatesMessage(),
+                     constants_.errorOccurredCheckingUpdatesMessage()
+                     + error.getMessage()
+                     + "\n\n"
+                     + constants_.visitWebsiteForNewVersionText());
+            }
          }
       });
    }
@@ -554,7 +560,6 @@ public class DesktopApplicationHeader implements ApplicationHeader,
       return false;
    }
 
-   @SuppressWarnings("unused")
    private static boolean isFocusInAceInstance()
    {
       Element focusElem = DomUtils.getActiveElement();

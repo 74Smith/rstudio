@@ -48,6 +48,7 @@
 
 #include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"
+#include "LauncherSessionSetup.hpp"
 
 #include "launcher-config.h"
 
@@ -340,6 +341,16 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
          rVersions,
          options().projectSharingEnabled(),
          options().sharedStoragePath());
+   }
+
+   // determine execution path for jupyter or vscode sessions
+   if (profile.context.scope.isJupyter())
+   {
+      setEditorExecutablePath(kJupyterPathEnvVar, kJupyterExecEnvVar, kJupyterExecutableName, "", &profile.config.environment);
+   }
+   if (profile.context.scope.isVSCode())
+   {
+      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, kVSCodePathDefault, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())
@@ -679,6 +690,20 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       core::system::unsetenv(&profile.config.environment, "LOGNAME");
    }
 
+   // Set up any requested AWS environment variables. We must do this *after*
+   // we've forwarded the parent environment to ensure we don't e.g. inherit an
+   // AWS environment injected by a Kubernetes service account.
+   //
+   // Note that we don't attempt to validate that the user in question has
+   // access to these roles, because (a) we know that will be enforced by AWS;
+   // and (b) a user could trivially circumvent this protection anyway by
+   // overriding the environment variables on their IDE process later on.
+   if (!options().awsRoleArn().empty() && !options().runtimeDir().isEmpty())
+   {
+      setAwsEnvironment(options().awsRoleArn(), options().awsRoleSessionName(),
+                        options().runtimeDir(), &profile.config.environment);
+   }
+
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
    // since the role of this Launcher process in the Job Spawning pipeline is simply
@@ -788,10 +813,7 @@ int main(int argc, char * const argv[])
          // spawn the rsession process from information obtained via stdin
 
          // read profile json from stdin
-         std::string input;
-         char ch;
-         while((ch = ::fgetc(stdin)) != EOF)
-            input.push_back(ch);
+         std::string input = string_utils::consumeStdin(string_utils::StdinMultiLine);
 
          // parse input to json object
          json::Value inputJsonValue;

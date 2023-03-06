@@ -1,0 +1,18 @@
+---
+title: "RStudio Desktop Pro"
+aliases:
+  - /r-sessions.html#rstudio-desktop-pro
+  - /r_sessions/rstudio_desktop_pro.html
+  - /r_sessions/rstudio_desktop_pro
+---
+
+Users of [RStudio Desktop Pro](https://www.rstudio.com/products/rstudio-desktop-pro/download-commercial/) can launch and connect to remote Posit Workbench RStudio Pro Sessions, allowing them to do their work on a more powerful computing system while providing the enhanced desktop look-and-feel. 
+
+
+::: {.callout-note}
+RStudio Desktop Pro clients will be unable to connect to Posit Workbench when it is configured to use Google Authentication due to restrictions from Google - see [Google's Notice](https://developers.googleblog.com/2020/08/guidance-for-our-effort-to-block-less-secure-browser-and-apps.html) for more information.
+:::
+
+::: {.callout-note}
+Connecting to Posit Workbench requires the same major version of RStudio Desktop Pro. It may be possible to connect with mismatched versions of Workbench and Desktop Pro, but this may lead to unexpected behavior and is not officially supported.
+:::

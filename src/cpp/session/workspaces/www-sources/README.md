@@ -3,24 +3,21 @@
 
 This folder contains the sources for the RStudio Workbench Homepage. These sources are used by Wepback to produce the production HTML, Javascript, and CSS assets in the adjacent `../www-workspaces` folder.
 
-**Please Note:** We check the final (compiled) production scripts into git. Be sure to add changes in `../www-workspaces` when preparing a commit. Webpack will automatically copy files during development, but it will not stage them.
-
 ### Dev Setup
 
 The Homepage is built with React, Typescript and Bootstrap. Consequently, you need a working installation of Node and the Node Package Manager to work with it. Install `npm` with your favorite package manager, then enter this directory and run:
 
-`$ npm install`
+`$ npm ci`
 
 This will install all of the necessary Node packages for you.
 
-Remember to also do:
+When developing, you should set rserver's `workspaces-www-path` option to point to the `../www-workspaces` directory, so that local changes can be picked up right away. Below is an example:
 
 ```shell
-$ cd ./auto-deploy
-$ npm install
-```
+# /etc/rstudio/rserver.conf
 
-The auto-deploy mini-project automates copying files from `../www-workspaces` to `/usr/lib/rstudio-server/.` whenever a file change is detected, so that you can run the `rstudio-server` service but view the most up-to-date version of your changes. This process races with Webpack's auto-refresh feature, so you may have to manually refresh the browser occasionally.
+workspaces-www-path=/home/user/Code/rstudio-pro/src/cpp/session/workspaces/www-workspaces/
+```
 
 #### Editor configuration
 
@@ -34,15 +31,13 @@ Use `$ npm run dev` to start the Webpack compiler, which builds the application 
 
 This will build a development version of the application with an inline source map, which allows you to open the devtools in the browser and inspect and breakpoint the un-minified source code.
 
-If you are running the server as an instance (not as a service), then Webpack auto-refreshes will work as expected. Otherwise, if you working with the `rstudio-server` service, use the aforementioned auto-deploy strategy like so:
+Configure rserver to point to the local static files path while actively modifying the source files, so that the dev server can properly refresh them.
 
 ```shell
-$ cd ./auto-deploy
-$ sudo ./start.sh
-```
+# /etc/rstudio/rserver.conf
 
-* `sudo` is required for write permissions when copying files to `/usr/lib/rstudio-server`
-* If you wish to make changes to this micro-project, edit `./src/index.ts` and then run `$ ./compile.sh`
+workspaces-www-path=/home/user/Code/rstudio-pro/src/cpp/session/workspaces/www-workspaces/
+```
 
 #### Development Philosophy
 

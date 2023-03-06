@@ -1,10 +1,10 @@
 /*
  * SafeHtmlUtil.java
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -69,6 +69,19 @@ public class SafeHtmlUtil
                                   ImageResource image)
    {
       sb.append(SafeHtmlUtil.createOpenTag("img",
+                                           "class", style,
+                                           "width", Integer.toString(image.getWidth()),
+                                           "height", Integer.toString(image.getHeight()),
+                                           "src", image.getSafeUri().asString()));
+      sb.appendHtmlConstant("</img>");   
+   }
+
+   public static void appendPresentationImage(SafeHtmlBuilder sb,
+                                  String style,
+                                  ImageResource image)
+   {
+      sb.append(SafeHtmlUtil.createOpenTag("img",
+                                           "role", "presentation",
                                            "class", style,
                                            "width", Integer.toString(image.getWidth()),
                                            "height", Integer.toString(image.getHeight()),
@@ -283,5 +296,13 @@ public class SafeHtmlUtil
          sb.appendEscaped(haystack);
       }
    }
-}
 
+   public static SafeHtml highlightSnippet(String text, String snippetClass) 
+   {
+      String replaced = SafeHtmlUtils.htmlEscape(text).replaceAll(
+         "\\$\\{\\d+:?([^\\}]*)\\}", 
+         "<span class='" + snippetClass + "'>$1</span>"
+      );
+      return SafeHtmlUtils.fromTrustedString(replaced.replaceAll("\\n", "<br/>"));
+   }
+}

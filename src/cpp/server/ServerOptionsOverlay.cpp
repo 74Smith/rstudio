@@ -1,10 +1,10 @@
 /*
  * ServerOptionsOverlay.cpp
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -148,10 +148,10 @@ bool isOptionDefault(const std::string& name)
 }
 
 // Using session ssl if either a cert is specified or the option is set
-bool isSessionSslEnabled(const rstudio::core::r_util::SessionContext& context)
+bool isSessionSslEnabled(const bool isVSCode)
 {
    // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in that version
-   if (context.scope.isVSCode() && vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3))
+   if (isVSCode && vscode::codeServerVersion().disableSSL())
       return false;
    if (!server::options().getOverlayOption(kSessionSslCertPath).empty())
       return true;
@@ -191,6 +191,15 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
          return false;
 
       LOG_INFO_MESSAGE("Server ssl is enabled");
+
+      // Since SSL is enabled, check to see if Launcher is also enabled,
+      // if so check that the launcher-sessions-callback-address is https,
+      // Otherwise emit a warning highlighting the potential problem
+      if (getServerBoolOption(kLauncherSessionsEnabled) && 
+         !(getServerStringOption(kLauncherSessionsCallbackAddress).substr(0, 5) == "https"))
+      {
+         LOG_WARNING_MESSAGE("Server SSL is enabled, but the launcher-sessions-callback-address is not an 'https' address. Some features may not work, such as Workbench Jobs and Project Sharing. Consider changing launcher-sessions-callback-address to an 'https' address in rserver.conf");
+      }
    }
 
    if (!server::options().getOverlayOption(kSessionSslCertPath).empty())

@@ -1,10 +1,10 @@
 /*
  * detect-r.ts
  *
- * Copyright (C) 2022 by RStudio, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -92,7 +92,7 @@ export async function promptUserForR(platform = process.platform): Promise<Expec
     // discover available R installations
     const rInstalls = findRInstallationsWin32();
     if (rInstalls.length === 0) {
-      return err();
+      return err(new Error('No R installations found via registry or common R install locations.'));
     }
 
     // ask the user what version of R they'd like to use
@@ -104,7 +104,7 @@ export async function promptUserForR(platform = process.platform): Promise<Expec
       return err(error);
     }
 
-    // if path is null, the operation was cancelled
+    // if path is null, the operation was cancelled by the user
     if (data == null) {
       return ok(null);
     }
@@ -263,7 +263,9 @@ export function detectREnvironment(rPath?: string): Expected<REnvironment> {
 
 function scanForR(): Expected<string> {
   // if the RSTUDIO_WHICH_R environment variable is set, use that
+  // note that this does not pick up variables set in a user's bash profile, for example
   const rstudioWhichR = getenv('RSTUDIO_WHICH_R');
+
   if (rstudioWhichR) {
     logger().logDebug(`Using ${rstudioWhichR} (found by RSTUDIO_WHICH_R environment variable)`);
     return ok(rstudioWhichR);
@@ -278,31 +280,53 @@ function scanForR(): Expected<string> {
 }
 
 function scanForRPosix(): Expected<string> {
-  // first, look for R on the PATH
-  const [rLocation, error] = executeCommand('/usr/bin/which R');
-  if (!error && rLocation) {
-    logger().logDebug(`Using ${rLocation} (found by /usr/bin/which/R)`);
-    return ok(rLocation);
-  }
+  const defaultLocations = ['/usr/bin/R', '/usr/local/bin/R', '/opt/local/bin/R'];
 
-  // otherwise, look in some hard-coded locations
-  const defaultLocations = ['/opt/local/bin/R', '/usr/local/bin/R', '/usr/bin/R'];
-
-  // also check framework directory and homebrew ARM locations for macOS
-  if (process.platform === 'darwin') {
-    defaultLocations.push('/opt/homebrew/bin/R');
+  if (process.platform == 'darwin') {
+    // For Mac, we want to first look in a list of hard-coded locations
+    // also check framework directory and then homebrew ARM locations for macOS
     defaultLocations.push('/Library/Frameworks/R.framework/Resources/bin/R');
+    defaultLocations.push('/opt/homebrew/bin/R');
+  } else {
+    // for linux, look for R on the PATH
+    // should we launch the default shell to pick up the user modifications to the path?
+    const [rLocation, error] = executeCommand('/usr/bin/which R');
+    if (!error && rLocation) {
+      logger().logDebug(`Using ${rLocation} (found by /usr/bin/which/R)`);
+      return ok(rLocation);
+    } 
   }
 
   for (const location of defaultLocations) {
     if (isValidBinary(location)) {
-      logger().logDebug(`Using ${rLocation} (found by searching known locations)`);
+      logger().logDebug(`Using ${location} (found by searching known locations)`);
       return ok(location);
     }
   }
-
   // nothing found
   return err();
+}
+
+function queryRegistry(cmd: string, rInstallations: Set<string>): Set<string> {
+  logger().logDebug(`Querying registry for ${cmd}`);
+  const [output, error] = executeCommand(cmd);
+  if (error) {
+    logger().logErrorMessage(`Error querying the Windows registry: ${error}`);
+    return rInstallations;
+  }      
+    
+  // parse the actual path from the output
+  const lines = output.split(EOL);
+  for (const line of lines) {
+    const match = /^\s*InstallPath\s*REG_SZ\s*(.*)$/.exec(line);
+    if (match != null) {
+      const rInstallation = match[1];
+      if (existsSync(rInstallation)) {
+        rInstallations.add(rInstallation);
+      }
+    }
+  }
+  return rInstallations;
 }
 
 export function findRInstallationsWin32(): string[] {
@@ -312,37 +336,31 @@ export function findRInstallationsWin32(): string[] {
   for (const view of ['/reg:32', '/reg:64']) {
 
     // list all installed versions from registry
-    const keyName = 'HKEY_LOCAL_MACHINE\\SOFTWARE\\R-Core';
-    const regQueryCommand = `reg query ${keyName} /s /v InstallPath ${view}`;
-    const [output, error] = executeCommand(regQueryCommand);
-    if (error) {
-      logger().logError(error);
-      continue;
-    }
+    const keyNames = [
+      'HKEY_LOCAL_MACHINE',
+      'HKEY_CURRENT_USER',
+    ];
 
-    // parse the actual path from the output
-    const lines = output.split(EOL);
-    for (const line of lines) {
-      const match = /^\s*InstallPath\s*REG_SZ\s*(.*)$/.exec(line);
-      if (match != null) {
-        const rInstallation = match[1];
-        if (existsSync(rInstallation)) {
-          rInstallations.add(rInstallation);
-        }
-      }
-    }
+    // look specifically for R or R64, ignore Rtools directory
+    const rBinaryNames = ['R', 'R64'];
 
+    const regQueryCommands = keyNames.flatMap(key => rBinaryNames.map(
+      rBin => `%SystemRoot%\\System32\\reg.exe query ${key}\\SOFTWARE\\R-Core\\${rBin} /s /v InstallPath ${view}`));  
+    regQueryCommands.map(cmd => queryRegistry(cmd, rInstallations));
+
+    logger().logInfo(`Found ${rInstallations.size} in the registry.`);
   }
 
   // look for R installations in some common locations
   const commonLocations = [
     'C:/R',
     `${getenv('ProgramFiles')}/R`,
-    `${getenv('ProgramFiles(x86)')}/R`
+    `${getenv('ProgramFiles(x86)')}/R`,
+    `${getenv('LOCALAPPDATA')}/Programs/R`
   ];
 
   for (const location of commonLocations) {
-
+    logger().logDebug(`Checking common R installation path: ${location}`)
     // nothing to do if it doesn't exist
     if (!existsSync(location)) {
       continue;
@@ -377,27 +395,39 @@ export function isValidBinary(rExePath: string): boolean {
 function findDefaultInstallPathWin32(version: string): string {
 
   for (const view of ['/reg:32', '/reg:64']) {
+    // list all installed versions from registry
+    const keyNames = [
+      'HKEY_LOCAL_MACHINE',
+      'HKEY_CURRENT_USER',
+    ];
+
+    const regQueryCommands = keyNames.flatMap(key => 
+      `%SystemRoot%\\System32\\reg.exe query ${key}\\SOFTWARE\\R-Core\\${version} /v InstallPath ${view}`
+    );
 
     // query registry for R install path
-    const keyName = `HKEY_LOCAL_MACHINE\\SOFTWARE\\R-core\\${version}`;
-    const regQueryCommand = `reg query ${keyName} /v InstallPath ${view}`;
-    const [output, error] = executeCommand(regQueryCommand);
-    if (error) {
-      logger().logError(error);
-      continue;
-    }
+    for (const regQueryCommand of regQueryCommands) {
+      const [output, error] = executeCommand(regQueryCommand);
+      if (error) {
+        logger().logError(error);
+        continue;
+      }
 
-    // parse the actual path from the output
-    const lines = output.split(EOL);
-    for (const line of lines) {
-      const match = /^\s*InstallPath\s*REG_SZ\s*(.*)$/.exec(line);
-      if (match != null) {
-        const rLocation = match[1];
-        return rLocation;
+      // parse the actual path from the output
+      const lines = output.split(EOL);
+      for (const line of lines) {
+        const match = /^\s*InstallPath\s*REG_SZ\s*(.*)$/.exec(line);
+        if (match != null) {
+          const rLocation = match[1];
+          logger().logInfo(`Found R installation: ${rLocation}`);
+          return rLocation;
+        }
       }
     }
 
   }
+
+  logger().logWarning('No default R installations found. R may have been installed without writing registry entries.');
 
   return '';
 
