@@ -367,11 +367,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              id="newSessionBtn"
              className="action emphasize"
              type="button"
+             aria-labelledby="newSessionBtnLabel"
              onClick={ launchEmptyLambda }
              style={ { padding: '0 0.3em' } }
            >
              <span className="bi bi-plus" style={ { color: 'var(--fg-primary)', fontSize: '18pt' } }></span>
-             <span className="actionTitle">New Session</span>
+             <span id="newSessionBtnLabel" className="actionTitle">New Session</span>
            </button>
          ) }
          { model.has_sessions && (
@@ -380,21 +381,23 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                id="suspendAllBtn"
                className="action"
                type="button"
+               aria-labelledby="suspendAllBtnLabel"
                onClick={ suspendAllLambda }
                style={ { padding: 0 } }
              >
                <span className="infoIcon bi-pause-circle"></span>
-               <span className="actionTitle">Suspend All</span>
+               <span id="suspendAllBtnLabel" className="actionTitle">Suspend All</span>
              </button>
              <button
                id="quitAllBtn"
                className="action"
                type="button"
+               aria-labelledby="quitAllBtnLabel"
                onClick={ shutdownAllLambda }
                style={ { padding: 0 } }
              >
                <span className="infoIcon bi-power"></span>
-               <span className="actionTitle">Quit All</span>
+               <span id="quitAllBtnLabel" className="actionTitle">Quit All</span>
              </button>
            </div>
          ) }
