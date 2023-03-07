@@ -62,6 +62,7 @@ interface IHomepageState {
    modalProps: IModalProps;
    sessions: ISession[];
    sessionInfoProps: ISessionInfoProps;
+   errorExpanded: boolean
 }
 
 interface ISessionMap {
@@ -109,7 +110,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          onDismiss: () => {
            this.setState({ sessionInfoProps: { ...this.state.sessionInfoProps, visible: false } });
          }
-       }
+       },
+       errorExpanded: false
      };
 
      props.remote.onError = (error: string) => {
@@ -339,13 +341,19 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                <button
                  id="jobsErrorDetailsBtn"
                  onClick={ () => {
-                   document.getElementById('job-error-details')?.classList.toggle('show');
+                   this.setState({ errorExpanded: !this.state.errorExpanded });
                  } }
+                 aria-controls="job-error-details"
+                 aria-expanded={ this.state.errorExpanded }
                >
                  Error Details
                </button>
              </div>
-             <div className="collapse error-details" id="job-error-details">
+             <div 
+               id="job-error-details"
+               className={ `collapse error-details${this.state.errorExpanded ? ' show' : ''}` } 
+               aria-hidden={ !this.state.errorExpanded }
+             >
                <strong>{ model.jobs_error.error.message }</strong> ({ model.jobs_error.error.code })
                { model.jobs_error.error.error && (
                  <div>
