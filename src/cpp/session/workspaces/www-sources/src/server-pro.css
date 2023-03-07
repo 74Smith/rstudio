@@ -2843,11 +2843,6 @@ table.contentListing.sortableColumns th.unsortable:hover {
   background-color: var(--grey83);
 }
 
-[class^="bi-"],
-[class*=" bi-"] {
-  color: var(--black);
-}
-
 .form-group div + div.input-group {
   margin-top: 4px;
 }
@@ -2869,4 +2864,8 @@ table.contentListing.sortableColumns th.unsortable:hover {
   margin: 0;
   padding: 0;
   overflow: hidden;
+}
+
+.alert-warning code {
+  color: #9f0e56;
 }

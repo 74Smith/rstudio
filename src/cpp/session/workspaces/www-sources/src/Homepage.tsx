@@ -62,6 +62,7 @@ interface IHomepageState {
    modalProps: IModalProps;
    sessions: ISession[];
    sessionInfoProps: ISessionInfoProps;
+   errorExpanded: boolean
 }
 
 interface ISessionMap {
@@ -109,7 +110,8 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          onDismiss: () => {
            this.setState({ sessionInfoProps: { ...this.state.sessionInfoProps, visible: false } });
          }
-       }
+       },
+       errorExpanded: false
      };
 
      props.remote.onError = (error: string) => {
@@ -322,7 +324,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      const modelJobsErrors =
          model.jobs_error == null ? null : (
-           <div className="job-error alert alert-warning" role="region">
+           <div 
+             className="job-error alert alert-warning" 
+             role="alert" 
+             tabIndex={ 0 }
+             aria-describedby="job-error-details"
+           >
              <span className="bi-exclamation-triangle-fill" />
                &nbsp;&nbsp;
              { errorHeadline }
@@ -333,13 +340,19 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                   &nbsp;
                <button
                  id="jobsErrorDetailsBtn"
-                 data-toggle="collapse"
-                 data-target="#job-error-details"
+                 onClick={ () => {
+                   this.setState({ errorExpanded: !this.state.errorExpanded });
+                 } }
+                 aria-controls="job-error-details"
+                 aria-expanded={ this.state.errorExpanded }
                >
                  Error Details
                </button>
              </div>
-             <div className="collapse error-details" id="job-error-details">
+             <div 
+               id="job-error-details"
+               className={ `collapse error-details${this.state.errorExpanded ? ' show' : ''}` } 
+             >
                <strong>{ model.jobs_error.error.message }</strong> ({ model.jobs_error.error.code })
                { model.jobs_error.error.error && (
                  <div>
