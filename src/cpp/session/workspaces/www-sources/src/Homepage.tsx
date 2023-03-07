@@ -352,7 +352,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              <div 
                id="job-error-details"
                className={ `collapse error-details${this.state.errorExpanded ? ' show' : ''}` } 
-               aria-hidden={ !this.state.errorExpanded }
              >
                <strong>{ model.jobs_error.error.message }</strong> ({ model.jobs_error.error.code })
                { model.jobs_error.error.error && (
