@@ -19,7 +19,7 @@ export default class Session extends React.Component {
 
   public render() {
     return (
-      <div>
+      <div aria-hidden="true">
         <div className="listItem navigable">
           <div className="itemImage flex-center" style = { { 
             backgroundColor: 'var(--primary)',
