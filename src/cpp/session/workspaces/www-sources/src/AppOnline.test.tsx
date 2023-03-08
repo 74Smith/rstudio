@@ -18,7 +18,8 @@ import { act, render } from '@testing-library/react';
 import { MockServerImpl, SCOPE_PREFIX } from './client/MockServerImpl';
 import React from 'react';
 import App from './App';
-import HomepageClient, { LoadModelEvent, ServerDisconnectEvent } from './client/HomepageClient';
+import HomepageClient from './client/HomepageClient';
+import { LoadModelEvent, ServerDisconnectEvent } from './client/Events';
 import { createJob, createLaunchSpec, createSession, parseSessionUrl, randHex } from './client/DataFactories';
 import 'isomorphic-fetch';
 import { MockServerParams } from './client/MockServer';
@@ -75,7 +76,7 @@ test('render full app with launcher model online (smoke test)', async () => {
       resolve();
     });
 
-    const output = render(<App model={ client } page="home" resumeSession="" projectId=""/>);
+    const output = render(<App client={ client } page="home" resumeSession="" projectId=""/>);
     output;
   });
 });
@@ -91,7 +92,7 @@ test('hide auto-join indicator on session start failure', async () => {
   await mockServer.setPort(port, true);
 
   const client = newClient(prefix, undefined, prefix);
-  const output = render(<App model={ client } page="home" resumeSession="" projectId=""/>);
+  const output = render(<App client={ client } page="home" resumeSession="" projectId=""/>);
 
   const newSession = await client.newSessionUrl({
     launch_parameters: createLaunchSpec(),
@@ -357,7 +358,7 @@ test('session info modal automatically hides when session is removed from model'
   session.jobs.push(job);
   mockServer.model.jobs.push(job);
 
-  const output = render(<App model={ client } page="home" resumeSession="" projectId=""/>);
+  const output = render(<App client={ client } page="home" resumeSession="" projectId=""/>);
 
   await act(async () => {
     client.reloadModelNow();
@@ -424,7 +425,7 @@ test('session info modal automatically updates when model refreshes', async () =
   session.jobs.push(job);
   mockServer.model.jobs.push(job);
 
-  const output = render(<App model={ client } page="home" resumeSession="" projectId=""/>);
+  const output = render(<App client={ client } page="home" resumeSession="" projectId=""/>);
 
   await act(async () => {
     client.reloadModelNow();

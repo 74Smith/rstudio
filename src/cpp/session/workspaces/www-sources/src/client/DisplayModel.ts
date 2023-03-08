@@ -57,7 +57,7 @@ export default class DisplayModel extends EventTarget {
       }
 
       // extract project name from directory
-      const projectName = project.project_dir.substring(
+      const projectName = project.project_dir.slice(
         project.project_dir.lastIndexOf('/') + 1);
 
       // ascertain the "last use" time for this project (for shared projects
@@ -177,7 +177,7 @@ export default class DisplayModel extends EventTarget {
     for (const published of model.recently_published) {
 
       // heuristic for distinguishing apps from reports
-      const ext = published.appPath.substring(published.appPath.lastIndexOf('.') + 1);
+      const ext = published.appPath.slice(published.appPath.lastIndexOf('.') + 1);
       if (ext === 'R' || ext === 'r' || ext.length > 4) {
         // single-file Shiny apps or directories
         model.published_apps.push(published);
@@ -228,7 +228,7 @@ export default class DisplayModel extends EventTarget {
     model.has_published      = model.has_apps || model.has_reports;
 
     // shorten commit
-    model.short_commit  = model.commit.substr(0, 8);
+    model.short_commit  = model.commit.slice(0, 8);
 
     // sort sessions according to creation time
     model.sessions.sort((a: ISession, b: ISession) => {
@@ -285,9 +285,9 @@ export default class DisplayModel extends EventTarget {
             session.jobs = [];
           }
           session.jobs.push(job);
-        } else if (tag.substr(0, DisplayModel.SessionNameTag.length) === DisplayModel.SessionNameTag) {
+        } else if (tag.slice(0, DisplayModel.SessionNameTag.length) === DisplayModel.SessionNameTag) {
           // record the name of the job
-          jobName = tag.substr(DisplayModel.SessionNameTag.length + 1);
+          jobName = tag.slice(DisplayModel.SessionNameTag.length + 1);
         }
       }
       if (isSession) {
