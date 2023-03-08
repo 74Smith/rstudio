@@ -482,7 +482,6 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
         id={ `job-summary-${session.id}` }
         className="job-summary"
         aria-label={ `Launcher summary for ${session.formatted.get('display_name') as string}` }
-        aria-expanded={ expanded }
       >
         {
           !lastRunning ?
