@@ -92,9 +92,7 @@ When running Jupyter sessions in containers, such as by using the Kubernetes Job
 
 For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any Jupyter session images you intend to create. This will allow you to use that one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add/modify Jupyter versions or add additional versions of Python if desired. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
-### Varied installation locations {.preview-header}
-
-{{< include /_preview_text.qmd >}}
+### Varied installation locations
 
 In some cases, the path to `jupyter` might be different depending on where the JupyterLab or Jupyter Notebook session is running. The path to `jupyter` might vary from container to container. By specifying a `WORKBENCH_JUPYTER_PATH` environment variable in your container build, you can ensure that the desired Jupyter installation will be executed by workbench. The `WORKBENCH_JUPYTER_PATH` can also be set in the `launcher-env` file as described in the [Launcher environment section](../job_launcher/configuration.html#launcher-environment). Workbench will resolve which `jupyter` executable should by used with the following priority:
 
