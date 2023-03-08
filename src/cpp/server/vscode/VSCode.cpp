@@ -494,7 +494,7 @@ Error initialize()
       if (!isValidInstall)
       {
          LOG_WARNING_MESSAGE("VS Code sessions are enabled but the VS Code Server installation is not valid. To install VS Code "
-            "Server please follow the instructions here: https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html. "
+            "Server please follow the instructions here: https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html. "
             "To disable VS Code sessions, set enabled=0 in vscode.conf.");
       }
 
