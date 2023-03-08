@@ -71,6 +71,9 @@ export default function ThemeControl(): JSX.Element {
       onClick={ () => { setMenuVisible(!menuVisible); } }
       onKeyUp={ onKeyup }
       aria-label="theme control"
+      role="button"
+      aria-haspopup="menu"
+      aria-expanded={ menuVisible ? menuVisible : undefined }
       tabIndex={ 0 }
       ref={ divRef }
     >
