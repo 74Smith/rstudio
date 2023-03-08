@@ -46,3 +46,16 @@
       list-style-type: none;
 }
 
+.jp-workbench-disconnect-alert {
+      color: var(--jp-ui-font-color1);
+      background: var(--jp-layout-color1);
+      font-size: var(--jp-ui-font-size1);
+      display: grid;
+      grid-template-areas: 'message message message'
+                           '.       dismiss retry';
+      grid-template-columns: 1fr max-content max-content;
+      grid-template-rows: 1fr min-content;
+      border: 1px solid var(--jp-error-color0);
+      box-shadow: 0 0 12px 0 rgb(0 0 0 / 50%);
+      font-variant-numeric: tabular-nums;
+}

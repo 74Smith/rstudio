@@ -27,6 +27,7 @@ QUARTO_APP = 'Quarto Project'
 # server extension endpoints
 SERVER_ENDPOINT = 'servers'
 URL_ENDPOINT = 'url'
+HEARTBEAT_ENDPOINT = 'heartbeat'
 
 # constants for processing processes
 COMMANDS_TO_SKIP: List[str] = ['^$', 'rsession', 'code-server', 'workbench_jupyterlab']
