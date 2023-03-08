@@ -330,7 +330,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              tabIndex={ 0 }
              aria-describedby="job-error-details"
            >
-             <span className="bi-exclamation-triangle-fill" />
+             <span className="bi-exclamation-triangle-fill" style={ { color: 'black' } } />
                &nbsp;&nbsp;
              { errorHeadline }
              <div className="error-actions">
