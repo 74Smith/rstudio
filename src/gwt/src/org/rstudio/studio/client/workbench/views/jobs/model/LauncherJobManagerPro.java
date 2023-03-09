@@ -724,7 +724,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
             "The Workbench Jobs feature is not configured correctly.\n\n" +
             "Received a redirect request from the server which is not implemented.\n\n" +
             "This is often because launcher-sessions-callback-address was an http address when it should be https.\n\n"  +
-            "Check the launcher-sessions-callback-address in /etc/rstudio/rserver.conf.");
+            "Ask your administrator to check the launcher-sessions-callback-address in rserver.conf.");
    }
 
    private void onLauncherConfigError()
