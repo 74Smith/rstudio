@@ -112,7 +112,7 @@ export default function ThemeControl(): JSX.Element {
                 onClick={ onSelectTheme(keyName) }
                 role="menuitemradio"
                 aria-checked={ active }
-                aria-label={ `${themes[keyName].title}` }
+                aria-label={ `${themes[keyName].title} Theme` }
                 { ...{ ...(active && menuVisible) && { 
                   ref: el => { window.setTimeout(() => { el?.focus(); }); } 
                 } } }
