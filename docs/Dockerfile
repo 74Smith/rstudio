@@ -35,15 +35,12 @@ RUN cd /tmp \
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
 ADD install-quarto /install-quarto
-# temporarily configure to always pull latest Quarto release
+# temporarily configure to cachebust Docker image layer using latest Quarto release
 # _prerelease.json = latest
 # _download.json = latest stable
 ADD https://quarto.org/docs/download/_prerelease.json quarto_releases
 RUN /install-quarto
 ENV DEBIAN_FRONTEND=noninteractive
-RUN cd /tmp \
-	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
-	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
 
 # Add root directory to path so that Quarto can see it at render time
 ENV PATH="${PATH}:/root/bin" 
