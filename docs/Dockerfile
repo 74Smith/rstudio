@@ -34,12 +34,12 @@ RUN cd /tmp \
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
-# install quarto manually to a known good version at release
-# ARG QUARTO_VERSION=1.2.335
-
+ADD install-quarto /install-quarto
 # temporarily configure to always pull latest Quarto release
-ARG QUARTO_VERSION=`curl https://quarto.org/docs/download/_prerelease.json | jq ".version" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'`
-
+# _prerelease.json = latest
+# _download.json = latest stable
+ADD https://quarto.org/docs/download/_prerelease.json quarto_releases
+RUN /install-quarto
 ENV DEBIAN_FRONTEND=noninteractive
 RUN cd /tmp \
 	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
