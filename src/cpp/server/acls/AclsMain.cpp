@@ -133,7 +133,7 @@ bool userInGroup(const std::string& username,
                  const uid_t& defaultGroupId,
                  const gid_t& toCheckGroupId)
 {
-   // get the groups for the user - we start with 100 groups which should be enough for most cases
+   // get the groups for the user - we start with 250 groups which should be enough for most cases
    // if it is not, resize the vector with the correct amount of groups and try again
    int numGroups = 250;
    std::vector<gid_t> gids(numGroups);
