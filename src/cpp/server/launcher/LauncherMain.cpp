@@ -690,6 +690,20 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
       core::system::unsetenv(&profile.config.environment, "LOGNAME");
    }
 
+   // Set up any requested AWS environment variables. We must do this *after*
+   // we've forwarded the parent environment to ensure we don't e.g. inherit an
+   // AWS environment injected by a Kubernetes service account.
+   //
+   // Note that we don't attempt to validate that the user in question has
+   // access to these roles, because (a) we know that will be enforced by AWS;
+   // and (b) a user could trivially circumvent this protection anyway by
+   // overriding the environment variables on their IDE process later on.
+   if (!options().awsRoleArn().empty() && !options().runtimeDir().isEmpty())
+   {
+      setAwsEnvironment(options().awsRoleArn(), options().awsRoleSessionName(),
+                        options().runtimeDir(), &profile.config.environment);
+   }
+
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
    // since the role of this Launcher process in the Job Spawning pipeline is simply

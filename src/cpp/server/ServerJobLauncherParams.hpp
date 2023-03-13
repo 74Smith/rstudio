@@ -33,7 +33,9 @@ public:
                     const std::string& name,
                     const std::vector<rstudio::job_launcher::impls::PlacementConstraint>& constraints,
                     const std::vector<rstudio::job_launcher::impls::ResourceLimit>& limits,
-                    const std::vector<std::string>& queues);
+                    const std::vector<std::string>& queues,
+                    const std::string& resourceProfile,
+                    const std::string& awsRoleArn = std::string());
 
    core::json::Object toJson() const;
    static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
@@ -44,6 +46,8 @@ public:
    std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints() const;
    std::vector<rstudio::job_launcher::impls::ResourceLimit> limits() const;
    std::vector<std::string> queues() const;
+   std::string resourceProfile() const { return resourceProfile_; };
+   std::string awsRoleArn() const { return awsRoleArn_; };
    
 private:
    void applyDefaults();
@@ -54,6 +58,8 @@ private:
    std::vector<rstudio::job_launcher::impls::PlacementConstraint> constraints_;
    std::vector<rstudio::job_launcher::impls::ResourceLimit> limits_;
    std::vector<std::string> queues_;
+   std::string resourceProfile_;
+   std::string awsRoleArn_;
 };
 
 } // namespace job_launcher

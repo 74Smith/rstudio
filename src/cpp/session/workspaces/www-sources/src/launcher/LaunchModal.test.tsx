@@ -17,12 +17,12 @@ import '@testing-library/jest-dom';
 import { promises as fsp } from 'fs';
 import path from 'path';
 import DisplayModel from '../client/DisplayModel';
-import { OfflineModel } from '../client/HomepageClient';
+import HomepageClient, { OfflineModel } from '../client/HomepageClient';
 import { IModel } from '../client/Interface';
 import loadTestModels from '../client/TestModelLoader';
 import React from 'react';
 import { act, render } from '@testing-library/react';
-import LaunchModal from './LaunchModal';
+import LaunchModal, { ILaunchModalProps } from './LaunchModal';
 import userEvent from '@testing-library/user-event';
 import { JupyterLab, JupyterNotebook, RStudio, VSCode, Workbenches } from '../client/Workbenches';
 
@@ -43,6 +43,41 @@ function loadLauncherGetInfo(fileName: string): () => Promise<string> {
     const resolvedPath = path.resolve('./test_resources/get_info/', fileName);
     return await fsp.readFile(resolvedPath, 'utf8');
   };
+}
+
+type RenderModalParams = {
+  action: (ref: React.RefObject<LaunchModal>) => void
+  remote: HomepageClient
+} & Partial<ILaunchModalProps>
+
+async function testModal(defaultParams: Partial<RenderModalParams>) {
+  const params: RenderModalParams = {
+    remote: new OfflineModel('', modelData[0]),
+    action: ref => {
+      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
+    },
+    ...defaultParams
+  };
+
+  const callback = async (displayModel: DisplayModel) => {
+    displayModel;
+    const ref = React.createRef<LaunchModal>();
+   
+    render(
+      <LaunchModal 
+        display={ displayModel } 
+        hideCancel={ false } 
+        forceNav={ false } 
+        ref={ ref }
+        onError={ () => { /* do nothing */ } }
+        { ...params }
+      />);
+
+    act(() => {
+      params.action(ref);
+    });
+  };
+  params.remote.beginPoll(callback);
 }
 
 beforeAll(async () => {
@@ -77,148 +112,102 @@ beforeAll(async () => {
 });
 
 test('test that launcherUi uses container_image instead of default_image, container_image at index 0', done => {
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-
-    const ref = React.createRef<LaunchModal>();
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
-          if (!imageField) {
-            done('no image field found');
-            return;
-          }
-
-          try {
-            // there should always be an option that displays the container_image from the 
-            // launch parameters for a resuming session
-            expect(document.querySelector('#rstudio_label_image > option[value="test-image3"]')).not.toBe(null);
-
-            // the first item in the list should be the same as the container_image
-            expect((imageField.children[0] as HTMLOptionElement).value).toBe('test-image3');
-
-            // a (current) hint should be appended to the display of this option
-            expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (current)');
-            expect(imageField.value).toBe('test-image3');
-            done();
-          } catch (err) {
-            done(err);
-          }
-
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('r_and_vs_kubernetes.json') }
-      />);
-
-    act(() => {
+  testModal({
+    remote: new OfflineModel('', modelData[0]),
+    action: ref => {
       ref.current?.resumeSession(modelData[0].sessions[0]);
-    });
+    },
+    rpcUrlPrefix: loadLauncherGetInfo('r_and_vs_kubernetes.json'),
+    onLauncherUiRendered: () => { 
+      const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+      if (!imageField) {
+        done('no image field found');
+        return;
+      }
 
-  };
-  model.beginPoll(callback);
+      try {
+        // there should always be an option that displays the container_image from the 
+        // launch parameters for a resuming session
+        expect(document.querySelector('#rstudio_label_image > option[value="test-image3"]')).not.toBe(null);
+
+        // the first item in the list should be the same as the container_image
+        expect((imageField.children[0] as HTMLOptionElement).value).toBe('test-image3');
+
+        // a (current) hint should be appended to the display of this option
+        expect((imageField.children[0] as HTMLOptionElement).textContent).toBe('test-image3 (current)');
+        expect(imageField.value).toBe('test-image3');
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
 });
 
   
 test('test that launcherUi uses default_image when unknown images are not allowed', done => {
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-
-    const ref = React.createRef<LaunchModal>();
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ info => { 
-          const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
-          if (!imageField) {
-            done('no image field found');
-            return;
-          }
-
-          try {
-            // for unknown images not allowed, the "test-image3" is not included,
-            // so it SHOULD be null when queried
-            expect(document.querySelector('#rstudio_label_image > option[value="test-image3"]')).toBe(null);
-
-            const defaultImageValue = info.clusters[0].defaultImage;
-
-            // the first item in the list should be the default image for 
-            // the only cluster in this get_info result
-            expect((imageField.children[0] as HTMLOptionElement).value).toBe(defaultImageValue);
-
-            // a (current) hint should be appended to the display of this option
-            expect((imageField.children[0] as HTMLOptionElement).textContent).toBe(`${defaultImageValue} (default)`);
-            expect(imageField.value).toBe(defaultImageValue);
-            done();
-          } catch (err) {
-            done(err);
-          }
-
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('no_unknown_images.json') }
-      />);
-
-    act(() => {
+  testModal({
+    remote: new OfflineModel('', modelData[0]),
+    action: ref => {
       ref.current?.resumeSession(modelData[0].sessions[0]);
-    });
-  };
+    },
+    rpcUrlPrefix: loadLauncherGetInfo('no_unknown_images.json'),
+    onLauncherUiRendered: info => { 
+      const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+      if (!imageField) {
+        done('no image field found');
+        return;
+      }
 
-  model.beginPoll(callback);
+      try {
+        // for unknown images not allowed, the "test-image3" is not included,
+        // so it SHOULD be null when queried
+        expect(document.querySelector('#rstudio_label_image > option[value="test-image3"]')).toBe(null);
+
+        const defaultImageValue = info.clusters[0].defaultImage;
+
+        // the first item in the list should be the default image for 
+        // the only cluster in this get_info result
+        expect((imageField.children[0] as HTMLOptionElement).value).toBe(defaultImageValue);
+
+        // a (current) hint should be appended to the display of this option
+        expect((imageField.children[0] as HTMLOptionElement).textContent).toBe(`${defaultImageValue} (default)`);
+        expect(imageField.value).toBe(defaultImageValue);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+
 });
 
 test('test that launcherUi can handle zero available images for a cluster', done => {
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-
-    const ref = React.createRef<LaunchModal>();
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ info => { 
-          const imageField = document.querySelector('#rstudio_label_image') as HTMLParagraphElement;
-          if (!imageField) {
-            done('no image field found');
-            return;
-          }
-
-          try {
-            // according to this particular model, there are no availableImages to select
-            // The UI will should present a fixed value with the default image of the default workbench (Which is RStudio)
-            expect(imageField.textContent).toBe(info.workbenches[RStudio].default_image);
-
-            done();
-          } catch (err) {
-            done(err);
-          }
-
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('no_session_images.json') }
-      />);
-
-    act(() => {
+  testModal({
+    remote: new OfflineModel('', modelData[0]),
+    action: ref => {
       ref.current?.resumeSession(modelData[0].sessions[0]);
-    });
+    },
+    rpcUrlPrefix: loadLauncherGetInfo('no_session_images.json'),
+    onLauncherUiRendered: info => { 
+      const imageField = document.querySelector('#rstudio_label_image') as HTMLParagraphElement;
+      if (!imageField) {
+        done('no image field found');
+        return;
+      }
 
-  };
-  model.beginPoll(callback);
+      try {
+        // according to this particular model, there are no availableImages to select
+        // The UI will should present a fixed value with the default image of the default workbench (Which is RStudio)
+        expect(imageField.textContent).toBe(info.workbenches[RStudio].default_image);
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+
+    }
+  });
 });
 
 function checkStartButtonDisabled(document: Document): boolean {
@@ -232,415 +221,354 @@ function checkStartButtonDisabled(document: Document): boolean {
 }
 
 test('no launcher options appear when no workbench is selected', done => {
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          const launcherUi = document.querySelector('.launcher-ui') as HTMLDivElement;
-          try {
-            // launcherUi is the container for the launcher UI loaded from the
-            // launcher script. This should have nothing in it when there is
-            // no active workbench selected.
-            expect(launcherUi?.children?.length).toBe(0);
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => { 
+      const launcherUi = document.querySelector('.launcher-ui') as HTMLDivElement;
+      try {
+        // launcherUi is the container for the launcher UI loaded from the
+        // launcher script. This should have nothing in it when there is
+        // no active workbench selected.
+        expect(launcherUi?.children?.length).toBe(0);
 
-            expect(checkStartButtonDisabled(document)).toBe(true);
+        expect(checkStartButtonDisabled(document)).toBe(true);
 
-            done();
-          } catch (err) {
-            done(err);
-          }
+        done();
+      } catch (err) {
+        done(err);
+      }
 
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('multi_workbench.json') }
-      />);
-
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+    }
+  });
 });
 
 test('test that launcher switches images after user has manually changed name', done => {
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          try {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => { 
+      try {
 
-            const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
+        const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
 
-            // must set an active editor here in order to display the workbench options
-            act(() => {
-              userEvent.click(imageSelector.children[0] as HTMLDivElement);
-            });
+        // must set an active editor here in order to display the workbench options
+        act(() => {
+          userEvent.click(imageSelector.children[0] as HTMLDivElement);
+        });
 
-            const workbenchField = document.querySelector('#rstudio_label_editor') as HTMLSelectElement;
-            const nameField = document.querySelector('#rstudio_label_session_name') as HTMLInputElement;
+        const workbenchField = document.querySelector('#rstudio_label_editor') as HTMLSelectElement;
+        const nameField = document.querySelector('#rstudio_label_session_name') as HTMLInputElement;
 
-            // manually change the name field value so that it will no longer update
-            // when the user switches through the available workbenches
-            nameField.value = 'Custom Name';
-            nameField.dispatchEvent(new Event('change'));
+        // manually change the name field value so that it will no longer update
+        // when the user switches through the available workbenches
+        nameField.value = 'Custom Name';
+        nameField.dispatchEvent(new Event('change'));
 
-            for(let c = 0; c < imageSelector.children.length; c++) {
-              const workbenchButton = imageSelector.children[c] as HTMLDivElement;
-              act(() => {
-                userEvent.click(workbenchButton);
-              });
-              const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+        for(let c = 0; c < imageSelector.children.length; c++) {
+          const workbenchButton = imageSelector.children[c] as HTMLDivElement;
+          act(() => {
+            userEvent.click(workbenchButton);
+          });
+          const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
 
-              // user manually changed name, so it should never change
-              expect(nameField.value).toBe('Custom Name');
+          // user manually changed name, so it should never change
+          expect(nameField.value).toBe('Custom Name');
 
-              switch(workbenchField.value) {
-              case RStudio:
-                expect(imageField.textContent).toBe('rstudio-image (default)');
-                break;
-              case JupyterNotebook:
-              case JupyterLab:
-                expect(imageField.textContent).toBe('jupyter-image');
-                break;
-              case VSCode:
-                expect(imageField.textContent).toBe('vscode-image');
-                break;
-              }
-            }
-
-            done();
-
-          } catch (err) {
-            done(err);
+          switch(workbenchField.value) {
+          case RStudio:
+            expect(imageField.textContent).toBe('rstudio-image (default)');
+            break;
+          case JupyterNotebook:
+          case JupyterLab:
+            expect(imageField.textContent).toBe('jupyter-image');
+            break;
+          case VSCode:
+            expect(imageField.textContent).toBe('vscode-image');
+            break;
           }
+        }
 
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('multi_workbench.json') }
-      />);
+        done();
 
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+      } catch (err) {
+        done(err);
+      }
+
+    }
+  });
 });
 
 test('test that launcher switches images and auto-generates names', done => {
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          try {
-            const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => { 
+      try {
+        const imageSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;             
 
-            // must set an active editor here in order to display the workbench options
-            act(() => {
-              userEvent.click(imageSelector.children[0] as HTMLDivElement);
-            });
+        // must set an active editor here in order to display the workbench options
+        act(() => {
+          userEvent.click(imageSelector.children[0] as HTMLDivElement);
+        });
 
-            const workbenchField = document.querySelector('#rstudio_label_editor') as HTMLSelectElement;
-            const nameField = document.querySelector('#rstudio_label_session_name') as HTMLInputElement;
+        const workbenchField = document.querySelector('#rstudio_label_editor') as HTMLSelectElement;
+        const nameField = document.querySelector('#rstudio_label_session_name') as HTMLInputElement;
 
-            for(let c = 0; c < imageSelector.children.length; c++) {
-              const workbenchButton = imageSelector.children[c] as HTMLDivElement;
-              act(() => {
-                userEvent.click(workbenchButton);
-              });
-              const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+        for(let c = 0; c < imageSelector.children.length; c++) {
+          const workbenchButton = imageSelector.children[c] as HTMLDivElement;
+          act(() => {
+            userEvent.click(workbenchButton);
+          });
+          const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
 
-              expect(nameField.value).toBe(`${workbenchField.value} Session`);
+          expect(nameField.value).toBe(`${workbenchField.value} Session`);
 
-              switch(workbenchField.value) {
-              case RStudio:
-                expect(imageField.textContent).toBe('rstudio-image (default)');
-                break;
-              case JupyterNotebook:
-              case JupyterLab:
-                expect(imageField.textContent).toBe('jupyter-image');
-                break;
-              case VSCode:
-                expect(imageField.textContent).toBe('vscode-image');
-                break;
-              }
-            }
-
-            done();
-
-          } catch (err) {
-            done(err);
+          switch(workbenchField.value) {
+          case RStudio:
+            expect(imageField.textContent).toBe('rstudio-image (default)');
+            break;
+          case JupyterNotebook:
+          case JupyterLab:
+            expect(imageField.textContent).toBe('jupyter-image');
+            break;
+          case VSCode:
+            expect(imageField.textContent).toBe('vscode-image');
+            break;
           }
+        }
 
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('multi_workbench.json') }
-      />);
+        done();
 
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+      } catch (err) {
+        done(err);
+      }
+ 
+    }
+  });
 });
 
 test('test that launcher displays a message when all workbenches are disabled', done => {
   // Take the model without workbenches
-  const model = new OfflineModel('', modelData[1]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          try {
-            const expectedMessage = 'All types of sessions are disabled in the Posit Workbench configuration. Please contact your system administrator for assistance.';
-            const workbenchSelector = document.querySelector('div.workbench-selection') as HTMLDivElement; 
-            
-            expect(workbenchSelector.textContent).toBe(expectedMessage);
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('no_workbenches.json'),
+    onLauncherUiRendered: () => { 
+      try {
+        const expectedMessage = 'All types of sessions are disabled in the Posit Workbench configuration. Please contact your system administrator for assistance.';
+        const workbenchSelector = document.querySelector('div.workbench-selection') as HTMLDivElement; 
 
-            expect(checkStartButtonDisabled(document)).toBe(true);
+        expect(workbenchSelector.textContent).toBe(expectedMessage);
 
-            done();
-          } catch (err) {
-            done(err);
-          }
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('no_workbenches.json') }
-      />);
+        expect(checkStartButtonDisabled(document)).toBe(true);
 
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+
 });
 
 test('test that launcher displays a message when JupyterLab session components are missing', done => {
-  // Take the model without workbenches
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          try {
-            const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="New JupyterLab session"]') as HTMLDivElement;             
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('missing_components.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const jupyterLabBtn = document.querySelector('div[data-active-workbench] > [title="New JupyterLab session"]') as HTMLDivElement;             
 
-            // must set an active editor here in order to display the workbench options
-            act(() => {
-              userEvent.click(jupyterLabBtn);
-            });
+        // must set an active editor here in order to display the workbench options
+        act(() => {
+          userEvent.click(jupyterLabBtn);
+        });
 
-            const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
-            expect(fieldSetEl.textContent?.includes('JupyterLab Sessions cannot be started because a necessary dependency is not installed: Jupyter.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
+        const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
+        expect(fieldSetEl.textContent?.includes('JupyterLab Sessions cannot be started because a necessary dependency is not installed: Jupyter.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
-            const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-            expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+        const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
 
-            expect(checkStartButtonDisabled(document)).toBe(true);
+        expect(checkStartButtonDisabled(document)).toBe(true);
 
-            done();
-          } catch (err) {
-            done(err);
-          }
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('missing_components.json') }
-      />);
-
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
 });
 
 test('test that launcher displays a message when Jupyter Notebook session components are missing', done => {
   // Take the model without workbenches
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          try {
-            const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="New Jupyter Notebook session"]') as HTMLDivElement;             
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('missing_components.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const jupyterNbBtn = document.querySelector('div[data-active-workbench] > [title="New Jupyter Notebook session"]') as HTMLDivElement;             
 
-            // must set an active editor here in order to display the workbench options
-            act(() => {
-              userEvent.click(jupyterNbBtn);
-            });
+        // must set an active editor here in order to display the workbench options
+        act(() => {
+          userEvent.click(jupyterNbBtn);
+        });
 
-            const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
-            expect(fieldSetEl.textContent?.includes('Jupyter Notebook Sessions cannot be started because a necessary dependency is not installed: Jupyter.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
+        const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
+        expect(fieldSetEl.textContent?.includes('Jupyter Notebook Sessions cannot be started because a necessary dependency is not installed: Jupyter.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
-            const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-            expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/rsw/integration/jupyter-standalone/');
+        const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
 
-            expect(checkStartButtonDisabled(document)).toBe(true);
+        expect(checkStartButtonDisabled(document)).toBe(true);
 
-            done();
-          } catch (err) {
-            done(err);
-          }
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('missing_components.json') }
-      />);
-
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
 });
 
 test('test that launcher displays a message when RStudio Pro session components are missing', done => {
   // Take the model without workbenches
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          try {
-            const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="New RStudio Pro session"]') as HTMLDivElement;             
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('missing_components.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const rstudioProBtn = document.querySelector('div[data-active-workbench] > [title="New RStudio Pro session"]') as HTMLDivElement;             
 
-            // must set an active editor here in order to display the workbench options
-            act(() => {
-              userEvent.click(rstudioProBtn);
-            });
+        // must set an active editor here in order to display the workbench options
+        act(() => {
+          userEvent.click(rstudioProBtn);
+        });
 
-            const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
-            expect(fieldSetEl.textContent?.includes('RStudio Pro Sessions cannot be started because a necessary dependency is not installed: R.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('More details about installing R can be found here.')).toBe(true);
+        const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
+        expect(fieldSetEl.textContent?.includes('RStudio Pro Sessions cannot be started because a necessary dependency is not installed: R.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('More details about installing R can be found here.')).toBe(true);
 
-            const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-            expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/resources/install-r/');
+        const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/resources/install-r/');
 
-            expect(checkStartButtonDisabled(document)).toBe(true);
+        expect(checkStartButtonDisabled(document)).toBe(true);
 
-            done();
-          } catch (err) {
-            done(err);
-          }
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('missing_components.json') }
-      />);
-
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
 });
 
 test('test that launcher displays a message when VS Code session components are missing', done => {
   // Take the model without workbenches
-  const model = new OfflineModel('', modelData[0]);
-  const callback = async (displayModel: DisplayModel) => {
-    displayModel;
-    const ref = React.createRef<LaunchModal>();
-   
-    render(
-      <LaunchModal 
-        remote={ model } 
-        display={ displayModel } 
-        hideCancel={ false } 
-        forceNav={ false } 
-        ref={ ref }
-        onError={ () => { /* do nothing */ } }
-        onLauncherUiRendered={ () => { 
-          try {
-            const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="New VS Code session"]') as HTMLDivElement;             
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('missing_components.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const vsCodeBtn = document.querySelector('div[data-active-workbench] > [title="New VS Code session"]') as HTMLDivElement;             
 
-            // must set an active editor here in order to display the workbench options
-            act(() => {
-              userEvent.click(vsCodeBtn);
-            });
+        // must set an active editor here in order to display the workbench options
+        act(() => {
+          userEvent.click(vsCodeBtn);
+        });
 
-            const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
-            expect(fieldSetEl.textContent?.includes('VS Code Sessions cannot be started because a necessary dependency is not installed: code-server.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
-            expect(fieldSetEl.textContent?.includes('More details about installing code-server can be found here.')).toBe(true);
+        const fieldSetEl = document.querySelector('fieldset') as HTMLElement;
+        expect(fieldSetEl.textContent?.includes('VS Code Sessions cannot be started because a necessary dependency is not installed: code-server.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('Please contact your system administrator for assistance.')).toBe(true);
+        expect(fieldSetEl.textContent?.includes('More details about installing code-server can be found here.')).toBe(true);
 
-            const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-            expect(hrefEl).toHaveAttribute('href', 'https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html');
+        const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html');
 
-            expect(checkStartButtonDisabled(document)).toBe(true);
+        expect(checkStartButtonDisabled(document)).toBe(true);
 
-            done();
-          } catch (err) {
-            done(err);
-          }
-        } }
-        rpcUrlPrefix={ loadLauncherGetInfo('missing_components.json') }
-      />);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
 
-    act(() => {
-      ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
-    });
-  };
-  model.beginPoll(callback);
+test('test that using resource profiles changes the behaviour of resource inputs', done => {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('resource_profiles.json'),
+    onLauncherUiRendered: () => {
+      try {
+        // we must set an active editor here in order to display the workbench options
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        const profileSelect = document.querySelector('#rstudio_label_resource_profile') as HTMLSelectElement;
+        const memoryInput = document.querySelector('#rstudio_label_memory') as HTMLInputElement;
+        const cpuInput = document.querySelector('#rstudio_label_cpus') as HTMLInputElement;
+
+        // switch to a non-custom profile, which should disable resource inputs
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(memoryInput.value).toBe('4096');
+        expect(cpuInput.value).toBe('1');
+        expect(memoryInput.disabled).toBe(true);
+        expect(cpuInput.disabled).toBe(true);
+
+        // switch to the custom profile, which should enable resource inputs
+        userEvent.selectOptions(profileSelect, 'custom');
+        expect(profileSelect.options[3].value).toBe('custom');
+        expect(memoryInput.disabled).toBe(false);
+        expect(cpuInput.disabled).toBe(false);
+
+        // modify a resource input
+        userEvent.clear(memoryInput);
+        userEvent.type(memoryInput, '8192');
+        expect(memoryInput.value).toBe('8192');
+
+        // switch out of the custom profile, which should revert the modification
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(memoryInput.value).toBe('4096');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
+// create a test client class that returns something for "fetchAwsRoles" when invoked
+class AwsHomepageClient extends OfflineModel {
+  public async fetchAwsRoles(): Promise<string[]> {
+    return [ 'aws:role' ];
+  }
+}
+
+test('test that aws profiles are hidden when non RStudio Pro editor is selected', done => {
+  
+  const awsHomepageClient = new AwsHomepageClient('', modelData[0]);
+
+  testModal({
+    remote: awsHomepageClient,
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        // select rstudio pro and verify AWS Role is visible
+        const rstudioEditorButton = document.querySelector(`div[data-active-workbench] > button[title*="${RStudio}"]`) as HTMLDivElement;
+        act(() => userEvent.click(rstudioEditorButton));
+
+        const awsRole = document.querySelector('#rstudio_group_aws_role') as HTMLSelectElement;
+
+        expect(awsRole.style.display).not.toBe('none');
+        expect(awsRole.ariaHidden).toBe('false');
+
+        // select something else, we'll just use jupyterlab as an example
+        const nonRstudioEditorButton = document.querySelector(`div[data-active-workbench] > button[title*="${JupyterLab}"]`) as HTMLDivElement;
+        act(() => userEvent.click(nonRstudioEditorButton));
+
+        expect(awsRole.style.display).toBe('none');
+        expect(awsRole.ariaHidden).toBe('true');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    } 
+  });
 });

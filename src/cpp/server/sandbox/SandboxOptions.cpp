@@ -51,7 +51,10 @@ ProgramStatus Options::read(int argc, char * const argv[])
          ("unprivileged,u",
           bool_switch(&unprivileged_),
           "name of PAM profile (optional)")
-         ("mount,M",
+         ("userns",
+          bool_switch(&userns_),
+          "Create a user namespace")
+           ("mount,M",
           value<std::vector<std::string> >(&mounts)
                      ->default_value(std::vector<std::string>(), "")
                      ->composing(),

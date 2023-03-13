@@ -46,6 +46,15 @@ public interface ThemeResources extends ClientBundle
 
    @Source("rstudio_small_2x.png")
    ImageResource rstudio_small2x();
+
+   @Source("jupyterLab.svg")
+   DataResource jupyterLab();
+
+   @Source("jupyterNotebook.svg")
+   DataResource jupyterNotebook();
+
+   @Source("vsCode.svg")
+   DataResource vsCode();
    
    @Source("backgroundGradient.png")
    DataResource backgroundGradient();

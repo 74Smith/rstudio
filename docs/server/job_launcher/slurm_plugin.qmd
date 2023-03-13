@@ -32,7 +32,7 @@ The Slurm Job Launcher Plugin provides the capability to launch executables on a
 | allow-requeue                | Whether to allow jobs submitted through the Slurm Launcher Plugin to be requeued by Slurm. This option requires special consideration when using with Workbench Launcher Sessions. See [Using the Slurm Launcher plugin with Workbench](#using-the-slurm-launcher-plugin-with-rstudio-workbench) for more details.                                                                                                                                                                     | **N**          | 0                                         |
 | persist-env-vars             | Whether to persist environment variables submitted on the job as Job metadata to allow the data to be persisted across restarts of the Launcher and made available in load balanced scenarios. This should be disabled if you allow Slurm users to view other users' job data to prevent potentially sensitive information from leaking. See [Job Isolation and Security](#slurm-job-isolation-security) for more details.                                                             | **N**          | 1                                         |
 
-#### User storage directory
+### User storage directory
 
 If the `user-storage-path` is left as the default value (`~/slurm-data`) or the `{HOME}` variable is used in the definition, the `server-user` must have read access to each user's home directory in order to look up the real value. 
 The Slurm Launcher Plugin will then attempt to automatically create the configured `user-storage-path`. 
@@ -44,7 +44,7 @@ The Slurm Launcher prevents users from seeing details about other users' jobs wh
 
 This is configurable by setting the *PrivateData* configuration option within `slurmdbd.conf`. For more information, see [the Slurm documentation](https://slurm.schedmd.com/slurmdbd.conf.html).
 
-#### User and group profiles
+### User and group profiles {#slurm-profiles}
 
 The Slurm plugin also allows you to specify user and group configuration profiles, similar to Posit Workbench's profiles, in the configuration file `/etc/rstudio/launcher.slurm.profiles.conf` (or an arbitrary file as specified in `profile-config` within the main configuration; see above). These are entirely optional. 
 
@@ -97,6 +97,62 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | default-gpus          | Only valid if `enable-gpus` is set to `1` and `gpu-types` is empty in `launcher.slurm.conf`. Number of GPUs available to a job by default if not specified by the job.                                              | **N**              | 0.0 (infinite - managed by Slurm) |
 | max-gpus-\<type\>     | Only valid if `enable-gpus` is set to `1` and `type` is included in the `gpu-types` field in `launcher.slurm.conf`. Maximum number of GPUs of the specified type that can be requested per job.                     |  **N**              | 0.0 (infinite - managed by Slurm) |
 | default-gpus-\<type\> | Only valid if `enable-gpus` is set to `1` and `type` is included in the `gpu-types` field in `launcher.slurm.conf`. Number of GPUs of the specified type available to a job by default if not specified by the job. |  **N**              | 0.0 (infinite - managed by Slurm) |
+| resource-profiles     | Available resource profiles. See [Resource Profiles](#slurm-resource-profiles).                                                                                                                                     | **N**              |                                   |
+| allow-custom-resources | Whether jobs can use the `custom` resource profile. See [Resource profiles](#slurm-resource-profiles).                                                                                                             | **N**              | 1                                 |
+
+### Resource profiles {#slurm-resource-profiles}
+
+Resource profiles greatly simplify the task of assigning CPU, memory, or GPU resources for a job (provided that GPUs are available). They are configured in the optional `/etc/rstudio/launcher.slurm.resources.conf` file. For example:
+
+**/etc/rstudio/launcher.slurm.resources.conf**
+
+``` ini
+[default]
+name = "Default" # optional, derived from the section name when absent
+cpus=1
+mem-mb=4096
+[small]
+cpus=1
+mem-mb=512
+[default-gpu]
+cpus=1
+mem-mb=4096
+nvidia-gpus=1
+amd-gpus=0
+[hugemem]
+name = "Huge Memory"
+cpus=8
+mem-mb=262144
+```
+
+By default, all profiles are available to all users, and jobs can also use a special `custom` profile to specify CPU, memory, and GPU resources directly instead. However, users are still subject to the constraints in [User and group profiles](#slurm-profiles), and administrators may also limit access to individual resource profiles with that configuration file.
+
+For example, suppose an admin wants to restrict the resource profiles above such that (1) GPUs and large memory jobs are only available to users in the `bioinformatics` group; and (2) only users in the `posit-power-users` group can use the `custom` resource profile to set their own resources directly. This might result in the following `/etc/rstudio/launcher.slurm.profiles.conf` file:
+
+**/etc/rstudio/launcher.slurm.profiles.conf**
+
+``` ini
+[*]
+resource-profiles=default,small
+allow-custom-resources=0
+[@bioinformatics]
+resource-profiles=default,small,default-gpu,hugemem
+[@posit-power-users]
+resource-profiles=default,small,default-gpu,hugemem
+allow-custom-resources=1
+```
+
+The settings available in each section of the `/etc/rstudio/launcher.slurm.resources.conf` file are described in more depth in the table below:
+
+**/etc/rstudio/launcher.slurm.resources.conf**
+
+| Config Option | Description                                                                                                                                               | Required (Y/N) | Default Value     |
+|---------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|-------------------|
+| name          | A user-friendly name for the profile, e.g. `Default (1 CPU, 4G mem)` or `m4.xlarge`.                                                                      | **N**          | The section title |
+| cpus          | The CPU limit.                                                                                                                                            | **Y**          |                   |
+| mem-mb        | The memory limit, in megabytes.                                                                                                                           | **Y**          |                   |
+| gpus          | Only valid if `enable-gpus` is set to `1` and `gpu-types` is empty in `launcher.slurm.conf`.  Number of GPUs.                                             | **N**          | 0                 |
+| \<type\>-gpus | Only valid if `enable-gpus` is set to `1` and `type` is included in the `gpu-types` field in `launcher.slurm.conf`. Number of GPUs of the specified type. | **N**          | 0                 |
 
 ### Slurm cluster requirements
 

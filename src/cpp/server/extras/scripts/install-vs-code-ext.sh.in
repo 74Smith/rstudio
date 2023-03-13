@@ -164,9 +164,9 @@ fi
 echo "Starting VS Code management process..."
 
 # Compare installed version of code-server with the recommended version
-latestCodeServerVersion=4.7.1
+latestCodeServerVersion=4.9.1
 latestCodeServerMajor=4
-latestCodeServerMinor=7
+latestCodeServerMinor=9
 latestCodeServerPatch=1
 
 # compare installed version of code-server with the minimum required

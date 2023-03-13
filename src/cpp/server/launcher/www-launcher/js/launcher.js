@@ -39,7 +39,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (_) try {
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -603,6 +603,72 @@ var LabeledFormControl = (function () {
     };
     return LabeledFormControl;
 }());
+var ResourceProfileControl = (function (_super) {
+    __extends(ResourceProfileControl, _super);
+    function ResourceProfileControl(profiles) {
+        var _this = _super.call(this) || this;
+        _this.profiles = profiles;
+        _this.select = null;
+        return _this;
+    }
+    ResourceProfileControl.prototype.label = function () {
+        return 'Resource Profile';
+    };
+    ResourceProfileControl.prototype.create = function (column, group) {
+        var _this = this;
+        var _a;
+        var prettifyName = function (p) { return p.replace(/[-_]/g, ' ').
+            replace(/(^|\s)\S/g, function (t) { return t.toUpperCase(); }); };
+        var select = document.createElement('select');
+        select.className = this.uiOptions.select_class;
+        select.id = this.controlId;
+        for (var _i = 0, _b = this.profiles; _i < _b.length; _i++) {
+            var profile = _b[_i];
+            var option = document.createElement('option');
+            option.text = (_a = profile.displayName) !== null && _a !== void 0 ? _a : prettifyName(profile.name);
+            option.value = profile.name;
+            select.add(option);
+        }
+        select.addEventListener('change', function () {
+            var _a;
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, select.value);
+        });
+        this.select = select;
+        group.appendChild(select);
+    };
+    ResourceProfileControl.prototype.isCustom = function () {
+        var _a, _b;
+        return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.options[this.select.selectedIndex].value) === 'custom') !== null && _b !== void 0 ? _b : false;
+    };
+    ResourceProfileControl.prototype.profile = function () {
+        var _a;
+        return (_a = this.select) === null || _a === void 0 ? void 0 : _a.options[this.select.selectedIndex].value;
+    };
+    ResourceProfileControl.prototype.limits = function () {
+        var current = this.profile();
+        for (var _i = 0, _a = this.profiles; _i < _a.length; _i++) {
+            var profile = _a[_i];
+            if (current == profile.name) {
+                return profile.limits;
+            }
+        }
+        return new Array();
+    };
+    ResourceProfileControl.prototype.set = function (value) {
+        if (value === null) {
+            return;
+        }
+        if (this.select !== null) {
+            for (var i = 0; i < this.select.options.length; i++) {
+                if (this.select.options[i].value === value) {
+                    this.select.selectedIndex = i;
+                    break;
+                }
+            }
+        }
+    };
+    return ResourceProfileControl;
+}(LauncherControl));
 var LauncherUI = (function () {
     function LauncherUI(host, rpcUrlPrefix, input, uiOptions) {
         this.host = host;
@@ -786,6 +852,43 @@ var LauncherUI = (function () {
         clusterHost.appendChild(this.cluster);
         clusterControl.addControl(clusterHost);
         form.appendChild(clusterControl.host);
+        if (this.input.aws_roles && this.input.aws_roles.length > 0) {
+            var awsRoleControl_1 = new LabeledFormControl(this.uiOptions, 'AWS Role');
+            this.awsRole = document.createElement('select');
+            this.awsRole.id = awsRoleControl_1.controlId;
+            this.awsRole.className = this.uiOptions.select_class;
+            this.awsRole.addEventListener('change', function () {
+                var _a;
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+            });
+            for (var _b = 0, _c = this.input.aws_roles; _b < _c.length; _b++) {
+                var role = _c[_b];
+                var option = document.createElement('option');
+                option.value = role;
+                option.text = role;
+                if (this.input.default_aws_role === role) {
+                    option.selected = true;
+                }
+                if (this.resuming() && this.input.launch_spec.aws_role) {
+                    if (role === this.input.launch_spec.aws_role) {
+                        option.selected = true;
+                    }
+                }
+                this.awsRole.add(option);
+            }
+            var awsRoleHost = document.createElement('div');
+            awsRoleHost.className = "col-sm-6 input-group";
+            awsRoleHost.appendChild(this.awsRole);
+            awsRoleControl_1.addControl(awsRoleHost);
+            form.appendChild(awsRoleControl_1.host);
+            var controlVisibility = function () {
+                var workbench = _this.input.workbenches[_this.workbench.selectedIndex];
+                var hide = workbench !== 'RStudio';
+                awsRoleControl_1.host.style.display = hide ? 'none' : '';
+                awsRoleControl_1.host.ariaHidden = "".concat(hide);
+            };
+            this.workbench.addEventListener("change", controlVisibility);
+        }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
             this.options.className = this.uiOptions.fieldset_class;
@@ -869,13 +972,13 @@ var LauncherUI = (function () {
             var lang = workbenchObj.lang.name;
             var url = "";
             if (lang === "Jupyter") {
-                url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+                url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
             }
             else if (lang === "R") {
-                url = "https://docs.rstudio.com/resources/install-r/";
+                url = "https://docs.posit.co/resources/install-r/";
             }
             else if (lang === "code-server") {
-                url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html";
+                url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html";
             }
             this.options.innerHTML = "\n        </br>\n        <p>\n        ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n          Please contact your system administrator for assistance.\n          </p>\n        </br>\n        <p>\n        More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n          </p>");
             return;
@@ -903,6 +1006,7 @@ var LauncherUI = (function () {
                 break;
         }
         if (!this.hasCollection(cluster.resourceLimits) &&
+            !this.hasCollection(cluster.resourceProfiles) &&
             !this.hasCollection(cluster.placementConstraints) &&
             !this.hasCollection(cluster.queues) &&
             !this.hasCollection(availableImages)) {
@@ -914,9 +1018,48 @@ var LauncherUI = (function () {
             legend.className = 'options';
             this.options.appendChild(legend);
         }
+        if (this.hasCollection(cluster.resourceProfiles) && cluster.resourceProfiles.length > 0) {
+            var control_1 = new ResourceProfileControl(cluster.resourceProfiles);
+            control_1.onChange = function () {
+                var _a;
+                if (control_1.isCustom()) {
+                    for (var _i = 0, _b = _this.limitElements; _i < _b.length; _i++) {
+                        var elem = _b[_i];
+                        elem.input.disabled = false;
+                    }
+                }
+                else {
+                    for (var _c = 0, _d = _this.limitElements; _c < _d.length; _c++) {
+                        var elem = _d[_c];
+                        elem.input.disabled = true;
+                        for (var _e = 0, _f = control_1.limits(); _e < _f.length; _e++) {
+                            var plimit = _f[_e];
+                            if (elem.limit.type == plimit.type) {
+                                elem.set(plimit.value);
+                            }
+                        }
+                    }
+                }
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+            };
+            this.resourceProfile = control_1;
+            this.options.appendChild(control_1.make(this.uiOptions));
+            if (this.resuming()) {
+                if (this.input.launch_spec.resource_profile) {
+                    control_1.set(this.input.launch_spec.resource_profile);
+                }
+                else if (this.input.launch_spec.resource_limits.length > 0) {
+                    control_1.set("custom");
+                }
+            }
+        }
         if (this.hasCollection(cluster.resourceLimits)) {
+            this.limitElements = new Array();
             for (var _i = 0, _c = cluster.resourceLimits; _i < _c.length; _i++) {
                 var limit = _c[_i];
+                if (limit.type == "CPU Request" || limit.type == "Memory Request") {
+                    continue;
+                }
                 var control = new ResourceControl(limit);
                 control.onChange = function () {
                     var _a;
@@ -924,9 +1067,19 @@ var LauncherUI = (function () {
                 };
                 this.limits.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
+                if (this.resourceProfile && !this.resourceProfile.isCustom()) {
+                    control.input.input.disabled = true;
+                    for (var _d = 0, _e = this.resourceProfile.limits(); _d < _e.length; _d++) {
+                        var plimit = _e[_d];
+                        if (limit.type == plimit.type) {
+                            control.set(plimit.value);
+                        }
+                    }
+                }
+                this.limitElements.push(control.input);
                 if (this.resuming()) {
-                    for (var _d = 0, _e = this.input.launch_spec.resource_limits; _d < _e.length; _d++) {
-                        var l = _e[_d];
+                    for (var _f = 0, _g = this.input.launch_spec.resource_limits; _f < _g.length; _f++) {
+                        var l = _g[_f];
                         if (l.type === limit.type) {
                             control.set(l.value);
                             break;
@@ -937,8 +1090,8 @@ var LauncherUI = (function () {
         }
         if (this.hasCollection(cluster.placementConstraints)) {
             var constraints = {};
-            for (var _f = 0, _g = cluster.placementConstraints; _f < _g.length; _f++) {
-                var constraint = _g[_f];
+            for (var _h = 0, _j = cluster.placementConstraints; _h < _j.length; _h++) {
+                var constraint = _j[_h];
                 if (typeof constraints[constraint.name] === "undefined") {
                     constraints[constraint.name] = new Array();
                 }
@@ -955,8 +1108,8 @@ var LauncherUI = (function () {
                 this.constraints.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
                 if (this.resuming()) {
-                    for (var _h = 0, _j = this.input.launch_spec.placement_constraints; _h < _j.length; _h++) {
-                        var p = _j[_h];
+                    for (var _k = 0, _l = this.input.launch_spec.placement_constraints; _k < _l.length; _k++) {
+                        var p = _l[_k];
                         if (p.name === constraint) {
                             control.set(p.value);
                             break;
@@ -1037,6 +1190,15 @@ var LauncherUI = (function () {
             spec.container_image = "";
             spec.default_image = "";
             spec.container_images = [""];
+        }
+        if (this.awsRole && this.awsRole.value !== "None") {
+            spec.aws_role = this.awsRole.value;
+        }
+        if (this.resourceProfile) {
+            spec.resource_profile = this.resourceProfile.profile();
+            if (!this.resourceProfile.isCustom()) {
+                spec.resource_limits = new Array();
+            }
         }
         return spec;
     };

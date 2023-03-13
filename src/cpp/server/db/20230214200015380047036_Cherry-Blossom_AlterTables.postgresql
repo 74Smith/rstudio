@@ -1,0 +1,17 @@
+ALTER TABLE licensed_users
+    ADD COLUMN IF NOT EXISTS aws_role_arn TEXT;
+
+ALTER TABLE licensed_users
+    ADD COLUMN IF NOT EXISTS aws_role_session_name TEXT;
+
+ALTER TABLE licensed_users
+    ADD COLUMN IF NOT EXISTS id_token TEXT;
+
+ALTER TABLE licensed_users
+    ADD COLUMN IF NOT EXISTS refresh_token TEXT;
+
+ALTER TABLE licensed_users
+    ADD COLUMN IF NOT EXISTS token_expiry TEXT;
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20230214200015380047036' , release_name = 'Cherry Blossom';

@@ -40,7 +40,7 @@ Many VS Code features, including displaying web views, require enabling HTTPS us
 
 ### VS Code code-server versions
 
-For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.7.1).
+For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.9.1).
 
 Posit Workbench version 2022.12.0 remains compatible with the older `code-server` versions 3.9.3 and 4.4.0, so it is not necessary to immediately reconfigure; however, support for older versions will be deprecated in future releases and upgrading is strongly recommended for the best user experience.
 
@@ -52,7 +52,7 @@ You can manually specify the version number like so:
 
 ``` ini
 # /etc/rstudio/vscode.conf
-version=4.7.1
+version=4.9.1
 ```
 
 ### VS Code user settings
@@ -103,9 +103,7 @@ When running VS Code sessions in containers, such as by using the Kubernetes Job
 
 For ease of use, it is recommended that you use the [`r-session-complete` Docker image](https://hub.docker.com/r/rstudio/r-session-complete) as a base for any VS Code session images you intend to create.
 
-### Varied installation locations {.preview-header}
-
-{{< include /_preview_text.qmd >}}
+### Varied installation locations
 
 In some cases, the path to `code-server` might be different depending on where the VS Code session is running. For example, the path to `code-server` might vary from container to container. By specifying a `WORKBENCH_VSCODE_PATH` environment variable in your container build, you can ensure that the desired `code-server` installation will be executed by Workbench. The `WORKBENCH_VSCODE_PATH` can also be set in the `launcher-env` file as described in the [Launcher environment section](../job_launcher/configuration.html#launcher-environment). Workbench will resolve which `code-server` executable should by used with the following priority:
 
@@ -117,5 +115,5 @@ In some cases, the path to `code-server` might be different depending on where t
 If there is no `code-server` at any of those locations, VS Code sessions will fail to start.
 
 ::: {.callout-note}
-Please note that `code-server` must still be installed at the location configured in `vscode.conf` on the Workbench host. Additionally, the same version of `code-server` should be installed on the Workbench host and in the containers or on the session hosts.
+Please note that `code-server` must still be installed at the location configured in `vscode.conf` on the Workbench host. Additionally, the same version of `code-server` must be installed on the Workbench host and in the containers or on the session hosts.
 :::

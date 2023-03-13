@@ -20,6 +20,7 @@
 /// <reference path="placement.ts" />
 /// <reference path="resource.ts" />
 /// <reference path="labeled-control.ts" />
+/// <reference path="resourceProfile.ts" />
 
 class LauncherUI {
 
@@ -293,6 +294,45 @@ class LauncherUI {
       clusterControl.addControl(clusterHost);
       form.appendChild(clusterControl.host);
 
+      // Create the AWS Role selection control, if applicable
+      if (this.input.aws_roles && this.input.aws_roles.length > 0) {
+         let awsRoleControl = new LabeledFormControl(this.uiOptions, 'AWS Role');
+         this.awsRole = document.createElement('select');
+         this.awsRole.id = awsRoleControl.controlId;
+         this.awsRole.className = this.uiOptions.select_class;
+         this.awsRole.addEventListener('change', () => {
+             this.onLaunchSpecModified?.(this.getLaunchSpec());
+         });
+         for (const role of this.input.aws_roles) {
+             let option = <HTMLOptionElement> document.createElement('option');
+             option.value = role;
+             option.text = role;
+             if (this.input.default_aws_role === role) {
+                 option.selected = true;
+             }
+             if (this.resuming() && this.input.launch_spec.aws_role) {
+                 if (role === this.input.launch_spec.aws_role) {
+                     option.selected = true;
+                 }
+             }
+             this.awsRole.add(option);
+         }
+         let awsRoleHost = document.createElement('div');
+         awsRoleHost.className = "col-sm-6 input-group";
+         awsRoleHost.appendChild(this.awsRole);
+         awsRoleControl.addControl(awsRoleHost);
+         form.appendChild(awsRoleControl.host);
+
+         const controlVisibility = () => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio';
+            awsRoleControl.host.style.display = hide ? 'none' : '';
+            awsRoleControl.host.ariaHidden = `${hide}`;
+         }
+
+         this.workbench.addEventListener("change", controlVisibility)
+      }
+
       // Append the fieldset hosting cluster-specific options; empty for now.
       this.options = document.createElement('fieldset');
       if (uiOptions.fieldset_class.length > 0)
@@ -406,11 +446,11 @@ class LauncherUI {
         const lang = workbenchObj.lang.name;
         let url = "";
         if (lang === "Jupyter") {
-          url = "https://docs.rstudio.com/rsw/integration/jupyter-standalone/";
+          url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
         } else if (lang === "R") {
-          url = "https://docs.rstudio.com/resources/install-r/";
+          url = "https://docs.posit.co/resources/install-r/";
         } else if (lang === "code-server") {
-          url = "https://docs.rstudio.com/ide/server-pro/vscode_sessions/installation.html"
+          url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html"
         }
 
         this.options.innerHTML = `
@@ -423,6 +463,9 @@ class LauncherUI {
         <p>
         More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
           </p>`;
+        // `
+        // prevent vim/neovim syntax highlighting from breaking below this line
+        // it doesn't play well with multi-line template literals
         return;
       }
 
@@ -453,6 +496,7 @@ class LauncherUI {
       // Short circuit when no options are available (so we don't draw an
       // empty Options group)
       if (!this.hasCollection(cluster.resourceLimits) &&
+          !this.hasCollection(cluster.resourceProfiles) &&
           !this.hasCollection(cluster.placementConstraints) &&
           !this.hasCollection(cluster.queues) &&
           !this.hasCollection(availableImages)) {
@@ -467,15 +511,82 @@ class LauncherUI {
          this.options.appendChild(legend);
       }
 
+      // Show resource profiles, if available.
+      if (this.hasCollection(cluster.resourceProfiles) && cluster.resourceProfiles.length > 0) {
+         let control = new ResourceProfileControl(cluster.resourceProfiles);
+         control.onChange = () => {
+            // Enabled/disable resource limit sections, if any.
+            if (control.isCustom()) {
+               for (const elem of this.limitElements) {
+                  elem.input.disabled = false;
+               }
+            } else {
+               for (const elem of this.limitElements) {
+                  elem.input.disabled = true;
+                  for (const plimit of control.limits()) {
+                     // Set the resource limit's value to what is used in the
+                     // profile. This has the effect of surfacing
+                     // resource-related information about the resource profile
+                     // to the user, regardless of what the profile is called.
+                     if (elem.limit.type == plimit.type) {
+                        elem.set(plimit.value);
+                     }
+                  }
+               }
+            }
+            // This should trigger a reflow of content so that newly-disabled or
+            // enabled limits don't cause visual artifacts.
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+         this.resourceProfile = control;
+         this.options.appendChild(control.make(this.uiOptions));
+
+         // Copy the resource profile from the previous launch spec, if
+         // applicable.
+         if (this.resuming()) {
+            if (this.input.launch_spec.resource_profile) {
+               control.set(this.input.launch_spec.resource_profile);
+            } else if (this.input.launch_spec.resource_limits.length > 0) {
+               // When resuming sessions that had resource limits but no profile
+               // (perhaps because profiles were just enabled by an admin), use
+               // the Custom profile by default so that these limits remain in
+               // place.
+               control.set("custom");
+            }
+         }
+      }
+
       // Show the resource limits
       if (this.hasCollection(cluster.resourceLimits)) {
+         // We need to track UI elements added for resource limits so we can
+         // disable them dynamically when using resource profiles.
+         this.limitElements = new Array<LimitInput>();
          for (let limit of cluster.resourceLimits) {
+            if (limit.type == "CPU Request" || limit.type == "Memory Request") {
+               // Skip Kubernetes-specific resource requests, which we expect to
+               // be managed by the ratio settings in the plugin configuration
+               // file.
+               continue;
+            }
+
             let control = new ResourceControl(limit);
             control.onChange = () => {
               this.onLaunchSpecModified?.(this.getLaunchSpec());
             };
             this.limits.push(control);
             this.options.appendChild(control.make(this.uiOptions));
+
+            // Enable/disable the limit and set its value based on the resource
+            // profile, if present.
+            if (this.resourceProfile && !this.resourceProfile.isCustom()) {
+               control.input.input.disabled = true;
+               for (const plimit of this.resourceProfile.limits()) {
+                  if (limit.type == plimit.type) {
+                     control.set(plimit.value);
+                  }
+               }
+            }
+            this.limitElements.push(control.input);
 
             // Copy resource settings from previous launch spec if applicable
             if (this.resuming()) {
@@ -634,6 +745,22 @@ class LauncherUI {
          spec.container_images = [""];
       }
 
+       // Populate the AWS Role ARN, if present
+       if (this.awsRole && this.awsRole.value !== "None") {
+           spec.aws_role = this.awsRole.value;
+       }
+
+      // Handle resource profiles and their interaction with limits.
+      if (this.resourceProfile) {
+         spec.resource_profile = this.resourceProfile.profile();
+         if (!this.resourceProfile.isCustom()) {
+            // Erase any limits that we're storing. This is most likely to arise
+            // when the user switches to the 'custom' profile, enters limits,
+            // but then goes back to a non-custom profile before submission.
+            spec.resource_limits = new Array<ResourceLimit>();
+         }
+      }
+
       return spec;
    }
 
@@ -666,6 +793,7 @@ class LauncherUI {
    options: HTMLElement;
    workbench: HTMLSelectElement;
    cluster: HTMLSelectElement;
+   awsRole: HTMLSelectElement;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;
@@ -673,6 +801,8 @@ class LauncherUI {
    image: ImageControl;
    info: InfoResult;
    availableClusters: Array<Cluster>;
+   resourceProfile: ResourceProfileControl;
+   limitElements: Array<LimitInput>;
 
    public canStartSession : boolean;
 }

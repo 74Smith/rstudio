@@ -233,7 +233,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.homepageLauncher.initialize();
   }
 
-  public launchProjectSession(
+  public async launchProjectSession(
     project: IRecentProject | null,
     defaultNames: string[],
     workbenches: string[]
@@ -252,14 +252,18 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       workbenches: allowedWorkbenches
     });
 
+    const awsRoles = await this.props.remote.fetchAwsRoles();
 
     const homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
       launch_spec: null,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: allowedWorkbenches
+      workbenches: allowedWorkbenches,
+      aws_roles: awsRoles,
+      default_aws_role: this.props.remote.getDefaultAwsRole()
     });
+
     this.homepageLauncher = homepageLauncher;
 
     homepageLauncher.addEventListener('ui-rendered', evt => {
@@ -303,6 +307,11 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
         this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
+
+        // use the current selection as a heuristic for future defaults
+        if (spec.aws_role) {
+          this.props.remote.setDefaultAwsRole(spec.aws_role);
+        }
       });
     });
 

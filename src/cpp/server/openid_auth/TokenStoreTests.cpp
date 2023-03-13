@@ -1,0 +1,650 @@
+/*
+ * TokenStoreTests.cpp
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <tests/vendor/catch.hpp>
+
+#include <boost/filesystem.hpp>
+
+#include <core/DateTime.hpp>
+#include <core/FileSerializer.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <core/system/System.hpp>
+
+#include "TokenStore.hpp"
+
+using namespace rstudio::core;
+using namespace rstudio::core::database;
+using namespace rstudio::server::openid_auth;
+
+namespace {
+
+boost::shared_ptr<IConnection> initializeSQLiteDatabase(FilePath dbPath)
+{
+   REQUIRE_FALSE(dbPath.removeIfExists());
+
+   SqliteConnectionOptions options = SqliteConnectionOptions(dbPath.getAbsolutePath());
+   boost::shared_ptr<IConnection> connection;
+   REQUIRE_FALSE(connect(options, &connection));
+
+   FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
+   FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.sqlite");
+   std::string createDbStr;
+   REQUIRE_FALSE(readStringFromFile(createDbPath, &createDbStr));
+   REQUIRE_FALSE(connection->executeStr(createDbStr));
+
+   return connection;
+}
+
+boost::shared_ptr<IConnection> initializePostgresqlDatabase()
+{
+   PostgresqlConnectionOptions options;
+   options.connectionTimeoutSeconds = 10;
+   const char* dbName = std::getenv("RSTUDIO_TEST_DB_NAME");
+   options.database = (dbName) ? dbName : "rstudio_test";
+   const char* dbHost = std::getenv("RSTUDIO_TEST_DB_HOST");
+   options.host = (dbHost) ? dbHost : "localhost";
+   const char* dbUser = std::getenv("RSTUDIO_TEST_DB_USER");
+   options.username = (dbUser) ? dbUser : "postgres";
+   const char* dbPass = std::getenv("RSTUDIO_TEST_DB_PASS");
+   options.password = (dbPass) ? dbPass : "postgres";
+
+   // Establish the connection
+   boost::shared_ptr<IConnection> connection;
+   REQUIRE_FALSE(connect(options, &connection));
+
+   // Drop all database info in our test database
+   connection->executeStr("DROP SCHEMA public CASCADE;");
+   connection->executeStr("CREATE SCHEMA public;");
+   connection->executeStr("GRANT ALL ON SCHEMA public TO "+options.username+";");
+   connection->executeStr("GRANT ALL ON SCHEMA public TO public");
+
+   // Execute the create db script
+   FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
+   FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.postgresql");
+   std::string createDbStr;
+   REQUIRE_FALSE(readStringFromFile(createDbPath, &createDbStr));
+   connection->executeStr("BEGIN TRANSACTION");
+   REQUIRE_FALSE(connection->executeStr(createDbStr));
+   connection->executeStr("COMMIT");
+
+   return connection;
+}
+
+void run(boost::shared_ptr<IConnection> connection)
+{
+   json::Object identity;
+   bool exists;
+   boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+     boost::posix_time::minutes(60);
+
+   connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                          "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+   GIVEN("An initialized database connection")
+   {
+      THEN("Database queries for AWS web identities should not error")
+      {
+         CHECK_FALSE(awsWebIdentity("nobody", &identity, &exists, connection));
+         CHECK_FALSE(exists);
+      }
+
+      WHEN("An AWS web identity is registered for a user")
+      {
+         REQUIRE_FALSE(registerAwsWebIdentity("nobody",
+                                              // In practice this will be a JWT.
+                                              "cf9075bca107d70217d97caa344c8db1",
+                                              {"arn:aws:iam::1234567890:role/test"},
+                                              "nobody@example.com",
+                                              expiry,
+                                              "d78f7c0635c66b4564d13278e5a38480",
+                                              connection));
+
+         THEN("It will be availble for that user")
+         {
+            CHECK_FALSE(awsWebIdentity("nobody", &identity, &exists, connection));
+            REQUIRE(exists);
+            CHECK(identity["token"].getString() == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(identity["role_arns"].getArray()[0].getString() == "arn:aws:iam::1234567890:role/test");
+            CHECK(identity["role_session_name"].getString() == "nobody@example.com");
+            CHECK(identity["expiry"].getString() == date_time::format(expiry, date_time::kIso8601Format));
+         }
+
+         THEN("It can be replaced for that user")
+         {
+            CHECK_FALSE(registerAwsWebIdentity("nobody",
+                                                "872efb02407248b048718f952d9e9f55",
+                                                {
+                                                   "arn:aws:iam::1234567890:role/test",
+                                                   "arn:aws:iam::1234567890:role/test2",
+                                                },
+                                                "nobody@example.com",
+                                                expiry,
+                                                "d78f7c0635c66b4564d13278e5a38480",
+                                                connection));
+            CHECK_FALSE(awsWebIdentity("nobody", &identity, &exists, connection));
+            REQUIRE(exists);
+            CHECK(identity["token"].getString() == "872efb02407248b048718f952d9e9f55");
+            CHECK(identity["role_arns"].getArray()[1].getString() == "arn:aws:iam::1234567890:role/test2");
+         }
+
+         THEN("It can be updated for that user")
+         {
+            CHECK_FALSE(updateStoredToken("nobody",
+                                            "fc482108938e6fd527eb00817d62561c",
+                                            expiry,
+                                            "df34a564666dfb5a3a668fa8c0fdb210",
+                                            connection));
+            CHECK_FALSE(awsWebIdentity("nobody", &identity, &exists, connection));
+            REQUIRE(exists);
+            CHECK(identity["token"].getString() == "fc482108938e6fd527eb00817d62561c");
+         }
+      }
+   }
+}
+
+} // anonymous namespace
+
+TEST_CASE("Token Store (Sqlite)", "[database][integration][sqlite]")
+{
+   // Create a database file in /tmp with a known name so we can inspect it
+   // after failed test runs.
+   boost::filesystem::path tempPath = boost::filesystem::temp_directory_path();
+   FilePath dbPath = FilePath(boost::filesystem::canonical(tempPath).string())
+      .completeChildPath("token-store-test.sqlite");
+
+   boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+   run(connection);
+
+   REQUIRE_FALSE(dbPath.removeIfExists());
+}
+
+TEST_CASE("Token Store (Postgres)", "[database][integration][.postgres]")
+{
+   boost::shared_ptr<IConnection> connection = initializePostgresqlDatabase();
+   run(connection);
+}
+
+#define REQUIRE_MALFORMED(e) { \
+    Error error = e; \
+    REQUIRE(error); \
+    CHECK(error.getProperty("description") == "Unexpected JSON response from rserver-openid"); \
+  }
+
+TEST_CASE("Token Store (Registration)", "[auth]")
+{
+   Error error;
+   json::Object openIdResponse;
+
+   SECTION("Basic AWS claims are accepted")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": "arn:aws:iam::xxx:role/test",
+       "aws_role_session_name": "nobody"
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+
+      // Roles can also be an array.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": ["arn:aws:iam::xxx:role/test"],
+       "aws_role_session_name": "nobody"
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+
+      // The session name is optional.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": "arn:aws:iam::xxx:role/test"
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+
+      // The refresh token is optional.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": "arn:aws:iam::xxx:role/test",
+       "aws_role_session_name": "nobody"
+    },
+    "id_token": "x"
+})__STR_LITERAL"));
+      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Responses without AWS claims are accepted")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970"
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_FALSE(maybeRegisterIdentity("nobody", openIdResponse, connection));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Malformed responses generate errors")
+   {
+     // Claims are not an object.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": "z",
+    "id_token": "x"
+})__STR_LITERAL"));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+
+      // ID token is not a string.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": "arn:aws:iam::xxx:role/test"
+    },
+    "id_token": {}
+})__STR_LITERAL"));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+
+      // Refresh token is not a string.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": "arn:aws:iam::xxx:role/test"
+    },
+    "id_token": "x",
+    "refresh_token": {}
+})__STR_LITERAL"));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+
+      // Roles are not an array or string.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": {}
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+
+      // Roles are an array of non-strings.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": [1, 2, 3]
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+
+      // The session name is not a string.
+      REQUIRE_FALSE(openIdResponse.parse(R"__STR_LITERAL({
+    "claims": {
+       "exp": "1311281970",
+       "aws_role_arn": "arn:aws:iam::xxx:role/test",
+       "aws_role_session_name": {}
+    },
+    "id_token": "x",
+    "refresh_token": "y"
+})__STR_LITERAL"));
+      REQUIRE_MALFORMED(maybeRegisterIdentity("nobody", openIdResponse));
+   }
+}
+
+TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
+{
+   json::JsonRpcRequest rpcRequest;
+   rpcRequest.method = "placeholder";
+
+   http::Request req;
+   req.setBody(rpcRequest.toJsonObject().write());
+
+   http::Response resp;
+   json::JsonRpcResponse rpcResponse;
+   json::Object object, subObject;
+
+   SECTION("Empty requests generate errors")
+   {
+      req.setBody("");
+      handleListAwsRoles("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
+
+      handleSetAwsRoles("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
+
+      handleGetIdToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
+   }
+
+   SECTION("Unknown users have no AWS roles or tokens")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users can have no AWS roles or tokens")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users with registered AWS web identities have AWS roles and tokens")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerAwsWebIdentity("nobody",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           {"arn:aws:iam::1234567890:role/test"},
+                                           "nobody@example.com",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::vector<std::string> roleArns;
+      std::string roleSessionName;
+      CHECK_FALSE(rpcResponse.getField("role_arns", &roleArns));
+      CHECK_FALSE(rpcResponse.getField("role_session_name", &roleSessionName));
+      CHECK(roleSessionName == "nobody@example.com");
+      REQUIRE(roleArns.size() == 1);
+      CHECK(roleArns[0] == "arn:aws:iam::1234567890:role/test");
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::string token, expiryStr;
+      CHECK_FALSE(rpcResponse.getField("token", &token));
+      CHECK_FALSE(rpcResponse.getField("expiry", &expiryStr));
+      CHECK(token == "cf9075bca107d70217d97caa344c8db1");
+      CHECK(expiryStr == date_time::format(expiry, date_time::kIso8601Format));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users with only an OIDC token have no AWS roles but do have tokens")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerIdentityToken("nobody",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          "d78f7c0635c66b4564d13278e5a38480",
+                                          connection));
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::string token, expiryStr;
+      CHECK_FALSE(rpcResponse.getField("token", &token));
+      CHECK_FALSE(rpcResponse.getField("expiry", &expiryStr));
+      CHECK(token == "cf9075bca107d70217d97caa344c8db1");
+      CHECK(expiryStr == date_time::format(expiry, date_time::kIso8601Format));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users with AWS roles but no tokens have no web identity")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      json::Array roles, params;
+      roles.push_back("arn:aws:iam::1234567890:role/test");
+      params.push_back("nobody");
+      params.push_back(roles);
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleSetAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      rpcRequest.params = json::Array();
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      handleGetIdToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      // Now, register a token and the web identity should become available.
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerIdentityToken("nobody",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          "d78f7c0635c66b4564d13278e5a38480",
+                                          connection));
+
+      handleListAwsRoles("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Root can list AWS roles for other users")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerAwsWebIdentity("nobody",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           {"arn:aws:iam::1234567890:role/test"},
+                                           "nobody@example.com",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+      json::Array params;
+      params.push_back("nobody");
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Root can override and unset existing AWS roles")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerAwsWebIdentity("nobody",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           {"arn:aws:iam::1234567890:role/test"},
+                                           "nobody@example.com",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+
+      // modify the roles
+      json::Array paramsSet;
+      paramsSet.push_back("nobody");
+      std::string role = "arn:aws:iam::1234567890:role/test2";
+      std::vector<std::string> roleArr = {role};
+      paramsSet.push_back(json::toJsonArray(roleArr));
+      rpcRequest.params = paramsSet;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleSetAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // list again
+      json::Array params;
+      params.push_back("nobody");
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::vector<std::string> arns;
+      CHECK_FALSE(rpcResponse.getField("role_arns", &arns));
+      CHECK(arns[0] == role);
+
+      // unset the roles
+      json::Array paramsEmpty;
+      paramsEmpty.push_back("nobody");
+      paramsEmpty.push_back(json::Array());
+      rpcRequest.params = paramsEmpty;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleSetAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // list again
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleListAwsRoles("root", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      REQUIRE_FALSE(rpcResponse.result().getBool());
+
+      // make sure database record is as we expect
+      database::Rowset rows;
+      std::string username = "nobody";
+      database::Query selectQuery = connection->query(
+         "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
+         "FROM licensed_users WHERE user_name = :user_name "
+            "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
+            .withInput(username);
+      Error error = connection->execute(selectQuery, rows);
+      bool hasRows = false;
+      for (const auto& row : rows)
+      {
+         CHECK(row.size() == 0);
+         hasRows = true;
+      }
+
+      REQUIRE_FALSE(hasRows);
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+}

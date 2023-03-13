@@ -15,3 +15,4 @@ export const kQuartoApp = 'Quarto Project';
 // workbench_jupyterlab server extension endpoints
 export const kServerEndpoint = 'servers';
 export const kUrlEndpoint = 'url';
+export const kHeartbeatEndpoint = 'heartbeat';

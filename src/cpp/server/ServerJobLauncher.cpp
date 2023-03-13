@@ -73,6 +73,7 @@
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 #include "ServerPyVersions.hpp"
+#include "openid_auth/TokenStore.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1425,10 +1426,18 @@ Error setProfile(const std::string& sessionUrl,
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
+      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
+
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
           vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
+      {
          args.push_back({"--home=" + homeUrl, std::string()});
-      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
+      } 
+      else if (vscode::codeServerVersion() >= vscode::CodeServerVersion(4, 8, 2))
+      {
+         // disable Code Server's Get Started page override introduced in 4.8.2
+         args.push_back({"--disable-getting-started-override", std::string()});
+      }
 
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
@@ -1640,6 +1649,12 @@ void constructJob(const std::string& sessionUrl,
    if (!launchParams.queues().empty())
       pJob->queues = launchParams.queues();
 
+   // set resource profile if defined
+   if (!launchParams.resourceProfile().empty())
+   {
+      pJob->resourceProfile = launchParams.resourceProfile();
+   }
+
    // enable stderr logging so any logs are available in the job output
    pJob->args.push_back("--log-stderr");
 
@@ -1801,6 +1816,59 @@ void constructJob(const std::string& sessionUrl,
             break;
          }
       }
+   }
+
+   // Support for injecting AWS web identities into RStudio Pro sessions.
+   if (!launchParams.awsRoleArn().empty() && (!isJupyter && !isVSCode))
+   {
+      // Enforce that this user actually has access to this role.
+      json::Object identity;
+      bool exists;
+      Error error = openid_auth::awsWebIdentity(profile.context.username,
+                                                &identity, &exists);
+      if (error)
+      {
+         // Fail closed.
+         LOG_ERROR(error);
+      }
+      else
+      {
+         std::string roleSessionName;
+         json::readObject(identity, "role_session_name", roleSessionName);
+         pJob->args.push_back("--aws-role-session-name");
+         pJob->args.push_back(roleSessionName);
+
+         std::vector<std::string> roleArns;
+         json::readObject(identity, "role_arns", roleArns);
+         if (std::find(roleArns.begin(), roleArns.end(), launchParams.awsRoleArn()) != roleArns.end())
+         {
+            pJob->args.push_back("--aws-role-arn");
+            pJob->args.push_back(launchParams.awsRoleArn());
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Denying access to role '" +
+                                launchParams.awsRoleArn() + "' for user " +
+                                profile.context.username +
+                                " when launching session");
+         }
+      }
+
+      std::string runtimeDir = "/var/run/posit-workbench";
+      if (!isContainerSession)
+      {
+         // Use the systemd-maintained runtime directory for the user at e.g.
+         // /var/run/user/1000 for the AWS session data. This should exist on
+         // all our supported platforms -- they all use systemd -- and is
+         // considerably more secure in a multitenant system than using /tmp.
+         // Containers will not have systemd available, but in that case it's
+         // safe to fall back to a global directory, knowing that it will be
+         // scoped to a single container.
+         runtimeDir = "/var/run/user/" + std::to_string(user.getUserId()) +
+           "/posit-workbench";
+      }
+      pJob->args.push_back("--runtime-dir");
+      pJob->args.push_back(runtimeDir);
    }
 
    // forward any XDG environment variables
