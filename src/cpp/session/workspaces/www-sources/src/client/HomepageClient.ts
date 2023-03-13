@@ -37,18 +37,18 @@ import {
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
-import { RStudio } from './Workbenches';
+import { RStudio, JupyterLab, JupyterNotebook, VSCode } from './Workbenches';
 import { actionAllowed } from './Status';
 
 interface IErrorProperties {
-  [propertyName: string]: string;
+  [propertyName: string]: string
 }
 
 interface ILaunchError {
-  code: string;
-  message: string;
-  error: ILaunchError;
-  properties: IErrorProperties;
+  code: string
+  message: string
+  error: ILaunchError
+  properties: IErrorProperties
 }
 
 export interface UserAction {
@@ -58,9 +58,18 @@ export interface UserAction {
   timestamp: number
 }
 
+export interface FavoriteWorkbenches {
+  [wbName: string]: number | undefined
+  [RStudio]?: number
+  [JupyterLab]?: number 
+  [JupyterNotebook]?: number
+  [VSCode]?: number
+}
+
 const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
+const FAVORITE_WORKBENCHES = 'favorite-workbenches';
 const DEFAULT_AWS_ROLE = 'default-aws-role';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
@@ -132,6 +141,8 @@ export default class HomepageClient extends EventTarget {
   private retryCount = 0;
   private retryTimer = -1;
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
+
+  protected favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(window.localStorage.getItem(FAVORITE_WORKBENCHES) || '{}') as FavoriteWorkbenches;
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -686,6 +697,10 @@ export default class HomepageClient extends EventTarget {
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     this.setPendingAutoJoin();
 
+    // set the last-used workbench to the current second 
+    this.favoriteWorkbenches[workbench] = Math.floor(Date.now() / 1000);
+    window.localStorage.setItem(FAVORITE_WORKBENCHES, JSON.stringify(this.favoriteWorkbenches));
+
     // open the status stream now
     // ensure we are listening for job status events while launching
     this.startStatusStream();
@@ -912,6 +927,26 @@ export default class HomepageClient extends EventTarget {
       retryPoll();
     }
     return;
+  }
+
+  public getFavoriteWorkbench(availableWorkbenches: string[] = []): string {
+    // empty array means all workbenches
+    if (!availableWorkbenches.length) {
+      availableWorkbenches = Object.keys(this.favoriteWorkbenches);
+    } else {
+      availableWorkbenches = Object.keys(this.favoriteWorkbenches).filter(workbench => availableWorkbenches.includes(workbench));
+    }
+    
+    const maxCountWorkbench: [ string, number ] = [ '', 0 ];
+    for (const workbench of availableWorkbenches) {
+      const timestamp = this.favoriteWorkbenches[workbench] || 0;
+      if (timestamp > maxCountWorkbench[1]) { 
+        maxCountWorkbench[0] = workbench;
+        maxCountWorkbench[1] = timestamp;
+      }
+    }
+
+    return maxCountWorkbench[0];
   }
 
   /**

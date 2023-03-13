@@ -273,14 +273,31 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       const allWorkbenches = Object.keys(info.workbenches);
       const filteredWorkbenches = allowedWorkbenches.filter(workbench => allWorkbenches.includes(workbench));
 
-      // make sure to set the active workbench automatically if there 
-      // is only one available selection
+      // make sure to set the active workbench automatically if there is only one available selection
+      // OR
+      // pick the workbench used most often in the current model
+      // OR
+      // pick the most-launched session type from local storage 
+      const activeWorkbench = filteredWorkbenches.length === 1 ? 
+        filteredWorkbenches[0] 
+        :
+        this.props.remote.getFavoriteWorkbench(filteredWorkbenches);
+
       this.setState({ 
         hideWorkbenchSelection: false,
         workbenches: filteredWorkbenches,
-        activeWorkbench: allowedWorkbenches.length === 1 ? allowedWorkbenches[0] : '',
+        activeWorkbench,
         canStartSession: homepageLauncher.launcher?.canStartSession ?? true
       });
+
+      if (activeWorkbench) {
+        sizeToContent(this.plugin.parentElement, true);
+        const launcher = this.homepageLauncher?.launcher;
+        if (launcher) {
+          launcher.workbench.value = activeWorkbench;
+          launcher.workbench.dispatchEvent(new Event('change'));
+        }
+      }
 
       this.props.onLauncherUiRendered?.(info, uiOptions);
 
