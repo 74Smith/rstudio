@@ -136,21 +136,33 @@ bool userInGroup(const std::string& username,
    // get the groups for the user - we start with 250 groups which should be enough for most cases
    // if it is not, resize the vector with the correct amount of groups and try again
    int numGroups = 250;
+   int lastGroupSize = numGroups;
+   int ct = 0;
    std::vector<gid_t> gids(numGroups);
    while (getgrouplist(username.c_str(), defaultGroupId, gids.data(), &numGroups) == -1)
    {
+      if (numGroups == lastGroupSize)
+      {
+         LOG_WARNING_MESSAGE("Call to getgrouplist failed for user: " + username);
+         return false;
+      }
+      else if (ct != 0)
+      {
+         LOG_WARNING_MESSAGE("Call to getgrouplist failed twice in a row for: " + username);
+         return false;
+      }
       gids.resize(numGroups);
+      ct++;
    }
 
-   bool inGroup = false;
    std::string groupStr;
    for (int i = 0; i < numGroups; i++)
    {
       if (gids[i] == toCheckGroupId)
-         inGroup = true;
+         return true;
    }
 
-   return inGroup;
+   return false;
 }
 
 struct UserCacheEntry {
