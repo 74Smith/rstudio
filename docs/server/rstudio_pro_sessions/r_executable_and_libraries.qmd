@@ -113,7 +113,9 @@ Remember to turn the option off when you are done to prevent diagnostic informat
 
 To diagnose containerized sessions (e.g. Kubernetes) launched via the Job Launcher, set `rsession-diagnostics-dir` to a shared folder mounted in the container via `/etc/rstudio/launcher-mounts`. Otherwise sessions may fail to launch due to the default location under `/tmp` not being available in the containers.
 
-For other types of remote sessions, such as running Slurm without containerization like Singularity, configuring `launcher-mounts` is not necessary. It should still be noted that the `rsession-diagnostics-dir` must still have accessible permissions so that the Slurm sessions can write to it. For load-balanced configurations, we recommend that each load-balanced node running Workbench should be configured independently with `rsession-diagnostics-dir` when needed.
+When running Slurm sessions with Singularity, it should be noted that the `rsession-diagnostics-dir` must still have accessible permissions so that the Slurm sessions can write to it.
+
+For other types of remote sessions, such as running non-containerized sessions, configuring `launcher-mounts` is not necessary. For load-balanced configurations, we recommend that each load-balanced node running Workbench should be configured independently with `rsession-diagnostics-dir` when needed.
 
 Strace information can be included in the diagnostics file by adding the `rsession-diagnostics-strace-enabled` flag as shown below. Before using this setting, ensure that strace is installed and is available on your users' path. These files will grow very large in a short amount of time so remember to turn off this option and do not use it to capture extended session runs.
 
