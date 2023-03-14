@@ -17,6 +17,8 @@
 #include "AclsPosix.hpp"
 #include "AclsNfs4.hpp"
 
+#include <core/Log.hpp>
+
 #include <acls/AclsConstants.hpp>
 
 namespace rstudio {
@@ -44,10 +46,15 @@ core::Error createProvider(const std::string& version,
    if (version == kAclVersionNfsV3 || 
        (principalType == kAclPrincipalTypeUsername && domain.empty()))
    {
+      if (version != kAclVersionNfsV3)
+         LOG_DEBUG_MESSAGE("Using nfsv3 acls even with version: " + version + " because principalType is username and no domain was specified");
+      else
+         LOG_DEBUG_MESSAGE("Using nfsv3 acls");
       pProvider->reset(new PosixAclProvider());
    }
    else
    {
+      LOG_DEBUG_MESSAGE("Using nfsv4 acls");
       pProvider->reset(new Nfs4AclProvider(principalType, domain));
    }
    return core::Success();
