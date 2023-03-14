@@ -13,19 +13,12 @@ div.rstudio-modal.modal-layer {
    right: 0;
    bottom: 0;
    left: 0;
-   pointer-events: none;
    opacity: 0;
-   transition: transform 150ms ease-out, opacity 150ms var(--ease-out);
+   /* transition: transform 150ms ease-out, opacity 150ms var(--ease-out); */
    z-index: 100;
    background: rgba(0,0,0,30%);
    margin-bottom: -10px;
    transform: translate3d(0, -10px, 0);
-}
-
-div.rstudio-modal.modal-layer.visible {
-   pointer-events: all;
-   opacity: 1.0;
-   transform: translate3d(0, 0, 0);
 }
 
 div.modal-dialog {

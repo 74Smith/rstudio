@@ -128,10 +128,9 @@ test('render full app with launcher model', done => {
   model.beginPoll(callback);
 });
 
-test('test that only one unique modal can be (effectively) visible at a time', done => {
-  // this is done by clicking on "info" and "rename" immediately
-  // A user cannot normally do this (apparently sometimes they can), but this case
-  // should still be handled. Modals only allow one modal to be visible at a time
+test('multiple modals can handle being open at once, and overlapping one another', done => {
+  // this is done by clicking on "info" and "rename" immediately A user cannot
+  // normally do this (apparently sometimes they can), but this case should still be handled. 
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
     const output = render(<App client={ model } page="home" resumeSession="" projectId="" />);
@@ -150,8 +149,7 @@ test('test that only one unique modal can be (effectively) visible at a time', d
       });
 
       try {
-        expect(document.querySelectorAll('div.rstudio-modal.modal-layer > div.modal-dialog').length).toBe(1);
-        expect(document.querySelector('h4.modal-title')?.textContent).toBe('Rename Session');
+        expect(document.querySelectorAll('div.rstudio-modal.modal-layer > div.modal-dialog').length).toBe(2);
         done();
       } catch (err) {
         done(err);
