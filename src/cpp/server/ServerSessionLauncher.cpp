@@ -217,7 +217,7 @@ core::Error writeSessionLaunchProfile(const r_util::SessionLaunchProfile& profil
    return Success();
 }
 
-std::vector<std::string> getLauncherArgs()
+std::vector<std::string> getLauncherArgs(bool usePam)
 {
    std::vector<std::string> args;
    args.push_back("--server-user");
@@ -227,7 +227,7 @@ std::vector<std::string> getLauncherArgs()
    args.push_back("--" kSharedStoragePath);
    args.push_back(server::options().getOverlayOption(kSharedStoragePath));
 
-   if (usePamSessions())
+   if (usePam)
    {
       args.push_back("--pam-sessions-enabled");
       args.push_back("1");
@@ -837,7 +837,11 @@ Error enqueueSessionLaunch(
 
 std::vector<std::string> getJobLauncherArgs()
 {
-   std::vector<std::string> args = getLauncherArgs();
+   // IDE sessions can only start a PAM session if password forwarding is
+   // enabled.
+   const bool usePam = usePamSessions() &&
+      server::getServerBoolOption(kAuthPamSessionsUsePassword);
+   std::vector<std::string> args = getLauncherArgs(usePam);
 
    // job launcher mode uses rserver-launcher in "stdin" mode
    // this causes the executable to receive its command from stdin instead of reading from a socket
@@ -883,7 +887,7 @@ Error initialize()
    sessionManager().setSessionLaunchFunction(
             boost::bind(enqueueSessionLaunch, ptrSecrets, serverUser.getUserId(), _1, _2, _3, _4, _5));
 
-   std::vector<std::string> args = getLauncherArgs();
+   std::vector<std::string> args = getLauncherArgs(usePamSessions());
 
    // environment
    core::system::Options environment;
