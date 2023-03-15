@@ -224,6 +224,11 @@ Error PosixAclProvider::resetAcl(const FilePath& path) const
    return Success();
 }
 
+std::string PosixAclProvider::name() const
+{
+   return "nfsv3";
+}
+
 } // namespace acls
 } // namespace server
 } // namespace rstudio

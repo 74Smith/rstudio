@@ -66,6 +66,7 @@ public:
    core::Error getAcl(const core::FilePath& path, 
          boost::shared_ptr<Acl>* pAcl) const;
    core::Error resetAcl(const core::FilePath& path) const;
+   std::string name() const;
 };
 
 } // namespace acls
