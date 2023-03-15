@@ -26,8 +26,46 @@ focusTrap.style.position = 'fixed';
 focusTrap.className = 'visually-hidden';
 focusTrap.tabIndex = 0;
 focusTrap.addEventListener('focus', () => {
-  // modalLayer.focus();
+  const dialogEls = document.querySelectorAll('.modal-dialog.visible');
+  const dialogEl = Array.from(dialogEls.values()).at(-1);
+  if (!dialogEl) { return; }
+  findFocus(dialogEl as HTMLElement, document.activeElement as HTMLElement, false);
 });
+
+const appLayer = document.getElementById('app') as HTMLDivElement | undefined;
+
+const changeModalsVisible = () => {
+  const show = !!document.querySelectorAll('.rstudio-modal.modal-layer').length;
+  appLayer?.setAttribute('aria-hidden', `${show}`);
+  if (show) { 
+    document.body.prepend(focusTrap);
+    appLayer?.setAttribute('inert', ''); 
+  } else { 
+    focusTrap.remove();
+    appLayer?.removeAttribute('inert'); 
+  }
+};
+
+// recursively attempt to find focus by iterating through leaf children
+// until focus changes
+const findFocus = (parentEl: HTMLElement, focusedElement: HTMLElement | null, reversed = true): boolean => {
+  const children = Array.from(parentEl.children) as HTMLElement[];
+  if (reversed) { children.reverse(); }
+  for (const child of children) {
+    if (child.dataset['focusTrap']) { continue; }
+
+    // first attempt to focus the current child, which might have
+    // tabindex set on it
+    child.focus();
+    if (document.activeElement !== focusedElement) { return true; }
+
+    // otherwise proceed into child nodes
+    if (child.children.length) {
+      if (findFocus(child, focusedElement, reversed)) { return true; }
+    }
+  }
+  return false;
+};
 
 type DismissFn = (accepted: boolean, checked: boolean, input: string) => void;
 
@@ -133,6 +171,7 @@ export default function Modal({
 
       anim?.addEventListener('finish', () => {
         setRendered(show);
+        changeModalsVisible();
       });
     };
 
@@ -172,22 +211,25 @@ export default function Modal({
     const onFocus = () => {
       // this is a focus trap
       if (!dialogRef.current) { return; } 
-      dialogRef.current.focus();
+      // store current active el and attempt to focus children backwards
+      // until the active el has changed to something else
+      const activeElement = document.activeElement as HTMLElement;
+      findFocus(dialogRef.current, activeElement);
     };
 
-    const modalLayerEl = modalLayer.current;
+    const dialogEl = dialogRef.current;
 
     if (propVisible) {
       window.addEventListener('keyup', onKeyUp);
-      modalLayerEl?.addEventListener('focus', onFocus);
+      dialogEl?.addEventListener('focus', onFocus);
     } else {
       window.removeEventListener('keyup', onKeyUp);
-      modalLayerEl?.removeEventListener('focus', onFocus);
+      dialogEl?.removeEventListener('focus', onFocus);
     }
 
     return () => {
       window.removeEventListener('keyup', onKeyUp);
-      modalLayerEl?.removeEventListener('focus', onFocus);
+      dialogEl?.removeEventListener('focus', onFocus);
     };
   }, [ propVisible, onDismiss, dialogRef, modalLayer ]);
 
@@ -203,6 +245,7 @@ export default function Modal({
     ReactDOM.createPortal(
       <div
         className="rstudio-modal modal-layer visible"
+        tabIndex={ 0 }
         ref={ modalLayer }
       >
         <div 
@@ -287,11 +330,13 @@ export default function Modal({
           <div 
             id="focus-trap-end"
             className="visually-hidden"
+            data-focus-trap
             tabIndex={ 0 }
             onFocus={ () => { 
               // this is a focus trap
               if (!dialogRef.current) { return; } 
-              dialogRef.current.focus();
+              const activeElement = document.activeElement as HTMLElement;
+              findFocus(dialogRef.current, activeElement, false);
             } }
           />
         </div>
