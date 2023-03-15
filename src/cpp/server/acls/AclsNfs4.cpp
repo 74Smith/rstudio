@@ -341,6 +341,11 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    return error;
 }
 
+std::string Nfs4AclProvider::name() const
+{
+   return "nfsv4";
+}
+
 } // namespace acls
 } // namespace server
 } // namespace rstudio
