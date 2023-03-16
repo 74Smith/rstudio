@@ -41,7 +41,7 @@ PAM can be used for both authentication as well as to tailor the environment for
 
 **Debian / Ubuntu**
 
-On Debian and Ubuntu systems Workbench does not provide an Workbench specific PAM configuration file. As a result, Workbench uses the `/etc/pam.d/other` profile, which by default inherits from a set of common configuration files:
+On Debian and Ubuntu systems Workbench does not provide a Workbench specific PAM configuration file. As a result, Workbench uses the `/etc/pam.d/other` profile, which by default inherits from a set of common configuration files:
 
 
 
