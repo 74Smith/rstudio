@@ -21,7 +21,8 @@ import React from 'react';
 import { useState, useEffect } from 'react';
 
 import JobList from '../jobs/JobList';
-import HomepageClient, { GetSessionJobsEvent, LoadModelEvent } from '../client/HomepageClient';
+import HomepageClient from '../client/HomepageClient';
+import { GetSessionJobsEvent, LoadModelEvent } from '../client/Events';
 import SessionDetails from './SessionDetails';
 import Modal, { IModalProps } from '../comps/Modal';
 import TabPanel, { Tab } from '../comps/TabPanel';

@@ -20,38 +20,38 @@ import {
   IRecentProject,
   ISession,
   JSONPrimitive
-} from './client/Interface';
+} from '../client/Interface';
 import React from 'react';
-import DisplayModel from './client/DisplayModel';
-import Job from './jobs/Job';
-import LaunchModal from './launcher/LaunchModal';
-import SessionInfo, { ISessionInfoProps } from './session/SessionInfo';
-import Modal, { IModalProps } from './comps/Modal';
+import DisplayModel from '../client/DisplayModel';
+import LaunchModal from '../launcher/LaunchModal';
+import SessionInfo, { ISessionInfoProps } from '../session/SessionInfo';
+import Modal, { IModalProps } from '../comps/Modal';
 import HomepageClient, { 
+} from '../client/HomepageClient';
+import {
   LoadModelEvent,
   FoundAbnormalExitsEvent,
   SetPendingAutoJoinEvent,
   ServerDisconnectEvent
-} from './client/HomepageClient';
-import Project from './Project';
-import ProjectTutorial from './ProjectTutorial';
-import Published from './Published';
-import Session from './session/Session';
-import SessionTutorial from './session/SessionTutorial';
-import alert, { Alerts, dismissAlert, error as alertError } from './alerts/Alerts';
-import ThemeControl from './comps/ThemeControl';
-import { DEVELOPMENT } from './dev_switch';
-import { showAbnormalExitsAlert } from './alerts/AbnormalExits';
-import { showAutoJoinAlert } from './alerts/AutoJoinSession';
-import { ISessionState, sessionStatus } from './client/Status';
-import { navigate } from './client/Navigation';
-import { showServerDisconnectAlert } from './alerts/ServerDisconnectAlert';
-import { RStudio } from './client/Workbenches';
-import WorkbenchIcon from './comps/WorkbenchIcon';
+} from '../client/Events';
+import Published from '../Published';
+import Session from '../session/Session';
+import SessionTutorial from '../session/SessionTutorial';
+import alert, { Alerts, dismissAlert, error as alertError } from '../alerts/Alerts';
+import { showAbnormalExitsAlert } from '../alerts/AbnormalExits';
+import { showAutoJoinAlert } from '../alerts/AutoJoinSession';
+import { ISessionState, sessionStatus } from '../client/Status';
+import { navigate } from '../client/Navigation';
+import { showServerDisconnectAlert } from '../alerts/ServerDisconnectAlert';
+import { RStudio } from '../client/Workbenches';
+import { SessionsTitle } from './SessionsTitle';
+import { HomepageJobs } from './HomepageJobs';
+import { HomepageProjects } from './HomepageProjects';
+import { HomepageHeader } from './HomepageHeader';
 
 interface IHomepageProps {
    display: DisplayModel;
-   remote: HomepageClient;
+   client: HomepageClient;
    resumeSession: string | null;
    projectId: string | null;
 }
@@ -88,7 +88,6 @@ let onEscape: (evt: KeyboardEvent) => void;
  */
 export default class Homepage extends React.Component<IHomepageProps, IHomepageState> {
    private launchModal = React.createRef<LaunchModal>();
-   private csrf = React.createRef<HTMLInputElement>();
    private sessionShown = false;
    private reconnectAlertTimer = -1;
 
@@ -106,7 +105,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        modalProps: {},
        sessions: props.display.model.sessions,
        sessionInfoProps: { 
-         remote: props.remote,
+         remote: props.client,
          onDismiss: () => {
            this.setState({ sessionInfoProps: { ...this.state.sessionInfoProps, visible: false } });
          }
@@ -114,11 +113,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        errorExpanded: false
      };
 
-     props.remote.onError = (error: string) => {
+     props.client.onError = (error: string) => {
        alertError('Warning', error);
      };
 
-     props.remote.addEventListener('load-model', evt => {
+     props.client.addEventListener('load-model', evt => {
        const sessions = (evt as LoadModelEvent).model.sessions;
        const sortedSessions = sessions.sort((x, y) => {
          return new Date(y.created).valueOf() - new Date(x.created).valueOf();
@@ -131,14 +130,14 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        }
      });
 
-     props.remote.addEventListener('found-abnormal-exits', evt => {
+     props.client.addEventListener('found-abnormal-exits', evt => {
        const jobs = (evt as FoundAbnormalExitsEvent).jobs;
-       showAbnormalExitsAlert(this.props.remote, jobs);
+       showAbnormalExitsAlert(this.props.client, jobs);
      });
 
-     props.remote.addEventListener('set-pending-auto-join', evt => {
+     props.client.addEventListener('set-pending-auto-join', evt => {
        const newSession = (evt as SetPendingAutoJoinEvent).newSession;
-       showAutoJoinAlert(this.props.remote, newSession);
+       showAutoJoinAlert(this.props.client, newSession);
 
        // remove old listener if it exists
        window.removeEventListener('keyup', onEscape);
@@ -148,7 +147,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          if (evt.key === 'Escape') {
            evt.stopPropagation();
            window.removeEventListener('keyup', onEscape);
-           this.props.remote.setPendingAutoJoin();
+           this.props.client.setPendingAutoJoin();
          }
        };
 
@@ -156,12 +155,12 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      });
 
-     props.remote.addEventListener('server-disconnect', evt => {
+     props.client.addEventListener('server-disconnect', evt => {
        const severe = (evt as ServerDisconnectEvent).severe;
-       showServerDisconnectAlert(this.props.remote, severe);
+       showServerDisconnectAlert(this.props.client, severe);
      });
 
-     props.remote.addEventListener('server-reconnect', () => {
+     props.client.addEventListener('server-reconnect', () => {
        window.clearTimeout(this.reconnectAlertTimer);
        alert({
          type: 'info',
@@ -187,7 +186,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
    public getSessionComponent(session: ISession) {
      const model = this.props.display.model;
-     const lastUserAction = this.props.remote.getLastUserAction(session.id);
+     const lastUserAction = this.props.client.getLastUserAction(session.id);
      const [ sessionID ] = this.getSessionIDs([ session ]);
      const onRelabel = () => this.relabelSession(sessionID);
      const onSuspend = () => this.suspendSessions([ sessionID ]);
@@ -199,7 +198,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          session={ session }
          key={ session.id }
          lastUserAction={ lastUserAction }
-         remote={ this.props.remote }
+         remote={ this.props.client }
          launcher={ model.launcher_sessions }
          onQuit={ quit }
          onNavigate={ nav }
@@ -237,25 +236,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          model.jobs_error === null ||
          (!model.launcher_sessions && errorMessage === 'Connection refused');
 
-     const projects = model.projects.map((p: IRecentProject): JSX.Element => {
-       const navProj = () => this.navigateProject(p);
-       return <Project project={ p } key={ p.id } onNavigate={ navProj } />;
-     });
-
-     const sortedActiveJobs = model.active_jobs.sort((a, b) => {
-       return new Date(b.submissionTime).getTime() - new Date(a.submissionTime).getTime();
-     });
-     const activeJobs = sortedActiveJobs.map(job => {
-       return <Job job={ job } key={ job.id } />;
-     });
-
-     const sortedCompletedJob = model.completed_jobs.sort((a, b) => {
-       return new Date(b.submissionTime).getTime() - new Date(a.submissionTime).getTime();
-     });
-     const completedJobs = sortedCompletedJob.map(job => {
-       return <Job job={ job } key={ job.id } />;
-     });
-
      // in launcher mode, only enable click-to-open for published content if we have a live session
      const enableOpen = model.has_sessions || !model.launcher_sessions;
      const publishedApps = model.published_apps.map((p: IPublishRecord): JSX.Element => {
@@ -268,47 +248,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      const reload = () => {
        window.location.reload();
      };
-
-     const downloadModelContents = this.props.remote.downloadModelContents.bind(this.props.remote);
-
-     const rStudioHeader = (
-       <div id="rStudioHeader" role="banner">
-         <div className="band">
-           <div className="innards bandContent">
-             <WorkbenchIcon/>
-             <div id="rightSideContainer">
-               <div className="flexCenter">
-                 { !!DEVELOPMENT ? <a onClick={ downloadModelContents }>DEVELOPMENT</a> : null }
-                 <div id="currentUser">
-                   <div className="user">
-                     <div className="userName">{ model.username }</div>
-                   </div>
-                 </div>
-
-                 <div className="menu">
-                   <div className="menuItems">
-                     <div className="menuItem">
-                       <form method="post" action="../../../auth-sign-out">
-                         <input type="hidden" name="rs-csrf-token" ref={ this.csrf } />
-                         <input
-                           id="signOutBtn"
-                           className="menuItem"
-                           type="submit"
-                           value="Sign Out"
-                         />
-                       </form>
-                     </div>
-                     <div className="menuItem">
-                       <ThemeControl />
-                     </div>
-                   </div>
-                 </div>
-               </div>
-             </div>
-           </div>
-         </div>
-       </div>
-     );
 
      const errorHeadline = enabled ? (
        <span>
@@ -373,59 +312,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      const suspendAllLambda = () => this.suspendSessions(sessionIDs);
      const shutdownAllLambda = () => this.shutdownSessions(sessionIDs);
 
-     const sessionsTitleButtons = enabled ? (
-       <div className="actionBar inline showTitles">
-         { model.remaining_sessions > 0 && (
-           <button
-             id="newSessionBtn"
-             className="action emphasize"
-             type="button"
-             aria-labelledby="newSessionBtnLabel"
-             onClick={ launchEmptyLambda }
-             style={ { padding: '0 0.3em' } }
-           >
-             <span className="bi bi-plus" style={ { color: 'var(--fg-primary)', fontSize: '18pt' } }></span>
-             <span id="newSessionBtnLabel" className="actionTitle">New Session</span>
-           </button>
-         ) }
-         { model.has_sessions && (
-           <div style={ { display: 'inline-block' } }>
-             <button
-               id="suspendAllBtn"
-               className="action"
-               type="button"
-               aria-labelledby="suspendAllBtnLabel"
-               onClick={ suspendAllLambda }
-               style={ { padding: 0 } }
-             >
-               <span className="infoIcon bi-pause-circle"></span>
-               <span id="suspendAllBtnLabel" className="actionTitle">Suspend All</span>
-             </button>
-             <button
-               id="quitAllBtn"
-               className="action"
-               type="button"
-               aria-labelledby="quitAllBtnLabel"
-               onClick={ shutdownAllLambda }
-               style={ { padding: 0 } }
-             >
-               <span className="infoIcon bi-power"></span>
-               <span id="quitAllBtnLabel" className="actionTitle">Quit All</span>
-             </button>
-           </div>
-         ) }
-       </div>
-     ) : null;
-
-     const sessionsTitle = (
-       <div className="sectionTitle flex">
-         <div id="sessionsListTitle" role="heading" aria-level={ 2 }>
-           Sessions
-         </div>
-         { sessionsTitleButtons }
-       </div>
-     );
-
      const sessionsEls = this.state.sessions.map(session => this.getSessionComponent(session));
 
      if (sessionsEls.length < 1) {
@@ -435,69 +321,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          </div>
        );
      }
-
-     const jobsTitle = (
-       <div className="flexSpaceBetween flexAlignBaseline">
-         <div className="sectionTitle flex">
-           <div id="jobsRadioGroupLabel" role="heading" aria-level={ 2 }>
-             Workbench Jobs
-           </div>
-         </div>
-         <div role="radiogroup" aria-labelledby="jobsRadioGroupLabel">
-           <input
-             id="currentJobsRadio"
-             className="jobsRadioInput"
-             type="radio"
-             name="jobsradio"
-             value="current"
-             onChange={ this.setJobShow }
-             checked={ this.state.jobShow === 'current' }
-           />
-           <label
-             id="currentJobsRadioLabel"
-             className="jobsRadioLabel"
-             htmlFor="currentJobsRadio"
-           >
-             Current
-           </label>
-           <input
-             id="completedJobsRadio"
-             className="jobsRadioInput"
-             type="radio"
-             name="jobsradio"
-             value="completed"
-             onChange={ this.setJobShow }
-             checked={ this.state.jobShow === 'completed' }
-           />
-           <label
-             id="completedJobsRadioLabel"
-             className="jobsRadioInput"
-             htmlFor="completedJobsRadio"
-           >
-             Completed
-           </label>
-         </div>
-       </div>
-     );
-
-     const jobsElem =
-         this.state.jobShow === 'current' ? (
-           <div role="list" aria-labelledby="jobsRadioGroupLabel">
-             { activeJobs }
-           </div>
-         ) : (
-           <div role="list" aria-labelledby="jobsRadioGroupLabel">
-             { completedJobs }
-           </div>
-         );
-
-     const jobsBlock =
-         model.has_active_jobs || model.has_completed_jobs ? (
-           <div id="jobsList" className="section extraMarginBottom">
-             { jobsTitle }
-             { jobsElem }
-           </div>
-         ) : null;
 
      const publishedBlock =
          model.has_published || model.has_reports ? (
@@ -513,40 +336,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              </div>
            </div>
          ) : null;
-
-     const projectsTitleButtons =
-         !model.launcher_sessions && enabled ? (
-           <div className="actionBar inline showTitles">
-             <button id="newProjectBtn" className="action newProject emphasize" type="button">
-               <a className="actionTitle" href={ model.new_project_url }>
-                 New Project
-               </a>
-             </button>
-             <button id="openProjectBtn" className="action openProject" type="button">
-               <a className="actionTitle" href={ model.open_project_url }>
-                 Open Project
-               </a>
-             </button>
-           </div>
-         ) : null;
-
-     const projectsTitle = (
-       <div className="sectionTitle flex">
-         <div id="projectsListTitle" role="heading" aria-level={ 2 }>
-           Projects
-         </div>
-         { projectsTitleButtons }
-       </div>
-     );
-
-     if (projects.length < 1 && !this.props.display.model.launcher_sessions) {
-       const newProjectLambda = () => { navigate(model.new_project_url); };
-       projects.push(
-         <a key="new-project" href="#" onClick={ newProjectLambda }>
-           <ProjectTutorial />
-         </a>
-       );
-     }
 
      const footer = (
        <div id="rStudioFooter" className="band" role="contentinfo">
@@ -589,7 +378,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      return (
        <div id="main">
-         { rStudioHeader }
+         <HomepageHeader model={ model } client={ this.props.client }/>
          { /* Container styling */ }
          <div id="rstudio-body" className="band">
            <div className="bandContent mainPage dontPadExtra">
@@ -602,7 +391,13 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                <div className="column50">
                  { /* Sessions  */ }
                  <div id="sessionsList" className="section extraMarginBottom">
-                   { sessionsTitle }
+                   <SessionsTitle
+                     enabled={ enabled }
+                     model={ model }
+                     onLaunchSession={ launchEmptyLambda }
+                     onSuspendAll={ suspendAllLambda }
+                     onShutdownAll={ shutdownAllLambda }
+                   />
                    <div role="list" aria-labelledby="sessionsListTitle">
                      { sessionsEls }
                    </div>
@@ -614,17 +409,16 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
                { /* Right column */ }
                <div className="column40">
-                 { /* Jobs  */ }
-                 { jobsBlock }
-
-                 { /* Projects  */ }
-                 <div id="projectsList" className="section extraMarginBottom ">
-                   { projectsTitle }
-                   <div role="list" aria-labelledby="projectsListTitle">
-                     { projects }
-                   </div>
-                 </div>
-
+                 <HomepageJobs 
+                   model={ model } 
+                   jobShow={ this.state.jobShow }
+                   onSetJobShow={ this.setJobShow }
+                 />
+                 <HomepageProjects
+                   model={ model }
+                   enabled={ enabled }
+                   onNavigateProject={ project => { this.launchProjectSession(project); } }
+                 />
                  { /* Recently published  */ }
                  { publishedBlock }
                </div>
@@ -636,7 +430,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
          { footer }
          <LaunchModal
-           remote={ this.props.remote }
+           remote={ this.props.client }
            display={ this.props.display }
            ref={ this.launchModal }
            hideCancel={ false }
@@ -780,7 +574,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    }
 
    public execRemoteRelabelSession(id: string, label: string) {
-     this.props.remote.relabelSession(
+     this.props.client.relabelSession(
        id,
        label,
        () => { return; },
@@ -791,7 +585,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
    }
 
    public execRemoteSessionOp(operation: string, verb: string, ids: string[]) {
-     this.props.remote.performSessionOp(
+     this.props.client.performSessionOp(
        operation,
        ids,
        () => { return; },
@@ -810,13 +604,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      this.setState({ modalProps: { ...props, visible: true } });
    }
 
-   public componentDidMount() {
-     // After attaching to the DOM, ensure we attach the CSRF token cookie.
-     if (this.csrf.current !== null) {
-       this.csrf.current.value = this.props.remote.getCsrfToken();
-     }
-   }
-
    private getIsRSession(session: ISession): boolean {
      return !session.workbench || session.workbench === RStudio;
    }
@@ -826,7 +613,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      // the session needs to be resumed
      if (session.workbench === RStudio && this.props.display.model.launcher_sessions) {
        // this is all launcher-specific behavior
-       this.props.remote.isSessionJobActive(
+       this.props.client.isSessionJobActive(
          session,
          (result: boolean) => {
            if (!result) {
@@ -835,7 +622,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
              this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
              // open the session otherwise 
-             this.props.remote.markNewSessionUsed(session.id);
+             this.props.client.markNewSessionUsed(session.id);
              navigate(session.url, newTab);
            }
          },
@@ -846,7 +633,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      } else if (session.url) {
        // non-launcher sessions don't have a "resume" function, so just
        // navigate directly to the url. This includes VSCode and Jupyter
-       this.props.remote.markNewSessionUsed(session.id);
+       this.props.client.markNewSessionUsed(session.id);
        navigate(session.url, newTab);
      } else if (!session.url) {
        alertError('Session Navigation Error', `Session "${session.display_name}" does not have a url.`);
@@ -860,10 +647,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        session,
        job
      } });
-   }
-
-   private navigateProject(project: IRecentProject): void {
-     this.launchProjectSession(project);
    }
 
    /**
@@ -895,7 +678,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      } else {
        // We aren't using the launcher for sessions, so allocate a new session URL and navigate
        // there directly
-       this.props.remote.newSessionUrl(
+       this.props.client.newSessionUrl(
          {
            launch_parameters: null,
            project_id: projectId,
