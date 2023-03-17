@@ -15,13 +15,14 @@
 
 import { FilePath } from '../../core/file-path';
 import { fixupExecutablePath } from '../../core/system';
+import { findComponents } from '../utils';
 
 export function findLicenseManagerPath(installPath: FilePath, devMode: boolean): FilePath {
 
   let activationPath: FilePath = new FilePath();
 
   if (devMode) {
-    const currentPath = FilePath.safeCurrentPathSync(installPath);
+    const [currentPath] = findComponents();
     activationPath = currentPath.completePath('activation/license-manager');
   }
 

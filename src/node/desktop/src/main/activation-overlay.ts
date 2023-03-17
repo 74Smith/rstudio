@@ -29,7 +29,7 @@ export class DesktopActivation extends EventEmitter {
     this.licenseEngine.on(DesktopActivation.DETECT_LICENSE, this.licenseEngine.detectLicense.bind(this.licenseEngine));
 
     if (this.licenseEngine.locateLicenseManager(installPath, devMode)) {
-      this.emit(DesktopActivation.DETECT_LICENSE);
+      this.licenseEngine.emit(DesktopActivation.DETECT_LICENSE);
     }
   }
 

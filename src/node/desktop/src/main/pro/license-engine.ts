@@ -23,6 +23,7 @@ import { LicenseCommand } from './license-command';
 import { appState } from '../app-state';
 import { findLicenseManagerPath } from './utils-pro';
 import EventEmitter from 'events';
+import { DesktopActivation } from '../activation-overlay';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -60,6 +61,7 @@ export class LicenseEngine extends EventEmitter
    */
   detectLicense() {
     // TODO - implement
+    appState().activation().emit(DesktopActivation.LAUNCH_FIRST_SESSION);
   }
 
   /**
