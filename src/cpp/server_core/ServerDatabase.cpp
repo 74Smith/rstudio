@@ -261,8 +261,6 @@ Error readOptions(const std::string& databaseConfigFile,
       options.poolSize = settings.getInt(kConnectionPoolSize, 0);
       *pOptions = options;
 
-      validateMinimumPostgreSqlVersion();
-
       if (!options.connectionUri.empty() &&
           (options.database != defaultDatabaseName ||
            options.host != kDefaultDatabaseHost ||
