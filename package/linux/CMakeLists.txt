@@ -226,6 +226,7 @@ string(REPLACE "+" "-" CPACK_PACKAGE_FILE_NAME "${CPACK_PACKAGE_FILE_NAME}")
 string(TOLOWER "${CPACK_PACKAGE_FILE_NAME}" CPACK_PACKAGE_FILE_NAME)
 
 # variables to be re-used in package description fields
+# PACKAGE_LONG_DESCRIPTION is based on the description in docs/user/rstudio/index.qmd
 set(PACKAGE_LONG_DESCRIPTION "RStudio Workbench is a set of integrated tools designed to help you be more productive with R, Python, and other Data Science tools. It includes a console, syntax-highlighting editor that supports direct code execution, as well as tools for plotting, history, and workspace management.")
 
 # debian-specific

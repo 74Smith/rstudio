@@ -88,11 +88,11 @@ HELP=false
 for arg in "$@"; do
 
    case "$arg" in
-   -h | --help)             help;;
-   -p | --patch=*)          PATCH=${arg#*=} ;;
-   -b | --build-type=*)     CUSTOM_BUILD_TYPE=${arg#*=} ;;
-   -d | --debug)            DEBUG=true ;;
-   *)                       invalid_arg "$arg" ;;
+   -h | --help)                 help;;
+   -p | --patch=*)              PATCH=${arg#*=} ;;
+   -b | --build-type=*)         CUSTOM_BUILD_TYPE=${arg#*=} ;;
+   -d | --debug)                DEBUG=true ;;
+   *)                           invalid_arg "$arg" ;;
    esac
 
 done
@@ -120,15 +120,6 @@ function buildType() {
     fi
 }
 
-function flower() {
-    if [ -e "$RSTUDIO_ROOT_DIR/version/RELEASE" ]; then
-        echo "$(cat "$RSTUDIO_ROOT_DIR/version/RELEASE" | tr '[ ]' '-' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
-    else
-        echo "The $RSTUDIO_ROOT_DIR/version/RELEASE file does not exist. A build version could not be generated" >&2
-        exit 1
-    fi
-}
-
 function calver() {
     if [ -e "$RSTUDIO_ROOT_DIR/version/CALENDAR_VERSION" ]; then
         echo "$(cat "$RSTUDIO_ROOT_DIR/version/CALENDAR_VERSION" | tr -d '[:space:]')"
@@ -139,19 +130,24 @@ function calver() {
 }
 
 function baseCommit() {
-    BASE_COMMIT_FILE="$RSTUDIO_ROOT_DIR/version/base_commit/$(flower).BASE_COMMIT"
-    if [ -e $BASE_COMMIT_FILE ]; then
-        echo "$(cat "$BASE_COMMIT_FILE" | tr -d '[:space:]')"
-    else
-        echo "The ${BASE_COMMIT_FILE} file does not exist. A build version could not be generated" >&2
-        exit 1
+    BASE_COMMIT="$($RSTUDIO_ROOT_DIR/docker/jenkins/rstudio-base-commit.sh)"
+    BASE_COMMIT_EXIT=$?
+    if [[ BASE_COMMIT_EXIT -ne 0 ]]; then
+        echo "Unable to determine base commit"
+        exit $BASE_COMMIT_EXIT
     fi
+    echo "$BASE_COMMIT"
 }
 
 VERSION="$(calver).${PATCH}$(buildType)"
 
 BASE_COMMIT=$(baseCommit)
 log "BASE_COMMIT: $BASE_COMMIT"
+
+if [[ $BASE_COMMIT_ONLY = true ]]; then
+    echo "$BASE_COMMIT"
+    exit 0
+fi
 
 if [[ -e "$RSTUDIO_ROOT_DIR/upstream/VERSION" ]]; then
     PRO=true

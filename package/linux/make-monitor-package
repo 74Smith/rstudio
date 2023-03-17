@@ -20,9 +20,23 @@ if [ -z "${REBUILD}" ]; then
     rm -f CMakeCache.txt
 fi
 
+# if SCCACHE_ENABLED environment variable is set, use sccache
+if [ -n "$SCCACHE_ENABLED" ]; then
+    echo "Using sccache"
+   
+    if [ -n "$AWS_ACCESS_KEY_ID" ] || [ $(aws sts get-caller-identity --query "Account" --profile ${AWS_PROFILE:-sso}) -eq 14 ]; then
+        echo "AWS credentials valid, using S3 build cache"
+        export SCCACHE_BUCKET="rstudio-build-cache"
+    else
+        echo "No valid AWS SSO session, using only local build cache"
+        export SCCACHE_DIR=$(pwd)/object_file_cache
+        mkdir -p $SCCACHE_DIR
+    fi
+fi
+
 # perform pre-compilation steps
 if [ -z "${REBUILD}" ]; then
-    cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1
+    cmake ../../.. -DCMAKE_BUILD_TYPE=Release -DRSTUDIO_CONFIG_MONITOR_ONLY=1 -DSCCACHE_ENABLED=$SCCACHE_ENABLED
 fi
 
 # if we've already built the core libraries, copy them to save build time
@@ -34,6 +48,10 @@ fi
 
 # perform the compilation
 cmake --build .
+
+if [ -n "$SCCACHE_ENABLED" ]; then
+   sccache --show-stats
+fi
 
 # form filename based on system architecture
 if [ $(uname -m) = "aarch64" ]; then
