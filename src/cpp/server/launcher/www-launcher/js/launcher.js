@@ -168,10 +168,9 @@ var ImageControl = (function (_super) {
             more.className = this.uiOptions.link_label_class;
             more.tabIndex = 0;
             more.textContent = "Show list";
-            more.role = "button";
             more.addEventListener('click', this.showImageList);
             more.addEventListener('keydown', function (ev) {
-                return (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") || _this.showImageList();
+                return ev.key !== "Enter" || _this.showImageList();
             });
             this.group.appendChild(more);
         }
