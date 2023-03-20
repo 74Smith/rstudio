@@ -146,6 +146,11 @@ var ImageControl = (function (_super) {
         this.group.appendChild(this.select);
         (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, ((_b = this.select.firstChild) === null || _b === void 0 ? void 0 : _b.textContent) || '');
     };
+    ImageControl.prototype.showImageList = function () {
+        var _a;
+        this.buildSelect();
+        (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this, this.select.value);
+    };
     ImageControl.prototype.buildInput = function () {
         var _this = this;
         this.clear();
@@ -161,11 +166,12 @@ var ImageControl = (function (_super) {
         if (this.images && this.images.length > 0) {
             var more = document.createElement('a');
             more.className = this.uiOptions.link_label_class;
+            more.tabIndex = 0;
             more.textContent = "Show list";
-            more.addEventListener('click', function () {
-                var _a;
-                _this.buildSelect();
-                (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this, _this.select.value);
+            more.role = "button";
+            more.addEventListener('click', this.showImageList);
+            more.addEventListener('keydown', function (ev) {
+                return (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") || _this.showImageList();
             });
             this.group.appendChild(more);
         }

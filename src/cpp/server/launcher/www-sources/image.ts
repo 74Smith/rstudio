@@ -112,6 +112,12 @@ class ImageControl extends LauncherControl {
       this.onChange?.(this.select.firstChild?.textContent || '');
    }
 
+   // switch "Image" display back to a list (undo "Other...")
+   showImageList(): void {
+      this.buildSelect();
+      this.onChange?.(this.select.value);
+   }
+
    buildInput(): void {
       // Clear previous inputs (for switching modes)
       this.clear();
@@ -126,14 +132,16 @@ class ImageControl extends LauncherControl {
       this.group.appendChild(this.input);
 
       if (this.images && this.images.length > 0) {
-         // If we have a list of images, create a link to show them (this is effectively just a way
+         // If we have a list of images, create a button to show them (this is effectively just a way
          // to let users undo "Other..."
          const more = document.createElement('a');
          more.className = this.uiOptions.link_label_class;
+         more.tabIndex = 0;
          more.textContent = "Show list";
-         more.addEventListener('click', () => {
-            this.buildSelect();
-            this.onChange?.(this.select.value);
+         more.role = "button";
+         more.addEventListener('click', this.showImageList);
+         more.addEventListener('keydown', (ev: KeyboardEvent) => {
+             return (ev.key !== "Enter" && ev.key !== " " && ev.key !== "Spacebar") || this.showImageList();
          });
          this.group.appendChild(more);
       } else {

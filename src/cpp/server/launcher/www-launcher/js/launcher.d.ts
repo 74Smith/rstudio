@@ -14,6 +14,7 @@ declare class ImageControl extends LauncherControl {
     constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean);
     create(column: HTMLElement, group: HTMLElement): void;
     buildSelect(): void;
+    showImageList(): void;
     buildInput(): void;
     buildFixed(): void;
     value(): string;
