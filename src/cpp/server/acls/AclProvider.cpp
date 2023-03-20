@@ -54,8 +54,9 @@ core::Error createProvider(const std::string& version,
    }
    else
    {
-      LOG_DEBUG_MESSAGE("Using nfsv4 acls");
-      pProvider->reset(new Nfs4AclProvider(principalType, domain));
+      LOG_DEBUG_MESSAGE("Using nfsv4 acls with nfs3/posix as backup");
+      boost::shared_ptr<AclProvider> fallbackProvider{new PosixAclProvider()};
+      pProvider->reset(new Nfs4AclProvider(principalType, domain, fallbackProvider));
    }
    return core::Success();
 }

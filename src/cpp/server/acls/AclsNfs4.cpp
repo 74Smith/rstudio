@@ -19,12 +19,14 @@
 #include <boost/foreach.hpp>
 #include <iostream>
 
+#include <core/Log.hpp>
 #include <core/system/PosixUser.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <acls/AclsConstants.hpp>
+
 
 #include "libacl_nfs4.h"
 
@@ -254,9 +256,11 @@ Error Nfs4Acl::apply()
 // -----------------------------------------------------------------------------
 
 Nfs4AclProvider::Nfs4AclProvider(const std::string& principalType,
-   const std::string& domain): 
+                                 const std::string& domain,
+                                 boost::shared_ptr<AclProvider> fallbackProvider):
       principalType_(principalType),
-      domain_(domain)
+      domain_(domain),
+      fallbackProvider_(fallbackProvider)
 {
 }
 
@@ -265,7 +269,18 @@ Error Nfs4AclProvider::getAcl(const core::FilePath &path,
 {
    nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.getAbsolutePath().c_str());
    if (pPathAcl == NULL)
-      return systemError(errno, ERROR_LOCATION);
+   {
+      int savedErrno = errno;
+      Error fbError = fallbackProvider_->getAcl(path, pAcl);
+      if (fbError)
+      {
+         LOG_DEBUG_MESSAGE("Both nfs4 and nfs3 acls failed for path: " + path.getAbsolutePath());
+         return systemError(savedErrno, ERROR_LOCATION);
+      }
+      LOG_DEBUG_MESSAGE("Using nfs3 acls for path: " + path.getAbsolutePath() + " after nfs4 acls failed with errno: " + std::to_string(savedErrno));
+
+      return fbError;
+   }
    pAcl->reset(new Nfs4Acl(pPathAcl, principalType_, domain_, path));
    return Success();
 }
@@ -286,7 +301,13 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    // extract parent dir's ACL
    nfs4_acl* pAcl = ::nfs4_acl_for_path(path.getParent().getAbsolutePath().c_str());
    if (pAcl == NULL)
-      return systemError(errno, ERROR_LOCATION);
+   {
+      int savedErrno = errno;
+      Error fbError = fallbackProvider_->resetAcl(path);
+      if (fbError)
+         return systemError(savedErrno, ERROR_LOCATION);
+      return fbError;
+   }
 
    // iterate through all the entries and find all the named users
    std::vector<std::string> principals;
