@@ -140,7 +140,9 @@ class ImageControl extends LauncherControl {
          more.textContent = "Show list";
          more.addEventListener('click', this.showImageList);
          more.addEventListener('keydown', (ev: KeyboardEvent) => {
-             return ev.key !== "Enter" || this.showImageList();
+            if (ev.key === "Enter") {
+               this.showImageList();
+            }
          });
          this.group.appendChild(more);
       } else {

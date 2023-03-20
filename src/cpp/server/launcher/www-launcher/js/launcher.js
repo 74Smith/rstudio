@@ -170,7 +170,9 @@ var ImageControl = (function (_super) {
             more.textContent = "Show list";
             more.addEventListener('click', this.showImageList);
             more.addEventListener('keydown', function (ev) {
-                return ev.key !== "Enter" || _this.showImageList();
+                if (ev.key === "Enter") {
+                    _this.showImageList();
+                }
             });
             this.group.appendChild(more);
         }
