@@ -93,7 +93,7 @@ export class LicenseEngine extends EventEmitter
 
   licenseStatus(): string {
     // TODO - implement
-    return '';
+    return 'THE LICENSE STATUS';
   }
 
   licenseManagerPath(): FilePath {
