@@ -637,7 +637,7 @@ class LauncherUI {
 
       if (this.hasCollection(cluster.queues)) {
          // If this cluster has queues, add them
-         let control = new QueueControl(cluster.queues);
+         let control = new QueueControl(cluster.queues, cluster.defaultQueue);
          this.queue = control;
          this.options.appendChild(control.make(this.uiOptions));
 
