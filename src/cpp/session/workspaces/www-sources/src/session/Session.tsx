@@ -360,7 +360,7 @@ export default function Session({
             }
           </div>
           { [ 'running', 'suspended' ].includes(statusName) ? 
-            <div className={ `join-hint ${transitionClass}` }>
+            <div aria-hidden="true" className={ `join-hint ${transitionClass}` }>
               { `(Click to ${statusName === 'suspended' ? 'resume' : 'join'})` }
             </div>
             : 
@@ -482,6 +482,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
       <div 
         id={ `job-summary-${session.id}` }
         className="job-summary"
+        aria-hidden={ expanded ? undefined : 'true' }
         aria-label={ `Launcher summary for ${session.formatted.get('display_name') as string}` }
       >
         {
