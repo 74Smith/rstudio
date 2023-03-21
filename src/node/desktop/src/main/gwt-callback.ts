@@ -730,8 +730,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_license_status_message', () => {
-      GwtCallback.unimpl('desktop_get_license_status_messages');
-      return '';
+      return 'TEST LICENSE STATUS';
     });
 
     ipcMain.handle('desktop_allow_product_usage', () => {

@@ -2,10 +2,8 @@
 import { licenseState } from './load';
 import { useFileDialog } from '@vueuse/core';
 import { logString } from '../../renderer-logging';
-// import { useIpcRenderer } from '@vueuse/electron';
 
 const { files, open } = useFileDialog({multiple: false, accept: '.lic'});
-// const ipcRenderer = useIpcRenderer();
 
 export default {
   data() {
@@ -14,11 +12,14 @@ export default {
       files: files,
     };
   },
-  mounted() {
+  async mounted() {
     this.licenseState = licenseState;
     this.getLicenseStatus();
   },
   methods: {
+    // showDevTools() {
+    //   (window as any).callbacks.showDevTools();
+    // },
     closeWindow() {
       logString('debug', 'closing window');
       window.close();
@@ -27,16 +28,17 @@ export default {
       open();
     },
     getLicenseStatus() {
-      (window as any).callbacks.getLicenseStatus()
-        .then((response: string) => { this.licenseState.statusOutput = response });
-    },
+      (window as any).desktopBridge.getLicenseStatusMessage((licenseStatus: string) => {
+        this.licenseState.statusOutput = licenseStatus;
+      });
+    }
   }
 }
 </script>
 
 <template>
   <div>
-    <button type="button" @click="browse()">Select license file...</button>
+    <button @click="browse()">Select license file...</button>
   </div>
   <template v-if="files">
     <p>You have selected: <b>{{ files.length }} files</b></p>
@@ -46,8 +48,11 @@ export default {
   </template>
   <div>
     License status: {{ licenseState.statusOutput }}
-    <button @click="getLicenseStatus()">Refresh License</button>
+    <button id="refresh-license-button" @click="getLicenseStatus()">Refresh License</button>
   </div>
+  <!-- <div>
+    <button @click="showDevTools()">Dev Tools</button>
+  </div> -->
   <div>
     <button @click="closeWindow()">Close</button>
   </div>

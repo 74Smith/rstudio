@@ -13,9 +13,8 @@
  *
  */
 
-import { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import { logger } from '../../core/logger';
-import { appState } from '../../main/app-state';
 import { ModalDialog } from '../modal-dialog';
 import { LicenseCallbackData } from './license-management/preload';
 
@@ -24,7 +23,7 @@ declare const LICENSE_MANAGEMENT_PRELOAD_WEBPACK_ENTRY: string;
 
 export class LicenseManagementWindow extends ModalDialog<LicenseCallbackData | null> {
 
-  constructor(parentWindow: BrowserWindow | null = null) {
+  constructor(parentWindow: BrowserWindow) {
     super(LICENSE_MANAGEMENT_WEBPACK_ENTRY, LICENSE_MANAGEMENT_PRELOAD_WEBPACK_ENTRY, parentWindow);
   }
 
@@ -32,9 +31,11 @@ export class LicenseManagementWindow extends ModalDialog<LicenseCallbackData | n
     this.webContents.send('initialize', { count: 5 });
 
     return new Promise((resolve) => {
-      this.addIpcHandler('get-license-status', async (_event) => {
-        return appState().activation().getLicenseEngine().licenseStatus();
-      });
+      // this.addIpcHandler('show-dev-tools', (_event) => {
+      //   if (!app.isPackaged) {
+      //     this.webContents.openDevTools();
+      //   }
+      // });
 
       this.on('closed', () => {
         logger().logDebug('Close license dialog event');
