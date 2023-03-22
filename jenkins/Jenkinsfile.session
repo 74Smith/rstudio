@@ -1,0 +1,279 @@
+def utils
+
+def getCurlCommand() {
+  return """
+    curl \
+      --silent \
+      --output \${OUTPUT_FILE} \
+      --write-out "%{http_code}" \
+      -X POST \
+      -H "Accept: application/vnd.github+json" \
+      -H "Authorization: Bearer \${GITHUB_LOGIN_PSW}" \
+      https://api.github.com/repos/rstudio/rstudio-docker-products/actions/workflows/build-preview-webhook.yaml/dispatches \
+      -d '{"ref":"dev","inputs":{"product":"r-session-complete","os":"${env.OS}","version":"${RSTUDIO_VERSION}","type":"daily"}}'
+  """.trim()
+}
+
+pipeline {
+  agent none
+
+  options {
+    disableConcurrentBuilds()
+    buildDiscarder(
+      logRotator(
+        artifactDaysToKeepStr: '',
+        artifactNumToKeepStr: '',
+        daysToKeepStr: '',
+        numToKeepStr: '100'))
+  }
+
+  parameters {
+    string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '0', description: 'RStudio Patch Version')
+    string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+    string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
+    string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
+    booleanParam(name: 'DAILY', defaultValue: false, description: 'Runs daily build if true')
+    booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
+    string(name: 'COMMIT_HASH' , defaultValue: '')
+  }
+
+  environment {
+    RSTUDIO_VERSION = ""
+    RSTUDIO_VERSION_MAJOR = ""
+    RSTUDIO_VERSION_MINOR = ""
+    RSTUDIO_VERSION_PATCH = ""
+    RSTUDIO_VERSION_SUFFIX = ""
+    RSTUDIO_VERSION_FLOWER = ""
+    ENV = ""
+    IS_PRO = false
+    AWS_ACCOUNT_ID = '749683154838'
+  }
+
+  stages {
+    stage('Initialize') {
+      agent { label 'linux' }
+
+      stages {
+        stage('Load Utils') {
+          steps {
+            script {
+              utils = load "${env.WORKSPACE}/utils.groovy"
+            }
+          }
+        }
+
+        stage("Checkout") {
+          when { expression { params.COMMIT_HASH != '' } }
+
+          steps {
+            echo "Commit_hash value: ${params.COMMIT_HASH}"
+            checkout([$class: 'GitSCM',
+                      branches: [[name: "${params.COMMIT_HASH}"]],
+                      extensions: [],
+                      userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL ]]])
+          }
+        }
+
+        stage('Versioning') {
+          steps {
+            script {
+              (RSTUDIO_VERSION,
+                RSTUDIO_VERSION_MAJOR,
+                RSTUDIO_VERSION_MINOR,
+                RSTUDIO_VERSION_PATCH,
+                RSTUDIO_VERSION_SUFFIX) = utils.getVersion(!params.DAILY)
+              RSTUDIO_VERSION_FLOWER = utils.getFlower()
+              IS_PRO = RSTUDIO_VERSION_SUFFIX.contains('pro')
+              
+              // Set up environment for builds. Set it once here to avoid duplicate SCCACHE_ENABLED settings.
+              ENV = utils.getBuildEnv(!params.DAILY)
+            }
+
+            buildName "${RSTUDIO_VERSION}"
+          }
+        }
+      }
+    }
+
+    stage('Build Matrix') {
+      matrix {
+        when {
+          allOf {
+            anyOf {
+              equals expected: params.OS_FILTER, actual: env.OS;
+              equals expected: params.OS_FILTER, actual: 'all'
+            }
+            anyOf {
+              equals expected: params.ARCH_FILTER, actual: env.ARCH;
+              equals expected: params.ARCH_FILTER, actual: 'all'
+            }
+          }
+        }
+
+        axes {
+          axis {
+            name 'OS'
+            values 'bionic', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15'
+          }
+          axis {
+            name 'ARCH'
+            values 'x86_64', 'arm64'
+          }
+        }
+
+
+
+        excludes {
+          exclude {
+            axis {
+              name 'OS'
+              values 'bionic', 'centos7', 'rhel8', 'opensuse15'
+            }
+            axis {
+              name 'ARCH'
+              values 'arm64'
+            }
+          }
+        }
+
+        stages {
+          stage ('Build and Upload') {
+            agent {
+              docker {
+                image "jenkins/ide:${IS_PRO? 'pro-' : '' }${OS}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
+                registryCredentialsId 'ecr:us-east-1:aws-build-role'
+                registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+                reuseNode true
+                label "linux && ${ARCH}"
+              }
+            }
+
+            environment {
+              GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+              ARCH_FOR_OS = utils.getArchForOs(env.OS, env.ARCH)
+            }
+
+            stages {
+
+              stage('Build') {
+                steps {
+                  dir('package/linux') {
+                    withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
+                      sh "${ENV} ARCH=${ARCH_FOR_OS} ./make-session-package ${OS}"
+                    }
+                  }
+                }
+              }
+
+              stage('Upload & Publish') {
+                when { expression { return params.PUBLISH }}
+
+                environment {
+                  PACKAGE_DIR = "package/linux/build-Session-${env.OS}"
+                  PACKAGE_FILE = """${sh(
+                    script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
+                    returnStdout: true).trim()
+                  }"""
+                }
+
+                stages {
+                  stage ('Sentry Upload') {
+                    when { expression { return params.DAILY } }
+
+                    environment {
+                      SENTRY_API_KEY = credentials('ide-sentry-api-key')
+                    }
+                    
+                    steps {
+                      // Upload Sentry
+                      dir("${PACKAGE_DIR}/src/cpp") {
+                        retry(5) {
+                          timeout(activity: true, time: 15) {
+                            script {
+                              utils.sentryUpload 'elf'
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+
+                  stage("Upload Package") {
+                    environment {
+                      AWS_PATH = "session/${OS}/${ARCH_FOR_OS}"
+                    }
+                    steps {
+                      withAWS(role: 'ide-build', region: 'us-east-1') {
+                        retry(5) {
+                          script {
+                            utils.uploadPackageToS3 "${PACKAGE_DIR}/${PACKAGE_FILE}", "${AWS_PATH}/"
+                          }
+                        }
+                      }
+                    }
+                  }
+                    
+                  stage("Publish") {
+                    environment {
+                      GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+                      DAILIES_PATH = "session/${OS}-${ARCH_FOR_OS}"
+                    }
+
+                    steps {
+                      dir("${PACKAGE_DIR}") {
+                        script {
+                          // publish build to dailies page
+                          utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH
+                        }
+                      }
+                    }
+                  }
+                } 
+              }
+
+              stage('Trigger Session Docker Image Build') {
+                when {
+                  allOf {
+                    expression { return DAILY; }
+                    environment name: 'ARCH', value: 'x86_64'
+                    anyOf {
+                      environment name: 'OS', value: 'centos7'
+                      environment name: 'OS', value: 'bionic'
+                    }
+                  }
+                }
+
+                steps {
+                  sh """
+                    OUTPUT_FILE=\$(mktemp)
+                    HTTP_CODE=\$(${getCurlCommand()})
+                    if [ \${HTTP_CODE} -lt 200 -o \${HTTP_CODE} -gt 299 ] ; then
+                      >&2 cat \$OUTPUT_FILE
+                      exit 22
+                    fi
+                    cat \$OUTPUT_FILE
+                    rm \$OUTPUT_FILE
+                    """
+                }
+
+                options {
+                  warnError('Failed to build r-session-complete docker images for version ${RSTUDIO_VERSION}.')
+                }
+
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      node('linux') {
+        deleteDir()
+        sendNotifications slack_channel: SLACK_CHANNEL
+      }
+    }
+  }
+}

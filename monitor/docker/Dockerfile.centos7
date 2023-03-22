@@ -66,6 +66,10 @@ RUN bash /tmp/install-soci
 COPY dependencies/common/install-yaml-cpp /tmp/
 RUN bash /tmp/install-yaml-cpp
 
+# install sccache
+COPY dependencies/common/install-sccache /tmp/
+RUN bash /tmp/install-sccache
+
 # remove any previous users with conflicting IDs
 ARG JENKINS_GID=999
 ARG JENKINS_UID=999

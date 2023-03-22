@@ -1,0 +1,304 @@
+def utils
+
+/* 
+ * This product map is used to provide information about each product to the build matrix
+ * the top-level keys should match the PRODUCT matrix axis values
+ */
+def product_map =  [
+  'connect':            [guid:      '26cdb53e54884bf5e320f6.80122402',
+                         port:      '8999',
+                         verify:    '/var/lib/rstudio-connect/verify',
+                         userspace: 'rstudio-connect',
+                         install:   'rstudio-connect/bin'],
+
+  'shiny-server':       [guid:      '296230ab521f71bda38644.77765835',
+                         port:      '8979',
+                         verify:    '/var/lib/shiny-server/verify',
+                         userspace: 'shiny-server',
+                         install:   'shiny-server/bin'],
+
+  'rstudio-pm':         [guid:      'c377c155981f38032a617.51222781',
+                         port:      '8969',
+                         verify:    '/var/lib/rstudio-pm/verify',
+                         userspace: 'rstudio-pm',
+                         install:   'rstudio-pm/bin'],
+
+  'workbench-azureml':  [guid:      '6kjigr6bzedlrewo7rhettpzuvwcg6y',
+                         port:      '8959',
+                         verify:    '/var/lib/rstudio-workbench/verify',
+                         userspace: 'rstudio-workbench',
+                         install:   'rstudio-workbench/bin']
+]
+
+// Use a function to keep the pipeline length down.
+def matrixFilter() {
+  return ((params.OS_FILTER == env.OS ||  params.OS_FILTER == 'all') &&
+    (params.ARCH_FILTER == env.ARCH ||  params.ARCH_FILTER == 'all') &&
+    (params.PRODUCT_FILTER == env.PRODUCT ||  params.PRODUCT_FILTER == 'all'))
+}
+
+def dockerTag() {
+  return "monitor-${OS}-${ARCH}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}"
+}
+
+pipeline {
+  agent none
+
+  options {
+    disableConcurrentBuilds()
+    buildDiscarder(
+      logRotator(
+        artifactDaysToKeepStr: '',
+        artifactNumToKeepStr: '',
+        daysToKeepStr: '',
+        numToKeepStr: '100'))
+  }
+
+  parameters {
+    string(name: 'RSTUDIO_VERSION_PATCH', defaultValue: '0', description: 'RStudio Patch Version')
+    string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+    string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
+    string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
+    string(name: 'PRODUCT_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching PRODUCT')
+    booleanParam(name: 'DAILY', defaultValue: false, description: 'Runs daily build if true')
+    booleanParam(name: 'PUBLISH', defaultValue: false, description: 'Runs publish stage if true')
+    string(name: 'COMMIT_HASH' , defaultValue: '')
+  }
+
+  environment {
+    RSTUDIO_VERSION = ""
+    RSTUDIO_VERSION_MAJOR = ""
+    RSTUDIO_VERSION_MINOR = ""
+    RSTUDIO_VERSION_PATCH = ""
+    RSTUDIO_VERSION_SUFFIX = ""
+    RSTUDIO_VERSION_FLOWER = ""
+    AWS_ACCOUNT_ID = '749683154838'
+    ENV = ""
+  }
+
+  stages {
+
+    stage('Initialize') {
+      agent { label 'linux' }
+
+      stages {
+        stage('Load Utils') {
+          steps {
+            script {
+              utils = load "${env.WORKSPACE}/utils.groovy"
+            }
+          }
+        }
+
+        stage("Checkout") {
+          when { expression { params.COMMIT_HASH != '' } }
+
+          steps {
+            echo "Commit_hash value: ${params.COMMIT_HASH}"
+            checkout([$class: 'GitSCM',
+                      branches: [[name: "${params.COMMIT_HASH}"]],
+                      extensions: [],
+                      userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL ]]])
+          }
+        }
+
+        stage('Versioning') {
+          steps {
+            script {
+              (RSTUDIO_VERSION,
+                RSTUDIO_VERSION_MAJOR,
+                RSTUDIO_VERSION_MINOR,
+                RSTUDIO_VERSION_PATCH,
+                RSTUDIO_VERSION_SUFFIX) = utils.getVersion(!params.DAILY)
+                        // Set up environment for builds.
+              ENV = utils.getBuildEnv(!params.DAILY)
+            }
+            buildName "${RSTUDIO_VERSION}"
+          }
+        }
+      }
+    }
+
+    stage('Container Matrix') {
+      matrix {
+        when { expression { return matrixFilter() } }
+
+        agent {
+              label "linux && ${ARCH}"
+        }
+
+        axes {
+          axis {
+            name 'OS'
+            values 'bionic', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'fedora36'
+          }
+          axis {
+            name 'ARCH'
+            values 'x86_64', 'arm64'
+          }
+        }
+
+        excludes {
+          exclude {
+            axis {
+              name 'OS'
+              values 'bionic', 'centos7', 'opensuse15', 'rhel8', 'rhel9'
+            }
+            axis {
+              name 'ARCH'
+              values 'arm64'
+            }
+          }
+        }
+        
+        stages {
+
+          stage('Checkout') {
+            when { expression { params.COMMIT_HASH != '' } }
+            steps {
+              // We need to checkout he correct commit again here because the matrix builds run on different agents
+              checkout([$class: 'GitSCM',
+                        branches: [[name: "${params.COMMIT_HASH}"]],
+                        extensions: [],
+                        userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL ]]])
+            }
+          }
+
+          stage ("Pull Build Push") {
+            environment {
+              GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+              DOCKER_TAG = dockerTag()
+            }
+            steps {
+              echo "Creating image ${DOCKER_TAG}"
+              pullBuildPush(
+                image_name: 'jenkins/ide',
+                image_tag: "${DOCKER_TAG}",
+                latest_tag: false,
+                build_arg_jenkins_uid: 'JENKINS_UID',
+                build_arg_jenkins_gid: 'JENKINS_GID',
+                dockerfile: "monitor/docker/Dockerfile.${OS}",
+                build_args: "--build-arg ARCH=${ARCH} --build-arg GITHUB_LOGIN=${GITHUB_LOGIN}",
+                push: "${params.PUBLISH}"
+              )
+            }
+          }
+        }
+      }
+    }
+
+    stage('Build Matrix') {
+      matrix {
+        when { expression { return matrixFilter() } }
+
+        axes {
+          axis {
+            name 'OS'
+            values 'bionic', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'fedora36'
+          }
+          axis {
+            name 'ARCH'
+            values 'x86_64', 'arm64'
+          }
+          axis {
+              name 'PRODUCT'
+              values 'connect', 'shiny-server', 'rstudio-pm', 'workbench-azureml'
+          }
+        }
+
+        excludes {
+          exclude {
+            axis {
+              name 'OS'
+              values 'bionic', 'centos7', 'opensuse15', 'rhel8', 'rhel9'
+            }
+            axis {
+              name 'ARCH'
+              values 'arm64'
+            }
+          }
+        }
+
+        stages {
+          stage ('Build Monitor Package'){
+            agent {
+              label "linux && ${ARCH}"
+            }
+
+            environment {
+              GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+            }
+
+            stages {
+              stage('Checkout') {
+                when { expression { params.COMMIT_HASH != '' } }
+                steps {
+                  // We need to checkout he correct commit again here because the matrix builds run on different agents
+                  checkout([$class: 'GitSCM',
+                            branches: [[name: "${params.COMMIT_HASH}"]],
+                            extensions: [],
+                            userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL ]]])
+                }
+              }
+
+              stage('Build') {
+                agent {
+                  docker {
+                    image "jenkins/ide:${dockerTag()}"
+                    registryCredentialsId 'ecr:us-east-1:aws-build-role'
+                    registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+                    reuseNode true
+                  }
+                }
+                environment {
+                  PRODUCT_ENV = "LIMELM_VERSION_GUID=${product_map[PRODUCT].guid} LICENSE_MANAGER_VERIFY_CONFIG=${product_map[PRODUCT].verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product_map[PRODUCT].userspace} LICENSE_MANAGER_INSTALL_BIN=${product_map[PRODUCT].install} LICENSE_MANAGER_DEFAULT_PORT=${product_map[PRODUCT].port}"
+                }
+                steps {
+                  dir('package/linux') {
+                    withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
+                      sh "${ENV} ${PRODUCT_ENV} ./make-monitor-package ${PRODUCT} ${OS}"
+                    }
+                  }
+                }
+              }
+
+              stage("Upload Package") {
+                when { expression { return params.PUBLISH } }
+
+                environment {
+                  PACKAGE_DIR = "package/linux/build-Monitor-${PRODUCT}-${OS}"
+                  PACKAGE_FILE = """${sh(
+                    script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
+                    returnStdout: true).trim()
+                  }"""
+                  AWS_PATH= "monitor/${OS}/"
+                  S3_BUCKET = "rstudio-ide-build"
+                }
+                steps {
+                  dir("${PACKAGE_DIR}") {
+                    withAWS(role: 'ide-build', region: 'us-east-1') {
+                      retry(5) {
+                        script {
+                          utils.uploadPackageToS3 "${PACKAGE_FILE}", "${AWS_PATH}"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    always {
+      node('linux') {
+        deleteDir()
+        sendNotifications slack_channel: SLACK_CHANNEL
+      }
+    }
+  }
+}

@@ -65,18 +65,37 @@ set -e
 
 RSTUDIO_ROOT_DIR="$(readlink -f $(dirname "${BASH_SOURCE[0]}")/../..)"
 
-if [[ "$#" -lt 1 ]]; then
-    echo "Usage: rstudio-version.sh [patch] [debug]"
+function invalid_arg() {
+    echo "Invalid argument: $1" >&2
     exit 1
-fi
+}
 
-# read arguments
-PATCH=$1
-if [[ "$2" == "debug" ]]; then
-    DEBUG=true
-else
-    DEBUG=false
-fi
+function help() {
+    echo "Usage: rstudio-version.sh [--patch=<patch number>] [--build-type=<build type>] [--debug]"
+    echo "  -h, --help: Print this help message"
+    echo "  -p, --patch: Set the patch number (e.g., --patch=1)"
+    echo "  -b, --build-type: Set a custom build type (e.g., --build-type=hourly)"
+    echo "  -d, --debug: Print additional output"
+    exit 0
+}
+
+# Default values
+PATCH=0
+DEBUG=false
+CUSTOM_BUILD_TYPE=""
+HELP=false
+
+for arg in "$@"; do
+
+   case "$arg" in
+   -h | --help)                 help;;
+   -p | --patch=*)              PATCH=${arg#*=} ;;
+   -b | --build-type=*)         CUSTOM_BUILD_TYPE=${arg#*=} ;;
+   -d | --debug)                DEBUG=true ;;
+   *)                           invalid_arg "$arg" ;;
+   esac
+
+done
 
 function log() {
     if [[ $DEBUG = true ]]; then
@@ -87,6 +106,9 @@ function log() {
 function buildType() {
     if [ -e "$RSTUDIO_ROOT_DIR/version/BUILDTYPE" ]; then
         BUILD_TYPE="$(cat "$RSTUDIO_ROOT_DIR/version/BUILDTYPE" | tr '[ ]' '-' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
+        if [[ -n "$CUSTOM_BUILD_TYPE" ]]; then
+            BUILD_TYPE="$CUSTOM_BUILD_TYPE"
+        fi
         if [[ -n "$BUILD_TYPE" && "$BUILD_TYPE" != "release" ]]; then
             echo "-${BUILD_TYPE}"
         else
@@ -94,15 +116,6 @@ function buildType() {
         fi
     else
         echo "The $RSTUDIO_ROOT_DIR/version/BUILDTYPE file does not exist. A build version could not be generated" >&2
-        exit 1
-    fi
-}
-
-function flower() {
-    if [ -e "$RSTUDIO_ROOT_DIR/version/RELEASE" ]; then
-        echo "$(cat "$RSTUDIO_ROOT_DIR/version/RELEASE" | tr '[ ]' '-' | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
-    else
-        echo "The $RSTUDIO_ROOT_DIR/version/RELEASE file does not exist. A build version could not be generated" >&2
         exit 1
     fi
 }
@@ -117,19 +130,24 @@ function calver() {
 }
 
 function baseCommit() {
-    BASE_COMMIT_FILE="$RSTUDIO_ROOT_DIR/version/base_commit/$(flower).BASE_COMMIT"
-    if [ -e $BASE_COMMIT_FILE ]; then
-        echo "$(cat "$BASE_COMMIT_FILE" | tr -d '[:space:]')"
-    else
-        echo "The ${BASE_COMMIT_FILE} file does not exist. A build version could not be generated" >&2
-        exit 1
+    BASE_COMMIT="$($RSTUDIO_ROOT_DIR/docker/jenkins/rstudio-base-commit.sh)"
+    BASE_COMMIT_EXIT=$?
+    if [[ BASE_COMMIT_EXIT -ne 0 ]]; then
+        echo "Unable to determine base commit"
+        exit $BASE_COMMIT_EXIT
     fi
+    echo "$BASE_COMMIT"
 }
 
 VERSION="$(calver).${PATCH}$(buildType)"
 
 BASE_COMMIT=$(baseCommit)
 log "BASE_COMMIT: $BASE_COMMIT"
+
+if [[ $BASE_COMMIT_ONLY = true ]]; then
+    echo "$BASE_COMMIT"
+    exit 0
+fi
 
 if [[ -e "$RSTUDIO_ROOT_DIR/upstream/VERSION" ]]; then
     PRO=true

@@ -2,6 +2,7 @@
 title: "Posit Workbench"
 subtitle: "User Guide"
 date: today
+description: "Revision {{< var revision >}}"
 ---
 
 Posit Workbench is a browser-based IDE that allows users to perform their work in a remote server environment. Users can choose between four different IDEs:

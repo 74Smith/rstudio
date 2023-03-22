@@ -12,6 +12,7 @@ RUN set -x \
     cmake \
     curl \
     jq \
+    git-core \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
@@ -49,6 +50,10 @@ ENV PATH="${PATH}:/root/bin"
 # which confuses kindlegen
 RUN locale-gen en_US.utf8
 ENV LANG=en_US.utf8
+
+# set github login from build argument if defined
+ARG GITHUB_LOGIN
+ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
 
 # Add Jenkins user
 ARG JENKINS_GID=999
