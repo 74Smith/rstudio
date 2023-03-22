@@ -2,6 +2,7 @@
 title: "Posit Workbench {{< var buildType >}} {{< var version >}}"
 subtitle: "Administration Guide"
 date: today
+description: "Revision {{< var revision >}}"
 aliases:
   - /getting_started/introduction
 ---

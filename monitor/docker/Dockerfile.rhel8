@@ -49,6 +49,10 @@ RUN bash /tmp/install-soci
 COPY dependencies/common/install-yaml-cpp /tmp/
 RUN bash /tmp/install-yaml-cpp
 
+# install sccache
+COPY dependencies/common/install-sccache /tmp/
+RUN bash /tmp/install-sccache
+
 # get libuser header files (libuser-devel not currently available on rhel8)
 RUN wget https://pagure.io/libuser/archive/libuser-0.62/libuser-libuser-0.62.tar.gz
 RUN tar zxvf libuser-libuser-0.62.tar.gz
