@@ -14,6 +14,8 @@ website:
     right:
       - text: Version
         menu:
+          - text: 2022.12.0+353.pro20
+            url: https://docs.rstudio.com/ide/server-pro/2022.12.0%2B353.pro20/
           - text: 2022.07.2+576.pro12
             url: https://docs.rstudio.com/ide/server-pro/2022.07.2%2B576.pro12/
           - text: 2022.07.1+554.pro3
