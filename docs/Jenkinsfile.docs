@@ -147,13 +147,6 @@ pipeline {
         stages {
 
           stage ('Build If Changes Were Made') {
-            when {
-              anyOf {
-                changeset pattern: "${docVars[FLAVOR]['buildDir'].replaceAll('/', '\\/')}.*", comparator: "REGEXP"
-                expression { return params.FORCE_BUILD }
-              }
-            }
-
             stages {
               stage ('Build Docs') {
                 steps {

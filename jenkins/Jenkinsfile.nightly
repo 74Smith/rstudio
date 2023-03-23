@@ -155,6 +155,7 @@ pipeline {
     stage ("Documentation Builds") {
       when {
         anyOf {
+            expression { return params.FORCE_BUILD }
             changeset comparator: 'REGEXP', pattern: 'docs/.*'
             changeset comparator: 'REGEXP', pattern: 'version/.*'
         }
