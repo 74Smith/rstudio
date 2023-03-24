@@ -138,7 +138,7 @@ class ImageControl extends LauncherControl {
          more.className = this.uiOptions.link_label_class;
          more.tabIndex = 0;
          more.textContent = "Show list";
-         more.addEventListener('click', this.showImageList);
+         more.addEventListener('click', this.showImageList.bind(this));
          more.addEventListener('keydown', (ev: KeyboardEvent) => {
             if (ev.key === "Enter") {
                this.showImageList();
