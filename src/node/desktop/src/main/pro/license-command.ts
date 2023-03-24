@@ -26,7 +26,7 @@ export class LicenseCommand {
    * Run license-manager command and return raw response text. Throws exceptions for errors 
    * related to starting license-manager.
    */
-  async runLicenseCommand(command: string, args: string[]): Promise<string> {
+  async runLicenseCommand(command: string, args: string[] = []): Promise<string> {
   
     const execFilePromise = util.promisify(execFile);
 

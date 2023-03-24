@@ -50,6 +50,7 @@ import {
   getAppPath, handleLocaleCookies, resolveAliasedPath
 } from './utils';
 import { activateWindow, focusedWebContents } from './window-utils';
+import { LicenseManagementWindow } from '../ui/widgets/license-management';
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -715,7 +716,9 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_show_license_dialog', () => {
-      GwtCallback.unimpl('desktop_show_license_dialog');
+      const licenseManagement = new LicenseManagementWindow(this.mainWindow.window);
+      licenseManagement.showModal().then(() => { })
+        .catch(() => { });
     });
 
     ipcMain.on('desktop_show_session_server_options_dialog', () => {
@@ -727,8 +730,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_license_status_message', () => {
-      GwtCallback.unimpl('desktop_get_license_status_messages');
-      return '';
+      return 'TEST LICENSE STATUS';
     });
 
     ipcMain.handle('desktop_allow_product_usage', () => {

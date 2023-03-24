@@ -24,6 +24,7 @@ import { appState } from '../app-state';
 import { findLicenseManagerPath } from './utils-pro';
 import EventEmitter from 'events';
 import { DesktopActivation } from '../activation-overlay';
+import { logger } from '../../core/logger';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -93,12 +94,19 @@ export class LicenseEngine extends EventEmitter
 
   licenseStatus(): string {
     // TODO - implement
-    return '';
+    const licenseCommand = new LicenseCommand();
+    licenseCommand.runLicenseCommand('status')
+      .then((licenseStatus: string) => {
+        logger().logDebug(`License status: ${licenseStatus}`);
+      })
+      .catch((err) => {
+        logger().logError(err);
+      });
+    return 'THE LICENSE STATUS';
   }
 
   licenseManagerPath(): FilePath {
-    // TODO - implement
-    return new FilePath('/Users/gary/rstudio-pro/src/cpp/cmake-build-debug/activation/license-manager');
+    return this.licenseManager.licenseManagerPath;
   }
 
   /**
