@@ -49,9 +49,8 @@ export class DesktopActivation extends EventEmitter {
   /**
    * @returns Description of license state
    */
-  licenseStatus(): string {
-    // TODO - reimplement
-    return '';
+  async licenseStatus(): Promise<string> {
+    return this.licenseEngine.licenseStatus();
   }
 
   /**
