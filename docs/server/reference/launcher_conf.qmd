@@ -40,7 +40,7 @@ Type: string
 Default: `<empty string> `  
 
 #### **server-user** {.pro-header}
-Service user. The Launcher should be started as root, and will lower its privilege to this user for normal execution.
+The user account of the Launcher Server process. The Launcher should be started as root, and will lower its privilege to this user for normal execution.
 
 Type: string  
 Default: `rstudio-server `  
