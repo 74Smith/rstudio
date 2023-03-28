@@ -79,6 +79,7 @@ public:
    virtual core::Error getAcl(const core::FilePath& path, 
          boost::shared_ptr<Acl>* pAcl) const = 0;
    virtual core::Error resetAcl(const core::FilePath& path) const = 0;
+   virtual std::string name() const = 0;
 };
 
 // Creates an ACL provider; always creates an NFSv4 provider if given a

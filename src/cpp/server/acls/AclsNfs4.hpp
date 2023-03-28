@@ -67,13 +67,15 @@ private:
 class Nfs4AclProvider : public AclProvider
 {
 public:
-   Nfs4AclProvider(const std::string& principalType, const std::string& domain);
+   Nfs4AclProvider(const std::string& principalType, const std::string& domain, boost::shared_ptr<AclProvider> fallbackProvider);
    core::Error getAcl(const core::FilePath& path, 
          boost::shared_ptr<Acl>* pAcl) const;
    core::Error resetAcl(const core::FilePath& path) const;
+   std::string name() const;
 private:
    std::string principalType_;
    std::string domain_;
+   boost::shared_ptr<AclProvider> fallbackProvider_;
 };
 
 } // namespace acls

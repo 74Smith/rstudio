@@ -1,0 +1,57 @@
+import Project from '../Project';
+import ProjectTutorial from '../ProjectTutorial';
+import React from 'react';
+import { IModel, IRecentProject } from '../client/Interface';
+import { navigate } from '../client/Navigation';
+
+export interface HomepageProjectsProps {
+  model: IModel
+  enabled: boolean
+  onNavigateProject: (project: IRecentProject) => void
+}
+
+export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
+  const { model, enabled, onNavigateProject } = props;
+
+  const projects = model.projects.map((p: IRecentProject): JSX.Element => {
+    const navigateProject = () => onNavigateProject(p);
+    return <Project project={ p } key={ p.id } onNavigate={ navigateProject } />;
+  });
+
+  if (projects.length < 1 && !model.launcher_sessions) {
+    const newProjectLambda = () => { navigate(model.new_project_url); };
+    projects.push(
+      <a key="new-project" href="#" onClick={ newProjectLambda }>
+        <ProjectTutorial />
+      </a>
+    );
+  }
+
+
+  return (
+    <div id="projectsList" className="section extraMarginBottom ">
+      <div className="sectionTitle flex">
+        <div id="projectsListTitle" role="heading" aria-level={ 2 }>
+          Projects
+        </div>
+        { !model.launcher_sessions && enabled ? (
+          <div className="actionBar inline showTitles">
+            <button id="newProjectBtn" className="action newProject emphasize" type="button">
+              <a className="actionTitle" href={ model.new_project_url }>
+                New Project
+              </a>
+            </button>
+            <button id="openProjectBtn" className="action openProject" type="button">
+              <a className="actionTitle" href={ model.open_project_url }>
+                Open Project
+              </a>
+            </button>
+          </div>
+        ) : null }
+      </div>
+      <div role="list" aria-labelledby="projectsListTitle">
+        { projects }
+      </div>
+    </div>
+  );
+}

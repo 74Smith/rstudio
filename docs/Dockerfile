@@ -12,6 +12,7 @@ RUN set -x \
     cmake \
     curl \
     jq \
+    git-core \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
@@ -34,16 +35,13 @@ RUN cd /tmp \
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
-# install quarto manually to a known good version at release
-# ARG QUARTO_VERSION=1.2.335
-
-# temporarily configure to always pull latest Quarto release
-ARG QUARTO_VERSION=`curl https://quarto.org/docs/download/_prerelease.json | jq ".version" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'`
-
+ADD install-quarto /install-quarto
+# temporarily configure to cachebust Docker image layer using latest Quarto release
+# _prerelease.json = latest
+# _download.json = latest stable
+ADD https://quarto.org/docs/download/_prerelease.json quarto_releases
+RUN /install-quarto
 ENV DEBIAN_FRONTEND=noninteractive
-RUN cd /tmp \
-	&& wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
-	&& dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb
 
 # Add root directory to path so that Quarto can see it at render time
 ENV PATH="${PATH}:/root/bin" 
@@ -52,6 +50,10 @@ ENV PATH="${PATH}:/root/bin"
 # which confuses kindlegen
 RUN locale-gen en_US.utf8
 ENV LANG=en_US.utf8
+
+# set github login from build argument if defined
+ARG GITHUB_LOGIN
+ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
 
 # Add Jenkins user
 ARG JENKINS_GID=999

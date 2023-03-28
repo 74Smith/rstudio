@@ -125,7 +125,7 @@ fi
 if [ "$GENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
 exe=/usr/lib/rstudio-server/bin/code-server/bin/code-server
-args=--verbose --host=0.0.0.0 ${@}"
+args=--host=0.0.0.0 ${@}"
 
    echo "$configContents" > $configFile
    chmod 644 $configFile

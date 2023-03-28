@@ -2870,3 +2870,7 @@ table.contentListing.sortableColumns th.unsortable:hover {
   padding: 0;
   overflow: hidden;
 }
+
+.alert-warning code {
+  color: #9f0e56;
+}

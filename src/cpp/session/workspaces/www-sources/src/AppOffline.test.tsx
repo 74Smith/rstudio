@@ -17,7 +17,8 @@ import React from 'react';
 import App from './App';
 
 import { IModel, INewSession } from './client/Interface';
-import { FoundAbnormalExitsEvent, OfflineModel, SetPendingAutoJoinEvent } from './client/HomepageClient';
+import { FoundAbnormalExitsEvent, SetPendingAutoJoinEvent } from './client/Events';
+import { OfflineModel } from './client/HomepageClient';
 import Formatter from './client/Formatter';
 
 import loadTestModels from './client/TestModelLoader';
@@ -78,7 +79,7 @@ test('render full app with launcher model', done => {
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
     try {
-      const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+      const output = render(<App client={ model } page="home" resumeSession="" projectId="" />);
 
       // this model should only ever have one single session
       expect(output.queryAllByText(`${RStudio} Pro Session`).length).toBe(1);
@@ -127,13 +128,12 @@ test('render full app with launcher model', done => {
   model.beginPoll(callback);
 });
 
-test('test that only one unique modal can be (effectively) visible at a time', done => {
-  // this is done by clicking on "info" and "rename" immediately
-  // A user cannot normally do this (apparently sometimes they can), but this case
-  // should still be handled. Modals only allow one modal to be visible at a time
+test('multiple modals can handle being open at once, and overlapping one another', done => {
+  // this is done by clicking on "info" and "rename" immediately A user cannot
+  // normally do this (apparently sometimes they can), but this case should still be handled. 
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
-    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    const output = render(<App client={ model } page="home" resumeSession="" projectId="" />);
     const infoButton = output.container.querySelector(`button[aria-label="Info on ${RStudio} Pro Session"]`);
     const renameButton = output.container.querySelector(`button[aria-label="Rename ${RStudio} Pro Session"]`);
     if (infoButton && renameButton) {
@@ -149,8 +149,7 @@ test('test that only one unique modal can be (effectively) visible at a time', d
       });
 
       try {
-        expect(document.querySelectorAll('div.rstudio-modal.modal-layer > div.modal-dialog').length).toBe(1);
-        expect(document.querySelector('h4.modal-title')?.textContent).toBe('Rename Session');
+        expect(document.querySelectorAll('div.rstudio-modal.modal-layer > div.modal-dialog').length).toBe(2);
         done();
       } catch (err) {
         done(err);
@@ -169,7 +168,7 @@ test('test that suspended, non-launcher R sessions will navigate the window when
   // information.
   const model = new OfflineModel('', modelData[1]);
   const callback = async () => {
-    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    const output = render(<App client={ model } page="home" resumeSession="" projectId="" />);
 
     // look for the navigable element, which has the onClick event listener 
     const sessionItem = output.getByLabelText('(Home)')?.querySelector?.('.listItem.navigable');
@@ -210,7 +209,7 @@ test('test that non-R sessions will navigate the window when clicked, suspended 
     }
   });
   const callback = async () => {
-    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    const output = render(<App client={ model } page="home" resumeSession="" projectId="" />);
     
     // look for the navigable element, which has the onClick event listener 
     let sessionItem = output.getByLabelText('VS Code Session')?.querySelector?.('.listItem.navigable');
@@ -262,7 +261,7 @@ test('test that non-R sessions will navigate the window when clicked, suspended 
 test('test that an alert appears for the abnormal exits model', done => {
   const model = new OfflineModel('', modelData[4]);
   const callback = async () => {
-    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    const output = render(<App client={ model } page="home" resumeSession="" projectId="" />);
 
     await act(() => {
       return new Promise(resolve => {
@@ -308,7 +307,7 @@ test('test the alerts for pending auto join', done => {
   // back-end logic on the model itself.
   const model = new OfflineModel('', modelData[0]);
   const callback = async () => {
-    const output = render(<App model={ model } page="home" resumeSession="" projectId="" />);
+    const output = render(<App client={ model } page="home" resumeSession="" projectId="" />);
 
     const newSession: INewSession = {
       url: 'http://localhost',

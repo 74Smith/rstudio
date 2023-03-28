@@ -42,10 +42,14 @@ class AppRoute extends React.Component {
         page = 'rdplaunch';
       }
 
-      return <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>;
+      return  (
+        <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>
+      );
     } else {
       // Load requested job
-      return <JobPage id={ job } />;
+      return (
+        <JobPage id={ job } />
+      );
     }
   }
 }

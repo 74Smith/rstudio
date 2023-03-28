@@ -14,6 +14,10 @@ website:
     right:
       - text: Version
         menu:
+          - text: 2023.03.0+386.pro1
+            url: https://docs.rstudio.com/ide/server-pro/2023.03.0%2B386.pro1/
+          - text: 2022.12.0+353.pro20
+            url: https://docs.rstudio.com/ide/server-pro/2022.12.0%2B353.pro20/
           - text: 2022.07.2+576.pro12
             url: https://docs.rstudio.com/ide/server-pro/2022.07.2%2B576.pro12/
           - text: 2022.07.1+554.pro3
@@ -98,6 +102,8 @@ website:
           - access_and_security/cookies.qmd
           - access_and_security/server_permissions.qmd
           - access_and_security/running_with_a_proxy.qmd
+          - text: "PAM Sessions & Kerberos"
+            href: access_and_security/pam_sessions.qmd
       - text: "---"
       - section: "Jupyter Sessions"
         contents:
@@ -113,10 +119,6 @@ website:
             href: rstudio_pro_sessions/user_and_group_profiles.qmd
           - text: "Multiple R Sessions"
             href: rstudio_pro_sessions/multiple_r_sessions.qmd
-          - text: "PAM Sessions"
-            href: rstudio_pro_sessions/pam_sessions.qmd
-          - text: "Kerberos"
-            href: rstudio_pro_sessions/kerberos.qmd
           - rstudio_pro_sessions/directory_management.qmd
           - rstudio_pro_sessions/workspace_management.qmd
           - rstudio_pro_sessions/first_project_template.qmd

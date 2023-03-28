@@ -111,7 +111,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       echo "$OPENID_BIN already installed"
    else
       OPENID_MOD=openid
-      OPENID_VER=0.5.0
+      OPENID_VER=0.6.0
       OPENID_URL=https://s3.amazonaws.com/rstudio-ide-build/openid
       download $OPENID_URL $OPENID_MOD-$OPENID_VER.tgz
       tar -xvzf $OPENID_MOD-$OPENID_VER.tgz

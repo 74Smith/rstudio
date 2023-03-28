@@ -20,7 +20,7 @@ The build script is in `package/linux` rather than in this folder. You can find 
 
 https://github.com/rstudio/rstudio-pro/blob/main/package/linux/make-monitor-package
 
-The `Jenkinsfile` in this folder is also useful when working out how builds of the Monitor Package happen in the lab.
+The `Jenkinsfile.monitor` file in the `jenkins` folder is also useful when working out how builds of the Monitor Package happen in the lab.
 
 ## Building Locally
 
