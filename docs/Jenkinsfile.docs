@@ -15,23 +15,27 @@ def DOC_USER_WORKBENCH =  'user-workbench'
 // together if/elses for each stage
 def docVars = [
   (DOC_ADMIN_RSTUDIO):   ['buildDir':     'docs/desktop/',
-                          'uploadCmd':    'aws s3 sync docs/desktop/_book/ s3://docs.rstudio.com/ide/desktop-pro/',
-                          'dailySuffix':  'daily/',
+                          'uploadSrc':    'docs/desktop/_book/',
+                          'uploadDst':    'docs.rstudio.com/ide/desktop-pro',
+                          'dailySuffix':  'daily',
                           'revision':     ''],
 
   (DOC_ADMIN_WORKBENCH): ['buildDir':     'docs/server/',
-                          'uploadCmd':    'aws s3 sync docs/server/_site/ s3://docs.rstudio.com/ide/server-pro/',
-                          'dailySuffix':  'daily/',
+                          'uploadSrc':    'docs/server/_site/',
+                          'uploadDst':    'docs.rstudio.com/ide/server-pro',
+                          'dailySuffix':  'daily',
                           'revision':     ''],
 
   (DOC_USER_RSTUDIO):    ['buildDir':     'docs/user/rstudio/',
-                          'uploadCmd':    'aws s3 sync docs/user/rstudio/_site/ s3://docs.rstudio.com/ide/user/',
-                          'dailySuffix':  'daily/',
+                          'uploadSrc':    'docs/user/rstudio/_site/',
+                          'uploadDst':    'docs.rstudio.com/ide/user',
+                          'dailySuffix':  'daily',
                           'revision':     ''],
 
   (DOC_USER_WORKBENCH):  ['buildDir':     'docs/user/workbench/',
-                          'uploadCmd':    'aws s3 sync docs/user/workbench/_site/ s3://docs.rstudio.com/ide/server-pro/user/',
-                          'dailySuffix':  'daily/',
+                          'uploadSrc':    'docs/user/workbench/_site/',
+                          'uploadDst':    'docs.rstudio.com/ide/server-pro/user',
+                          'dailySuffix':  'daily',
                           'revision':     '']
 ]
 
@@ -173,12 +177,9 @@ pipeline {
                   expression { return params.PUBLISH }
                 }
                 steps {
-                  echo "Uploading ${FLAVOR} doc with command: ${docVars[FLAVOR]['uploadCmd']}${DOCS_VERSION}/"
-
-
-                  withAWS(role: 'ide-build', region: 'us-east-1') {
-                    sh "${docVars[FLAVOR]['uploadCmd']}${DOCS_VERSION}/${docVars[FLAVOR]['revision']}"
-                    sh "${docVars[FLAVOR]['uploadCmd']}${docVars[FLAVOR]['dailySuffix']}"
+                  withAWS(role: 'ide-build') {
+                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
+                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${docVars[FLAVOR]['dailySuffix']}")
                   }
                 }
               }
