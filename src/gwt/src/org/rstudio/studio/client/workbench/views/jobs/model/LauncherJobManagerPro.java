@@ -647,7 +647,21 @@ public class LauncherJobManagerPro extends LauncherJobManager
          if (ableToInvokeLauncher_.get())
             operation.run();
          else
-            onLauncherConfigError();
+            if (launcherError_.isPresent())
+            {
+               // Use error specific messages
+               switch(launcherError_.get())
+               {
+                  case ServerError.REDIRECT_ERROR:
+                     onLauncherRedirect();
+                     break;
+                  // Default generic error
+                  default:
+                     onLauncherConfigError();
+               }
+            } else {
+               onLauncherConfigError();
+            }
          return;
       }
 
@@ -681,11 +695,12 @@ public class LauncherJobManagerPro extends LauncherJobManager
          public void onError(ServerError error)
          {
             cancelTimeoutTimer();
-            Debug.logError(error);
+            Debug.log("Unexpected error received while validating job launcher config. " + error.getCode() + " : " + error.getMessage());
             checkingFeatureConfig_ = false;
             ableToInvokeLauncher_ = Optional.of(false);
 
             if(error.getCode() == ServerError.REDIRECT_ERROR) {
+               launcherError_ = Optional.of(error.getCode());
                onLauncherRedirect();
             } else {
                onLauncherConfigError();
@@ -760,8 +775,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
                   (t.state == JobConstants.STATE_RUNNING ||
                         t.state == JobConstants.STATE_IDLE)).count();
    }
-
    private Optional<Boolean> ableToInvokeLauncher_ = Optional.empty();
+   private Optional<Integer> launcherError_ = Optional.empty();
    private boolean checkingFeatureConfig_ = false;
    private boolean launcherConfigErrorShown_ = false;
    private Timer callTimeout_;
