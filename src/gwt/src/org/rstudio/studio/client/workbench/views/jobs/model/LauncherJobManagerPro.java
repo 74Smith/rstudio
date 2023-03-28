@@ -736,7 +736,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
             GlobalDisplay.MSG_ERROR,
             "Configuration Error",
-            "The Workbench Jobs feature is not configured correctly.\n\n" +
+            "The Workbench Jobs feature is not configured correctly. As a result, the Workbench Jobs feature has been disabled for this session.\n\n" +
             "Received a redirect request from the server which is not implemented.\n\n" +
             "This is often because launcher-sessions-callback-address was an http address when it should be https.\n\n"  +
             "Please verify the value of the launcher-sessions-callback-address setting in rserver.conf or contact your system administrator for assistance.");
@@ -751,7 +751,7 @@ public class LauncherJobManagerPro extends LauncherJobManager
       RStudioGinjector.INSTANCE.getGlobalDisplay().showMessage(
             GlobalDisplay.MSG_ERROR,
             "Configuration Error",
-            "The Workbench Jobs feature is not configured correctly.\n\n" +
+            "The Workbench Jobs feature is not configured correctly. As a result, the Workbench Jobs feature has been disabled for this session.\n\n" +
             "Have your administrator validate the launcher-sessions-callback-address "  +
             "value in /etc/rstudio/rserver.conf.");
    }
