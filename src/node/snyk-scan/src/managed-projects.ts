@@ -1,0 +1,28 @@
+export type Project = {
+  name: string
+  path: string
+}
+
+export const MANAGED_PROJECTS: Project[] = [
+  { 
+    name: 'Workbench Homepage',
+    path: './src/cpp/session/workspaces/www-sources',
+  },
+  {
+    name: 'Workbench JupyterLab',
+    path: './src/cpp/session/workspaces/workbench-jupyterlab/extensions'
+  },
+  {
+    name: 'Launcher UI',
+    path: './src/cpp/server/launcher/www-sources'
+  },
+  {
+    name: 'Electron Desktop',
+    path: './src/node/desktop'
+  },
+  {
+    name: 'OSX Packaging',
+    path: './package/osx/scripts'
+  },
+];
+
