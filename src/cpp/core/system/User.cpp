@@ -169,8 +169,6 @@ void removeUserFromCache(const std::string& in_username)
       END_LOCK_MUTEX
 
       LOG_DEBUG_MESSAGE("Removed user: " + in_username + " from cache - (now: " + std::to_string(s_usernameCache.size()) + ")");
-      if (s_userIdCache.size() != s_usernameCache.size())
-         LOG_WARNING_MESSAGE("Warning user cache sizes do not match: " + std::to_string(s_usernameCache.size()) + " != " + std::to_string(s_userIdCache.size()));
    }
 }
 
