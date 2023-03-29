@@ -5,7 +5,8 @@
     "buttonBrowse": "Browse...",
     "unknownErrorOccurred": "An unknown error occurred.",
     "buttonYes": "Yes",
-    "buttonNo": "No"
+    "buttonNo": "No",
+    "buttonQuit": "Quit"
   },
   "contextMenu": {
     "saveImageAsDots": "Save image as...",
@@ -112,5 +113,20 @@
   },
   "i18nManager": {
     "errorLocalizingDocument": "Error localizing document:"
+  },
+  "licenseDialog": {
+    "dialogTitle": "Manage RStudio License",
+    "licenseTabTitle": "License",
+    "diagnosticsTabTitle": "Diagnostics",
+    "licenseKeyLabel": "License Key",
+    "licenseeLabel": "Licensee",
+    "selectLicenseFile": "Select license file...",
+    "selectNewLicenseFile": "Select new license file...",
+    "removeLicense": "Remove license...",
+    "howToGetALicense": "How to get a license...",
+    "licenseWillExpireInText": "Your license will expire in {{expirationTime}}.",
+    "licenseExpiredText": "Your license has expired. Please obtain an updated license to resume using the product.",
+    "licenseExpiredGracePeriodText": "Your license has expired. Please obtain an updated license to continue using the product.",
+    "licenseEvaluationEndsInText": "Evaluation period ends in {{expirationTime}}. Please obtain a license to continue using the product."
   }
 }
