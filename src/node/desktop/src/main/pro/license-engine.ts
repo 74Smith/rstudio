@@ -92,17 +92,16 @@ export class LicenseEngine extends EventEmitter
     return '';
   }
 
-  licenseStatus(): string {
-    // TODO - implement
-    const licenseCommand = new LicenseCommand();
-    licenseCommand.runLicenseCommand('status')
+  async licenseStatus(): Promise<string> {
+    return this.licenseInvoker
+      .runLicenseCommand('status')
       .then((licenseStatus: string) => {
-        logger().logDebug(`License status: ${licenseStatus}`);
+        return licenseStatus;
       })
       .catch((err) => {
         logger().logError(err);
+        return '';
       });
-    return 'THE LICENSE STATUS';
   }
 
   licenseManagerPath(): FilePath {
