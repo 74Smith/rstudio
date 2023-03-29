@@ -92,3 +92,4 @@ Additionally, Workbench expects the PAM password prompt text when logging in to 
 auth-pam-require-password-prompt=0
 ```
 
+Keep in mind that PAM `session` configurations involved in the aforementioned [PAM Sessions](../rstudio_pro_sessions/pam_sessions.qmd) for Workbench are not considered when authenticating users from the login page. They only affect the running of sessions from Workbench once the user has already been authenticated. Therefore, if you wish to add constraints to users to prevent access to Workbench, you must do so in the `auth` configuration instead of the `sessions` configuration.
