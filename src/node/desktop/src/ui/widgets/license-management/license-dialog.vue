@@ -128,7 +128,7 @@ export default {
   }
   .licenseStatusDiv {
     margin: 0 2px;
-    max-height: 230px;
+    max-height: 220px;
     overflow: auto;
     padding: 0 10px;
     color: white;
