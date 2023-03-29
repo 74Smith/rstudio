@@ -26,6 +26,7 @@
 #include <core/Log.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/User.hpp>
 #include <core/Thread.hpp>
 #include <core/PeriodicCommand.hpp>
 #include <server/ServerScheduler.hpp>
@@ -100,6 +101,10 @@ std::deque<RevokedCookie> s_revokedCookies;
 
 // Tracks the set of cookies that are authorized for the user session, so they can all be revoked on signout
 std::map<std::string,boost::shared_ptr<UserSession>> s_userSessions;
+
+std::map<std::string,UidType> s_usernameToUID;
+
+std::map<UidType,std::string> s_UIDToUsername;
 
 boost::posix_time::ptime s_lastCookieCheckTime = boost::posix_time::second_clock::universal_time();
 boost::posix_time::time_duration s_cookieCheckDuration = boost::posix_time::seconds(5);
@@ -383,7 +388,7 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
                           boost::posix_time::ptime* pLastSignin,
                           bool* pExists)
 {
-   LOG_DEBUG_MESSAGE("Getting user from database: " + user.getUsername());
+   LOG_DEBUG_MESSAGE("User db query start: " + user.getUsername());
    
    *pLocked = true;
 
@@ -439,6 +444,11 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
    }
 
    *pExists = foundUser;
+
+   if (foundUser)
+      LOG_DEBUG_MESSAGE("Found user in db: " + user.getUsername());
+   else
+      LOG_DEBUG_MESSAGE("No record found for user in db: " + user.getUsername());
    return Success();
 }
 
@@ -459,7 +469,7 @@ Error addUser(boost::asio::io_service& ioService,
    }
    
    system::User user;
-   Error error = system::User::getUserFromIdentifier(username, user);
+   Error error = system::getUserFromUsername(username, user);
    if (error)
       return error;
 
@@ -550,12 +560,16 @@ json::Array getAllUsers()
 Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
                        const system::User& user)
 {
+   LOG_DEBUG_MESSAGE("Begin update last signIn time");
+
    std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                date_time::kIso8601Format);
    Query updateSignin =
          connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE user_id = :uid")
             .withInput(currentTime)
             .withInput(user.getUserId());
+
+   LOG_DEBUG_MESSAGE("End update last signIn time");
 
    return connection->execute(updateSignin);
 }
@@ -592,7 +606,7 @@ Error isUserLicensed(const std::string& username,
                      bool* pLicensed)
 {
    system::User user;
-   Error error = system::User::getUserFromIdentifier(username, user);
+   Error error = system::getUserFromUsername(username, user);
    if (error)
       return error;
 
@@ -764,6 +778,8 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
    size_t numActive = 0;
    bool dataReturned = false;
 
+   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - begin");
+
    std::string queryStr = "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND last_sign_in > :exp";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "false", "0");
@@ -783,6 +799,8 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
                          ERROR_LOCATION);
    }
 
+   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - result: " + std::to_string(numActive));
+
    *pNumActiveUsers = numActive;
    return Success();
 }
@@ -801,11 +819,41 @@ RevokedCookie::RevokedCookie(const std::string& cookie)
    this->expiration = cookieExpiration(cookie);
 }
 
+void ensureDatabaseUser(const std::string& username)
+{
+   // Lookup the user in the database
+   system::User user;
+   Error error = system::getUserFromUsername(username, user);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   bool locked, exists;
+   boost::posix_time::ptime lastSignIn;
+   boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
+   error = getUserFromDatabase(connection, user, &locked, &lastSignIn, &exists);
+   if (error)
+   {
+      LOG_ERROR(error);
+   }
+   else if (!exists)
+   {
+      error = addUserToDatabase(connection, user, false);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+   }
+}
+
 boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string& username)
 {
+   boost::shared_ptr<UserSession> pUserSession;
    RECURSIVE_LOCK_MUTEX(s_mutex)
    {
-      boost::shared_ptr<UserSession> pUserSession = UserSession::lookupUserSession(username);
+      pUserSession = UserSession::lookupUserSession(username);
       if (pUserSession)
       {
          LOG_DEBUG_MESSAGE("Reusing active session for: " + username + " that did not expire and was not logged out");
@@ -820,10 +868,13 @@ boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string&
 
          LOG_DEBUG_MESSAGE("Created new UserSession for: " + username + " (total: " + std::to_string(s_userSessions.size()) + ")");
       }
-      return pUserSession;
    }
    END_LOCK_MUTEX
-   return boost::shared_ptr<UserSession>();
+
+   // Make sure there's a database record for the user when creating the session
+   ensureDatabaseUser(username);
+
+   return pUserSession;
 }
 
 void UserSession::updateSessionLastActiveTime(const std::string& username)
@@ -858,46 +909,6 @@ boost::shared_ptr<UserSession> UserSession::lookupUserSession(const std::string&
    {
       std::map<std::string, boost::shared_ptr<UserSession>>::iterator it = s_userSessions.find(username);
       bool sessionFound = it != s_userSessions.end();
-
-      // Lookup the user in the database
-      system::User user;
-      Error error = system::User::getUserFromIdentifier(username, user);
-      if (error)
-      {
-         LOG_ERROR(error);
-
-         if (sessionFound)
-            removeUserSession(username);
-
-         return boost::shared_ptr<UserSession>();
-      }
-
-      bool locked, exists;
-      boost::posix_time::ptime lastSignIn;
-      boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
-      error = getUserFromDatabase(connection, user, &locked, &lastSignIn, &exists);
-      if (error)
-      {
-         LOG_ERROR(error);
-
-         if (sessionFound)
-            removeUserSession(username);
-
-         return boost::shared_ptr<UserSession>();
-      }
-      else if (!exists)
-      {
-         error = addUserToDatabase(connection, user, false);
-         if (error)
-         {
-            LOG_ERROR(error);
-
-            if (sessionFound)
-               removeUserSession(username);
-
-            return boost::shared_ptr<UserSession>();
-         }
-      }
 
       if (!sessionFound)
          return boost::shared_ptr<UserSession>();
@@ -946,6 +957,9 @@ void UserSession::removeUserSession(const std::string& username)
       s_userSessions.erase(username);
    }
    END_LOCK_MUTEX
+
+   // Remove the user from the username and uid caches so we revalidate from scratch next time
+   core::system::removeUserFromCache(username);
 }
 
 bool UserSession::invalidateUserSession(const std::string& username)

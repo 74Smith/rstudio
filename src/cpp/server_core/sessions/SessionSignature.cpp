@@ -130,9 +130,11 @@ Error verifyRequestSignature(const std::string& rsaPublicKey,
    }
 
    // ensure that the request is not stale - if it is, fail out as it could be a replay attack
+   // this used to be 60 seconds but messages can get stuck in transit for longer than that. use of ssl
+   // prevents replay attacks.
    boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
    boost::posix_time::time_duration timeDelta = now - http::util::parseHttpDate(date);
-   if (abs(timeDelta.total_seconds()) > 60)
+   if (abs(timeDelta.total_seconds()) > 900)
    {
       return systemError(boost::system::errc::permission_denied,
                         "Received stale message with date " + date,
