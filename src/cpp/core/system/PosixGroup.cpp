@@ -59,8 +59,7 @@ std::map<std::string, UserGroupCache> s_userGroupCache;
 
 boost::mutex s_groupCacheMutex;
 
-// TODO: change this to 5 minutes after testing!
-std::chrono::duration<double> s_groupCacheDuration = std::chrono::milliseconds(5000);
+std::chrono::duration<double> s_groupCacheDuration = std::chrono::milliseconds(5*60*1000);
 
 template <typename T>
 Error groupFrom(const boost::function<int(

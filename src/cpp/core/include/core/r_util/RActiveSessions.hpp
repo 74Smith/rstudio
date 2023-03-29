@@ -518,15 +518,10 @@ public:
                      const std::string& rVersionHome,
                      const std::string& rVersionLabel = "")
    {
-      LOG_DEBUG_MESSAGE("Before lastUsed");
       setLastUsed();
-      LOG_DEBUG_MESSAGE("Before running");
       setRunning(true);
-      LOG_DEBUG_MESSAGE("Before R version");
       setRVersion(rVersion, rVersionHome, rVersionLabel);
-      LOG_DEBUG_MESSAGE("Before activity state");
       setActivityState(kActivityStateRunning, true);
-      LOG_DEBUG_MESSAGE("After activity state");
    }
 
    void endSession()
