@@ -66,6 +66,7 @@
 
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthCommon.hpp>
 
 #include <server/ServerOptions.hpp>
 #include <server/ServerErrorCategory.hpp>
@@ -873,6 +874,10 @@ bool validateUser(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    {
        if (!isValidUser)
           LOG_DEBUG_MESSAGE("User validate - license validatation failed");
+
+       auth::common::clearSignInCookies(ptrConnection->request(), &(ptrConnection->response()));
+
+       auth::handler::UserSession::invalidateUserSession(username);
 
        json::setJsonRpcError(Error(json::errc::Unauthorized, ERROR_LOCATION),
                              &(ptrConnection->response()));
