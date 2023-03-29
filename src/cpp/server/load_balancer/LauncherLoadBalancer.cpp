@@ -99,8 +99,6 @@ void monitorLauncher()
             return false;
          }
 
-         LOG_DEBUG_MESSAGE("Received global job status message: " + jobStatus.writeFormatted());
-
          return true;
       };
 
