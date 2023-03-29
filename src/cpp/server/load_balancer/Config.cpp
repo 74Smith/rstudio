@@ -1056,8 +1056,6 @@ std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& pri
       rereadNodes(&newNodes);
       updateNodes(newNodes);
    }
-   else
-      LOG_DEBUG_MESSAGE("Using cached online nodes");
 
    LOCK_MUTEX(mutex_)
    {
