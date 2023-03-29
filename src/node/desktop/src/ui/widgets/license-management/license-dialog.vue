@@ -2,15 +2,41 @@
 import { licenseState } from './load';
 import { useFileDialog } from '@vueuse/core';
 import { logString } from '../../renderer-logging';
+import { initI18n } from '../../../main/i18n-manager';
+import { t } from 'i18next';
 
 const { files, open } = useFileDialog({multiple: false, accept: '.lic'});
 
+initI18n();
+
 export default {
+  props: {
+    dialogTitle: {
+      type: String,
+      default: t('licenseDialog.dialogTitle')
+    },
+    licenseTabTitle: {
+      type: String,
+      default: t('licenseDialog.licenseTabTitle')
+    },
+    diagnosticsTabTitle: {
+      type: String,
+      default: t('licenseDialog.diagnosticsTabTitle')
+    },
+    selectLicenseFile: {
+      type: String,
+      default: t('licenseDialog.selectLicenseFile')
+    },
+    buttonOk: {
+      type: String,
+      default: t('common.buttonOk')
+    },
+  },
   data() {
     return {
       licenseState: { statusOutput: '' },
       files: files,
-      activeTab: 'license',
+      activeTab: this.licenseTabTitle,
     };
   },
   async mounted() {
@@ -44,15 +70,15 @@ export default {
 </script>
 
 <template>
-  <div class="modal-header">Manage RStudio License</div>
+  <div class="modal-header">{{ dialogTitle }}</div>
   <div class="dialog-tabs">
-    <button @click="setActiveTab('license')">License</button>
-    <button @click="setActiveTab('diagnostics')">Diagnostics</button>
+    <button @click="setActiveTab(licenseTabTitle)">{{ licenseTabTitle }}</button>
+    <button @click="setActiveTab(diagnosticsTabTitle)">{{ diagnosticsTabTitle }}</button>
   </div>
   <div class="dialog-content">
-    <div v-if="isActiveTab('license')">
+    <div v-if="isActiveTab(licenseTabTitle)">
       <div>
-        <button @click="browse()">Select license file...</button>
+        <button @click="browse()">{{ selectLicenseFile }}</button>
       </div>
       <template v-if="files">
         <p>You have selected: <b>{{ files.length }} files</b></p>
@@ -62,7 +88,7 @@ export default {
       </template>
       <button id="refresh-license-button" @click="getLicenseStatus()">Refresh License</button>
     </div>
-    <div v-if="isActiveTab('diagnostics')">
+    <div v-if="isActiveTab(diagnosticsTabTitle)">
       <div class="licenseStatusDiv">
         <pre>{{ licenseState.statusOutput }}</pre>
       </div>
@@ -72,7 +98,7 @@ export default {
     </div> -->
   </div>
   <div class="modal-footer">
-    <button @click="closeWindow()">OK</button>
+    <button @click="closeWindow()">{{ buttonOk }}</button>
   </div>
 </template>
 
