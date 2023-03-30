@@ -834,7 +834,7 @@ bool reloadConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
 
-   Error error = config().read();
+   Error error = config().read(true);
    if (error)
    {
       LOG_ERROR_MESSAGE("Failed to reload load-balancer configuration");
@@ -961,7 +961,7 @@ void handleDistributedEvent(const DistributedEvent& event)
 Error initialize()
 {
    // read the current load balancing configuration
-   Error error = config().read();
+   Error error = config().read(false);
    if (error)
       return error;
 
