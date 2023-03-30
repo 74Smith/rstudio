@@ -53,7 +53,7 @@ std::map<UidType, UserCache> s_userIdCache;
 
 boost::mutex s_userCacheMutex;
 
-std::chrono::duration<double> s_userCacheDuration = std::chrono::milliseconds(5*60*1000);
+constexpr const std::chrono::duration<double> s_userCacheDuration = std::chrono::milliseconds(5*60*1000);
 
 void addUserToCache(User& user)
 {

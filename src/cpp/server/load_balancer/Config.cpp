@@ -103,16 +103,19 @@ void Config::updateNodes(const std::vector<Node>& newNodes)
    END_LOCK_MUTEX
 }
 
-Error Config::read()
+Error Config::read(bool restart)
 {
    LOCK_MUTEX(mutex_)
    {
       // clear existing data
-      cluster_ = Cluster();
-      localNode_ = Node();
-      nodes_.clear();
-      balancerScript_ = FilePath();
-      diagnostics_ = DiagnosticsNone;
+      if (!restart)
+      {
+         cluster_ = Cluster();
+         localNode_ = Node();
+         nodes_.clear();
+         balancerScript_ = FilePath();
+         diagnostics_ = DiagnosticsNone;
+      }
 
       // check for load balancer node config file
       FilePath configFile = core::system::xdg::findSystemConfigFile(
@@ -346,11 +349,14 @@ Error Config::read()
             LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
          }
 
-         error = initLocalNode(wwwHostName, dbConnection);
-         if (error)
+         if (!restart)
          {
-            error.addProperty("description", kConfigErrorDescription);
-            return error;
+            error = initLocalNode(wwwHostName, dbConnection);
+            if (error)
+            {
+               error.addProperty("description", kConfigErrorDescription);
+               return error;
+            }
          }
          // do additional validation
          if (!balancer.empty())
@@ -532,28 +538,31 @@ Error Config::read()
             error = updateNodeStatus(DbNodeStatus::Online, dbConnection);
 
             // schedule regular update to database to update Last Seen field
-            std::string nodeId = localNode_.id;
-            scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-               boost::posix_time::minutes(server_core::database::getNodeCheckinMinutes()),
-               [nodeId]()
-               {
-                  boost::shared_ptr<IConnection> nodeDbConnection;
-                  Error dbError = verifyConnection(&nodeDbConnection, "update node last seen time");
-                  if (dbError)
+            if (!restart)
+            {
+               std::string nodeId = localNode_.id;
+               scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+                  boost::posix_time::minutes(server_core::database::getNodeCheckinMinutes()),
+                  [nodeId]()
                   {
-                     LOG_ERROR(dbError);
-                  }
-                  else
-                  {
-                     Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
-                     if (error)
-                        LOG_ERROR(error);
+                     boost::shared_ptr<IConnection> nodeDbConnection;
+                     Error dbError = verifyConnection(&nodeDbConnection, "update node last seen time");
+                     if (dbError)
+                     {
+                        LOG_ERROR(dbError);
+                     }
                      else
-                        LOG_DEBUG_MESSAGE("Updated last seen time in DB for load balanced node");
+                     {
+                        Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
+                        if (error)
+                           LOG_ERROR(error);
+                        else
+                           LOG_DEBUG_MESSAGE("Updated last seen time in DB for load balanced node");
+                     }
+                     return true;
                   }
-                  return true;
-               }
-            )));
+               )));
+            }
          }
          if (error)
          {
@@ -1130,7 +1139,7 @@ Error Config::rereadNodes(std::vector<Node>* pNodes)
       return error;
    bool first = true;
    std::string nodeStr;
-   for (Node node : newNodes)
+   for (const Node& node : newNodes)
    {
       if (!first) nodeStr += ",";
       first = false;
@@ -1174,7 +1183,7 @@ const std::string Config::debugNodeList() const
    bool first = true;
    LOCK_MUTEX(mutex_)
    {
-      BOOST_FOREACH(const Node& node, nodes_)
+      for(const Node& node : nodes_)
       {
          if (!first) result += ", ";
          first = false;
