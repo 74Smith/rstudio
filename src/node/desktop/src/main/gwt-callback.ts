@@ -723,6 +723,10 @@ export class GwtCallback extends EventEmitter {
       return appState().activation().licenseStatus();
     });
 
+    ipcMain.handle('desktop_get_current_license_state_message', async () => {
+      return appState().activation().currentLicenseStateMessage();
+    });
+
     ipcMain.handle('desktop_allow_product_usage', () => {
       GwtCallback.unimpl('desktop_allow_product_usage');
       return true;
@@ -843,7 +847,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_session_server', () => {
-      GwtCallback.unimpl('desktop_get_session_server');
+      // GwtCallback.unimpl('desktop_get_session_server');
       return {};
     });
 

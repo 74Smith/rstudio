@@ -34,7 +34,10 @@ export default {
   },
   data() {
     return {
-      licenseState: { statusOutput: '' },
+      licenseState: {
+        statusOutput: '',
+        stateOutput: ''
+      },
       files: files,
       activeTab: this.licenseTabTitle,
     };
@@ -42,6 +45,7 @@ export default {
   async mounted() {
     this.licenseState = licenseState;
     this.getLicenseStatus();
+    this.getCurrentLicenseState();
   },
   methods: {
     // showDevTools() {
@@ -57,6 +61,11 @@ export default {
     getLicenseStatus() {
       (window as any).desktopBridge.getLicenseStatusMessage((licenseStatus: string) => {
         this.licenseState.statusOutput = licenseStatus;
+      });
+    },
+    getCurrentLicenseState() {
+      (window as any).desktopBridge.getCurrentLicenseStateMessage((currentLicenseState: string) => {
+        this.licenseState.stateOutput = currentLicenseState;
       });
     },
     setActiveTab(tab: string) {
@@ -77,6 +86,9 @@ export default {
   </div>
   <div class="dialog-content">
     <div v-if="isActiveTab(licenseTabTitle)">
+      <div>
+        {{ licenseState.stateOutput }}
+      </div>
       <div>
         <button @click="browse()">{{ selectLicenseFile }}</button>
       </div>

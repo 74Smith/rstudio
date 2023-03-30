@@ -1,0 +1,66 @@
+/*
+ * license-state.ts
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+export enum LicenseStatus {
+  Unknown,
+  LicenseActivated = 'activated',
+  LicenseEvaluation = 'trial',
+  LicenseExpired = 'expired',
+}
+
+export type LicenseState = {
+  status: LicenseStatus;
+  productKey: string;
+  hasKey: boolean;
+  hasTrial: boolean;
+  licenseFile: string;
+  licensee: string;
+  expiration: number;
+  daysLeft: number;
+  licenseEngine: string;
+  licenseScope: string;
+  result: number;
+  ts: number;
+};
+
+export function stringToLicenseState(jsonString: string): LicenseState {
+  return JSON.parse(jsonString, function (this: LicenseState, key, value) {
+    // This reviver function renames keys containing dashes (-), so that
+    // accessing them from the object is easier.
+    if (key === 'product-key') {
+      this.productKey = value; // Effectively renames the property key
+      return; // Removes the original property
+    } else if (key === 'has-key') {
+      this.hasKey = value;
+      return;
+    } else if (key === 'has-trial') {
+      this.hasTrial = value;
+      return;
+    } else if (key === 'license-file') {
+      this.licenseFile = value;
+      return;
+    } else if (key === 'days-left') {
+      this.daysLeft = value;
+      return;
+    } else if (key === 'license-engine') {
+      this.licenseEngine = value;
+      return;
+    } else if (key === 'license-scope') {
+      this.licenseScope = value;
+      return;
+    }
+    return value; // Keeps the original property key
+  });
+}

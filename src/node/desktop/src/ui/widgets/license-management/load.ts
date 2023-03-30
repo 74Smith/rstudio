@@ -7,4 +7,5 @@ app.mount('#app');
 
 export const licenseState = reactive({
   statusOutput: 'unknown!',
+  stateOutput: 'unknown!',
 });

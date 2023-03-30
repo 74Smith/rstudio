@@ -25,6 +25,10 @@ import { findLicenseManagerPath } from './utils-pro';
 import EventEmitter from 'events';
 import { DesktopActivation } from '../activation-overlay';
 import { logger } from '../../core/logger';
+import { LicenseState, LicenseStatus, stringToLicenseState } from '../../core/activation/license-state';
+import { daysLeftStr, isNearToExpiration, isWithinGracePeriod } from '../../core/activation/license-utils';
+import { initI18n } from '../i18n-manager';
+import i18next from 'i18next';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -32,15 +36,10 @@ export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
  * LicenseEngine: responsible for detecting and monitoring license status by launching
  * license-manager and parsing the results.
  */
-export class LicenseEngine extends EventEmitter
-{
+export class LicenseEngine extends EventEmitter {
   private licenseManager = new LicenseManager();
   private licenseInvoker = new LicenseCommand();
-  licenseKey = '';
-  licenseFile = '';
-  licensee = '';
   mainWindow: BrowserWindow | null = null;
-  daysLeft = 0;
 
   // if true, there is no trial (expired or otherwise)
   hasNoTrial = false;
@@ -48,6 +47,11 @@ export class LicenseEngine extends EventEmitter
   trialType: TrialType = 'NONE';
 
   //std::unique_ptr<License> pLicense_;
+
+  constructor() {
+    super();
+    initI18n();
+  }
 
   /**
    * Kick off license-system initialization and detection; when this completes it will
@@ -66,12 +70,12 @@ export class LicenseEngine extends EventEmitter
   }
 
   /**
-   * 
-   * @param installPath 
-   * @param devMode 
-   * @returns 
+   *
+   * @param installPath
+   * @param devMode
+   * @returns
    */
-  locateLicenseManager(installPath : FilePath, devMode: boolean): boolean {
+  locateLicenseManager(installPath: FilePath, devMode: boolean): boolean {
     // populate licenseManager values
     this.licenseManager.mode = LicenseMode.LICENSE_UNKNOWN;
     this.licenseManager.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
@@ -87,8 +91,41 @@ export class LicenseEngine extends EventEmitter
     return LicError.OK;
   }
 
-  currentLicenseStateMessage(includeNonAlert = false) : string {
-    // TODO - implement
+  async currentLicenseStateMessage(includeNonAlert = false): Promise<string> {
+    return this.licenseInvoker
+      .runLicenseCommand('verify')
+      .then((verifyOutput: string) => {
+        const endOfSignature = verifyOutput.indexOf('\n');
+        // TODO: verify outputSignature -- see validateSignedMessage in src/cpp/core/activation/Activation.cpp
+        // const outputSignature = verifyOutput.substring(0, endOfSignature + 1);
+        const licenseJsonString = verifyOutput.substring(endOfSignature + 1);
+        const licenseState = stringToLicenseState(licenseJsonString);
+        return this.constructLicenseStateMessage(licenseState, includeNonAlert);
+      })
+      .catch((err) => {
+        logger().logError(err);
+        return '';
+      });
+  }
+
+  constructLicenseStateMessage(state: LicenseState, includeNonAlert = false): string {
+    if (state.status === LicenseStatus.LicenseEvaluation) {
+      if (isNearToExpiration(state.daysLeft) || includeNonAlert) {
+        return i18next.t('licenseDialog.licenseEvaluationEndsInText', { expirationTime: daysLeftStr(state.daysLeft) });
+      }
+    } else if (state.status === LicenseStatus.LicenseActivated) {
+      if (isNearToExpiration(state.daysLeft) || includeNonAlert) {
+        return i18next.t('licenseDialog.licenseWillExpireInText', { expirationTime: daysLeftStr(state.daysLeft) });
+      }
+    } else if (state.status === LicenseStatus.LicenseExpired) {
+      if (isWithinGracePeriod(state.daysLeft, state.expiration)) {
+        return i18next.t('licenseDialog.licenseExpiredGracePeriodText');
+      } else {
+        return i18next.t('licenseDialog.licenseExpiredText');
+      }
+    } else {
+      logger().logError('License status unknown. Could not construct license state message.');
+    }
     return '';
   }
 
@@ -154,8 +191,8 @@ export class LicenseEngine extends EventEmitter
     licenseFilePath: FilePath,
     onInstalled: () => void,
     onError: () => void,
-    onCancel: () => void): Err {
-
+    onCancel: () => void,
+  ): Err {
     // TODO - implement
     return null;
   }
@@ -167,8 +204,8 @@ export class LicenseEngine extends EventEmitter
     parentWidget: BrowserWindow,
     onRemoved: () => void,
     onError: () => void,
-    onCancel: () => void): Err {
-
+    onCancel: () => void,
+  ): Err {
     // TODO - implement
     return null;
   }
@@ -211,5 +248,4 @@ export class LicenseEngine extends EventEmitter
   private emitLaunchError(message = '') {
     appState().activation().emitLaunchError(message);
   }
-
 }

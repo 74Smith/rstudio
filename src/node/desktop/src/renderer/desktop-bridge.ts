@@ -495,6 +495,13 @@ export function getDesktopBridge() {
         .catch((error) => reportIpcError('getLicenseStatusMessage', error));
     },
 
+    getCurrentLicenseStateMessage: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_current_license_state_message')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getCurrentLicenseStateMessage', error));
+    },
+
     allowProductUsage: (callback: VoidCallback<boolean>) => {
       ipcRenderer
         .invoke('desktop_allow_product_usage')
