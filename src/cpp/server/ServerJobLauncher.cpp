@@ -1879,8 +1879,8 @@ void constructJob(const std::string& sessionUrl,
          }
       }
 
-      std::string runtimeDir = "/var/run/posit-workbench";
-      if (!isContainerSession)
+      std::string runtimeDir = "/tmp/" + user.getUsername() + "/posit-workbench";
+      if (!isContainerSession && getServerBoolOption(kAuthPamSessionsEnabled))
       {
          // Use the systemd-maintained runtime directory for the user at e.g.
          // /var/run/user/1000 for the AWS session data. This should exist on
@@ -1889,6 +1889,10 @@ void constructJob(const std::string& sessionUrl,
          // Containers will not have systemd available, but in that case it's
          // safe to fall back to a global directory, knowing that it will be
          // scoped to a single container.
+         //
+         // Note that directories like /var/run/user/1000 are created by the
+         // systemd PAM module, so we can't use them without PAM sessions,
+         // either.
          runtimeDir = "/var/run/user/" + std::to_string(user.getUserId()) +
            "/posit-workbench";
       }

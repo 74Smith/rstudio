@@ -91,6 +91,17 @@ void handleRpcResult(const FilePath& tokenFile, const json::Value& rpcResult)
       return;
    }
 
+   // Opportunistically try to make the token file 0600. Tokens can end up in
+   // /tmp if PAM sessions are disabled, so we want to try and lock them down if
+   // we can.
+   error = tokenFile.changeFileMode(FileMode::USER_READ_WRITE);
+   if (error)
+   {
+      error.addProperty("path", tokenFile.getAbsolutePath());
+      error.addProperty("description", "Failed to change token file mode");
+      LOG_ERROR(error);
+   }
+
    // Tokens expire, so we need to refresh them periodically.
    //
    // TODO: Use the actual token expiry timestamp to schedule this more
