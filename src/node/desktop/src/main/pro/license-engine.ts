@@ -25,10 +25,11 @@ import { findLicenseManagerPath } from './utils-pro';
 import EventEmitter from 'events';
 import { DesktopActivation } from '../activation-overlay';
 import { logger } from '../../core/logger';
-import { LicenseState, LicenseStatus, stringToLicenseState } from '../../core/activation/license-state';
-import { daysLeftStr, isNearToExpiration, isWithinGracePeriod } from '../../core/activation/license-utils';
-import { initI18n } from '../i18n-manager';
-import i18next from 'i18next';
+import {
+  getLicenseStateAsMessage,
+  LicenseState,
+  licenseStatefromJsonString,
+} from '../../core/activation/license-state';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -47,11 +48,6 @@ export class LicenseEngine extends EventEmitter {
   trialType: TrialType = 'NONE';
 
   //std::unique_ptr<License> pLicense_;
-
-  constructor() {
-    super();
-    initI18n();
-  }
 
   /**
    * Kick off license-system initialization and detection; when this completes it will
@@ -91,16 +87,10 @@ export class LicenseEngine extends EventEmitter {
     return LicError.OK;
   }
 
-  async currentLicenseStateMessage(includeNonAlert = false): Promise<string> {
-    return this.licenseInvoker
-      .runLicenseCommand('verify')
-      .then((verifyOutput: string) => {
-        const endOfSignature = verifyOutput.indexOf('\n');
-        // TODO: verify outputSignature -- see validateSignedMessage in src/cpp/core/activation/Activation.cpp
-        // const outputSignature = verifyOutput.substring(0, endOfSignature + 1);
-        const licenseJsonString = verifyOutput.substring(endOfSignature + 1);
-        const licenseState = stringToLicenseState(licenseJsonString);
-        return this.constructLicenseStateMessage(licenseState, includeNonAlert);
+  async licenseStateMessage(includeNonAlert = true): Promise<string> {
+    return this.getLicenseState()
+      .then((licenseState: LicenseState) => {
+        return getLicenseStateAsMessage(licenseState, includeNonAlert);
       })
       .catch((err) => {
         logger().logError(err);
@@ -108,28 +98,7 @@ export class LicenseEngine extends EventEmitter {
       });
   }
 
-  constructLicenseStateMessage(state: LicenseState, includeNonAlert = false): string {
-    if (state.status === LicenseStatus.LicenseEvaluation) {
-      if (isNearToExpiration(state.daysLeft) || includeNonAlert) {
-        return i18next.t('licenseDialog.licenseEvaluationEndsInText', { expirationTime: daysLeftStr(state.daysLeft) });
-      }
-    } else if (state.status === LicenseStatus.LicenseActivated) {
-      if (isNearToExpiration(state.daysLeft) || includeNonAlert) {
-        return i18next.t('licenseDialog.licenseWillExpireInText', { expirationTime: daysLeftStr(state.daysLeft) });
-      }
-    } else if (state.status === LicenseStatus.LicenseExpired) {
-      if (isWithinGracePeriod(state.daysLeft, state.expiration)) {
-        return i18next.t('licenseDialog.licenseExpiredGracePeriodText');
-      } else {
-        return i18next.t('licenseDialog.licenseExpiredText');
-      }
-    } else {
-      logger().logError('License status unknown. Could not construct license state message.');
-    }
-    return '';
-  }
-
-  async licenseStatus(): Promise<string> {
+  async licenseStatusDescription(): Promise<string> {
     return this.licenseInvoker
       .runLicenseCommand('status')
       .then((licenseStatus: string) => {
@@ -159,19 +128,20 @@ export class LicenseEngine extends EventEmitter {
     return LicenseMode.LICENSE_UNKNOWN;
   }
 
-  getLicenseKey(): string {
-    // TODO - implement
-    return '';
+  async getLicenseKey(): Promise<string> {
+    return (await this.getLicenseState()).licenseKey;
   }
 
-  getLicensee(): string {
-    // TODO - implement
-    return '';
+  async getLicensee(): Promise<string> {
+    return (await this.getLicenseState()).licensee;
   }
 
-  getLicenseFile(): string {
-    // TODO - implement
-    return '';
+  async getLicenseFile(): Promise<string> {
+    return (await this.getLicenseState()).licenseFile;
+  }
+
+  async getLicenseStatus(): Promise<string> {
+    return (await this.getLicenseState()).status as string;
   }
 
   getTrialType(): TrialType {
@@ -242,6 +212,23 @@ export class LicenseEngine extends EventEmitter {
   // finally, see if we have a valid license based on detected configuration
   private checkLicenseStatus() {
     // TODO - implement
+  }
+
+  private async getLicenseState(): Promise<LicenseState> {
+    return this.licenseInvoker
+      .runLicenseCommand('verify')
+      .then((verifyOutput: string) => {
+        const endOfSignature = verifyOutput.indexOf('\n');
+        // TODO: verify outputSignature -- see validateSignedMessage in src/cpp/core/activation/Activation.cpp
+        // const outputSignature = verifyOutput.substring(0, endOfSignature + 1);
+        const licenseJsonString = verifyOutput.substring(endOfSignature + 1);
+        return licenseStatefromJsonString(licenseJsonString);
+      })
+      .catch((err) => {
+        const errorMsg = `Could not retrieve license state: ${err}`;
+        logger().logError(errorMsg);
+        throw Error(errorMsg);
+      });
   }
 
   // show a messagebox (if message length > 0) then exit the program

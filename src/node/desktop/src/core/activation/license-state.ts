@@ -13,16 +13,20 @@
  *
  */
 
+import i18next from 'i18next';
+import { logger } from '../logger';
+import { daysLeftStr, isNearToExpiration, isWithinGracePeriod } from './license-utils';
+
 export enum LicenseStatus {
   Unknown,
   LicenseActivated = 'activated',
-  LicenseEvaluation = 'trial',
+  LicenseEvaluation = 'evaluation',
   LicenseExpired = 'expired',
 }
 
 export type LicenseState = {
   status: LicenseStatus;
-  productKey: string;
+  licenseKey: string;
   hasKey: boolean;
   hasTrial: boolean;
   licenseFile: string;
@@ -33,14 +37,38 @@ export type LicenseState = {
   licenseScope: string;
   result: number;
   ts: number;
+  trialType: string; // only exists for trial
 };
 
-export function stringToLicenseState(jsonString: string): LicenseState {
+export function getLicenseStateAsMessage(licenseState: LicenseState, includeNonAlert?: boolean): string {
+  if (licenseState.status === LicenseStatus.LicenseEvaluation) {
+    if (isNearToExpiration(licenseState.daysLeft) || includeNonAlert) {
+      return i18next.t('licenseDialog.licenseEvaluationEndsInText', {
+        expirationTime: daysLeftStr(licenseState.daysLeft),
+      });
+    }
+  } else if (licenseState.status === LicenseStatus.LicenseActivated) {
+    if (isNearToExpiration(licenseState.daysLeft) || includeNonAlert) {
+      return i18next.t('licenseDialog.licenseWillExpireInText', { expirationTime: daysLeftStr(licenseState.daysLeft) });
+    }
+  } else if (licenseState.status === LicenseStatus.LicenseExpired) {
+    if (isWithinGracePeriod(licenseState.daysLeft, licenseState.expiration)) {
+      return i18next.t('licenseDialog.licenseExpiredGracePeriodText');
+    } else {
+      return i18next.t('licenseDialog.licenseExpiredText');
+    }
+  } else {
+    logger().logError('License status unknown. Could not construct license state message.');
+  }
+  return '';
+}
+
+export function licenseStatefromJsonString(jsonString: string): LicenseState {
   return JSON.parse(jsonString, function (this: LicenseState, key, value) {
     // This reviver function renames keys containing dashes (-), so that
     // accessing them from the object is easier.
     if (key === 'product-key') {
-      this.productKey = value; // Effectively renames the property key
+      this.licenseKey = value; // Effectively renames the property key
       return; // Removes the original property
     } else if (key === 'has-key') {
       this.hasKey = value;
@@ -59,6 +87,9 @@ export function stringToLicenseState(jsonString: string): LicenseState {
       return;
     } else if (key === 'license-scope') {
       this.licenseScope = value;
+      return;
+    } else if (key === 'trial-type') {
+      this.trialType = value;
       return;
     }
     return value; // Keeps the original property key

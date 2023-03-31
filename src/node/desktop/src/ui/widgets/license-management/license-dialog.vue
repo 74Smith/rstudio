@@ -27,16 +27,43 @@ export default {
       type: String,
       default: t('licenseDialog.selectLicenseFile')
     },
+    selectNewLicenseFile: {
+      type: String,
+      default: t('licenseDialog.selectNewLicenseFile')
+    },
+    removeLicense: {
+      type: String,
+      default: t('licenseDialog.removeLicense')
+    },
+    howToGetALicense: {
+      type: String,
+      default: t('licenseDialog.howToGetALicense')
+    },
+    licenseKeyLabel: {
+      type: String,
+      default: t('licenseDialog.licenseKeyLabel')
+    },
+    licenseeLabel: {
+      type: String,
+      default: t('licenseDialog.licenseeLabel')
+    },
     buttonOk: {
       type: String,
       default: t('common.buttonOk')
     },
+    buttonQuit: {
+      type: String,
+      default: t('common.buttonQuit')
+    }
   },
   data() {
     return {
       licenseState: {
-        statusOutput: '',
-        stateOutput: ''
+        statusDescription: '',
+        stateMessage: '',
+        status: '',
+        licenseKey: '',
+        licensee: ''
       },
       files: files,
       activeTab: this.licenseTabTitle,
@@ -44,8 +71,7 @@ export default {
   },
   async mounted() {
     this.licenseState = licenseState;
-    this.getLicenseStatus();
-    this.getCurrentLicenseState();
+    this.getLicenseData();
   },
   methods: {
     // showDevTools() {
@@ -58,21 +84,53 @@ export default {
     browse() {
       open();
     },
-    getLicenseStatus() {
-      (window as any).desktopBridge.getLicenseStatusMessage((licenseStatus: string) => {
-        this.licenseState.statusOutput = licenseStatus;
+    doRemoveLicense() {
+      // TODO: implement
+      window.alert('TODO');
+    },
+    getLicenseStatusDescription() {
+      (window as any).desktopBridge.getLicenseStatusDescription((response: string) => {
+        this.licenseState.statusDescription = response;
       });
     },
-    getCurrentLicenseState() {
-      (window as any).desktopBridge.getCurrentLicenseStateMessage((currentLicenseState: string) => {
-        this.licenseState.stateOutput = currentLicenseState;
+    getLicenseStateMessage() {
+      (window as any).desktopBridge.getLicenseStateMessage((response: string) => {
+        this.licenseState.stateMessage = response;
       });
+    },
+    getLicenseKey() {
+      (window as any).desktopBridge.getLicenseKey((response: string) => {
+        this.licenseState.licenseKey = response;
+      });
+    },
+    getLicensee() {
+      (window as any).desktopBridge.getLicensee((response: string) => {
+        this.licenseState.licensee = response;
+      });
+    },
+    getLicenseStatus() {
+      (window as any).desktopBridge.getLicenseStatus((response: string) => {
+        this.licenseState.status = response;
+      });
+    },
+    getLicenseData() {
+      this.getLicenseStatusDescription();
+      this.getLicenseStateMessage();
+      this.getLicenseStatus();
+      this.getLicenseKey();
+      this.getLicensee();
     },
     setActiveTab(tab: string) {
       this.activeTab = tab;
     },
     isActiveTab(tab: string) {
       return this.activeTab === tab;
+    },
+    licenseIsActivated() {
+      return this.licenseState.status === 'activated';
+    },
+    licenseIsExpired() {
+      return this.licenseState.status === 'expired';
     }
   }
 }
@@ -87,22 +145,38 @@ export default {
   <div class="dialog-content">
     <div v-if="isActiveTab(licenseTabTitle)">
       <div>
-        {{ licenseState.stateOutput }}
+        {{ licenseState.stateMessage }}
+      </div>
+      <div v-if="licenseIsActivated()">
+        <div>
+          <label for="license-key">{{ licenseKeyLabel }}</label>
+          <input v-model="licenseState.licenseKey" type="text" id="license-key" readonly>
+        </div>
+        <div>
+          <label for="licensee">{{ licenseeLabel }}</label>
+          <input v-model="licenseState.licensee" type="text" id="licensee" readonly>
+        </div>
       </div>
       <div>
-        <button @click="browse()">{{ selectLicenseFile }}</button>
+        <button @click="browse()">{{ licenseIsActivated() ? selectNewLicenseFile : selectLicenseFile }}</button>
+        <button v-if="licenseIsActivated()" @click="doRemoveLicense()">{{ removeLicense }}</button>
       </div>
-      <template v-if="files">
+      <div v-if="!licenseIsActivated()">
+        <div>
+          <a href="https://posit.co/products/open-source/rstudio/">{{ howToGetALicense }}</a>
+        </div>
+      </div>
+      <!-- <template v-if="files">
         <p>You have selected: <b>{{ files.length }} files</b></p>
         <li v-for="file of files" :key="file.name">
           {{ file.path }}
         </li>
-      </template>
-      <button id="refresh-license-button" @click="getLicenseStatus()">Refresh License</button>
+      </template> -->
+      <!-- <button id="refresh-license-button" @click="getLicenseStatusDescription()">Refresh License</button> -->
     </div>
     <div v-if="isActiveTab(diagnosticsTabTitle)">
       <div class="licenseStatusDiv">
-        <pre>{{ licenseState.statusOutput }}</pre>
+        <pre>{{ licenseState.statusDescription }}</pre>
       </div>
     </div>
     <!-- <div>
@@ -110,7 +184,7 @@ export default {
     </div> -->
   </div>
   <div class="modal-footer">
-    <button @click="closeWindow()">{{ buttonOk }}</button>
+    <button @click="closeWindow()">{{ licenseIsExpired() ? buttonQuit : buttonOk }}</button>
   </div>
 </template>
 
@@ -145,5 +219,8 @@ export default {
     padding: 0 10px;
     color: white;
     background-color: black;
+  }
+  input {
+    width: 70%;
   }
 </style>

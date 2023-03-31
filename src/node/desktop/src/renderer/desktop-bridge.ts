@@ -488,18 +488,39 @@ export function getDesktopBridge() {
         .catch((error) => reportIpcError('getInitMessages', error));
     },
 
-    getLicenseStatusMessage: (callback: VoidCallback<string>) => {
+    getLicenseStatusDescription: (callback: VoidCallback<string>) => {
       ipcRenderer
-        .invoke('desktop_get_license_status_message')
+        .invoke('desktop_get_license_status_description')
         .then((message) => callback(message))
-        .catch((error) => reportIpcError('getLicenseStatusMessage', error));
+        .catch((error) => reportIpcError('getLicenseStatusDescription', error));
     },
 
-    getCurrentLicenseStateMessage: (callback: VoidCallback<string>) => {
+    getLicenseStateMessage: (callback: VoidCallback<string>) => {
       ipcRenderer
-        .invoke('desktop_get_current_license_state_message')
+        .invoke('desktop_get_license_state_message')
         .then((message) => callback(message))
-        .catch((error) => reportIpcError('getCurrentLicenseStateMessage', error));
+        .catch((error) => reportIpcError('getLicenseStateMessage', error));
+    },
+
+    getLicenseKey: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_license_key')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicenseKey', error));
+    },
+
+    getLicensee: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_licensee')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicensee', error));
+    },
+
+    getLicenseStatus: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_license_status')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicenseStatus', error));
     },
 
     allowProductUsage: (callback: VoidCallback<boolean>) => {
