@@ -24,5 +24,4 @@ export const MANAGED_PROJECTS: Project[] = [
     name: 'OSX Packaging',
     path: './package/osx/scripts'
   },
-];
-
+]
