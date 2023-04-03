@@ -28,6 +28,7 @@ NEWS.html
 CONTRIBUTING.html
 CMakeLists.txt.user
 .idea/
+**/.out
 
 .vscode/*
 !.vscode/extensions.json
