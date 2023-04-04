@@ -8,7 +8,7 @@ export type Dependency = {
 // This is a decent starting point for discovering dependencies
 // grep -L -E "Copyright .+? [(Posit)|(RStudio)]" -R src/cpp --include=*.cpp --include=*.hpp --include=*.c --include=*.h --include=*.cc --include=*.cxx --include=*.hxx
 
-export const MANAGED_DEPENDENCIES: Dependency[] = [
+export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   {
     name: 'fmt',
     path: 'src/cpp/ext/fmt/include/fmt',

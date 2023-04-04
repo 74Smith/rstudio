@@ -1,7 +1,7 @@
 import { resolve as resolvePath } from 'path'
 import { existsSync } from 'fs'
 import { spawn, exec } from 'child_process'
-import { MANAGED_DEPENDENCIES } from "./managed-dependencies";
+import { UNMANAGED_DEPENDENCIES } from "./unmanaged-dependencies";
 
 console.log(__dirname)
 const rootPath = resolvePath(__dirname, '../..')
@@ -35,7 +35,7 @@ if (!process.env[SNYK_TOKEN]) {
     process.exit(1)
   }
 
-  const results = await Promise.all<ReturnType<JSON['parse']>>(MANAGED_DEPENDENCIES.map(dependency => new Promise(resolve => {
+  const results = await Promise.all<ReturnType<JSON['parse']>>(UNMANAGED_DEPENDENCIES.map(dependency => new Promise(resolve => {
     const resolvedDirectory = resolvePath(rootPath, dependency.path)
     console.info(`scanning: "${dependency.name}"`)
     const proc = spawn('snyk', [ 'test', '--unmanaged', '--detection-depth=8', '--json', resolvedDirectory ])
@@ -54,7 +54,7 @@ if (!process.env[SNYK_TOKEN]) {
   let hasErrors = false
   for (const [ r, result ] of results.entries()) {
     for(const [ s, depScan ] of result.entries()) {
-      const scan = MANAGED_DEPENDENCIES[r]
+      const scan = UNMANAGED_DEPENDENCIES[r]
       
       if (typeof depScan['vulnerabilities'] === 'undefined') {
         console.error('invalid format')
@@ -63,14 +63,14 @@ if (!process.env[SNYK_TOKEN]) {
 
       const vulnCount = depScan['vulnerabilities'].length
       if(depScan.dependencyCount < 1) {
-        messages.push([ true, `\x1B[;31m× Scan of ${MANAGED_DEPENDENCIES[r].name} at ${MANAGED_DEPENDENCIES[r].path} found no dependencies \x1B[;m` ])
+        messages.push([ true, `\x1B[;31m× Scan of ${UNMANAGED_DEPENDENCIES[r].name} at ${UNMANAGED_DEPENDENCIES[r].path} found no dependencies \x1B[;m` ])
       }
       if(vulnCount) {
-        messages.push([ true, `\x1B[;31m× ${MANAGED_DEPENDENCIES[r].name} has ${vulnCount} vulnerabilities\x1B[;m` ])
+        messages.push([ true, `\x1B[;31m× ${UNMANAGED_DEPENDENCIES[r].name} has ${vulnCount} vulnerabilities\x1B[;m` ])
         hasErrors = true
         continue
       }
-      messages.push([ false, `\x1b[;32m✓ ${MANAGED_DEPENDENCIES[r].name} has no vulnerabilities\x1B[;m` ])
+      messages.push([ false, `\x1b[;32m✓ ${UNMANAGED_DEPENDENCIES[r].name} has no vulnerabilities\x1B[;m` ])
     }
   }
 

@@ -1,7 +1,7 @@
 import { resolve as resolvePath } from 'path'
 import { existsSync } from 'fs'
 import { spawn, exec } from 'child_process'
-import { MANAGED_DEPENDENCIES } from "./managed-dependencies";
+import { UNMANAGED_DEPENDENCIES } from "./unmanaged-dependencies";
 
 console.log(__dirname)
 const rootPath = resolvePath(__dirname, '../..')
@@ -35,7 +35,7 @@ if (!process.env[SNYK_TOKEN]) {
     process.exit(1)
   }
 
-  const results = await Promise.all<ReturnType<JSON['parse']>>(MANAGED_DEPENDENCIES.map(dependency => new Promise(resolve => {
+  const results = await Promise.all<ReturnType<JSON['parse']>>(UNMANAGED_DEPENDENCIES.map(dependency => new Promise(resolve => {
     const resolvedDirectory = resolvePath(rootPath, dependency.path)
     console.info(`scanning: "${dependency.name}"`)
     const proc = spawn('snyk', [ 'monitor', '--unmanaged', '--detection-depth=8', '--project-name='+dependency.name, '--json', resolvedDirectory ])
@@ -53,7 +53,7 @@ if (!process.env[SNYK_TOKEN]) {
   const messages: [ boolean, string ][] = []
   let hasErrors = false
   for (const [ r, result ] of results.entries()) {
-    const dep = MANAGED_DEPENDENCIES[r]
+    const dep = UNMANAGED_DEPENDENCIES[r]
     
     if (typeof result['ok'] === 'undefined') {
       console.error('invalid format')
