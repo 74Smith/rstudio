@@ -6,7 +6,8 @@
   "scripts": {
     "start": "tsc && node ./out/snyk-test.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc"
+    "build": "tsc",
+    "monitor": "tsc && node ./out/snyk-monitor.js"
   },
   "author": "",
   "license": "ISC",
