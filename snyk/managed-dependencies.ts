@@ -76,7 +76,7 @@ export const MANAGED_DEPENDENCIES: Dependency[] = [
   },
   {
     name: 'nginx',
-    path: '',
+    path: '/common/overlay/nginx/nginx-1.20.1.tar.gz',
     version: 'nginx-1.20.1'
   },
   {
