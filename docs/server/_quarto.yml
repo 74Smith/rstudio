@@ -228,6 +228,7 @@ website:
           - reference/rstudio_server_cli.qmd
           - reference/data_dictionary.qmd
           - reference/header_cookie_dictionary.qmd
+          - reference/launcher_conf.qmd
           - reference/rserver_conf.qmd
           - reference/rsession_conf.qmd
   page-footer:

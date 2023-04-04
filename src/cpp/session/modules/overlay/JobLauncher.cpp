@@ -471,8 +471,10 @@ void launcherGetJobs(const std::vector<std::string>& statuses,
 
 // Cache if session determined availability of launcher jobs feature and the result
 bool s_confirmedLauncherJobsAvailability = false;
+Error s_jobLauncherError = Success();
 bool s_launcherJobsAvailable = false;
 boost::mutex s_launcherJobsAvailableMutex;
+boost::mutex s_launcherJobsErrorMutex;
 
 /**
  * If session has successfully determined availability of launcher jobs feature,
@@ -527,6 +529,28 @@ void setLauncherJobsAvailability(bool available)
 }
 
 /**
+ * Set the error for a launcher-jobs availability check
+ */
+void setLauncherJobsAvailabilityError(Error error)
+{
+   LOCK_MUTEX(s_launcherJobsErrorMutex)
+   {
+      s_jobLauncherError = error;
+   }
+   END_LOCK_MUTEX
+}
+
+/**
+ * Get the error state for a previous launcher-jobs availability check
+ */
+Error getLauncherJobsAvailabilityError()
+{
+   // Defaults to Success()
+   // Error otherwise
+   return s_jobLauncherError;
+}
+
+/**
  * Async check to see if launcher-jobs are enabled and the rsession is able to
  * communicate with the rserver. Minimal error logging since this is intended
  * to be invoked in cases where failure is expected.
@@ -543,7 +567,7 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool, Error)>&
    bool available = false;
    if (checkedLauncherJobsAvailability(&available))
    {
-      onCompleted(available, Success());
+      onCompleted(available, getLauncherJobsAvailabilityError());
       return;
    }
 
@@ -597,6 +621,7 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool, Error)>&
          LOG_ERROR(error);
          // Pass the error up to the caller
          // to let them make decisions about next steps.
+         setLauncherJobsAvailabilityError(error);
          recordResult(false, error, onCompleted);
       });
 }

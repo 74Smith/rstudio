@@ -168,7 +168,7 @@ var ImageControl = (function (_super) {
             more.className = this.uiOptions.link_label_class;
             more.tabIndex = 0;
             more.textContent = "Show list";
-            more.addEventListener('click', this.showImageList);
+            more.addEventListener('click', this.showImageList.bind(this));
             more.addEventListener('keydown', function (ev) {
                 if (ev.key === "Enter") {
                     _this.showImageList();
