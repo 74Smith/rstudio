@@ -26,7 +26,12 @@ function executePsql()
 # Execute "echo" through rserver to return the location of SQLite database as configured
 function getSqlitePath()
 {
-    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | sed -e 's/shared_cache=true dbname=//'
+   # we need to parse out the dbname but it's not always the same return.
+   # a timeout was added, and sometimes there's a readonly
+   # so what we need to do is instead awk the output, break by space for rows
+   # then by = for field separaters, only print lines that match /dbname/ so we only
+   # get the db path nothing else, xargs to trim whitespace
+   ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | awk 'BEGIN { RS=" "; FS="=" } /dbname/ {print $2}' | xargs
 }
 
 # Do not migrate if PostgreSQL version < 11
