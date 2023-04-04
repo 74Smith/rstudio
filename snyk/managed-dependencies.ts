@@ -14,69 +14,69 @@ export const MANAGED_DEPENDENCIES: Dependency[] = [
     path: 'src/cpp/ext/fmt/include/fmt',
     version: '8.1.1'
   },
-  {
-    name: 'gsl-lite',
-    path: 'src/cpp/ext/gsl',
-    version: '0.34.0'
-  },
+  // {
+  //   name: 'gsl-lite', // nothing found
+  //   path: 'src/cpp/ext/gsl',
+  //   version: '0.34.0'
+  // },
   {
     name: 'websocketpp',
     path: 'src/cpp/ext/websocketpp',
     version: '0.5.1'
   },
-  {
-    name: 'gzlog',
-    path: 'src/cpp/monitor/gzlog',
-    version: '2.2'
-  },
-  {
-    name: 'gzlog',
-    path: 'src/cpp/monitor/include/monitor/gzlog',
-    version: '2.2'
-  },
-  {
-    name: 'limelm',
-    path: 'src/cpp/activation/limelm',
-    version: '4.3.1' // Maybe, this isn't for sure
-  },
-  {
-    name: 'pamtester',
-    path: 'src/cpp/server/pamtester/pamtester-0.1.2/src',
-    version: '0.1.2'
-  },
-  {
-    name: 'rapidjson',
-    path: 'src/cpp/shared_core/include/shared_core/json/rapidjson',
-    version: 'unknown version'
-  },
-  {
-    name: 'sundown',
-    path: 'src/cpp/core/markdown/sundown',
-    version: '07d0d98cec0df93e07debbcf562cac9eaca998f8'
-  },
+  // {
+  //   name: 'gzlog', //nothing found
+  //   path: 'src/cpp/monitor/gzlog',
+  //   version: '2.2'
+  // },
+  // {
+  //   name: 'gzlog', //nothing found
+  //   path: 'src/cpp/monitor/include/monitor/gzlog',
+  //   version: '2.2'
+  // },
+  // {
+  //   name: 'limelm', //nothing found, but not surprising
+  //   path: 'src/cpp/activation/limelm',
+  //   version: '4.3.1' // Maybe, this isn't for sure
+  // },
+  // {
+  //   name: 'pamtester', // nothing found
+  //   path: 'src/cpp/server/pamtester/pamtester-0.1.2/src',
+  //   version: '0.1.2'
+  // },
+  // {
+  //   name: 'rapidjson', // not found
+  //   path: 'src/cpp/shared_core/include/shared_core/json/rapidjson',
+  //   version: 'unknown version'
+  // },
+  // {
+  //   name: 'sundown', // not found, but it's been deprecated for 10.5 years https://github.com/vmg/sundown/commit/37728fb2d7137ff7c37d0a474cb827a8d6d846d8
+  //   path: 'src/cpp/core/markdown/sundown',
+  //   version: '07d0d98cec0df93e07debbcf562cac9eaca998f8'
+  // },
   {
     name: 'zlib',
     path: 'src/cpp/core/zlib',
     version: '1.2.6'
   },
-  {
-    name: 'hunspell',
-    path: 'src/cpp/core/spelling/hunspell',
-    version: 'unknown'
-  },
-  {
-    name: 'rapidxml',
-    path: 'src/cpp/core/include/core/rapidxml',
-    version: '1.13'
-  },
-  {
-    name: 'cityhash',
-    path: 'src/cpp/server/load_balancer',
-    version: 'unknown'
-  },
+  // {
+  //   name: 'hunspell', // not found there's at least 1 vuln, can't tell if we're affected, it's low severity looks like
+  //   path: 'src/cpp/core/spelling/hunspell',
+  //   version: 'unknown'
+  // },
+  // {
+  //   name: 'rapidxml', // not found, don't see any vulns for it
+  //   path: 'src/cpp/core/include/core/rapidxml',
+  //   version: '1.13'
+  // },
+  // {
+  //   name: 'cityhash', // Not found, but there is a vuln https://www.cvedetails.com/cve/CVE-2012-6051/
+  //   path: 'src/cpp/server/load_balancer',
+  //   version: 'unknown'
+  // },
   {
     name: 'nginx',
-    path: '/common/overlay/nginx/nginx-1.20.1.tar.gz',
+    path: 'build/src/cpp/server/nginx/build/src',
     version: 'nginx-1.20.1'
   },
   {
@@ -84,29 +84,29 @@ export const MANAGED_DEPENDENCIES: Dependency[] = [
     path: 'dependencies/common/overlay/pcre-8.32',
     version: '8.32'
   },
-  {
-    name: 'synctex',
-    path: 'src/cpp/core/tex/synctex',
-    version: '1.17'
-  },
-  {
-    name: 'boost',
-    path: '/opt/rstudio-tools/boost/boost_1_78_0',
-    version: '1.78.0'
-  },
+  // {
+  //   name: 'synctex', // no results
+  //   path: 'src/cpp/core/tex/synctex',
+  //   version: '1.17'
+  // },
+  // {
+  //   name: 'boost', // Snyk just doesn't work for detecting this one doesn't look like we're affected by any vulns
+  //   path: '/opt/rstudio-tools/x86_64/boost/boost_1_78_0',
+  //   version: '1.78.0'
+  // },
   {
     name: 'crashpad',
-    path: '/opt/rstudio-tools/crashpad',
+    path: '/opt/rstudio-tools/x86_64/crashpad',
     version: 'Our own fork'
   },
   {
     name: 'soci',
-    path: '/opt/rstudio-tools/soci-4.0.3',
+    path: '/opt/rstudio-tools/x86_64/soci-4.0.3',
     version: '4.0.3'
   },
   {
     name: 'yamlcpp',
-    path: '/opt/rstudio-tools/yaml-cpp/0.6.3',
+    path: '/opt/rstudio-tools/x86_64/yaml-cpp/0.6.3',
     version: '0.6.3'
   },
 ];
