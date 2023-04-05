@@ -86,7 +86,7 @@ if (!process.env[SNYK_TOKEN]) {
   })))
 
   for (const [ i, unmanagedResult ] of unmanagedResults.entries()) {
-    for(const [ j, unmanagedDep ] of unmanagedResult.entries()) {
+    for(const unmanagedDep of unmanagedResult) {
       const dep = UNMANAGED_DEPENDENCIES[i]
       
       if (typeof unmanagedDep['vulnerabilities'] === 'undefined') {
