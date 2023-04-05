@@ -123,13 +123,13 @@ export default {
     setActiveTab(tab: string) {
       this.activeTab = tab;
     },
-    isActiveTab(tab: string) {
+    isActiveTab(tab: string): boolean {
       return this.activeTab === tab;
     },
-    licenseIsActivated() {
+    licenseIsActivated(): boolean {
       return this.licenseState.status === 'activated';
     },
-    licenseIsExpired() {
+    licenseIsExpired(): boolean {
       return this.licenseState.status === 'expired';
     }
   }
@@ -137,90 +137,153 @@ export default {
 </script>
 
 <template>
-  <div class="modal-header">{{ dialogTitle }}</div>
-  <div class="dialog-tabs">
-    <button @click="setActiveTab(licenseTabTitle)">{{ licenseTabTitle }}</button>
-    <button @click="setActiveTab(diagnosticsTabTitle)">{{ diagnosticsTabTitle }}</button>
-  </div>
-  <div class="dialog-content">
-    <div v-if="isActiveTab(licenseTabTitle)">
-      <div>
-        {{ licenseState.stateMessage }}
-      </div>
-      <div v-if="licenseIsActivated()">
-        <div>
-          <label for="license-key">{{ licenseKeyLabel }}</label>
-          <input v-model="licenseState.licenseKey" type="text" id="license-key" readonly>
-        </div>
-        <div>
-          <label for="licensee">{{ licenseeLabel }}</label>
-          <input v-model="licenseState.licensee" type="text" id="licensee" readonly>
-        </div>
-      </div>
-      <div>
-        <button @click="browse()">{{ licenseIsActivated() ? selectNewLicenseFile : selectLicenseFile }}</button>
-        <button v-if="licenseIsActivated()" @click="doRemoveLicense()">{{ removeLicense }}</button>
-      </div>
-      <div v-if="!licenseIsActivated()">
-        <div>
-          <a href="https://posit.co/products/open-source/rstudio/">{{ howToGetALicense }}</a>
-        </div>
-      </div>
-      <!-- <template v-if="files">
-        <p>You have selected: <b>{{ files.length }} files</b></p>
-        <li v-for="file of files" :key="file.name">
-          {{ file.path }}
-        </li>
-      </template> -->
-      <!-- <button id="refresh-license-button" @click="getLicenseStatusDescription()">Refresh License</button> -->
+  <div class="dialog-container" id="license-dialog-container">
+    <div class="dialog-header" id="license-dialog-header">{{ dialogTitle }}</div>
+    <div class="dialog-navigation" role="tablist" id="license-dialog-navigation">
+      <button
+        role="tab"
+        :aria-selected="isActiveTab(licenseTabTitle)"
+        aria-controls="license-tab-panel"
+        @click="setActiveTab(licenseTabTitle)"
+        :class="isActiveTab(licenseTabTitle) ? 'active-tab' : ''"
+        id="license-dialog-license-button"
+        >{{ licenseTabTitle }}
+      </button>
+      <button
+        role="tab"
+        :aria-selected="isActiveTab(diagnosticsTabTitle)"
+        aria-controls="diagnostics-tab-panel"
+        @click="setActiveTab(diagnosticsTabTitle)"
+        :class="isActiveTab(diagnosticsTabTitle) ? 'active-tab' : ''"
+        id="license-dialog-diagnostics-button"
+        >{{ diagnosticsTabTitle }}
+      </button>
     </div>
-    <div v-if="isActiveTab(diagnosticsTabTitle)">
-      <div class="licenseStatusDiv">
-        <pre>{{ licenseState.statusDescription }}</pre>
+    <div class="dialog-content" id="license-dialog-content">
+      <div role="tabpanel" id="license-tab-panel" v-if="isActiveTab(licenseTabTitle)">
+        <div class="license-state" id="license-dialog-license-state">
+          {{ licenseState.stateMessage }}
+        </div>
+        <div v-if="licenseIsActivated()" class="license-info" id="license-dialog-license-info">
+          <table style="width: 100%;">
+            <colgroup>
+              <col span="1" style="width: 25%;">
+              <col span="1" style="width: 75%;">
+            </colgroup>
+            <tbody>
+              <tr>
+                <td><label for="license-key">{{ licenseKeyLabel }}</label></td>
+                <td><input v-model="licenseState.licenseKey" type="text" id="license-key" readonly></td>
+              </tr>
+              <tr>
+                <td><label for="licensee">{{ licenseeLabel }}</label></td>
+                <td><input v-model="licenseState.licensee" type="text" id="licensee" readonly></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="dialog-actions" id="license-dialog-actions">
+          <button
+            @click="browse()"
+            id="license-dialog-select-file-button"
+            >{{ licenseIsActivated() ? selectNewLicenseFile : selectLicenseFile }}
+          </button>
+          <button
+            v-if="licenseIsActivated()"
+            @click="doRemoveLicense()"
+            id="license-dialog-remove-license-button"
+            >{{ removeLicense }}
+          </button>
+        </div>
+        <div v-if="!licenseIsActivated()" class="license-how-to-get">
+          <a href="https://posit.co/products/open-source/rstudio/" target="_blank">{{ howToGetALicense }}</a>
+        </div>
+        <!-- <template v-if="files">
+            <p>You have selected: <b>{{ files.length }} files</b></p>
+            <li v-for="file of files" :key="file.name">
+              {{ file.path }}
+            </li>
+          </template> -->
+        <!-- <button id="refresh-license-button" @click="getLicenseStatusDescription()">Refresh License</button> -->
       </div>
+      <div v-if="isActiveTab(diagnosticsTabTitle)" role="tabpanel" id="diagnostics-tab-panel">
+        <div class="diagnostics-content">
+          <pre
+            id="license-dialog-license-status-description"
+            >{{ licenseState.statusDescription }}</pre>
+        </div>
+      </div>
+      <!-- <div>
+          <button @click="showDevTools()">Dev Tools</button>
+        </div> -->
     </div>
-    <!-- <div>
-      <button @click="showDevTools()">Dev Tools</button>
-    </div> -->
-  </div>
-  <div class="modal-footer">
-    <button @click="closeWindow()">{{ licenseIsExpired() ? buttonQuit : buttonOk }}</button>
+    <div class="dialog-footer" id="license-dialog-footer">
+      <button
+        @click="closeWindow()"
+        >{{ licenseIsExpired() ? buttonQuit : buttonOk }}
+      </button>
+    </div>
   </div>
 </template>
 
 <style>
-  .modal-header {
+  .dialog-container {
+    margin: 16px 6px;
+    font-size: 10pt;
+    font-family: 'Helvetica', 'Arial', sans-serif;
+  }
+  .dialog-header {
     text-align: center;
-    margin-bottom: 10px;
-    padding: 5px 0;
+    vertical-align: middle;
+    font-weight: bold;;
   }
-  .modal-footer {
-    text-align: right;
-    margin-top: 10px;
-    padding: 5px 0;
-    float: bottom;
-  }
-  .dialog-tabs {
+  .dialog-navigation {
     text-align: center;
     margin: 10px 0;
   }
   .dialog-content {
-    padding: 10px;
+    padding: 20px;
     outline: 1px solid;
     outline-color: black;
     border-radius: 4px;
-    background-color: grey;
-    height: 220px;
+    background-color: #e1e2e5;
+    height: 200px;
   }
-  .licenseStatusDiv {
-    margin: 0 2px;
-    max-height: 220px;
-    overflow: auto;
-    padding: 0 10px;
+  .dialog-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    row-gap: 4px;
+  }
+  .dialog-footer {
+    text-align: right;
+    margin-top: 20px;
+    float: bottom;
+  }
+  .active-tab {
     color: white;
-    background-color: black;
+    background: black;
+  }
+  .license-state {
+    margin-top: 8px;
+    margin-bottom: 30px;
+  }
+  .license-info {
+    margin-top: 8px;
+    margin-bottom: 30px;
+  }
+  .license-how-to-get {
+    margin-top: 30px;
+  }
+  .diagnostics-content {
+    font-size: medium;
+    color: black;
+    background-color: white;
+    max-height: 200px;
+    overflow: scroll;
+    padding: 0 8px;
   }
   input {
-    width: 70%;
+    width: 100%;
   }
 </style>
