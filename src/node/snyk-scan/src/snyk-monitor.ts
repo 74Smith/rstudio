@@ -2,6 +2,7 @@ import { resolve as resolvePath } from 'path'
 import { existsSync } from 'fs'
 import { spawn, exec } from 'child_process'
 import { MANAGED_PROJECTS } from './managed-projects'
+import { UNMANAGED_DEPENDENCIES } from './unmanaged-dependencies'
 
 const rootPath = resolvePath(__dirname, '../../../../')
 const SNYK_TOKEN = 'SNYK_TOKEN'
@@ -60,6 +61,35 @@ if (!process.env[SNYK_TOKEN]) {
     const snapshotId = result['id']
     if(!snapshotId) { continue }
     messages.push([ true, `\x1B[;32m- ${project.name} project id: ${snapshotId}\x1B[;m` ])
+  }
+
+  const unmanagedResults = await Promise.all<ReturnType<JSON['parse']>>(UNMANAGED_DEPENDENCIES.map(dependency => new Promise(resolve => {
+    const resolvedDirectory = resolvePath(rootPath, dependency.path)
+    console.info(`uploading: "${dependency.name}"`)
+    const proc = spawn('snyk', [ 'monitor', '--unmanaged', '--detection-depth=8', `--project-name=${dependency.name}`, '--json', resolvedDirectory ])
+
+    let buffer = ''
+    proc.stdout.on('data', (chunk: Buffer) => {
+      buffer += chunk.toString('utf8') 
+    })
+    proc.on('close', () => {
+      console.info(`scanned: "${dependency.name}"`)
+      resolve(JSON.parse(buffer))
+    })
+  })))
+
+  for (const [ s, unmanagedResult ] of unmanagedResults.entries()) {
+    const dep = UNMANAGED_DEPENDENCIES[s]
+    
+    if (typeof unmanagedResult['ok'] === 'undefined') {
+      console.error('invalid format')
+      console.error(unmanagedResult)
+    }
+
+    const snapshotId = unmanagedResult['id']
+    if(!snapshotId) { continue }
+
+    messages.push([ true, `\x1B[;32m- ${dep.name} project id: ${snapshotId}\x1B[;m` ])
   }
 
   process.stdout.write('\n')

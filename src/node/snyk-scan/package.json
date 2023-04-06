@@ -4,9 +4,12 @@
   "description": "run snyk scans across the codebase",
   "main": "out/snyk-test.js",
   "scripts": {
+    "prestart": "./prepare-nginx.sh",
     "start": "tsc && node ./out/snyk-test.js",
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "tsc"
+    "build": "tsc",
+    "premonitor": "./prepare-nginx.sh",
+    "monitor": "tsc && node ./out/snyk-monitor.js"
   },
   "author": "",
   "license": "ISC",
