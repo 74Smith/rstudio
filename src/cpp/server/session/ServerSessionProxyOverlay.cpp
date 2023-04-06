@@ -336,7 +336,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
    LOG_DEBUG_MESSAGE("--- launcher proxy response from: " +
-                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pContext->request()->uri() + 
+                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pContext->request()->debugInfoFinal() +
                      " with status: " + std::to_string(response.statusCode()) + " - " + response.statusMessage());
 
    // cache the endpoint for this particular session so future requests
@@ -355,7 +355,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
       if (response.statusCode() == http::status::SwitchingProtocols ||
           http::util::isWSUpgradeRequest(pClient->request()))
       {
-         LOG_DEBUG_MESSAGE("Request upgrading to websocket: " + pContext->request()->uri());
+         LOG_DEBUG_MESSAGE("Request upgrading to websocket: " + pContext->request()->debugInfo());
 
          // write the response but don't close the connection
          pContext->connection()->writeResponse(response, false);
@@ -597,7 +597,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
 
    LOG_DEBUG_MESSAGE("- Start proxy to launcher endpoint: " +
                      endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
-                     pContext->request()->uri() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
+                     pContext->request()->debugInfo() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
 
    boost::shared_ptr<http::ChunkProxy> chunkProxy;
    if (!pContext->context().scope.isVSCode())
@@ -838,7 +838,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
    boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
    boost::shared_ptr<std::string> jobId = boost::make_shared<std::string>();
 
-   LOG_DEBUG_MESSAGE("Fetching session ips from launcher for id: " + pContext->sessionIdentifier() + " user: " + pContext->context().username + " request: " + pContext->request()->uri());
+   LOG_DEBUG_MESSAGE("Fetching session ips from launcher for id: " + pContext->sessionIdentifier() + " user: " + pContext->context().username + " request: " + pContext->request()->debugInfo());
 
    auto fetchEndpoints = [=](ExponentialBackoffPtr pBackoff)
    {
@@ -1240,7 +1240,7 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port + "/" + pContext->request()->uri());
+      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port + "/" + pContext->request()->debugInfo());
 
       implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }
@@ -1630,7 +1630,7 @@ bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
             "Found port token in cookie for session " +
             pContext->sessionIdentifier() +
             " and URI " +
-            pRequest->uri());
+            pRequest->debugInfo());
          int port = detransformPort(pContext, securePort, &portToken, ptrConnection);
 
          if (port < 0)
@@ -1650,7 +1650,7 @@ bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
       }
       else
       {
-         LOG_DEBUG_MESSAGE("Proxying session http server request without port-token cookie: " + pRequest->uri());
+         LOG_DEBUG_MESSAGE("Proxying session http server request without port-token cookie: " + pRequest->debugInfo());
 
          // Logic within the onComplete lambda below is duplicated outside of this else
          // to prevent deadlocking that occured when a condition variable was used.
@@ -1658,7 +1658,7 @@ bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
             "Retrieving port token from launcher for session " +
             pContext->sessionIdentifier() +
             " and URI " +
-            pRequest->uri());
+            pRequest->debugInfo());
 
          Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
@@ -1804,7 +1804,7 @@ bool proxyLocalhostRequest(
       return false;
    }
 
-   LOG_DEBUG_MESSAGE("Proxy launcher to localhost port request: " + request.uri() + " for port: " + port);
+   LOG_DEBUG_MESSAGE("Proxy launcher to localhost port request: " + request.debugInfo() + " for port: " + port);
 
    // find the job information for the requested session
    std::string project = http::util::urlEncode(context.scope.projectId().asString());
@@ -1827,7 +1827,7 @@ bool proxyLocalhostRequest(
                boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
                pRequest->assign(request);
 
-               LOG_DEBUG_MESSAGE("Has cached endpoint but no sessionSslCert - proxy localhost port - fetching session Ssl cert: " + request.uri() + " and port: " + port);
+               LOG_DEBUG_MESSAGE("Has cached endpoint but no sessionSslCert - proxy localhost port - fetching session Ssl cert: " + request.debugInfo() + " and port: " + port);
                getLauncherSessionJobInfo(context.scope.sessionId(), context.username,
                   [=](const SessionJobInfo& jobInfo, const bool cachedJobInfo)
                   {
@@ -1878,7 +1878,7 @@ bool proxyLocalhostRequest(
           boost::shared_ptr<http::IAsyncClient> pClient;
           if (isSessionSslEnabled(context.scope.isVSCode()))
           {
-             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).uri() + " to localhost port of https://" + sessionEndpoint.host + ":" + proxyPort);
+             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of https://" + sessionEndpoint.host + ":" + proxyPort);
              pClient.reset(new server_core::http::LocalhostAsyncClientSsl(ptrConnection->ioService(),
                                                                           sessionEndpoint.host,
                                                                           proxyPort,
@@ -1890,7 +1890,7 @@ bool proxyLocalhostRequest(
           }
           else
           {
-             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).uri() + " to localhost port of http://" + sessionEndpoint.host + ":" + proxyPort);
+             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of http://" + sessionEndpoint.host + ":" + proxyPort);
              pClient.reset(new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(),
                                                                        sessionEndpoint.host,
                                                                        proxyPort,

@@ -33,7 +33,8 @@ http::AsyncServer* httpServerCreate(const http::Headers& additionalHeaders)
                                            rstudio::core::FileMode::ALL_READ_WRITE,
                                            !options().wwwEnableOriginCheck(),
                                            options().wwwAllowedOrigins(),
-                                           additionalHeaders);
+                                           additionalHeaders,
+                                           options().statsMonitorSeconds());
 }
 
 Error httpServerInit(http::AsyncServer* pAsyncServer)
