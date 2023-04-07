@@ -1,6 +1,6 @@
 <script lang="ts">
 import { licenseState } from './load';
-import { useFileDialog } from '@vueuse/core';
+import { useEventListener, useFileDialog } from '@vueuse/core';
 import { logString } from '../../renderer-logging';
 import { initI18n } from '../../../main/i18n-manager';
 import { t } from 'i18next';
@@ -69,7 +69,8 @@ export default {
       activeTab: this.licenseTabTitle,
     };
   },
-  async mounted() {
+  mounted() {
+    useEventListener(document, 'keyup', this.onMaybeEscKeyUp);
     this.licenseState = licenseState;
     this.getLicenseData();
   },
@@ -77,16 +78,28 @@ export default {
     // showDevTools() {
     //   (window as any).callbacks.showDevTools();
     // },
-    closeWindow() {
-      logString('debug', 'closing window');
-      window.close();
+    onMaybeEscKeyUp(event: KeyboardEvent) {
+      if (event.key === 'Escape') this.closeDialog();
+    },
+    closeDialog() {
+      logString('debug', 'closing license dialog');
+      if (this.licenseIsExpired()) {
+        this.doQuitApplication();
+        window.close();
+      } else {
+        window.close();
+      }
     },
     browse() {
       open();
     },
     doRemoveLicense() {
       // TODO: implement
-      window.alert('TODO');
+      window.alert('TODO: remove license');
+    },
+    doQuitApplication() {
+      // TODO: quit the application
+      window.alert('TODO: quit RStudio due to license expiry');
     },
     getLicenseStatusDescription() {
       (window as any).desktopBridge.getLicenseStatusDescription((response: string) => {
@@ -121,10 +134,18 @@ export default {
       this.getLicensee();
     },
     setActiveTab(tab: string) {
+      if (tab === this.licenseTabTitle) {
+        (this.$refs.licenseTabButton as HTMLButtonElement).focus();
+      } else {
+        (this.$refs.diagnosticsTabButton as HTMLButtonElement).focus();
+      }
       this.activeTab = tab;
     },
     isActiveTab(tab: string): boolean {
       return this.activeTab === tab;
+    },
+    switchTabs() {
+      this.setActiveTab(this.isActiveTab(this.licenseTabTitle) ? this.diagnosticsTabTitle : this.licenseTabTitle);
     },
     licenseIsActivated(): boolean {
       return this.licenseState.status === 'activated';
@@ -137,30 +158,51 @@ export default {
 </script>
 
 <template>
-  <div class="dialog-container" id="license-dialog-container">
+  <div
+    class="dialog-container"
+    id="license-dialog-container"
+    role="dialog"
+    :title="dialogTitle"
+    aria-modal="true"
+    aria-labelledby="license-dialog-header"
+  >
     <div class="dialog-header" id="license-dialog-header">{{ dialogTitle }}</div>
-    <div class="dialog-navigation" role="tablist" id="license-dialog-navigation">
+    <div
+      class="dialog-navigation"
+      role="tablist"
+      id="license-dialog-navigation"
+      aria-label="License Dialog Tabs"
+      aria-orientation="horizontal"
+      @keydown.left="switchTabs()"
+      @keydown.right="switchTabs()"
+      @keydown.home="setActiveTab(licenseTabTitle)"
+      @keydown.end="setActiveTab(diagnosticsTabTitle)"
+    >
       <button
         role="tab"
         :aria-selected="isActiveTab(licenseTabTitle)"
+        :tabindex="isActiveTab(licenseTabTitle) ? 0 : -1"
         aria-controls="license-tab-panel"
         @click="setActiveTab(licenseTabTitle)"
         :class="isActiveTab(licenseTabTitle) ? 'active-tab' : ''"
         id="license-dialog-license-button"
+        ref="licenseTabButton"
         >{{ licenseTabTitle }}
       </button>
       <button
         role="tab"
         :aria-selected="isActiveTab(diagnosticsTabTitle)"
+        :tabindex="isActiveTab(diagnosticsTabTitle) ? 0 : -1"
         aria-controls="diagnostics-tab-panel"
         @click="setActiveTab(diagnosticsTabTitle)"
         :class="isActiveTab(diagnosticsTabTitle) ? 'active-tab' : ''"
         id="license-dialog-diagnostics-button"
+        ref="diagnosticsTabButton"
         >{{ diagnosticsTabTitle }}
       </button>
     </div>
     <div class="dialog-content" id="license-dialog-content">
-      <div role="tabpanel" id="license-tab-panel" v-if="isActiveTab(licenseTabTitle)">
+      <div role="tabpanel" id="license-tab-panel" v-if="isActiveTab(licenseTabTitle)" aria-labelledby="license-dialog-license-button">
         <div class="license-state" id="license-dialog-license-state">
           {{ licenseState.stateMessage }}
         </div>
@@ -206,10 +248,11 @@ export default {
           </template> -->
         <!-- <button id="refresh-license-button" @click="getLicenseStatusDescription()">Refresh License</button> -->
       </div>
-      <div v-if="isActiveTab(diagnosticsTabTitle)" role="tabpanel" id="diagnostics-tab-panel">
-        <div class="diagnostics-content">
+      <div role="tabpanel" id="diagnostics-tab-panel" v-if="isActiveTab(diagnosticsTabTitle)" aria-labelledby="license-dialog-diagnostics-button">
+        <div class="diagnostics-content" tabindex="0">
           <pre
             id="license-dialog-license-status-description"
+            aria-label="License Diagnostics Status Description"
             >{{ licenseState.statusDescription }}</pre>
         </div>
       </div>
@@ -219,7 +262,8 @@ export default {
     </div>
     <div class="dialog-footer" id="license-dialog-footer">
       <button
-        @click="closeWindow()"
+        @click="closeDialog()"
+        aria-label="Close License Dialog"
         >{{ licenseIsExpired() ? buttonQuit : buttonOk }}
       </button>
     </div>
