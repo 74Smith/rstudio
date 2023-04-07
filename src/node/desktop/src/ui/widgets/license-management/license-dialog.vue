@@ -71,6 +71,7 @@ export default {
   },
   mounted() {
     useEventListener(document, 'keyup', this.onMaybeEscKeyUp);
+    this.setInitialFocus();
     this.licenseState = licenseState;
     this.getLicenseData();
   },
@@ -80,6 +81,9 @@ export default {
     // },
     onMaybeEscKeyUp(event: KeyboardEvent) {
       if (event.key === 'Escape') this.closeDialog();
+    },
+    setInitialFocus() {
+      (this.$refs.closeDialogButton as HTMLButtonElement).focus();
     },
     closeDialog() {
       logString('debug', 'closing license dialog');
@@ -249,7 +253,7 @@ export default {
         <!-- <button id="refresh-license-button" @click="getLicenseStatusDescription()">Refresh License</button> -->
       </div>
       <div role="tabpanel" id="diagnostics-tab-panel" v-if="isActiveTab(diagnosticsTabTitle)" aria-labelledby="license-dialog-diagnostics-button">
-        <div class="diagnostics-content" tabindex="0">
+        <div class="diagnostics-content" :tabindex="isActiveTab(diagnosticsTabTitle) ? 0 : -1">
           <pre
             id="license-dialog-license-status-description"
             aria-label="License Diagnostics Status Description"
@@ -264,6 +268,7 @@ export default {
       <button
         @click="closeDialog()"
         aria-label="Close License Dialog"
+        ref="closeDialogButton"
         >{{ licenseIsExpired() ? buttonQuit : buttonOk }}
       </button>
     </div>
