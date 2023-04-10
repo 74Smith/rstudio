@@ -6,5 +6,9 @@ app.config.unwrapInjectedRef = true;
 app.mount('#app');
 
 export const licenseState = reactive({
-  statusOutput: 'unknown!',
+  statusDescription: 'unknown!',
+  stateMessage: 'empty',
+  status: '',
+  licenseKey: '',
+  licensee: '',
 });

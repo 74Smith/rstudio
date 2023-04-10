@@ -25,6 +25,11 @@ import { findLicenseManagerPath } from './utils-pro';
 import EventEmitter from 'events';
 import { DesktopActivation } from '../activation-overlay';
 import { logger } from '../../core/logger';
+import {
+  getLicenseStateAsMessage,
+  LicenseState,
+  licenseStatefromJsonString,
+} from '../../core/activation/license-state';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -32,15 +37,10 @@ export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
  * LicenseEngine: responsible for detecting and monitoring license status by launching
  * license-manager and parsing the results.
  */
-export class LicenseEngine extends EventEmitter
-{
+export class LicenseEngine extends EventEmitter {
   private licenseManager = new LicenseManager();
   private licenseInvoker = new LicenseCommand();
-  licenseKey = '';
-  licenseFile = '';
-  licensee = '';
   mainWindow: BrowserWindow | null = null;
-  daysLeft = 0;
 
   // if true, there is no trial (expired or otherwise)
   hasNoTrial = false;
@@ -66,12 +66,12 @@ export class LicenseEngine extends EventEmitter
   }
 
   /**
-   * 
-   * @param installPath 
-   * @param devMode 
-   * @returns 
+   *
+   * @param installPath
+   * @param devMode
+   * @returns
    */
-  locateLicenseManager(installPath : FilePath, devMode: boolean): boolean {
+  locateLicenseManager(installPath: FilePath, devMode: boolean): boolean {
     // populate licenseManager values
     this.licenseManager.mode = LicenseMode.LICENSE_UNKNOWN;
     this.licenseManager.licenseManagerPath = findLicenseManagerPath(installPath, devMode);
@@ -87,12 +87,18 @@ export class LicenseEngine extends EventEmitter
     return LicError.OK;
   }
 
-  currentLicenseStateMessage(includeNonAlert = false) : string {
-    // TODO - implement
-    return '';
+  async licenseStateMessage(includeNonAlert = true): Promise<string> {
+    return this.getLicenseState()
+      .then((licenseState: LicenseState) => {
+        return getLicenseStateAsMessage(licenseState, includeNonAlert);
+      })
+      .catch((err) => {
+        logger().logError(err);
+        return '';
+      });
   }
 
-  async licenseStatus(): Promise<string> {
+  async licenseStatusDescription(): Promise<string> {
     return this.licenseInvoker
       .runLicenseCommand('status')
       .then((licenseStatus: string) => {
@@ -122,19 +128,20 @@ export class LicenseEngine extends EventEmitter
     return LicenseMode.LICENSE_UNKNOWN;
   }
 
-  getLicenseKey(): string {
-    // TODO - implement
-    return '';
+  async getLicenseKey(): Promise<string> {
+    return (await this.getLicenseState()).licenseKey;
   }
 
-  getLicensee(): string {
-    // TODO - implement
-    return '';
+  async getLicensee(): Promise<string> {
+    return (await this.getLicenseState()).licensee;
   }
 
-  getLicenseFile(): string {
-    // TODO - implement
-    return '';
+  async getLicenseFile(): Promise<string> {
+    return (await this.getLicenseState()).licenseFile;
+  }
+
+  async getLicenseStatus(): Promise<string> {
+    return (await this.getLicenseState()).status as string;
   }
 
   getTrialType(): TrialType {
@@ -154,8 +161,8 @@ export class LicenseEngine extends EventEmitter
     licenseFilePath: FilePath,
     onInstalled: () => void,
     onError: () => void,
-    onCancel: () => void): Err {
-
+    onCancel: () => void,
+  ): Err {
     // TODO - implement
     return null;
   }
@@ -167,8 +174,8 @@ export class LicenseEngine extends EventEmitter
     parentWidget: BrowserWindow,
     onRemoved: () => void,
     onError: () => void,
-    onCancel: () => void): Err {
-
+    onCancel: () => void,
+  ): Err {
     // TODO - implement
     return null;
   }
@@ -207,9 +214,25 @@ export class LicenseEngine extends EventEmitter
     // TODO - implement
   }
 
+  private async getLicenseState(): Promise<LicenseState> {
+    return this.licenseInvoker
+      .runLicenseCommand('verify')
+      .then((verifyOutput: string) => {
+        const endOfSignature = verifyOutput.indexOf('\n');
+        // TODO: verify outputSignature -- see validateSignedMessage in src/cpp/core/activation/Activation.cpp
+        // const outputSignature = verifyOutput.substring(0, endOfSignature + 1);
+        const licenseJsonString = verifyOutput.substring(endOfSignature + 1);
+        return licenseStatefromJsonString(licenseJsonString);
+      })
+      .catch((err) => {
+        const errorMsg = `Could not retrieve license state: ${err}`;
+        logger().logError(errorMsg);
+        throw Error(errorMsg);
+      });
+  }
+
   // show a messagebox (if message length > 0) then exit the program
   private emitLaunchError(message = '') {
     appState().activation().emitLaunchError(message);
   }
-
 }

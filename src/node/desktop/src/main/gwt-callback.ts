@@ -732,7 +732,23 @@ export class GwtCallback extends EventEmitter {
       return '';
     });
 
-    ipcMain.handle('desktop_get_license_status_message', async () => {
+    ipcMain.handle('desktop_get_license_status_description', async () => {
+      return appState().activation().licenseStatusDescription();
+    });
+
+    ipcMain.handle('desktop_get_license_state_message', async () => {
+      return appState().activation().licenseStateMessage();
+    });
+
+    ipcMain.handle('desktop_get_license_key', async () => {
+      return appState().activation().licenseKey();
+    });
+
+    ipcMain.handle('desktop_get_licensee', async () => {
+      return appState().activation().licensee();
+    });
+
+    ipcMain.handle('desktop_get_license_status', async () => {
       return appState().activation().licenseStatus();
     });
 
@@ -856,7 +872,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_session_server', () => {
-      GwtCallback.unimpl('desktop_get_session_server');
+      // GwtCallback.unimpl('desktop_get_session_server');
       return {};
     });
 
