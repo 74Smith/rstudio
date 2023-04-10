@@ -16,7 +16,7 @@ The use of EFS (Elastic File System) for project sharing directories within AWS 
 
 The following sections outline additional prerequisites that your file system must meet.
 
-#### Access Control Lists {#access-control-lists}
+#### Access Control Lists
 
 To use Project Sharing, the directories hosting the projects to be shared must be on a volume that supports Access Control Lists (ACLs). Posit Workbench uses ACLs to grant collaborators access to shared projects; ordinary file permissions are not modified.
 
@@ -28,7 +28,7 @@ Posit Workbench cannot grant access to shared projects in arbitrary locations. T
 
 By default only projects stored within the users' home directories can be shared. If you want share projects in a different location you can configure Posit Workbench with an additional root directory for all users:
 
-``` {.ini filename="/etc/rstudio/rserver.conf"}
+```{.ini filename="/etc/rstudio/rserver.conf"}
 server-project-sharing-root-dir=/projects
 ```
 
@@ -40,18 +40,17 @@ If you plan to use Project Sharing with NFS-mounted volumes, there are several c
 
 -   We recommend tuning NFS caching with the `actimeo` mount option and a value somewhere between 0 and 2. With `actimeo=0`, caching is disabled for quicker shared project updating, but higher network usage. For values greater than 0, NFS caches file attributes for lower network usage, but larger values make it harder for users working simultaneously in a project to know whether they're seeing each others' latest changes. You will want to test which values give the right trade off for your environment and your users.
 
--   Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
+- Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
 
--   ACL support on NFS is more complicated than ACL support on local file systems. Read [ACLs on Linux NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs) for a discussion of the issues; guidance for configuring specific NFS versions is provided below.
+- ACL support on NFS is more complicated than ACL support on local file systems. Read [ACLs on Linux NFS](http://wiki.linux-nfs.org/wiki/index.php/ACLs) for a discussion of the issues; guidance for configuring specific NFS versions is provided below.
 
 ##### Determining NFS version
 
 Project Sharing works with versions 3 and 4 of the NFS protocol. However, some additional configuration may be necessary depending on the NFS version and underlying filesystem. To determine your NFS client version, run the following command on your Posit Workbench instance:
 
-``` bash
+```bash
 $ nfsstat -m
 ```
-
 You should see `vers=3.0` in the output if you're using NFSv3, and `vers=4.0` if you're using NFSv4. Extra Posit Workbench configuration is required for NFSv4 clients ([see below](#nfsv4)).
 
 ##### NFSv3
@@ -64,7 +63,7 @@ On most systems this is the default, so you need only ensure that `noacl` is not
 
 To test for POSIX compatible ACLs, you can use the `setfacl` command as follows:
 
-``` bash
+```bash
 setfacl -m u:user2:x /home/user1/project
 ```
 
@@ -72,11 +71,11 @@ where `/home/user1/project` is the full path to a directory owned by `user1`, an
 
 Because many Linux systems support POSIX compatible ACLs on the native filesystem, Posit Workbench uses them by default. You can also specify them explicitly as follows:
 
-``` {.ini filename="/etc/rstudio/rsession.conf"}
+```{.ini filename="/etc/rstudio/rsession.conf"}
 nfs-acl-version=nfsv3
 ```
 
-##### NFSv4 {#nfsv4}
+##### NFSv4
 
 Version 4 of the NFS protocol uses a very different permissions and ACL model from Version 3. Not all NFSv4 servers support or expose the NFSv4 ACL model, so check with the server administrator to determine whether the capability exists and/or can be enabled.
 
@@ -84,13 +83,13 @@ Version 4 of the NFS protocol uses a very different permissions and ACL model fr
 
 To test NFSv4 ACL support, you can use the `nfs4_setfacl` command as follows:
 
-``` bash
+```bash
 nfs4_setfacl -a A::user2@domain:rax /home/user1/project
 ```
 
 where `/home/user1/project` is the full path to a directory owned by `user1`, `user2` is another valid user on the system, and `domain` is your system's user domain. Verify that this command succeeds, and that the new ACL entry for `user2@domain` is visible when you retrieve it:
 
-``` bash
+```bash
 nfs4_getfacl /home/user1/project
 ```
 
@@ -102,7 +101,7 @@ NFSv4 ACLs differ from NFSv3 ACLs in that they can associate a *domain* with eac
 
 Tell Posit Workbench the NFSv4 domain you want to use as follows:
 
-``` {.ini filename="/etc/rstudio/rsession.conf"}
+```{.ini filename="/etc/rstudio/rsession.conf"}
 nfs-acl-version=nfsv4
 nfs4-principal-type=username
 nfs4-domain=mydomain.com
@@ -112,7 +111,7 @@ nfs4-domain=mydomain.com
 
 In some environments, it may not be possible to resolve fully qualified `user@domain` security principals on all of the nodes running Posit Workbench. This is common on e.g., Kubernetes nodes which are not domain-joined. In this case, it's possible to use raw User ID (UID) values as security principals in the access control list. You can tell Posit Workbench to write raw UIDs as security principals in NFSv4 access control lists as follows:
 
-``` ini
+```ini
 nfs-acl-version=nfsv4
 nfs4-principal-type=uid
 ```
@@ -123,13 +122,13 @@ Projects can only be shared with users with provisioned local system accounts un
 
 The Posit Workbench user database is scanned to list Project Sharing users. This method of user scanning avoids making calls to the system to determine the available users, and prevents making queries to the system password database (such as LDAP). However, it only lists users who have previously logged in to Posit Workbench. To instead show all users on the server, set the following configuration to scan the system password database:
 
-``` {.ini filename="/etc/rstudio/rsession.conf"}
+```{.ini filename="/etc/rstudio/rsession.conf"}
 project-sharing-enumerate-server-users=1
 ```
 
 When scanning via the system password database, if you're using [sssd](https://fedoraproject.org/wiki/Features/SSSD) with LDAP, you may need to enable user enumeration so that Posit Workbench can search the directory to create a list of users you can share a project with. To do this, set the following in your *sssd.conf* file:
 
-``` ini
+```ini
 [domain/<domainname>]
 enumerate = true
 ```
@@ -142,21 +141,21 @@ You can read more about user enumeration in the [sssd FAQ](https://docs.pagure.o
 
 Inside a shared project, Posit Workbench displays a list of other user sessions that are active inside the shared project. In order to determine the name of each user, the following fields are examined; the first non-empty one will be used.
 
-1.  The first record in the user's [GECOS field](https://en.wikipedia.org/wiki/Gecos_field), representing the user's full name.
-2.  The user's display username, as supplied by [Proxied Authentication](../authenticating_users/proxied_authentication.qmd).
-3.  The user's system username.
+1. The first record in the user's [GECOS field](https://en.wikipedia.org/wiki/Gecos_field), representing the user's full name.
+2. The user's display username, as supplied by [Proxied Authentication](../authenticating_users/proxied_authentication.qmd).
+3. The user's system username.
 
 #### Shared storage
 
 To use Project Sharing, a directory must be specified to which all users on the server can read and write. It must also have the [sticky bit](https://en.wikipedia.org/wiki/Sticky_bit) set, so that users cannot remove each others' content. In a single-server installation, Posit Workbench uses this location by default:
 
-``` bash
+```bash
 /var/lib/rstudio-server/shared-storage
 ```
 
 In a load-balanced configuration, however, Posit Workbench does not provide a default, so it is necessary to provision a path both visible to and writable by all users on the system (typically on the same filesystem on which home directories are mounted). This path can be supplied to Posit Workbench via the `server-shared-storage-path` option, for example:
 
-``` {.ini filename="/etc/rstudio/rserver.conf"}
+```{.ini filename="/etc/rstudio/rserver.conf"}
 server-shared-storage-path=/shared/rstudio-server/shared-storage
 ```
 
@@ -174,6 +173,7 @@ If you are running Posit Workbench with a proxy, you'll need to make sure that y
 
 Project Sharing is enabled by default however you can disable it using the `server-project-sharing` option, for example:
 
-``` {.ini filename="/etc/rstudio/rserver.conf"}
+```{.ini filename="/etc/rstudio/rserver.conf"}
 server-project-sharing=0
 ```
+
