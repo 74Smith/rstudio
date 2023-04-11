@@ -103,12 +103,12 @@ void Config::updateNodes(const std::vector<Node>& newNodes)
    END_LOCK_MUTEX
 }
 
-Error Config::read(bool restart)
+Error Config::read(bool reloadConfig)
 {
    LOCK_MUTEX(mutex_)
    {
       // clear existing data
-      if (!restart)
+      if (!reloadConfig)
       {
          cluster_ = Cluster();
          localNode_ = Node();
@@ -349,7 +349,7 @@ Error Config::read(bool restart)
             LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
          }
 
-         if (!restart)
+         if (!reloadConfig)
          {
             error = initLocalNode(wwwHostName, dbConnection);
             if (error)
@@ -538,7 +538,7 @@ Error Config::read(bool restart)
             error = updateNodeStatus(DbNodeStatus::Online, dbConnection);
 
             // schedule regular update to database to update Last Seen field
-            if (!restart)
+            if (!reloadConfig)
             {
                std::string nodeId = localNode_.id;
                scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
