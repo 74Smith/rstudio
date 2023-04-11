@@ -59,7 +59,7 @@ std::map<std::string, UserGroupCache> s_userGroupCache;
 
 boost::mutex s_groupCacheMutex;
 
-constexpr const std::chrono::duration<double> s_groupCacheDuration = std::chrono::milliseconds(10000);
+constexpr const std::chrono::duration<double> s_groupCacheDuration = std::chrono::milliseconds(5*60*1000);
 
 template <typename T>
 Error groupFrom(const boost::function<int(
@@ -112,7 +112,7 @@ Error groupFrom(const boost::function<int(
    return Success();
 }
 
-void addGroupToCache(const Group& group)
+int addGroupToCache(const Group& group)
 {
    GroupCache cacheEnt;
    cacheEnt.group = group;
@@ -121,8 +121,12 @@ void addGroupToCache(const Group& group)
    {
       s_groupNameCache[group.name] = cacheEnt;
       s_groupIdCache[group.groupId] = cacheEnt;
+
+      return s_groupNameCache.size();
    }
    END_LOCK_MUTEX
+
+   return -1;
 }
 
 Error updateGroupCacheByName(const std::string& name, Group* pGroup, const std::string& opName)
@@ -131,10 +135,10 @@ Error updateGroupCacheByName(const std::string& name, Group* pGroup, const std::
 
    if (!error)
    {
-      addGroupToCache(*pGroup);
+      int newSize = addGroupToCache(*pGroup);
 
-      //LOG_DEBUG_MESSAGE(opName + " to group cache with name: " + name + ":" + std::to_string(pGroup->groupId) +
-      //                  " to cache (size: " + std::to_string(s_groupNameCache.size()) + ") from name lookup");
+      LOG_DEBUG_MESSAGE(opName + " to group cache with name: " + name + ":" + std::to_string(pGroup->groupId) +
+                        " to cache (size: " + std::to_string(newSize) + ") from name lookup");
 
       return Success();
    }
@@ -152,10 +156,10 @@ Error updateGroupCacheById(gid_t gid, Group* pGroup, const std::string& opName)
 
    if (!error)
    {
-      addGroupToCache(*pGroup);
+      int newSize = addGroupToCache(*pGroup);
 
-      //LOG_DEBUG_MESSAGE(opName + " to group cache with: " + pGroup->name + ":" + std::to_string(gid) +
-      //                  " to cache (size: " + std::to_string(s_groupNameCache.size()) + ") from id lookup");
+      LOG_DEBUG_MESSAGE(opName + " to group cache with: " + pGroup->name + ":" + std::to_string(gid) +
+                        " to cache (size: " + std::to_string(newSize) + ") from id lookup");
 
       return Success();
    }
@@ -211,53 +215,125 @@ std::vector<GidType> updateUserGroupCache(const User& user, const std::string& o
    return groupIds;
 }
 
+bool getGroupFromNameCache(const std::string& name, Group* pGroup, bool* pExpired)
+{
+   std::chrono::steady_clock::time_point cacheTime;
+   Group cacheGroup;
+
+   LOCK_MUTEX(s_groupCacheMutex)
+   {
+      auto it = s_groupNameCache.find(name);
+      if (it == s_groupNameCache.end())
+      {
+         *pExpired = false;
+         return false;
+      }
+      else
+      {
+         cacheGroup = it->second.group;
+         cacheTime = it->second.cacheTime;
+      }
+   }
+   END_LOCK_MUTEX
+
+   std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   if (cacheTime + s_groupCacheDuration > now)
+   {
+      *pGroup = cacheGroup;
+      *pExpired = false;
+      return true;
+   }
+   else
+      *pExpired = true;
+   return false;
+}
+
+bool getGroupFromIdCache(gid_t gid, Group* pGroup, bool* pExpired)
+{
+   std::chrono::steady_clock::time_point cacheTime;
+   Group cacheGroup;
+
+   LOCK_MUTEX(s_groupCacheMutex)
+   {
+      auto it = s_groupIdCache.find(gid);
+      if (it == s_groupIdCache.end())
+      {
+         *pExpired = false;
+         return false;
+      }
+      else
+      {
+         cacheGroup = it->second.group;
+         cacheTime = it->second.cacheTime;
+      }
+   }
+   END_LOCK_MUTEX
+
+   std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   if (cacheTime + s_groupCacheDuration > now)
+   {
+      *pGroup = cacheGroup;
+      *pExpired = false;
+      return true;
+   }
+   else
+      *pExpired = true;
+   return false;
+}
+
+bool getGroupIdsFromUserGroupCache(const std::string& username, std::vector<GidType>* pGroupIds, bool* pExpired)
+{
+   std::chrono::steady_clock::time_point cacheTime;
+   std::vector<GidType> cacheGroupIds;
+
+   LOCK_MUTEX(s_groupCacheMutex)
+   {
+      auto it = s_userGroupCache.find(username);
+      if (it == s_userGroupCache.end())
+      {
+         *pExpired = false;
+         return false;
+      }
+      else
+      {
+         cacheGroupIds = it->second.groupIds;
+         cacheTime = it->second.cacheTime;
+      }
+   }
+   END_LOCK_MUTEX
+
+   std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   if (cacheTime + s_groupCacheDuration > now)
+   {
+      *pGroupIds = cacheGroupIds;
+      *pExpired = false;
+      return true;
+   }
+   else
+      *pExpired = true;
+   return false;
+}
+
 } // anonymous namespace
 
 Error groupFromName(const std::string& name, Group* pGroup)
 {
-   auto it = s_groupNameCache.find(name);
-   if (it == s_groupNameCache.end())
-   {
-      return updateGroupCacheByName(name, pGroup, "Adding by name");
-   }
-   else
-   {
-      std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   bool expired;
 
-      if (it->second.cacheTime + s_groupCacheDuration > now)
-      {
-         *pGroup = it->second.group;
+   if (!getGroupFromNameCache(name, pGroup, &expired))
+      return updateGroupCacheByName(name, pGroup, expired ? "Updating" : "Adding");
 
-         return Success();
-      }
-      else
-      {
-         return updateGroupCacheByName(name, pGroup, "Updating by name");
-      }
-   }
+   return Success();
 }
 
 Error groupFromId(gid_t gid, Group* pGroup)
 {
-   auto it = s_groupIdCache.find(gid);
-   if (it == s_groupIdCache.end())
-   {
-      return updateGroupCacheById(gid, pGroup, "Adding by id");
-   }
-   else
-   {
-      std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   bool expired;
 
-      if (it->second.cacheTime + s_groupCacheDuration > now)
-      {
-         *pGroup = it->second.group;
-         return Success();
-      }
-      else
-      {
-         return updateGroupCacheById(gid, pGroup, "Updating by id");
-      }
-   }
+   if (!getGroupFromIdCache(gid, pGroup, &expired))
+      return updateGroupCacheById(gid, pGroup, expired ? "Updating" : "Adding");
+
+   return Success();
 }
 
 /**
@@ -269,24 +345,13 @@ std::vector<GidType> userGroupIds(const User& user)
 {
    const std::string& username = user.getUsername();
 
-   auto it = s_userGroupCache.find(username);
-   if (it == s_userGroupCache.end())
-   {
-      return updateUserGroupCache(user, "Adding");
-   }
-   else
-   {
-      std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   bool expired;
+   std::vector<GidType> groupIds;
 
-      if (it->second.cacheTime + s_groupCacheDuration > now)
-      {
-         return it->second.groupIds;
-      }
-      else
-      {
-         return updateUserGroupCache(user, "Updating");
-      }
-   }
+   if (!getGroupIdsFromUserGroupCache(username, &groupIds, &expired))
+      return updateUserGroupCache(user, expired ? "Updating" : "Adding");
+ 
+   return groupIds;
 }
 
 Error userGroups(const std::string& userName, std::vector<Group>* pGroups)
@@ -315,6 +380,23 @@ Error userGroups(const std::string& userName, std::vector<Group>* pGroups)
    }
 
    return Success();
+}
+
+void removeUserFromGroupCache(const std::string& username)
+{
+   int newSize;
+   LOCK_MUTEX(s_groupCacheMutex)
+   {
+      auto it = s_userGroupCache.find(username);
+      if (it != s_userGroupCache.end())
+      {
+          s_userGroupCache.erase(username);
+      }
+      newSize = s_userGroupCache.size();
+   }
+   END_LOCK_MUTEX
+
+   LOG_DEBUG_MESSAGE("Removed user: " + username + " from group cache - (now: " + std::to_string(newSize) + ")");
 }
 
 } // namespace group
