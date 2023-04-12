@@ -20,6 +20,8 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 
+#include <core/Log.hpp>
+
 #include <acl/libacl.h>
 
 using namespace rstudio::core;
@@ -101,6 +103,7 @@ Error PosixAclEntry::getUid(uid_t* pUid)
       *pUid = *pEntryUid;
       return Success();
    }
+   LOG_DEBUG_MESSAGE("No uid associated with nfs3 acl - errno: " + std::to_string(errno));
    return systemError(errno, ERROR_LOCATION);
 }
 
