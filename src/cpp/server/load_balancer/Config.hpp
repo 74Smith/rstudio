@@ -68,7 +68,7 @@ private:
    friend Config& config();
 
 public:
-   core::Error read(bool restart);
+   core::Error read(bool reloadingConfig);
    void readNodeUpdate(const Node& node);
 
    bool isActive() const
