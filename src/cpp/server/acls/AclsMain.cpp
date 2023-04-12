@@ -395,7 +395,10 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
             uid_t uid = 0;
             error = pAclEntry->getUid(&uid);
             if (error)
+            {
+               error.addProperty("path", subDirPath);
                LOG_ERROR(error);
+            }
             else
             {
                if (checkedUsers.find(uid) != checkedUsers.end())
@@ -449,7 +452,10 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          uid_t uid = 0;
          error = pAclEntry->getUid(&uid);
          if (error)
+         {
+            LOG_DEBUG_MESSAGE("Ignoring acl entry with no uid for path: " + currentDir.getAbsolutePath());
             continue;
+         }
 
          // if user doesn't have permissions in any subdir, remove their
          // permissions from the parent dir
@@ -580,7 +586,10 @@ Error applyAcl(const AclProvider& provider,
    AclEntryList aclEntries;
    error = pAcl->getEntries(&aclEntries);
    if (error)
+   {
+      LOG_DEBUG_MESSAGE("Error getting acl entries: " + error.asString());
       return error;
+   }
    BOOST_FOREACH(const boost::shared_ptr<AclEntry>& pAclEntry, aclEntries)
    {
       // if this entry corresponds to the requesting UID, let them modify
@@ -593,6 +602,8 @@ Error applyAcl(const AclProvider& provider,
          {
             canModify = true;
          }
+         else
+            LOG_DEBUG_MESSAGE("Error retrieving uid for acl: " + error.asString() + " for path: " + path.getAbsolutePath());
       }
 
       // we're removing all the entries 
@@ -602,7 +613,10 @@ Error applyAcl(const AclProvider& provider,
    // at this point we should know if we can modify the ACL or not; if not, 
    // bail out now
    if (!canModify) 
+   { 
+      LOG_DEBUG_MESSAGE("Did not find acl for uid: " + std::to_string(requestUid));
       return systemError(EACCES, ERROR_LOCATION);
+   }
 
    // add new ACL_USER entries for each user with permissions; exclude the 
    // owner of the file, unless this is a directory (in which case we want 
@@ -625,7 +639,15 @@ Error applyAcl(const AclProvider& provider,
 
    // apply the ACL
    if (!error)
+   {
       error = pAcl->apply();
+      if (error)
+         LOG_DEBUG_MESSAGE("Error applying the acl: " + error.asString());
+   }
+   else
+      LOG_DEBUG_MESSAGE("Error applying the acl: " + error.asString());
+
+  
 
    return error;
 }
@@ -673,7 +695,11 @@ Error applyRecursive(const AclProvider& provider,
       error = applyAcl(provider, requestUid,
             FilePath(it->absolutePath()), it->isDirectory(), userIds);
       if (error)
+      {
+         LOG_DEBUG_MESSAGE("Error applying acl to path: " + it->absolutePath() + ": " + error.asString());
+
          pFailedPaths->push_back(it->absolutePath());
+      }
       else
          *pAnySucceeded = true;
    }
