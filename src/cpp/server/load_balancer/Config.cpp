@@ -17,6 +17,7 @@
 
 #include <iostream>
 #include <set>
+#include <chrono>
 
 #include <boost/algorithm/string/predicate.hpp>
 #include <boost/foreach.hpp>
@@ -91,16 +92,30 @@ Error invalidLineError(const std::string& line, const ErrorLocation& location)
 
 } // anonymous namespace
 
-Error Config::read()
+void Config::updateNodes(const std::vector<Node>& newNodes)
+{
+   LOCK_MUTEX(mutex_)
+   {
+      nodes_ = newNodes;
+      lastRefreshTime_ = std::chrono::steady_clock::now();
+      pendingRefresh_ = false;
+   }
+   END_LOCK_MUTEX
+}
+
+Error Config::read(bool reloadingConfig)
 {
    LOCK_MUTEX(mutex_)
    {
       // clear existing data
-      cluster_ = Cluster();
-      localNode_ = Node();
-      nodes_.clear();
-      balancerScript_ = FilePath();
-      diagnostics_ = DiagnosticsNone;
+      if (!reloadingConfig)
+      {
+         cluster_ = Cluster();
+         localNode_ = Node();
+         nodes_.clear();
+         balancerScript_ = FilePath();
+         diagnostics_ = DiagnosticsNone;
+      }
 
       // check for load balancer node config file
       FilePath configFile = core::system::xdg::findSystemConfigFile(
@@ -334,11 +349,14 @@ Error Config::read()
             LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
          }
 
-         error = initLocalNode(wwwHostName, dbConnection);
-         if (error)
+         if (!reloadingConfig)
          {
-            error.addProperty("description", kConfigErrorDescription);
-            return error;
+            error = initLocalNode(wwwHostName, dbConnection);
+            if (error)
+            {
+               error.addProperty("description", kConfigErrorDescription);
+               return error;
+            }
          }
          // do additional validation
          if (!balancer.empty())
@@ -520,28 +538,31 @@ Error Config::read()
             error = updateNodeStatus(DbNodeStatus::Online, dbConnection);
 
             // schedule regular update to database to update Last Seen field
-            std::string nodeId = localNode_.id;
-            scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
-               boost::posix_time::minutes(server_core::database::getNodeCheckinMinutes()),
-               [nodeId]()
-               {
-                  boost::shared_ptr<IConnection> nodeDbConnection;
-                  Error dbError = verifyConnection(&nodeDbConnection, "update node last seen time");
-                  if (dbError)
+            if (!reloadingConfig)
+            {
+               std::string nodeId = localNode_.id;
+               scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(new PeriodicCommand(
+                  boost::posix_time::minutes(server_core::database::getNodeCheckinMinutes()),
+                  [nodeId]()
                   {
-                     LOG_ERROR(dbError);
-                  }
-                  else
-                  {
-                     Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
-                     if (error)
-                        LOG_ERROR(error);
+                     boost::shared_ptr<IConnection> nodeDbConnection;
+                     Error dbError = verifyConnection(&nodeDbConnection, "update node last seen time");
+                     if (dbError)
+                     {
+                        LOG_ERROR(dbError);
+                     }
                      else
-                        LOG_DEBUG_MESSAGE("Updated last seen time in DB for load balanced node");
+                     {
+                        Error error = updateNodeLastSeenDb(nodeId, nodeDbConnection);
+                        if (error)
+                           LOG_ERROR(error);
+                        else
+                           LOG_DEBUG_MESSAGE("Updated last seen time in DB for load balanced node");
+                     }
+                     return true;
                   }
-                  return true;
-               }
-            )));
+               )));
+            }
          }
          if (error)
          {
@@ -553,7 +574,9 @@ Error Config::read()
    END_LOCK_MUTEX
 
    // read nodes again to get our latest updates
-   rereadNodes(&nodes_);
+   std::vector<Node> newNodes;
+   rereadNodes(&newNodes);
+   updateNodes(newNodes);
 
    return Success();
 }
@@ -574,6 +597,8 @@ Error Config::updateNodeStatus(const DbNodeStatus& status, boost::shared_ptr<ICo
 
 void Config::readNodeUpdate(const Node& node)
 {
+   bool nodeJoined = false;
+   bool nodeUpdated = false;
    LOCK_MUTEX(mutex_)
    {
       auto it = std::find_if(nodes_.begin(), nodes_.end(), [node](const Node& value)
@@ -585,15 +610,13 @@ void Config::readNodeUpdate(const Node& node)
          // If the node is going to be deleted and we didn't already know about it, do nothing
          if (node.dbStatus != DbNodeStatus::Deleting)
          {
-            LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                             " has joined the cluster with the status " + node.getDbStatus() + ".");
+            nodeJoined = true;
             nodes_.push_back(node);
          }
       }
       else
       {
-         LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
-                          " has been updated with the status " + node.getDbStatus() + ".");
+         nodeUpdated = true;
          if (node.dbStatus == DbNodeStatus::Deleting)
             nodes_.erase(it);
          else
@@ -601,6 +624,14 @@ void Config::readNodeUpdate(const Node& node)
       }
    }
    END_LOCK_MUTEX
+
+   // Do logs outside of the mutex
+   if (nodeJoined)
+      LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                       " has joined the cluster with the status " + node.getDbStatus() + ".");
+   if (nodeUpdated)
+      LOG_INFO_MESSAGE("Received Distributed Event that node " + node.id +
+                       " has been updated with the status " + node.getDbStatus() + ".");
 }
 
 Cluster Config::cluster() const
@@ -643,7 +674,10 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
 {
    Error error;
    // reread nodes from database to ensure we have the most up to date data
-   rereadNodes(&nodes_);
+   std::vector<Node> newNodes;
+   rereadNodes(&newNodes);
+   updateNodes(newNodes);
+
    LOCK_MUTEX(mutex_)
    {
       auto node = std::find_if(nodes_.begin(), nodes_.end(), [id](const Node& value)
@@ -991,6 +1025,32 @@ bool Config::localNodeInitialized(const std::string& wwwHostName, boost::shared_
    return !localNode_.empty();
 }
 
+bool Config::startNodesRefresh()
+{
+   LOCK_MUTEX(mutex_)
+   {
+      std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+      if (pendingRefresh_)
+      {
+         // Give up on the last refresh if it has taken too long
+         if (now - pendingStartTime_ > std::chrono::seconds(30))
+         {
+            LOG_WARNING_MESSAGE("Retrying load balancer online nodes refresh after 30 seconds");
+            pendingStartTime_ = now;
+            return true;
+         }
+      }
+      else if (now - lastRefreshTime_ > std::chrono::milliseconds(5000))
+      {
+         pendingStartTime_ = now;
+         pendingRefresh_ = true;
+         return true;
+      }
+   }
+   END_LOCK_MUTEX
+   return false;
+}
+
 std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& priorityNode)
 {
    std::vector<Node> nodes;
@@ -998,7 +1058,14 @@ std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& pri
    if (!priorityNode.empty())
       nodes.push_back(priorityNode);
 
-   rereadNodes(&nodes_);
+   if (startNodesRefresh())
+   {
+      LOG_DEBUG_MESSAGE("Refreshing online nodes from database");
+      std::vector<Node> newNodes;
+      rereadNodes(&newNodes);
+      updateNodes(newNodes);
+   }
+
    LOCK_MUTEX(mutex_)
    {
       for (const Node& node: nodes_)
@@ -1030,7 +1097,10 @@ std::vector<Node> Config::onlineNodes(bool excludeMissedCheckIn, const Node& pri
 
    // protect against unexpected database issue where all nodes are missing their check in
    if (excludeMissedCheckIn && nodes.empty())
+   {
+      LOG_DEBUG_MESSAGE("Retrying onlineNodes due to empty node list");
       nodes = onlineNodes(false, priorityNode);
+   }
 
    return nodes;
 }
@@ -1057,25 +1127,43 @@ std::vector<Node> Config::nodes(const Node& priorityNode) const
 
 Error Config::rereadNodes(std::vector<Node>* pNodes)
 {
-   LOCK_MUTEX(mutex_)
+   LOG_DEBUG_MESSAGE("Start query for load balanced nodes from db");
+   std::string nodesStr;
+   std::vector<Node> newNodes;
+   boost::shared_ptr<IConnection> dbConnection;
+   Error error = verifyConnection(&dbConnection, "failed to refresh balanced nodes from database");
+   if (error)
+      return error;
+   error = readNodes(&newNodes, dbConnection);
+   if (error)
+      return error;
+   bool first = true;
+   std::string nodeStr;
+   for (const Node& node : newNodes)
    {
-      std::vector<Node> newNodes;
-      boost::shared_ptr<IConnection> dbConnection;
-      Error error = verifyConnection(&dbConnection, "failed to refresh balanced nodes from database");
-      if (error)
-         return error;
-      error = readNodes(&newNodes, dbConnection);
-      if (error)
-         return error;
-      *pNodes = newNodes;
+      if (!first) nodeStr += ",";
+      first = false;
+      nodeStr += node.host;
    }
-   END_LOCK_MUTEX
+   *pNodes = newNodes;
+   LOG_DEBUG_MESSAGE("Result load balanced nodes: " + nodeStr);
 
    return Success();
 }
 
-bool Config::isValidNode(const std::string hostName) const
+bool Config::isValidNode(const std::string hostAndPort) const
 {
+   std::size_t cpos = hostAndPort.find(':');
+   std::string hostName;
+   if (cpos != std::string::npos && hostAndPort.size() > cpos + 1)
+   {
+      // TODO: remove this one
+      LOG_DEBUG_MESSAGE("Removing port number in isValidNode");
+      hostName = hostAndPort.substr(cpos + 1);
+   }
+   else
+      hostName = hostAndPort;
+
    LOCK_MUTEX(mutex_)
    {
       BOOST_FOREACH(const Node& node, nodes_)
@@ -1087,6 +1175,23 @@ bool Config::isValidNode(const std::string hostName) const
    END_LOCK_MUTEX
 
    return false;
+}
+
+const std::string Config::debugNodeList() const
+{
+   std::string result;
+   bool first = true;
+   LOCK_MUTEX(mutex_)
+   {
+      for(const Node& node : nodes_)
+      {
+         if (!first) result += ", ";
+         first = false;
+         result += node.host;
+      }
+   }
+   END_LOCK_MUTEX
+   return result;
 }
 
 bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode)

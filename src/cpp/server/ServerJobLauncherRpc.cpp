@@ -26,6 +26,7 @@
 #include <core/DistributedEvents.hpp>
 #include <core/SocketRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
+#include <core/system/User.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -129,7 +130,7 @@ Error setJobContainerParams(const rstudio::job_launcher::impls::JobPtr& pJob,
    // Get user info
    core::system::User userInfo;
    const auto userIdError =
-       core::system::User::getUserFromIdentifier(username, userInfo);
+       core::system::getUserFromUsername(username, userInfo);
    if (userIdError)
    {
       return userIdError;
@@ -1574,7 +1575,7 @@ void getUserDetails(const std::string& username,
    json::JsonRpcResponse response;
 
    core::system::User userInfo;
-   Error error = core::system::User::getUserFromIdentifier(username, userInfo);
+   Error error = core::system::getUserFromUsername(username, userInfo);
    if (error)
    {
       LOG_ERROR(error);

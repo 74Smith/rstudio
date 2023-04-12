@@ -1977,6 +1977,8 @@ void registerFileMonitor(const FilePath& filePath,
    if (!filePath.exists())
       return;
 
+  LOG_DEBUG_MESSAGE("Monitor file system changes for path: " + filePath.getAbsolutePath());
+
    core::system::file_monitor::registerMonitor(filePath,
                                                recursive,
                                                noFilter,

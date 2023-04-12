@@ -68,7 +68,7 @@ private:
    friend Config& config();
 
 public:
-   core::Error read();
+   core::Error read(bool reloadingConfig);
    void readNodeUpdate(const Node& node);
 
    bool isActive() const
@@ -112,6 +112,8 @@ public:
 
    bool isValidNode(const std::string hostName) const;
 
+   const std::string debugNodeList() const;
+
    bool findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo& jobInfo, Node* pNode);
 
    bool findNodeForHost(const std::string& host, Node* pNode);
@@ -126,11 +128,16 @@ private:
    bool localNodeInitialized(const std::string& wwwHostName, boost::shared_ptr<database::IConnection> dbConnection);
    core::Error updateNodeStatus(const DbNodeStatus& status,
                                 boost::shared_ptr<database::IConnection> dbConnection);
+   bool startNodesRefresh();
+   void updateNodes(const std::vector<Node>& newNodes);
 
    mutable boost::mutex mutex_;
    Cluster cluster_;
    Node localNode_;
    std::vector<Node> nodes_;
+   std::chrono::steady_clock::time_point lastRefreshTime_;
+   std::chrono::steady_clock::time_point pendingStartTime_;
+   bool pendingRefresh_;
    Balancer balancer_;
    core::FilePath balancerScript_;
    Diagnostics diagnostics_;
