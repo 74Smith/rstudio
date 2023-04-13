@@ -1,0 +1,61 @@
+pipeline {
+    triggers {
+      cron "H H * * 6"
+    }
+    options {
+      disableConcurrentBuilds()
+      buildDiscarder logRotator(artifactDaysToKeepStr: '', artifactNumToKeepStr: '', daysToKeepStr: '', numToKeepStr: '100')
+    }
+    parameters {
+      string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack Channel'
+    }
+    agent {
+        label "linux && x86_64"
+    }
+
+    environment {
+      GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+      RSTUDIO_VERSION_FLOWER = ""
+      BASE_IMAGE = ""
+    }
+
+    stages {
+
+      stage('Load Utils') {
+        steps {
+          script {
+            utils = load "${env.WORKSPACE}/utils.groovy"
+            RSTUDIO_VERSION_FLOWER = utils.getFlower()
+            BASE_IMAGE = "jenkins/ide:pro-jammy-x86_64-${RSTUDIO_VERSION_FLOWER}"
+          }
+        }
+      }
+
+      stage('Run Snyk') {
+        environment {
+          SNYK_TOKEN = credentials('snyk-auth-token')
+        }
+        agent {
+          dockerfile {
+            filename 'docker/jenkins/Dockerfile.snyk'
+            registryCredentialsId 'ecr:us-east-1:aws-build-role'
+            registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+            additionalBuildArgs "--build-arg BASE_IMAGE=${BASE_IMAGE}" + ' --build-arg GITHUB_LOGIN=${GITHUB_LOGIN}'
+            reuseNode true
+          }
+        }
+        steps {
+          dir('src/node/snyk-scan') {
+            sh "npm ci && npm run monitor"
+          }
+        }
+      }
+
+    }
+
+    post {
+       always {
+          sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}> ${currentBuild.result ?: 'SUCCESS'}"
+       }
+    }
+}
