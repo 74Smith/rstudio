@@ -19,11 +19,14 @@ import { FilePath } from '../core/file-path';
 import { LicenseEngine } from './pro/license-engine';
 
 export class DesktopActivation extends EventEmitter {
-  static LICENSE_LOST = 'desktop-activation-license_lost';
   static LAUNCH_FIRST_SESSION = 'desktop-activation-launch_first_session';
   static LAUNCH_ERROR = 'desktop-activation-launch_error';
+
+  // pro-only start
+  static LICENSE_LOST = 'desktop-activation-license_lost';
   static DETECT_LICENSE = 'desktop-activation-detect_license';
   private licenseEngine: LicenseEngine = new LicenseEngine();
+  // pro-only end
 
   getInitialLicense(installPath: FilePath, devMode: boolean): void {
     this.licenseEngine.on(DesktopActivation.DETECT_LICENSE, this.licenseEngine.detectLicense.bind(this.licenseEngine));
@@ -31,6 +34,57 @@ export class DesktopActivation extends EventEmitter {
     if (this.licenseEngine.locateLicenseManager(installPath, devMode)) {
       this.licenseEngine.emit(DesktopActivation.DETECT_LICENSE);
     }
+  }
+
+  /**
+   * Set main window, so we can supply it as default parent of message boxes
+   */
+  setMainWindow(window: BrowserWindow): void {
+    this.licenseEngine.setMainWindow(window);
+  }
+
+  /**
+   * @returns Name of product edition, for use in UI
+   */
+  editionName(): string {
+    return 'RStudio Pro';
+  }
+
+  /**
+   * start a session after validating initial license
+   */
+  emitLaunchFirstSession(): void {
+    this.emit(DesktopActivation.LAUNCH_FIRST_SESSION);
+  }
+
+  /**
+   * show a messagebox (if message is non-empty) then exit the program
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  emitLaunchError(message: string): void {
+    this.emit(DesktopActivation.LAUNCH_ERROR, message);
+  }
+
+  // pro-only below
+
+  /**
+   * detect (or re-detect) license status
+   */
+  emitDetectLicense(): void {}
+
+  /**
+   * license has been lost while using the program
+   */
+  emitLicenseLostSignal(): void {}
+
+  /**
+   * no longer need to show a license warning bar
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  emitUpdateLicenseWarningBarSignal(message: string): void {}
+
+  getLicenseEngine(): LicenseEngine {
+    return this.licenseEngine;
   }
 
   allowProductUsage(): boolean {
@@ -62,54 +116,5 @@ export class DesktopActivation extends EventEmitter {
    */
   async licenseStatusDescription(): Promise<string> {
     return this.licenseEngine.licenseStatusDescription();
-  }
-
-  /**
-   * Set main window, so we can supply it as default parent of message boxes
-   */
-  setMainWindow(window: BrowserWindow): void {
-    this.licenseEngine.setMainWindow(window);
-  }
-
-  /**
-   * @returns Name of product edition, for use in UI
-   */
-  editionName(): string {
-    return 'RStudio Pro';
-  }
-
-  /**
-   * license has been lost while using the program
-   */
-  emitLicenseLostSignal(): void {}
-
-  /**
-   * no longer need to show a license warning bar
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  emitUpdateLicenseWarningBarSignal(message: string): void {}
-
-  /**
-   * start a session after validating initial license
-   */
-  emitLaunchFirstSession(): void {
-    this.emit(DesktopActivation.LAUNCH_FIRST_SESSION);
-  }
-
-  /**
-   * show a messagebox (if message is non-empty) then exit the program
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  emitLaunchError(message: string): void {
-    this.emit(DesktopActivation.LAUNCH_ERROR, message);
-  }
-
-  /**
-   * detect (or re-detect) license status
-   */
-  emitDetectLicense(): void {}
-
-  getLicenseEngine(): LicenseEngine {
-    return this.licenseEngine;
   }
 }
