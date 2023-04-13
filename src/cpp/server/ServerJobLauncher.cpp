@@ -35,6 +35,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixGroup.hpp>
+#include <core/system/User.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
 
@@ -1916,7 +1917,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 {
    // get user details
    core::system::User user;
-   Error error = core::system::User::getUserFromIdentifier(profile.context.username, user);
+   Error error = core::system::getUserFromUsername(profile.context.username, user);
    if (error)
       return error;
 
@@ -2147,7 +2148,7 @@ Error sendJobSessionRequest(const http::Request& request,
 
               for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
               {
-                  // When local-launcher-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
+                  // When launcher-local-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
                   // Either we retry by proxying it to another rserver, or for the distributed events case we just skip these
                   // requests because the distributed event goes to all rserver nodes.
                   if (load_balancer::needsServerProxy(endpoint.host))
@@ -2185,7 +2186,7 @@ Error sendJobSessionRequest(const http::Request& request,
 
            for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
            {
-               // When local-launcher-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
+               // When launcher-local-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
                // Either we retry by proxying it to another rserver, or for the distributed events case we just skip these
                // requests because the distributed event goes to all rserver nodes.
                if (load_balancer::needsServerProxy(endpoint.host))

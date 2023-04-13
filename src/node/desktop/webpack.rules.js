@@ -32,6 +32,6 @@ module.exports = [
     loader: 'vue-loader',
     options: {
       ts: 'ts-loader',
-    }
-  }
+    },
+  },
 ];

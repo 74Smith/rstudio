@@ -18,7 +18,11 @@ import { assert } from 'chai';
 
 import { FilePath } from '../../../src/core/file-path';
 import {
-  fixupExecutablePath, generateRandomPort, generateShortenedUuid, generateUuid, isCentOS
+  fixupExecutablePath,
+  generateRandomPort,
+  generateShortenedUuid,
+  generateUuid,
+  isCentOS,
 } from '../../../src/core/system';
 
 describe('System', () => {

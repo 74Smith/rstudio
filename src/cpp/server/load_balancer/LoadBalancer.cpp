@@ -376,7 +376,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
    {
       if (!config().isValidNode(hostNode))
       {
-         LOG_WARNING_MESSAGE("Warning host_node query param that's not in load-balancer nodes list: " + hostNode);
+         LOG_WARNING_MESSAGE("Warning host_node query param: " + hostNode + " not in load-balancer nodes list: " + config().debugNodeList());
 
          // Ignoring invalid host_node parameters
          hostNode = std::string();
@@ -834,7 +834,8 @@ bool reloadConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
 
-   Error error = config().read();
+   // Using reloadConfig=true to avoid doubling-up initialization
+   Error error = config().read(true);
    if (error)
    {
       LOG_ERROR_MESSAGE("Failed to reload load-balancer configuration");
@@ -960,8 +961,8 @@ void handleDistributedEvent(const DistributedEvent& event)
 
 Error initialize()
 {
-   // read the current load balancing configuration
-   Error error = config().read();
+   // read the current load balancing configuration, passing reloadConfig=false to initialize the config
+   Error error = config().read(false);
    if (error)
       return error;
 
