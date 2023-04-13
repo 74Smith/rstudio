@@ -674,6 +674,52 @@ export function getDesktopBridge() {
 
     // pro-only start
 
+    showLicenseDialog: () => {
+      ipcRenderer.send('desktop_show_license_dialog');
+    },
+
+    getLicenseStatusDescription: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_license_status_description')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicenseStatusDescription', error));
+    },
+
+    getLicenseStateMessage: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_license_state_message')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicenseStateMessage', error));
+    },
+
+    getLicenseKey: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_license_key')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicenseKey', error));
+    },
+
+    getLicensee: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_licensee')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicensee', error));
+    },
+
+    getLicenseStatus: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_license_status')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicenseStatus', error));
+    },
+
+    allowProductUsage: (callback: VoidCallback<boolean>) => {
+      ipcRenderer
+        .invoke('desktop_allow_product_usage')
+        .then((allow) => callback(allow))
+        .catch((error) => reportIpcError('allowProductUsage', error));
+    },
+
     // pro-only end
   };
 }

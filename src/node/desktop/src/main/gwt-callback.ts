@@ -54,6 +54,7 @@ import {
   resolveAliasedPath,
 } from './utils';
 import { activateWindow, focusedWebContents } from './window-utils';
+import { LicenseManagementWindow } from '../ui/widgets/license-management';
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -848,7 +849,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_session_server', () => {
-      GwtCallback.unimpl('desktop_get_session_server');
+      // GwtCallback.unimpl('desktop_get_session_server');
       return {};
     });
 
@@ -919,6 +920,39 @@ export class GwtCallback extends EventEmitter {
     });
 
     // pro-only license start
+
+    ipcMain.on('desktop_show_license_dialog', () => {
+      const licenseManagement = new LicenseManagementWindow(this.mainWindow.window);
+      licenseManagement
+        .showModal()
+        .then(() => {})
+        .catch(() => {});
+    });
+
+    ipcMain.handle('desktop_get_license_status_description', async () => {
+      return appState().activation().licenseStatusDescription();
+    });
+
+    ipcMain.handle('desktop_get_license_state_message', async () => {
+      return appState().activation().licenseStateMessage();
+    });
+
+    ipcMain.handle('desktop_get_license_key', async () => {
+      return appState().activation().licenseKey();
+    });
+
+    ipcMain.handle('desktop_get_licensee', async () => {
+      return appState().activation().licensee();
+    });
+
+    ipcMain.handle('desktop_get_license_status', async () => {
+      return appState().activation().licenseStatus();
+    });
+
+    ipcMain.handle('desktop_allow_product_usage', () => {
+      GwtCallback.unimpl('desktop_allow_product_usage');
+      return true;
+    });
 
     // pro-only license end
   }
