@@ -104,10 +104,10 @@ Error dropCaps()
 }
 
 Error addUidPerms(const std::vector<AclPermission>& permissions, uid_t uid, 
-      Acl* pAcl)
+                  Acl* pAcl, bool setDefault)
 {
    boost::shared_ptr<AclEntry> pAclEntry;
-   Error error = pAcl->createEntry(uid, &pAclEntry);
+   Error error = pAcl->createEntry(uid, &pAclEntry, setDefault);
    if (error)
       return error;
 
@@ -119,11 +119,11 @@ Error addUidPerms(const std::vector<AclPermission>& permissions, uid_t uid,
    return Success();
 }
 
-Error addUidPerms(AclPermission permission, uid_t uid, Acl* pAcl)
+Error addUidPerms(AclPermission permission, uid_t uid, Acl* pAcl, bool setDefault)
 {
    std::vector<AclPermission> permissions;
    permissions.push_back(permission);
-   return addUidPerms(permissions, uid, pAcl);
+   return addUidPerms(permissions, uid, pAcl, setDefault);
 }
 
 // This function takes the username, that user's default group id, and the group id to check for in the user.
@@ -212,7 +212,8 @@ Error createAcl(const std::vector<AclPermission>& userPerm,
    {
       if (users[i] != excludeUid)
       {
-         error = addUidPerms(userPerm, users[i], pAcl);
+         // Using setDefault=true so there's a default acl for the project directory
+         error = addUidPerms(userPerm, users[i], pAcl, true);
          if (error)
             return error;
       }
@@ -482,8 +483,9 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          if (existingUsers.find(*newIt) != existingUsers.end())
             continue;
 
-         // add a new entry for the user giving them execute rights
-         error = addUidPerms(AclExecute, *newIt, pAcl.get());
+         // add a new entry for the user giving them execute rights by with setDefault=false so we don't
+         // propagate the "--x" perms to new files
+         error = addUidPerms(AclExecute, *newIt, pAcl.get(), false);
          if (error)
             return error;
 

@@ -52,8 +52,9 @@ int PosixAclPermission(AclPermission permission)
 // PosixAclEntry: POSIX compatible ACL entry
 // -----------------------------------------------------------------------------
 
-PosixAclEntry::PosixAclEntry(const acl_entry_t& source):
-   entry_(source)
+PosixAclEntry::PosixAclEntry(const acl_entry_t& source, const bool setDefault):
+   entry_(source),
+   setDefault_(setDefault)
 {
    // eagerly fetch the permission set associated with the entry
    ::acl_get_permset(entry_, &perms_);
@@ -140,7 +141,7 @@ Error PosixAcl::getEntries(AclEntryList *pEntryList)
       if (::acl_get_tag_type(entry, &entryTag) == 0 &&
           entryTag == ACL_USER)
       {
-         pEntryList->push_back(boost::make_shared<PosixAclEntry>(entry));
+         pEntryList->push_back(boost::make_shared<PosixAclEntry>(entry, false));
       }
 
       // move on to next ACL entry
@@ -149,7 +150,7 @@ Error PosixAcl::getEntries(AclEntryList *pEntryList)
    return Success();
 }
 
-Error PosixAcl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
+Error PosixAcl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault)
 {
    // create the entry and specify the user
    acl_entry_t entry = { 0 };
@@ -161,7 +162,9 @@ Error PosixAcl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
       return systemError(errno, ERROR_LOCATION);
 
    // return new wrapper instance
-   pEntry->reset(new PosixAclEntry(entry));
+   pEntry->reset(new PosixAclEntry(entry, setDefault));
+   if (setDefault)
+      setDefault_ = true;
    return Success();
 }
 
@@ -185,7 +188,7 @@ Error PosixAcl::apply()
 
    // if this is a directory, make the same ACL the default for any new content
    // created in the directory
-   if (path_.isDirectory() &&
+   if (setDefault_ && path_.isDirectory() &&
        ::acl_set_file(path_.getAbsolutePath().c_str(), ACL_TYPE_DEFAULT, acl_) != 0)
       return systemError(errno, ERROR_LOCATION);
 
