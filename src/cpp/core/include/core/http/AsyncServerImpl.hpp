@@ -570,7 +570,9 @@ private:
       if (ec == boost::asio::error::operation_aborted)
          return;
 
-      boost::posix_time::ptime acceptStart;
+      // Warning about performance: until the acceptNextConnection is performed, the server is not accepting
+      // new connections and so it's important no long-running or I/O ops are performed in this next section
+      // or we could lose out on processing opportunities on the server (i.e. a bottleneck)
       try
       {
          if (!ec) 
@@ -578,11 +580,9 @@ private:
             boost::weak_ptr<AsyncConnectionImpl<typename ProtocolType::socket>> weak(ptrNextConnection_);
             addConnection(weak);
             ptrNextConnection_->startReading();
-            acceptStart = ptrNextConnection_->startTime();
          }
          else
          {
-            acceptStart = boost::posix_time::microsec_clock::universal_time();
             // for errors, log and continue (but don't log bad file descriptor
             // since it happens in the ordinary course of shutting down the server)
             if (ec != boost::asio::error::bad_descriptor)
@@ -608,11 +608,6 @@ private:
       // ALWAYS accept next connection
       try
       {
-         boost::posix_time::time_duration acceptDuration = boost::posix_time::microsec_clock::universal_time() - acceptStart;
-         // TODO: Increase this or maybe remove it?
-         if (acceptDuration > boost::posix_time::milliseconds(5))
-            LOG_WARNING_MESSAGE("Request acceptor thread delay > 5ms: " + std::to_string(acceptDuration.total_milliseconds()) + "ms");
-
          acceptNextConnection();
       }
       CATCH_UNEXPECTED_EXCEPTION
