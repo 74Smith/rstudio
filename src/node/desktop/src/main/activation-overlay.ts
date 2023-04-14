@@ -15,41 +15,33 @@
 
 import { BrowserWindow } from 'electron';
 import { EventEmitter } from 'events';
+import { FilePath } from '../core/file-path';
+import { LicenseEngine } from './pro/license-engine';
 
 export class DesktopActivation extends EventEmitter {
   static LAUNCH_FIRST_SESSION = 'desktop-activation-launch_first_session';
   static LAUNCH_ERROR = 'desktop-activation-launch_error';
 
-  getInitialLicense(): void {
-    this.emitLaunchFirstSession();
-  }
+  // pro-only start
+  static LICENSE_LOST = 'desktop-activation-license_lost';
+  static DETECT_LICENSE = 'desktop-activation-detect_license';
+  private licenseEngine: LicenseEngine = new LicenseEngine();
+  // pro-only end
 
-  allowProductUsage(): boolean {
-    return true;
-  }
+  getInitialLicense(installPath: FilePath, devMode: boolean): void {
+    this.licenseEngine.on(DesktopActivation.DETECT_LICENSE, this.licenseEngine.detectLicense.bind(this.licenseEngine));
 
-  /**
-   * @returns License state description if expired or within certain time window before
-   * expiring, otherwise empty string.
-   */
-  currentLicenseStateMessage(): string {
-    // TODO - reimplement
-    return '';
-  }
-
-  /**
-   * @returns Description of license state
-   */
-  licenseStatus(): string {
-    // TODO - reimplement
-    return '';
+    if (this.licenseEngine.locateLicenseManager(installPath, devMode)) {
+      this.licenseEngine.emit(DesktopActivation.DETECT_LICENSE);
+    }
   }
 
   /**
    * Set main window, so we can supply it as default parent of message boxes
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  setMainWindow(window: BrowserWindow): void {}
+  setMainWindow(window: BrowserWindow): void {
+    this.licenseEngine.setMainWindow(window);
+  }
 
   /**
    * @returns Name of product edition, for use in UI
@@ -57,17 +49,6 @@ export class DesktopActivation extends EventEmitter {
   editionName(): string {
     return 'RStudio Pro';
   }
-
-  /**
-   * license has been lost while using the program
-   */
-  emitLicenseLostSignal(): void {}
-
-  /**
-   * no longer need to show a license warning bar
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  emitUpdateLicenseWarningBarSignal(message: string): void {}
 
   /**
    * start a session after validating initial license
@@ -84,8 +65,56 @@ export class DesktopActivation extends EventEmitter {
     this.emit(DesktopActivation.LAUNCH_ERROR, message);
   }
 
+  // pro-only below
+
   /**
    * detect (or re-detect) license status
    */
   emitDetectLicense(): void {}
+
+  /**
+   * license has been lost while using the program
+   */
+  emitLicenseLostSignal(): void {}
+
+  /**
+   * no longer need to show a license warning bar
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  emitUpdateLicenseWarningBarSignal(message: string): void {}
+
+  getLicenseEngine(): LicenseEngine {
+    return this.licenseEngine;
+  }
+
+  allowProductUsage(): boolean {
+    return true;
+  }
+
+  /**
+   * @returns License state description if expired or within certain time window before
+   * expiring, otherwise empty string.
+   */
+  async licenseStateMessage(): Promise<string> {
+    return this.licenseEngine.licenseStateMessage();
+  }
+
+  async licenseKey(): Promise<string> {
+    return this.licenseEngine.getLicenseKey();
+  }
+
+  async licensee(): Promise<string> {
+    return this.licenseEngine.getLicensee();
+  }
+
+  async licenseStatus(): Promise<string> {
+    return this.licenseEngine.getLicenseStatus();
+  }
+
+  /**
+   * @returns Description of license state
+   */
+  async licenseStatusDescription(): Promise<string> {
+    return this.licenseEngine.licenseStatusDescription();
+  }
 }

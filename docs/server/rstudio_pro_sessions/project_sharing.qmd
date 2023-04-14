@@ -36,7 +36,9 @@ server-project-sharing-root-dir=/projects
 
 If you plan to use Project Sharing with NFS-mounted volumes, there are several caveats you should be aware of.
 
-- We recommend mounting NFS with the `noac` mount option. Without this option, NFS caches file attributes, so it may not be possible for users working simultaneously in a project to know whether they're seeing each others' latest changes. The `noac` option does reduce performance, however, so we recommend testing to choose the right trade off for your environment.
+-   We recommend mounting NFS *without* the `noac` mount option as it can impact performance significantly.
+
+-   We recommend tuning NFS caching with the `actimeo` mount option and a value somewhere between 0 and 2. With `actimeo=0`, caching is disabled for quicker shared project updating, but higher network usage. For values greater than 0, NFS caches file attributes for lower network usage, but larger values make it harder for users working simultaneously in a project to know whether they're seeing each others' latest changes. You will want to test which values give the right trade off for your environment and your users.
 
 - Some features which automatically update when directory contents change will not update on NFS. For instance, users may need to manually refresh the Files pane to see new files added by collaborators.
 

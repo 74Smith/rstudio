@@ -14,7 +14,18 @@
  */
 
 import { exec, execSync } from 'child_process';
-import { app, nativeTheme, BrowserWindow, clipboard, dialog, ipcMain, Rectangle, screen, shell, webFrameMain } from 'electron';
+import {
+  app,
+  nativeTheme,
+  BrowserWindow,
+  clipboard,
+  dialog,
+  ipcMain,
+  Rectangle,
+  screen,
+  shell,
+  webFrameMain,
+} from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
 import { existsSync, writeFileSync } from 'fs';
@@ -43,6 +54,7 @@ import {
   resolveAliasedPath,
 } from './utils';
 import { activateWindow, focusedWebContents } from './window-utils';
+import { LicenseManagementWindow } from '../ui/widgets/license-management';
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -532,12 +544,22 @@ export class GwtCallback extends EventEmitter {
     ipcMain.handle(
       'desktop_show_message_box',
       async (event, type, caption, message, buttons, defaultButton, cancelButton) => {
-        const openDialogOptions: MessageBoxOptions = {
-          type: this.convertMessageBoxType(type),
-          title: caption,
-          message: message,
-          buttons: this.convertButtons(buttons),
-        };
+        let openDialogOptions: MessageBoxOptions;
+        if (process.platform === 'darwin') {
+          openDialogOptions = {
+            type: this.convertMessageBoxType(type),
+            message: caption,
+            detail: message,
+            buttons: this.convertButtons(buttons),
+          };
+        } else {
+          openDialogOptions = {
+            type: this.convertMessageBoxType(type),
+            title: caption,
+            message: message,
+            buttons: this.convertButtons(buttons),
+          };
+        }
 
         const focusedWindow = BrowserWindow.getFocusedWindow();
         if (focusedWindow) {
@@ -704,26 +726,12 @@ export class GwtCallback extends EventEmitter {
       ElectronDesktopOptions().setUseGpuDriverBugWorkarounds(!disable);
     });
 
-    ipcMain.on('desktop_show_license_dialog', () => {
-      GwtCallback.unimpl('desktop_show_license_dialog');
-    });
-
     ipcMain.on('desktop_show_session_server_options_dialog', () => {
       GwtCallback.unimpl('desktop_show_session_server_options_dialog');
     });
 
     ipcMain.handle('desktop_get_init_messages', () => {
       return '';
-    });
-
-    ipcMain.handle('desktop_get_license_status_message', () => {
-      GwtCallback.unimpl('desktop_get_license_status_messages');
-      return '';
-    });
-
-    ipcMain.handle('desktop_allow_product_usage', () => {
-      GwtCallback.unimpl('desktop_allow_product_usage');
-      return true;
     });
 
     ipcMain.handle('desktop_get_desktop_synctex_viewer', () => {
@@ -841,7 +849,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.handle('desktop_get_session_server', () => {
-      GwtCallback.unimpl('desktop_get_session_server');
+      // GwtCallback.unimpl('desktop_get_session_server');
       return {};
     });
 
@@ -910,6 +918,43 @@ export class GwtCallback extends EventEmitter {
       }
       return resolveTemplateVar(varName, this.errorPageData);
     });
+
+    // pro-only license start
+
+    ipcMain.on('desktop_show_license_dialog', () => {
+      const licenseManagement = new LicenseManagementWindow(this.mainWindow.window);
+      licenseManagement
+        .showModal()
+        .then(() => {})
+        .catch(() => {});
+    });
+
+    ipcMain.handle('desktop_get_license_status_description', async () => {
+      return appState().activation().licenseStatusDescription();
+    });
+
+    ipcMain.handle('desktop_get_license_state_message', async () => {
+      return appState().activation().licenseStateMessage();
+    });
+
+    ipcMain.handle('desktop_get_license_key', async () => {
+      return appState().activation().licenseKey();
+    });
+
+    ipcMain.handle('desktop_get_licensee', async () => {
+      return appState().activation().licensee();
+    });
+
+    ipcMain.handle('desktop_get_license_status', async () => {
+      return appState().activation().licenseStatus();
+    });
+
+    ipcMain.handle('desktop_allow_product_usage', () => {
+      GwtCallback.unimpl('desktop_allow_product_usage');
+      return true;
+    });
+
+    // pro-only license end
   }
 
   addMacOSVersionError(): void {

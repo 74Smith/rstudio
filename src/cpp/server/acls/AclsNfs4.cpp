@@ -105,6 +105,8 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
          *pUid = *result;
          return Success();
       }
+      else
+         LOG_DEBUG_MESSAGE("Acl owner is not an integer with principalType=uid: " + who + " - trying username");
    }
 
    // if there's a domain specification, remove it so we can examine the
@@ -117,7 +119,11 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
    core::system::User principal;
    Error error = core::system::User::getUserFromIdentifier(who, principal);
    if (error) 
+   {
+      LOG_DEBUG_MESSAGE("Error from getUserFromIdentifier with: " + who);
+      error.addProperty("username", who);
       return error;
+   }
 
    // return the user id
    *pUid = principal.getUserId();

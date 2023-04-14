@@ -34,6 +34,8 @@
 #include <shared_core/SafeConvert.hpp>
 #include <shared_core/system/PosixSystem.hpp>
 
+#include <core/system/PosixGroup.hpp>
+
 #include <core/Thread.hpp>
 #include <core/Log.hpp>
 
@@ -68,14 +70,79 @@ void addUserToCache(User& user)
    END_LOCK_MUTEX
 }
 
+bool getUserFromNameCache(const std::string& in_username, User* pUser, bool* pExpired)
+{
+   std::chrono::steady_clock::time_point cacheTime;
+   User cacheUser;
+
+   LOCK_MUTEX(s_userCacheMutex)
+   {
+      auto it = s_usernameCache.find(in_username);
+      if (it == s_usernameCache.end())
+      {
+         *pExpired = false;
+         return false;
+      }
+      else
+      {
+         cacheUser = it->second.user;
+         cacheTime = it->second.cacheTime;
+      }
+   }
+   END_LOCK_MUTEX
+
+   std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   if (cacheTime + s_userCacheDuration > now)
+   {
+      *pUser = cacheUser;
+      *pExpired = false;
+      return true;
+   }
+   else
+      *pExpired = true;
+   return false;
+}
+
+bool getUserFromIdCache(UidType in_userId, User* pUser, bool* pExpired)
+{
+   std::chrono::steady_clock::time_point cacheTime;
+   User cacheUser;
+
+   LOCK_MUTEX(s_userCacheMutex)
+   {
+      auto it = s_userIdCache.find(in_userId);
+      if (it == s_userIdCache.end())
+      {
+         *pExpired = false;
+         return false;
+      }
+      else
+      {
+         cacheUser = it->second.user;
+         cacheTime = it->second.cacheTime;
+      }
+   }
+   END_LOCK_MUTEX
+
+   std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   if (cacheTime + s_userCacheDuration > now)
+   {
+      *pUser = cacheUser;
+      *pExpired = false;
+      return true;
+   }
+   else
+      *pExpired = true;
+   return false;
+}
+
 Error updateUserCacheByUsername(const std::string& in_username, User& out_user, const std::string& opNameForLog)
 {
    Error error = User::getUserFromIdentifier(in_username, out_user);
    if (!error)
    {
       addUserToCache(out_user);
-      //LOG_DEBUG_MESSAGE(opNameForLog + " user to cache for user: " + in_username + ":" + std::to_string(out_user.getUserId()) +
-      //                  " (size: " + std::to_string(s_usernameCache.size()) + ") by name");
+      LOG_DEBUG_MESSAGE(opNameForLog + " user to cache for user: " + in_username + ":" + std::to_string(out_user.getUserId()) + " by name");
 
       return Success();
    }
@@ -92,8 +159,7 @@ Error updateUserCacheByUserId(const UidType& in_userId, User& out_user, const st
    if (!error)
    {
       addUserToCache(out_user);
-      LOG_DEBUG_MESSAGE("Added user: " + out_user.getUsername() + ":" + std::to_string(in_userId) +
-                        " to cache (size: " + std::to_string(s_usernameCache.size()) + ") from id lookup");
+      LOG_DEBUG_MESSAGE("Added user: " + out_user.getUsername() + ":" + std::to_string(in_userId) + " from id lookup");
 
        return Success();
    }
@@ -108,68 +174,43 @@ Error updateUserCacheByUserId(const UidType& in_userId, User& out_user, const st
 
 Error getUserFromUsername(const std::string& in_username, User& out_user)
 {
-   auto it = s_usernameCache.find(in_username);
-   if (it == s_usernameCache.end())
-   {
-      return updateUserCacheByUsername(in_username, out_user, "Adding");
-   }
-   else 
-   {
-      std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   bool expired;
 
-      if (it->second.cacheTime + s_userCacheDuration > now) 
-      {
-         out_user = it->second.user;
-      }
-      else
-      {
-         return updateUserCacheByUsername(in_username, out_user, "Updating");
-      }
-   }
+   if (!getUserFromNameCache(in_username, &out_user, &expired))
+      return updateUserCacheByUsername(in_username, out_user, expired ? "Updating" : "Adding");
 
    return Success();
 }
 
 Error getUserFromUserId(UidType in_userId, User& out_user)
 {
-   auto it = s_userIdCache.find(in_userId);
-   if (it == s_userIdCache.end())
-   {
-      return updateUserCacheByUserId(in_userId, out_user, "Adding");
-   }
-   else 
-   {
-      std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+   bool expired;
 
-      if (it->second.cacheTime + s_userCacheDuration > now) 
-      {
-         out_user = it->second.user;
-      }
-      else
-      {
-         return updateUserCacheByUserId(in_userId, out_user, "Updating");
-      }
-   }
+   if (!getUserFromIdCache(in_userId, &out_user, &expired))
+      return updateUserCacheByUserId(in_userId, out_user, expired ? "Updating" : "Adding");
 
    return Success();
 }
 
 void removeUserFromCache(const std::string& in_username)
 {
-   // TODO: mutex for add and remove just so these stay in sync
-   auto it = s_usernameCache.find(in_username);
-   if (it != s_usernameCache.end())
+   int newSize;
+   LOCK_MUTEX(s_userCacheMutex)
    {
-      LOCK_MUTEX(s_userCacheMutex)
+      auto it = s_usernameCache.find(in_username);
+      if (it != s_usernameCache.end())
       {
           UidType uid = it->second.user.getUserId();
           s_usernameCache.erase(in_username);
           s_userIdCache.erase(uid);
       }
-      END_LOCK_MUTEX
-
-      LOG_DEBUG_MESSAGE("Removed user: " + in_username + " from cache - (now: " + std::to_string(s_usernameCache.size()) + ")");
+      newSize = s_usernameCache.size();
    }
+   END_LOCK_MUTEX
+
+   group::removeUserFromGroupCache(in_username);
+
+   LOG_DEBUG_MESSAGE("Removed user: " + in_username + " from cache - (now: " + std::to_string(newSize) + ")");
 }
 
 } // namespace system
