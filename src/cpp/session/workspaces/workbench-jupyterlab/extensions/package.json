@@ -52,6 +52,7 @@
   "dependencies": {
     "@jupyterlab/application": "^3.6.1",
     "@jupyterlab/apputils": "^3.6.1",
+    "@jupyterlab/buildutils": "^3.6.1",
     "@jupyterlab/coreutils": "^5.6.1",
     "@jupyterlab/notebook": "^3.6.1",
     "@jupyterlab/services": "^6.6.1",
@@ -60,7 +61,6 @@
     "@lumino/widgets": "^1.31.1"
   },
   "devDependencies": {
-    "@jupyterlab/buildutils": "^3.6.1",
     "@jupyterlab/builder": "^3.6.1",
     "@playwright/test": "^1.21.1",
     "@types/react-dom": "^18.0.11",
