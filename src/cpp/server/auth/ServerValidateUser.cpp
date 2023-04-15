@@ -48,8 +48,11 @@ bool validateUser(const std::string& username,
    Error error = core::system::getUserFromUsername(username, user);
    if (error)
    {
+      // log the error only if it is unexpected
+      if (!core::system::isUserNotFoundError(error))
+         LOG_ERROR(error);
+
       // not found either due to non-existence or an unexpected error
-      LOG_ERROR(error);
       return false;
    }
 
