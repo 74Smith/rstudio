@@ -77,10 +77,8 @@ public:
       setMessage(message);
    }
 
-   void setMessage(const std::string& message)
-   {
-      LOCK_MUTEX(mutex_)
-      {
+   void setMessage(cons> Describe the approach taken and the tradeoffs involved if non-obvious; add an overview of the solution if it's complicated.
+
          message_ = message;
          msgId_ = core::system::generateShortenedUuid();
       }
@@ -184,7 +182,7 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // This regex is designed to match a Jupyter Lab or Jupyter Notebook URL without matching any other URLs in the output
 // even if they contain ports. Breakdown (without double escapes):
 // \:([\d]+) => Starting with ':', capture all the integer characters (the port of the URL) => CAPTURE INDEX 1
-// (?:\/[\S]+)*? => lazily match groups of '/' followed by non-whitespace characters to allow for proxy URLs
+// (?:\/[\S]+)*? => lazily match groups of '/' followed by non-whitespace characters to allow for alternate www-root-path
 // \/s\/[a-fA-F0-9]\/ => match the /s/<session-id>/ portion of the URL to guarantee it's the Jupyter URL.
 // (?:lab)? => match 'lab' at the end of the URL for Jupyter Lab sessions and skip it for Jupyter Notebook sessions
 // (?:\?token=([\w]+))? => match the token part of the URL and capture the token value, if it exists (token=<token-value>)
