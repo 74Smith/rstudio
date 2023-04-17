@@ -15,27 +15,9 @@
 
 import { FilePath } from '../../core/file-path';
 import { fixupExecutablePath } from '../../core/system';
-import { findComponents } from '../utils';
 
 export function findLicenseManagerPath(installPath: FilePath, devMode: boolean): FilePath {
-
-  let activationPath: FilePath = new FilePath();
-
-  if (devMode) {
-    const [currentPath] = findComponents();
-    activationPath = currentPath.completePath('activation/license-manager');
-  }
-
-  if (activationPath.isEmpty()) {
-    // check for running in a bundle
-    if (installPath.completePath('Info.plist').existsSync()) {
-      activationPath = installPath.completePath('MacOS/license-manager');
-    } else {
-      activationPath = installPath.completePath('bin/license-manager');
-    }
-  }
-  fixupExecutablePath(activationPath);
-  return activationPath;
+  return fixupExecutablePath(installPath.completePath(`${devMode ? 'activation/' : 'bin/'}license-manager`));
 }
 
 export function preventAppQuitOnLastWindowClosed() {
