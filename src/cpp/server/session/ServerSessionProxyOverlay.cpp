@@ -77,8 +77,10 @@ public:
       setMessage(message);
    }
 
-   void setMessage(cons> Describe the approach taken and the tradeoffs involved if non-obvious; add an overview of the solution if it's complicated.
-
+   void setMessage(const std::string& message)
+   {
+      LOCK_MUTEX(mutex_)
+      {
          message_ = message;
          msgId_ = core::system::generateShortenedUuid();
       }
