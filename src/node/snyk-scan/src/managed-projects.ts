@@ -21,10 +21,6 @@ export const MANAGED_PROJECTS: Project[] = [
     path: './src/node/desktop'
   },
   {
-    name: 'Snyk Scan',
-    path: './src/node/snyk-scan'
-  },
-  {
     name: 'OSX Packaging',
     path: './package/osx/scripts'
   },
