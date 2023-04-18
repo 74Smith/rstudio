@@ -1,0 +1,32 @@
+preflight:
+    ./run.sh python3 preflight.py
+
+#build release *args:
+#	./run.sh python3 build_release.py {{release}} {{args}}
+
+publish release *args:
+	./run.sh python3 publish_release.py {{release}} {{args}}
+
+test *args:
+	./run.sh coverage run -m pytest --ignore=build_release_test.py {{args}}
+
+coverage *args:
+	./run.sh coverage {{args}}
+
+#build-integration *args:
+#	./run.sh python3 build_release_integration.py {{args}}
+
+#publish-integration *args:
+#	./run.sh python3 publish_release_integration.py {{args}}
+
+#sync *args: 
+#	./run.sh python3 sync_test_repo.py {{args}}
+
+install-deps:
+	./pip-install-reqs.sh
+
+clean-tmp-dir:
+	rm -rf ./tmp
+
+clean:
+	rm -rf ./env ./__pycache__ ./tmp
