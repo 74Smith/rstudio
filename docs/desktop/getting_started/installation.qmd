@@ -6,6 +6,8 @@ aliases:
 
 ## Installation
 
+The installers that we reference below are available on our [Download RStudio Desktop Pro](https://posit.co/download/rstudio-desktop-pro/) page.
+
 ### Microsoft Windows
 RStudio Pro for Windows requires a 64-bit edition of Microsoft Windows 10 or newer.
 
