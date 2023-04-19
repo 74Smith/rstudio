@@ -710,7 +710,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                         // it was turned off in the Jupyter config. Pass empty string for auth.
                         proxySession("");
                         LOG_WARNING_MESSAGE("Connecting to a Jupyter session without a token for user " + pContext->context().username +
-                         "This may be an insecure configuration when Jupyter sessions are directly accessible over the network. "
+                         ". This may be an insecure configuration when Jupyter sessions are directly accessible over the network. "
                          "To resolve this, remove ServerApp.token='' or NotebookApp.token='' from the Jupyter settings.");
 
                      }
