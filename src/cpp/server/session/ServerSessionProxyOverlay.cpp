@@ -180,10 +180,20 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // The port must be in the first capturing group and the regex must include 'https' if using SSL or
 // if it's not possible to get https in the same output line, override the protocol based on the
 // rserver session-ssl-enabled configuration
-const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
+
+// This regex is designed to match a Jupyter Lab or Jupyter Notebook URL without matching any other URLs in the output
+// even if they contain ports. Breakdown (without double escapes):
+// \:([\d]+) => Starting with ':', capture all the integer characters (the port of the URL) => CAPTURE INDEX 1
+// (?:\/[\S]+)*? => lazily match groups of '/' followed by non-whitespace characters to allow for alternate www-root-path
+// \/s\/[a-fA-F0-9]\/ => match the /s/<session-id>/ portion of the URL to guarantee it's the Jupyter URL.
+// (?:lab)? => match 'lab' at the end of the URL for Jupyter Lab sessions and skip it for Jupyter Notebook sessions
+// (?:\?token=([\w]+))? => match the token part of the URL and capture the token value, if it exists (token=<token-value>)
+// [nested caputre group] ([\w]+) => capture just the value of the token => CAPTURE INDEX 2
+// \n => ensure we get a newline after, so we know we're at the end of the URL
+const char* s_jupyterUrlRegex = "\\:([\\d]+)(?:\\/[\\S]+)*?\\/s\\/[a-fA-F0-9]{21}\\/(?:lab)?(?:\\?token=([\\w]+))?\n";
+
 const char* s_vscodePortRegex = "(?:[Ss]erver listening on|Web UI available at) (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
-boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
 
 boost::mutex s_mutex;
@@ -663,48 +673,68 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false, false,
-          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-          {
-             boost::shared_ptr<std::string> pOutput(new std::string());
-             job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
-              [=](const json::Object& outputJson)
-              {
-                 std::string output;
-                 Error error = json::readObject(outputJson, "output", output);
-                 if (error)
-                 {
-                    errorHandler(systemError(boost::system::errc::protocol_error,
-                                             "Could not parse output json from job output stream: " +
-                                                outputJson.write(),
-                                             ERROR_LOCATION));
-                    return false;
-                 }
+         [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+         {
+            boost::shared_ptr<std::string> pOutput(new std::string());
+            job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
+            [=](const json::Object& outputJson)
+            {
+               std::string output;
+               Error error = json::readObject(outputJson, "output", output);
+               if (error)
+               {
+                  errorHandler(systemError(boost::system::errc::protocol_error,
+                                          "Could not parse output json from job output stream: " +
+                                             outputJson.write(),
+                                          ERROR_LOCATION));
+                  return false;
+               }
 
-                (*pOutput) += output;
+               const bool isVsCode = pContext->context().scope.isVSCode();
+               const bool isJupyter = pContext->context().scope.isJupyter();
 
-                boost::smatch matches;
-                if (boost::regex_search(*pOutput, matches, regex))
-                {
-                   proxySession(matches[1]);
-                   return false;
-                }
+               (*pOutput) += output;
 
-                // newer versions of code-server require setting the password in an env var,
-                // which means we have to calculate the password instead of retrieving it from output
-                if (pContext->context().scope.isVSCode())
-                {
-                   std::string password;
-                   Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
-                   if (error)
-                      LOG_ERROR(error);
+               boost::smatch matches;
+               if (boost::regex_search(*pOutput, matches, regex))
+               {
+                  if (!isJupyter)
+                     proxySession(matches[1]);
+                  else if (matches.size() > 2)
+                  {
+                     if (matches[2].matched)
+                        proxySession(matches[2]);
+                     else 
+                     {
+                        // We matched the Jupyter URL but there was no token which means
+                        // it was turned off in the Jupyter config. Pass empty string for auth.
+                        proxySession("");
+                        LOG_WARNING_MESSAGE("Connecting to a Jupyter session without a token for user " + pContext->context().username +
+                         ". This may be an insecure configuration when Jupyter sessions are directly accessible over the network. "
+                         "To resolve this, remove ServerApp.token='' or NotebookApp.token='' from the Jupyter settings.");
 
-                   proxySession(password);
-                   return false;
-                }
+                     }
+                  }
 
-                return true;
-              }, errorHandler);
-          }, errorHandler);
+                  return false;
+               }
+
+               // newer versions of code-server require setting the password in an env var,
+               // which means we have to calculate the password instead of retrieving it from output
+               if (isVsCode)
+               {
+                  std::string password;
+                  Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
+                  if (error)
+                     LOG_ERROR(error);
+
+                  proxySession(password);
+                  return false;
+               }
+
+               return true;
+            }, errorHandler);
+         }, errorHandler);
       };
 
       // proxy the request
@@ -712,9 +742,13 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
       {
          auto proxySession = [=](const std::string& token)
          {
-            // stamp the auth token on the request
-            pContext->request()->setUri(http::util::addQueryParam(pContext->request()->uri(),
-                                                                  "token=" + token));
+            // If tokens are disabled, the token string will be empty.
+            if (token != "")
+            {
+               // stamp the auth token on the request
+               pContext->request()->setUri(http::util::addQueryParam(pContext->request()->uri(),
+                                                                     "token=" + token));
+            }
 
             // cache token for later quick retrieval
             s_jupyterSessionTokens.insert(pContext->sessionIdentifier(), token);
@@ -732,7 +766,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          }
          else
          {
-            getSessionAuth(s_jupyterTokenRegex, proxySession);
+            getSessionAuth(boost::regex(s_jupyterUrlRegex), proxySession);
          }
       }
       else if (pContext->context().scope.isVSCode())
@@ -819,7 +853,7 @@ boost::regex getPortRegexForJob(const rstudio::job_launcher::impls::JobPtr& pJob
 {
    boost::regex portRegex;
    if (pJob->hasTag(kLauncherJupyterSessionTag))
-      portRegex = s_jupyterPortRegex;
+      portRegex = s_jupyterUrlRegex;
    else if (pJob->hasTag(kLauncherVSCodeSessionTag))
       portRegex = s_vscodePortRegex;
    else if (pJob->hasTag(kLauncherRSessionTag))
