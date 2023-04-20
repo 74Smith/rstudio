@@ -65,8 +65,7 @@ class Acl
 {
 public:
    virtual ~Acl();
-   virtual core::Error createEntry(uid_t uid, 
-         boost::shared_ptr<AclEntry>* pEntry) = 0;
+   virtual core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault) = 0;
    virtual core::Error getEntries(AclEntryList *pEntryList) = 0;
    virtual core::Error removeEntry(AclEntry &entry) = 0;
    virtual core::Error apply() = 0;

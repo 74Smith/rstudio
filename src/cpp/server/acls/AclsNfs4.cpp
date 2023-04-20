@@ -59,9 +59,10 @@ int Nfs4AclPermission(AclPermission permission)
 // -----------------------------------------------------------------------------
 
 Nfs4AclEntry::Nfs4AclEntry(const std::string& principalType,
-   nfs4_ace* source):
+                           nfs4_ace* source, const bool setDefault):
    principalType_(principalType),
-   entry_(source)
+   entry_(source),
+   setDefault_(setDefault)
 {
 }
 
@@ -166,7 +167,7 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
       if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
           pAce->whotype == NFS4_ACL_WHO_NAMED)
       {
-         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(principalType_, pAce));
+         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(principalType_, pAce, false));
       }
 
       pAce = ::nfs4_get_next_ace(&pAce);
@@ -174,7 +175,7 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
    return Success();
 }
 
-Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
+Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault)
 {
    // CONSIDER: should we check for an existing entry to update?
    
@@ -203,7 +204,7 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
    // create a blank entry
    nfs4_ace* pAce = ::nfs4_new_ace(path_.isDirectory() ? 1 : 0, 
          NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
-         path_.isDirectory() ? 
+         path_.isDirectory() && setDefault ?
             NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
          0, /* access mask */
          NFS4_ACL_WHO_NAMED,
@@ -215,8 +216,11 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
    if (::nfs4_insert_ace_at(acl_, pAce, 1) != 0)
       return systemError(errno, ERROR_LOCATION);
 
+   if (setDefault)
+      setDefault_ = setDefault;
+
    // return the entry
-   pEntry->reset(new Nfs4AclEntry(principalType_, pAce));
+   pEntry->reset(new Nfs4AclEntry(principalType_, pAce, setDefault));
    return Success();
 }
 
@@ -240,7 +244,7 @@ Error Nfs4Acl::apply()
    // NFS4_ACE_FILE_INHERIT_ACE or NFS4_ACE_DIRECTORY_INHERIT_ACE flags for other users results in a
    // Deny ACL with those same flags being generated for the owner (under the presumption that the
    // intent is to give those rights *only* to the other users, to the exclusion of the owner).
-   if (path_.isDirectory())
+   if (path_.isDirectory() && setDefault_)
    {
       nfs4_ace* pNewAce = ::nfs4_new_ace(1, // 1 = directory
             NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
@@ -351,7 +355,7 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    {
       nfs4_ace* pNewAce = ::nfs4_new_ace(path.isDirectory() ? 1 : 0, 
             NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
-            path.isDirectory() ? 
+            path.isDirectory() ?
                NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
             mask,
             NFS4_ACL_WHO_NAMED,
