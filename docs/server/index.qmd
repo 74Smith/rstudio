@@ -26,11 +26,7 @@ Posit Workbench allows users to:
 - Use a centralized installation and configuration of R/Python, R/Python packages, TeX, Quarto, and other supporting libraries.
 - Access more powerful computing resources (memory, processors, etc.) available on a well-equipped server.
 
-The documentation applies to both RStudio Server (Open Source) and Posit Workbench (Pro) unless the section is specifically marked `Pro`, in which case it only applies to Posit Workbench.
-
-:::{.callout-note}
-This guide is intended for Posit Workbench server administrators. If you are a Posit Workbench user, please refer to the [Posit Workbench User Guide](https://docs.rstudio.com/ide/server-pro/user). For more information on running Posit Workbench in your organization, please visit <https://www.rstudio.com/products/workbench/>.
-:::
+### About this guide
 
 This guide describes *Posit Workbench*, which adds many enhancements to the open-source version of RStudio Server, including:
 
@@ -48,3 +44,11 @@ This guide describes *Posit Workbench*, which adds many enhancements to the open
 - Ability to restrict access to the server by IP;
 - Customizable server health checks; and
 - Suspend, terminate, or assume control of user sessions; Impersonate users for assistance and troubleshooting.
+
+#### Intended audience
+
+The documentation applies to both RStudio Server (Open Source) and Posit Workbench (Pro) unless the section is specifically marked <span class="pro-feature" style="margin-left: 0">Pro</span>, in which case it only applies to Posit Workbench.
+
+:::{.callout-note}
+This guide is intended for Posit Workbench server administrators. If you are a Posit Workbench user, please refer to the [Posit Workbench User Guide](https://docs.rstudio.com/ide/server-pro/user). For more information on running Posit Workbench in your organization, please visit <https://www.rstudio.com/products/workbench/>.
+:::
