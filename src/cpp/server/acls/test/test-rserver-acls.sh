@@ -7,7 +7,9 @@ if [ "$USER" != "root" ] ; then
    exit 1
 fi	
 
-BASE=/mnt/home/projects-test
+BASE=/tmp/test-acls
+mkdir -p $BASE
+chmod 777 $BASE
 
 USR1=jeff
 USR1_UID=$(id -u $USR1)
@@ -16,7 +18,10 @@ USR2_UID=$(id -u $USR2)
 USR3=rstudio2
 USR3_UID=$(id -u $USR3)
 
+
+# Only needed if using using nfs4 and principal_type username
 NFS4DOMAIN=us-west-2.compute.internal
+PRINCIPAL_TYPE=username
 
 # group all users are in
 SHARED_GROUP=docker
@@ -28,6 +33,7 @@ if command -v nfs4_getfacl &> /dev/null; then
 else
    NFSVERS=nfsv3
    NFSDOMAIN=
+   PRINCIPAL_TYPE=username
 fi
 
 # modes for perms on the root dir
@@ -119,7 +125,7 @@ addAclsForUser()
    proj_dir=$2
    proj_usr=$3
    /usr/lib/rstudio-server/bin/rserver-acls $usr_uid $BASE << EOF
-{"version":"${NFSVERS}","principal_type":"username","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":["${proj_usr}"]}
+{"version":"${NFSVERS}","principal_type":"${PRINCIPAL_TYPE}","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":["${proj_usr}"]}
 EOF
 }
 
@@ -128,7 +134,7 @@ removeAcls()
    usr_uid=$1 
    proj_dir=$2
    /usr/lib/rstudio-server/bin/rserver-acls $usr_uid $BASE << EOF
-{"version":"${NFSVERS}","principal_type":"username","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":[]}
+{"version":"${NFSVERS}","principal_type":"${PRINCIPAL_TYPE}","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":[]}
 EOF
 }
 
@@ -188,7 +194,7 @@ test1()
    local proj_dir=${BASE}/${USR1}-dir1
    newProjDir ${proj_dir} $USR1
 
-   addAclsForUser 1000 $proj_dir $USR2
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
 
    printAcls $proj_dir
    printAcls $BASE
@@ -207,7 +213,7 @@ test2()
    local proj_dir="${BASE}/${USR1}-parent1/sub-dir1"
    newProjDir ${proj_dir} $USR1
 
-   addAclsForUser 1000 $proj_dir $USR2
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
 
    #printAcls $proj_dir
    #printAcls $BASE
@@ -221,7 +227,7 @@ test2()
 
    echo "--- Successfully added acls for $USR2 to $proj_dir ---"
 
-   removeAcls 1000 $proj_dir
+   removeAcls ${USR1_UID} $proj_dir
    #printAcls $proj_dir
    #printAcls $BASE
 
