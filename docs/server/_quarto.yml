@@ -33,7 +33,7 @@ website:
           - text: "Workbench User Guide"
             url: 'https://docs.posit.co/ide/server-pro/user/'
           - text: "RStudio Open Source User Guide"
-            url: 'https://docs.posit.co/id/ide/user/'
+            url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/"      
       - icon: house
