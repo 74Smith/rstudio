@@ -13,6 +13,7 @@
 #### Posit Workbench
 - Added the `session-connections-block-suspend` session option, controlling whether active connections can block suspension of an R session.
 - Added the `session-external-pointers-block-suspend` session option, controlling whether R objects containing external pointers can block suspension of an R session.
+- Updated code server to 4.12.0 to address security vulnerabilities
 
 ### Fixed
 
