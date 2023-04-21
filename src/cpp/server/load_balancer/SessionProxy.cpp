@@ -53,11 +53,11 @@ void SessionProxy::writeProxyResponse(
       if (!origRoute_.empty())
       {
          DIAGNOSTICS("Replacing old route cookie: " + origRoute_.toString() + " with new node cookie: " + handledBy_.toString(),
-                     pRequest->uri());
+                     pRequest->debugInfo());
       }
       else
       {
-         DIAGNOSTICS("Setting new route cookie to " + handledBy_.toString(), pRequest->uri());
+         DIAGNOSTICS("Setting new route cookie to " + handledBy_.toString(), pRequest->debugInfo());
       }
 
       bool secureCookie = options().authCookiesForceSecure() ||
@@ -120,11 +120,11 @@ void maybeLogError(const http::Request& request, Error error)
    {
       error.addProperty("host", request.host());
       error.addProperty("uri", request.uri());
-      LOG_ERROR_MESSAGE("Error communicating with another node in load balanced cluster: " + request.host() + ":" + request.uri());
+      LOG_ERROR_MESSAGE("Error communicating with another node in load balanced cluster: " + request.host() + ":" + request.debugInfoFinal());
       LOG_ERROR(error);
    }
    else
-      LOG_DEBUG_MESSAGE("Load balancer failed to proxy to: " + request.host() + " for request: " + request.uri() + " error: " + error.getSummary());
+      LOG_DEBUG_MESSAGE("Load balancer failed to proxy to: " + request.host() + " for request: " + request.debugInfoFinal() + " error: " + error.getSummary());
 }
 
 } // anonymous namespace
@@ -165,13 +165,13 @@ void SessionProxy::tryNextNode()
          {
             std::string typeStr = node == config().localNode() ? "local" : "remote";
             if (node == origRoute_)
-               LOG_DEBUG_MESSAGE("- Request to " + typeStr + " node from route cookie: " + node.toString() + " for request: " + pRequest_->uri());
+               LOG_DEBUG_MESSAGE("- Request to " + typeStr + " node from route cookie: " + node.toString() + " for request: " + pRequest_->debugInfo());
             else
             {
                if (handledBy_.empty())
-                  LOG_DEBUG_MESSAGE("- New balanced request to " + typeStr + " node: " + node.toString() + " for request: " + pRequest_->uri());
+                  LOG_DEBUG_MESSAGE("- New balanced request to " + typeStr + " node: " + node.toString() + " for request: " + pRequest_->debugInfo());
                else
-                  LOG_DEBUG_MESSAGE("- Failover request: trying next " + typeStr + " node: " + node.toString() + " for request: " + pRequest_->uri());
+                  LOG_DEBUG_MESSAGE("- Failover request: trying next " + typeStr + " node: " + node.toString() + " for request: " + pRequest_->debugInfo());
             }
          }
 
@@ -193,7 +193,7 @@ void SessionProxy::tryNextNode()
       }
       else
       {
-         LOG_DEBUG_MESSAGE("No more nodes to try - returning error for: " + pRequest_->uri());
+         LOG_DEBUG_MESSAGE("No more nodes to try - returning error for: " + pRequest_->debugInfo());
 
          // failed to proxy to a node (this object dies after this call)
          onFailed_();
@@ -233,7 +233,7 @@ void SessionProxy::responseHandler(
       // our work is done -- write the response and allow this object to die
       writeProxyResponse(response, ptrConnection_, pRequest_, ptrDownstreamSocket);
 
-      LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + pRequest_->uri() + " code: " + safe_convert::numberToString(response.statusCode()));
+      LOG_DEBUG_MESSAGE("-- sent load balanced proxy response for: " + pRequest_->debugInfoFinal() + " code: " + safe_convert::numberToString(response.statusCode()));
 
    }
 }
@@ -245,7 +245,7 @@ void SessionProxy::errorHandler(const Error& error)
 {
    LOG_DEBUG_MESSAGE("-- session load balanced proxy error handler: " + error.getSummary() +
                      " for node: " + pRequest_->host() +
-                     " - trying next node for: " + pRequest_->uri());
+                     " - trying next node for: " + pRequest_->debugInfo());
 
    tryNextNode();
 
