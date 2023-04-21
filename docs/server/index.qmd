@@ -7,7 +7,7 @@ aliases:
   - /getting_started/introduction
 ---
 
-<div class="faux-h3" style="font-style:italic">Posit Workbench is the premier developer platform for data science professionals using R and Python.</div> 
+<div class="fancy-text" style="font-style:italic">Posit Workbench is the premier developer platform for data science professionals using R and Python.</div> 
 
 Users can choose between four different IDEs:
 
