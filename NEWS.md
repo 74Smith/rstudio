@@ -4,13 +4,16 @@
 ### New
 
 #### RStudio IDE
-- Updated to Electron 23.1.2 (#12785)
+- Updated to Electron 23.2.4 (#13030)
 - Moved Help panel font size setting to Appearance tab in Global Options (#12816)
 - Update openssl to 1.1.1t for Windows (rstudio/rstudio-pro#3675)
 - Improve visibility of focus rectangles on Server / Workbench Sign In page [Accessibility] (#12846)
+- Added ability to enable minidump generation for Electron crashes (#13025)
 
 #### Posit Workbench
-- 
+- Added the `session-connections-block-suspend` session option, controlling whether active connections can block suspension of an R session.
+- Added the `session-external-pointers-block-suspend` session option, controlling whether R objects containing external pointers can block suspension of an R session.
+- Added http server request processing statistics for the rserver, logged as info/debug messages, controlled by the option `www-stats-monitor-seconds` in rserver.conf (rstudio/rstudio-pro#4554).
 
 ### Fixed
 
@@ -35,6 +38,8 @@
 - Improved robustness when chosing custom R version in Windows desktop (#12969)
 - Fixed bug that prevented RStudio Desktop from starting on Linux if desktop.ini was unreadable (#12963)
 - Improved RStudio Desktop startup behavior when user state folder inaccessible (#12988)
+- Fixed saving files to UNC paths on Windows (#12652, #12935)
+- Fixed window disappearing when restoring from maximized on macOS (#13010)
 
 #### Posit Workbench
 - Fixed unlabeled buttons for screen reader users when page is narrow [Accessibility] (rstudio/rstudio-pro#4340)
@@ -46,3 +51,7 @@
 - Add keyboard support to the "Show list" control in New Session dialog [Accessibility] (rstudio/rstudio-pro#4461)
 - Fixed job details to be hidden from screen reader when visibly hidden [Accessibility] (rstudio/rstudio-pro#4466)
 - Fixed sign-in pages to be more mobile and zoom friendly [Accessibility] (rstudio/rstudio-pro#4472)
+- Cache results for user and group lookups (rstudio/rstudio-pro#4451)
+- Increase timeout for stale messages error (rstudio/rstudio-pro#4325)
+- Reduce database queries and remove locking around DB calls (rstudio/rstudio-pro#4492)
+- Eliminate assertion failed error when reloading config with load balancing enabled (rstudio/rstudio-pro#4504)

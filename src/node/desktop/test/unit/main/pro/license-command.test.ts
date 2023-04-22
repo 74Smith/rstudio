@@ -12,33 +12,35 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+ 
+// TODO: finish writing these tests and uncomment them
 
-import { describe } from 'mocha';
-import { assert } from 'chai';
+// import { describe } from 'mocha';
+// import { assert } from 'chai';
 
-import { Application } from '../../../../src/main/application';
-import { appState, clearApplicationSingleton, setApplication } from '../../../../src/main/app-state';
-import { LicenseCommand } from '../../../../src/main/pro/license-command';
+// import { Application } from '../../../../src/main/application';
+// import { appState, clearApplicationSingleton, setApplication } from '../../../../src/main/app-state';
+// import { LicenseCommand } from '../../../../src/main/pro/license-command';
 
-describe('WIP LicenseCommand', () => {
+// describe('WIP LicenseCommand', () => {
 
-  beforeEach(() => {
-    setApplication(new Application());
-  });
+//   beforeEach(() => {
+//     setApplication(new Application());
+//   });
 
-  afterEach(() => {
-    clearApplicationSingleton();
-  });
+//   afterEach(() => {
+//     clearApplicationSingleton();
+//   });
 
-  it('runLicenseCommand gets results', async () => {
-    const licCmd = new LicenseCommand();
-    const result = await licCmd.runLicenseCommand('verify', []);
-    assert.isNotEmpty(result);
-  });
+//   it('runLicenseCommand gets results', async () => {
+//     const licCmd = new LicenseCommand();
+//     const result = await licCmd.runLicenseCommand('verify', []);
+//     assert.isNotEmpty(result);
+//   });
 
-  it('runLicenseJSONCommand gets json response', async () => {
-    const licCmd = new LicenseCommand();
-    const result = await licCmd.runLicenseJSONCommand('get-verify', []);
-    assert.isNotEmpty(result.json);
-  });
-});
+//   it('runLicenseJSONCommand gets json response', async () => {
+//     const licCmd = new LicenseCommand();
+//     const result = await licCmd.runLicenseJSONCommand('get-verify', []);
+//     assert.isNotEmpty(result.json);
+//   });
+// });

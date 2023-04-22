@@ -24,7 +24,7 @@ section "Installing code-server"
 #
 # const std::string CodeServerVersion::DEFAULT_VERSION = "x.x.x";
 #
-CODE_SERVER_VERSION=4.9.1
+CODE_SERVER_VERSION=4.12.0
 
 # choose which architecture to install
 if [[ $(uname -m) == "aarch64" ]]; then

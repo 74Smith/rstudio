@@ -40,7 +40,7 @@ You must also install the VS Code components on all Launcher nodes (for Local or
 
 #### Requirements
 
-For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.9.1). This is automatic in a new installation. For upgrade scenarios, use the `configure-vs-code` command mentioned earlier to regenerate the `/etc/rstudio/vscode.conf` file, or by manually editing it and changing the `code-server` path to be `/usr/lib/rstudio-server/bin/code-server/bin/code-server`.
+For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.12.0). This is automatic in a new installation. For upgrade scenarios, use the `configure-vs-code` command mentioned earlier to regenerate the `/etc/rstudio/vscode.conf` file, or by manually editing it and changing the `code-server` path to be `/usr/lib/rstudio-server/bin/code-server/bin/code-server`.
 
 The Posit Workbench extension included with version 2022.12.0 remains compatible with the older `code-server` versions 3.9.3 and 4.4.0, so it is not necessary to immediately reconfigure; however, support for older versions will be deprecated in future releases and upgrading is strongly recommended for the best user experience.
 

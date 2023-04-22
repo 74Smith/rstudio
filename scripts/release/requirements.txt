@@ -1,0 +1,6 @@
+pyyaml
+api4jenkins
+requests
+pytest
+responses
+coverage
