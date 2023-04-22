@@ -189,6 +189,8 @@ Error httpServerInit()
 
    s_pHttpServer.reset(server::httpServerCreate(additionalHeaders));
 
+   s_pHttpServer->addStreamingUriPrefix("/workspaces/model");
+   s_pHttpServer->addStreamingUriPrefix("/job_launcher_rpc/status_stream");
    s_pHttpServer->addStreamingUriPrefix("/events/get_events");
 
    // set server options
@@ -654,7 +656,7 @@ int main(int argc, char * const argv[])
       {
          Error error = setResourceLimit(core::system::FilesLimit, 4096);
          if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
+            LOG_WARNING_MESSAGE("Unable to increase open files limit to 4096: " + error.asString());
       }
 
       // set working directory
