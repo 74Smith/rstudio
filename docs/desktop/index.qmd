@@ -1,11 +1,9 @@
 --- 
 title: "RStudio Desktop {{< var buildType >}} {{< var version >}}"
-subtitle: "The RStudio integrated development environment (IDE) is a set of tools built to help you be more productive with R and Python."
+subtitle: "RStudio Desktop provides the RStudio IDE as a native desktop application for Windows, Mac, and Linux."
 date: "`r Sys.Date()`"
 description: "Revision {{< var revision >}}"
 ---
-
-RStudio Desktop provides the RStudio IDE as a native desktop application for Windows, Mac, and Linux.
 
 ## About this guide 
 
@@ -19,4 +17,4 @@ This manual describes *RStudio Desktop Professional Edition* which adds the foll
 
 ### Intended audience
 
-This guide is for RStudio IDE users and provides guidance enabling you to optimize your workspace by storing and organizing data into projects, using both R and Python.
+This guide is for RStudio IDE desktop users and provides guidance enabling you to optimize your workspace by storing and organizing data into projects, using both R and Python.
