@@ -1,6 +1,6 @@
 --- 
 title: "RStudio Desktop {{< var buildType >}} {{< var version >}}"
-subtitle: "Administration Guide"
+subtitle: "The RStudio integrated development environment (IDE) is a set of tools built to help you be more productive with R and Python."
 date: "`r Sys.Date()`"
 description: "Revision {{< var revision >}}"
 ---
