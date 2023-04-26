@@ -46,6 +46,12 @@ pre.sourceCode.code-with-copy {
   letter-spacing: 0.05rem;
 }
 
+/* Posit logo - navbar */
+#navbar-right-logo {
+  width: 70px;
+  min-width: 70px;
+}
+
 /* increase padding around navbar links so less squished */
 .navbar-expand-lg .navbar-nav .nav-link {
   padding: 0rem 1rem;
