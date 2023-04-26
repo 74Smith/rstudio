@@ -24,6 +24,7 @@
 #include <session/SessionOptions.hpp>
 #include <session/SessionLocalStreams.hpp>
 #include <session/SessionPersistentState.hpp>
+#include <session/http/SessionAndProxyPorts.hpp>
 
 #include "SessionTcpIpHttpConnectionListener.hpp"
 #include "SessionLocalStreamHttpConnectionListener.hpp"
@@ -163,6 +164,11 @@ void initializeHttpConnectionListener()
             std::string reusedPort = persistentState().reusedStandalonePort();
             if (!reusedPort.empty())
                bindPort = reusedPort;
+         }
+
+         if (bindPort == "0" && options.sessionPortRange())
+         {
+            bindPort = restrictedPort(options.sessionPortRange().get());
          }
 
          initTcpHttpConnectionListener(wwwAddress, bindPort, options, "", "standalone");
