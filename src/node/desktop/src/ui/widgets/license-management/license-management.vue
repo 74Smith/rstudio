@@ -1,0 +1,274 @@
+<!--
+ * license-management.vue
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+-->
+
+
+<script lang="ts">
+import { initI18n } from '../../../main/i18n-manager';
+import { t } from 'i18next';
+import { DialogMessageOptions, DialogType } from './components/dialog-utils';
+import { nextTick } from 'vue';
+
+initI18n();
+
+enum LicenseAlertType {
+  RemoveLicenseDisclaimer = 'REMOVE_LICENSE-DISCLAIMER',
+  RemoveLicenseConfirmation = 'REMOVE_LICENSE-CONFIRMATION',
+  RemoveLicenseCompleted = 'REMOVE_LICENSE-COMPLETED',
+  Error = 'ERROR',
+  Progress = 'PROGRESS',
+  None = 'NONE'
+}
+
+export default {
+  props: {
+    removeLicenseDialogTitle: {
+      type: String,
+      default: t('licenseDialog.removeLicenseDialogTitle')
+    }
+  },
+  data() {
+    return {
+      licenseState: {
+        statusDescription: '',
+        stateMessage: '',
+        status: '',
+        licenseKey: '',
+        licensee: ''
+      },
+      alertOptions: {
+        [LicenseAlertType.RemoveLicenseDisclaimer]: {
+          type: DialogType.QUESTION,
+          title: this.removeLicenseDialogTitle,
+          message: t('licenseDialog.removeLicenseDisclaimerMessage'),
+          detail: t('licenseDialog.removeLicenseDisclaimerDetail'),
+          useCancelAsDefaultButton: true,
+        },
+        [LicenseAlertType.RemoveLicenseConfirmation]: {
+          type: DialogType.QUESTION,
+          title: this.removeLicenseDialogTitle,
+          message: t('licenseDialog.removeLicenseConfirmationMessage'),
+          detail: t('licenseDialog.removeLicenseConfirmationDetail'),
+          useCancelAsDefaultButton: true,
+        },
+        [LicenseAlertType.RemoveLicenseCompleted]: {
+          type: DialogType.INFO,
+          title: this.removeLicenseDialogTitle,
+          message: t('licenseDialog.removeLicenseCompletedMessage'),
+        },
+        [LicenseAlertType.Error]: {
+          type: DialogType.ERROR,
+          title: '',
+          message: t('common.unknownErrorOccurred')
+        },
+        [LicenseAlertType.Progress]: {
+          type: DialogType.PROGRESS,
+          title: '',
+          message: t('common.workingOnIt'),
+          useCancelAsDefaultButton: true
+        },
+        [LicenseAlertType.None]: undefined
+      },
+      showAlert: false,
+      currentAlertType: LicenseAlertType.None,
+      currentAlertOptions: {}
+    };
+  },
+  created() {
+    this.getLicenseData();
+  },
+  methods: {
+    doQuitApplication() {
+      // TODO: quit the application
+      window.alert('TODO: quit RStudio due to license expiry');
+    },
+    // Retrieve license data
+    getLicenseStatusDescription() {
+      (window as any).desktopBridge.getLicenseStatusDescription((response: string) => {
+        this.licenseState.statusDescription = response;
+      });
+    },
+    getLicenseStateMessage() {
+      (window as any).desktopBridge.getLicenseStateMessage((response: string) => {
+        this.licenseState.stateMessage = response;
+      });
+    },
+    getLicenseKey() {
+      (window as any).desktopBridge.getLicenseKey((response: string) => {
+        this.licenseState.licenseKey = response;
+      });
+    },
+    getLicensee() {
+      (window as any).desktopBridge.getLicensee((response: string) => {
+        this.licenseState.licensee = response;
+      });
+    },
+    getLicenseStatus() {
+      (window as any).desktopBridge.getLicenseStatus((response: string) => {
+        this.licenseState.status = response;
+      });
+    },
+    getLicenseData() {
+      this.getLicenseStatusDescription();
+      this.getLicenseStateMessage();
+      this.getLicenseStatus();
+      this.getLicenseKey();
+      this.getLicensee();
+    },
+    // License actions
+    async removeLicense() {
+      this.showProgressDialog(this.removeLicenseDialogTitle);
+      (window as any).desktopBridge.removeLicense(async (message: string) => {
+        this.closeCurrentAlert();
+        if (message.length > 0) {
+          // Replace the default error message with the result message
+          const errorOptions = this.alertOptions[LicenseAlertType.Error];
+          errorOptions.message = message;
+          errorOptions.title = this.removeLicenseDialogTitle;
+          this.showAlertDialog(LicenseAlertType.Error, errorOptions);
+        } else {
+          this.showAlertDialog(LicenseAlertType.RemoveLicenseCompleted);
+        }
+      });
+    },
+    removeLicenseAction() {
+      this.showAlertDialog(LicenseAlertType.RemoveLicenseDisclaimer);
+    },
+    closeLicenseManagement() {
+      if (this.licenseIsExpired) {
+        this.doQuitApplication();
+      }
+      window.close();
+    },
+    // Alert handling
+    showAlertDialog(alertType?: LicenseAlertType, alertOptions?: DialogMessageOptions) {
+      if (alertType) this.currentAlertType = alertType;
+      if (alertOptions) this.currentAlertOptions = alertOptions;
+
+      if (this.currentAlertType !== LicenseAlertType.None) {
+        this.currentAlertOptions = this.alertOptions[this.currentAlertType];
+        // wait until next tick so that the state change is picked up
+        nextTick(() => this.showAlert = true);
+      } else {
+        this.getLicenseData();
+      }
+    },
+    showProgressDialog(dialogTitle: string) {
+      const progressOptions = this.alertOptions[LicenseAlertType.Progress];
+      progressOptions.title = dialogTitle;
+      this.showAlertDialog(LicenseAlertType.Progress, progressOptions);
+    },
+    closeCurrentAlert() {
+      this.showAlert = false;
+    },
+    alertConfirm() {
+      this.closeCurrentAlert();
+      switch (this.currentAlertType) {
+        case LicenseAlertType.RemoveLicenseDisclaimer:
+          this.currentAlertType = LicenseAlertType.RemoveLicenseConfirmation;
+          break;
+        case LicenseAlertType.RemoveLicenseConfirmation:
+          this.removeLicense();
+          return;
+        case LicenseAlertType.RemoveLicenseCompleted:
+          this.currentAlertType = LicenseAlertType.None;
+          break;
+        case LicenseAlertType.Error:
+          this.currentAlertType = LicenseAlertType.None;
+          break;
+        default:
+          this.currentAlertType = LicenseAlertType.None;
+          break;
+      }
+      this.showAlertDialog();
+    },
+    alertCancel() {
+      this.closeCurrentAlert();
+      this.getLicenseData();
+    },
+  },
+  computed: {
+    licenseIsActivated() {
+      return this.licenseState.status === 'activated';
+    },
+    licenseIsExpired() {
+      return this.licenseState.status === 'expired';
+    },
+  }
+}
+</script>
+
+<template>
+  <LicenseDialog
+    :statusDescription="licenseState.statusDescription"
+    :stateMessage="licenseState.stateMessage"
+    :status="licenseState.status"
+    :licenseKey="licenseState.licenseKey"
+    :licensee="licenseState.licensee"
+    :interactionEnabled="!showAlert"
+    @close="closeLicenseManagement()"
+    @remove-license="removeLicenseAction()"
+  />
+  <AlertDialog
+    v-if="showAlert"
+    :options="currentAlertOptions"
+    @confirm="alertConfirm()"
+    @cancel="alertCancel()"
+  />
+</template>
+
+<style>
+  .dialog-container {
+    margin: 16px 6px;
+    font-size: 10pt;
+    font-family: 'Helvetica', 'Arial', sans-serif;
+  }
+  .dialog-header {
+    text-align: center;
+    vertical-align: middle;
+    font-weight: bold;
+  }
+  .dialog-navigation {
+    text-align: center;
+    margin: 10px 0;
+  }
+  .dialog-content {
+    padding: 20px;
+    outline: 1px solid;
+    outline-color: black;
+    border-radius: 4px;
+    background-color: #e1e2e5;
+    height: 200px;
+  }
+  .dialog-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    row-gap: 4px;
+  }
+  .dialog-footer {
+    text-align: right;
+    margin-top: 20px;
+    float: bottom;
+  }
+  .dialog-footer button {
+    margin-left: 8px;
+  }
+  input {
+    width: 100%;
+  }
+  button {
+    cursor: pointer;
+  }
+</style>

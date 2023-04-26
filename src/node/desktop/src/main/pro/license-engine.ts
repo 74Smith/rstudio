@@ -28,8 +28,9 @@ import { logger } from '../../core/logger';
 import {
   getLicenseStateAsMessage,
   LicenseState,
-  licenseStatefromJsonString,
+  licenseStateFromJsonString,
 } from '../../core/activation/license-state';
+import i18next from 'i18next';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -149,10 +150,6 @@ export class LicenseEngine extends EventEmitter {
     return 'NONE';
   }
 
-  releaseLicense() {
-    // TODO - implement
-  }
-
   /**
    * Install a license file
    */
@@ -168,16 +165,26 @@ export class LicenseEngine extends EventEmitter {
   }
 
   /**
-   * Remove license file
+   * Remove license file by deleting the .lic file.
+   * @returns a message to communicate the result of the license removal.
    */
-  removeLicenseFile(
-    parentWidget: BrowserWindow,
-    onRemoved: () => void,
-    onError: () => void,
-    onCancel: () => void,
-  ): Err {
-    // TODO - implement
-    return null;
+  async removeLicenseFile(): Promise<string> {
+    let errorMessage = '';
+    const licenseLocation = await this.getLicenseFile();
+    const licenseFile = new FilePath(licenseLocation);
+
+    if (!licenseFile.existsSync()) {
+      errorMessage = i18next.t('licenseDialog.licenseFileNotFound');
+      logger().logError(errorMessage);
+    } else {
+      const error = licenseFile.removeSync();
+      if (error) {
+        errorMessage = i18next.t('licenseDialog.unableToDeleteLicenseFile');
+        logger().logError(errorMessage);
+      }
+    }
+
+    return errorMessage;
   }
 
   getMainWindow(): BrowserWindow | null {
@@ -222,7 +229,7 @@ export class LicenseEngine extends EventEmitter {
         // TODO: verify outputSignature -- see validateSignedMessage in src/cpp/core/activation/Activation.cpp
         // const outputSignature = verifyOutput.substring(0, endOfSignature + 1);
         const licenseJsonString = verifyOutput.substring(endOfSignature + 1);
-        return licenseStatefromJsonString(licenseJsonString);
+        return licenseStateFromJsonString(licenseJsonString);
       })
       .catch((err) => {
         const errorMsg = `Could not retrieve license state: ${err}`;

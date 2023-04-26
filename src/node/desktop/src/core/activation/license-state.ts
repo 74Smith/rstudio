@@ -63,7 +63,7 @@ export function getLicenseStateAsMessage(licenseState: LicenseState, includeNonA
   return '';
 }
 
-export function licenseStatefromJsonString(jsonString: string): LicenseState {
+export function licenseStateFromJsonString(jsonString: string): LicenseState {
   return JSON.parse(jsonString, function (this: LicenseState, key, value) {
     // This reviver function renames keys containing dashes (-), so that
     // accessing them from the object is easier.

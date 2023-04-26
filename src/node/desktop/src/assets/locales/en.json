@@ -123,6 +123,7 @@
   },
   "licenseDialog": {
     "dialogTitle": "Manage RStudio License",
+    "removeLicenseDialogTitle": "Remove RStudio License",
     "licenseTabTitle": "License",
     "diagnosticsTabTitle": "Diagnostics",
     "licenseKeyLabel": "License Key",
@@ -134,6 +135,13 @@
     "licenseWillExpireInText": "Your license will expire in {{expirationTime}}.",
     "licenseExpiredText": "Your license has expired. Please obtain an updated license to resume using the product.",
     "licenseExpiredGracePeriodText": "Your license has expired. Please obtain an updated license to continue using the product.",
-    "licenseEvaluationEndsInText": "Evaluation period ends in {{expirationTime}}. Please obtain a license to continue using the product."
+    "licenseEvaluationEndsInText": "Evaluation period ends in {{expirationTime}}. Please obtain a license to continue using the product.",
+    "removeLicenseDisclaimerMessage": "Are you sure you want to remove your license?\n\nYou may lose access to RStudio Pro.",
+    "removeLicenseDisclaimerDetail": "Only do this if instructed by product support or your system administrator.",
+    "removeLicenseConfirmationMessage": "Are you sure? This cannot be undone.",
+    "removeLicenseConfirmationDetail": "Select No to cancel.",
+    "removeLicenseCompletedMessage": "License was removed.",
+    "licenseFileNotFound": "License file not found.",
+    "unableToDeleteLicenseFile": "Unable to delete license file."
   }
 }
