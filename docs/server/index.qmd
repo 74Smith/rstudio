@@ -1,5 +1,5 @@
 --- 
-title: "Posit Workbench"
+title: "Posit Workbench Administrator Guide"
 subtitle: "Posit Workbench is the premier developer platform for data science professionals using R and Python."
 date: today
 description: "Version {{< var revision >}}"
