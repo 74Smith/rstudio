@@ -19,7 +19,7 @@ book:
     right:
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/"      
-      - text: "<img src='/images/book-alt-light.svg' id='navbar-guide-logo'>"
+      - icon: house
         url: https://docs.posit.co/
         aria-label: Posit Documentation website
       - icon: question-circle
