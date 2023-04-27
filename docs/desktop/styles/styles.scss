@@ -46,6 +46,18 @@ pre.sourceCode.code-with-copy {
   letter-spacing: 0.05rem;
 }
 
+/* Guides logo - navbar */
+#navbar-guide-logo {
+  width: 15px;
+  padding-bottom: 3px;
+  fill: #888!important;
+  //min-width: 70px;
+}
+
+#navbar-guide-log:hover {
+  color:#000 !important;
+}
+
 /* Posit logo - navbar */
 #navbar-right-logo {
   width: 70px;
