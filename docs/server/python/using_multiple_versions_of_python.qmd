@@ -31,5 +31,5 @@ Python 3.10.7
 
 For more information, please refer to the Posit Workbench User Guide:
 
- - [Python Environments in VS Code](../../user/workbench/vs-code/guide/python-environments.qmd)
- - [Managing Jupyter Kernels in Jupyter Lab](../../user/workbench/jupyter-lab/guide/jupyter-kernel-management.qmd)
+ - [Python Environments in VS Code](https://docs.posit.co/ide/server-pro/user/vs-code/guide/python-environments.html)
+ - [Managing Jupyter Kernels in Jupyter Lab](https://docs.posit.co/ide/server-pro/user/jupyter-lab/guide/jupyter-kernel-management.html)
