@@ -93,7 +93,8 @@ Error requestUpdatedToken(const std::string& endpoint,
                           const std::string& clientId,
                           const std::string& clientSecret,
                           const std::string& refreshToken,
-                          json::Object* pResult)
+                          json::Object* pResult,
+                          const std::string& scope)
 {
    http::URL url(endpoint);
    http::Request request;
@@ -102,10 +103,14 @@ Error requestUpdatedToken(const std::string& endpoint,
    request.setMethod("POST");
    request.setHeader("Accept", "application/json");
    request.setContentType("application/x-www-form-urlencoded");
-   request.setBody("grant_type=refresh_token"
-                   "&refresh_token=" + refreshToken +
-                   "&client_id=" + clientId +
-                   "&client_secret=" + clientSecret);
+
+   std::string form = "grant_type=refresh_token&refresh_token=" + refreshToken +
+      "&client_id=" + clientId + "&client_secret=" + clientSecret;
+   if (!scope.empty())
+   {
+      form += "&scope=" + scope;
+   }
+   request.setBody(form);
 
    http::Response response;
    Error error = http::sendSslRequest(url.host(), "443", true, request, &response);
@@ -132,30 +137,55 @@ Error parseTokenResponse(const http::Response& response, json::Object* pResult)
    if (error)
    {
       error.addProperty("description", "Received malformed JSON response from "
-                        "OAuth server");
+                        "OAuth server: " + response.body());
       return error;
    }
 
    if (response.statusCode() != http::status::Ok)
    {
-      // Only error is required under the spec; error_description is optional.
-      if (!result.hasMember("error"))
+      // Only error is required under the spec; error_description and error_uri
+      // are optional.
+
+      std::string errorCode;
+      error = json::readObject(result, "error", errorCode);
+      if (error)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "Received unexpected error response format from the OAuth server: " +
-                            response.body(),
-                            ERROR_LOCATION);
+         error.addProperty("description",
+                           "Received unexpected error response format from the OAuth server: " +
+                           response.body());
+         return error;
       }
-      if (!result.hasMember("error_description"))
+
+      boost::optional<std::string> errorDescription;
+      error = json::readObject(result, "error_description", errorDescription);
+      if (error)
       {
-         return systemError(boost::system::errc::protocol_error,
-                            "OAuth error: " + result["error"].getString(),
-                            ERROR_LOCATION);
+         error.addProperty("description",
+                           "Received unexpected error response format from the OAuth server: " +
+                           response.body());
+         return error;
       }
-      return systemError(boost::system::errc::protocol_error,
-                         "OAuth error: " + result["error"].getString() + ": " +
-                         result["error_description"].getString(),
-                         ERROR_LOCATION);
+
+      boost::optional<std::string> errorUri;
+      error = json::readObject(result, "error_uri", errorUri);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Received unexpected error response format from the OAuth server: " +
+                           response.body());
+         return error;
+      }
+
+      // Add the OAuth2 error metadata for better logging & so it can be
+      // consumed downstream.
+      error = systemError(boost::system::errc::protocol_error,
+                          "OAuth error: " + errorCode, ERROR_LOCATION);
+      error.addProperty("oauth2_error_code", errorCode);
+      error.addProperty("oauth2_error_description",
+                        errorDescription ? errorDescription.get() : "");
+      error.addProperty("oauth2_error_uri", errorUri ? errorUri.get() : "");
+
+      return error;
    }
 
    // These should all be present given that we're refreshing. See

@@ -360,6 +360,38 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
       CHECK(object["message"].getString() == "Invalid json-rpc request");
+
+      handleGetDelegatedAzureToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
+   }
+
+   SECTION("Malformed requests generate errors")
+   {
+      json::Array params;
+
+      // Wrong number of parameters.
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetDelegatedAzureToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      // Wrong type for a parameter.
+      params.push_back(1); // Not a string.
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetDelegatedAzureToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
    }
 
    SECTION("Unknown users have no AWS roles or tokens")
@@ -644,6 +676,61 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       }
 
       REQUIRE_FALSE(hasRows);
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Users need both an OIDC token and a refresh token to get delegated Azure tokens")
+   {
+      // This is the public Azure token endpoint, for reference.
+      const std::string issuer = "https://login.microsoftonline.com/common/oauth2/token";
+
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
+                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+
+      json::Array params;
+      params.push_back("https://storage.azure.com/");
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleGetDelegatedAzureToken("nobody", req, &resp, issuer, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK_FALSE(rpcResponse.result().getBool());
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerIdentityToken("nobody",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          std::string(), // No refresh token.
+                                          connection));
+
+      handleGetDelegatedAzureToken("nobody", req, &resp, issuer, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK_FALSE(rpcResponse.result().getBool());
+
+      REQUIRE_FALSE(registerIdentityToken("nobody",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          "d78f7c0635c66b4564d13278e5a38480",
+                                          connection));
+
+      // No token endpoint, so we won't make an actual request.
+      handleGetDelegatedAzureToken("nobody", req, &resp, std::string(), connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      json::Object props = object["properties"].getObject();
+      CHECK(props["description"].getString() == "No token endpoint provided");
+
+      // Check that Azure resource => scope translation works.
+      CHECK(props["scope"].getString() == "https://storage.azure.com/.default");
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
