@@ -3,7 +3,7 @@ project:
 
 website:
   title: "RStudio Desktop Administration Guide"
-  favicon: "images/favicon.svg"
+  favicon: "images/RStudio-ball.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/desktop-pro/
   navbar:
