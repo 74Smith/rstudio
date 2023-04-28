@@ -93,6 +93,8 @@ website:
           - authenticating_users/authentication_migration.qmd
           - text: "AWS Credentials (preview)"
             href: authenticating_users/aws_credentials.qmd
+          - text: "Delegated Azure Credentials (preview)"
+            href: authenticating_users/delegated_azure_credentials.qmd
       - section: "Access and Security"
         contents:
           - access_and_security/access_and_security.qmd
