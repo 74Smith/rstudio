@@ -979,6 +979,10 @@ export class GwtCallback extends EventEmitter {
       return appState().activation().removeLicense();
     });
 
+    ipcMain.handle('desktop_activate_license', async (_event, filePath: string) => {
+      return appState().activation().activateLicense(filePath);
+    });
+
     // pro-only license end
   }
 

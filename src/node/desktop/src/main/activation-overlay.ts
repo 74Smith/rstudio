@@ -121,4 +121,8 @@ export class DesktopActivation extends EventEmitter {
   async removeLicense(): Promise<string> {
     return this.licenseEngine.removeLicenseFile();
   }
+
+  async activateLicense(filePath: string): Promise<string> {
+    return this.licenseEngine.installLicenseFile(filePath);
+  }
 }

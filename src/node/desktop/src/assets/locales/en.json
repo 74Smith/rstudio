@@ -125,10 +125,13 @@
   "licenseDialog": {
     "dialogTitle": "Manage RStudio License",
     "removeLicenseDialogTitle": "Remove RStudio License",
+    "selectLicenseDialogTitle": "Select License File",
+    "activateLicenseDialogTitle": "Activate RStudio License",
     "licenseTabTitle": "License",
     "diagnosticsTabTitle": "Diagnostics",
     "licenseKeyLabel": "License Key",
     "licenseeLabel": "Licensee",
+    "licenseFilePathLabel": "License File Path",
     "selectLicenseFile": "Select license file...",
     "selectNewLicenseFile": "Select new license file...",
     "removeLicense": "Remove license...",
@@ -143,6 +146,9 @@
     "removeLicenseConfirmationDetail": "Select No to cancel.",
     "removeLicenseCompletedMessage": "License was removed.",
     "licenseFileNotFound": "License file not found.",
-    "unableToDeleteLicenseFile": "Unable to delete license file."
+    "unableToDeleteLicenseFile": "Unable to delete license file.",
+    "activateLicenseCompletedMessage": "License was activated.",
+    "activateLicenseErrorCodeMessage": "Something went wrong during license activation: [{{code}}]. Please try again.",
+    "activateLicenseErrorMessage": "Something went wrong during license activation. The selected file might not be a valid RStudio license file."
   }
 }

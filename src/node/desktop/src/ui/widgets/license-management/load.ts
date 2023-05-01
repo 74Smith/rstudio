@@ -17,9 +17,11 @@ import { createApp } from 'vue';
 import LicenseManagement from './license-management.vue';
 import LicenseDialog from './components/license-dialog.vue';
 import AlertDialog from './components/alert-dialog.vue';
+import FileSelectDialog from './components/file-select-dialog.vue';
 
 const app = createApp(LicenseManagement);
 app.component('LicenseDialog', LicenseDialog);
 app.component('AlertDialog', AlertDialog);
+app.component('FileSelectDialog', FileSelectDialog);
 app.config.unwrapInjectedRef = true;
 app.mount('#app');

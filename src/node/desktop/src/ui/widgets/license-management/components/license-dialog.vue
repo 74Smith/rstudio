@@ -14,13 +14,19 @@
 -->
 
 <script lang="ts">
-import { useEventListener, useFileDialog } from '@vueuse/core';
+import { useEventListener } from '@vueuse/core';
 import { initI18n } from '../../../../main/i18n-manager';
 import { t } from 'i18next';
+import { nextTick, watch } from 'vue';
 
-const { files, open } = useFileDialog({multiple: false, accept: '.lic'});
 
 initI18n();
+
+enum ActiveButton {
+  NONE,
+  SELECT_LICENSE,
+  REMOVE_LICENSE
+}
 
 export default {
   props: {
@@ -81,13 +87,14 @@ export default {
   },
   data() {
     return {
-      files: files,
       activeTab: this.licenseTabTitle,
+      activeButtonRef: ActiveButton.NONE
     };
   },
   mounted() {
     useEventListener(document, 'keyup', this.onMaybeEscKeyUp);
     this.setInitialFocus();
+    watch(() => this.interactionEnabled, this.setFocusToLastActiveButton)
   },
   methods: {
     onMaybeEscKeyUp(event: KeyboardEvent) {
@@ -97,9 +104,6 @@ export default {
       if (this.interactionEnabled) {
         (this.$refs.closeDialogButton as HTMLButtonElement).focus();
       }
-    },
-    browse() {
-      open();
     },
     setActiveTab(tab: string) {
       if (tab === this.licenseTabTitle) {
@@ -115,6 +119,33 @@ export default {
     switchTabs() {
       this.setActiveTab(this.isActiveTab(this.licenseTabTitle) ? this.diagnosticsTabTitle : this.licenseTabTitle);
     },
+    selectLicense() {
+      this.activeButtonRef = ActiveButton.SELECT_LICENSE;
+      this.$emit('select-license');
+    },
+    removeLicense() {
+      this.activeButtonRef = ActiveButton.REMOVE_LICENSE;
+      this.$emit('remove-license');
+    },
+    // This will focus on the button that activated the modal which was
+    // just closed.
+    setFocusToLastActiveButton() {
+      if (this.interactionEnabled) {
+        nextTick(() => {
+          switch (this.activeButtonRef) {
+          case ActiveButton.SELECT_LICENSE:
+            (this.$refs.selectLicenseButton as HTMLButtonElement).focus();
+            break;
+          case ActiveButton.REMOVE_LICENSE:
+            (this.$refs.removeLicenseButton as HTMLButtonElement).focus();
+            break;
+          default:
+            break;
+        }
+        this.activeButtonRef = ActiveButton.NONE;
+        })
+      }
+    }
   },
   computed: {
     licenseIsActivated() {
@@ -124,7 +155,7 @@ export default {
       return this.status === 'expired';
     },
   },
-  emits: ['close', 'remove-license']
+  emits: ['close', 'remove-license', 'select-license']
 }
 </script>
 
@@ -198,14 +229,16 @@ export default {
         </div>
         <div class="dialog-actions" id="license-dialog-actions">
           <button
-            @click="browse()"
+            @click="selectLicense"
             id="license-dialog-select-file-button"
+            ref="selectLicenseButton"
             >{{ licenseIsActivated ? selectNewLicenseFile : selectLicenseFile }}
           </button>
           <button
             v-if="licenseIsActivated"
-            @click="$emit('remove-license')"
+            @click="removeLicense"
             id="license-dialog-remove-license-button"
+            ref="removeLicenseButton"
             >{{ removeLicenseText }}
           </button>
         </div>

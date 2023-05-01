@@ -55,7 +55,7 @@ export default {
 </script>
 
 <template>
-  <div class="alert-dialog-screen" id="alertdialog-screen"></div>
+  <div class="dialog-screen" id="alertdialog-screen"></div>
   <div
     class="dialog-container alert-dialog-container"
     id="alertdialog-container"
@@ -99,19 +99,6 @@ export default {
   .dialog-message {
     white-space: pre-wrap;
   }
-  .default-button {
-    color: white;
-    background-color: black;
-  }
-  /**
-   * :focus style is explicitly defined because if the
-   * button triggering the opening of this dialog is clicked
-   * (as opposed to keyboard selected), then the :focus-visible
-   * styling is not applied. Only :focus styling is applied.
-   */
-  .default-button:focus {
-    outline: 5px auto -webkit-focus-ring-color;
-  }
   .alert-dialog-container {
     width: 380px;
     padding: 12px;
@@ -123,22 +110,12 @@ export default {
     background-color: white;
   }
   .alert-dialog-content {
-    margin: 8px;
+    margin-top: 12px;
     padding: 8px;
     height: 100px;
     display: grid;
     grid-template-columns: 80px auto;
     align-items: center;
     column-gap: 8px;
-  }
-  .alert-dialog-screen {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: black;
-    opacity: 60%;
-    pointer-events: none;
   }
 </style>

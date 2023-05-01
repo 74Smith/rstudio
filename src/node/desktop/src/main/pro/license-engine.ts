@@ -18,7 +18,6 @@ import { FilePath } from '../../core/file-path';
 
 import { LicError } from '../../core/activation/license-error';
 import { LicenseManager, LicenseMode } from '../../core/activation/license-manager';
-import { Err } from '../../core/err';
 import { LicenseCommand } from './license-command';
 import { appState } from '../app-state';
 import { findLicenseManagerPath } from './utils-pro';
@@ -29,6 +28,7 @@ import {
   getLicenseStateAsMessage,
   LicenseState,
   licenseStateFromJsonString,
+  LicenseStatus,
 } from '../../core/activation/license-state';
 import i18next from 'i18next';
 
@@ -153,15 +153,35 @@ export class LicenseEngine extends EventEmitter {
   /**
    * Install a license file
    */
-  installLicenseFile(
-    parentWidget: BrowserWindow,
-    licenseFilePath: FilePath,
-    onInstalled: () => void,
-    onError: () => void,
-    onCancel: () => void,
-  ): Err {
-    // TODO - implement
-    return null;
+  async installLicenseFile(filePath: string): Promise<string> {
+    let errorMessage = '';
+    await this.licenseInvoker
+      .runLicenseJSONCommand('activate-file', [filePath])
+      .then(({ json, code }) => {
+        switch (code) {
+          case LicError.OK: {
+            const licenseState = licenseStateFromJsonString(JSON.stringify(json));
+            if (licenseState.status === LicenseStatus.LicenseExpired) {
+              // The license may be valid and successfully activated; however, it could have expired already.
+              // Instead of returning success, return the relevant expiration message.
+              errorMessage = getLicenseStateAsMessage(licenseState);
+              logger().logWarning(errorMessage);
+            }
+            break;
+          }
+          default: {
+            errorMessage = i18next.t('licenseDialog.activateLicenseErrorCodeMessage', { code: code });
+            logger().logError(errorMessage);
+            break;
+          }
+        }
+      })
+      .catch((err) => {
+        errorMessage = i18next.t('licenseDialog.activateLicenseErrorMessage');
+        logger().logWarning(errorMessage);
+        logger().logError(err);
+      });
+    return errorMessage;
   }
 
   /**

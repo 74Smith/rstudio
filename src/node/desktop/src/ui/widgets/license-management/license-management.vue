@@ -26,6 +26,7 @@ enum LicenseAlertType {
   RemoveLicenseDisclaimer = 'REMOVE_LICENSE-DISCLAIMER',
   RemoveLicenseConfirmation = 'REMOVE_LICENSE-CONFIRMATION',
   RemoveLicenseCompleted = 'REMOVE_LICENSE-COMPLETED',
+  ActivateLicenseCompleted = 'ACTIVATE_LICENSE-COMPLETED',
   Error = 'ERROR',
   Progress = 'PROGRESS',
   None = 'NONE'
@@ -36,7 +37,19 @@ export default {
     removeLicenseDialogTitle: {
       type: String,
       default: t('licenseDialog.removeLicenseDialogTitle')
-    }
+    },
+    activateLicenseDialogTitle: {
+      type: String,
+      default: t('licenseDialog.activateLicenseDialogTitle')
+    },
+    selectLicenseDialogTitle: {
+      type: String,
+      default: t('licenseDialog.selectLicenseDialogTitle')
+    },
+    licenseFilePathLabel: {
+      type: String,
+      default: t('licenseDialog.licenseFilePathLabel')
+    },
   },
   data() {
     return {
@@ -67,6 +80,11 @@ export default {
           title: this.removeLicenseDialogTitle,
           message: t('licenseDialog.removeLicenseCompletedMessage'),
         },
+        [LicenseAlertType.ActivateLicenseCompleted]: {
+          type: DialogType.INFO,
+          title: this.activateLicenseDialogTitle,
+          message: t('licenseDialog.activateLicenseCompletedMessage'),
+        },
         [LicenseAlertType.Error]: {
           type: DialogType.ERROR,
           title: '',
@@ -82,7 +100,8 @@ export default {
       },
       showAlert: false,
       currentAlertType: LicenseAlertType.None,
-      currentAlertOptions: {}
+      currentAlertOptions: {},
+      showSelectFile: false,
     };
   },
   created() {
@@ -145,11 +164,31 @@ export default {
     removeLicenseAction() {
       this.showAlertDialog(LicenseAlertType.RemoveLicenseDisclaimer);
     },
+    activateLicenseAction(filePath: string) {
+      this.showSelectFile = false;
+      this.showProgressDialog(this.activateLicenseDialogTitle);
+      (window as any).desktopBridge.activateLicense(filePath, async (message: string) => {
+        this.closeCurrentAlert();
+        this.getLicenseData();
+        if (message.length > 0) {
+          // Replace the default error message with the result message
+          const errorOptions = this.alertOptions[LicenseAlertType.Error];
+          errorOptions.message = message;
+          errorOptions.title = this.activateLicenseDialogTitle;
+          this.showAlertDialog(LicenseAlertType.Error, errorOptions);
+        } else {
+          this.showAlertDialog(LicenseAlertType.ActivateLicenseCompleted);
+        }
+      });
+    },
     closeLicenseManagement() {
-      if (this.licenseIsExpired) {
-        this.doQuitApplication();
-      }
-      window.close();
+      this.getLicenseData();
+      nextTick(()=>{
+        if (this.licenseIsExpired) {
+          this.doQuitApplication();
+        }
+        window.close();
+      });
     },
     // Alert handling
     showAlertDialog(alertType?: LicenseAlertType, alertOptions?: DialogMessageOptions) {
@@ -181,12 +220,11 @@ export default {
         case LicenseAlertType.RemoveLicenseConfirmation:
           this.removeLicense();
           return;
+        case LicenseAlertType.ActivateLicenseCompleted:
+          this.closeLicenseManagement();
+          return;
         case LicenseAlertType.RemoveLicenseCompleted:
-          this.currentAlertType = LicenseAlertType.None;
-          break;
         case LicenseAlertType.Error:
-          this.currentAlertType = LicenseAlertType.None;
-          break;
         default:
           this.currentAlertType = LicenseAlertType.None;
           break;
@@ -216,15 +254,24 @@ export default {
     :status="licenseState.status"
     :licenseKey="licenseState.licenseKey"
     :licensee="licenseState.licensee"
-    :interactionEnabled="!showAlert"
+    :interactionEnabled="!showAlert && !showSelectFile"
     @close="closeLicenseManagement()"
     @remove-license="removeLicenseAction()"
+    @select-license="showSelectFile = true"
   />
   <AlertDialog
     v-if="showAlert"
     :options="currentAlertOptions"
     @confirm="alertConfirm()"
     @cancel="alertCancel()"
+  />
+  <FileSelectDialog
+    v-if="showSelectFile"
+    :title="selectLicenseDialogTitle"
+    :filePathLabel="licenseFilePathLabel"
+    accept=".lic"
+    @confirm="(filePath: string) => activateLicenseAction(filePath)"
+    @cancel="showSelectFile = false;"
   />
 </template>
 
@@ -265,10 +312,36 @@ export default {
   .dialog-footer button {
     margin-left: 8px;
   }
+  .dialog-screen {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: black;
+    opacity: 60%;
+    pointer-events: none;
+  }
   input {
     width: 100%;
   }
   button {
     cursor: pointer;
+  }
+  .default-button {
+    color: white;
+    background-color: black;
+  }
+  /**
+   * :focus style is explicitly defined because if the
+   * button triggering the opening of this dialog is clicked
+   * (as opposed to keyboard selected), then the :focus-visible
+   * styling is not applied. Only :focus styling is applied.
+   */
+  .default-button:focus {
+    outline: 5px auto -webkit-focus-ring-color;
+  }
+  .disabled-button {
+    cursor: default;
   }
 </style>
