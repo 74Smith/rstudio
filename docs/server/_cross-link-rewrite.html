@@ -1,0 +1,42 @@
+<script>
+    var currentUrl = window.location.href
+
+    // Test urls to try unversioned / non-daily,
+    // versioned, and daily urls. All should result in
+    // links that point to live user guide docs
+    //currentUrl = "https://docs.posit.co/ide/server-pro/";
+    //currentUrl = "https://docs.posit.co/ide/server-pro/2023.03.0%2B386.pro1/r_sessions/r_sessions.html"
+    //currentUrl = "https://docs.posit.co/ide/server-pro/daily/"
+
+    const dailyRegex = new RegExp("\/daily\/");
+    const dailyMatch = currentUrl.match(dailyRegex);
+    const versionRegex = new RegExp("\/([0-9]+?\.[0-9]\.+?.+?\.pro[0-9]+?)\/");
+    const versionMatch = currentUrl.match(versionRegex);
+
+    var anchors = document.getElementsByTagName("a");
+
+    for(var i=0; i < anchors.length; i++) {
+        const matches = anchors[i].href.match("/--(.+?)--/");
+        if(matches && matches.length >= 1) {
+            var replacementUrl = "https://docs.posit.co/ide/server-pro/";
+
+            // Add the appropriate guide switch
+            // So far this is only user guide specific
+            // but additional guide switches could be added
+            if(matches[1] === "USER_GUIDE") {
+                replacementUrl += "user/";
+            }
+            
+            // affix the daily or version if necessary
+            if(dailyMatch) {
+                replacementUrl += "daily/";
+            } else if (versionMatch) {
+                replacementUrl += versionMatch[1] + "/";
+            }
+
+            const targetGuideUrl = anchors[i].href.substring(matches.index + matches[0].length);
+            replacementUrl+=targetGuideUrl;
+            anchors[i].href = replacementUrl;
+        }
+    }
+</script>
