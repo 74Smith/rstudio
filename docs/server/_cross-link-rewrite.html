@@ -1,5 +1,5 @@
 <script>
-    var currentUrl = window.location.href
+    const currentUrl = window.location.href
 
     // Test urls to try unversioned / non-daily,
     // versioned, and daily urls. All should result in
@@ -13,12 +13,12 @@
     const versionRegex = new RegExp("\/([0-9]+?\.[0-9]\.+?.+?\.pro[0-9]+?)\/");
     const versionMatch = currentUrl.match(versionRegex);
 
-    var anchors = document.getElementsByTagName("a");
+    const anchors = document.getElementsByTagName("a");
 
-    for(var i=0; i < anchors.length; i++) {
-        const matches = anchors[i].href.match("/--(.+?)--/");
+    for(const anchor of anchors) {
+        const matches = anchor.href.match("/--(.+?)--/");
         if(matches && matches.length >= 1) {
-            var replacementUrl = "https://docs.posit.co/ide/server-pro/";
+            let replacementUrl = "https://docs.posit.co/ide/server-pro/";
 
             // Add the appropriate guide switch
             // So far this is only user guide specific
@@ -34,9 +34,9 @@
                 replacementUrl += versionMatch[1] + "/";
             }
 
-            const targetGuideUrl = anchors[i].href.substring(matches.index + matches[0].length);
+            const targetGuideUrl = anchor.href.slice(matches.index + matches[0].length);
             replacementUrl+=targetGuideUrl;
-            anchors[i].href = replacementUrl;
+            anchor.href = replacementUrl;
         }
     }
 </script>
