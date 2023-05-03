@@ -63,6 +63,7 @@ interface Cluster {
     type: string;
     placementConstraints: Array<PlacementConstraint>;
     queues: Array<string>;
+    defaultQueue?: string;
     images: Array<Image>;
     resourceLimits: Array<ResourceLimit>;
     supportsContainers: boolean;
@@ -154,7 +155,8 @@ declare class LimitInput {
 }
 declare class QueueControl extends LauncherControl {
     readonly queues: Array<string>;
-    constructor(queues: Array<string>);
+    readonly defaultQueue: string;
+    constructor(queues: Array<string>, defaultQueue?: string);
     create(column: HTMLElement, group: HTMLElement): void;
     value(): string;
     set(value: string): void;
