@@ -57,7 +57,7 @@
                   "include_dirs": [
                     "<(rstudio_dep_root)/boost-1.78.0-win-msvc142-release-static/boost64/include/boost-1_78",
                     "<(rstudio_dep_root)/openssl-1.1.1t/openssl-1.1.1t-release-64/include", # dev location
-                    "c:/rstudio-tools/dependencies", # build location
+                    "c:/rstudio-tools/dependencies/windows/boost-1.78.0-win-msvc142-release-static/boost64/include/boost-1_78", # build location for boost
                   ],
                 },
                 'OS=="mac"',
@@ -67,7 +67,8 @@
                     "rstudio_dep_root%": "/opt/rstudio-tools/x86_64",
                   },
                   "include_dirs": [
-                    "<(rstudio_dep_root)/boost/boost_1_78_0/include",
+                    "<(rstudio_dep_root)/boost/boost_1_78_0/include", # dev location
+                    "<!(echo $RSTUDIO_TOOLS_ROOT)/boost/boost_1_78_0/include", # build location for boost
                     "<!(echo $HOMEBREW_PREFIX)/opt/openssl@1.1/include",
                   ],
                 },
