@@ -31,6 +31,7 @@ import {
   LicenseStatus,
 } from '../../core/activation/license-state';
 import i18next from 'i18next';
+import { computeSignature } from '../../native/license.node';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -246,9 +247,14 @@ export class LicenseEngine extends EventEmitter {
       .runLicenseCommand('verify')
       .then((verifyOutput: string) => {
         const endOfSignature = verifyOutput.indexOf('\n');
-        // TODO: verify outputSignature -- see validateSignedMessage in src/cpp/core/activation/Activation.cpp
-        // const outputSignature = verifyOutput.substring(0, endOfSignature + 1);
-        const licenseJsonString = verifyOutput.substring(endOfSignature + 1);
+        const licenseJsonString = verifyOutput.substring(endOfSignature + 1).trim();
+        const outputSignature = verifyOutput.substring(0, endOfSignature + 1).trim();
+
+        const licenseSignature = computeSignature(licenseJsonString);
+
+        if (outputSignature !== licenseSignature) {
+          throw new Error('license status could not be verified');
+        }
         return licenseStateFromJsonString(licenseJsonString);
       })
       .catch((err) => {
