@@ -57,6 +57,7 @@
                   "include_dirs": [
                     "<(rstudio_dep_root)/boost-1.78.0-win-msvc142-release-static/boost64/include/boost-1_78",
                     "<(rstudio_dep_root)/openssl-1.1.1t/openssl-1.1.1t-release-64/include", # dev location
+                    "c:/rstudio-tools/dependencies/windows/openssl-1.1.1t/openssl-1.1.1t-release-64/include", # build location for openssl
                     "c:/rstudio-tools/dependencies/windows/boost-1.78.0-win-msvc142-release-static/boost64/include/boost-1_78", # build location for boost
                   ],
                 },
