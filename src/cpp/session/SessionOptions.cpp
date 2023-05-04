@@ -496,7 +496,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
          return ProgramStatus::exitFailure();
       }
 
-      boost::regex re("^([0-9]{5})[\\-:]([0-9]{5})$");
+      boost::regex re("^([0-9]{4,5})[\\-:]([0-9]{4,5})$");
       boost::smatch match;
       if (!boost::regex_search(sessionPortRange, match, re)) {
          program_options::reportError("The 'session-port-range' option does not "
