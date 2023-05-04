@@ -69,8 +69,9 @@
                   },
                   "include_dirs": [
                     "<(rstudio_dep_root)/boost/boost_1_78_0/include", # dev location
-                    "<!(echo $RSTUDIO_TOOLS_ROOT)/boost/boost_1_78_0/include", # build location for boost
                     "<!(echo $HOMEBREW_PREFIX)/opt/openssl@1.1/include",
+                    "<!(echo $RSTUDIO_TOOLS_ROOT)/boost/boost_1_78_0/include", # build location for boost
+                    "<!(echo $HOME)/opt/openssl@1.1/include", # build location for openssl
                   ],
                 },
                 'OS=="linux"',
