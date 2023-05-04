@@ -38,6 +38,7 @@ else()
    set(NGINX_PROXY_TEMP_DIR /var/lib/${RSTUDIO_SCOPE}/proxy)
 endif()
 
+
 # configure conf files so they show up in the src tree
 file(GLOB NGINX_CONF_FILES ${CMAKE_CURRENT_SOURCE_DIR}/conf/*)
 foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
@@ -45,7 +46,7 @@ foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
 endforeach()
 
 # add pcre for all platforms
-set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre-8.32")
+set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre2-10.42")
 
 # external project module
 include(ExternalProject)

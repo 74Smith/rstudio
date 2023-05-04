@@ -80,9 +80,9 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
     version: 'nginx-1.24.0'
   },
   {
-    name: 'pcre',
-    path: 'dependencies/common/overlay/pcre-8.32',
-    version: '8.32'
+    name: 'pcre2',
+    path: 'dependencies/common/overlay/pcre2-10.42',
+    version: '10.42'
   },
   // {
   //   name: 'synctex', // no results
