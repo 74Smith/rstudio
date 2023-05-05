@@ -68,7 +68,7 @@ else
    tar --bzip2 -xf $PCRE_TARBALL
 
    # make PCRE directory world-writable so any user can compile 
-   chmod 777 -R $PCRE_RELEASE
+   chmod -R 777 $PCRE_RELEASE
 
    # clean up
    rm $PCRE_TARBALL
