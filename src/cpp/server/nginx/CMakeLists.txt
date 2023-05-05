@@ -66,7 +66,10 @@ ExternalProject_Add(
    CONFIGURE_COMMAND ./configure
                          --with-cc-opt=${NGINX_CC_OPT}
                          --with-ld-opt=${NGINX_LD_OPT}
-                         --sbin-path=${NGINX_NAME}
+                         --sbin-path=${NGINX_NAME}                      
+                           # The pid-path is overridden at runtime to 
+                           # point to the server data dir. This functions
+                           # as a fallback
                          --pid-path=${NGINX_PID_DIR}/${NGINX_NAME}.pid
                          --lock-path=${NGINX_LOCK_DIR}/${NGINX_NAME}.lock
                          --conf-path=${NGINX_CONF_PATH}
