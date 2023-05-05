@@ -1,8 +1,10 @@
 ARG ARCH=amd64
-FROM --platform=linux/$ARCH ubuntu:bionic
+FROM --platform=linux/$ARCH ubuntu:focal
 ARG ARCH
 
 ARG AWS_REGION=us-east-1
+
+ENV DEBIAN_FRONTEND=noninteractive 
 
 # install needed packages. replace httpredir apt source with cloudfront
 RUN set -x \
@@ -11,7 +13,7 @@ RUN set -x \
     && apt-get update \
     && apt-get install -y gnupg1 \
     && apt-key adv --keyserver keyserver.ubuntu.com --recv-keys 0x51716619e084dab9 \
-    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu bionic-cran35/' >> /etc/apt/sources.list \
+    && echo 'deb http://cran.rstudio.com/bin/linux/ubuntu focal-cran40/' >> /etc/apt/sources.list \
     && apt-get update
 
 # install packages 
@@ -19,7 +21,7 @@ RUN apt-get update && \
     apt-get install -y \
     bzip2 \
     curl \
-    g++ \
+    build-essential \
     git \
     make \
     libpam-dev \
@@ -30,8 +32,6 @@ RUN apt-get update && \
     uuid-dev \
     wget \
     zlib1g-dev \
-    gcc-4.8 \
-    g++-4.8 \
     libuser1-dev \
     libglib2.0-dev
 

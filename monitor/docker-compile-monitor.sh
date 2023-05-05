@@ -93,8 +93,8 @@ fi
 
 # configure container-specific values
 case "$IMAGE_SHORT" in
-   bionic)
-      CONTAINER_OS="bionic"
+   focal)
+      CONTAINER_OS="focal"
       ;;
    jammy)
       CONTAINER_OS="jammy"
@@ -125,7 +125,7 @@ if [ -z "$IMAGE_SHORT" ] || [ -z "$PRODUCT" ]; then
     echo -e "Compiles RStudio Monitor inside a Docker container."
     echo -e "Usage: docker-compile-monitor.sh distro-name product-name [version] [variant]\n"
     echo -e "Valid distros:\n"
-    echo -e "bionic"
+    echo -e "focal"
     echo -e "jammy"
     echo -e "fedora36"
     echo -e "centos7"
