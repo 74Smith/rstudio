@@ -112,7 +112,7 @@ If you are encountering unexpected session behavior that you suspect is due to t
 To find a started session's diagnostics:
 
 - Navigate to the Workbench home page.
-- Locate the active session that you wish to view diagnostics for and click **Info**.
+- Locate the session that you wish to view diagnostics for and click **Info**.
     ![Getting session's info](../../images/workbench/troubleshooting/session-info.png){fig-alt="Click session info button"}
 - From the RStudio Pro Session window, click the **Launcher Diagnostics** tab.
     ![Getting session's launcher diagnostics](../../images/workbench/troubleshooting/launcher-diag.png){fig-alt="Get session's launcher diagnostics"}
@@ -120,6 +120,6 @@ To find a started session's diagnostics:
     ![Getting session's details](../../images/workbench/troubleshooting/session-details.png){fig-alt="Get session's details"}
 
 
-Below is an example of an active session's diagnostics:
+Below is an example of a session's diagnostics:
 
 ![Example diagnostics](../../images/workbench/troubleshooting/example-diagnostics.png){fig-alt="Session diagnostics example"}
