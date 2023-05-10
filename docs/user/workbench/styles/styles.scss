@@ -157,15 +157,9 @@ div span.pro-feature {
   color: $body-color;  
 }
 
-//faux header styles to format important text without adding header properties
-
-.fancy-text {
-  display: block;
-  font-size: calc(1.20rem + 0.24vw);
-  font-weight: 400;
-  margin-block-start: 1em;
-  margin-block-end: 1em;
-  margin-inline-start: 0px;
-  margin-inline-end: 0px;
-  opacity: .9;
+.img-fluid {
+  border: solid 2px #f1f1f1;
+  margin-top: 10px;
+  margin-bottom: 25px !important;
+  display: inline-block !important;
 }
