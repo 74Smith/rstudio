@@ -113,7 +113,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'bionic', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15'
+            values 'focal', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15'
           }
           axis {
             name 'ARCH'
@@ -127,7 +127,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'bionic', 'centos7', 'rhel8', 'opensuse15'
+              values 'focal', 'centos7', 'rhel8', 'opensuse15'
             }
             axis {
               name 'ARCH'
@@ -238,7 +238,7 @@ pipeline {
                     environment name: 'ARCH', value: 'x86_64'
                     anyOf {
                       environment name: 'OS', value: 'centos7'
-                      environment name: 'OS', value: 'bionic'
+                      environment name: 'OS', value: 'focal'
                     }
                   }
                 }

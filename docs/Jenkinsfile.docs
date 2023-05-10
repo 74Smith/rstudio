@@ -15,7 +15,7 @@ def DOC_USER_WORKBENCH =  'user-workbench'
 // together if/elses for each stage
 def docVars = [
   (DOC_ADMIN_RSTUDIO):   ['buildDir':     'docs/desktop/',
-                          'uploadSrc':    'docs/desktop/_book/',
+                          'uploadSrc':    'docs/desktop/_site/',
                           'uploadDst':    'docs.rstudio.com/ide/desktop-pro',
                           'dailySuffix':  'daily',
                           'revision':     ''],

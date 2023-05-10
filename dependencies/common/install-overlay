@@ -51,8 +51,8 @@ fi
 cd ..
 
 # download pcre
-PCRE_VERSION=8.32
-PCRE_RELEASE=pcre-$PCRE_VERSION
+PCRE_VERSION=10.42
+PCRE_RELEASE=pcre2-$PCRE_VERSION
 PCRE_TARBALL=$PCRE_RELEASE.tar.bz2
 PCRE_URL=https://s3.amazonaws.com/rstudio-buildtools/$PCRE_TARBALL
 if [ -d $PCRE_RELEASE ]
@@ -68,7 +68,7 @@ else
    tar --bzip2 -xf $PCRE_TARBALL
 
    # make PCRE directory world-writable so any user can compile 
-   chmod 777 $PCRE_RELEASE
+   chmod -R 777 $PCRE_RELEASE
 
    # clean up
    rm $PCRE_TARBALL

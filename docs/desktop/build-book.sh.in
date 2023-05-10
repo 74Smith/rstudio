@@ -7,8 +7,8 @@ system2("quarto", c("tools", "install", "tinytex"))
 result <- system2("quarto", c("render", "--to", "all"))
 
 if (result == 0) {
-	# If the render succeeded, create a zip of the docs
-	oldwd <- setwd('_book')
+	# If the render succeeded, create a zip of the docs (used to be _book when _quarto.yaml had book instead of website)
+	oldwd <- setwd('_site')
 	on.exit(setwd(oldwd), add = TRUE)
 	book_files <- list.files(recursive = TRUE)
 	zip('../rstudio-desktop-pro-${CPACK_PACKAGE_VERSION}-admin-guide.zip', book_files)

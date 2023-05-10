@@ -130,7 +130,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'bionic', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'fedora36'
+            values 'focal', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'fedora36'
           }
           axis {
             name 'ARCH'
@@ -142,7 +142,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'bionic', 'centos7', 'opensuse15', 'rhel8', 'rhel9'
+              values 'focal', 'centos7', 'opensuse15', 'rhel8', 'rhel9'
             }
             axis {
               name 'ARCH'
@@ -194,7 +194,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'bionic', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'fedora36'
+            values 'focal', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'fedora36'
           }
           axis {
             name 'ARCH'
@@ -210,7 +210,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'bionic', 'centos7', 'opensuse15', 'rhel8', 'rhel9'
+              values 'focal', 'centos7', 'opensuse15', 'rhel8', 'rhel9'
             }
             axis {
               name 'ARCH'

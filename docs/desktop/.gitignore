@@ -4,6 +4,7 @@
 .DS_Store
 kindlegen*
 _book
+_site
 rsconnect
 CMake*
 !CMakeLists.txt
