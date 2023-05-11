@@ -196,8 +196,15 @@ gpu-types=tesla,v100
 
 ### Supported Slurm versions
 
+::: {.callout-warning appearance="simple"}
+
+Note: The latest released version of Slurm (23.x) is not yet supported. Support for this version of Slurm will be added in a future release of Posit Workbench.
+
+:::
+
 | Slurm Version         | Notes                                                                                  | Certified (Y/N) |
 | --------------------- | -------------------------------------------------------------------------------------- | ------------ |
+| 22.05                 |                                                                                        | **Y**        |
 | 21.08                 |                                                                                        | **Y**        |
 | 20.11                 |                                                                                        | **Y**        |
 | 19.05                 | Slurm 19.05 no longer recommended due to CVE-2021-31215.                               | **N**        |
