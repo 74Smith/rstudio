@@ -72,7 +72,7 @@ When using SSSD to automatically provision local system accounts using LDAP or A
 
 The behavior of the Workbench server is essentially the same as that of the `su` command -- impersonation of a user -- so by default it uses the `/etc/pam.d/su` PAM profile. This profile is installed by default on all supported platforms.
 
-Importantly, Workbench cannot retain the passwords used during the authentication phase (with some exceptions, [see below](#using-a-custom-profile-with-passwords)), so this profile **must** contain a `sufficient` PAM directive that enables authentication as `root` without a user password, via `pam_rootok.so`:
+Importantly, during startup and shutdown, Workbench must be able to elevate its own permissions to the `root` level to perform various non-user-specific management tasks on the system. Following startup, Workbench then deescalates its permissions back to the user level to handle session operations on behalf of the user. Workbench also cannot retain the passwords used during the authentication phase (with some exceptions, [see below](#using-a-custom-profile-with-passwords)). As a result of these requirements, this profile **must** contain a `sufficient` PAM directive that enables authentication as `root` without a user password, via `pam_rootok.so`:
 
 ```{.ini filename="/etc/pam.d/su"}
 # This allows root to su without passwords
