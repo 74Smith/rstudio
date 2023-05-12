@@ -189,9 +189,18 @@ std::vector<GidType> updateUserGroupCache(const User& user, const std::string& o
    // if it is not, resize the vector with the correct amount of groups and try again
    int numGroups = 100;
    std::vector<GIDTYPE> gids(numGroups);
+   int lastNumGroups = numGroups;
+   // The docs around errno here are sketchy but to avoid a potential infinite loop log an error
+   // if we fail to increase the group size
    while (getgrouplist(username.c_str(), user.getGroupId(), gids.data(), &numGroups) == -1)
    {
+      if (numGroups == lastNumGroups)
+      {
+         LOG_ERROR_MESSAGE("Error retrieving groups for: " + username + " errno: " + std::to_string(errno));
+         break; // Continuing on with no groups for this user so likely this will generate a subsequent error
+      }
       gids.resize(numGroups);
+      lastNumGroups = numGroups;
    }
 
    std::vector<GidType> groupIds;
