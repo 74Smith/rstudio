@@ -1514,6 +1514,8 @@ void getJobs(const std::string& username,
       response.setField("jobs", jobsArray);
       response.setResult(true);
 
+      LOG_DEBUG_MESSAGE("Sending response with: " + std::to_string(jobs.size()) + " jobs for: " + pConnection->request().debugInfoFinal());
+
       json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();
    };
