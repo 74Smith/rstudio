@@ -300,7 +300,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
          LOG_DEBUG_MESSAGE("Unrecognized event type in handleWorkspacesEvent");
    }
    else
-      LOG_DEBUG_MESSAGE("Session status event: no rworkspaces found on this node for user: " + systemUsername);
+      LOG_DEBUG_MESSAGE("Received distributed session status event: " + data.writeFormatted() + " - no rworkspaces for user: " + systemUsername);
 
    return Success();
 }

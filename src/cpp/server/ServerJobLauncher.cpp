@@ -2065,6 +2065,17 @@ Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std:
    return Success();
 }
 
+std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   // Nothing in the Job that says definitively if it's a notebook or lab
+   if (pJob->hasTag(kLauncherJupyterSessionTag))
+      return "Jupyter";
+   else if (pJob->hasTag(kLauncherVSCodeSessionTag))
+      return "VSCode";
+   else
+      return "RStudio";
+}
+
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
