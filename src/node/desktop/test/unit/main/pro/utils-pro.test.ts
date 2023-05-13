@@ -20,6 +20,7 @@ import { Application } from '../../../../src/main/application';
 import { clearApplicationSingleton, setApplication } from '../../../../src/main/app-state';
 import { findLicenseManagerPath } from '../../../../src/main/pro/utils-pro';
 import { FilePath } from '../../../../src/core/file-path';
+import { computeSignature } from '../../../../src/native/license.node';
 
 describe('Pro Utils', () => {
   beforeEach(() => {
@@ -46,5 +47,16 @@ describe('Pro Utils', () => {
       `bin/license-manager${process.platform === 'win32' ? '.exe' : ''}`,
     );
     assert.equal(licManagerPath.toString(), expectedFilePath.toString());
+  });
+
+  it('license verify', () => {
+    // eslint-disable-next-line max-len
+    const sig1 = computeSignature('{"status":"expired","product-key":"I68H-E8VF-KFBA-IC5M-3E9I-N9PK-G6TA","has-key":true,"has-trial":false,"license-file":"/Users/tmok/.rstudio-desktop/XcNDXqPXoJYDLCrfXeWLNE1yDfgB9kPQvEuP64mz-1652723176719.lic","licensee":"RStudio (Test Account)","expiration":1681516800000.0,"days-left":0,"license-engine":"1.0.0.0","license-scope":"system","result":0,"ts":1681940176091.0}');
+    
+    assert.equal(sig1, 'G1p57EuQ+oFGwYzpxv3KdJGdYCvmaqm0HnIy88cFC7E=');
+    
+    // eslint-disable-next-line max-len
+    const sig2 = computeSignature('{"status":"expired","product-key":"I68H-E8VF-KFBA-IC5M-3E9I-N9PK-G6TA","has-key":true,"has-trial":false,"license-file":"/Users/tmok/.rstudio-desktop/XcNDXqPXoJYDLCrfXeWLNE1yDfgB9kPQvEuP64mz-1652723176719.lic","licensee":"RStudio (Test Account)","expiration":1681516800000.0,"days-left":0,"license-engine":"1.0.0.0","license-scope":"system","result":0,"ts":1682700867569.0}');
+    assert.equal(sig2, 'y3SAWgvOB+Qre9fyVcI33uyco4fv7E0Jv/NLCPszbVI=');
   });
 });

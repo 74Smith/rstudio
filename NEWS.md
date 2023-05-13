@@ -4,7 +4,7 @@
 ### New
 
 #### RStudio IDE
-- Updated to Electron 23.2.4 (#13030)
+- Updated to Electron 23.3.0 (#13030)
 - Moved Help panel font size setting to Appearance tab in Global Options (#12816)
 - Update openssl to 1.1.1t for Windows (rstudio/rstudio-pro#3675)
 - Improve visibility of focus rectangles on Server / Workbench Sign In page [Accessibility] (#12846)
@@ -14,6 +14,8 @@
 - Added the `session-connections-block-suspend` session option, controlling whether active connections can block suspension of an R session.
 - Added the `session-external-pointers-block-suspend` session option, controlling whether R objects containing external pointers can block suspension of an R session.
 - Added http server request processing statistics for the rserver, logged as info/debug messages, controlled by the option `www-stats-monitor-seconds` in rserver.conf (rstudio/rstudio-pro#4554).
+- Updated code server to 4.12.0 to address security vulnerabilities
+- Updated nginx to supported version 1.24.0 (rstudio/rstudio-pro#4532)
 
 ### Fixed
 
@@ -41,6 +43,11 @@
 - Fixed saving files to UNC paths on Windows (#12652, #12935)
 - Fixed window disappearing when restoring from maximized on macOS (#13010)
 - Fixed Project Build Tools preferences pane showing &mdash text in French UI (#11134)
+- Fixed inserting cross references in a Quarto document showing no references (#12882)
+- Fixed keyboard shortcut help not displaying in Emacs or Sublime Text mode (#11376)
+- Fixed issue with rendering development documentation with R 4.3.0 (#12945)
+- Fixed issue with use of "Whole word" with Find in Files search (#13017)
+- Fixed issue with diagnostics freezing session with documents containing pipebind operator (#13091)
 
 #### Posit Workbench
 - Fixed unlabeled buttons for screen reader users when page is narrow [Accessibility] (rstudio/rstudio-pro#4340)

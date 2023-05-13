@@ -177,6 +177,12 @@ Specifies a list of directories exempt from directory view restrictions, separat
 Type: string  
 Default: `<empty string>  `
   
+#### **session-port-range**   
+Constrain the range of TCP ports available to the session. Accepts a range in the form '<lower>-<upper>', e.g. 59000-59999.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **session-ephemeral-env-vars**   
 Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:).  
   

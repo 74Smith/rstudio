@@ -725,6 +725,20 @@ export function getDesktopBridge() {
         .catch((error) => reportIpcError('allowProductUsage', error));
     },
 
+    removeLicense: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_remove_license')
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('removeLicense', error));
+    },
+
+    activateLicense: (filePath: string, callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_activate_license', filePath)
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('activateLicense', error));
+    },
+
     // pro-only end
   };
 }

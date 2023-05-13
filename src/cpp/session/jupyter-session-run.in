@@ -46,6 +46,12 @@ elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    JUPYTER_ARGS="$${EMPTY}{JUPYTER_ARGS} --certfile $${EMPTY}{CERT_PATH} --keyfile $${EMPTY}{KEY_PATH}"
 fi
 
+if ! command -v $${EMPTY}{JUPYTER_EXEC_COMMAND} &> /dev/null
+then
+    echo "jupyter command: '$${EMPTY}{JUPYTER_EXEC_COMMAND}' not found. Aborting."
+    exit 1
+fi
+
 if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
    manage_jlab_script=$(dirname $(readlink -f $0))/../extras/scripts/manage-jlab-ext.sh
    if [ -f "$manage_jlab_script" ]; then

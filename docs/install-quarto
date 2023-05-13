@@ -22,10 +22,10 @@ set -e
 echo "Retrieving Quarto version"
 
 # install quarto manually to a known good version at release
-# QUARTO_VERSION=1.2.335
+QUARTO_VERSION=1.3.340
 
 # configure to always pull latest Quarto release
-QUARTO_VERSION=`cat quarto_releases | jq ".version" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'`
+# QUARTO_VERSION=`cat quarto_releases | jq ".version" | grep -oE '[0-9]+\.[0-9]+\.[0-9]+'`
 echo "${QUARTO_VERSION}"
 
 echo "Installing Quarto"

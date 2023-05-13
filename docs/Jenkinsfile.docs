@@ -15,7 +15,7 @@ def DOC_USER_WORKBENCH =  'user-workbench'
 // together if/elses for each stage
 def docVars = [
   (DOC_ADMIN_RSTUDIO):   ['buildDir':     'docs/desktop/',
-                          'uploadSrc':    'docs/desktop/_book/',
+                          'uploadSrc':    'docs/desktop/_site/',
                           'uploadDst':    'docs.rstudio.com/ide/desktop-pro',
                           'dailySuffix':  'daily',
                           'revision':     ''],
@@ -148,40 +148,35 @@ pipeline {
           }
         }
 
-        stages {
+        stages {    
+          stage ('Build Docs') {
+            steps {
+              echo "Building ${FLAVOR} doc in directory: ${docVars[FLAVOR]['buildDir']}"
 
-          stage ('Build If Changes Were Made') {
-            stages {
-              stage ('Build Docs') {
-                steps {
-                  echo "Building ${FLAVOR} doc in directory: ${docVars[FLAVOR]['buildDir']}"
-
-                  script {
-                    docVars[FLAVOR]['revision'] = sh (
-                      script: "git rev-list ${BASE_COMMIT}..HEAD --count --no-merges -- ${docVars[FLAVOR]['buildDir']}",
-                      returnStdout: true
-                    ).trim()
-                  }
-
-                  script {
-                    buildType = readFile(file: 'version/BUILDTYPE').trim()
-                  }
-                  dir (docVars[FLAVOR]['buildDir']) {
-                    sh "RSTUDIO_BUILD_TYPE=${buildType} DOCS_REVISION=${docVars[FLAVOR]['revision']} RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make"
-                  }
-                }
+              script {
+                docVars[FLAVOR]['revision'] = sh (
+                  script: "git rev-list ${BASE_COMMIT}..HEAD --count --no-merges -- ${docVars[FLAVOR]['buildDir']}",
+                  returnStdout: true
+                ).trim()
               }
 
-              stage ('Upload Docs') {
-                when {
-                  expression { return params.PUBLISH }
-                }
-                steps {
-                  withAWS(role: 'ide-build') {
-                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
-                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${docVars[FLAVOR]['dailySuffix']}")
-                  }
-                }
+              script {
+                buildType = readFile(file: 'version/BUILDTYPE').trim()
+              }
+              dir (docVars[FLAVOR]['buildDir']) {
+                sh "RSTUDIO_BUILD_TYPE=${buildType} DOCS_REVISION=${docVars[FLAVOR]['revision']} RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make"
+              }
+            }
+          }
+
+          stage ('Upload Docs') {
+            when {
+              expression { return params.PUBLISH }
+            }
+            steps {
+              withAWS(role: 'ide-build') {
+                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
+                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${docVars[FLAVOR]['dailySuffix']}")
               }
             }
           }

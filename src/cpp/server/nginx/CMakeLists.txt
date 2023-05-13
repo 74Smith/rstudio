@@ -38,6 +38,7 @@ else()
    set(NGINX_PROXY_TEMP_DIR /var/lib/${RSTUDIO_SCOPE}/proxy)
 endif()
 
+
 # configure conf files so they show up in the src tree
 file(GLOB NGINX_CONF_FILES ${CMAKE_CURRENT_SOURCE_DIR}/conf/*)
 foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
@@ -45,12 +46,12 @@ foreach(NGINX_CONF_FILE ${NGINX_CONF_FILES})
 endforeach()
 
 # add pcre for all platforms
-set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre-8.32")
+set(OS_NGINX_CONFIG "--with-pcre=${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pcre2-10.42")
 
 # external project module
 include(ExternalProject)
 
-set(NGINX_RELEASE nginx-1.20.1)
+set(NGINX_RELEASE nginx-1.24.0)
 if(NOT APPLE)
    set(NGINX_CC_OPT "-Wno-deprecated-declarations -Wformat -Wformat-security -Wp,-D_FORTIFY_SOURCE=2 -fstack-protector --param ssp-buffer-size=4 -pie -fPIE")
    set(NGINX_LD_OPT "-Wl,-z,relro,-z,now")
@@ -66,7 +67,10 @@ ExternalProject_Add(
    CONFIGURE_COMMAND ./configure
                          --with-cc-opt=${NGINX_CC_OPT}
                          --with-ld-opt=${NGINX_LD_OPT}
-                         --sbin-path=${NGINX_NAME}
+                         --sbin-path=${NGINX_NAME}                      
+                           # The pid-path is overridden at runtime to 
+                           # point to the server data dir. This functions
+                           # as a fallback
                          --pid-path=${NGINX_PID_DIR}/${NGINX_NAME}.pid
                          --lock-path=${NGINX_LOCK_DIR}/${NGINX_NAME}.lock
                          --conf-path=${NGINX_CONF_PATH}

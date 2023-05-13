@@ -16,7 +16,8 @@
 /// <reference path="control.ts" />
 
 class QueueControl extends LauncherControl {
-   constructor(readonly queues: Array<string>) {
+   constructor(readonly queues: Array<string>,
+               readonly defaultQueue = '') {
       super();
    }
 
@@ -28,7 +29,13 @@ class QueueControl extends LauncherControl {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = val;
          option.text = val;
-         this.select.add(option);
+         if (val === this.defaultQueue) {
+            option.selected = true;
+            option.text += " (default)"; // Indicate the default, as with images.
+            this.select.prepend(option);
+         } else {
+            this.select.appendChild(option);
+         }
       }
       group.appendChild(this.select);
    }

@@ -37,7 +37,7 @@ RStudio Pro and VS Code do not require Python. However, we recommend installing 
 
 ### Quarto
 
-[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.rstudio.com/resources/install-quarto/#add-quarto-editors) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
+[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.rstudio.com/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
 
 ### User home directories
 

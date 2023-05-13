@@ -1,13 +1,32 @@
-<script lang="ts">
-import { licenseState } from './load';
-import { useEventListener, useFileDialog } from '@vueuse/core';
-import { logString } from '../../renderer-logging';
-import { initI18n } from '../../../main/i18n-manager';
-import { t } from 'i18next';
+<!--
+ * license-dialog.vue
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+-->
 
-const { files, open } = useFileDialog({multiple: false, accept: '.lic'});
+<script lang="ts">
+import { useEventListener } from '@vueuse/core';
+import { initI18n } from '../../../../main/i18n-manager';
+import { t } from 'i18next';
+import { nextTick, watch } from 'vue';
+
 
 initI18n();
+
+enum ActiveButton {
+  NONE,
+  SELECT_LICENSE,
+  REMOVE_LICENSE
+}
 
 export default {
   props: {
@@ -31,9 +50,13 @@ export default {
       type: String,
       default: t('licenseDialog.selectNewLicenseFile')
     },
-    removeLicense: {
+    removeLicenseText: {
       type: String,
       default: t('licenseDialog.removeLicense')
+    },
+    removeLicenseConfirmationText: {
+      type: String,
+      default: t('licenseDialog.removeLicenseConfirmationText')
     },
     howToGetALicense: {
       type: String,
@@ -54,88 +77,33 @@ export default {
     buttonQuit: {
       type: String,
       default: t('common.buttonQuit')
-    }
+    },
+    statusDescription: String,
+    stateMessage: String,
+    status: String,
+    licenseKey: String,
+    licensee: String,
+    interactionEnabled: Boolean
   },
   data() {
     return {
-      licenseState: {
-        statusDescription: '',
-        stateMessage: '',
-        status: '',
-        licenseKey: '',
-        licensee: ''
-      },
-      files: files,
       activeTab: this.licenseTabTitle,
+      activeButtonRef: ActiveButton.NONE
     };
   },
   mounted() {
     useEventListener(document, 'keyup', this.onMaybeEscKeyUp);
     this.setInitialFocus();
-    this.licenseState = licenseState;
-    this.getLicenseData();
+    watch(() => this.interactionEnabled, this.setFocusToLastActiveButton)
   },
   methods: {
-    // showDevTools() {
-    //   (window as any).callbacks.showDevTools();
-    // },
     onMaybeEscKeyUp(event: KeyboardEvent) {
-      if (event.key === 'Escape') this.closeDialog();
+      if (this.interactionEnabled && event.key === 'Escape') this.$emit('close');
     },
     setInitialFocus() {
-      (this.$refs.closeDialogButton as HTMLButtonElement).focus();
-    },
-    closeDialog() {
-      logString('debug', 'closing license dialog');
-      if (this.licenseIsExpired()) {
-        this.doQuitApplication();
-        window.close();
-      } else {
-        window.close();
+      if (this.interactionEnabled) {
+        (this.$refs.closeDialogButton as HTMLButtonElement).focus();
       }
-    },
-    browse() {
-      open();
-    },
-    doRemoveLicense() {
-      // TODO: implement
-      window.alert('TODO: remove license');
-    },
-    doQuitApplication() {
-      // TODO: quit the application
-      window.alert('TODO: quit RStudio due to license expiry');
-    },
-    getLicenseStatusDescription() {
-      (window as any).desktopBridge.getLicenseStatusDescription((response: string) => {
-        this.licenseState.statusDescription = response;
-      });
-    },
-    getLicenseStateMessage() {
-      (window as any).desktopBridge.getLicenseStateMessage((response: string) => {
-        this.licenseState.stateMessage = response;
-      });
-    },
-    getLicenseKey() {
-      (window as any).desktopBridge.getLicenseKey((response: string) => {
-        this.licenseState.licenseKey = response;
-      });
-    },
-    getLicensee() {
-      (window as any).desktopBridge.getLicensee((response: string) => {
-        this.licenseState.licensee = response;
-      });
-    },
-    getLicenseStatus() {
-      (window as any).desktopBridge.getLicenseStatus((response: string) => {
-        this.licenseState.status = response;
-      });
-    },
-    getLicenseData() {
-      this.getLicenseStatusDescription();
-      this.getLicenseStateMessage();
-      this.getLicenseStatus();
-      this.getLicenseKey();
-      this.getLicensee();
     },
     setActiveTab(tab: string) {
       if (tab === this.licenseTabTitle) {
@@ -146,29 +114,60 @@ export default {
       this.activeTab = tab;
     },
     isActiveTab(tab: string): boolean {
-      return this.activeTab === tab;
+      return this.interactionEnabled && (this.activeTab === tab);
     },
     switchTabs() {
       this.setActiveTab(this.isActiveTab(this.licenseTabTitle) ? this.diagnosticsTabTitle : this.licenseTabTitle);
     },
-    licenseIsActivated(): boolean {
-      return this.licenseState.status === 'activated';
+    selectLicense() {
+      this.activeButtonRef = ActiveButton.SELECT_LICENSE;
+      this.$emit('select-license');
     },
-    licenseIsExpired(): boolean {
-      return this.licenseState.status === 'expired';
+    removeLicense() {
+      this.activeButtonRef = ActiveButton.REMOVE_LICENSE;
+      this.$emit('remove-license');
+    },
+    // This will focus on the button that activated the modal which was
+    // just closed.
+    setFocusToLastActiveButton() {
+      if (this.interactionEnabled) {
+        nextTick(() => {
+          switch (this.activeButtonRef) {
+          case ActiveButton.SELECT_LICENSE:
+            (this.$refs.selectLicenseButton as HTMLButtonElement).focus();
+            break;
+          case ActiveButton.REMOVE_LICENSE:
+            (this.$refs.removeLicenseButton as HTMLButtonElement).focus();
+            break;
+          default:
+            break;
+        }
+        this.activeButtonRef = ActiveButton.NONE;
+        })
+      }
     }
-  }
+  },
+  computed: {
+    licenseIsActivated() {
+      return this.status === 'activated';
+    },
+    licenseIsExpired() {
+      return this.status === 'expired';
+    },
+  },
+  emits: ['close', 'remove-license', 'select-license']
 }
 </script>
 
 <template>
   <div
     class="dialog-container"
+    :class="interactionEnabled ? '' : 'pointer-interaction-disabled'"
     id="license-dialog-container"
     role="dialog"
-    :title="dialogTitle"
     aria-modal="true"
     aria-labelledby="license-dialog-header"
+    aria-describedby="license-dialog-license-state"
   >
     <div class="dialog-header" id="license-dialog-header">{{ dialogTitle }}</div>
     <div
@@ -208,10 +207,10 @@ export default {
     <div class="dialog-content" id="license-dialog-content">
       <div role="tabpanel" id="license-tab-panel" v-if="isActiveTab(licenseTabTitle)" aria-labelledby="license-dialog-license-button">
         <div class="license-state" id="license-dialog-license-state">
-          {{ licenseState.stateMessage }}
+          {{ stateMessage }}
         </div>
-        <div v-if="licenseIsActivated()" class="license-info" id="license-dialog-license-info">
-          <table style="width: 100%;">
+        <div v-if="licenseIsActivated" class="license-info" id="license-dialog-license-info">
+          <table role="presentation" style="width: 100%;">
             <colgroup>
               <col span="1" style="width: 25%;">
               <col span="1" style="width: 75%;">
@@ -219,96 +218,56 @@ export default {
             <tbody>
               <tr>
                 <td><label for="license-key">{{ licenseKeyLabel }}</label></td>
-                <td><input v-model="licenseState.licenseKey" type="text" id="license-key" readonly></td>
+                <td><input :value="licenseKey" type="text" id="license-key" readonly></td>
               </tr>
               <tr>
                 <td><label for="licensee">{{ licenseeLabel }}</label></td>
-                <td><input v-model="licenseState.licensee" type="text" id="licensee" readonly></td>
+                <td><input :value="licensee" type="text" id="licensee" readonly></td>
               </tr>
             </tbody>
           </table>
         </div>
         <div class="dialog-actions" id="license-dialog-actions">
           <button
-            @click="browse()"
+            @click="selectLicense"
             id="license-dialog-select-file-button"
-            >{{ licenseIsActivated() ? selectNewLicenseFile : selectLicenseFile }}
+            ref="selectLicenseButton"
+            >{{ licenseIsActivated ? selectNewLicenseFile : selectLicenseFile }}
           </button>
           <button
-            v-if="licenseIsActivated()"
-            @click="doRemoveLicense()"
+            v-if="licenseIsActivated"
+            @click="removeLicense"
             id="license-dialog-remove-license-button"
-            >{{ removeLicense }}
+            ref="removeLicenseButton"
+            >{{ removeLicenseText }}
           </button>
         </div>
-        <div v-if="!licenseIsActivated()" class="license-how-to-get">
+        <div v-if="!licenseIsActivated" class="license-how-to-get">
           <a href="https://posit.co/products/open-source/rstudio/" target="_blank">{{ howToGetALicense }}</a>
         </div>
-        <!-- <template v-if="files">
-            <p>You have selected: <b>{{ files.length }} files</b></p>
-            <li v-for="file of files" :key="file.name">
-              {{ file.path }}
-            </li>
-          </template> -->
-        <!-- <button id="refresh-license-button" @click="getLicenseStatusDescription()">Refresh License</button> -->
       </div>
       <div role="tabpanel" id="diagnostics-tab-panel" v-if="isActiveTab(diagnosticsTabTitle)" aria-labelledby="license-dialog-diagnostics-button">
         <div class="diagnostics-content" :tabindex="isActiveTab(diagnosticsTabTitle) ? 0 : -1">
           <pre
             id="license-dialog-license-status-description"
             aria-label="License Diagnostics Status Description"
-            >{{ licenseState.statusDescription }}</pre>
+            >{{ statusDescription }}</pre>
         </div>
       </div>
-      <!-- <div>
-          <button @click="showDevTools()">Dev Tools</button>
-        </div> -->
     </div>
     <div class="dialog-footer" id="license-dialog-footer">
       <button
-        @click="closeDialog()"
-        aria-label="Close License Dialog"
+        :tabindex="interactionEnabled ? 0 : -1"
+        @click="$emit('close')"
+        :aria-label="licenseIsExpired ? buttonQuit : buttonOk"
         ref="closeDialogButton"
-        >{{ licenseIsExpired() ? buttonQuit : buttonOk }}
+        >{{ licenseIsExpired ? buttonQuit : buttonOk }}
       </button>
     </div>
   </div>
 </template>
 
-<style>
-  .dialog-container {
-    margin: 16px 6px;
-    font-size: 10pt;
-    font-family: 'Helvetica', 'Arial', sans-serif;
-  }
-  .dialog-header {
-    text-align: center;
-    vertical-align: middle;
-    font-weight: bold;;
-  }
-  .dialog-navigation {
-    text-align: center;
-    margin: 10px 0;
-  }
-  .dialog-content {
-    padding: 20px;
-    outline: 1px solid;
-    outline-color: black;
-    border-radius: 4px;
-    background-color: #e1e2e5;
-    height: 200px;
-  }
-  .dialog-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    row-gap: 4px;
-  }
-  .dialog-footer {
-    text-align: right;
-    margin-top: 20px;
-    float: bottom;
-  }
+<style scoped>
   .active-tab {
     color: white;
     background: black;
@@ -332,7 +291,7 @@ export default {
     overflow: scroll;
     padding: 0 8px;
   }
-  input {
-    width: 100%;
+  .pointer-interaction-disabled {
+    pointer-events: none;
   }
 </style>

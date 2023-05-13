@@ -18,7 +18,6 @@ import { FilePath } from '../../core/file-path';
 
 import { LicError } from '../../core/activation/license-error';
 import { LicenseManager, LicenseMode } from '../../core/activation/license-manager';
-import { Err } from '../../core/err';
 import { LicenseCommand } from './license-command';
 import { appState } from '../app-state';
 import { findLicenseManagerPath } from './utils-pro';
@@ -28,8 +27,11 @@ import { logger } from '../../core/logger';
 import {
   getLicenseStateAsMessage,
   LicenseState,
-  licenseStatefromJsonString,
+  licenseStateFromJsonString,
+  LicenseStatus,
 } from '../../core/activation/license-state';
+import i18next from 'i18next';
+import { computeSignature } from '../../native/license.node';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
@@ -149,35 +151,61 @@ export class LicenseEngine extends EventEmitter {
     return 'NONE';
   }
 
-  releaseLicense() {
-    // TODO - implement
-  }
-
   /**
    * Install a license file
    */
-  installLicenseFile(
-    parentWidget: BrowserWindow,
-    licenseFilePath: FilePath,
-    onInstalled: () => void,
-    onError: () => void,
-    onCancel: () => void,
-  ): Err {
-    // TODO - implement
-    return null;
+  async installLicenseFile(filePath: string): Promise<string> {
+    let errorMessage = '';
+    await this.licenseInvoker
+      .runLicenseJSONCommand('activate-file', [filePath])
+      .then(({ json, code }) => {
+        switch (code) {
+          case LicError.OK: {
+            const licenseState = licenseStateFromJsonString(JSON.stringify(json));
+            if (licenseState.status === LicenseStatus.LicenseExpired) {
+              // The license may be valid and successfully activated; however, it could have expired already.
+              // Instead of returning success, return the relevant expiration message.
+              errorMessage = getLicenseStateAsMessage(licenseState);
+              logger().logWarning(errorMessage);
+            }
+            break;
+          }
+          default: {
+            errorMessage = i18next.t('licenseDialog.activateLicenseErrorCodeMessage', { code: code });
+            logger().logError(errorMessage);
+            break;
+          }
+        }
+      })
+      .catch((err) => {
+        errorMessage = i18next.t('licenseDialog.activateLicenseErrorMessage');
+        logger().logWarning(errorMessage);
+        logger().logError(err);
+      });
+    return errorMessage;
   }
 
   /**
-   * Remove license file
+   * Remove license file by deleting the .lic file.
+   * @returns a message to communicate the result of the license removal.
    */
-  removeLicenseFile(
-    parentWidget: BrowserWindow,
-    onRemoved: () => void,
-    onError: () => void,
-    onCancel: () => void,
-  ): Err {
-    // TODO - implement
-    return null;
+  async removeLicenseFile(): Promise<string> {
+    let errorMessage = '';
+    const licenseLocation = await this.getLicenseFile();
+    const licenseFile = new FilePath(licenseLocation);
+
+    if (!licenseFile.existsSync()) {
+      errorMessage = i18next.t('licenseDialog.licenseFileNotFound');
+      logger().logError(errorMessage);
+    } else {
+      const error = licenseFile.removeSync();
+      if (error) {
+        errorMessage = i18next.t('licenseDialog.unableToDeleteLicenseFile');
+        logger().logError(errorMessage);
+      }
+    }
+
+    return errorMessage;
   }
 
   getMainWindow(): BrowserWindow | null {
@@ -219,10 +247,15 @@ export class LicenseEngine extends EventEmitter {
       .runLicenseCommand('verify')
       .then((verifyOutput: string) => {
         const endOfSignature = verifyOutput.indexOf('\n');
-        // TODO: verify outputSignature -- see validateSignedMessage in src/cpp/core/activation/Activation.cpp
-        // const outputSignature = verifyOutput.substring(0, endOfSignature + 1);
-        const licenseJsonString = verifyOutput.substring(endOfSignature + 1);
-        return licenseStatefromJsonString(licenseJsonString);
+        const licenseJsonString = verifyOutput.substring(endOfSignature + 1).trim();
+        const outputSignature = verifyOutput.substring(0, endOfSignature + 1).trim();
+
+        const licenseSignature = computeSignature(licenseJsonString);
+
+        if (outputSignature !== licenseSignature) {
+          throw new Error('license status could not be verified');
+        }
+        return licenseStateFromJsonString(licenseJsonString);
       })
       .catch((err) => {
         const errorMsg = `Could not retrieve license state: ${err}`;

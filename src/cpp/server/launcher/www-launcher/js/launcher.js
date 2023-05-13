@@ -39,7 +39,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+        while (_) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -351,9 +351,11 @@ var LimitInput = (function () {
 }());
 var QueueControl = (function (_super) {
     __extends(QueueControl, _super);
-    function QueueControl(queues) {
+    function QueueControl(queues, defaultQueue) {
+        if (defaultQueue === void 0) { defaultQueue = ''; }
         var _this = _super.call(this) || this;
         _this.queues = queues;
+        _this.defaultQueue = defaultQueue;
         return _this;
     }
     QueueControl.prototype.create = function (column, group) {
@@ -365,7 +367,14 @@ var QueueControl = (function (_super) {
             var option = document.createElement('option');
             option.value = val;
             option.text = val;
-            this.select.add(option);
+            if (val === this.defaultQueue) {
+                option.selected = true;
+                option.text += " (default)";
+                this.select.prepend(option);
+            }
+            else {
+                this.select.appendChild(option);
+            }
         }
         group.appendChild(this.select);
     };
@@ -1126,7 +1135,7 @@ var LauncherUI = (function () {
             }
         }
         if (this.hasCollection(cluster.queues)) {
-            var control = new QueueControl(cluster.queues);
+            var control = new QueueControl(cluster.queues, cluster.defaultQueue);
             this.queue = control;
             this.options.appendChild(control.make(this.uiOptions));
             if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {

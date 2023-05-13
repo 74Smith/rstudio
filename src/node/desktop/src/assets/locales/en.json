@@ -4,9 +4,17 @@
     "buttonCancel": "Cancel",
     "buttonBrowse": "Browse...",
     "unknownErrorOccurred": "An unknown error occurred.",
+    "workingOnIt": "Working on it...",
     "buttonYes": "Yes",
     "buttonNo": "No",
-    "buttonQuit": "Quit"
+    "buttonQuit": "Quit",
+    "noFileSelected": "No file selected"
+  },
+  "imgAlt": {
+    "dialogQuestion": "Question Mark Icon",
+    "dialogInfo": "Information Icon",
+    "dialogWarning": "Warning Icon",
+    "dialogError": "Error Icon"
   },
   "contextMenu": {
     "saveImageAsDots": "Save image as...",
@@ -116,10 +124,14 @@
   },
   "licenseDialog": {
     "dialogTitle": "Manage RStudio License",
+    "removeLicenseDialogTitle": "Remove RStudio License",
+    "selectLicenseDialogTitle": "Select License File",
+    "activateLicenseDialogTitle": "Activate RStudio License",
     "licenseTabTitle": "License",
     "diagnosticsTabTitle": "Diagnostics",
     "licenseKeyLabel": "License Key",
     "licenseeLabel": "Licensee",
+    "licenseFilePathLabel": "License File Path",
     "selectLicenseFile": "Select license file...",
     "selectNewLicenseFile": "Select new license file...",
     "removeLicense": "Remove license...",
@@ -127,6 +139,16 @@
     "licenseWillExpireInText": "Your license will expire in {{expirationTime}}.",
     "licenseExpiredText": "Your license has expired. Please obtain an updated license to resume using the product.",
     "licenseExpiredGracePeriodText": "Your license has expired. Please obtain an updated license to continue using the product.",
-    "licenseEvaluationEndsInText": "Evaluation period ends in {{expirationTime}}. Please obtain a license to continue using the product."
+    "licenseEvaluationEndsInText": "Evaluation period ends in {{expirationTime}}. Please obtain a license to continue using the product.",
+    "removeLicenseDisclaimerMessage": "Are you sure you want to remove your license?\n\nYou may lose access to RStudio Pro.",
+    "removeLicenseDisclaimerDetail": "Only do this if instructed by product support or your system administrator.",
+    "removeLicenseConfirmationMessage": "Are you sure? This cannot be undone.",
+    "removeLicenseConfirmationDetail": "Select No to cancel.",
+    "removeLicenseCompletedMessage": "License was removed.",
+    "licenseFileNotFound": "License file not found.",
+    "unableToDeleteLicenseFile": "Unable to delete license file.",
+    "activateLicenseCompletedMessage": "License was activated.",
+    "activateLicenseErrorCodeMessage": "Something went wrong during license activation: [{{code}}]. Please try again.",
+    "activateLicenseErrorMessage": "Something went wrong during license activation. The selected file might not be a valid RStudio license file."
   }
 }

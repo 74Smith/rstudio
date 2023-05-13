@@ -36,7 +36,8 @@ core::Error requestUpdatedToken(const std::string& endpoint,
                                 const std::string& clientId,
                                 const std::string& clientSecret,
                                 const std::string& refreshToken,
-                                core::json::Object* pResult);
+                                core::json::Object* pResult,
+                                const std::string& scope = std::string());
 
 // Extract the token URL from an OIDC discovery metadata response. Exposed
 // primarily for testing.

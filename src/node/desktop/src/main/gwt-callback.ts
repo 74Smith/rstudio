@@ -54,7 +54,12 @@ import {
   resolveAliasedPath,
 } from './utils';
 import { activateWindow, focusedWebContents } from './window-utils';
+import { getenv } from '../core/environment';
+import { safeError } from '../core/err';
+
+// start pro-only imports
 import { LicenseManagementWindow } from '../ui/widgets/license-management';
+// end pro-only-imports
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -93,23 +98,35 @@ export class GwtCallback extends EventEmitter {
   // Info used by the "session failed to load" error page (error.html)
   errorPageData = new Map<string, string>();
 
-  // https://github.com/foliojs/font-manager/issues/15
-  // the fork did not correct usage of Fontconfig
-  // getAvailableFontsSync() incorrectly sets the monospace property
-  monospaceFonts = [
-    ...new Set<string>(
-      findFontsSync({ monospace: true }).map((fd) => {
-        return process.platform === 'darwin' ? fd.postscriptName : fd.family;
-      }),
-    ),
-  ].sort((a, b) => a.localeCompare(b));
-  proportionalFonts = [...new Set<string>(findFontsSync({ monospace: false }).map((fd) => fd.family))].sort((a, b) =>
-    a.localeCompare(b),
-  );
+  monospaceFonts: string[] = [];
+  proportionalFonts: string[] = [];
 
   constructor(public mainWindow: MainWindow, public isRemoteDesktop: boolean) {
     super();
     this.owners.add(mainWindow);
+
+    // https://github.com/foliojs/font-manager/issues/15
+    // the fork did not correct usage of Fontconfig
+    // getAvailableFontsSync() incorrectly sets the monospace property
+    try {
+      const queryFonts = getenv('RSTUDIO_QUERY_FONTS');
+      if (queryFonts !== '0' && queryFonts.toLowerCase() !== 'false') {
+        this.monospaceFonts = [
+          ...new Set<string>(
+            findFontsSync({ monospace: true }).map((fd) => {
+              return process.platform === 'darwin' ? fd.postscriptName : fd.family;
+            }),
+          ),
+        ].sort((a, b) => a.localeCompare(b));
+        this.proportionalFonts = [
+          ...new Set<string>(
+            findFontsSync({ monospace: false }).map((fd) => 
+              fd.family))].sort((a, b) => a.localeCompare(b),
+        );
+      }
+    } catch (err: unknown) {
+      logger().logError(safeError(err));
+    }
 
     ipcMain.on('desktop_browse_url', (event, url: string) => {
       // TODO: review if we need additional validation of URL
@@ -956,6 +973,14 @@ export class GwtCallback extends EventEmitter {
     ipcMain.handle('desktop_allow_product_usage', () => {
       GwtCallback.unimpl('desktop_allow_product_usage');
       return true;
+    });
+
+    ipcMain.handle('desktop_remove_license', async () => {
+      return appState().activation().removeLicense();
+    });
+
+    ipcMain.handle('desktop_activate_license', async (_event, filePath: string) => {
+      return appState().activation().activateLicense(filePath);
     });
 
     // pro-only license end

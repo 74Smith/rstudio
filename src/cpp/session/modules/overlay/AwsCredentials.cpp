@@ -143,6 +143,12 @@ void refreshCredentialsAsync()
 
 Error initialize()
 {
+   Error error = module_context::sourceModuleRFile("CloudCredentials.R");
+   if (error)
+   {
+      return error;
+   }
+
    std::string tokenFileEnv = system::getenv("AWS_WEB_IDENTITY_TOKEN_FILE");
    if (tokenFileEnv.empty())
    {
@@ -167,7 +173,7 @@ Error initialize()
 
    s_tokenFile = FilePath(tokenFileEnv);
 
-   Error error = s_tokenFile.getParent().ensureDirectory();
+   error = s_tokenFile.getParent().ensureDirectory();
    if (error)
    {
       return error;
