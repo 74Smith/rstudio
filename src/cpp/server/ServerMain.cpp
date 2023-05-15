@@ -427,6 +427,7 @@ Error waitForSignals()
       // SIGINT, SIGQUIT, SIGTERM
       else if (sig == SIGINT || sig == SIGQUIT || sig == SIGTERM)
       {
+         LOG_DEBUG_MESSAGE("Received termination signal: " + std::to_string(sig));
          //
          // Here is where we can perform server cleanup e.g.
          // closing pam sessions
