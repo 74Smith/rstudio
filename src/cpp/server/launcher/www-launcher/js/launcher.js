@@ -670,6 +670,16 @@ var ResourceProfileControl = (function (_super) {
         }
         return new Array();
     };
+    ResourceProfileControl.prototype.queue = function () {
+        var current = this.profile();
+        for (var _i = 0, _a = this.profiles; _i < _a.length; _i++) {
+            var profile = _a[_i];
+            if (current == profile.name) {
+                return profile.queue;
+            }
+        }
+        return null;
+    };
     ResourceProfileControl.prototype.set = function (value) {
         if (value === null) {
             return;
@@ -1043,6 +1053,9 @@ var LauncherUI = (function () {
                         var elem = _b[_i];
                         elem.input.disabled = false;
                     }
+                    if (_this.queue) {
+                        _this.queue.select.disabled = false;
+                    }
                 }
                 else {
                     for (var _c = 0, _d = _this.limitElements; _c < _d.length; _c++) {
@@ -1054,6 +1067,11 @@ var LauncherUI = (function () {
                                 elem.set(plimit.value);
                             }
                         }
+                    }
+                    var queue = control_1.queue();
+                    if (queue) {
+                        _this.queue.select.disabled = true;
+                        _this.queue.set(queue);
                     }
                 }
                 (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
@@ -1138,6 +1156,13 @@ var LauncherUI = (function () {
             var control = new QueueControl(cluster.queues, cluster.defaultQueue);
             this.queue = control;
             this.options.appendChild(control.make(this.uiOptions));
+            if (this.resourceProfile) {
+                var queue = this.resourceProfile.queue();
+                if (queue) {
+                    this.queue.select.disabled = true;
+                    this.queue.set(queue);
+                }
+            }
             if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {
                 control.set(this.input.launch_spec.queues[0]);
             }
