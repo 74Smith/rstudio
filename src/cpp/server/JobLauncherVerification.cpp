@@ -969,10 +969,28 @@ Error verifyJupyterSession(const std::string& cluster,
    error = hasJobOutput(pJob, "is running", &errMsg);
    if (error)
    {
-      std::cout << "Jupyter session failed to run. Job output: " << std::endl <<
-                   "---------------------------------------------------"
-                << std::endl << errMsg << std::endl;
-      return error;
+      if (errMsg.find("not found"))
+      {
+         std::cout << "Jupyter failed to run. Command not found:" << std::endl <<
+                      "---------------------------------------------------"
+                   << std::endl << errMsg << std::endl;
+
+         // Log warning, but don't fail the verification
+         std::string errMsg = "Jupyter sessions are enabled, but no valid Jupyter installation was found. \
+\nTo install Jupyter please follow the instructions here: https://docs.posit.co/rsw/integration/jupyter-standalone/.\
+\nOr you can disable Jupyter sessions in jupyter.conf.";
+         LOG_WARNING_MESSAGE(errMsg);
+
+         // Return here since there's no job to terminate
+         return Success();
+      }
+      else
+      {
+         std::cout << "Jupyter session failed to run. Job output: " << std::endl <<
+                      "---------------------------------------------------"
+                   << std::endl << errMsg << std::endl;
+         return error;
+      }
    }
    else
       std::cout << "Jupyter session is running successfully" << std::endl;
