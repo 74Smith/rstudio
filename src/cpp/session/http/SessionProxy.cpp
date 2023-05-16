@@ -70,12 +70,14 @@ public:
             bindPort = reusedPort;
       }
 
+      Error error;
       if (bindPort == "0" && options().sessionPortRange())
       {
-         bindPort = restrictedPort(options().sessionPortRange().get());
+         error = proxy_ports::restrictedPort(options().sessionPortRange().get(), &bindPort);
+         if (error)
+            return error;
       }
 
-      Error error;
       if (useSsl)
          error = boost::static_pointer_cast<http::SslAsyncServer>(pServer_)->init(
                   "0.0.0.0", bindPort, FilePath(options().getOverlayOption(kSessionSslCertOption)), FilePath(certKey));
