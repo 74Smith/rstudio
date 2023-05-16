@@ -70,8 +70,6 @@ public:
 
    void removePendingSessionLaunch(const std::string& username, const std::string& sessionId, const bool success = true, const std::string& errorMsg = std::string());
 
-   void removePendingSessionLaunch(const std::string& username, const std::string& sessionId);
-
    // set a custom session launcher
    typedef boost::function<core::Error(
                            boost::asio::io_service&,

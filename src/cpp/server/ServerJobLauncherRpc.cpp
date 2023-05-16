@@ -251,6 +251,8 @@ bool validateLauncherRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pCon
       }
    }
 
+   LOG_DEBUG_MESSAGE("Start job launcher rpc request: " + pConnection->request().debugInfo());
+
    return true;
 }
 
@@ -285,7 +287,7 @@ bool handleLicenseError(
 void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const Error& error)
 {
-   LOG_ERROR(error);
+   LOG_ERROR_MESSAGE("Launcher rpc error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
 
    json::setJsonRpcError(error, &pConnection->response());
 
@@ -491,7 +493,7 @@ void handleSessionRpc(const std::string& username,
    std::string requestUsername;
    if (!getRequestParams(request, &rpcMethod, &sessionId, &requestUsername))
    {
-      LOG_WARNING_MESSAGE("Invalid Job Launcher Session RPC received: " + request.uri());
+      LOG_WARNING_MESSAGE("Invalid Job Launcher Session RPC received: " + request.debugInfo());
       pConnection->response().setStatusCode(http::status::BadRequest);
       pConnection->writeResponse();
       return;
@@ -1511,6 +1513,8 @@ void getJobs(const std::string& username,
       json::JsonRpcResponse response;
       response.setField("jobs", jobsArray);
       response.setResult(true);
+
+      LOG_DEBUG_MESSAGE("Sending response with: " + std::to_string(jobs.size()) + " jobs for: " + pConnection->request().debugInfoFinal());
 
       json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();

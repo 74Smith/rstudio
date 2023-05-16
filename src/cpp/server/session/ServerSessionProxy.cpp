@@ -545,7 +545,6 @@ void handleContentError(
    // if there was a launch pending then remove it
    sessionManager().removePendingLaunch(context, false, "content error: " + error.asString());
 
-
    // check for authentication error
    if (server::isAuthenticationError(error))
    {
