@@ -151,6 +151,7 @@ set(SESSION_SOURCE_FILES
    SessionOfflineService.cpp
    http/SessionHttpConnectionQueue.cpp
    http/SessionHttpConnectionUtils.cpp
+   http/SessionAndProxyPorts.cpp
    modules/RStudioAPI.cpp
    modules/SessionAbout.cpp
    modules/SessionApiPrefs.cpp

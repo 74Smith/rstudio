@@ -496,11 +496,11 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
          return ProgramStatus::exitFailure();
       }
 
-      boost::regex re("^([0-9]{5})[\\-:]([0-9]{5})$");
+      boost::regex re("^([1-9][0-9]*)[\\-:]([1-9][0-9]*)$");
       boost::smatch match;
       if (!boost::regex_search(sessionPortRange, match, re)) {
-         program_options::reportError("The 'session-port-range' option does not "
-                                      "match a <lower>-<upper> emphemeral port "
+         program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                      ") does not match a <lower>-<upper> emphemeral port "
                                       "pattern", ERROR_LOCATION);
          return ProgramStatus::exitFailure();
       }
@@ -510,16 +510,16 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
 
       if (upper <= lower)
       {
-         program_options::reportError("The 'session-port-range' option does not "
-                                      "match a <lower>-<upper> emphemeral port "
-                                      "pattern", ERROR_LOCATION);
+         program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                      ") does not match a <lower>-<upper> emphemeral port "
+                                      "pattern: <lower> must be less than <upper>", ERROR_LOCATION);
          return ProgramStatus::exitFailure();
       }
 
       if (lower < 1024 || upper > 65353)
       {
-         program_options::reportError("The 'session-port-range' option has "
-                                      "ports outside the ephemeral range",
+         program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                      ") has ports outside the ephemeral range. Valid range: 1024-65353",
                                       ERROR_LOCATION);
          return ProgramStatus::exitFailure();
       }
