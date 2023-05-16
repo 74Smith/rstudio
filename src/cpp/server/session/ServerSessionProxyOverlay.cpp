@@ -509,7 +509,7 @@ bool handleInvalidSessionExit(const boost::shared_ptr<AsyncConnectionContext>& p
          }
       }
 
-      sessionManager().removePendingLaunch(pContext->context());
+      sessionManager().removePendingLaunch(pContext->context(), false, "Session process exited with code: " + std::to_string(exitCode));
       pContext->connection()->writeResponse();
       return true;
    }
