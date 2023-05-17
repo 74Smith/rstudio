@@ -57,7 +57,7 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   {
     name: 'zlib',
     path: 'src/cpp/core/zlib',
-    version: '1.2.6'
+    version: '1.2.13'
   },
   // {
   //   name: 'hunspell', // not found there's at least 1 vuln, can't tell if we're affected, it's low severity looks like
