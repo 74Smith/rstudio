@@ -41,6 +41,7 @@ interface ResourceProfile {
     displayName?: string;
     limits: Array<ResourceLimit>;
     queue?: string;
+    placementConstraints?: Array<PlacementConstraint>;
 }
 interface SessionLang {
     name: string;
@@ -172,6 +173,8 @@ declare class PlacementControl extends LauncherControl {
     create(column: HTMLElement, group: HTMLElement): void;
     constraint(): PlacementConstraint;
     set(value: string): void;
+    enable(): void;
+    disable(): void;
     select: HTMLSelectElement;
     input: HTMLInputElement;
 }
@@ -206,6 +209,7 @@ declare class ResourceProfileControl extends LauncherControl {
     profile(): string;
     limits(): Array<ResourceLimit>;
     queue(): string | null;
+    constraints(): Array<PlacementConstraint>;
     set(value: string): void;
     select: HTMLSelectElement;
 }
@@ -243,6 +247,7 @@ declare class LauncherUI {
     availableClusters: Array<Cluster>;
     resourceProfile: ResourceProfileControl;
     limitElements: Array<LimitInput>;
+    constraintControls: Array<PlacementControl>;
     canStartSession: boolean;
 }
 declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;
