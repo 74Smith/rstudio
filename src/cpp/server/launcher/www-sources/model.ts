@@ -30,6 +30,7 @@ interface ResourceProfile {
    displayName?: string;
    limits: Array<ResourceLimit>;
    queue?: string;
+   placementConstraints?: Array<PlacementConstraint>;
 }
 
 interface SessionLang {

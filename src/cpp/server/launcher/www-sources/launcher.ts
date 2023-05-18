@@ -523,6 +523,11 @@ class LauncherUI {
                if (this.queue) {
                   this.queue.select.disabled = false;
                }
+               if (this.constraintControls) {
+                  for (const cc of this.constraintControls) {
+                     cc.enable();
+                  }
+               }
             } else {
                for (const elem of this.limitElements) {
                   elem.input.disabled = true;
@@ -541,6 +546,20 @@ class LauncherUI {
                {
                   this.queue.select.disabled = true;
                   this.queue.set(queue);
+               }
+               if (this.constraintControls) {
+                  for (const cc of this.constraintControls) {
+                     // Constraints may vary by profile, so ensure unrelated
+                     // constraints don't remain disabled when switching between
+                     // them.
+                     cc.enable();
+                     for (const pc of this.resourceProfile.constraints()) {
+                        if (cc.name === pc.name) {
+                           cc.set(pc.value);
+                           cc.disable();
+                        }
+                     }
+                  }
                }
             }
             // This should trigger a reflow of content so that newly-disabled or
@@ -610,7 +629,10 @@ class LauncherUI {
       }
 
       if (this.hasCollection(cluster.placementConstraints)) {
-      // Show the placement constraints; process them into a list of key/value-lists
+         // We need to track UI elements added for constraints so we can disable
+         // them dynamically when using resource profiles.
+         this.constraintControls = new Array<PlacementControl>();
+         // Show the placement constraints; process them into a list of key/value-lists
          let constraints : { [key: string]: Array<string>; } = {};
          for (let constraint of cluster.placementConstraints) {
             if (typeof constraints[constraint.name] === "undefined") {
@@ -631,6 +653,18 @@ class LauncherUI {
             };
             this.constraints.push(control);
             this.options.appendChild(control.make(this.uiOptions));
+
+            // If (and only if) a resource profile specifies this constraint,
+            // disable the control.
+            if (this.resourceProfile && !this.resourceProfile.isCustom()) {
+               for (const pc of this.resourceProfile.constraints()) {
+                  if (constraint === pc.name) {
+                     control.set(pc.value);
+                     control.disable();
+                  }
+               }
+            }
+            this.constraintControls.push(control);
 
             // Copy constraint settings from previous launch spec if applicable
             if (this.resuming()) {
@@ -823,6 +857,7 @@ class LauncherUI {
    availableClusters: Array<Cluster>;
    resourceProfile: ResourceProfileControl;
    limitElements: Array<LimitInput>;
+   constraintControls: Array<PlacementControl>;
 
    public canStartSession : boolean;
 }

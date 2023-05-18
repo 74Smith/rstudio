@@ -96,6 +96,22 @@ class PlacementControl extends LauncherControl {
       }
    }
 
+   enable(): void {
+      if (this.input !== null) {
+         this.input.disabled = false;
+         return;
+      }
+      this.select.disabled = false;
+   }
+
+   disable(): void {
+      if (this.input !== null) {
+         this.input.disabled = true;
+         return;
+      }
+      this.select.disabled = true;
+   }
+
    select: HTMLSelectElement = null;
    input: HTMLInputElement = null;
 }

@@ -1,0 +1,103 @@
+{
+  "result": true,
+  "clusters": [
+    {
+      "supportsContainers": false,
+      "queues": [],
+      "resourceLimits": [
+        {
+          "type": "memory",
+          "defaultValue": "512",
+          "maxValue": "16384"
+        },
+        {
+          "type": "cpuCount",
+          "defaultValue": "1",
+          "maxValue": "12"
+        }
+      ],
+      "placementConstraints": [
+        {
+          "name": "architecture",
+          "value": "x86"
+        },
+        {
+          "name": "architecture",
+          "value": "ARM"
+        },
+        {
+          "name": "GRES"
+        }
+      ],
+      "resourceProfiles": [
+        {
+          "name": "arm-profile",
+          "limits": [
+            {
+              "type": "memory",
+              "value": "4096"
+            },
+            {
+              "type": "cpuCount",
+              "value": "1"
+            }
+          ],
+          "placementConstraints": [
+            {
+              "name": "architecture",
+              "value": "ARM"
+            }
+          ]
+        },
+        {
+          "name": "gres-profile",
+          "limits": [
+            {
+              "type": "memory",
+              "value": "4096"
+            },
+            {
+              "type": "cpuCount",
+              "value": "1"
+            }
+          ],
+          "placementConstraints": [
+            {
+              "name": "GRES",
+              "value": "gpu:tesla:2,gpu:kepler:2,mps:400,bandwidth:lustre:no_consume:4G"
+            }
+          ]
+        },
+        {
+          "name": "custom"
+        }
+      ],
+      "name": "Resource Profiles with Constraints",
+      "type": "Testing",
+      "workbenches": {
+        "RStudio": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        }
+      },
+      "images": []
+    }
+  ],
+  "version": {
+    "major": 2,
+    "minor": 11,
+    "patch": 0,
+    "build": 1,
+    "revision": "2022-11-07T18:17:43Z.65fe494"
+  },
+  "workbenches": {
+    "RStudio": {
+      "default_cluster": "Resource Profiles with Constraints",
+      "default_image": "",
+      "lang": {
+        "name": "R",
+        "available": true
+      }
+    }
+  }
+}
