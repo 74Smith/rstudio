@@ -29,8 +29,8 @@ def product_map =  [
                          userspace: 'rstudio-workbench',
                          install:   'rstudio-workbench/bin'],
 
-  'workbench-gcpw':     [guid:      '6kjigr6bzedlrewo7rhettpzuvwcg6y',
-                         port:      '8959',
+  'workbench-gcpw':     [guid:      'vdfcnzvnyyqu4cp3vrd4rvqihyitnty',
+                         port:      '8949',
                          verify:    '/var/lib/rstudio-workbench/verify',
                          userspace: 'rstudio-workbench',
                          install:   'rstudio-workbench/bin']
