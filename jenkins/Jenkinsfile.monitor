@@ -27,6 +27,12 @@ def product_map =  [
                          port:      '8959',
                          verify:    '/var/lib/rstudio-workbench/verify',
                          userspace: 'rstudio-workbench',
+                         install:   'rstudio-workbench/bin'],
+
+  'workbench-gcpw':     [guid:      '6kjigr6bzedlrewo7rhettpzuvwcg6y',
+                         port:      '8959',
+                         verify:    '/var/lib/rstudio-workbench/verify',
+                         userspace: 'rstudio-workbench',
                          install:   'rstudio-workbench/bin']
 ]
 
@@ -202,7 +208,7 @@ pipeline {
           }
           axis {
               name 'PRODUCT'
-              values 'connect', 'shiny-server', 'rstudio-pm', 'workbench-azureml'
+              values 'connect', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw'
           }
         }
 
