@@ -490,6 +490,33 @@ test('test that launcher displays a message when VS Code session components are 
   });
 });
 
+test('test that the Cluster widget is visible only when multiple Launcher clusters are available', done => {
+  // Take the model without workbenches
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+
+        // Multiple clusters are available for RStudio Pro, so the cluster
+        // dialog should be visible.
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+        const clusterContainer = document.querySelector('#rstudio_group_cluster') as HTMLSelectElement;
+        expect(clusterContainer.style.display).toBe('');
+
+        // But only one cluster is available for VS Code, so the cluster dialog
+        // should be hidden.
+        act(() => userEvent.click(editorSelector.children[3] as HTMLDivElement));
+        expect(clusterContainer.style.display).toBe('none');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
 test('test that using resource profiles changes the behaviour of resource inputs', done => {
   testModal({
     rpcUrlPrefix: loadLauncherGetInfo('resource_profiles.json'),

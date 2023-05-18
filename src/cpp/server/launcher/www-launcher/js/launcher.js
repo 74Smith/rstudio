@@ -860,6 +860,13 @@ var LauncherUI = (function () {
         this.cluster.id = clusterControl.controlId;
         this.cluster.className = this.uiOptions.select_class;
         this.populateAvailableClusters(workbenchName);
+        var controlClusterVisibility = function () {
+            var hide = _this.availableClusters.length === 1;
+            clusterControl.host.style.display = hide ? 'none' : '';
+            clusterControl.host.ariaHidden = "".concat(hide);
+        };
+        controlClusterVisibility();
+        this.workbench.addEventListener("change", controlClusterVisibility);
         this.cluster.addEventListener("change", function () {
             var _a;
             _this.showClusterOptions(_this.cluster.selectedIndex);
