@@ -12,7 +12,7 @@ def labelForOS = [
 ]
 
 def dockerTag() {
-  return "${OS}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
+  return "${utils.getDockerBuildOs(env.os)}-${env.arch}-${RSTUDIO_VERSION_FLOWER}"
 }
 
 def getImagePrefix() {
@@ -26,9 +26,9 @@ def getImagePrefix() {
 
 def dockerFile() {
   if (env.imageType == 'monitor')
-    return "monitor/docker/Dockerfile.${env.os}"
+    return "monitor/docker/Dockerfile.${utils.getDockerBuildOs(env.os)}"
 
-  return "docker/jenkins/Dockerfile.${env.os}"
+  return "docker/jenkins/Dockerfile.${utils.getDockerBuildOs(env.os)}"
 }
 
 pipeline {
