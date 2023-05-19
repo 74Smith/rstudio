@@ -11,6 +11,26 @@ def labelForOS = [
   'macos':      'macos'
 ]
 
+def dockerTag() {
+  return "${OS}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
+}
+
+def getImagePrefix() {
+  if (env.imageType == 'monitor')
+    return 'monitor-'
+  else if (env.IS_PRO) 
+    return 'pro-'
+
+  return ''
+}
+
+def dockerFile() {
+  if (env.imageType == 'monitor')
+    return "monitor/docker/Dockerfile.${env.os}"
+
+  return "docker/jenkins/Dockerfile.${env.os}"
+}
+
 pipeline {
   agent none
 
@@ -109,6 +129,10 @@ pipeline {
             name 'arch'
             values 'x86_64', 'arm64'
           }
+          axis {
+            name 'imageType'
+            values 'default', 'monitor'
+          }
         }
 
         excludes {
@@ -132,17 +156,18 @@ pipeline {
 
             environment {
               GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+              DOCKER_TAG = dockerTag()
             }
 
             steps {
-              echo "Creating image jenkins/ide:${IS_PRO? 'pro-' : '' }${os}-${arch}-${RSTUDIO_VERSION_FLOWER}"
+              echo "Creating image jenkins/ide:${getImagePrefix()}${DOCKER_TAG}"
               pullBuildPush(
                 image_name: 'jenkins/ide',
-                image_tag: "${IS_PRO? 'pro-' : '' }${os}-${arch}-${RSTUDIO_VERSION_FLOWER}",
+                image_tag: "${getImagePrefix()}${DOCKER_TAG}",
                 latest_tag: false,
                 build_arg_jenkins_uid: 'JENKINS_UID',
                 build_arg_jenkins_gid: 'JENKINS_GID',
-                dockerfile: "docker/jenkins/Dockerfile.${os}",
+                dockerfile: "${dockerFile()}",
                 build_args: "--build-arg ARCH=${arch} --build-arg GITHUB_LOGIN=${GITHUB_LOGIN}",
                 push: "${params.PUBLISH}"
               )
