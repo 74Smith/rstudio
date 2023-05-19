@@ -17,10 +17,13 @@
 
 #include <prometheus/counter.h>
 #include <prometheus/gauge.h>
+#include <prometheus/histogram.h>
 #include <prometheus/text_serializer.h>
 
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/AsyncConnection.hpp>
+#include <core/http/AsyncServer.hpp>
 
 #include "server-config.h"
 
@@ -30,16 +33,87 @@ namespace metrics {
 
 namespace {
 
+// At some point this class could move to core/http/metrics package so it can be used by job launcher or other http servers
+class PrometheusStatsProvider : public core::http::AsyncServerStatsProvider
+{
+public:
+   PrometheusStatsProvider(const std::string& prefix, boost::shared_ptr<prometheus::Registry> registry)
+   {
+      pHttpInFlight_.reset(&(prometheus::BuildGauge()
+         .Name(prefix + "http_requests_inflight")
+         .Help("Number of HTTP requests currently being served.")
+         .Register(*registry)
+         .Add({})));
+
+      pHttpResponseSize_.reset(&(prometheus::BuildCounter()
+         .Name(prefix + "http_response_size_bytes_total")
+         .Help("Total bytes served in HTTP responses.")
+         .Register(*registry)));
+
+      pHttpRequests_.reset(&(prometheus::BuildCounter()
+         .Name(prefix + "http_requests_total")
+         .Help("Total HTTP requests served.")
+         .Register(*registry)));
+
+      pHttpResponseTime_.reset(&(prometheus::BuildHistogram()
+         .Name(prefix + "http_response_time_secs")
+         .Help("Time of HTTP requests served.")
+         .Register(*registry)));
+   }
+
+   virtual ~PrometheusStatsProvider()
+   {
+   }
+
+   virtual void httpStart(const core::http::AsyncConnection& connection)
+   {
+      pHttpInFlight_->Increment();
+   }
+
+   virtual void httpEnd(const core::http::Request& request, const core::http::Response& response)
+   {
+      pHttpInFlight_->Decrement();
+      prometheus::Labels labels = {
+         {"code", std::to_string(response.statusCode())},
+         {"method", request.method()},
+         {"uri", request.handlerPrefix()}
+      };
+      pHttpResponseSize_->Add(labels).Increment(response.contentLength());
+      pHttpRequests_->Add(labels).Increment();
+
+      std::string inStr;
+      boost::posix_time::ptime startTime = request.startTime();
+      if (!startTime.is_not_a_date_time())
+      {
+         boost::posix_time::time_duration requestDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
+         pHttpResponseTime_->Add(labels,
+              prometheus::Histogram::BucketBoundaries{0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.8, 1, 1.25, 1.5, 1.75, 2, 4, 8, 16, 32, 64, 128, 256, 512})
+              .Observe(((double) requestDuration.total_milliseconds()) / 1000.0);
+      }
+   }
+
+   boost::shared_ptr<prometheus::Gauge> pHttpInFlight_;
+   boost::shared_ptr<prometheus::Family<prometheus::Histogram>> pHttpResponseTime_;
+   boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpResponseSize_;
+   boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpRequests_;
+};
+
+
 boost::shared_ptr<prometheus::Registry> s_pRegistry;
-boost::shared_ptr<prometheus::Gauge> s_pHttpInFlight;
-boost::shared_ptr<prometheus::Family<prometheus::Counter>> s_pHttpResponseSize;
-boost::shared_ptr<prometheus::Family<prometheus::Counter>> s_pHttpRequests;
 std::vector<boost::shared_ptr<prometheus::Collectable>> s_collectors;
+
+boost::shared_ptr<core::http::AsyncServerStatsProvider> s_pHttpStatsProvider;
+
+boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartTime;
+
+boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartConnectTime;
 
 } // anonymous namespace
 
 boost::shared_ptr<prometheus::Registry> registry()
 {
+   // Lazily create the registry and other prometheus objects rather than static to avoid
+   // the destructor during the daemonize process when rserver forks
    if (!s_pRegistry)
    {
       s_pRegistry.reset(new prometheus::Registry());
@@ -59,24 +133,35 @@ std::string prefix()
       "pwb_" : "rserver_";
 }
 
-void httpStart()
+void sessionStart(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
-   s_pHttpInFlight->Increment();
+   prometheus::Labels labels = {
+      {"editor", editor},
+      {"username", username}
+   };
+   s_pSessionStartTime->Add(labels,
+        prometheus::Histogram::BucketBoundaries{0.1, 0.3, 0.5, 0.8, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512})
+        .Observe(((double) startDuration.total_seconds()));
 }
 
-void httpEnd(const core::http::Request& request, const core::http::Response& response)
+void sessionStartConnect(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
-   s_pHttpInFlight->Decrement();
    prometheus::Labels labels = {
-      {"code", std::to_string(response.statusCode())},
-      {"method", request.method()},
+      {"editor", editor},
+      {"username", username}
    };
-   s_pHttpResponseSize->Add(labels).Increment(response.contentLength());
-   // TODO: We can't add a full URI because the cardinality would explode, but
-   // maybe we can add some form of URI pattern instead -- e.g
-   // /s/:sessionId/workspaces/static/:asset. See parseSessionUrl() for the
-   // general format of session URLs.
-   s_pHttpRequests->Add(labels).Increment();
+   s_pSessionStartConnectTime->Add(labels,
+        prometheus::Histogram::BucketBoundaries{0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512})
+        .Observe(((double) startDuration.total_seconds()));
+}
+
+boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider()
+{
+   if (!s_pHttpStatsProvider)
+   {
+     s_pHttpStatsProvider.reset(new PrometheusStatsProvider(prefix(), registry()));
+   }
+   return s_pHttpStatsProvider;
 }
 
 void handle(const core::http::Request& request, core::http::Response* pResponse)
@@ -104,23 +189,15 @@ void initialize()
             {"release_name", RSTUDIO_RELEASE_NAME}},
            1.0);
 
-   // Expose metrics for HTTP requests.
+   s_pSessionStartTime.reset(&(prometheus::BuildHistogram()
+         .Name(prefix() + "session_start_time_secs")
+         .Help("Time to start all but the fastest sessions. Does not record start time for sessions already running on the first check.")
+         .Register(*registry())));
 
-   s_pHttpInFlight.reset(&(prometheus::BuildGauge()
-      .Name(prefix() + "http_requests_inflight")
-      .Help("Number of HTTP requests currently being served.")
-      .Register(*registry())
-      .Add({})));
-
-   s_pHttpResponseSize.reset(&(prometheus::BuildCounter()
-      .Name(prefix() + "http_response_size_bytes_total")
-      .Help("Total bytes served in HTTP responses.")
-      .Register(*registry())));
-
-   s_pHttpRequests.reset(&(prometheus::BuildCounter()
-      .Name(prefix() + "http_requests_total")
-      .Help("Total HTTP requests served.")
-      .Register(*registry())));
+   s_pSessionStartConnectTime.reset(&(prometheus::BuildHistogram()
+         .Name(prefix() + "session_start_connect_time_secs")
+         .Help("Time to start a session and receive a response from a join attempt from the same server.")
+         .Register(*registry())));
 }
 
 } // namespace metrics

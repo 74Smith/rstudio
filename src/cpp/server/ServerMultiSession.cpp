@@ -240,8 +240,6 @@ void sessionContextRequestFilter(
             http::Request* pRequest,
             http::RequestFilterContinuation continuation)
 {
-   metrics::httpStart();
-
    // the root path (or index.htm) isn't valid in multi-session mode
    std::string path = pRequest->path();
 
@@ -465,7 +463,6 @@ void sessionContextResponseFilter(const http::Request& originalRequest,
       Context context = contextForUri(originalRequest.baseUri());
       if (context.uriPrefix.empty())
       {
-         metrics::httpEnd(originalRequest, *pResponse);
          return;
       }
 
@@ -487,8 +484,6 @@ void sessionContextResponseFilter(const http::Request& originalRequest,
                                        pResponse);
       }
    }
-
-   metrics::httpEnd(originalRequest, *pResponse);
 }
 
 bool sessionContextForRequest(

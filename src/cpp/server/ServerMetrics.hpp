@@ -17,6 +17,7 @@
 #define SERVER_METRICS_HPP
 
 #include <boost/shared_ptr.hpp>
+#include <boost/date_time/posix_time/posix_time.hpp>
 #include <prometheus/registry.h>
 
 namespace rstudio {
@@ -25,6 +26,7 @@ namespace http {
 
 class Request;
 class Response;
+class AsyncServerStatsProvider;
 
 } // namespace http
 } // namespace core
@@ -42,11 +44,13 @@ void registerCollector(boost::shared_ptr<prometheus::Collectable> collector);
 
 std::string prefix();
 
-void httpStart();
-
-void httpEnd(const core::http::Request& request, const core::http::Response& response);
-
 void initialize();
+
+boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider();
+
+void sessionStart(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
+
+void sessionStartConnect(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
 
 } // namespace metrics
 } // namespace server

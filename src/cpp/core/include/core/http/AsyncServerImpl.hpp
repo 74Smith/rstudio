@@ -79,7 +79,8 @@ public:
                    bool disableOriginCheck = true,
                    const std::vector<boost::regex>& allowedOrigins = std::vector<boost::regex>(),
                    const Headers& additionalResponseHeaders = Headers(),
-                   const int statsMonitorSeconds = 0)
+                   const int statsMonitorSeconds = 0,
+                   const boost::shared_ptr<AsyncServerStatsProvider> statsProvider = boost::shared_ptr<AsyncServerStatsProvider>())
       : acceptorService_(),
         abortOnResourceError_(false),
         serverName_(serverName),
@@ -93,7 +94,8 @@ public:
         totalTime_(boost::posix_time::seconds(0)),
         minTime_(boost::posix_time::seconds(0)),
         maxTime_(boost::posix_time::seconds(0)),
-        statsMonitorSeconds_(statsMonitorSeconds)
+        statsMonitorSeconds_(statsMonitorSeconds),
+        statsProvider_(statsProvider)
    {
    }
    
@@ -487,6 +489,10 @@ private:
          {
             auto connection = connectionPtr.lock();
             boost::posix_time::ptime startTime = connection->startTime();
+
+            if (statsProvider_)
+               statsProvider_->httpEnd(connection->request(), connection->response());
+
             if (!startTime.is_not_a_date_time())
             {
                if (now > startTime)
@@ -634,6 +640,8 @@ private:
          AsyncUriHandler handler = uriHandlers_.handlerFor(uri);
          boost::optional<AsyncUriHandlerFunctionVariant> handlerFunc = handler.function();
 
+         pConnection->setHandlerPrefix(handler.prefix());
+
          if (!handler.isProxyHandler())
          {
             // check to ensure the request is for a supported method
@@ -743,6 +751,9 @@ private:
          // call handler if we have one
          if (handlerFunc)
          {
+            if (statsProvider_)
+               statsProvider_->httpStart(*pAsyncConnection);
+
             visitHandler(handlerFunc.get(), pAsyncConnection);
          }
          else
@@ -958,6 +969,7 @@ private:
    int statsMonitorSeconds_;
    // Number of stats monitor intervals to wait before logging idle server info messages (0 to disable)
    int logIdleIntervals_ = 60;
+   boost::shared_ptr<AsyncServerStatsProvider> statsProvider_;
 };
 
 } // namespace http

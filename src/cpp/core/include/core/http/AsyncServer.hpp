@@ -27,6 +27,7 @@
 #include <core/http/UriHandler.hpp>
 #include <core/http/AsyncUriHandler.hpp>
 #include <core/http/Response.hpp>
+#include <core/http/AsyncConnection.hpp>
 
 namespace rstudio {
 namespace core {
@@ -83,6 +84,21 @@ public:
 
    virtual void addStreamingUriPrefix(const std::string& uriPrefix) = 0;
 
+};
+
+class AsyncServerStatsProvider
+{
+public:
+   AsyncServerStatsProvider()
+   {
+   }
+   virtual ~AsyncServerStatsProvider()
+   {
+   }
+
+   virtual void httpStart(const AsyncConnection& connection) {}
+
+   virtual void httpEnd(const core::http::Request& request, const core::http::Response& response) {}
 };
 
 } // namespace http

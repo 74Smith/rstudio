@@ -43,6 +43,7 @@
 #include "../ServerUserProfiles.hpp"
 #include "../ServerJobLauncher.hpp"
 #include "../ServerDistributedEvents.hpp"
+#include "../ServerMetrics.hpp"
 
 using namespace rstudio::core;
 
@@ -204,6 +205,8 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
                               std::to_string(startDuration.total_milliseconds() % 1000) + "s");
 
             sendSessionStatusUpdate(initSession.username, initSession.sessionId, server_core::sessions::SessionStatusUpdate::Status::Running, "");
+
+            metrics::sessionStart(sessionEditor, initSession.username, startDuration);
          }
          else
             sendSessionStatusUpdate(initSession.username, initSession.sessionId, server_core::sessions::SessionStatusUpdate::Status::Failed, "No endpoints for session found");

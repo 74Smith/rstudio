@@ -427,6 +427,16 @@ public:
    {
       return request().username();
    }
+
+   void setHandlerPrefix(const std::string& handlerPrefix)
+   {
+      request_.setHandlerPrefix(handlerPrefix);
+   }
+
+   const std::string& handlerPrefix() const
+   {
+      return request().handlerPrefix();
+   }
    
 private:
 
