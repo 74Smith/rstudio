@@ -23,7 +23,6 @@ export class DesktopActivation extends EventEmitter {
   static LAUNCH_ERROR = 'desktop-activation-launch_error';
 
   // pro-only start
-  static LICENSE_LOST = 'desktop-activation-license_lost';
   static DETECT_LICENSE = 'desktop-activation-detect_license';
   private licenseEngine: LicenseEngine = new LicenseEngine();
   // pro-only end
@@ -73,11 +72,6 @@ export class DesktopActivation extends EventEmitter {
   emitDetectLicense(): void {}
 
   /**
-   * license has been lost while using the program
-   */
-  emitLicenseLostSignal(): void {}
-
-  /**
    * no longer need to show a license warning bar
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -87,8 +81,13 @@ export class DesktopActivation extends EventEmitter {
     return this.licenseEngine;
   }
 
-  allowProductUsage(): boolean {
-    return true;
+  /**
+   * Verifies the license state and determines if product usage
+   * is allowed.
+   * @returns true if product usage is allowed, false otherwise.
+   */
+  async allowProductUsage(): Promise<boolean> {
+    return this.licenseEngine.allowProductUsage();
   }
 
   /**

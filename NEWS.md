@@ -9,6 +9,7 @@
 - Update openssl to 1.1.1t for Windows (rstudio/rstudio-pro#3675)
 - Improve visibility of focus rectangles on Server / Workbench Sign In page [Accessibility] (#12846)
 - Added ability to enable minidump generation for Electron crashes (#13025)
+- Added Quarto for Linux arm64 (#12411)
 
 #### Posit Workbench
 - Added the `session-connections-block-suspend` session option, controlling whether active connections can block suspension of an R session.
@@ -49,6 +50,9 @@
 - Fixed issue with use of "Whole word" with Find in Files search (#13017)
 - Fixed issue with diagnostics freezing session with documents containing pipebind operator (#13091)
 - Fixed issue with stopping a Quarto Shiny doc render on Windows (#12546)
+- Fixed issue causing sessions to fail to start if repos contained NA value (#12946)
+- Fixed "Error Retrieving Help" bug when data preview column contains `NA` values (#12918)
+- Fixed hang when restarting R or closing IDE after rendering a Quarto document (#12836)
 
 #### Posit Workbench
 - Fixed unlabeled buttons for screen reader users when page is narrow [Accessibility] (rstudio/rstudio-pro#4340)
@@ -64,3 +68,4 @@
 - Increase timeout for stale messages error (rstudio/rstudio-pro#4325)
 - Reduce database queries and remove locking around DB calls (rstudio/rstudio-pro#4492)
 - Eliminate assertion failed error when reloading config with load balancing enabled (rstudio/rstudio-pro#4504)
+- Fix verify-installation failure when jupyter sessions were enabled but jupyter was not installed (rstudio/rstudio-pro#4390)

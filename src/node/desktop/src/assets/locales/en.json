@@ -127,6 +127,7 @@
     "removeLicenseDialogTitle": "Remove RStudio License",
     "selectLicenseDialogTitle": "Select License File",
     "activateLicenseDialogTitle": "Activate RStudio License",
+    "licenseNotFoundDialogTitle": "License Not Found",
     "licenseTabTitle": "License",
     "diagnosticsTabTitle": "Diagnostics",
     "licenseKeyLabel": "License Key",
@@ -147,6 +148,8 @@
     "removeLicenseCompletedMessage": "License was removed.",
     "licenseFileNotFound": "License file not found.",
     "unableToDeleteLicenseFile": "Unable to delete license file.",
+    "unableToFindLicenseFileTryAgain": "Unable to find a valid RStudio license. Try again?",
+    "unableToFindLicenseFilePleaseRestart": "Unable to find a license. Please restart RStudio to try again.",
     "activateLicenseCompletedMessage": "License was activated.",
     "activateLicenseErrorCodeMessage": "Something went wrong during license activation: [{{code}}]. Please try again.",
     "activateLicenseErrorMessage": "Something went wrong during license activation. The selected file might not be a valid RStudio license file."

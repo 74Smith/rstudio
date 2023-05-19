@@ -27,6 +27,12 @@ def product_map =  [
                          port:      '8959',
                          verify:    '/var/lib/rstudio-workbench/verify',
                          userspace: 'rstudio-workbench',
+                         install:   'rstudio-workbench/bin'],
+
+  'workbench-gcpw':     [guid:      'vdfcnzvnyyqu4cp3vrd4rvqihyitnty',
+                         port:      '8949',
+                         verify:    '/var/lib/rstudio-workbench/verify',
+                         userspace: 'rstudio-workbench',
                          install:   'rstudio-workbench/bin']
 ]
 
@@ -38,7 +44,7 @@ def matrixFilter() {
 }
 
 def dockerTag() {
-  return "monitor-${OS}-${ARCH}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}"
+  return "monitor-${utils.getDockerBuildOs(OS)}-${ARCH}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}"
 }
 
 pipeline {
@@ -202,7 +208,7 @@ pipeline {
           }
           axis {
               name 'PRODUCT'
-              values 'connect', 'shiny-server', 'rstudio-pm', 'workbench-azureml'
+              values 'connect', 'shiny-server', 'rstudio-pm', 'workbench-azureml', 'workbench-gcpw'
           }
         }
 
