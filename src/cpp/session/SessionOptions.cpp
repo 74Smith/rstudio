@@ -490,7 +490,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    {
       if (wwwPort_ != "0")
       {
-         program_options::reportWarnings("The 'session-port-range' option conflicts with the 'www-port' option and will be ignored.",
+         program_options::reportWarnings("The 'session-port-range' option has no effect in this configuration and will be ignored.",
                                       ERROR_LOCATION);
       }
       else 
