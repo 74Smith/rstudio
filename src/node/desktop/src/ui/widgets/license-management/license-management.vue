@@ -109,8 +109,7 @@ export default {
   },
   methods: {
     doQuitApplication() {
-      // TODO: quit the application
-      window.alert('TODO: quit RStudio due to license expiry');
+      (window as any).desktopBridge.onSessionQuit();
     },
     // Retrieve license data
     getLicenseStatusDescription() {
@@ -183,7 +182,7 @@ export default {
     },
     closeLicenseManagement() {
       this.getLicenseData();
-      nextTick(()=>{
+      nextTick(() => {
         if (this.licenseIsExpired) {
           this.doQuitApplication();
         }

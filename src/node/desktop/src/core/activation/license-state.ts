@@ -24,6 +24,10 @@ export enum LicenseStatus {
   LicenseExpired = 'expired',
 }
 
+export function licenseStatusIsActive(licenseStatus: LicenseStatus): boolean {
+  return licenseStatus === LicenseStatus.LicenseActivated || licenseStatus === LicenseStatus.LicenseEvaluation;
+}
+
 export type LicenseState = {
   status: LicenseStatus;
   licenseKey: string;
