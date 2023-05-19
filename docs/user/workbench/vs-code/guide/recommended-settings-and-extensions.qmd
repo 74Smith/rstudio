@@ -63,6 +63,14 @@ When using the Python extension on Posit Workbench, VS Code is not able to use t
 > Pylance is licensed for use in Microsoft products and services only, so it cannot be used with Posit Workbench.
 
 Pylance is an optional dependency.
+
+Users can switch the Python Language Server Protocol (LSP) to the other bundled Language Server, [Jedi](https://jedi.readthedocs.io/en/latest/). Activating Jedi will re-enable rich language support such as code completion, error reporting, type checking, and other useful Python support that otherwise would be missing as Pylance is non-functional. 
+
+Users can modify settings from the UI editor or edit `settings.json` files directly. Please refer to the screenshots below to access the UI editor, search for `Python: Language Server`, and set Jedi as the language server
+
+![](../../images/vscode/vs-code-setting-jedi.png){fig-alt="VS Code settings menu bar button"}
+![](../../images/vscode/vs-code-lsp-jedi.png){fig-alt="VS Code settings, changing Python: Language Server to Jedi."}
+
 :::
 
 ::: callout-note

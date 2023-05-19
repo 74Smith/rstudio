@@ -490,41 +490,41 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    {
       if (wwwPort_ != "0")
       {
-         program_options::reportError("The 'session-port-range' option can "
-                                      "only be used when 'www-port' is '0'",
+         program_options::reportWarnings("The 'session-port-range' option has no effect in this configuration and will be ignored.",
                                       ERROR_LOCATION);
-         return ProgramStatus::exitFailure();
       }
-
-      boost::regex re("^([1-9][0-9]*)[\\-:]([1-9][0-9]*)$");
-      boost::smatch match;
-      if (!boost::regex_search(sessionPortRange, match, re)) {
-         program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
-                                      ") does not match a <lower>-<upper> emphemeral port "
-                                      "pattern", ERROR_LOCATION);
-         return ProgramStatus::exitFailure();
-      }
-
-      int lower = std::stoi(match[1]);
-      int upper = std::stoi(match[2]);
-
-      if (upper <= lower)
+      else 
       {
-         program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
-                                      ") does not match a <lower>-<upper> emphemeral port "
-                                      "pattern: <lower> must be less than <upper>", ERROR_LOCATION);
-         return ProgramStatus::exitFailure();
-      }
+         boost::regex re("^([1-9][0-9]*)[\\-:]([1-9][0-9]*)$");
+         boost::smatch match;
+         if (!boost::regex_search(sessionPortRange, match, re)) {
+            program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                       ") does not match a <lower>-<upper> emphemeral port "
+                                       "pattern", ERROR_LOCATION);
+            return ProgramStatus::exitFailure();
+         }
 
-      if (lower < 1024 || upper > 65353)
-      {
-         program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
-                                      ") has ports outside the ephemeral range. Valid range: 1024-65353",
-                                      ERROR_LOCATION);
-         return ProgramStatus::exitFailure();
-      }
+         int lower = std::stoi(match[1]);
+         int upper = std::stoi(match[2]);
 
-      sessionPortRange_ = std::make_tuple(lower, upper);
+         if (upper <= lower)
+         {
+            program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                       ") does not match a <lower>-<upper> emphemeral port "
+                                       "pattern: <lower> must be less than <upper>", ERROR_LOCATION);
+            return ProgramStatus::exitFailure();
+         }
+
+         if (lower < 1024 || upper > 65353)
+         {
+            program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                       ") has ports outside the ephemeral range. Valid range: 1024-65353",
+                                       ERROR_LOCATION);
+            return ProgramStatus::exitFailure();
+         }
+
+         sessionPortRange_ = std::make_tuple(lower, upper);
+      }
    }
 
    // return status
