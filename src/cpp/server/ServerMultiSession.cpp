@@ -42,7 +42,6 @@
 #include <server/session/ServerSessionProxy.hpp>
 
 #include "load_balancer/LoadBalancer.hpp"
-#include "ServerMetrics.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -462,9 +461,7 @@ void sessionContextResponseFilter(const http::Request& originalRequest,
       // (bail if there is none)
       Context context = contextForUri(originalRequest.baseUri());
       if (context.uriPrefix.empty())
-      {
          return;
-      }
 
       // rewrite location if we have it
       if (!location.empty())
