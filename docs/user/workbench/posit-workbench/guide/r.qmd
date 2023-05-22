@@ -107,7 +107,7 @@ $ /opt/R/4.2.0/bin/Rscript
 ```
 
 ::: callout-note
-Not seeing the R version you need? Your server administrator can install R versions for you. Refer them to [R Versions of the Posit Workbench Admin Guide](https://docs.posit.co/ide/server-pro/r-versions.html).
+Not seeing the R version you need? Your server administrator can install R versions for you. Refer them to [R Versions of the Posit Workbench Admin Guide](https://docs.posit.co/ide/server-pro/r/using_multiple_versions_of_r.html).
 :::
 
 #### In RStudio Pro
@@ -148,7 +148,7 @@ If you are learning R, there are several good places to start:
 - Our [online learning](https://posit.co/online-learning/) page links to many courses and resources for learning R.
 - [R for Data Science](http://r4ds.had.co.nz/) is a free book that teaches how to do data science with R, from getting your data into R to transforming, visualizing, and modelling.
 - The Posit [cheatsheets](https://posit.co/resources/cheatsheets/) give a good overview of using the IDE and popular R packages.
-- Our [webinars](https://posit.co/resources/webinars/) contain a lot of useful information - check out the Posit Essentials section for some helpful R material.
+- Our [webinars](https://posit.co/resources/videos/) contain a lot of useful information - check out the Posit Essentials section for some helpful R material.
 - The [R Style Guide](http://adv-r.had.co.nz/Style.html) provides some guidelines for writing readable and maintainable R code.
 
 ### Asking Questions
@@ -166,7 +166,7 @@ You may also want to check out the following resources:
 The R community is growing rapidly, and many new things are happening all the time. If you want to stay on top of what’s happening, we recommend keeping up with the following sites:
 
 - Follow the [Posit blog](http://blog.rstudio.org/) to hear about our latest features, packages, and workshops.
-- Follow the [Posit RViews blog](https://posit.co/rviews/) for general interest articles about R and the R Community.
+- Follow the [Posit RViews blog](https://www.rstudio.com/rviews/) for general interest articles about R and the R Community.
 - [R-bloggers](http://www.r-bloggers.com/) is a blog aggregator that reposts R-related articles from across the web. R bloggers is a good place to find R tutorials, announcements, and other random happenings.
 
 ### Other Resources
