@@ -29,7 +29,7 @@ namespace acls {
 class PosixAclEntry : public AclEntry
 {
 public:
-   PosixAclEntry(const acl_entry_t& source);
+   PosixAclEntry(const acl_entry_t& source, const bool setDefault);
    ~PosixAclEntry();
 
    core::Error hasPermission(AclPermission permission, bool* pPresent);
@@ -41,6 +41,7 @@ public:
 private:
    acl_entry_t entry_;
    acl_permset_t perms_;
+   const bool setDefault_; // Should this entry also set default acls if it's a directory?
 };
 
 class PosixAcl : public Acl
@@ -49,7 +50,7 @@ public:
    PosixAcl(const acl_t& source, const core::FilePath& path);
    ~PosixAcl();
 
-   core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry);
+   core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault);
    core::Error getEntries(AclEntryList *pEntryList);
    core::Error removeEntry(AclEntry &entry);
    core::Error apply();
@@ -58,6 +59,7 @@ public:
 private:
    core::FilePath path_;
    acl_t acl_;
+   bool setDefault_ = false; // True if any of the acl entries ask to also set the default acls
 };
 
 class PosixAclProvider : public AclProvider
@@ -66,6 +68,7 @@ public:
    core::Error getAcl(const core::FilePath& path, 
          boost::shared_ptr<Acl>* pAcl) const;
    core::Error resetAcl(const core::FilePath& path) const;
+   std::string name() const;
 };
 
 } // namespace acls

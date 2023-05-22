@@ -428,6 +428,12 @@ Whether to use the file system to store metadata about the session storage or th
 Type: bool  
 Default: `1  `
   
+#### **www-stats-monitor-seconds**   
+The time interval in seconds to log info/debug messages with stats on server performance. Set to 0 to disable.  
+  
+Type: int  
+Default: `60  `
+  
 #### **ssl-enabled** {.pro-header}  
 Enables or disables SSL.  
   

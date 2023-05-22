@@ -17,9 +17,9 @@ import { IRecentProject, ISession } from './client/Interface';
 import React from 'react';
 import CSSLoader from './CSSLoader';
 import DisplayModel from './client/DisplayModel';
-import LaunchModal from './LaunchModal';
+import LaunchModal from './launcher/LaunchModal';
 import HomepageClient from './client/HomepageClient';
-import { Alerts, error as alertError } from './Alerts';
+import { Alerts, error as alertError } from './alerts/Alerts';
 
 interface IRdpLaunchProps {
    display: DisplayModel;

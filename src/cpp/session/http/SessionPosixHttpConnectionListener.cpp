@@ -24,6 +24,7 @@
 #include <session/SessionOptions.hpp>
 #include <session/SessionLocalStreams.hpp>
 #include <session/SessionPersistentState.hpp>
+#include <session/http/SessionAndProxyPorts.hpp>
 
 #include "SessionTcpIpHttpConnectionListener.hpp"
 #include "SessionLocalStreamHttpConnectionListener.hpp"
@@ -84,7 +85,7 @@ void initTcpHttpConnectionListener(const std::string& wwwAddress,
 }  // anonymous namespace
 
 
-void initializeHttpConnectionListener()
+Error initializeHttpConnectionListener()
 {
    // alias options
    session::Options& options = session::options();
@@ -165,6 +166,13 @@ void initializeHttpConnectionListener()
                bindPort = reusedPort;
          }
 
+         if (bindPort == "0" && options.sessionPortRange())
+         {
+            Error error = proxy_ports::restrictedPort(options.sessionPortRange().get(), &bindPort);
+            if (error)
+               return error;
+         }
+
          initTcpHttpConnectionListener(wwwAddress, bindPort, options, "", "standalone");
       }
       else
@@ -183,6 +191,8 @@ void initializeHttpConnectionListener()
                                           options.limitRpcClientUid());
       }
    }
+
+   return Success();
 }
 
 HttpConnectionListener& httpConnectionListener()

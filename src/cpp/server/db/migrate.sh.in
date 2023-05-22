@@ -26,19 +26,26 @@ function executePsql()
 # Execute "echo" through rserver to return the location of SQLite database as configured
 function getSqlitePath()
 {
-    ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | sed -e 's/shared_cache=true dbname=//'
+   # we need to parse out the dbname but it's not always the same return.
+   # a timeout was added, and sometimes there's a readonly
+   # so what we need to do is instead awk the output, break by space or new line for rows
+   # then by = for field separaters, only print lines that match /dbname/ so we only
+   # get the db path nothing else
+   ${CMAKE_INSTALL_PREFIX}/bin/rserver --db-command "echo" 2> /dev/null | awk 'BEGIN { RS=" |\n"; FS="=" } /dbname/ {print $2}'
 }
 
-# Do not migrate if PostgreSQL version < 9.5
+# Do not migrate if PostgreSQL version < 11
+MINIMUM_PG_MAJOR_VERSION=11
 PGVER=$(executePsql -A -t -c "SHOW server_version;" | cut -d' ' -f 1)
+PGVER_MAJOR=$(echo $PGVER | cut -d'.' -f 1)
 if [[ $? -ne 0 ]]; then
     echo "Failed to obtain PostgreSQL version, stopping"
     exit 1
 fi
 
-UNSUPPORTED=$(awk -v a="$PGVER" -v b="9.5" 'BEGIN { printf "%s", a<b }' </dev/null)
+UNSUPPORTED=$(awk -v a="$PGVER_MAJOR" -v b="$MINIMUM_PG_MAJOR_VERSION" 'BEGIN { printf "%s", a<b }' </dev/null)
 if [[ $UNSUPPORTED -eq 1 ]]; then
-    echo "Unsupported PostgreSQL version $PGVER. Minimum supported version is 9.5, stopping"
+    echo "Unsupported PostgreSQL version $PGVER. Minimum supported version is $MINIMUM_PG_MAJOR_VERSION, stopping"
     exit 1
 fi
 

@@ -1,0 +1,257 @@
+#!/bin/bash
+
+rm -f /var/log/rstudio/rstudio-server/rserver-acls.log
+
+if [ "$USER" != "root" ] ; then
+   echo "This test script must run as root to launch rserver-acls properly"
+   exit 1
+fi	
+
+BASE=/tmp/test-acls
+mkdir -p $BASE
+chmod 777 $BASE
+
+USR1=jeff
+USR1_UID=$(id -u $USR1)
+USR2=rstudio
+USR2_UID=$(id -u $USR2)
+USR3=rstudio2
+USR3_UID=$(id -u $USR3)
+
+
+# Only needed if using using nfs4 and principal_type username
+NFS4DOMAIN=us-west-2.compute.internal
+PRINCIPAL_TYPE=username
+
+# group all users are in
+SHARED_GROUP=docker
+UNSHARED_GROUP=jeff
+
+if command -v nfs4_getfacl &> /dev/null; then
+   NFSVERS=nfsv4
+   NFSDOMAIN=$NFS4DOMAIN
+else
+   NFSVERS=nfsv3
+   NFSDOMAIN=
+   PRINCIPAL_TYPE=username
+fi
+
+# modes for perms on the root dir
+DIR_MODE=3
+
+while getopts ':d:34' opt; do
+  case "$opt" in
+    d)
+      DIR_MODE=$OPTARG
+      ;;
+
+    3)
+      NFSVERS=nfsv3
+      NFSDOMAIN=
+      ;;
+
+    4)
+      NFSVERS=nfsv4
+      NFSDOMAIN=$NFS4DOMAIN
+      ;;
+
+    :)
+      echo -e "option requires an argument.\nUsage: $(basename $0) [-3] [-4] [-d 1-4]"
+      exit 1
+      ;;
+
+    ?)
+      echo -e "Invalid command option.\nUsage: $(basename $0) [-3] [-4] [-d 1-4]"
+      exit 1
+      ;;
+  esac
+done
+shift "$(($OPTIND -1))"
+
+echo "Running tests with DIR_MODE=${DIR_MODE} and ${NFSVERS}"
+
+rm -rf $BASE
+mkdir $BASE
+
+# No group or other perms - root must get --x acls for access
+if [ "$DIR_MODE" == "1" ] ; then
+   chmod 700 $BASE
+# Root has group perms for shared group - no --x acls needed for members
+elif [ "$DIR_MODE" == "2" ] ; then
+   chmod 770 $BASE
+   chgrp ${SHARED_GROUP} $BASE
+# Root has group perms but users are not in the group - --x acls needed
+elif [ "$DIR_MODE" == "3" ] ; then
+   chmod 770 $BASE
+   chgrp ${UNSHARED_GROUP} $BASE
+# Root has other perms - --x acls needed 
+else
+   chmod 755 $BASE
+fi   
+
+printAcls()
+{
+   echo "Acls for: $1" 
+   if [ "$NFSVERS" == "nfsv4" ] ; then
+      nfs4_getfacl $1	    
+   else    
+      getfacl $1	    
+   fi    
+   ls -ld $1
+}
+
+newDir()
+{
+   rm -rf $1
+   mkdir $1
+   chmod 700 $1
+   chown $2 $1
+}
+
+newProjDir()
+{
+   newDir $1 $2
+   touch $1/test-file
+   chown $2 $1/test-file
+   chmod 600 $1/test-file
+
+   echo "Original project directory permissions"
+   printAcls $1
+}
+
+addAclsForUser()
+{
+   usr_uid=$1 
+   proj_dir=$2
+   proj_usr=$3
+   /usr/lib/rstudio-server/bin/rserver-acls $usr_uid $BASE << EOF
+{"version":"${NFSVERS}","principal_type":"${PRINCIPAL_TYPE}","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":["${proj_usr}"]}
+EOF
+}
+
+removeAcls()
+{
+   usr_uid=$1 
+   proj_dir=$2
+   /usr/lib/rstudio-server/bin/rserver-acls $usr_uid $BASE << EOF
+{"version":"${NFSVERS}","principal_type":"${PRINCIPAL_TYPE}","domain":"${NFSDOMAIN}","operation":"apply_acl","request_uid":${usr_uid},"uids":[${usr_uid}],"objects":[{"object_type":"object_type_project","object_path":"${proj_dir}"},{"object_type":"object_type_file","object_path":"${proj_dir}/test-file"}],"usernames":[]}
+EOF
+}
+
+reportError()
+{
+   echo "----- TEST FAILED -----: "	 
+   echo $1 
+   exit -1
+}
+
+testDirAclsForUser()
+{
+   local proj_dir=$1
+   local usr=$2
+   if sudo -u $usr bash -c 'cd ${proj_dir}'; then
+      echo "Successfully accessed ${proj_dir} as $usr"
+   else
+      reportError "Error unable to accessed ${proj_dir} as $usr"
+   fi
+}
+
+testProjAclsForUser()
+{
+   testDirAclsForUser $1 $2
+   local proj_dir=$1
+   local usr=$2
+   if sudo -u $usr ls ${proj_dir} >& /dev/null; then
+      echo "Successful list of ${proj_dir} as $usr"
+   else
+      reportError "Error unable to list ${proj_dir} as $usr"
+   fi
+   if sudo -u $usr cat ${proj_dir}/test-file ; then
+      echo "File ${proj_dir}/test-file not readable for user: $usr"
+   else
+      reportError "Error: ${proj_dir}/test-file is not readable for user: $usr"
+   fi
+}
+
+testNoProjAclsForUser()
+{
+   local proj_dir=$1
+   local usr=$2
+   if sudo -u $usr ls ${proj_dir} >& /dev/null; then
+      reportError "Error able to list ${proj_dir} from prohibited user $usr "
+   else
+      echo "Successfully unable to list ${proj_dir} as prohibited user $usr"
+   fi
+   if sudo -u $usr cat ${proj_dir}/test-file ; then
+      reportError "Error: ${proj_dir} is readable for prohibited user: $usr"
+   else
+      echo "Successfully unable to read project file in ${proj_dir} for prohibited user: $usr"
+   fi
+}
+
+test1()
+{
+   local proj_dir=${BASE}/${USR1}-dir1
+   newProjDir ${proj_dir} $USR1
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
+
+   printAcls $proj_dir
+   printAcls $BASE
+
+   testProjAclsForUser $proj_dir $USR1
+   testProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+}
+
+# test with a parent project directory adding and removing acls
+test2()
+{
+   local parent_dir="${BASE}/${USR1}-parent1"
+   newDir ${parent_dir} $USR1
+
+   local proj_dir="${BASE}/${USR1}-parent1/sub-dir1"
+   newProjDir ${proj_dir} $USR1
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
+
+   #printAcls $proj_dir
+   #printAcls $BASE
+
+   testProjAclsForUser $proj_dir $USR1
+   testProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   testDirAclsForUser $parent_dir $USR1
+   testDirAclsForUser $parent_dir $USR2
+
+   echo "--- Successfully added acls for $USR2 to $proj_dir ---"
+
+   removeAcls ${USR1_UID} $proj_dir
+   #printAcls $proj_dir
+   #printAcls $BASE
+
+   echo "Removed acls"
+
+   testProjAclsForUser $proj_dir $USR1
+
+   echo "test proj acls"
+   testNoProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   echo "--- Successfully removed acls for $USR2 to $proj_dir ---"
+}
+
+test1
+test2
+
+echo "---- All tests passed ----"
+
+#echo "----- Log file:"
+#cat /var/log/rstudio/rstudio-server/rserver-acls.log
+
+
+
+
+
+

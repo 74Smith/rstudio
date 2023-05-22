@@ -1,0 +1,199 @@
+#!groovy
+
+def utils
+
+// Values for the FLAVOR axis of the build matrix. If the value
+// of the FLAVOR axis changes, these values *MUST* be updated to
+// match
+def DOC_ADMIN_RSTUDIO =   'admin-rstudio'
+def DOC_ADMIN_WORKBENCH = 'admin-workbench'
+def DOC_USER_RSTUDIO =    'user-rstudio'
+def DOC_USER_WORKBENCH =  'user-workbench'
+
+// Map of maps to use slightly different versions of commands during
+// stages for each doc FLAVOR. Using Maps lets us avoid stringing 
+// together if/elses for each stage
+def docVars = [
+  (DOC_ADMIN_RSTUDIO):   ['buildDir':     'docs/desktop/',
+                          'uploadSrc':    'docs/desktop/_site/',
+                          'uploadDst':    'docs.rstudio.com/ide/desktop-pro',
+                          'dailySuffix':  'daily',
+                          'revision':     ''],
+
+  (DOC_ADMIN_WORKBENCH): ['buildDir':     'docs/server/',
+                          'uploadSrc':    'docs/server/_site/',
+                          'uploadDst':    'docs.rstudio.com/ide/server-pro',
+                          'dailySuffix':  'daily',
+                          'revision':     ''],
+
+  (DOC_USER_RSTUDIO):    ['buildDir':     'docs/user/rstudio/',
+                          'uploadSrc':    'docs/user/rstudio/_site/',
+                          'uploadDst':    'docs.rstudio.com/ide/user',
+                          'dailySuffix':  'daily',
+                          'revision':     ''],
+
+  (DOC_USER_WORKBENCH):  ['buildDir':     'docs/user/workbench/',
+                          'uploadSrc':    'docs/user/workbench/_site/',
+                          'uploadDst':    'docs.rstudio.com/ide/server-pro/user',
+                          'dailySuffix':  'daily',
+                          'revision':     '']
+]
+
+def versionFlower = ""
+
+pipeline {
+
+  agent {
+    label 'linux && amd64'
+  }
+
+  options {
+    disableConcurrentBuilds()
+    buildDiscarder(
+      logRotator(
+        artifactDaysToKeepStr: '',
+        artifactNumToKeepStr: '',
+        daysToKeepStr: '',
+        numToKeepStr: '100'))
+  }
+
+  parameters {
+    string(name: 'COMMIT_HASH', defaultValue: '')
+    string(name: 'RSTUDIO_VERSION',  defaultValue: '1.1.0', description: 'RStudio Version')
+    string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
+    string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
+    booleanParam(name: 'FORCE_BUILD', defaultValue: false, description: 'Force all docs to build, even if there are not any changes')
+    booleanParam(name: 'PUBLISH', defaultValue: false, description: 'If TRUE uploads the documents, otherwise only builds. Defaults to false')
+  }
+
+  environment {
+    AWS_ACCOUNT_ID = '749683154838'
+    DOCS_VERSION = "${params.RSTUDIO_VERSION}"
+    BASE_COMMIT = "HEAD" // Give it a default value
+  }
+
+  stages {
+    stage('Load Utils') {
+      steps {
+        script {
+          sh 'printenv'
+          sh "echo 'Loading utils from ${env.WORKSPACE}/utils.groovy'"
+          utils = load "${env.WORKSPACE}/utils.groovy"
+        }
+      }
+    }
+
+    stage ("Checkout") {
+      when {
+        expression { params.COMMIT_HASH != ''}
+      }
+      steps {
+        echo "Commit_hash value: ${params.COMMIT_HASH}"
+        checkout([$class: 'GitSCM',
+                  branches: [[name: params.COMMIT_HASH]],
+                  extensions: [],
+                  userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL]]])
+      }
+    }
+
+    stage ('Set Version') {
+
+      steps {
+        script {
+          versionFlower = utils.getFlower()
+          BASE_COMMIT="${utils.getBaseCommit()}"
+          currentBuild.displayName = "${DOCS_VERSION}"
+          currentBuild.description = "${versionFlower}"  
+        }
+        echo "Base Commit: ${BASE_COMMIT}"
+        echo "Version Flower: ${versionFlower}"
+        echo "Docs Version: ${DOCS_VERSION}"
+      }
+    }
+
+    stage('Prepare Docs Container') {
+
+      steps {
+        pullBuildPush(
+          registryCredentialsId: 'ecr:us-east-1:aws-build-role',
+          registryUrl: 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com',
+          image_name: 'jenkins/ide-docs',
+          image_tag: "${versionFlower}",
+          latest_tag: false,
+          docker_context: 'docs/',
+          dockerfile: 'docs/Dockerfile',
+          build_args: utils.jenkins_user_build_args())
+      }
+    }
+
+    stage ('Build Matrix') {
+
+      matrix {
+
+        agent {
+          docker {
+            image "jenkins/ide-docs:${versionFlower}"
+            registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+            registryCredentialsId 'ecr:us-east-1:aws-build-role'
+            reuseNode true
+          }
+        }
+
+        axes {
+          // If the values of the FLAVOR axis need to change don't forget to update the
+          // cooresponding variables at the top of this file
+          axis {
+            name 'FLAVOR'
+            values 'admin-rstudio', 'admin-workbench', 'user-rstudio', 'user-workbench'
+          }
+        }
+
+        stages {    
+          stage ('Build Docs') {
+            steps {
+              echo "Building ${FLAVOR} doc in directory: ${docVars[FLAVOR]['buildDir']}"
+
+              script {
+                docVars[FLAVOR]['revision'] = sh (
+                  script: "git rev-list ${BASE_COMMIT}..HEAD --count --no-merges -- ${docVars[FLAVOR]['buildDir']}",
+                  returnStdout: true
+                ).trim()
+              }
+
+              script {
+                buildType = readFile(file: 'version/BUILDTYPE').trim()
+              }
+              dir (docVars[FLAVOR]['buildDir']) {
+                sh "RSTUDIO_BUILD_TYPE=${buildType} DOCS_REVISION=${docVars[FLAVOR]['revision']} RSTUDIO_VERSION=${DOCS_VERSION} cmake . && make"
+              }
+            }
+          }
+
+          stage ('Upload Docs') {
+            when {
+              expression { return params.PUBLISH }
+            }
+            steps {
+              withAWS(role: 'ide-build') {
+                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
+                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${docVars[FLAVOR]['dailySuffix']}")
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  post {
+    success {
+      sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${DOCS_VERSION}> passed"
+    }
+    unstable {
+      sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${DOCS_VERSION}> UNSTABLE"
+    }
+    failure {
+      sendNotifications slack_channel: params.get('SLACK_CHANNEL', '#ide-builds'), slack_message: "Jenkins ${env.JOB_NAME} build: <${env.BUILD_URL}display/redirect|${DOCS_VERSION}> FAILURE"
+    }
+  }
+}

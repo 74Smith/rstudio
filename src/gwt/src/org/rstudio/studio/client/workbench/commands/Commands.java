@@ -208,6 +208,7 @@ public abstract class
    public abstract AppCommand openPreviousFileOnFilesystem();
    public abstract AppCommand toggleSoftWrapMode();
    public abstract AppCommand toggleRainbowParens();
+   public abstract AppCommand toggleRainbowFencedDivs();
 
    // Projects
    public abstract AppCommand newProject();
@@ -733,4 +734,5 @@ public abstract class
    // Internal
    public abstract AppCommand showDomElements();
    public abstract AppCommand showShortcutCommand();
+   public abstract AppCommand crashDesktopApplication();
 }

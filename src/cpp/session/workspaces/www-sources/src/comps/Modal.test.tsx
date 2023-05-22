@@ -48,7 +48,7 @@ test('Show modal with text prompt, and validate onAccept', done => {
   expect(output.queryByText('Confirm')).toBeTruthy();
 
   fireEvent.change(output.getByRole('textbox'), { target: { value: NEW_INPUT_VALUE } });
-  fireEvent.keyUp(output.getByRole('textbox'), { key: 'Enter' });
+  fireEvent.keyDown(output.getByRole('textbox'), { key: 'Enter' });
 
 });
 
@@ -100,6 +100,6 @@ test('Show modal, validate global escape handler', done => {
     />
   );
 
-  fireEvent.keyUp(window, { key: 'Escape' });
+  fireEvent.keyUp(window, { key: 'Escape', code: 'Escape' });
 
 });

@@ -13,4 +13,5 @@ build-site.sh
 cmake_install.cmake
 posit-workbench-*-user-guide.*
 _variables.yml
+_publish.yml
 

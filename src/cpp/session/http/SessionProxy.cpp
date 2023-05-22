@@ -25,6 +25,7 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionPersistentState.hpp>
 #include <session/http/SessionProxy.hpp>
+#include <session/http/SessionAndProxyPorts.hpp>
 
 #include "SessionHttpConnectionImpl.hpp"
 
@@ -69,8 +70,14 @@ public:
             bindPort = reusedPort;
       }
 
-
       Error error;
+      if (bindPort == "0" && options().sessionPortRange())
+      {
+         error = proxy_ports::restrictedPort(options().sessionPortRange().get(), &bindPort);
+         if (error)
+            return error;
+      }
+
       if (useSsl)
          error = boost::static_pointer_cast<http::SslAsyncServer>(pServer_)->init(
                   "0.0.0.0", bindPort, FilePath(options().getOverlayOption(kSessionSslCertOption)), FilePath(certKey));

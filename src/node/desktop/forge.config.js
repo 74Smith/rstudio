@@ -44,6 +44,14 @@ const config = {
               html: './src/ui/splash/splash.html',
               js: './src/ui/splash/splash.ts',
               name: 'splash',
+            },
+            {
+              html: './src/ui/widgets/license-management/ui.html',
+              js: './src/ui/widgets/license-management/load.ts',
+              preload: {
+                js: './src/ui/widgets/license-management/preload.ts',
+              },
+              name: 'license_management',
             }
           ],
         },

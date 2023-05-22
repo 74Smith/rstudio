@@ -129,11 +129,12 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description misc("misc");
    std::string saveActionDefault;
    int sameSite;
+   std::string sessionPortRange;
 
    program_options::OptionsDescription optionsDesc =
          buildOptions(&runTests, &runScript, &verify, &version, &program, &log, &docs, &www,
                       &session, &allow, &r, &limits, &external, &git, &user, &misc,
-                      &saveActionDefault, &sameSite);
+                      &saveActionDefault, &sameSite, &sessionPortRange);
 
    addOverlayOptions(&misc, &www);
 
@@ -480,6 +481,49 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
          LOG_WARNING_MESSAGE("The following options were set, but are not supported in this edition of RStudio "
                              "and will be ignored: " +
                              boost::algorithm::join(violations, ", "));
+      }
+   }
+
+   // convert port range string to a tuple, and fail immediately on port range
+   // misconfigurations
+   if (!sessionPortRange.empty())
+   {
+      if (wwwPort_ != "0")
+      {
+         program_options::reportWarnings("The 'session-port-range' option has no effect in this configuration and will be ignored.",
+                                      ERROR_LOCATION);
+      }
+      else 
+      {
+         boost::regex re("^([1-9][0-9]*)[\\-:]([1-9][0-9]*)$");
+         boost::smatch match;
+         if (!boost::regex_search(sessionPortRange, match, re)) {
+            program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                       ") does not match a <lower>-<upper> emphemeral port "
+                                       "pattern", ERROR_LOCATION);
+            return ProgramStatus::exitFailure();
+         }
+
+         int lower = std::stoi(match[1]);
+         int upper = std::stoi(match[2]);
+
+         if (upper <= lower)
+         {
+            program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                       ") does not match a <lower>-<upper> emphemeral port "
+                                       "pattern: <lower> must be less than <upper>", ERROR_LOCATION);
+            return ProgramStatus::exitFailure();
+         }
+
+         if (lower < 1024 || upper > 65353)
+         {
+            program_options::reportError("The 'session-port-range' option provided (" + sessionPortRange + 
+                                       ") has ports outside the ephemeral range. Valid range: 1024-65353",
+                                       ERROR_LOCATION);
+            return ProgramStatus::exitFailure();
+         }
+
+         sessionPortRange_ = std::make_tuple(lower, upper);
       }
    }
 

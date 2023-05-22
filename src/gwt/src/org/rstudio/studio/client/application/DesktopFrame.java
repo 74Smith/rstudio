@@ -92,6 +92,9 @@ public interface DesktopFrame extends JavaScriptPassthrough
    
    void copyPageRegionToClipboard(int left, int top, int width, int height,
                                   Command onCopied);
+
+   void copyImageAtXYToClipboard(int absoluteLeft, int absoluteTop,
+                                 Command completed);
    
    void exportPageRegionToFile(String targetPath, 
                                String format, 
@@ -209,6 +212,8 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void showSessionServerOptionsDialog();
 
    void onSessionQuit();
+
+   void crashDesktopApplication();
 
    void getSessionServer(CommandWithArg<SessionServer> callback);
    void getSessionServers(CommandWithArg<JsArray<SessionServer>> callback);

@@ -36,7 +36,7 @@ download()
 
 # setup nginx variables
 NGINX_DIR=overlay/nginx
-NGINX_RELEASE=nginx-1.20.1.tar.gz
+NGINX_RELEASE=nginx-1.24.0.tar.gz
 NGINX_DOWNLOADS=https://nginx.org/download
 mkdir -p $NGINX_DIR
 
@@ -51,8 +51,8 @@ fi
 cd ..
 
 # download pcre
-PCRE_VERSION=8.32
-PCRE_RELEASE=pcre-$PCRE_VERSION
+PCRE_VERSION=10.42
+PCRE_RELEASE=pcre2-$PCRE_VERSION
 PCRE_TARBALL=$PCRE_RELEASE.tar.bz2
 PCRE_URL=https://s3.amazonaws.com/rstudio-buildtools/$PCRE_TARBALL
 if [ -d $PCRE_RELEASE ]
@@ -68,7 +68,7 @@ else
    tar --bzip2 -xf $PCRE_TARBALL
 
    # make PCRE directory world-writable so any user can compile 
-   chmod 777 $PCRE_RELEASE
+   chmod -R 777 $PCRE_RELEASE
 
    # clean up
    rm $PCRE_TARBALL
@@ -94,7 +94,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       echo "$SAML_BIN already installed"
    else
       SAML_MOD=saml
-      SAML_VER=0.4.4
+      SAML_VER=0.6.0
       SAML_URL=https://s3.amazonaws.com/rstudio-ide-build/saml
       download $SAML_URL $SAML_MOD-$SAML_VER.tgz
       tar -xvzf $SAML_MOD-$SAML_VER.tgz
@@ -111,7 +111,7 @@ if [ "$PLATFORM" == "Linux" ]; then
       echo "$OPENID_BIN already installed"
    else
       OPENID_MOD=openid
-      OPENID_VER=0.4.1
+      OPENID_VER=0.6.0
       OPENID_URL=https://s3.amazonaws.com/rstudio-ide-build/openid
       download $OPENID_URL $OPENID_MOD-$OPENID_VER.tgz
       tar -xvzf $OPENID_MOD-$OPENID_VER.tgz

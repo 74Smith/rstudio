@@ -48,6 +48,7 @@
 #define kSessionUrlEnvVar                 "RS_SESSION_URL"
 #define kServerUrlEnvVar                  "RS_SERVER_URL"
 #define kPortTokenEnvVar                  "RS_PORT_TOKEN"
+#define kServerAddressEnvVar              "RS_SERVER_ADDRESS"
 
 #define kSessionSslCertEnvVar             "RS_SESSION_SSL_CERT"
 #define kSessionSslCertKeyEnvVar          "RS_SESSION_SSL_CERT_KEY"
@@ -150,8 +151,13 @@
 #endif
 
 #define kDefaultQuartoPath         "bin/quarto"
-#define kDefaultPostbackPath       "bin/postback/rpostback"
 #define kDefaultRsclangPath        "bin/rsclang"
+
+#ifdef _WIN32
+# define kDefaultPostbackPath       "bin/rpostback.exe"
+#else
+# define kDefaultPostbackPath       "bin/rpostback"
+#endif
 
 // json rpc methods we handle (the rest are delegated to the HttpServer)
 const char * const kClientInit = "client_init";

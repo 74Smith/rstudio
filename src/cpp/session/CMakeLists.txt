@@ -151,6 +151,7 @@ set(SESSION_SOURCE_FILES
    SessionOfflineService.cpp
    http/SessionHttpConnectionQueue.cpp
    http/SessionHttpConnectionUtils.cpp
+   http/SessionAndProxyPorts.cpp
    modules/RStudioAPI.cpp
    modules/SessionAbout.cpp
    modules/SessionApiPrefs.cpp
@@ -363,6 +364,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
       modules/overlay/JobLauncher.cpp
+      modules/overlay/AwsCredentials.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionOptionsOverlay.gen.cpp

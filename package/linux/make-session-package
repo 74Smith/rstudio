@@ -32,6 +32,13 @@ then
    exit 1
 fi
 
+# find node and put it on the path
+find-program NODE node \
+   "${PKG_DIR}/../../dependencies/common/node/${RSUTDIO_NODE_VERSION}/bin" \
+   "/opt/rstudio-tools/dependencies/common/node/${RSTUDIO_NODE_VERSION}/bin"
+NODE_PATH=$(dirname "${NODE}")
+PATH="${NODE_PATH}:${PATH}"
+
 # create build folder if it doesn't already exist
 BUILD_FOLDER=build-Session-$DISTRO
 rm -rf ${BUILD_FOLDER}
@@ -54,6 +61,20 @@ else
    CMAKE_GENERATOR="Unix Makefiles"
 fi
 
+# if SCCACHE_ENABLED environment variable is set, use sccache
+if [ -n "$SCCACHE_ENABLED" ]; then
+    echo "Using sccache"
+
+    if [ -n "$AWS_ACCESS_KEY_ID" ] || [ $(aws sts get-caller-identity --query "Account" --profile ${AWS_PROFILE:-sso}) -eq '749683154838' ]; then
+        echo "AWS credentials valid, using S3 build cache"
+        export SCCACHE_BUCKET="rstudio-build-cache"
+    else
+        echo "No valid AWS SSO session, using only local build cache"
+        export SCCACHE_DIR=$(pwd)/object_file_cache
+        mkdir -p $SCCACHE_DIR
+    fi
+fi
+
 echo "Building and packing with CMake Generator: $CMAKE_GENERATOR"
 
 # perform pre-compilation steps
@@ -65,10 +86,15 @@ cmake ../../.. -DRSTUDIO_TARGET=Server \
                -DGWT_BIN_DIR="$BUILD_FOLDER/gwt/bin" \
                -DGWT_WWW_DIR="$BUILD_FOLDER/gwt/www" \
                -DGWT_EXTRAS_DIR="$BUILD_FOLDER/gwt/extras" \
+               -DSCCACHE_ENABLED=$SCCACHE_ENABLED \
                -G"${CMAKE_GENERATOR}"
 
 # perform the compilation
 cmake --build . --target all -- ${MAKEFLAGS}
+
+if [ -n "$SCCACHE_ENABLED" ]; then
+   sccache --show-stats
+fi
 
 OUTPUT_FOLDER=rsp-session-${DISTRO}-${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}
 if [ -n "$RSTUDIO_VERSION_SUFFIX" ]; then
@@ -107,7 +133,7 @@ cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
 
 # quarto is not available on these platforms yet
-if [[ "${DISTRO}" != "centos7" ]] && [[ ${ARCH} != "arm64" ]]; then
+if [[ ${ARCH} != "arm64" ]]; then
   cp -Rp ./install/bin/quarto ${OUTPUT_FOLDER}/bin/
 fi
  

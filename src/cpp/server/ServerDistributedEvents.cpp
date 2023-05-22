@@ -34,6 +34,7 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixChildProcess.hpp>
+#include <core/system/User.hpp>
 
 #include <server_core/http/SecureCookie.hpp>
 #include <server_core/sessions/SessionLocalStreams.hpp>
@@ -260,7 +261,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
 
    // get the system username of the user that initiated the request
    core::system::User user;
-   error = core::system::User::getUserFromIdentifier(statusEvent.username, user);
+   error = core::system::getUserFromUsername(statusEvent.username, user);
    if (error)
    {
       // if we can't get the user details, we can't reliably connect
@@ -299,7 +300,7 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
          LOG_DEBUG_MESSAGE("Unrecognized event type in handleWorkspacesEvent");
    }
    else
-      LOG_DEBUG_MESSAGE("Session status event: no rworkspaces found on this node for user: " + systemUsername);
+      LOG_DEBUG_MESSAGE("Received distributed session status event: " + data.writeFormatted() + " - no rworkspaces for user: " + systemUsername);
 
    return Success();
 }
@@ -346,7 +347,7 @@ Error forwardWorkspacesOp(boost::shared_ptr<core::http::AsyncConnection> pConnec
 
    // get the system username of the user that initiated the request
    core::system::User user;
-   error = core::system::User::getUserFromIdentifier(username, user);
+   error = core::system::getUserFromUsername(username, user);
    if (error)
    {
       // if we can't get the user details, we can't reliably connect

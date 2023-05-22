@@ -26,6 +26,16 @@ RStudio Pro can optionally prevent users from browsing to system directories; se
 restrict-directory-view=1
 ```
 
+### Limit the port range available to sessions
+
+RStudio Pro sessions communicate with the Workbench server on a random port chosen from `/proc/sys/net/ipv4/ip_local_port_range`. In cases where this range is too wide -- usually because there is a firewall between nodes in a load-balanced configuration or when launching sessions on Slurm -- you can limit it:
+
+```{.ini filename="/etc/rstudio/rsession.conf"}
+session-port-range=59000-59999
+```
+
+Note that this setting cannot be used whe launching sessions on Kubernetes, and sessions will fail to start when it is present.
+
 ### Disable external publishing {.pro-header}
 
 RStudio Pro includes support for publishing to several external services, including RPubs and Shinyapps.io. If your users work with sensitive information, you should disable publishing to these services as follows:

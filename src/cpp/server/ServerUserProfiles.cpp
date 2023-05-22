@@ -32,6 +32,7 @@
 #include <core/Thread.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/User.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 
@@ -250,7 +251,7 @@ public:
 
             // get user
             core::system::User user;
-            Error error = core::system::User::getUserFromIdentifier(username, user);
+            Error error = core::system::getUserFromUsername(username, user);
             if (error)
             {
                LOG_ERROR(error);

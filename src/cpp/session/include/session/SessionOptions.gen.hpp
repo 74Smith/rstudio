@@ -58,7 +58,8 @@ protected:
                 boost::program_options::options_description* pUser,
                 boost::program_options::options_description* pMisc,
                 std::string* pSaveActionDefault,
-                int* wwwSameSite)
+                int* wwwSameSite,
+                std::string* pSessionPortRange)
 {
    using namespace rstudio::core;
    using namespace boost::program_options;
@@ -122,6 +123,12 @@ protected:
       "Whether or not to reuse last used bound ports when restarting a Launcher session.");
 
    pSession->add_options()
+      ("session-connections-block-suspend",
+      value<bool>(&sessionConnectionsBlockSuspend_)->default_value(true),
+      "Whether or not an active database connection should block attempts to suspend the session after timeout.")
+      ("session-external-pointers-block-suspend",
+      value<bool>(&sessionExternalPointersBlockSuspend_)->default_value(true),
+      "Whether or not R objects containing external pointers should block attempts to suspend the session after timeout.")
       (kTimeoutSessionOption,
       value<int>(&timeoutMinutes_)->default_value(120),
       "The amount of minutes before a session times out, at which point the session will either suspend or exit.")
@@ -169,7 +176,7 @@ protected:
       "Specifies the path to a first project template which will be copied into new users' home directories and opened the first time they run a session. The template can optionally be configured with `DefaultOpenDocs` to cause documents to automatically be opened for the first project.")
       ("default-rsconnect-server",
       value<std::string>(&defaultRSConnectServer_)->default_value(std::string()),
-      "Specifies the default RStudio Connect server URL.")
+      "Specifies the default Posit Connect server URL.")
       (kTerminalPortOption,
       value<std::string>(&terminalPort_)->default_value(std::string()),
       "If specified, sets the port to bind the terminal server to. This should generally only be set for containerized Launcher sessions, where the port must be known.")
@@ -203,6 +210,9 @@ protected:
       ("directory-view-allow-list",
       value<std::string>(&directoryViewAllowList_)->default_value(std::string()),
       "Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:).")
+      ("session-port-range",
+      value<std::string>(pSessionPortRange)->default_value(std::string()),
+      "Constrain the range of TCP ports available to the session. Accepts a range in the form '<lower>-<upper>', e.g. 59000-59999.")
       (kSessionEphemeralEnvVars,
       value<std::string>(&ephemeralEnvVars_)->default_value(std::string()),
       "Specifies a list of environment variables that will not be saved when sessions suspend, separated by a colon character (:).")
@@ -301,7 +311,7 @@ protected:
       value<bool>(&autoReloadSource_)->default_value(false),
       "Indicates whether or not to automatically reload R source if it changes during the session.")
       ("r-compatible-graphics-engine-version",
-      value<int>(&rCompatibleGraphicsEngineVersion_)->default_value(15),
+      value<int>(&rCompatibleGraphicsEngineVersion_)->default_value(16),
       "Specifies the maximum graphics engine version that this version of RStudio is compatible with.")
       ("r-resources-path",
       value<std::string>(&rResourcesPath_)->default_value("resources"),
@@ -422,6 +432,8 @@ public:
    bool standalone() const { return standalone_; }
    bool verifySignatures() const { return verifySignatures_; }
    bool wwwReusePorts() const { return wwwReusePorts_; }
+   bool sessionConnectionsBlockSuspend() const { return sessionConnectionsBlockSuspend_; }
+   bool sessionExternalPointersBlockSuspend() const { return sessionExternalPointersBlockSuspend_; }
    int timeoutMinutes() const { return timeoutMinutes_; }
    bool timeoutSuspend() const { return timeoutSuspend_; }
    int disconnectedTimeoutMinutes() const { return disconnectedTimeoutMinutes_; }
@@ -449,6 +461,7 @@ public:
    rstudio::core::http::Cookie::SameSite sameSite() const { return sameSite_; }
    bool restrictDirectoryView() const { return restrictDirectoryView_; }
    std::string directoryViewAllowList() const { return directoryViewAllowList_; }
+   boost::optional<std::tuple<int,int>> sessionPortRange() const { return sessionPortRange_; }
    std::string ephemeralEnvVars() const { return ephemeralEnvVars_; }
    bool suspendOnIncompleteStatement() const { return suspendOnIncompleteStatement_; }
    bool asyncRpcEnabled() const { return asyncRpcEnabled_; }
@@ -525,6 +538,8 @@ protected:
    bool standalone_;
    bool verifySignatures_;
    bool wwwReusePorts_;
+   bool sessionConnectionsBlockSuspend_;
+   bool sessionExternalPointersBlockSuspend_;
    int timeoutMinutes_;
    bool timeoutSuspend_;
    int disconnectedTimeoutMinutes_;
@@ -552,6 +567,7 @@ protected:
    rstudio::core::http::Cookie::SameSite sameSite_;
    bool restrictDirectoryView_;
    std::string directoryViewAllowList_;
+   boost::optional<std::tuple<int,int>> sessionPortRange_;
    std::string ephemeralEnvVars_;
    bool suspendOnIncompleteStatement_;
    bool asyncRpcEnabled_;

@@ -15,20 +15,20 @@
 
 import React from 'react';
 import DisplayModel from './client/DisplayModel';
-import Homepage from './Homepage';
+import Homepage from './homepage/Homepage';
 import LoadSpinner from './LoadSpinner';
 import HomepageClient from './client/HomepageClient';
 import RdpLaunch from './RdpLaunch';
 import CSSLoader from './CSSLoader';
 import { DEVELOPMENT } from './dev_switch';
-import { ServerDisconnectModal } from './ServerDisconnectAlert';
+import { ServerDisconnectModal } from './alerts/ServerDisconnectAlert';
 import { RStudio } from './client/Workbenches';
 
 interface IAppProps {
    page: string;
    resumeSession: string | null;
    projectId: string | null;
-   model?: HomepageClient;
+   client?: HomepageClient;
  }
 
 interface IAppState {
@@ -36,19 +36,19 @@ interface IAppState {
 }
 
 class App extends React.Component <IAppProps, IAppState> {
-   private model: HomepageClient;
+   private client: HomepageClient;
    private page: string;
    private resumeSession: string | null;
    private projectId: string | null;
 
    constructor(props: IAppProps) {
      super(props);
-     this.model = props.model || new HomepageClient();
+     this.client = props.client || new HomepageClient();
 
      if (!!DEVELOPMENT) {
-       window.client = this.model;
+       window.client = this.client;
      } else {
-       window.downloadModel = () => { this.model.downloadModelContents(); };
+       window.downloadModel = () => { this.client.downloadModelContents(); };
      }
 
      this.page = props.page;
@@ -69,24 +69,24 @@ class App extends React.Component <IAppProps, IAppState> {
          ) : this.page === 'home' ? (
            <Homepage
              display={ this.state.display }
-             remote={ this.model }
+             client={ this.client }
              resumeSession={ this.resumeSession }
              projectId={ this.projectId }
            />
          ) : (
            <RdpLaunch
              display={ this.state.display }
-             remote={ this.model }
+             remote={ this.client }
            />
          ) }
-         <ServerDisconnectModal client={ this.model }/>
+         <ServerDisconnectModal client={ this.client }/>
        </>
      );
    }
 
    public componentDidMount() {
      // Begin polling the model for data
-     this.model.beginPoll((display: DisplayModel, updatedSessions: string[]) => {
+     this.client.beginPoll((display: DisplayModel, updatedSessions: string[]) => {
 
        // When data is received, update our state
        this.setState(() => {
@@ -99,7 +99,7 @@ class App extends React.Component <IAppProps, IAppState> {
                   display.model.sessions.find(elem => elem.workbench !== RStudio && 
                      updatedSessions.find(id => id === elem.id) !== undefined) !== undefined;
            if (externalWorkbenchUpdated) {
-             this.model.reloadModelNow();
+             this.client.reloadModelNow();
 
            }
          }

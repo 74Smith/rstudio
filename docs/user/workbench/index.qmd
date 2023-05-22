@@ -1,15 +1,9 @@
 --- 
-title: "Posit Workbench"
-subtitle: "User Guide"
+title: "Posit Workbench User Guide"
+subtitle:  "Posit Workbench is the premier developer platform for data science professionals using R and Python."
 date: today
+description: "Revision {{< var revision >}}"
 ---
-
-Posit Workbench is a browser-based IDE that allows users to perform their work in a remote server environment. Users can choose between four different IDEs:
-
-1. [RStudio Pro](https://posit.co/download/)
-1. [VS Code](https://code.visualstudio.com)
-1. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
-1. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
 
 Posit Workbench also allows users to:
 
@@ -19,4 +13,21 @@ Posit Workbench also allows users to:
 - Collaborate on projects.
 - Easily connect to shared resources such as databases or mounted file systems.
 
-This guide is intended for Posit Workbench users (e.g., data scientists). If you are a Posit Workbench administrator, then please also refer to the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/). For more information on running Posit Workbench in your organization, please visit <https://posit.co/products/enterprise/workbench/>.
+Users can choose between four different IDEs:
+
+1. [RStudio Pro](https://www.rstudio.com/products/rstudio/download/)
+1. [VS Code](https://code.visualstudio.com)
+1. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
+1. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
+
+### About this guide
+
+This guide describes how to utilize Posit Workbench's functionality once it is configured by your administrator. 
+
+#### Intended audience
+
+This guide is intended for Posit Workbench users (e.g., data scientists). 
+
+:::{.callout-note}
+This guide is intended for Posit Workbench users. If you are a Posit Workbench administrator, please refer to the [Posit Workbench Administrator Guide](https://docs.rstudio.com/ide/server-pro/).
+:::

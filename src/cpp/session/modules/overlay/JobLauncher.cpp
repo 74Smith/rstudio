@@ -471,8 +471,10 @@ void launcherGetJobs(const std::vector<std::string>& statuses,
 
 // Cache if session determined availability of launcher jobs feature and the result
 bool s_confirmedLauncherJobsAvailability = false;
+Error s_jobLauncherError = Success();
 bool s_launcherJobsAvailable = false;
 boost::mutex s_launcherJobsAvailableMutex;
+boost::mutex s_launcherJobsErrorMutex;
 
 /**
  * If session has successfully determined availability of launcher jobs feature,
@@ -527,6 +529,28 @@ void setLauncherJobsAvailability(bool available)
 }
 
 /**
+ * Set the error for a launcher-jobs availability check
+ */
+void setLauncherJobsAvailabilityError(Error error)
+{
+   LOCK_MUTEX(s_launcherJobsErrorMutex)
+   {
+      s_jobLauncherError = error;
+   }
+   END_LOCK_MUTEX
+}
+
+/**
+ * Get the error state for a previous launcher-jobs availability check
+ */
+Error getLauncherJobsAvailabilityError()
+{
+   // Defaults to Success()
+   // Error otherwise
+   return s_jobLauncherError;
+}
+
+/**
  * Async check to see if launcher-jobs are enabled and the rsession is able to
  * communicate with the rserver. Minimal error logging since this is intended
  * to be invoked in cases where failure is expected.
@@ -538,26 +562,26 @@ void setLauncherJobsAvailability(bool available)
  * of these cases, once we've completed the initial check we don't need to
  * recheck for an existing rsession process.
  */
-void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onCompleted)
+void launcherJobsFeatureAvailableAsync(const boost::function<void(bool, Error)>& onCompleted)
 {
    bool available = false;
    if (checkedLauncherJobsAvailability(&available))
    {
-      onCompleted(available);
+      onCompleted(available, getLauncherJobsAvailabilityError());
       return;
    }
 
-   auto recordResult = [](bool result, const boost::function<void(bool)>& onCompleted)
+   auto recordResult = [](bool result, Error error, const boost::function<void(bool, Error)>& onCompleted)
    {
       setLauncherJobsAvailability(result);
-      onCompleted(result);
+      onCompleted(result, error);
    };
 
    std::string method("/job_launcher_rpc/jobs_feature_available");
 
    if (!workbenchJobsFeatureDisplayed())
    {
-      recordResult(false, onCompleted);
+      recordResult(false, Success(), onCompleted);
       return;
    }
 
@@ -573,44 +597,46 @@ void launcherJobsFeatureAvailableAsync(const boost::function<void(bool)>& onComp
          bool success = json::JsonRpcResponse::parse(rpcResult, &response);
          if (!success)
          {
-            recordResult(false, onCompleted);
+            recordResult(false, Success(), onCompleted);
             return;
          }
 
          if (response.error().isObject())
          {
-            recordResult(false, onCompleted);
+            recordResult(false, Success(), onCompleted);
             return;
          }
 
          if (!response.result().isBool())
          {
-            recordResult(false, onCompleted);
+            recordResult(false, Success(), onCompleted);
             return;
          }
-
          bool result = response.result().getBool();
 
-         recordResult(result, onCompleted);
+         recordResult(result, Success(), onCompleted);
       },
       [=](const Error& error)
       {
          LOG_ERROR(error);
-         recordResult(false, onCompleted);
+         // Pass the error up to the caller
+         // to let them make decisions about next steps.
+         setLauncherJobsAvailabilityError(error);
+         recordResult(false, error, onCompleted);
       });
 }
 
-void endJobConfigValidationAsync(const json::JsonRpcFunctionContinuation& cont, bool result)
+void endJobConfigValidationAsync(const json::JsonRpcFunctionContinuation& cont, bool result, Error error)
 {
    json::JsonRpcResponse response;
    response.setResult(result);
-   cont(Success(), &response);
+   cont(error, &response);
 }
 
 Error validateJobsConfigAsync(const json::JsonRpcRequest& request,
                               const json::JsonRpcFunctionContinuation& cont)
 {
-   launcherJobsFeatureAvailableAsync(boost::bind(endJobConfigValidationAsync, cont, _1));
+   launcherJobsFeatureAvailableAsync(boost::bind(endJobConfigValidationAsync, cont, _1, _2));
    return Success();
 }
 

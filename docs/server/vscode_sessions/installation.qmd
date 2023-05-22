@@ -40,7 +40,7 @@ You must also install the VS Code components on all Launcher nodes (for Local or
 
 #### Requirements
 
-For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.7.1). This is automatic in a new installation. For upgrade scenarios, use the `configure-vs-code` command mentioned earlier to regenerate the `/etc/rstudio/vscode.conf` file, or by manually editing it and changing the `code-server` path to be `/usr/lib/rstudio-server/bin/code-server/bin/code-server`.
+For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.12.0). This is automatic in a new installation. For upgrade scenarios, use the `configure-vs-code` command mentioned earlier to regenerate the `/etc/rstudio/vscode.conf` file, or by manually editing it and changing the `code-server` path to be `/usr/lib/rstudio-server/bin/code-server/bin/code-server`.
 
 The Posit Workbench extension included with version 2022.12.0 remains compatible with the older `code-server` versions 3.9.3 and 4.4.0, so it is not necessary to immediately reconfigure; however, support for older versions will be deprecated in future releases and upgrading is strongly recommended for the best user experience.
 
@@ -87,6 +87,45 @@ If users are managing their own extensions, Posit Workbench will install the ext
 
 Extensions being installed from Open VSX will not be re-installed unless they are passed the `--force` argument in `vscode.extensions.conf`. However, extensions installed from a local copy will be re-installed each time the installation is attempted. If a significant number of extensions are being installed in this way, we recommend configuring your environment to use a global extension directory to prevent increased session start times.
 
+#### Recommended extensions
+
+We recommend installing the following extensions:
+
+-   [Quarto](#quarto)
+-   [Python](#python)
+-   [R](#r)
+
+##### [Quarto](https://open-vsx.org/extension/quarto/quarto)
+
+The Quarto extension provides language support for `.qmd` files. Learn more about Quarto at <https://quarto.org>.
+
+To pre-install the latest version of the Quarto extension from Open VSX, include the following line in `vscode.extensions.conf`:
+
+    quarto.quarto
+
+##### [Python](https://open-vsx.org/extension/ms-python/python)
+
+The official Python extension from Microsoft provides rich language support for the [Python Language](https://www.python.org). Features include:
+
+-   The ability to create, edit, and execute Jupyter Notebooks
+-   Code refactoring
+-   Code auto-completion
+-   Code formatting
+-   Debugging tools
+-   Unit testing tools
+
+To pre-install the latest version of the Python extension from Open VSX, include the following line in `vscode.extensions.conf`:
+
+    ms-python.python
+
+##### [R](https://open-vsx.org/extension/REditorSupport/r)
+
+The R extension provides support for the R programming language.
+
+To pre-install the latest version of the R extension from Open VSX, include the following line in `vscode.extensions.conf`:
+
+    REditorSupport.r
+
 ### Manual installation
 
 If you have opted for a global extensions directory you can opt to manually install the Posit Workbench VS Code extension, and it may be necessary to manually install any other extensions that you require, if users will not have write access to the extensions directory.
@@ -125,15 +164,27 @@ Installing the extension manually when a global installation directory is not in
 
 #### Manually installing extensions
 
-When VS Code sessions are configured with a global extensions directory, users without write access to this directory will not be able to install extensions and the extensions marketplace will be disabled. Otherwise, users are able to manage their own extensions, and installs must be performed on a per user basis by the user. There are three ways in which extensions can be installed:
+When VS Code sessions are configured with a global extensions directory, users without write access to this directory cannot install extensions, and the extensions marketplace will be disabled. Otherwise, users can manage their own extensions, and installs must be performed on a per-user basis by the user. There are three ways in which extensions can be installed:
 
-1.  Install the extension through `code-server`'s hosted repository. This can be done from within a VS Code session via the UI. Alternatively, this can be done via the command line with the following command, with the `--extensions-dir` argument omitted when a global directory is not in use:
+1.  Install the extension through `code-server`'s hosted repository which by default is configured to use [Open VSX](https://open-vsx.org). This can be done from within a VS Code session via the UI. Alternatively, this can be done via the command line with the following command, with the `--extensions-dir` argument omitted when a global directory is not in use:
 
-``` bash
-/opt/code-server/code-server --extensions-dir /opt/code-server/extensions --install-extension <extension name>
-```
+    ``` bash
+    code-server --extensions-dir <extensions directory> --install-extension <extension publisher>.<extension name>
+    ```
 
-2.  Download an extension in VSIX format from an online marketplace such as [Open VSX](https://open-vsx.org). Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of `code-server`, it will fail to install. You can try using an older version of the extension in this case.
+    For example, when `code-server` is installed at the default location and you are using an extensions directory at `/opt/code-server/extensions`, to install the Python extension from Open VSX, run the following:
+
+    ``` python
+    /usr/lib/rstudio-server/bin/code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ms-python.python
+    ```
+
+2.  Download an extension in VSIX format from an online marketplace. Then, install it using the `--install-extension` command like the example above, passing the VSIX file path as the extension name. Note that if the latest version of the extension is incompatible with the version of `code-server`, it will fail to install. You can try using an older version of the extension in this case.
+
+    For example, when `code-server` is installed at the default location, and you are using an extensions directory at `/opt/code-server/extensions`, to install an extension file named `my-extension.vsix`, run the following:
+
+    ``` bash
+    /usr/lib/rstudio-server/bin/code-server/bin/code-server --extensions-dir=/opt/code-server/extensions --install-extension ./my-extension.vsix
+    ```
 
 ::: callout-note
 It is against VS Code's Terms of Service to use the official Marketplace extensions with third party tools like `code-server`. We strongly recommend using a free and open source alternative like Open VSX.

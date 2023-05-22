@@ -1,0 +1,5 @@
+release.env
+tmp/
+env/
+__pycache__/
+htmlcov/

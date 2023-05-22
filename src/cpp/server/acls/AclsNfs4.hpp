@@ -28,7 +28,7 @@ namespace acls {
 class Nfs4AclEntry : public AclEntry
 {
 public:
-   Nfs4AclEntry(const std::string& principalType, nfs4_ace* source);
+   Nfs4AclEntry(const std::string& principalType, nfs4_ace* source, const bool setDefault);
    ~Nfs4AclEntry();
 
    core::Error hasPermission(AclPermission permission, bool* pPresent);
@@ -40,6 +40,7 @@ public:
 private:
    std::string principalType_;
    nfs4_ace* entry_;
+   const bool setDefault_;
 };
 
 class Nfs4Acl : public Acl
@@ -52,7 +53,7 @@ public:
    ~Nfs4Acl();
 
    core::Error getEntries(AclEntryList *pEntryList);
-   core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry);
+   core::Error createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault);
    core::Error removeEntry(AclEntry &entry);
    core::Error apply();
 
@@ -62,18 +63,21 @@ private:
    std::string domain_;
    core::FilePath path_;
    nfs4_acl* acl_;
+   bool setDefault_ = false; // True if any of the createEntry calls is made with setDefault=true for default acls
 };
 
 class Nfs4AclProvider : public AclProvider
 {
 public:
-   Nfs4AclProvider(const std::string& principalType, const std::string& domain);
+   Nfs4AclProvider(const std::string& principalType, const std::string& domain, boost::shared_ptr<AclProvider> fallbackProvider);
    core::Error getAcl(const core::FilePath& path, 
          boost::shared_ptr<Acl>* pAcl) const;
    core::Error resetAcl(const core::FilePath& path) const;
+   std::string name() const;
 private:
    std::string principalType_;
    std::string domain_;
+   boost::shared_ptr<AclProvider> fallbackProvider_;
 };
 
 } // namespace acls

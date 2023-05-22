@@ -99,13 +99,14 @@ RUN bash /tmp/install-crashpad bionic
 RUN mkdir -p /opt/rstudio-tools/dependencies/common
 COPY dependencies/common/ /opt/rstudio-tools/dependencies/common/
 
-# copy panmirror project setup (so install-common can install needed deps)
-RUN mkdir -p /opt/rstudio-tools/panmirror
-COPY src/gwt/panmirror/src/editor/yarn.lock /opt/rstudio-tools/panmirror/
-COPY src/gwt/panmirror/src/editor/package.json /opt/rstudio-tools/panmirror/
+# panmirror check for changes
+# ADD https://api.github.com/repos/quarto-dev/quarto/git/refs/heads/main panmirror.version.json
+ADD https://api.github.com/repos/quarto-dev/quarto/git/refs/heads/release/rstudio-cherry-blossom panmirror.version.json
 
 # install common dependencies
 RUN cd /opt/rstudio-tools/dependencies/common && /bin/bash ./install-common bionic
+# panmirror needs to be able to build in this location
+RUN chmod -R 777 /opt/rstudio-tools/src
 
 # install Qt SDK
 COPY dependencies/common/install-qt.sh /tmp/

@@ -130,7 +130,7 @@ Type: string
 Default: `<empty string>  `
   
 #### **default-rsconnect-server**   
-Specifies the default RStudio Connect server URL.  
+Specifies the default Posit Connect server URL.  
   
 Type: string  
 Default: `<empty string>  `
@@ -173,6 +173,12 @@ Default: `0  `
   
 #### **directory-view-allow-list**   
 Specifies a list of directories exempt from directory view restrictions, separated by a colon character (:).  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **session-port-range**   
+Constrain the range of TCP ports available to the session. Accepts a range in the form '<lower>-<upper>', e.g. 59000-59999.  
   
 Type: string  
 Default: `<empty string>  `
@@ -361,7 +367,7 @@ Default: `0  `
 Specifies the maximum graphics engine version that this version of RStudio is compatible with.  
   
 Type: int  
-Default: `15  `
+Default: `16  `
   
 #### **r-resources-path**   
 Specifies the directory containing external resources.  

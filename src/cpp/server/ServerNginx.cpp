@@ -157,6 +157,13 @@ std::string loadBalancerIpRules()
    return ostr.str();
 }
 
+FilePath nginxPidFile()
+{
+   // We can't write to /var/run/rserver-http.pid (the configure-time default)
+   // if we aren't root, so write into the server-data-dir instead.
+   return options().serverDataDir().completeChildPath("rserver-http.pid");
+}
+
 const char * const kMimeTypes = "mime.types";
 const char * const kNginxConf = "rserver-http.conf";
 
@@ -212,7 +219,7 @@ Error writeNginxConfigFile()
          std::ostringstream ostr;
          ostr << "server {" << std::endl
                  << "   listen " << options.wwwAddress() << ":80;" << std::endl
-                 << "   return 301 https://$host$request_uri;" << std::endl
+                 << "   return 308 https://$host$request_uri;" << std::endl
                  << "}";
          vars["ssl-redirect-http"] = ostr.str();
       }
@@ -248,7 +255,7 @@ Error writeNginxConfigFile()
    vars["headers"] = headers.str();
 
    vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
-   if (!options.serverUser().empty())
+   if (!options.serverUser().empty() && system::effectiveUserIsRoot())
    {
       // default group name to username
       std::string groupName = options.serverUser();
@@ -281,6 +288,8 @@ Error writeNginxConfigFile()
    {
       vars["user-directive"] = "";
    }
+
+   vars["pid-directive"] = "pid \"" + nginxPidFile().getAbsolutePath() + "\";";
 
    // include ip access rules
    std::ostringstream ipOstr;
@@ -383,7 +392,7 @@ bool reloadConfiguration()
       return false;
    }
 
-   if (FilePath("/var/run/rstudio-server/rserver-http.pid").exists())
+   if (nginxPidFile().exists())
    {
       std::vector<std::string> args;
       args.push_back("-s");
@@ -462,7 +471,7 @@ Error initialize()
    // run the stop command in case there is an existing instance running
    FilePath nginxPath = getServerPathOption(kServerNginxPathOption);
 #ifndef __APPLE__
-   if (FilePath("/var/run/rstudio-server/rserver-http.pid").exists())
+   if (nginxPidFile().exists())
    {
       std::vector<std::string> args;
       args.push_back("-s");

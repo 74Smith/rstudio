@@ -14,8 +14,7 @@
  */
 
 import React from 'react';
-import { render } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, fireEvent } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import TabPanel, { Tab } from './TabPanel';
 
@@ -38,13 +37,13 @@ test('Show tab panel with one tab', () => {
   // aria labelled-by attribute can work properly
   const tab = output.queryByRole('tab');
   expect(tab).toBeTruthy();
-  expect(tab?.id).toBe('tabpanel-details-0');
+  expect(tab?.id).toBe('tab-details-0');
 
   const tabPanel = output.queryByRole('tabpanel');
   expect(tabPanel).toBeTruthy();
 
   // check that the aria labelled-by is there
-  expect(tabPanel?.getAttribute('aria-labelledby')).toBe('tabpanel-details-0');
+  expect(tabPanel?.getAttribute('aria-labelledby')).toBe('tab-details-0');
 
 });
 
@@ -76,7 +75,7 @@ test('Show tab panel with more than one tab', () => {
   // check that all the ids are correct
   for (let i = 0; i < tabs.length; i++) {
     const tab = tabs[i];
-    expect(tab.id).toBe(`tabpanel-${titles[i].toLowerCase()}-${i}`);
+    expect(tab.id).toBe(`tab-${titles[i].toLowerCase()}-${i}`);
   }
 
   const tabPanels = output.queryAllByRole('tabpanel');
@@ -87,18 +86,90 @@ test('Show tab panel with more than one tab', () => {
   for (let i = 0; i < tabPanels.length; i++) {
     const tabPanel = tabPanels[i];
     expect(tabPanel?.getAttribute('aria-labelledby'))
-      .toBe(`tabpanel-${titles[i].toLowerCase()}-${i}`);
+      .toBe(`tab-${titles[i].toLowerCase()}-${i}`);
   }
 
   // verify that the child has been placed correctly in the correct tab
   expect(tabPanels[1].firstChild?.textContent).toBe('This is where the jobs are');
 
-  // check that focus changes to the next tab from the default (1st) one
-  userEvent.tab();
-  expect(tabs[1]).toEqual(document.activeElement);
+});
 
-  // tab back to the first element
-  userEvent.tab({ shift: true });
-  expect(tabs[0]).toEqual(document.activeElement);
+test('Verify that keyboard controls work properly', async () => {
+
+  const titles = [ 'Details', 'Jobs', 'Furthermore' ];
+
+  const output = render(
+    <TabPanel
+    >
+      <Tab
+        title={ titles[0] }
+      >
+        <div>This is where the details are</div>
+      </Tab>
+      <Tab
+        title={ titles[1] }
+      >
+        <div>This is where the jobs are</div>
+      </Tab>
+      <Tab
+        title={ titles[2] }
+      >
+        <div>This is where furthermores are</div>
+      </Tab>
+    </TabPanel>
+  );
+
+  const tabPanels = output.queryAllByRole('tabpanel');
+  expect(tabPanels[1].firstChild?.textContent).toBe('This is where the jobs are');
+
+  const verifyActive = (element: Element, active = true) => {
+    expect(element.getAttribute('aria-controls')).toBeDefined();
+    expect(element.getAttribute('aria-selected')).toBe(active ? 'true' : 'false');
+    expect(element.getAttribute('data-active')).toBe(active ? 'true' : 'false');
+  };
+
+  const verifyTabStates = (index: number) => {
+    for (let i = 0; i < titles.length; i++) {
+      verifyActive(tabList.children[i], i === index);
+    }
+  };
+
+  // check that the first tab is focused by default when the tabpanel is shown
+  const tabList = output.queryByRole('tablist') as HTMLElement;
+  expect(tabList.firstChild).toBe(document.activeElement);
+  verifyTabStates(0);
+  
+  // test that keyboard controls work. Active element dispatches keyup event to tablist
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'ArrowRight', code: 'ArrowRight' });
+  verifyTabStates(1);
+
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'ArrowRight', code: 'ArrowRight' });
+  verifyTabStates(2);
+
+  // the tab panel wraps at end
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'ArrowRight', code: 'ArrowRight' });
+  verifyTabStates(0);
+
+  // tab panel wraps at beginning
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'ArrowLeft', code: 'ArrowLeft' });
+  verifyTabStates(2);
+
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'ArrowLeft', code: 'ArrowLeft' });
+  verifyTabStates(1);
+
+  // Home key
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'Home', code: 'Home' });
+  verifyTabStates(0);
+
+  // End key
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'End', code: 'End' });
+  verifyTabStates(2);
+
+  // Other random keys don't make any changes
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'A', code: 'KeyA' });
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'B', code: 'KeyB' });
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'C', code: 'KeyC' });
+  fireEvent.keyUp(document.activeElement as HTMLElement, { key: 'D', code: 'KeyD' });
+  verifyTabStates(2);
 
 });

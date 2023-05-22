@@ -41,7 +41,7 @@ PAM can be used for both authentication as well as to tailor the environment for
 
 **Debian / Ubuntu**
 
-On Debian and Ubuntu systems Workbench does not provide an Workbench specific PAM configuration file. As a result, Workbench uses the `/etc/pam.d/other` profile, which by default inherits from a set of common configuration files:
+On Debian and Ubuntu systems Workbench does not provide a Workbench specific PAM configuration file. As a result, Workbench uses the `/etc/pam.d/other` profile, which by default inherits from a set of common configuration files:
 
 
 
@@ -92,3 +92,4 @@ Additionally, Workbench expects the PAM password prompt text when logging in to 
 auth-pam-require-password-prompt=0
 ```
 
+Keep in mind that PAM `session` configurations involved in the aforementioned [PAM Sessions section](../rstudio_pro_sessions/pam_sessions.qmd) for Workbench are not considered when authenticating users from the login page. They only affect the running of sessions from Workbench once the user has already been authenticated. Therefore, if you wish to add constraints to users to prevent access to Workbench, you must do so in the `auth` configuration instead of the `sessions` configuration.

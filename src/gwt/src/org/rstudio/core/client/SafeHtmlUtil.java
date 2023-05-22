@@ -76,6 +76,19 @@ public class SafeHtmlUtil
       sb.appendHtmlConstant("</img>");   
    }
 
+   public static void appendPresentationImage(SafeHtmlBuilder sb,
+                                  String style,
+                                  ImageResource image)
+   {
+      sb.append(SafeHtmlUtil.createOpenTag("img",
+                                           "role", "presentation",
+                                           "class", style,
+                                           "width", Integer.toString(image.getWidth()),
+                                           "height", Integer.toString(image.getHeight()),
+                                           "src", image.getSafeUri().asString()));
+      sb.appendHtmlConstant("</img>");   
+   }
+
    public static SafeHtml createOpenTag(String tagName,
                                         String... attribs)
    {
@@ -283,5 +296,13 @@ public class SafeHtmlUtil
          sb.appendEscaped(haystack);
       }
    }
-}
 
+   public static SafeHtml highlightSnippet(String text, String snippetClass) 
+   {
+      String replaced = SafeHtmlUtils.htmlEscape(text).replaceAll(
+         "\\$\\{\\d+:?([^\\}]*)\\}", 
+         "<span class='" + snippetClass + "'>$1</span>"
+      );
+      return SafeHtmlUtils.fromTrustedString(replaced.replaceAll("\\n", "<br/>"));
+   }
+}

@@ -19,12 +19,14 @@
 #include <boost/foreach.hpp>
 #include <iostream>
 
+#include <core/Log.hpp>
 #include <core/system/PosixUser.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <acls/AclsConstants.hpp>
+
 
 #include "libacl_nfs4.h"
 
@@ -57,9 +59,10 @@ int Nfs4AclPermission(AclPermission permission)
 // -----------------------------------------------------------------------------
 
 Nfs4AclEntry::Nfs4AclEntry(const std::string& principalType,
-   nfs4_ace* source):
+                           nfs4_ace* source, const bool setDefault):
    principalType_(principalType),
-   entry_(source)
+   entry_(source),
+   setDefault_(setDefault)
 {
 }
 
@@ -103,6 +106,8 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
          *pUid = *result;
          return Success();
       }
+      else
+         LOG_DEBUG_MESSAGE("Acl owner is not an integer with principalType=uid: " + who + " - trying username");
    }
 
    // if there's a domain specification, remove it so we can examine the
@@ -115,7 +120,11 @@ Error Nfs4AclEntry::getUid(uid_t* pUid)
    core::system::User principal;
    Error error = core::system::User::getUserFromIdentifier(who, principal);
    if (error) 
+   {
+      LOG_DEBUG_MESSAGE("Error from getUserFromIdentifier with: " + who);
+      error.addProperty("username", who);
       return error;
+   }
 
    // return the user id
    *pUid = principal.getUserId();
@@ -158,7 +167,7 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
       if (pAce->type == NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE &&
           pAce->whotype == NFS4_ACL_WHO_NAMED)
       {
-         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(principalType_, pAce));
+         pEntryList->push_back(boost::make_shared<Nfs4AclEntry>(principalType_, pAce, false));
       }
 
       pAce = ::nfs4_get_next_ace(&pAce);
@@ -166,7 +175,7 @@ Error Nfs4Acl::getEntries(AclEntryList *pEntryList)
    return Success();
 }
 
-Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
+Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry, const bool setDefault)
 {
    // CONSIDER: should we check for an existing entry to update?
    
@@ -195,7 +204,7 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
    // create a blank entry
    nfs4_ace* pAce = ::nfs4_new_ace(path_.isDirectory() ? 1 : 0, 
          NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
-         path_.isDirectory() ? 
+         path_.isDirectory() && setDefault ?
             NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
          0, /* access mask */
          NFS4_ACL_WHO_NAMED,
@@ -207,8 +216,11 @@ Error Nfs4Acl::createEntry(uid_t uid, boost::shared_ptr<AclEntry>* pEntry)
    if (::nfs4_insert_ace_at(acl_, pAce, 1) != 0)
       return systemError(errno, ERROR_LOCATION);
 
+   if (setDefault)
+      setDefault_ = setDefault;
+
    // return the entry
-   pEntry->reset(new Nfs4AclEntry(principalType_, pAce));
+   pEntry->reset(new Nfs4AclEntry(principalType_, pAce, setDefault));
    return Success();
 }
 
@@ -232,7 +244,7 @@ Error Nfs4Acl::apply()
    // NFS4_ACE_FILE_INHERIT_ACE or NFS4_ACE_DIRECTORY_INHERIT_ACE flags for other users results in a
    // Deny ACL with those same flags being generated for the owner (under the presumption that the
    // intent is to give those rights *only* to the other users, to the exclusion of the owner).
-   if (path_.isDirectory())
+   if (path_.isDirectory() && setDefault_)
    {
       nfs4_ace* pNewAce = ::nfs4_new_ace(1, // 1 = directory
             NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
@@ -254,9 +266,11 @@ Error Nfs4Acl::apply()
 // -----------------------------------------------------------------------------
 
 Nfs4AclProvider::Nfs4AclProvider(const std::string& principalType,
-   const std::string& domain): 
+                                 const std::string& domain,
+                                 boost::shared_ptr<AclProvider> fallbackProvider):
       principalType_(principalType),
-      domain_(domain)
+      domain_(domain),
+      fallbackProvider_(fallbackProvider)
 {
 }
 
@@ -265,7 +279,18 @@ Error Nfs4AclProvider::getAcl(const core::FilePath &path,
 {
    nfs4_acl* pPathAcl = ::nfs4_acl_for_path(path.getAbsolutePath().c_str());
    if (pPathAcl == NULL)
-      return systemError(errno, ERROR_LOCATION);
+   {
+      int savedErrno = errno;
+      Error fbError = fallbackProvider_->getAcl(path, pAcl);
+      if (fbError)
+      {
+         LOG_DEBUG_MESSAGE("Both nfs4 and nfs3 acls failed for path: " + path.getAbsolutePath());
+         return systemError(savedErrno, ERROR_LOCATION);
+      }
+      LOG_DEBUG_MESSAGE("Using nfs3 acls for path: " + path.getAbsolutePath() + " after nfs4 acls failed with errno: " + std::to_string(savedErrno));
+
+      return fbError;
+   }
    pAcl->reset(new Nfs4Acl(pPathAcl, principalType_, domain_, path));
    return Success();
 }
@@ -286,7 +311,13 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    // extract parent dir's ACL
    nfs4_acl* pAcl = ::nfs4_acl_for_path(path.getParent().getAbsolutePath().c_str());
    if (pAcl == NULL)
-      return systemError(errno, ERROR_LOCATION);
+   {
+      int savedErrno = errno;
+      Error fbError = fallbackProvider_->resetAcl(path);
+      if (fbError)
+         return systemError(savedErrno, ERROR_LOCATION);
+      return fbError;
+   }
 
    // iterate through all the entries and find all the named users
    std::vector<std::string> principals;
@@ -324,7 +355,7 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    {
       nfs4_ace* pNewAce = ::nfs4_new_ace(path.isDirectory() ? 1 : 0, 
             NFS4_ACE_ACCESS_ALLOWED_ACE_TYPE,
-            path.isDirectory() ? 
+            path.isDirectory() ?
                NFS4_ACE_FILE_INHERIT_ACE | NFS4_ACE_DIRECTORY_INHERIT_ACE : 0,
             mask,
             NFS4_ACL_WHO_NAMED,
@@ -339,6 +370,11 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    // clean up
    ::nfs4_free_acl(pAcl);
    return error;
+}
+
+std::string Nfs4AclProvider::name() const
+{
+   return "nfsv4";
 }
 
 } // namespace acls

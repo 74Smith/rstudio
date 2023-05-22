@@ -14,6 +14,7 @@
  */
 
 import {
+  IAwsRolesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -36,30 +37,50 @@ import {
   AUTO_JOIN_TRAN_DELAY,
   USER_ACTION_STALE
 } from './Timing';
-import { RStudio } from './Workbenches';
+import { RStudio, JupyterLab, JupyterNotebook, VSCode } from './Workbenches';
 import { actionAllowed } from './Status';
+import {
+  AutoJoinSessionEvent,
+  DeleteSessionDirectoryEvent,
+  ErrorEvent,
+  FoundAbnormalExitsEvent,
+  GetSessionJobsEvent, 
+  LoadModelEvent, 
+  NewSessionUrlEvent,
+  ServerDisconnectEvent,
+  ServerReconnectEvent,
+  SessionOperationEvent,
+  SessionRelabelEvent,
+  SetLastUserActionsEvent,
+  SetNewSessionsEvent,
+  SetPendingAutoJoinEvent,
+  UserAction
+} from './Events';
 
 interface IErrorProperties {
-  [propertyName: string]: string;
+  [propertyName: string]: string
 }
 
 interface ILaunchError {
-  code: string;
-  message: string;
-  error: ILaunchError;
-  properties: IErrorProperties;
+  code: string
+  message: string
+  error: ILaunchError
+  properties: IErrorProperties
 }
 
-export interface UserAction {
-  sessionName?: string
-  sessionId: string 
-  name: string
-  timestamp: number
+export interface FavoriteWorkbenches {
+  [wbName: string]: number | undefined
+  [RStudio]?: number
+  [JupyterLab]?: number 
+  [JupyterNotebook]?: number
+  [VSCode]?: number
 }
 
 const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
+const FAVORITE_WORKBENCHES = 'favorite-workbenches';
+const DEFAULT_AWS_ROLE = 'default-aws-role';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
 
@@ -122,9 +143,16 @@ export default class HomepageClient extends EventTarget {
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
 
+  // Store the last AWS Role ARN selection, if any, as the default. This is to
+  // improve the experience when a user has several roles but we have no other
+  // way to detect what might be a sensible default between them.
+  protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
+
   private retryCount = 0;
   private retryTimer = -1;
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
+
+  protected favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(window.localStorage.getItem(FAVORITE_WORKBENCHES) || '{}') as FavoriteWorkbenches;
 
   // The server homepage is displayed at "<root>/s/sessionid/workspaces/"; we need to go up three
   // levels to reach the <root>. Note that we can't just request methods at "/" since the server
@@ -188,6 +216,7 @@ export default class HomepageClient extends EventTarget {
     }
 
     this.disconnectRetry = this.disconnectRetry.bind(this);
+
   }
 
   /**
@@ -603,6 +632,56 @@ export default class HomepageClient extends EventTarget {
     return this.pendingAutoJoin.id === id;
   }
 
+  public getDefaultAwsRole() {
+    return this.defaultAwsRole;
+  }
+
+  public setDefaultAwsRole(role: string) {
+    this.defaultAwsRole = role;
+    window.localStorage.setItem(DEFAULT_AWS_ROLE, role);
+  }
+
+  /**
+   * Populates available AWS roles.
+   */
+  public async fetchAwsRoles(): Promise<string[]> {
+    const response = await fetch(`${this.rpcUrlPrefix}aws_roles`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({
+        method: 'aws_roles'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch AWS roles. Request failed with status ${response.statusText}`);
+    }
+
+    let result: IAwsRolesResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch AWS roles: ${result?.error.message}`);
+    }
+
+    if (!result.result) {
+      // No AWS roles available.
+      return [];
+    }
+
+    const roles: string[] = result.role_arns ?? [];
+    roles.sort((a:string, b:string) => a.localeCompare(b));
+    roles.push('None'); // Always give users a way to opt out.
+    return roles;
+  }
+
   /**
    * Launches a new session. Note that the session ID must already be allocated.
    */
@@ -627,6 +706,10 @@ export default class HomepageClient extends EventTarget {
     });
     this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
     this.setPendingAutoJoin();
+
+    // set the last-used workbench to the current second 
+    this.favoriteWorkbenches[workbench] = Math.floor(Date.now() / 1000);
+    window.localStorage.setItem(FAVORITE_WORKBENCHES, JSON.stringify(this.favoriteWorkbenches));
 
     // open the status stream now
     // ensure we are listening for job status events while launching
@@ -854,6 +937,26 @@ export default class HomepageClient extends EventTarget {
       retryPoll();
     }
     return;
+  }
+
+  public getFavoriteWorkbench(availableWorkbenches: string[] = []): string {
+    // empty array means all workbenches
+    if (!availableWorkbenches.length) {
+      availableWorkbenches = Object.keys(this.favoriteWorkbenches);
+    } else {
+      availableWorkbenches = Object.keys(this.favoriteWorkbenches).filter(workbench => availableWorkbenches.includes(workbench));
+    }
+    
+    const maxCountWorkbench: [ string, number ] = [ '', 0 ];
+    for (const workbench of availableWorkbenches) {
+      const timestamp = this.favoriteWorkbenches[workbench] || 0;
+      if (timestamp > maxCountWorkbench[1]) { 
+        maxCountWorkbench[0] = workbench;
+        maxCountWorkbench[1] = timestamp;
+      }
+    }
+
+    return maxCountWorkbench[0];
   }
 
   /**
@@ -1185,132 +1288,6 @@ export default class HomepageClient extends EventTarget {
   }
 }
 
-export class DeleteSessionDirectoryEvent extends Event {
-  sessionId: string;
-  constructor(sessionId: string) {
-    super('delete-directory');
-    this.sessionId = sessionId;
-  }
-}
-
-export class ErrorEvent extends Event {
-  error: Error;
-  constructor(error: Error) {
-    super('error');
-    this.error = error;
-  }
-}
-
-export class GetSessionJobsEvent extends Event {
-  jobs: IJob[];
-  session: ISession
-  constructor(result: ISessionJobResult) {
-    super('get-session-jobs');
-    this.session = result.session;
-    this.jobs = result.jobs;
-  }
-}
-
-export class SessionOperationEvent extends Event {
-  operation: string;
-  sessionIds: string[];
-  constructor(operation: string, sessionIds: string[]) {
-    super('session-operation');
-    this.operation = operation;
-    this.sessionIds = sessionIds;
-  }
-}
-
-export class SessionRelabelEvent extends Event {
-  sessionId: string;
-  label: string;
-  constructor(sessionId: string, label: string) {
-    super('session-relabel');
-    this.sessionId = sessionId;
-    this.label = label;
-  }
-}
-
-export class NewSessionUrlEvent extends Event {
-  session: INewSession;
-  constructor(session: INewSession) {
-    super('session-new-url');
-    this.session = session;
-  }
-}
-
-export class LoadModelEvent extends Event {
-  model: IModel;
-  constructor(model: IModel) {
-  // however, this session will NOT be in the model,
-  // so the DisplayModel will not bind any jobs to it.
-    super('load-model');
-    this.model = model;
-  }
-}
-
-export class FoundAbnormalExitsEvent extends Event {
-  jobs: IJob[] = [];
-  constructor(jobs: IJob[]) {
-    super('found-abnormal-exits');
-    this.jobs = jobs;
-  }
-}
-
-export class SetLastUserActionsEvent extends Event {
-  lastUserActions = new Map<string, UserAction>();
-  constructor(lastUserActions: Map<string, UserAction>) {
-    super('set-last-user-actions');
-    for (const [ key, value ] of lastUserActions.entries()) {
-      this.lastUserActions.set(key, value);
-    }
-  }
-}
-
-export class AutoJoinSessionEvent extends Event {
-  session: ISession;
-  constructor(session: ISession) {
-    super('auto-join-session');
-    this.session = session;
-  }
-}
-
-export class SetNewSessionsEvent extends Event {
-  newSessions: string[] = [] 
-  constructor(readySessions: string[]) {
-    super('set-new-sessions');
-    this.newSessions = readySessions.slice();
-  }
-}
-
-export class SetPendingAutoJoinEvent extends Event {
-  newSession?: INewSession;
-  constructor(session: INewSession | null) {
-    super('set-pending-auto-join');
-    this.newSession = session || undefined;
-  }
-}
-
-export class LongStateEvent extends Event {
-  session: ISession;
-  constructor(session: ISession) {
-    super('long-state');
-    this.session = session;
-  }
-}
-
-export class ServerDisconnectEvent extends Event {
-  severe: boolean
-  constructor(severe = false) {
-    super('server-disconnect');
-    this.severe = severe;
-  }
-}
-
-export class ServerReconnectEvent extends Event {
-  constructor() { super('server-reconnect'); }
-}
-
 export class OfflineModel extends HomepageClient {
   modelData: IModel
 
@@ -1318,6 +1295,8 @@ export class OfflineModel extends HomepageClient {
     super(urlPrefix);
     this.modelData = model;
   }
+
+  public async fetchAwsRoles(): Promise<string[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 

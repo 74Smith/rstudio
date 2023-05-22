@@ -17,6 +17,7 @@
 #include <iostream>
 #include <stdio.h>
 #include <pwd.h>
+#include <grp.h>
 
 #include <boost/algorithm/string.hpp>
 #include <boost/foreach.hpp>
@@ -60,7 +61,10 @@ Error dropCaps()
    // CAP_DAC_READ_SEARCH -- allows us to read arbitrary files/dirs (so we can
    // aggregate permissions when fixing execute bits)
    //
-   cap_value_t needed[] = { CAP_FOWNER, CAP_DAC_READ_SEARCH };
+   // CAP_DAC_OVERRIDE -- allows us to write to the rserver-acls.log file
+   // even after restoring privileges
+   cap_value_t needed[] = { CAP_FOWNER, CAP_DAC_READ_SEARCH,
+                            CAP_DAC_OVERRIDE };
    const int numCaps = sizeof(needed) / sizeof(needed[0]);
    cap_t caps;
 
@@ -100,10 +104,10 @@ Error dropCaps()
 }
 
 Error addUidPerms(const std::vector<AclPermission>& permissions, uid_t uid, 
-      Acl* pAcl)
+                  Acl* pAcl, bool setDefault)
 {
    boost::shared_ptr<AclEntry> pAclEntry;
-   Error error = pAcl->createEntry(uid, &pAclEntry);
+   Error error = pAcl->createEntry(uid, &pAclEntry, setDefault);
    if (error)
       return error;
 
@@ -115,11 +119,88 @@ Error addUidPerms(const std::vector<AclPermission>& permissions, uid_t uid,
    return Success();
 }
 
-Error addUidPerms(AclPermission permission, uid_t uid, Acl* pAcl)
+Error addUidPerms(AclPermission permission, uid_t uid, Acl* pAcl, bool setDefault)
 {
    std::vector<AclPermission> permissions;
    permissions.push_back(permission);
-   return addUidPerms(permissions, uid, pAcl);
+   return addUidPerms(permissions, uid, pAcl, setDefault);
+}
+
+// This function takes the username, that user's default group id, and the group id to check for in the user.
+// the user's default group id is needed because getgrouplist takes an extra group id, that it always returns that
+// can be anything but the toCheckGroupId
+bool userInGroup(const std::string& username,
+                 const uid_t& defaultGroupId,
+                 const gid_t& toCheckGroupId)
+{
+   // get the groups for the user - we start with 250 groups which should be enough for most cases
+   // if it is not, resize the vector with the correct amount of groups and try again
+   int numGroups = 250;
+   int lastGroupSize = numGroups;
+   int ct = 0;
+   std::vector<gid_t> gids(numGroups);
+   while (getgrouplist(username.c_str(), defaultGroupId, gids.data(), &numGroups) == -1)
+   {
+      if (numGroups == lastGroupSize)
+      {
+         LOG_WARNING_MESSAGE("Call to getgrouplist failed for user: " + username);
+         return false;
+      }
+      else if (ct != 0)
+      {
+         LOG_WARNING_MESSAGE("Call to getgrouplist failed twice in a row for: " + username);
+         return false;
+      }
+      gids.resize(numGroups);
+      ct++;
+   }
+
+   std::string groupStr;
+   for (int i = 0; i < numGroups; i++)
+   {
+      if (gids[i] == toCheckGroupId)
+         return true;
+   }
+
+   return false;
+}
+
+struct UserCacheEntry {
+   std::string username;
+   gid_t gid;
+};
+
+// In case we are going through a lot of directories and using ldap for password entries, keep a cache
+// of uid to user info. Returns the username as a value and primary gid as a parameter and empty username
+// in case of an error.
+std::string lookupUsername(const uid_t& uid, gid_t* pGid)
+{
+   static std::map<uid_t, UserCacheEntry> s_uidToUserMap;
+
+   auto it = s_uidToUserMap.find(uid);
+   if (it != s_uidToUserMap.end())
+   {
+      return it->second.username;
+   }
+
+   struct passwd* pPasswd = ::getpwuid(uid);
+   std::string username;
+   if (pPasswd == nullptr)
+   {
+      LOG_WARNING_MESSAGE("Skipping dir acl for user with missing passwd entry with uid: " + std::to_string(uid));
+      username = "";
+      *pGid = 0;
+   }
+   else
+   {
+      username = pPasswd->pw_name;
+      *pGid = pPasswd->pw_gid;
+   }
+   UserCacheEntry newEnt;
+   newEnt.username = username;
+   newEnt.gid = *pGid;
+   s_uidToUserMap[uid] = newEnt;
+   return username;
 }
 
 Error createAcl(const std::vector<AclPermission>& userPerm, 
@@ -131,7 +212,8 @@ Error createAcl(const std::vector<AclPermission>& userPerm,
    {
       if (users[i] != excludeUid)
       {
-         error = addUidPerms(userPerm, users[i], pAcl);
+         // Using setDefault=true so there's a default acl for the project directory
+         error = addUidPerms(userPerm, users[i], pAcl, true);
          if (error)
             return error;
       }
@@ -172,6 +254,8 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
       error.addProperty("path", projectPath);
       return error;
    }
+
+   LOG_DEBUG_MESSAGE("Checking parent directory permissions for: " + projectPath.getAbsolutePath() + " with project sharing root: " + sharingRootDir.getAbsolutePath());
 
    // find the owner's home directory
    core::system::User owner;
@@ -214,6 +298,34 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
           currentDir.getAbsolutePath() == "/")
          break;
 
+      // get the mode of the file
+      struct stat currentDirStat;
+      if (::lstat(currentDir.getAbsolutePath().c_str(), &currentDirStat) == -1)
+      {
+         Error statError = systemError(errno, ERROR_LOCATION);
+         statError.addProperty("path", projectPath);
+         LOG_WARNING_MESSAGE("Error accessing project parent dir: " + statError.asString());
+         break;
+      }
+
+      // No need to add --x if everyone has it already. Assuming that if we have --x for
+      // this directory, we'll have it for its parent directories as well
+      if (currentDirStat.st_mode & S_IXOTH)
+      {
+         LOG_DEBUG_MESSAGE("Not adding parent dir acl, found --x for all users for: " + currentDir.getAbsolutePath());
+         break;
+      }
+
+      gid_t currentDirGid;
+      bool checkGroupPerms = false;
+      if (currentDirStat.st_mode & S_IXGRP)
+      {
+         checkGroupPerms = true;
+         currentDirGid = currentDirStat.st_gid;
+
+         LOG_DEBUG_MESSAGE("Checking group perms for gid: " + std::to_string(currentDirGid) + " with --x for dir: " + currentDir.getAbsolutePath());
+      }
+
       // get all the sub-directories beneath this directory
       core::system::FileScannerOptions options;
       options.recursive = false;
@@ -224,12 +336,30 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
       {
          error.addProperty("description", "Could not scan subdirectories of " + 
                currentDir.getAbsolutePath());
-         return error;
+         LOG_WARNING_MESSAGE("Unable to list directory - directory acls not updated: " + error.asString());
+         break;
       }
+
+      // walk through our own ACL and correct it
+      boost::shared_ptr<Acl> pAcl;
+      error = provider.getAcl(currentDir, &pAcl);
+      if (error)
+      {
+         error.addProperty("description", "Could not get ACL from directory " +
+               currentDir.getAbsolutePath() + " acl type: " + provider.name());
+         LOG_DEBUG_MESSAGE("Unable to get acls for parent directory - acls not updated: " + error.asString());
+
+         // this used to return an error for the apply_acl but there's a use case where the project directory is itself
+         // not an NFS directory, but instead contains nfs directories as separate mounts for each user.
+         // In this case, we'll assume that users can access that directory and not try to update acls on it.
+         break;
+      }
+
 
       // walk through each sub-dir and read the ACLs to discover the set of 
       // users who need access
       std::set<uid_t> subUsers;
+      std::set<uid_t> checkedUsers;
       for (tree<FileInfo>::iterator it = subDirs.begin();
            it != subDirs.end(); it++)
       {
@@ -239,7 +369,8 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
             continue;
 
          boost::shared_ptr<Acl> pAcl;
-         provider.getAcl(FilePath(it->absolutePath()), &pAcl);
+         std::string subDirPath = it->absolutePath();
+         provider.getAcl(FilePath(subDirPath), &pAcl);
          if (!pAcl)
          {
             // at one point we considered this a fatal error, but we now
@@ -265,20 +396,51 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
             uid_t uid = 0;
             error = pAclEntry->getUid(&uid);
             if (error)
+            {
+               error.addProperty("path", subDirPath);
                LOG_ERROR(error);
+            }
             else
-               subUsers.insert(uid);
-         }
-      }
+            {
+               if (checkedUsers.find(uid) != checkedUsers.end())
+                  continue;
 
-      // walk through our own ACL and correct it 
-      boost::shared_ptr<Acl> pAcl;
-      error = provider.getAcl(currentDir, &pAcl);
-      if (error)
-      {
-         error.addProperty("description", "Could not get ACL from directory " + 
-               currentDir.getAbsolutePath());
-         return error;
+               // We found an acl on a sub-dir for this user - if the group has --x and
+               // the user is in the group, avoid adding an acl for that user since some parent dirs
+               // do not support acls - i.e. switching file systems but where the admin has already set
+               // perms based on group
+               bool addAclForUser = true;
+               if (checkGroupPerms)
+               {
+                  gid_t checkUserGid;
+                  const std::string& checkUsername = lookupUsername(uid, &checkUserGid);
+                  if (checkUsername.empty())
+                  {
+                     LOG_WARNING_MESSAGE("Skipping dir acl for user with missing passwd entry with uid: " + std::to_string(uid));
+                     addAclForUser = false;
+                  }
+                  else
+                  {
+                     if (checkUserGid == currentDirGid)
+                     {
+                        LOG_DEBUG_MESSAGE("Skipping dir acl for user: " + checkUsername + " - member of primary group: " + std::to_string(currentDirGid));
+                        addAclForUser = false;
+                     }
+                     else if (userInGroup(checkUsername, checkUserGid, currentDirGid))
+                     {
+                        LOG_DEBUG_MESSAGE("Skipping dir acl for user: " + checkUsername + " - member of aux group: " + std::to_string(currentDirGid));
+                        addAclForUser = false;
+                     }
+                  }
+               }
+
+               if (addAclForUser)
+               {
+                  subUsers.insert(uid);
+               }
+               checkedUsers.insert(uid);
+            }
+         }
       }
 
       AclEntryList aclEntries;
@@ -291,7 +453,10 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          uid_t uid = 0;
          error = pAclEntry->getUid(&uid);
          if (error)
+         {
+            LOG_DEBUG_MESSAGE("Ignoring acl entry with no uid for path: " + currentDir.getAbsolutePath());
             continue;
+         }
 
          // if user doesn't have permissions in any subdir, remove their
          // permissions from the parent dir
@@ -308,6 +473,8 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          }
       }
 
+      std::string addedUserStr;
+
       // give permissions to any user we missed earlier 
       for (std::set<uid_t>::iterator newIt = subUsers.begin(); 
             newIt != subUsers.end(); newIt++)
@@ -316,10 +483,13 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          if (existingUsers.find(*newIt) != existingUsers.end())
             continue;
 
-         // add a new entry for the user giving them execute rights
-         error = addUidPerms(AclExecute, *newIt, pAcl.get());
+         // add a new entry for the user giving them execute rights by with setDefault=false so we don't
+         // propagate the "--x" perms to new files
+         error = addUidPerms(AclExecute, *newIt, pAcl.get(), false);
          if (error)
             return error;
+
+         addedUserStr += " " + std::to_string(*newIt);
       }
 
       // whew! write out the new permissions
@@ -327,9 +497,14 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
       if (error)
       {
          error.addProperty("description", "Could not apply execute ACL on " +
-               currentDir.getAbsolutePath());
+               currentDir.getAbsolutePath() + " with acl type: " + provider.name());
          return error;
       }
+
+      if (!addedUserStr.empty())
+         LOG_DEBUG_MESSAGE("Added --x acls to: " + currentDir.getAbsolutePath() + " for uids: " + addedUserStr);
+      else
+         LOG_DEBUG_MESSAGE("No new users need --x acls for: " + currentDir.getAbsolutePath());
    }
    while (!currentDir.isEmpty() && currentDir != topDir);
 
@@ -362,14 +537,31 @@ Error applyAcl(const AclProvider& provider,
    if (st.st_uid == requestUid)
       canModify = true;
 
+   std::string modeStr;
+
    // derive ACL permission bits from user permission bits
    std::vector<AclPermission> permissions;
    if (st.st_mode & S_IRUSR)
+   {
       permissions.push_back(AclRead);
+      modeStr = "r";
+   }
+   else
+      modeStr = "-";
    if (st.st_mode & S_IWUSR)
+   {
       permissions.push_back(AclWrite);
+      modeStr += "w";
+   }
+   else
+      modeStr += "-";
    if (st.st_mode & S_IXUSR)
+   {
       permissions.push_back(AclExecute);
+      modeStr += "x";
+   }
+   else
+      modeStr += "-";
 
    // pull the file's existing ACL for modification
    boost::shared_ptr<Acl> pAcl;
@@ -386,6 +578,7 @@ Error applyAcl(const AclProvider& provider,
          bool othersWithAccess = (((st.st_mode & S_IRWXO) << 6) == (st.st_mode & S_IRWXU));
          if (!pAcl && othersWithAccess)
          {
+            LOG_DEBUG_MESSAGE("Skipping acl for directory with 'other' access: " + path.getAbsolutePath());
             return Success();
          }
       }
@@ -395,7 +588,10 @@ Error applyAcl(const AclProvider& provider,
    AclEntryList aclEntries;
    error = pAcl->getEntries(&aclEntries);
    if (error)
+   {
+      LOG_DEBUG_MESSAGE("Error getting acl entries: " + error.asString());
       return error;
+   }
    BOOST_FOREACH(const boost::shared_ptr<AclEntry>& pAclEntry, aclEntries)
    {
       // if this entry corresponds to the requesting UID, let them modify
@@ -408,6 +604,8 @@ Error applyAcl(const AclProvider& provider,
          {
             canModify = true;
          }
+         else
+            LOG_DEBUG_MESSAGE("Error retrieving uid for acl: " + error.asString() + " for path: " + path.getAbsolutePath());
       }
 
       // we're removing all the entries 
@@ -417,7 +615,10 @@ Error applyAcl(const AclProvider& provider,
    // at this point we should know if we can modify the ACL or not; if not, 
    // bail out now
    if (!canModify) 
+   { 
+      LOG_DEBUG_MESSAGE("Did not find acl for uid: " + std::to_string(requestUid));
       return systemError(EACCES, ERROR_LOCATION);
+   }
 
    // add new ACL_USER entries for each user with permissions; exclude the 
    // owner of the file, unless this is a directory (in which case we want 
@@ -427,11 +628,28 @@ Error applyAcl(const AclProvider& provider,
    if (!isDirectory) 
       excludeUid = st.st_uid;
 
+
+   std::string userIdStr;
+   for (uid_t uid : users)
+   {
+      if (uid != excludeUid)
+         userIdStr += " " + std::to_string(uid);
+   }
+
+   LOG_DEBUG_MESSAGE("Reset acls for path: " + path.getAbsolutePath() + " to: " + modeStr + " for uids: " + userIdStr);
    error = createAcl(permissions, users, excludeUid, pAcl.get());
 
    // apply the ACL
    if (!error)
+   {
       error = pAcl->apply();
+      if (error)
+         LOG_DEBUG_MESSAGE("Error applying the acl: " + error.asString());
+   }
+   else
+      LOG_DEBUG_MESSAGE("Error applying the acl: " + error.asString());
+
+  
 
    return error;
 }
@@ -479,7 +697,11 @@ Error applyRecursive(const AclProvider& provider,
       error = applyAcl(provider, requestUid,
             FilePath(it->absolutePath()), it->isDirectory(), userIds);
       if (error)
+      {
+         LOG_DEBUG_MESSAGE("Error applying acl to path: " + it->absolutePath() + ": " + error.asString());
+
          pFailedPaths->push_back(it->absolutePath());
+      }
       else
          *pAnySucceeded = true;
    }
@@ -622,7 +844,7 @@ Error executeApplyJob(const AclProvider& provider,
                ERROR_LOCATION);
       error.addProperty("description", "Could not change ACLs on any of the "
             "requested paths. Ensure that the file system supports access "
-            "control lists.");
+            "control lists. Configured to use acl-type: " + provider.name());
       return error;
    }
    return Success();
@@ -653,6 +875,8 @@ Error executeAclJob(uid_t requestUid,
       std::vector<std::string> *pFailedPaths)
 {
    Error error;
+
+   LOG_DEBUG_MESSAGE("Running acl job: " + specIn);
 
    // parse the job spec
    json::Value jobSpec;

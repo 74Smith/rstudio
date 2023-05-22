@@ -24,7 +24,7 @@ website:
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
-        url: "https://rstudio.com/products/rstudio/release-notes/"      
+        url: "https://docs.posit.co/ide/news"      
       - icon: house
         url: https://docs.posit.co/
         aria-label: Posit Documentation website
@@ -91,6 +91,10 @@ website:
             href: vs-code/guide/extensions.qmd
           - text: Workbench Extension
             href: vs-code/guide/posit-workbench-extension.qmd
+          - text: Proxying Web Servers
+            href: vs-code/guide/proxying-web-servers.qmd
+          - text: Workbench Jobs
+            href: vs-code/guide/workbench-jobs.qmd
           - text: Recommended Settings & Extensions
             href: vs-code/guide/recommended-settings-and-extensions.qmd
           - text: Using Git
@@ -144,7 +148,7 @@ website:
 
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
     right:
       - icon: house-fill
         href: https://posit.co
@@ -164,6 +168,8 @@ format:
     theme:
       - cosmo
       - styles/styles.scss
+    include-in-header: _ga-header-tag.html
+    include-before-body: _ga-body-tag.html
     toc: true
     code-overflow: scroll
   pdf:

@@ -24,8 +24,8 @@
 #include <boost/thread.hpp>
 #include <boost/variant.hpp>
 
-#include <shared_core/Error.hpp>
 #include <core/json/JsonRpc.hpp>
+#include <shared_core/Error.hpp>
 
 namespace rstudio {
 namespace job_launcher {
@@ -33,11 +33,14 @@ namespace impls {
 
 struct ExposedPort
 {
-   ExposedPort(int targetPort = 0, boost::optional<int> publishedPort = boost::none, const std::string& protocol = "TCP") :
-      targetPort(targetPort), publishedPort(publishedPort), protocol(protocol) {}
+   ExposedPort(int targetPort = 0,
+               boost::optional<int> publishedPort = boost::none,
+               const std::string& protocol = "TCP") :
+       targetPort(targetPort), publishedPort(publishedPort), protocol(protocol)
+   {
+   }
 
-   static core::Error fromJson(const core::json::Object& json,
-                               ExposedPort* pOut);
+   static core::Error fromJson(const core::json::Object& json, ExposedPort* pOut);
 
    core::json::Object toJson() const;
 
@@ -49,11 +52,10 @@ struct ExposedPort
 struct HostMount
 {
    HostMount() {}
-   HostMount(const std::string& path) :
-      path(path) {}
 
-   static core::Error fromJson(const core::json::Object& json,
-                               HostMount* pOut);
+   HostMount(const std::string& path) : path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json, HostMount* pOut);
 
    core::json::Object toJson() const;
 
@@ -63,11 +65,10 @@ struct HostMount
 struct NfsMount
 {
    NfsMount() {}
-   NfsMount(const std::string& host, const std::string& path) :
-      host(host), path(path) {}
 
-   static core::Error fromJson(const core::json::Object& json,
-                               NfsMount* pOut);
+   NfsMount(const std::string& host, const std::string& path) : host(host), path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json, NfsMount* pOut);
 
    core::json::Object toJson() const;
 
@@ -78,21 +79,17 @@ struct NfsMount
 struct CephFsMount
 {
    CephFsMount() {}
+
    CephFsMount(const std::vector<std::string>& monitors,
                const std::string& path,
                const std::string& user,
                const std::string& secretFile,
                const std::string& secretRef) :
-      monitors(monitors),
-      path(path),
-      user(user),
-      secretFile(secretFile),
-      secretRef(secretRef)
+       monitors(monitors), path(path), user(user), secretFile(secretFile), secretRef(secretRef)
    {
    }
 
-   static core::Error fromJson(const core::json::Object& json,
-                               CephFsMount* pOut);
+   static core::Error fromJson(const core::json::Object& json, CephFsMount* pOut);
 
    core::json::Object toJson() const;
 
@@ -106,12 +103,10 @@ struct CephFsMount
 struct GlusterFsMount
 {
    GlusterFsMount() {}
-   GlusterFsMount(const std::string& endpoints,
-                  const std::string& path) :
-      endpoints(endpoints), path(path) {}
 
-   static core::Error fromJson(const core::json::Object& json,
-                               GlusterFsMount* pOut);
+   GlusterFsMount(const std::string& endpoints, const std::string& path) : endpoints(endpoints), path(path) {}
+
+   static core::Error fromJson(const core::json::Object& json, GlusterFsMount* pOut);
 
    core::json::Object toJson() const;
 
@@ -122,12 +117,13 @@ struct GlusterFsMount
 struct AzureFileMount
 {
    AzureFileMount() {}
-   AzureFileMount(const std::string& secretName,
-                  const std::string& shareName) :
-      secretName(secretName), shareName(shareName) {}
 
-   static core::Error fromJson(const core::json::Object& json,
-                               AzureFileMount* pOut);
+   AzureFileMount(const std::string& secretName, const std::string& shareName) :
+       secretName(secretName), shareName(shareName)
+   {
+   }
+
+   static core::Error fromJson(const core::json::Object& json, AzureFileMount* pOut);
 
    core::json::Object toJson() const;
 
@@ -138,42 +134,32 @@ struct AzureFileMount
 struct PassthroughMount
 {
    PassthroughMount() {}
-   PassthroughMount(const core::json::Object& mountObj) :
-      mountObj(mountObj) {}
 
-   static core::Error fromJson(const core::json::Object& json,
-                               PassthroughMount* pOut)
+   PassthroughMount(const core::json::Object& mountObj) : mountObj(mountObj) {}
+
+   static core::Error fromJson(const core::json::Object& json, PassthroughMount* pOut)
    {
       pOut->mountObj = json;
       return core::Success();
    }
 
-   core::json::Object toJson() const
-   {
-      return mountObj;
-   }
+   core::json::Object toJson() const { return mountObj; }
 
    core::json::Object mountObj;
 };
 
-typedef boost::variant<HostMount,
-                       NfsMount,
-                       CephFsMount,
-                       GlusterFsMount,
-                       AzureFileMount,
-                       PassthroughMount> CommonMountSource;
+typedef boost::variant<HostMount, NfsMount, CephFsMount, GlusterFsMount, AzureFileMount, PassthroughMount>
+   CommonMountSource;
 
 struct MountSource
 {
    MountSource();
 
-   MountSource(const std::string& type,
-               const core::json::Object& source);
+   MountSource(const std::string& type, const core::json::Object& source);
 
    MountSource(const CommonMountSource& mountSource);
 
-   static core::Error fromJson(const core::json::Object& json,
-                               MountSource* pOut);
+   static core::Error fromJson(const core::json::Object& json, MountSource* pOut);
 
    core::json::Object toJson() const;
 
@@ -187,13 +173,13 @@ struct MountSource
 struct Mount
 {
    Mount() : readOnly(false) {}
-   Mount(const std::string& mountPath,
-         bool readOnly,
-         const MountSource& mountSource) :
-      mountPath(mountPath), readOnly(readOnly), mountSource(mountSource) {}
 
-   static core::Error fromJson(const core::json::Object& json,
-                               Mount* pOut);
+   Mount(const std::string& mountPath, bool readOnly, const MountSource& mountSource) :
+       mountPath(mountPath), readOnly(readOnly), mountSource(mountSource)
+   {
+   }
+
+   static core::Error fromJson(const core::json::Object& json, Mount* pOut);
 
    core::json::Object toJson() const;
 
@@ -207,10 +193,11 @@ struct JobConfig
    JobConfig(const std::string& name = std::string(),
              const std::string& valueType = std::string(),
              const std::string& value = std::string()) :
-      name(name), valueType(valueType), value(value) {}
+       name(name), valueType(valueType), value(value)
+   {
+   }
 
-   static core::Error fromJson(const core::json::Object& json,
-                               JobConfig* pOut);
+   static core::Error fromJson(const core::json::Object& json, JobConfig* pOut);
 
    core::json::Object toJson() const;
 
@@ -223,17 +210,14 @@ struct ResourceLimit
 {
    ResourceLimit() {}
 
-   ResourceLimit(const std::string& limitType,
-                 const std::string& value) :
-      type(limitType), value(value) {}
+   ResourceLimit(const std::string& limitType, const std::string& value) : type(limitType), value(value) {}
 
-   ResourceLimit(const std::string& limitType,
-                 const std::string& maxValue,
-                 const std::string& defaultValue) :
-      type(limitType), maxValue(maxValue), defaultValue(defaultValue) {}
+   ResourceLimit(const std::string& limitType, const std::string& maxValue, const std::string& defaultValue) :
+       type(limitType), maxValue(maxValue), defaultValue(defaultValue)
+   {
+   }
 
-   static core::Error fromJson(const core::json::Object& json,
-                               ResourceLimit* pOut);
+   static core::Error fromJson(const core::json::Object& json, ResourceLimit* pOut);
 
    core::json::Object toJson() const;
 
@@ -259,8 +243,7 @@ struct ResourceLimit
 
 struct Container
 {
-   static core::Error fromJson(const core::json::Object& json,
-                               Container* pOut);
+   static core::Error fromJson(const core::json::Object& json, Container* pOut);
 
    core::json::Object toJson() const;
 
@@ -274,22 +257,17 @@ struct PlacementConstraint
 {
    PlacementConstraint() {}
 
-   PlacementConstraint(const std::string& name) :
-      name(name) {}
+   PlacementConstraint(const std::string& name) : name(name) {}
 
-   PlacementConstraint(const std::string& name,
-                       const std::string& value)
-      : name(name), value(value) {}
+   PlacementConstraint(const std::string& name, const std::string& value) : name(name), value(value) {}
 
-   static core::Error fromJson(const core::json::Object& json,
-                               PlacementConstraint* pConstraint);
+   static core::Error fromJson(const core::json::Object& json, PlacementConstraint* pConstraint);
 
-   static core::Error arrayFromStr(const std::string& placementStr,
-                                   std::vector<PlacementConstraint>* pConstraints);
+   static core::Error arrayFromStr(const std::string& placementStr, std::vector<PlacementConstraint>* pConstraints);
 
    core::json::Object toJson() const;
 
-   bool operator < (const PlacementConstraint& other) const
+   bool operator<(const PlacementConstraint& other) const
    {
       if (name == other.name)
          return value < other.value;
@@ -309,9 +287,7 @@ struct Job
 public:
    Job() {}
 
-   static core::Error fromJson(const core::json::Object& jobJson,
-                               JobPtr* pOut,
-                               bool validate = true);
+   static core::Error fromJson(const core::json::Object& jobJson, JobPtr* pOut, bool validate = true);
 
    core::json::Object toJson() const;
    boost::unique_lock<boost::mutex> lock();
@@ -320,6 +296,7 @@ public:
    std::string cluster;
    std::string name;
    std::string user;
+   std::string group;
    std::vector<std::string> queues;
    std::string workingDirectory;
    boost::optional<Container> container;
@@ -331,6 +308,7 @@ public:
    std::vector<ResourceLimit> resourceLimits;
    std::string status;
    std::string statusMessage;
+   std::string statusCode;
    boost::optional<pid_t> pid;
    boost::optional<int> exitCode;
    std::string command;
@@ -338,7 +316,7 @@ public:
    std::vector<std::string> args;
    std::string stdin;
    std::vector<std::string> tags;
-   std::vector<std::pair<std::string, std::string> > environment;
+   std::vector<std::pair<std::string, std::string>> environment;
    std::string stdoutFile;
    std::string stderrFile;
    boost::posix_time::ptime lastUpdateTime;
@@ -347,6 +325,12 @@ public:
    // misc data - not intended to be serialized/deserialized
    // used to store ancillary information with the job
    std::map<std::string, boost::any> miscData;
+
+   // user specified metadata that can be used to store arbitrary structured JSON data
+   core::json::Object metadata;
+
+   // the resource profile, if any -- the default is always "custom"
+   std::string resourceProfile;
 
    bool matchesTags(const std::vector<std::string>& tags);
    bool hasTag(const std::string& tags);
@@ -365,17 +349,13 @@ public:
 
       static bool isTerminal(const std::string& status)
       {
-         return status == Failed   ||
-                status == Finished ||
-                status == Killed   ||
-                status == Canceled;
+         return status == Failed || status == Finished || status == Killed || status == Canceled;
       }
    };
 
 private:
    boost::mutex mutex_;
 };
-
 
 } // namespace impls
 } // namespace job_launcher

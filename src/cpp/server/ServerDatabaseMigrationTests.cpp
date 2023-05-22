@@ -19,16 +19,22 @@ namespace overlay {
     void overlayDatasetPath(std::map<DatasetVersion, std::map<DatasetType, std::string>>& datasetPath);
 }
 
-// When adding additional datasets are made available, the following pieces
-// need to be updated. Add a DatasetVersion value to the enum in
+// When additional datasets are made available the following pieces
+// need to be updated: Add a DatasetVersion value to the enum in
 // ServerDatabaseDataset.hpp. Then add a version entry to the datasetPath,
 // providing the path to sqlite and postgres database dump for that version.
+// Dataset entries for Workbench are separately added to overlayDatasetPath.
 // Finally update the versionToString function to include the new dataset.
 // That completes necessary updates to this test.
 // In Summary:
 //      1) Add new version name to ServerDatabaseDataset.hpp
-//      2) Add entry to datasetPath
+//      2) Add entry to datasetPath ( and overlayDatasetPath )
 //      3) Add switch case to versionToString function.
+//
+// Note: Datasets should only be added for *previous* releases after a
+// migration file for the *current* release has been created. If you add a
+// dataset for the current release the migration tests will fail as there
+// is no newer schema for the current database to upgrade to
 
 std::map<DatasetVersion, std::map<DatasetType, std::string>> datasetPath {
     {
@@ -48,6 +54,12 @@ std::map<DatasetVersion, std::map<DatasetType, std::string>> datasetPath {
             {Sqlite, "db/test/prairie-trillium-2022.02.2-485.sqlite.sql"},
             {Postgres, "db/test/prairie-trillium-2022.02.2-485.postgresql"}
         }
+    },
+    {
+        SpottedWakerobin, {
+            {Sqlite, "db/test/spotted-wakerobin-2022.07.2-576.sqlite.sql"},
+            {Postgres, "db/test/spotted-wakerobin-2022.07.2-576.postgresql"}
+        }
     }
 };
 
@@ -61,6 +73,8 @@ std::string versionToString(DatasetVersion version)
             return "Ghost Orchid";
         case PrairieTrillium:
             return "Prairie Trillium";
+        case SpottedWakerobin:
+            return "Spotted Wakerobin";
         default:
             return "UNKNOWN";
     }

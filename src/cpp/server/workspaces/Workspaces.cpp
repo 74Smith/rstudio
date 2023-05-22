@@ -197,6 +197,12 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
       {
          if (endpoints.size() != 0)
          {
+            boost::posix_time::time_duration startDuration = boost::posix_time::microsec_clock::universal_time() - pJob->submissionTime;
+            std::string sessionEditor = job_launcher::getEditorFromJob(pJob);
+            LOG_DEBUG_MESSAGE("Started session: " + sessionEditor + "(" + initSession.sessionId + ") for " + initSession.username + " in: " +
+                              std::to_string(startDuration.total_seconds()) + "." +
+                              std::to_string(startDuration.total_milliseconds() % 1000) + "s");
+
             sendSessionStatusUpdate(initSession.username, initSession.sessionId, server_core::sessions::SessionStatusUpdate::Status::Running, "");
          }
          else

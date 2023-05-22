@@ -1,68 +1,73 @@
 project:
-  type: book
+  type: website
 
-book:
+website:
   title: "RStudio Desktop Administration Guide"
-  subtitle: "{{< var buildType >}} Version {{< var version >}}"
+  favicon: "images/RStudio-ball.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/desktop-pro/
-
-  sidebar:
-    collapse-level: 1
-    style: "docked"
-    align: "center"
-
   navbar:
     pinned: true
     logo: images/RStudio-ball.svg
-    title: "RStudio Desktop Administration Guide {{< var buildType >}} {{< var version >}}"
+    title: "RStudio Desktop Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     right:
-      - text: "RStudio.com"
-        url: 'https://www.rstudio.com/'
       - text: "Release Notes"
-        url: "https://support.rstudio.com/hc/en-us/articles/200716783-RStudio-Release-History"
-      - text: "Help"
-        url: "https://support.rstudio.com/hc/en-us"
-  search:
-    location: navbar
-    type: textbox
-
-  chapters:
-    - part: "Getting Started"
-      chapters:
-        - text: "Introduction"
-          file: index.qmd
-        - getting_started/prerequisites.qmd
-        - getting_started/installation.qmd
-        - getting_started/activation.qmd
-    - part: "License Management"
-      chapters:
-        - text: "Overview"
-          file: license_management/license_management.qmd
-        - license_management/product_activation.qmd
-        - license_management/evaluations.qmd
-        - license_management/command_line_operations.qmd
-    - part: "Database Drivers"
-      chapters:
-        - text: "Overview"
-          file: database_drivers/database_drivers.qmd
-        - database_drivers/install_database_drivers.qmd
-    - part: "Settings"
-      chapters:
-        - text: "Overview"
-          file: settings/settings.qmd
-        - settings/preferences.qmd
-        - settings/other_settings.qmd
-    - part: "Remote Desktop"
-      chapters:
-        - text: "Overview"
-          file: remote_desktop/remote_desktop.qmd
-        - remote_desktop/session_servers.qmd
+        url: "https://docs.posit.co/ide/news/"      
+      - icon: house
+        url: https://docs.posit.co/
+        aria-label: Posit Documentation website
+      - icon: question-circle
+        url: https://support.rstudio.com/
+        aria-label: Posit Professional Support
+      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
+        url: "https://posit.co"
+  
+  sidebar:
+    style: "docked"
+    collapse-level: 1
+    search: true
+    pinned: false
+    contents:
+      - section: "Getting Started"
+        contents:
+          - text: "Introduction"
+            href: index.qmd
+          - getting_started/prerequisites.qmd
+          - getting_started/installation.qmd
+          - getting_started/activation.qmd
+      - text: "---"
+      - section: "License Management"
+        contents:
+          - text: "Overview"
+            href: license_management/license_management.qmd
+          - license_management/product_activation.qmd
+          - license_management/evaluations.qmd
+          - license_management/command_line_operations.qmd
+      - text: "---"
+      - section: "Database Drivers"
+        contents:
+          - text: "Overview"
+            href: database_drivers/database_drivers.qmd
+          - database_drivers/install_database_drivers.qmd
+      - text: "---"
+      - section: "Settings"
+        contents:
+          - text: "Overview"
+            href: settings/settings.qmd
+          - settings/preferences.qmd
+          - settings/other_settings.qmd
+      - text: "---"
+      - section: "Remote Desktop"
+        contents:
+          - text: "Overview"
+            href: remote_desktop/remote_desktop.qmd
+          - remote_desktop/session_servers.qmd
+    
 
 
   page-footer:
     left: |
-      Copyright © 2021 RStudio, PBC. All Rights Reserved.
+      Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
     right:
       - icon: house-fill
         href: https://www.rstudio.com
@@ -86,7 +91,8 @@ format:
     theme:
       - cosmo
       - styles/styles.scss
-    include-in-header: google_analytics.html
+    include-in-header: _ga-header-tag.html
+    include-before-body: _ga-body-tag.html
     toc: true
     code-overflow: scroll
     

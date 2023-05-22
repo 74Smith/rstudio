@@ -19,6 +19,7 @@
 #include <boost/algorithm/string.hpp>
 #include <core/Log.hpp>
 #include <core/system/Environment.hpp>
+#include <shared_core/FilePath.hpp>
 
 #include "LauncherServer.hpp"
 #include "LauncherOptions.hpp"
@@ -38,6 +39,12 @@ void setEditorExecutablePath(
    const std::string& defaultPath,
    rstudio::core::system::Options *env
    );
+
+// Inject AWS-related environment variables when appropriate.
+void setAwsEnvironment(const std::string& roleArn,
+                       const std::string& roleSessionName,
+                       const core::FilePath& runtimeDir,
+                       core::system::Options *env);
 
 } // launcher namespace
 } // rstudio namespace

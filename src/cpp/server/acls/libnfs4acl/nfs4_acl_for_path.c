@@ -99,7 +99,9 @@ static int nfs4_getxattr(const char *path, void *value, size_t size)
 		else if (errno == EREMOTEIO)
 		    fprintf(stderr,"An NFS server error occurred.\n");
 		else if (errno == EOPNOTSUPP)
-			fprintf(stderr,"Operation to request attribute not supported.\n");
+                    ;
+                        // We may discover nfs4 acls are not supported and fallback to nfs3 so this error is not helpful
+			//fprintf(stderr,"Operation to request attribute not supported.\n");
 		else
 			perror("Failed getxattr operation");
 	}

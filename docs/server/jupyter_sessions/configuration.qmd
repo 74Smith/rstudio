@@ -9,10 +9,10 @@ Configuration of the Jupyter feature is handled via the config file `/etc/rstudi
 **/etc/rstudio/jupyter.conf**
 
 | Config Option                   | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Default Value                                                                                |     |
-|-----------------|---------------------|-----------------|-----------------|
+|------------------|--------------------|------------------|------------------|
 | labs-enabled                    | Enables launching of JupyterLab sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                      | 0 (disabled)                                                                                 |     |
 | notebooks-enabled               | Enables launching of Jupyter Notebook sessions.                                                                                                                                                                                                                                                                                                                                                                                                                                                | 0 (disabled)                                                                                 |     |
-| jupyter-exe                     | Path to the Jupyter executable.                                                                                                                                                                                                                                                                                            | ""                                                                                           |     |
+| jupyter-exe                     | Path to the Jupyter executable.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | ""                                                                                           |     |
 | lab-command                     | The Jupyter command to run when starting a Lab session.                                                                                                                                                                                                                                                                                                                                                                                                                                        | lab                                                                                          |     |
 | lab-version                     | The version of Jupyter Lab being used. If set to `auto`, the version is automatically detected by running the Jupyter Lab version command on the Posit Workbench node. If Jupyter is being launched via the Launcher and is not installed on the Posit Workbench node, must set this to the version in use. Using different Jupyter versions for different sessions is not supported.                                                                                                          | auto                                                                                         |     |
 | lab-args                        | Arguments to be passed to the Jupyter Lab command. Note that this does not override the default value - if you wish to use some of the default arguments, you must contain the default arguments in the configuration value. It is strongly recommended that you do not change this unless you know what you're doing!                                                                                                                                                                         | \--no-browser \--allow-root \--ip=0.0.0.0                                                    |     |
@@ -53,6 +53,10 @@ default-session-container-image=rstudio:jupyter-session
 
 Currently, Posit Workbench supports JupyterLab 2.x and 3.x, as well as Jupyter Notebooks 6.x. Due to differences between Jupyter versions, Posit Workbench needs to know the versions of Jupyter Notebook and Jupyter Lab that are in use. They can be automatically detected by Posit Workbench on start up by running the Jupyter command, or can be specified by using the `lab-version` and `notebook-version` settings in */etc/rstudio/jupyter.conf*. Automatic version detection is done if the default value of `auto` is used.
 
+::: callout-note
+The use of Jupyter Notebook 7.x is not yet supported. The Posit Workbench Jupyter Notebook plugin (`rsp-jupyter`) is not supported in Jupyter Notebook 7.x.
+:::
+
 If you are running Jupyter in a remote cluster like Kubernetes, you will need to manually specify the version of Jupyter if it is not locally installed or is not running the same version as the remote cluster. Due to differences in routing, running against multiple different versions of Jupyter in different Launcher clusters simultaneously is not supported - the versions must match in all clusters.
 
 You should specify a full Jupyter 3-part version number like so:
@@ -88,19 +92,17 @@ When running Jupyter sessions in containers, such as by using the Kubernetes Job
 
 For ease of use, it is recommended that you use the `r-session-complete` Docker image as a base for any Jupyter session images you intend to create. This will allow you to use that one base image to provide Jupyter itself and a default version of Python, which you can extend if necessary to add/modify Jupyter versions or add additional versions of Python if desired. See [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete) for more information.
 
-### Varied installation locations {.preview-header}
-
-{{< include /_preview_text.qmd >}}
+### Varied installation locations
 
 In some cases, the path to `jupyter` might be different depending on where the JupyterLab or Jupyter Notebook session is running. The path to `jupyter` might vary from container to container. By specifying a `WORKBENCH_JUPYTER_PATH` environment variable in your container build, you can ensure that the desired Jupyter installation will be executed by workbench. The `WORKBENCH_JUPYTER_PATH` can also be set in the `launcher-env` file as described in the [Launcher environment section](../job_launcher/configuration.html#launcher-environment). Workbench will resolve which `jupyter` executable should by used with the following priority:
 
-1. The value of the `WORKBENCH_JUPYTER_PATH` environment variable, if set.
-2. The value of `exe` as defined in `jupyter.conf`.
-3. A `jupyter` installation that is on the `PATH`.
+1.  The value of the `WORKBENCH_JUPYTER_PATH` environment variable, if set.
+2.  The value of `exe` as defined in `jupyter.conf`.
+3.  A `jupyter` installation that is on the `PATH`.
 
 If there is no `jupyter` at any of those locations, JupyterLab and Jupyter Notebook sessions will fail to start.
 
-::: {.callout-note}
+::: callout-note
 Please note that `jupyter` must still be installed at the location configured in `jupyter.conf` on the Workbench host.
 :::
 

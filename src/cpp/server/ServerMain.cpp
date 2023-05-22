@@ -189,6 +189,13 @@ Error httpServerInit()
 
    s_pHttpServer.reset(server::httpServerCreate(additionalHeaders));
 
+   s_pHttpServer->addStreamingUriPrefix("/workspaces/model");
+   s_pHttpServer->addStreamingUriPrefix("/job_launcher_rpc/status_stream");
+   s_pHttpServer->addStreamingUriPrefix("/events/get_events");
+   s_pHttpServer->addStreamingUriPrefix("/vscode/");
+   // To match a URI like: /jupyter/s/1234/terminals/websocket/1 but might also match other jupyter requests?
+   s_pHttpServer->addStreamingUriPrefix("/jupyter/s");
+
    // set server options
    s_pHttpServer->setAbortOnResourceError(true);
    s_pHttpServer->setScheduledCommandInterval(
@@ -423,6 +430,7 @@ Error waitForSignals()
       // SIGINT, SIGQUIT, SIGTERM
       else if (sig == SIGINT || sig == SIGQUIT || sig == SIGTERM)
       {
+         LOG_DEBUG_MESSAGE("Received termination signal: " + std::to_string(sig));
          //
          // Here is where we can perform server cleanup e.g.
          // closing pam sessions
@@ -652,7 +660,7 @@ int main(int argc, char * const argv[])
       {
          Error error = setResourceLimit(core::system::FilesLimit, 4096);
          if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
+            LOG_WARNING_MESSAGE("Unable to increase open files limit to 4096: " + error.asString());
       }
 
       // set working directory
@@ -941,7 +949,12 @@ int main(int argc, char * const argv[])
       // wait for signals
       error = waitForSignals();
       if (error)
+      {
+         LOG_DEBUG_MESSAGE("Wait for signals failed: " + error.asString());
+
          return core::system::exitFailure(error, ERROR_LOCATION);
+      }
+      LOG_DEBUG_MESSAGE("Successfully exiting rserver");
 
       // NOTE: we never get here because waitForSignals waits forever
       return EXIT_SUCCESS;

@@ -14,6 +14,7 @@ declare class ImageControl extends LauncherControl {
     constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean);
     create(column: HTMLElement, group: HTMLElement): void;
     buildSelect(): void;
+    showImageList(): void;
     buildInput(): void;
     buildFixed(): void;
     value(): string;
@@ -34,6 +35,11 @@ interface ResourceLimit {
     value?: string;
     defaultValue?: string;
     maxValue?: string;
+}
+interface ResourceProfile {
+    name: string;
+    displayName?: string;
+    limits: Array<ResourceLimit>;
 }
 interface SessionLang {
     name: string;
@@ -57,11 +63,13 @@ interface Cluster {
     type: string;
     placementConstraints: Array<PlacementConstraint>;
     queues: Array<string>;
+    defaultQueue?: string;
     images: Array<Image>;
     resourceLimits: Array<ResourceLimit>;
     supportsContainers: boolean;
     defaultImage: string;
     allowUnknownImages: boolean;
+    resourceProfiles: Array<ResourceProfile>;
     workbenches: Map<string, WorkbenchInfo>;
 }
 interface Version {
@@ -99,6 +107,8 @@ interface LaunchInput {
     show_clusters: ShowClusterType;
     workbenches: Array<string>;
     show_workbenches: Boolean;
+    aws_roles?: Array<string>;
+    default_aws_role?: string | null;
 }
 interface LaunchSpec {
     cluster: string;
@@ -109,6 +119,8 @@ interface LaunchSpec {
     queues: Array<string>;
     name: string;
     resource_limits: Array<ResourceLimit>;
+    resource_profile?: string;
+    aws_role?: string;
 }
 interface LauncherUIOptions {
     fieldset_class: string;
@@ -143,7 +155,8 @@ declare class LimitInput {
 }
 declare class QueueControl extends LauncherControl {
     readonly queues: Array<string>;
-    constructor(queues: Array<string>);
+    readonly defaultQueue: string;
+    constructor(queues: Array<string>, defaultQueue?: string);
     create(column: HTMLElement, group: HTMLElement): void;
     value(): string;
     set(value: string): void;
@@ -183,6 +196,17 @@ declare class LabeledFormControl {
     private controlParent;
     readonly controlId: string;
 }
+declare class ResourceProfileControl extends LauncherControl {
+    readonly profiles: Array<ResourceProfile>;
+    constructor(profiles: Array<ResourceProfile>);
+    label(): string;
+    create(column: HTMLElement, group: HTMLElement): void;
+    isCustom(): boolean;
+    profile(): string;
+    limits(): Array<ResourceLimit>;
+    set(value: string): void;
+    select: HTMLSelectElement;
+}
 declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string | (() => Promise<string>);
@@ -207,6 +231,7 @@ declare class LauncherUI {
     options: HTMLElement;
     workbench: HTMLSelectElement;
     cluster: HTMLSelectElement;
+    awsRole: HTMLSelectElement;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;
     constraints: Array<PlacementControl>;
@@ -214,6 +239,8 @@ declare class LauncherUI {
     image: ImageControl;
     info: InfoResult;
     availableClusters: Array<Cluster>;
+    resourceProfile: ResourceProfileControl;
+    limitElements: Array<LimitInput>;
     canStartSession: boolean;
 }
 declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

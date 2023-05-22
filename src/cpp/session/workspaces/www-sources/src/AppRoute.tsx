@@ -15,7 +15,7 @@
 
 import React from 'react';
 import App from './App';
-import JobPage from './JobPage';
+import JobPage from './jobs/JobPage';
 
 class AppRoute extends React.Component {
   public render() {
@@ -42,10 +42,14 @@ class AppRoute extends React.Component {
         page = 'rdplaunch';
       }
 
-      return <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>;
+      return  (
+        <App page={ page } resumeSession={ resumeSession } projectId={ projectId }/>
+      );
     } else {
       // Load requested job
-      return <JobPage id={ job } />;
+      return (
+        <JobPage id={ job } />
+      );
     }
   }
 }

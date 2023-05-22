@@ -1,0 +1,20 @@
+{
+  "name": "snyk-scan",
+  "version": "1.0.0",
+  "description": "run snyk scans across the codebase",
+  "main": "out/snyk-test.js",
+  "scripts": {
+    "prestart": "./prepare-nginx.sh",
+    "start": "tsc && node ./out/snyk-test.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "build": "tsc",
+    "premonitor": "./prepare-nginx.sh",
+    "monitor": "tsc && node ./out/snyk-monitor.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@types/node": "^18.15.10",
+    "typescript": "^5.0.2"
+  }
+}

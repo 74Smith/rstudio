@@ -5,7 +5,7 @@
  
 """
 
-from workbench_jupyterlab.constants import SERVER_ENDPOINT, SERVER_URL, URI_SCHEME, SESSION_URL, URL_ENDPOINT
+from workbench_jupyterlab.constants import HEARTBEAT_ENDPOINT, SERVER_ENDPOINT, SERVER_URL, URI_SCHEME, SESSION_URL, URL_ENDPOINT
 from workbench_jupyterlab.proxiedServersProvider import ProxiedServersProvider
 
 from jupyter_server.base.handlers import APIHandler
@@ -26,6 +26,7 @@ class UrlComponentsHandler(APIHandler):
             base_url = 'http:'
             print("""Warning: Environment variables SERVER_URL and URI_SCHEME are not set - 
                    proxied server links will not work as expected.""")
+
         if SESSION_URL:
             base_session_url = base_url + SESSION_URL
         else: # this case should only be reached in local testing
@@ -49,14 +50,21 @@ class ProxiedServersHandler(APIHandler):
         json_data = self.provider.get_servers_json()
         self.finish(json_data)
 
+class HeartbeatHandler(APIHandler):
+    @tornado.web.authenticated
+    def get(self):
+        self.finish({ "result": True })
+
 def setup_handlers(web_app, url_path):
     host_pattern = ".*$"
     base_url = web_app.settings["base_url"]
 
     url_route_pattern = url_path_join(base_url, url_path, URL_ENDPOINT)
     servers_route_pattern = url_path_join(base_url, url_path, SERVER_ENDPOINT)
+    heartbeat_route_pattern = url_path_join(base_url, url_path, HEARTBEAT_ENDPOINT)
     provider = ProxiedServersProvider()
-    handlers = [(servers_route_pattern, ProxiedServersHandler, {"provider": provider}),
+    handlers = [(heartbeat_route_pattern, HeartbeatHandler),  
+                (servers_route_pattern, ProxiedServersHandler, {"provider": provider}),
                 (url_route_pattern, UrlComponentsHandler)]
 
     web_app.add_handlers(host_pattern, handlers)

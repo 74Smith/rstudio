@@ -180,10 +180,20 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // The port must be in the first capturing group and the regex must include 'https' if using SSL or
 // if it's not possible to get https in the same output line, override the protocol based on the
 // rserver session-ssl-enabled configuration
-const char* s_jupyterPortRegex = ":([\\d]+)[\\S]+\\?token=";
+
+// This regex is designed to match a Jupyter Lab or Jupyter Notebook URL without matching any other URLs in the output
+// even if they contain ports. Breakdown (without double escapes):
+// \:([\d]+) => Starting with ':', capture all the integer characters (the port of the URL) => CAPTURE INDEX 1
+// (?:\/[\S]+)*? => lazily match groups of '/' followed by non-whitespace characters to allow for alternate www-root-path
+// \/s\/[a-fA-F0-9]\/ => match the /s/<session-id>/ portion of the URL to guarantee it's the Jupyter URL.
+// (?:lab)? => match 'lab' at the end of the URL for Jupyter Lab sessions and skip it for Jupyter Notebook sessions
+// (?:\?token=([\w]+))? => match the token part of the URL and capture the token value, if it exists (token=<token-value>)
+// [nested caputre group] ([\w]+) => capture just the value of the token => CAPTURE INDEX 2
+// \n => ensure we get a newline after, so we know we're at the end of the URL
+const char* s_jupyterUrlRegex = "\\:([\\d]+)(?:\\/[\\S]+)*?\\/s\\/[a-fA-F0-9]{21}\\/(?:lab)?(?:\\?token=([\\w]+))?\n";
+
 const char* s_vscodePortRegex = "(?:[Ss]erver listening on|Web UI available at) (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
-boost::regex s_jupyterTokenRegex(":[\\d]+[\\S]+\\?token=([\\w]+)\n");
 boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
 
 boost::mutex s_mutex;
@@ -323,9 +333,10 @@ void removeProxyPortPrefixFromRedirectUrl(http::Response& response)
    {
       boost::smatch match;
       // no_mod_m flag to turn off multiline mode for '^' to match start of string only
-      boost::regex removeProxyPortRegex("^(/proxy/[0-9]+)/s/[0-9a-z]+/p/[0-9a-z]{8}/", boost::regex_constants::no_mod_m);
-      if (regex_utils::search(location, match, removeProxyPortRegex))
-         response.setHeader("location", location.substr(match.str(1).length()));
+      boost::regex removeProxyPortRegex("^(/proxy/[0-9]+)/(.*/)?s/[0-9a-z]+/p/[0-9a-z]{8}/", boost::regex_constants::no_mod_m);
+      regex_utils::search(location, match, removeProxyPortRegex);
+      if (match[1].matched)
+         response.setHeader("location", location.substr(match[1].str().length()));
    }
 }
 
@@ -335,7 +346,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
                                  const rstudio::job_launcher::client::SessionEndpoint& endpoint)
 {
    LOG_DEBUG_MESSAGE("--- launcher proxy response from: " +
-                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pContext->request()->uri() + 
+                     endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port + pContext->request()->debugInfoFinal() +
                      " with status: " + std::to_string(response.statusCode()) + " - " + response.statusMessage());
 
    // cache the endpoint for this particular session so future requests
@@ -354,7 +365,7 @@ void handleLauncherProxyResponse(const boost::shared_ptr<AsyncConnectionContext>
       if (response.statusCode() == http::status::SwitchingProtocols ||
           http::util::isWSUpgradeRequest(pClient->request()))
       {
-         LOG_DEBUG_MESSAGE("Request upgrading to websocket: " + pContext->request()->uri());
+         LOG_DEBUG_MESSAGE("Request upgrading to websocket: " + pContext->request()->debugInfo());
 
          // write the response but don't close the connection
          pContext->connection()->writeResponse(response, false);
@@ -498,7 +509,7 @@ bool handleInvalidSessionExit(const boost::shared_ptr<AsyncConnectionContext>& p
          }
       }
 
-      sessionManager().removePendingLaunch(pContext->context());
+      sessionManager().removePendingLaunch(pContext->context(), false, "Session process exited with code: " + std::to_string(exitCode));
       pContext->connection()->writeResponse();
       return true;
    }
@@ -596,7 +607,7 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
 
    LOG_DEBUG_MESSAGE("- Start proxy to launcher endpoint: " +
                      endpoint.protocol + "://" + endpoint.host + ":" + endpoint.port +
-                     pContext->request()->uri() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
+                     pContext->request()->debugInfo() + (isAsync ? " (async)" : "") + (isLocal ? " (local)" : ""));
 
    boost::shared_ptr<http::ChunkProxy> chunkProxy;
    if (!pContext->context().scope.isVSCode())
@@ -662,48 +673,68 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
                                                        false, false,
-          [=](const rstudio::job_launcher::impls::JobPtr& pJob)
-          {
-             boost::shared_ptr<std::string> pOutput(new std::string());
-             job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
-              [=](const json::Object& outputJson)
-              {
-                 std::string output;
-                 Error error = json::readObject(outputJson, "output", output);
-                 if (error)
-                 {
-                    errorHandler(systemError(boost::system::errc::protocol_error,
-                                             "Could not parse output json from job output stream: " +
-                                                outputJson.write(),
-                                             ERROR_LOCATION));
-                    return false;
-                 }
+         [=](const rstudio::job_launcher::impls::JobPtr& pJob)
+         {
+            boost::shared_ptr<std::string> pOutput(new std::string());
+            job_launcher::launcherClient()->getJobOutput(pJob->id, pContext->context().username,
+            [=](const json::Object& outputJson)
+            {
+               std::string output;
+               Error error = json::readObject(outputJson, "output", output);
+               if (error)
+               {
+                  errorHandler(systemError(boost::system::errc::protocol_error,
+                                          "Could not parse output json from job output stream: " +
+                                             outputJson.write(),
+                                          ERROR_LOCATION));
+                  return false;
+               }
 
-                (*pOutput) += output;
+               const bool isVsCode = pContext->context().scope.isVSCode();
+               const bool isJupyter = pContext->context().scope.isJupyter();
 
-                boost::smatch matches;
-                if (boost::regex_search(*pOutput, matches, regex))
-                {
-                   proxySession(matches[1]);
-                   return false;
-                }
+               (*pOutput) += output;
 
-                // newer versions of code-server require setting the password in an env var,
-                // which means we have to calculate the password instead of retrieving it from output
-                if (pContext->context().scope.isVSCode())
-                {
-                   std::string password;
-                   Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
-                   if (error)
-                      LOG_ERROR(error);
+               boost::smatch matches;
+               if (boost::regex_search(*pOutput, matches, regex))
+               {
+                  if (!isJupyter)
+                     proxySession(matches[1]);
+                  else if (matches.size() > 2)
+                  {
+                     if (matches[2].matched)
+                        proxySession(matches[2]);
+                     else 
+                     {
+                        // We matched the Jupyter URL but there was no token which means
+                        // it was turned off in the Jupyter config. Pass empty string for auth.
+                        proxySession("");
+                        LOG_WARNING_MESSAGE("Connecting to a Jupyter session without a token for user " + pContext->context().username +
+                         ". This may be an insecure configuration when Jupyter sessions are directly accessible over the network. "
+                         "To resolve this, remove ServerApp.token='' or NotebookApp.token='' from the Jupyter settings.");
 
-                   proxySession(password);
-                   return false;
-                }
+                     }
+                  }
 
-                return true;
-              }, errorHandler);
-          }, errorHandler);
+                  return false;
+               }
+
+               // newer versions of code-server require setting the password in an env var,
+               // which means we have to calculate the password instead of retrieving it from output
+               if (isVsCode)
+               {
+                  std::string password;
+                  Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
+                  if (error)
+                     LOG_ERROR(error);
+
+                  proxySession(password);
+                  return false;
+               }
+
+               return true;
+            }, errorHandler);
+         }, errorHandler);
       };
 
       // proxy the request
@@ -711,9 +742,13 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
       {
          auto proxySession = [=](const std::string& token)
          {
-            // stamp the auth token on the request
-            pContext->request()->setUri(http::util::addQueryParam(pContext->request()->uri(),
-                                                                  "token=" + token));
+            // If tokens are disabled, the token string will be empty.
+            if (token != "")
+            {
+               // stamp the auth token on the request
+               pContext->request()->setUri(http::util::addQueryParam(pContext->request()->uri(),
+                                                                     "token=" + token));
+            }
 
             // cache token for later quick retrieval
             s_jupyterSessionTokens.insert(pContext->sessionIdentifier(), token);
@@ -731,7 +766,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          }
          else
          {
-            getSessionAuth(s_jupyterTokenRegex, proxySession);
+            getSessionAuth(boost::regex(s_jupyterUrlRegex), proxySession);
          }
       }
       else if (pContext->context().scope.isVSCode())
@@ -818,7 +853,7 @@ boost::regex getPortRegexForJob(const rstudio::job_launcher::impls::JobPtr& pJob
 {
    boost::regex portRegex;
    if (pJob->hasTag(kLauncherJupyterSessionTag))
-      portRegex = s_jupyterPortRegex;
+      portRegex = s_jupyterUrlRegex;
    else if (pJob->hasTag(kLauncherVSCodeSessionTag))
       portRegex = s_vscodePortRegex;
    else if (pJob->hasTag(kLauncherRSessionTag))
@@ -837,7 +872,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
    boost::shared_ptr<bool> launchedSession = boost::make_shared<bool>(false);
    boost::shared_ptr<std::string> jobId = boost::make_shared<std::string>();
 
-   LOG_DEBUG_MESSAGE("Fetching session ips from launcher for id: " + pContext->sessionIdentifier() + " user: " + pContext->context().username + " request: " + pContext->request()->uri());
+   LOG_DEBUG_MESSAGE("Fetching session ips from launcher for id: " + pContext->sessionIdentifier() + " user: " + pContext->context().username + " request: " + pContext->request()->debugInfo());
 
    auto fetchEndpoints = [=](ExponentialBackoffPtr pBackoff)
    {
@@ -1239,7 +1274,7 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
       boost::shared_ptr<rstudio::job_launcher::client::SessionEndpoints> pSessionEndpoints(
                new rstudio::job_launcher::client::SessionEndpoints{sessionEndpoint});
 
-      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port + "/" + pContext->request()->uri());
+      LOG_DEBUG_MESSAGE("Proxy to launcher session with cached endpoint: " + sessionEndpoint.protocol + "://" + sessionEndpoint.host + ":" + sessionEndpoint.port + "/" + pContext->request()->debugInfo());
 
       implicitlyProxyToLauncherSession(pContext, pSessionEndpoints, errorHandler);
    }
@@ -1629,7 +1664,7 @@ bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
             "Found port token in cookie for session " +
             pContext->sessionIdentifier() +
             " and URI " +
-            pRequest->uri());
+            pRequest->debugInfo());
          int port = detransformPort(pContext, securePort, &portToken, ptrConnection);
 
          if (port < 0)
@@ -1649,7 +1684,7 @@ bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
       }
       else
       {
-         LOG_DEBUG_MESSAGE("Proxying session http server request without port-token cookie: " + pRequest->uri());
+         LOG_DEBUG_MESSAGE("Proxying session http server request without port-token cookie: " + pRequest->debugInfo());
 
          // Logic within the onComplete lambda below is duplicated outside of this else
          // to prevent deadlocking that occured when a condition variable was used.
@@ -1657,7 +1692,7 @@ bool rerouteEncodedPortRequest(const r_util::SessionContext& context,
             "Retrieving port token from launcher for session " +
             pContext->sessionIdentifier() +
             " and URI " +
-            pRequest->uri());
+            pRequest->debugInfo());
 
          Error error = job_launcher::launcherClient()->getSessionJob(pContext->sessionIdentifier(),
                                                        pContext->context().username,
@@ -1803,7 +1838,7 @@ bool proxyLocalhostRequest(
       return false;
    }
 
-   LOG_DEBUG_MESSAGE("Proxy launcher to localhost port request: " + request.uri() + " for port: " + port);
+   LOG_DEBUG_MESSAGE("Proxy launcher to localhost port request: " + request.debugInfo() + " for port: " + port);
 
    // find the job information for the requested session
    std::string project = http::util::urlEncode(context.scope.projectId().asString());
@@ -1826,7 +1861,7 @@ bool proxyLocalhostRequest(
                boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
                pRequest->assign(request);
 
-               LOG_DEBUG_MESSAGE("Has cached endpoint but no sessionSslCert - proxy localhost port - fetching session Ssl cert: " + request.uri() + " and port: " + port);
+               LOG_DEBUG_MESSAGE("Has cached endpoint but no sessionSslCert - proxy localhost port - fetching session Ssl cert: " + request.debugInfo() + " and port: " + port);
                getLauncherSessionJobInfo(context.scope.sessionId(), context.username,
                   [=](const SessionJobInfo& jobInfo, const bool cachedJobInfo)
                   {
@@ -1877,7 +1912,7 @@ bool proxyLocalhostRequest(
           boost::shared_ptr<http::IAsyncClient> pClient;
           if (isSessionSslEnabled(context.scope.isVSCode()))
           {
-             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).uri() + " to localhost port of https://" + sessionEndpoint.host + ":" + proxyPort);
+             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of https://" + sessionEndpoint.host + ":" + proxyPort);
              pClient.reset(new server_core::http::LocalhostAsyncClientSsl(ptrConnection->ioService(),
                                                                           sessionEndpoint.host,
                                                                           proxyPort,
@@ -1889,7 +1924,7 @@ bool proxyLocalhostRequest(
           }
           else
           {
-             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).uri() + " to localhost port of http://" + sessionEndpoint.host + ":" + proxyPort);
+             LOG_DEBUG_MESSAGE("Proxy request: " + (*pRequest).debugInfo() + " to localhost port of http://" + sessionEndpoint.host + ":" + proxyPort);
              pClient.reset(new server_core::http::LocalhostAsyncClient(ptrConnection->ioService(),
                                                                        sessionEndpoint.host,
                                                                        proxyPort,

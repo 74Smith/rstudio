@@ -236,6 +236,7 @@ if (UNIX)
       system/PosixGroup.cpp
       system/PosixChildProcess.cpp
       system/PosixProcess.cpp
+      system/User.cpp
    )
 
    # RStudio Pro (Desktop and Server) specific source files

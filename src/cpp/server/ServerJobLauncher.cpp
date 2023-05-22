@@ -35,6 +35,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/Crypto.hpp>
 #include <core/system/PosixGroup.hpp>
+#include <core/system/User.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/text/DcfParser.hpp>
 
@@ -73,6 +74,7 @@
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 #include "ServerPyVersions.hpp"
+#include "openid_auth/TokenStore.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -787,40 +789,61 @@ void replaceArg(const std::string& argName,
 Error getIsContainerSession(const boost::shared_ptr<rstudio::job_launcher::client::LauncherClient>& launcherClient,
                             const LaunchParameters& launchParams,
                             const std::string& username,
-                            const boost::function<void(bool)>& onSuccess,
+                            const boost::function<void(bool, bool)>& onSuccess,
                             const http::ErrorHandler& onError)
 {
-   if (!launchParams.containerImage().empty())
-   {
-      onSuccess(true);
-      return Success();
-   }
-
-   if (getServerStringOption(kLauncherSessionsContainerImage).empty())
+   bool hasImage = !launchParams.containerImage().empty();
+   if (!hasImage && getServerStringOption(kLauncherSessionsContainerImage).empty())
    {
       // we only will say the session should use containers if we have a default container image to use
       // otherwise, it is unknown whether or not containers should have been used - this should
       // have come from the UI launchParams, but since it didn't that means that the user didn't fill it out
       // or the UI was bypassed entirely - in this case, we respect the server option
-      onSuccess(false);
+      onSuccess(false, true);
       return Success();
    }
 
-   // container not explicitly specified and possibly should use containers if we can
-   // need to query the cluster to determine if containers are permissible
-   return launcherClient->getCluster(launchParams.cluster(), username,
-    [=](const json::Object& cluster) mutable
-    {
-       bool supportsContainers;
-       Error error = json::getOptionalParam(cluster, "supportsContainers", false, &supportsContainers);
-       if (error)
-       {
-          onError(error);
-          return;
-       }
+   // Whether the job has an image or not, we need to check whether containers
+   // use the host network so we know if external ports are required. We can
+   // look for a default image while we're at it.
+   //
+   // TODO: Either a plugin supports containers or it doesn't, we could cache
+   // these lookups indefinitely and avoid the overhead of making this request
+   // on each job submission.
+   bool useHostPorts = false;
+   auto handler = [=](const json::Object& cluster) mutable
+   {
+      std::string defaultImage;
+      Error error = json::getOptionalParam(cluster, "defaultImage", std::string(), &defaultImage);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+      hasImage = hasImage || !defaultImage.empty();
 
-       onSuccess(supportsContainers);
-    }, onError);
+      error = json::getOptionalParam(cluster, "containersUseHostNetwork", false, &useHostPorts);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+   };
+   Error error = launcherClient->getCluster(launchParams.cluster(), username, handler, onError);
+   if (error)
+   {
+      return error;
+   }
+
+   if (!hasImage)
+   {
+      // Non-container jobs *always* use the host network.
+      onSuccess(false, true);
+      return Success();
+   }
+
+   onSuccess(true, useHostPorts);
+   return Success();
 }
 
 void getJobsFeatureAvailableRpcHandler(const std::string& username,
@@ -1253,8 +1276,10 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
 {
    // add env variables required for Jupyter and VS Code port proxying to profile
    r_util::parseSessionUrl(sessionUrl, nullptr, pSessionPrefix, pUrlWithoutPrefix, pBaseUrl);
-   pProfile->config.environment.push_back({kUriSchemeEnvVar, isSecureRequest ? "https" : "http"});
+   std::string protocol = isSecureRequest ? "https" : "http";
+   pProfile->config.environment.push_back({kUriSchemeEnvVar, protocol});
 
+   // variables required to form the user's proxied servers URLs
    std::string rsServerUrl = boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "");
    std::string rsSessionUrl = *pBaseUrl + *pSessionPrefix;
    std::string rsPortToken = server_core::generateNewPortToken();
@@ -1265,6 +1290,24 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
    pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
    pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
+   
+   // env variables require for VS Code Jobs
+   std::string serverAddress = options().getOverlayOption(kLauncherSessionsCallbackAddress);
+   http::URL url(serverAddress);
+   if (!url.isValid())
+   {
+      // not a valid url - we assume this is just a hostname or IP address
+      protocol.append("://");
+      serverAddress.insert(0, protocol);
+
+      boost::regex urlRegex("http(s)?://[^:]+:(.*)");
+      if (!boost::regex_match(serverAddress, urlRegex))
+      {
+         serverAddress.append(":" + options().wwwPort());
+      }
+   }
+
+   pProfile->config.environment.push_back({kServerAddressEnvVar, serverAddress});
    pProfile->config.environment.push_back({kRVersionsJsonFilePathEnvVar, server::getServerPathOption(kRVersionsPath).getAbsolutePath()});
    pProfile->config.environment.push_back({kPyVersionsJsonFilePathEnvVar, py_versions::rVersionPathToPyVersionPath()});
 }
@@ -1275,6 +1318,7 @@ Error setProfile(const std::string& sessionUrl,
                 const std::string& sessionIdentifier,
                 const core::system::User& user,
                 bool isContainerSession,
+                bool useHostPorts,
                 bool isSecureRequest,
                 r_util::SessionLaunchProfile* pProfile)
 {
@@ -1329,7 +1373,7 @@ Error setProfile(const std::string& sessionUrl,
                jupyter::notebookOptions();
 
       // if running a container session, we need to bind to a specific port
-      if (isContainerSession)
+      if (!useHostPorts)
          args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
 
       // set the base URL argument so that Jupyter URLs are proxied correctly
@@ -1386,7 +1430,7 @@ Error setProfile(const std::string& sessionUrl,
       core::system::Options args = vscode::vscodeOptions();
 
       // if running a container session, we need to bind to a specific port
-      if (isContainerSession)
+      if (!useHostPorts)
          args.push_back({"--port=" kContainerSessionDefaultPort, std::string()});
       else
          args.push_back({"--port=0", std::string()});
@@ -1405,10 +1449,18 @@ Error setProfile(const std::string& sessionUrl,
 
       // set home so that the 'Go Home' button navigates back to RStudio's homepage
       std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
+      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
+
       if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
           vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
+      {
          args.push_back({"--home=" + homeUrl, std::string()});
-      pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
+      } 
+      else if (vscode::codeServerVersion() >= vscode::CodeServerVersion(4, 8, 2))
+      {
+         // disable Code Server's Get Started page override introduced in 4.8.2
+         args.push_back({"--disable-getting-started-override", std::string()});
+      }
 
       // disable automatic update prompt - due to versioning, the flag to use is different
       // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
@@ -1490,14 +1542,6 @@ Error setProfile(const std::string& sessionUrl,
 
    if (isContainerSession)
    {
-      // the rsession process needs to bind to a port explicitly instead of choosing a port
-      // when running in an isolated container
-      pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
-
-      // turn on session proxy so random port traffic (such as shiny apps) work correctly
-      pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
-      pProfile->config.args.push_back({"--" kSessionProxyPort, kSessionProxyDefaultPort});
-
       bool runContainerAsRoot = getServerBoolOption(kLauncherSessionsContainerRunAsRoot);
       if (runContainerAsRoot)
       {
@@ -1505,13 +1549,22 @@ Error setProfile(const std::string& sessionUrl,
          core::system::setenv(&pProfile->config.environment, "RSTUDIO_MINIMUM_USER_ID", "0");
       }
    }
+
+   // turn on session proxy so random port traffic (such as shiny apps) work
+   // correctly
+   pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
+
+   if (!useHostPorts)
+   {
+      // the rsession to bind to known ports so we can expose them specifically
+      pProfile->config.args.push_back({"--" kWwwPortSessionOption, kContainerSessionDefaultPort});
+      pProfile->config.args.push_back({"--" kSessionProxyPort, kSessionProxyDefaultPort});
+   }
    else
    {
-      // tell rsession to bind on a random port
+      // tell rsession to bind on random ports (since we know the port space is
+      // shared)
       pProfile->config.args.push_back({"--" kWwwPortSessionOption, "0"});
-
-      // bind session proxy to random port (since port space is likely shared)
-      pProfile->config.args.push_back({"--" kSessionProxyEnabled, "1"});
       pProfile->config.args.push_back({"--" kSessionProxyPort, "0"});
    }
 
@@ -1545,6 +1598,7 @@ void constructJob(const std::string& sessionUrl,
                   const std::vector<std::string>& args,
                   const LaunchParameters& launchParams,
                   bool isContainerSession,
+                  bool useHostPorts,
                   const core::system::User& user,
                   rstudio::job_launcher::impls::Job* pJob)
 {
@@ -1619,6 +1673,12 @@ void constructJob(const std::string& sessionUrl,
    // set the queues if defined
    if (!launchParams.queues().empty())
       pJob->queues = launchParams.queues();
+
+   // set resource profile if defined
+   if (!launchParams.resourceProfile().empty())
+   {
+      pJob->resourceProfile = launchParams.resourceProfile();
+   }
 
    // enable stderr logging so any logs are available in the job output
    pJob->args.push_back("--log-stderr");
@@ -1753,7 +1813,8 @@ void constructJob(const std::string& sessionUrl,
       if (!isJupyter && !isVSCode)
          replaceArg("--" kServerProjectSharing, "0", &pJob->args);
 
-      applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
+      if (!useHostPorts)
+         applyConfiguredExposedPorts(JobTypeScope::SESSION, workbenchScope, pJob);
    }
 
    if (!isJupyter && !isVSCode)
@@ -1783,6 +1844,63 @@ void constructJob(const std::string& sessionUrl,
       }
    }
 
+   // Support for injecting AWS web identities into RStudio Pro sessions.
+   if (!launchParams.awsRoleArn().empty() && (!isJupyter && !isVSCode))
+   {
+      // Enforce that this user actually has access to this role.
+      json::Object identity;
+      bool exists;
+      Error error = openid_auth::awsWebIdentity(profile.context.username,
+                                                &identity, &exists);
+      if (error)
+      {
+         // Fail closed.
+         LOG_ERROR(error);
+      }
+      else
+      {
+         std::string roleSessionName;
+         json::readObject(identity, "role_session_name", roleSessionName);
+         pJob->args.push_back("--aws-role-session-name");
+         pJob->args.push_back(roleSessionName);
+
+         std::vector<std::string> roleArns;
+         json::readObject(identity, "role_arns", roleArns);
+         if (std::find(roleArns.begin(), roleArns.end(), launchParams.awsRoleArn()) != roleArns.end())
+         {
+            pJob->args.push_back("--aws-role-arn");
+            pJob->args.push_back(launchParams.awsRoleArn());
+         }
+         else
+         {
+            LOG_WARNING_MESSAGE("Denying access to role '" +
+                                launchParams.awsRoleArn() + "' for user " +
+                                profile.context.username +
+                                " when launching session");
+         }
+      }
+
+      std::string runtimeDir = "/tmp/" + user.getUsername() + "/posit-workbench";
+      if (!isContainerSession && getServerBoolOption(kAuthPamSessionsEnabled))
+      {
+         // Use the systemd-maintained runtime directory for the user at e.g.
+         // /var/run/user/1000 for the AWS session data. This should exist on
+         // all our supported platforms -- they all use systemd -- and is
+         // considerably more secure in a multitenant system than using /tmp.
+         // Containers will not have systemd available, but in that case it's
+         // safe to fall back to a global directory, knowing that it will be
+         // scoped to a single container.
+         //
+         // Note that directories like /var/run/user/1000 are created by the
+         // systemd PAM module, so we can't use them without PAM sessions,
+         // either.
+         runtimeDir = "/var/run/user/" + std::to_string(user.getUserId()) +
+           "/posit-workbench";
+      }
+      pJob->args.push_back("--runtime-dir");
+      pJob->args.push_back(runtimeDir);
+   }
+
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
@@ -1799,13 +1917,13 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 {
    // get user details
    core::system::User user;
-   Error error = core::system::User::getUserFromIdentifier(profile.context.username, user);
+   Error error = core::system::getUserFromUsername(profile.context.username, user);
    if (error)
       return error;
 
    // determine if this session is containerized
    return getIsContainerSession(launcherClient, launchParams, profile.context.username,
-   [=](bool isContainerSession) mutable
+   [=](bool isContainerSession, bool useHostPorts) mutable
    {
       std::string project = http::util::urlEncode(profile.context.scope.projectId().asString());
       std::string shortSessionId = profile.context.scope.id();
@@ -1815,7 +1933,7 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       removeSessionCaches(sessionIdentifier, profile.context.username);
 
       Error profileError = setProfile(sessionUrl, project, shortSessionId, sessionIdentifier, user, isContainerSession,
-                                  isSecureRequest, &profile);
+                                      useHostPorts, isSecureRequest, &profile);
       if (profileError)
       {
          errorHandler(profileError);
@@ -1824,8 +1942,8 @@ Error launchSession(r_util::SessionLaunchProfile profile,
 
       rstudio::job_launcher::impls::Job job;
       constructJob(sessionUrl, project, shortSessionId, sessionIdentifier,
-                  profile, args, launchParams, isContainerSession,
-                  user, &job);
+                   profile, args, launchParams, isContainerSession, useHostPorts,
+                   user, &job);
 
       WorkbenchScope workbenchScope = workbenchScopeFromSessionScope(profile.context.scope);
       applyConfiguredMounts(JobTypeScope::SESSION, workbenchScope, &job);
@@ -1947,6 +2065,17 @@ Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std:
    return Success();
 }
 
+std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
+{
+   // Nothing in the Job that says definitively if it's a notebook or lab
+   if (pJob->hasTag(kLauncherJupyterSessionTag))
+      return "Jupyter";
+   else if (pJob->hasTag(kLauncherVSCodeSessionTag))
+      return "VSCode";
+   else
+      return "RStudio";
+}
+
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
@@ -2030,7 +2159,7 @@ Error sendJobSessionRequest(const http::Request& request,
 
               for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
               {
-                  // When local-launcher-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
+                  // When launcher-local-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
                   // Either we retry by proxying it to another rserver, or for the distributed events case we just skip these
                   // requests because the distributed event goes to all rserver nodes.
                   if (load_balancer::needsServerProxy(endpoint.host))
@@ -2068,7 +2197,7 @@ Error sendJobSessionRequest(const http::Request& request,
 
            for (rstudio::job_launcher::client::SessionEndpoint& endpoint: updatedEndpoints)
            {
-               // When local-launcher-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
+               // When launcher-local-proxy=1 if the endpoint is on another cluster node, let the caller handle this error.
                // Either we retry by proxying it to another rserver, or for the distributed events case we just skip these
                // requests because the distributed event goes to all rserver nodes.
                if (load_balancer::needsServerProxy(endpoint.host))

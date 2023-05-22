@@ -1,0 +1,830 @@
+/*
+ * TokenStore.cpp
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <core/DateTime.hpp>
+#include <core/json/JsonRpc.hpp>
+#include <shared_core/SafeConvert.hpp>
+
+#include <server/ServerOptions.hpp>
+#include <server/ServerOptionsOverlay.hpp>
+#include <server/session/ServerSessionRpc.hpp>
+
+#include "OAuthUtils.hpp"
+#include "ServerOpenIDAuth.hpp"
+#include "TokenStore.hpp"
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace openid_auth {
+
+namespace {
+
+bool getConnectionWithTimeout(boost::shared_ptr<database::IConnection>* pConnection)
+{
+   return server_core::database::getConnection(
+      boost::posix_time::seconds(server::options().dbConnectionTimeout()),
+      pConnection);
+}
+
+std::string getTokenEndpoint()
+{
+   static bool triedDiscovery = false;
+   static std::string tokenEndpoint;
+
+   // We only attempt discovery once; if it fails we assume tokens cannot be
+   // refreshed.
+   if (!triedDiscovery)
+   {
+      triedDiscovery = true;
+      Error error = discoverTokenEndpoint(getServerStringOption(kAuthOpenIdIssuer),
+                                          &tokenEndpoint);
+      if (error)
+      {
+         LOG_ERROR(error);
+         LOG_WARNING_MESSAGE("Endpoint discovery failed. "
+                             "OpenID Connect tokens will not be refreshed.");
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("OpenID Connect tokens will be refreshed at " +
+                          tokenEndpoint);
+      }
+   }
+
+   return tokenEndpoint;
+}
+
+void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
+                          boost::shared_ptr<database::IConnection> connection = boost::shared_ptr<database::IConnection>())
+{
+   json::Object identity = *pIdentity;
+   std::string refreshToken;
+   json::readObject(identity, "refresh_token", refreshToken);
+   if (refreshToken.empty())
+   {
+      // Nothing to refresh with.
+      return;
+   }
+
+   std::string expiryStr;
+   json::readObject(identity, "expiry", expiryStr);
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+   boost::posix_time::ptime expiry;
+   if (date_time::parseUtcTimeFromIso8601String(expiryStr, &expiry) &&
+       expiry - now > boost::posix_time::minutes(6))
+   {
+      // Refreshing with five minutes to spare is a common choice -- even if it
+      // is rather arbitrary -- and we add one extra minute of wiggle room to
+      // account for clock drift between the sessions and the server (which
+      // should itself try to refresh when there are about 5 minutes left).
+      return;
+   }
+
+   std::string tokenEndpoint = getTokenEndpoint();
+   if (tokenEndpoint.empty())
+   {
+      // No endpoint to refresh against.
+      return;
+   }
+
+   json::Object result;
+   std::string idToken;
+   Error error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
+                                     clientSecret().secret, refreshToken,
+                                     &result);
+   if (error)
+   {
+      LOG_ERROR(error);
+
+      // Refresh failed. We erase the existing refresh token to avoid spamming
+      // further requests that are (probably) destined to fail as well.
+      json::readObject(identity, "token", idToken);
+      refreshToken = "";
+   }
+   else
+   {
+      json::readObject(result, "id_token", idToken);
+      json::readObject(result, "refresh_token", refreshToken);
+      int exp = 0;
+      json::readObject(result, "expires_in", exp);
+      expiry = now + boost::posix_time::seconds(exp);
+   }
+
+   error = updateStoredToken(username, idToken, expiry, refreshToken);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (refreshToken.empty())
+   {
+      return;
+   }
+
+   identity["token"] = idToken;
+   expiryStr = date_time::format(expiry, date_time::kIso8601Format);
+   identity["expiry"] = expiryStr;
+   *pIdentity = identity;
+
+   LOG_DEBUG_MESSAGE("Refreshed token for user '" + username +
+                     "', next expiry is " + expiryStr);
+}
+
+} // anonymous namespace
+
+Error registerAwsRoles(const std::string& username,
+                       const std::vector<std::string>& roleArns,
+                       const std::string& roleSessionName,
+                       boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to register AWS web identity: timed out",
+                         ERROR_LOCATION);
+   }
+
+   boost::optional<std::string> roleSessionNameStr;
+   boost::optional<std::string> roleArnStr;
+   if (roleArns.size() != 0)
+   {
+      roleSessionNameStr = roleSessionName;
+      roleArnStr = boost::join(roleArns, "|");
+   }
+
+   database::Query updateQuery = connection->query(
+      "UPDATE licensed_users "
+      "SET aws_role_arn = :role_arn, aws_role_session_name = :role_session_name "
+      "WHERE user_name = :user_name")
+      .withInput(roleArnStr)
+      .withInput(roleSessionNameStr)
+      .withInput(username);
+   Error error = connection->execute(updateQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not insert an AWS role into the database");
+      return error;
+   }
+
+   return Success();
+}
+
+Error registerAwsWebIdentity(const std::string& username,
+                             const std::string& idToken,
+                             const std::vector<std::string>& roleArns,
+                             const std::string& roleSessionName,
+                             const boost::posix_time::ptime& expiry,
+                             const std::string& refreshToken,
+                             boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to register AWS web identity: timed out",
+                         ERROR_LOCATION);
+   }
+
+   std::string roleArnStr = boost::join(roleArns, "|");
+   std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
+   database::Query updateQuery = connection->query(
+      "UPDATE licensed_users "
+      "SET id_token = :id_token, "
+         "refresh_token = :refresh_token, "
+         "token_expiry = :token_expiry, "
+         "aws_role_arn = :aws_role_arn, "
+         "aws_role_session_name = :aws_role_session_name "
+      "WHERE user_name = :user_name")
+      .withInput(idToken)
+      .withInput(refreshToken)
+      .withInput(expiryStr)
+      .withInput(roleArnStr)
+      .withInput(roleSessionName)
+      .withInput(username);
+   Error error = connection->execute(updateQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not insert an AWS web identity into the database");
+      return error;
+   }
+
+   return Success();
+}
+
+Error awsWebIdentity(const std::string& username, json::Object* pIdentity,
+                     bool* pExists,
+                     boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to get AWS web identity: timed out",
+                         ERROR_LOCATION);
+   }
+
+   database::Rowset rows;
+   database::Query selectQuery = connection->query(
+      "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
+      "FROM licensed_users WHERE user_name = :user_name "
+         "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
+         .withInput(username);
+   Error error = connection->execute(selectQuery, rows);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not query a user's tokens from the database");
+      return error;
+   }
+
+   for (const auto& row : rows)
+   {
+      const std::string& idToken = row.get<std::string>(0);
+      const std::string& expiry = row.get<std::string>(1);
+      const std::string& refreshToken = row.get<std::string>(2);
+      const std::string& roleArnStr = row.get<std::string>(3);
+      const std::string& roleSessionName = row.get<std::string>(4);
+
+      // empty strings mean there is nothing in the database
+      if (roleArnStr.size() == 0 || roleSessionName.size() == 0)
+      {
+         break;
+      }
+
+      json::Array roleArns;
+      std::vector<std::string> arns;
+      boost::split(arns, roleArnStr, boost::is_any_of("|"));
+      for (const std::string& arn : arns)
+      {
+         roleArns.push_back(arn);
+      }
+
+      json::Object out;
+      out["role_arns"] = roleArns;
+      out["role_session_name"] = roleSessionName;
+      out["token"] = idToken;
+      out["expiry"] = expiry;
+      out["refresh_token"] = refreshToken;
+      *pIdentity = out;
+      *pExists = true;
+      return Success();
+   }
+
+   *pExists = false;
+   return Success();
+}
+
+Error registerIdentityToken(const std::string& username,
+                            const std::string& idToken,
+                            const boost::posix_time::ptime& expiry,
+                            const std::string& refreshToken,
+                            boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to register AWS web identity: timed out",
+                         ERROR_LOCATION);
+   }
+
+   std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
+   database::Query updateQuery = connection->query(
+      "UPDATE licensed_users "
+      "SET id_token = :id_token, "
+         "refresh_token = :refresh_token, "
+         "token_expiry = :token_expiry "
+      "WHERE user_name = :user_name")
+      .withInput(idToken)
+      .withInput(refreshToken)
+      .withInput(expiryStr)
+      .withInput(username);
+   Error error = connection->execute(updateQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not insert an identity token into the database");
+      return error;
+   }
+
+   return Success();
+}
+
+Error identityToken(const std::string& username, json::Object* pIdentity,
+                    bool* pExists,
+                    boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to get identity token: timed out",
+                         ERROR_LOCATION);
+   }
+
+   database::Rowset rows;
+   database::Query selectQuery = connection->query(
+      "SELECT id_token, token_expiry, refresh_token "
+      "FROM licensed_users WHERE user_name = :user_name AND id_token IS NOT NULL")
+         .withInput(username);
+   Error error = connection->execute(selectQuery, rows);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not query a user's tokens from the database");
+      return error;
+   }
+
+   for (const auto& row : rows)
+   {
+      const std::string& idToken = row.get<std::string>(0);
+      const std::string& expiry = row.get<std::string>(1);
+      const std::string& refreshToken = row.get<std::string>(2);
+
+      json::Object out;
+      out["token"] = idToken;
+      out["expiry"] = expiry;
+      out["refresh_token"] = refreshToken;
+      *pIdentity = out;
+      *pExists = true;
+      return Success();
+   }
+
+   *pExists = false;
+   return Success();
+}
+
+Error updateStoredToken(const std::string& username, const std::string& idToken,
+                        const boost::posix_time::ptime& expiry,
+                        const std::string& refreshToken,
+                        boost::shared_ptr<database::IConnection> connection)
+{
+   if (!connection && !getConnectionWithTimeout(&connection))
+   {
+      return systemError(boost::system::errc::timed_out,
+                         "Failed to update security token: timed out",
+                         ERROR_LOCATION);
+   }
+
+   std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
+   database::Query insertQuery = connection->query(
+      "UPDATE licensed_users "
+      "SET id_token = :id_token, "
+         "refresh_token = :refresh_token, "
+         "token_expiry = :token_expiry "
+      "WHERE user_name = :user_name")
+      .withInput(idToken)
+      .withInput(refreshToken)
+      .withInput(expiryStr)
+      .withInput(username);
+   Error error = connection->execute(insertQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not update a token in the database");
+      return error;
+   }
+
+   return Success();
+}
+
+Error maybeRegisterIdentity(const std::string& username,
+                            const json::Object& openIdResponse,
+                            boost::shared_ptr<database::IConnection> connection)
+{
+   // Note: we *really* want to avoid <json::Object>.getString() and friends
+   // here, since they throw an exception on malformed data and may cause the
+   // HTTP handler to just return... nothing. Use readObject() defensively
+   // instead.
+
+   static const char* malformedErrDesc = "Unexpected JSON response from rserver-openid";
+
+   json::Object claims;
+   Error error = json::readObject(openIdResponse, "claims", claims);
+   if (error)
+   {
+      error.addProperty("description", malformedErrDesc);
+      return error;
+   }
+
+   std::string idToken;
+   error = json::readObject(openIdResponse, "id_token", idToken);
+   if (error)
+   {
+      error.addProperty("description", malformedErrDesc);
+      return error;
+   }
+
+   boost::optional<std::string> refreshToken;
+   error = json::readObject(openIdResponse, "refresh_token", refreshToken);
+   if (error)
+   {
+      error.addProperty("description", malformedErrDesc);
+      return error;
+   }
+
+   // The expiry is a unix timestamp. Required by the OpenID Connect spec:
+   // https://openid.net/specs/openid-connect-core-1_0.html#IDToken
+   //
+   // However, rserver-openid stringifies claims, so we need to do an extra hop
+   // here.
+   double exp;
+   std::string expStr;
+   error = json::readObject(claims, "exp", expStr);
+   if (error)
+   {
+      error.addProperty("description", malformedErrDesc);
+      return error;
+   }
+   exp = safe_convert::stringTo(expStr, 0.0);
+   boost::posix_time::ptime expiry = date_time::timeFromSecondsSinceEpoch(exp);
+
+   if (!claims.hasMember("aws_role_arn"))
+   {
+      // No AWS claims -- store just the ID token anyway so that AWS roles can
+      // be provided later by the /set_aws_roles RPC mechanism.
+      return registerIdentityToken(username, idToken, expiry,
+                                   refreshToken ? *refreshToken : "",
+                                   connection);
+   }
+
+   // We accept either a single ARN or an array of them.
+   std::vector<std::string> roleArns;
+   if (!claims["aws_role_arn"].isArray())
+   {
+      std::string roleArn;
+      error = json::readObject(claims, "aws_role_arn", roleArn);
+      if (error)
+      {
+         error.addProperty("description", malformedErrDesc);
+         return error;
+      }
+      roleArns.push_back(roleArn);
+   }
+   else
+   {
+      error = json::readObject(claims, "aws_role_arn", roleArns);
+      if (error)
+      {
+         error.addProperty("description", malformedErrDesc);
+         return error;
+      }
+   }
+
+   boost::optional<std::string> roleSessionName;
+   error = json::readObject(claims, "aws_role_session_name", roleSessionName);
+   if (error)
+   {
+      error.addProperty("description", malformedErrDesc);
+      return error;
+   }
+
+   return registerAwsWebIdentity(username, idToken, roleArns,
+                                 roleSessionName ? *roleSessionName : "", expiry,
+                                 refreshToken ? *refreshToken : "",
+                                 connection);
+}
+
+void handleListAwsRoles(const std::string& username,
+                        const http::Request& request,
+                        http::Response* pResponse,
+                        boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse AWS Roles RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // Allow listing roles for other users from an admin CLI.
+   std::string targetUser = username;
+   if (username == "root" && rpcRequest.params.getSize() > 0)
+   {
+      if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
+      {
+         error = systemError(boost::system::errc::protocol_error,
+                             "Missing or invalid RPC parameters", ERROR_LOCATION);
+         error.addProperty("user", username);
+         json::setJsonRpcError(error, pResponse, true);
+         LOG_ERROR(error);
+         return;
+      }
+
+      targetUser = rpcRequest.params[0].getString();
+   }
+
+   json::Object identity;
+   bool exists;
+   error = awsWebIdentity(targetUser, &identity, &exists, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If there is no AWS web identity, inform the client via the 'false' result.
+   json::JsonRpcResponse response;
+   response.setResult(exists);
+   if (!exists)
+   {
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   response.setField("role_arns", identity["role_arns"]);
+   response.setField("role_session_name", identity["role_session_name"]);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+void handleSetAwsRoles(const std::string& username,
+                       const http::Request& request,
+                       http::Response* pResponse,
+                       boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse Set AWS Roles RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::vector<std::string> roleArns;
+   if (rpcRequest.params.getSize() != 2 ||
+       !rpcRequest.params[0].isString() ||
+       !rpcRequest.params[1].isArray() ||
+       !rpcRequest.params[1].getArray().toVectorString(roleArns))
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   const std::string targetUser = rpcRequest.params[0].getString();
+   error = registerAwsRoles(targetUser, roleArns, targetUser, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::JsonRpcResponse response;
+   response.setResult(true);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+void handleGetIdToken(const std::string& username,
+                      const http::Request& request,
+                      http::Response* pResponse,
+                      boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse ID Token RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object identity;
+   bool exists;
+   error = identityToken(username, &identity, &exists, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If there is no AWS web identity, inform the client via the 'false' result.
+   json::JsonRpcResponse response;
+   response.setResult(exists);
+   if (!exists)
+   {
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   // Opportunistically attempt to refresh tokens that have expired.
+   maybeRefreshIdentity(username, &identity, connection);
+
+   response.setField("token", identity["token"]);
+   response.setField("expiry", identity["expiry"]);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+void handleGetDelegatedAzureToken(const std::string& username,
+                                  const http::Request& request,
+                                  http::Response* pResponse,
+                                  const std::string& tokenEndpoint,
+                                  boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse ID Token RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   json::Object identity;
+   bool exists;
+   error = identityToken(username, &identity, &exists, connection);
+   if (error)
+   {
+      error.addProperty("user", username);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If there is no OIDC identity, inform the client via the 'false' result.
+   json::JsonRpcResponse response;
+   if (!exists)
+   {
+      response.setResult(false);
+      response.setField("detail",
+                        "Workbench is not configured to use Azure AD for sign-in.");
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   std::string refreshToken;
+   json::readObject(identity, "refresh_token", refreshToken);
+   if (refreshToken.empty())
+   {
+      // Nothing to refresh with.
+      response.setResult(false);
+      response.setField("detail",
+                        "Workbench is not configured to request Azure AD tokens "
+                        "with the 'offline_access' scope during sign-in, so "
+                        "delegated tokens are not available. You will need to "
+                        "contact an administrator to remedy this.");
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   std::string scope = rpcRequest.params[0].getString();
+   if (boost::algorithm::ends_with(scope, "/"))
+   {
+      scope +=  ".default";
+   }
+   else
+   {
+      scope +=  "/.default";
+   }
+
+   if (tokenEndpoint.empty())
+   {
+      // No endpoint to refresh against. Mostly for unit testing.
+      error = systemError(boost::system::errc::protocol_error,
+                          "No token endpoint provided", ERROR_LOCATION);
+      error.addProperty("user", username);
+      error.addProperty("scope", scope);
+      json::setJsonRpcError(error, pResponse, true);
+      return;
+   }
+
+   json::Object result;
+   error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
+                               clientSecret().secret, refreshToken,
+                               &result, scope);
+   if (error)
+   {
+      // Treat OAuth2-level errors differently: allow them to be passed down to
+      // end users so they can diagnose potential issues.
+      if (error.getProperty("oauth2_error_code").empty())
+      {
+         error.addProperty("user", username);
+         error.addProperty("scope", scope);
+         response.setError(error);
+         json::setJsonRpcResponse(response, pResponse);
+         LOG_ERROR(error);
+         return;
+      }
+
+      // Use a simple heuristic to detect the case of "using SSO but not using
+      // Azure AD", which is otherwise difficult to catch. This works because
+      // Azure AD does not (to my knowledge) return this error code for this
+      // flow, but other OIDC providers usually will.
+      if (error.getProperty("oauth2_error_code") == "access_denied")
+      {
+         response.setField("detail",
+                           "Are you sure Workbench is using Azure AD for sign-in?");
+      }
+
+      json::Object body;
+      body["error"] = error.getProperty("oauth2_error_code");
+      body["error_description"] = error.getProperty("oauth2_error_description");
+      body["error_uri"] = error.getProperty("oauth2_error_uri");
+
+      response.setResult(false);
+      response.setField("oauth2_error", body);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   // Callers can't use the refresh token, since they don't have access to our
+   // client credentials. Remove it so as not to mislead them.
+   result.erase("refresh_token");
+
+   response.setResult(true);
+   response.setField("token", result);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+Error registerRpcHandlers()
+{
+   // For use from the Homepage, no auth cookie required.
+   auto listAwsRoles = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleListAwsRoles(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHttpProxyHandler("/aws_roles", listAwsRoles);
+
+   // Admin-only endpoint to modify users' AWS roles.
+   auto setAwsRoles = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleSetAwsRoles(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHandler("/set_aws_roles", setAwsRoles, false);
+
+   auto getIdToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleGetIdToken(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHandler("/id_token", getIdToken);
+
+   auto getDelegatedAzureToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleGetDelegatedAzureToken(username, pConn->request(), &pConn->response(), getTokenEndpoint());
+      pConn->writeResponse();
+   };
+   session_rpc::addHandler("/delegated_azure_token", getDelegatedAzureToken);
+
+   return Success();
+}
+
+} // namespace openid_auth
+} // namespace server
+} // namespace rstudio
