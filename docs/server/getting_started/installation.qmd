@@ -10,7 +10,7 @@ aliases:
 
 Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following links for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements:
 
-- [Posit Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
+- [Posit Workbench System Requirements](https://docs.posit.co/rsw/requirements/)
 - [Platform Support](https://www.rstudio.com/about/platform-support/)
 
 ### R
@@ -37,7 +37,7 @@ RStudio Pro and VS Code do not require Python. However, we recommend installing 
 
 ### Quarto
 
-[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.rstudio.com/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
+[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
 
 ### User home directories
 
@@ -45,11 +45,11 @@ Workbench frequently interacts with user home directories. If you mount home dir
 
 If you mount home directories with EFS, we recommend the following settings for the best performance:
 
-- Use the [general purpose](https://docs.rstudio.com/rstudio-team/integration/efs/#max-io-vs-generalpurpose) performance mode rather than Max I/O mode.
-- In most cases, you should use [bursting behavior](https://docs.rstudio.com/rstudio-team/integration/efs/#bursting-vs-provisioned-throughput) rather than provisioned throughput.
-- Mount the file system using the [Amazon package `efs-utils`](https://docs.rstudio.com/rstudio-team/integration/efs/#use-efs-utils-when-mounting-the-file-system).
-- We recommend provisioning [EC2 instances](https://docs.rstudio.com/rstudio-team/integration/efs/#ec2-instance-types) that are memory or compute-optimized (do not choose general purpose instances), and choose the network enhanced options, e.g., r5n.2xlarge.
-- Use CloudWatch to [monitor usage](https://docs.rstudio.com/rstudio-team/integration/efs/#monitoring-usage) and identify system performance bottlenecks.
+- Use the [general purpose](https://docs.posit.co/rstudio-team/integration/efs/#max-io-vs-generalpurpose) performance mode rather than Max I/O mode.
+- In most cases, you should use [bursting behavior](https://docs.posit.co/rstudio-team/integration/efs/#bursting-vs-provisioned-throughput) rather than provisioned throughput.
+- Mount the file system using the [Amazon package `efs-utils`](https://docs.posit.co/rstudio-team/integration/efs/#use-efs-utils-when-mounting-the-file-system).
+- We recommend provisioning [EC2 instances](https://docs.posit.co/rstudio-team/integration/efs/#ec2-instance-types) that are memory or compute-optimized (do not choose general purpose instances), and choose the network enhanced options, e.g., r5n.2xlarge.
+- Use CloudWatch to [monitor usage](https://docs.posit.co/rstudio-team/integration/efs/#monitoring-usage) and identify system performance bottlenecks.
 - Project Sharing must be disabled. For more information, see [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd).
 - File locking must use the `advisory` type. For more information, see [File locking](../load_balancing/configuration.qmd).
 
@@ -57,7 +57,7 @@ If you mount home directories with EFS, we recommend the following settings for 
 You may experience slower performance in certain areas as EFS is not performant when reading and writing thousands of small files. For example, installing certain R packages with a lot of C++ header files or working with projects that require reading a large number of files.
 :::
 
-Please refer to [Using Amazon EFS (Elastic File System) with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs) for more details on recommended settings and configurations.
+Please refer to [Using Amazon EFS (Elastic File System) with Posit Team](https://docs.posit.co/rstudio-team/integration/efs/) for more details on recommended settings and configurations.
 
 ### Database connectivity
 
@@ -65,7 +65,7 @@ Workbench requires database connectivity. In most cases, no additional configura
 
 ## Installation
 
-For instructions on installing Workbench, please refer to the [Workbench Installation Guide](https://docs.rstudio.com/rsw/installation/).
+For instructions on installing Workbench, please refer to the [Workbench Installation Guide](https://docs.posit.co/rsw/installation/).
 
 ## IDE selection
 

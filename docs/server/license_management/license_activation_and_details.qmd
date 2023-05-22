@@ -44,7 +44,7 @@ Posit Workbench licenses include some details that you'll see when you run the `
 | `sessions`           | The maximum number of concurrent RStudio Pro Sessions that can be run; 0 if unlimited. |
 | `users`              | The maximum number of users that can connect to the server; 0 if unlimited. |
 
-Typically, Posit Workbench licenses either disable the Launcher but allow for unlimited local users and sessions, or enable the Launcher and provide limits on users and/or sessions. If you have questions about the best kind of license for your use case, contact <sales@rstudio.com> for help.
+Typically, Posit Workbench licenses either disable the Launcher but allow for unlimited local users and sessions, or enable the Launcher and provide limits on users and/or sessions. If you have questions about the best kind of license for your use case, contact <sales@posit.co> for help.
 
 :::{.callout-note}
 When named user licenses are in effect (`users` is greater than 0), [RStudio Pro session auditing](../auditing_and_monitoring/auditing_configuration.qmd#r-session-auditing) is enabled by default to help you keep track of which users are using the product.

@@ -31,8 +31,8 @@ The easiest way to setup SAML authentication is to:
 2. Configure the IdP to point to the Workbench's URL
 3. Configure additional settings
 
-The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for Workbench to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.rstudio.com/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in Workbench
-](https://docs.rstudio.com/rsw/configuration/authentication/saml/).
+The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for Workbench to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.posit.co/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.posit.co/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in Workbench
+](https://docs.posit.co/rsw/configuration/authentication/saml/).
 
 For other IdPs that require more than basic interoperable SAML, see the [Advanced options] section to be sure your IdP is supported.
 
