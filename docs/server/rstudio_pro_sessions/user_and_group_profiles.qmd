@@ -43,7 +43,7 @@ max-memory-mb = 4096
 session-limit=10
 
 [jsmith]
-r-version = /opt/R/3.1.0
+r-version = /opt/R/4.2.2
 session-timeout-minutes=360
 ```
 
@@ -198,8 +198,8 @@ As illustrated above, you can bind users or groups to distinct versions of R ins
 ```ini
 r-version = /usr/lib/R
 r-version = /usr/local/lib/R
-r-version = /opt/R/3.1.0
-r-version = /opt/R/3.2.0
+r-version = /opt/R/4.2.2
+r-version = /opt/R/4.3.0
 ```
 
 Note that `r-version` specifies the full path to the directory where R is installed.
