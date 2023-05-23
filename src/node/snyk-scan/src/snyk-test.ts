@@ -1,38 +1,12 @@
 import { resolve as resolvePath } from 'path'
-import { existsSync } from 'fs'
-import { spawn, exec } from 'child_process'
+import { spawn } from 'child_process'
 import { MANAGED_PROJECTS } from './managed-projects'
-import { UNMANAGED_DEPENDENCIES } from './unmanaged-dependencies'
-
-const rootPath = resolvePath(__dirname, '../../../../')
-const SNYK_TOKEN = 'SNYK_TOKEN'
-
-if (!existsSync(rootPath)) {
-  console.error('Could not locate root path')
-  process.exit(1)
-}
-
-// check for the auth environment variable
-if (!process.env[SNYK_TOKEN]) {
-  console.error(`"${SNYK_TOKEN}" environment variable must be defined (not empty) or passed to this process`)
-  process.exit(1)
-}
+import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
 
 (async () => {
 
   // check for the snyk tool
-  try {
-    const version = await new Promise((resolve, reject) => {
-      exec('snyk version', (err, stdout) => {
-        if (err) { reject (err); return } 
-        resolve(stdout)
-      })
-    })
-    console.log(`Snyk version: ${version}`)
-  } catch (err) {
-    console.log(err)
-    process.exit(1)
-  }
+  await checkForSnyk()
 
   const results = await Promise.all<ReturnType<JSON['parse']>>(MANAGED_PROJECTS.map(project => new Promise(resolve => {
     const resolvedDirectory = resolvePath(rootPath, project.path)
@@ -69,8 +43,7 @@ if (!process.env[SNYK_TOKEN]) {
   }
 
   // UNMANAGED CPP DEPENDENCIES
-
-  const unmanagedResults = await Promise.all<ReturnType<JSON['parse']>>(UNMANAGED_DEPENDENCIES.map(dependency => new Promise(resolve => {
+  const unmanagedResults = await Promise.all<ReturnType<JSON['parse']>>(FILTERED_DEPENDENCIES.map(dependency => new Promise(resolve => {
     const resolvedDirectory = resolvePath(rootPath, dependency.path)
     console.info(`scanning: "${dependency.name}"`)
     const proc = spawn('snyk', [ 'test', '--unmanaged', '--detection-depth=8', '--project-name='+dependency.name, '--json', resolvedDirectory ])
@@ -87,7 +60,7 @@ if (!process.env[SNYK_TOKEN]) {
 
   for (const [ i, unmanagedResult ] of unmanagedResults.entries()) {
     for(const unmanagedDep of unmanagedResult) {
-      const dep = UNMANAGED_DEPENDENCIES[i]
+      const dep = FILTERED_DEPENDENCIES[i]
       
       if (typeof unmanagedDep['vulnerabilities'] === 'undefined') {
         console.error('invalid format')
@@ -96,7 +69,8 @@ if (!process.env[SNYK_TOKEN]) {
 
       const vulnCount = unmanagedDep['vulnerabilities'].length
       if(unmanagedDep.dependencyCount < 1) {
-        messages.push([ true, `\x1B[;31m× Scan of ${dep.name} at ${dep.path} found no dependencies \x1B[;m` ])
+        messages.push([ true, `\x1B[;33m? Scan of ${dep.name} at ${dep.path} found no dependencies \x1B[;m` ])
+        continue
       }
       if(vulnCount) {
         messages.push([ true, `\x1B[;31m× ${dep.name} has ${vulnCount} vulnerabilities\x1B[;m` ])

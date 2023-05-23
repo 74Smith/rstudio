@@ -6,7 +6,7 @@
   "scripts": {
     "prestart": "./prepare-nginx.sh",
     "start": "tsc && node ./out/snyk-test.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "npm run start",
     "build": "tsc",
     "premonitor": "./prepare-nginx.sh",
     "monitor": "tsc && node ./out/snyk-monitor.js"
