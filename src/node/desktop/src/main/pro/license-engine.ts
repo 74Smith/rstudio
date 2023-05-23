@@ -73,15 +73,14 @@ export class LicenseEngine extends EventEmitter {
    */
   detectLicense() {
     // TODO - implement
+
+    // part of src/cpp/desktop/pro/DesktopLocalLicensePro.cpp LocalLicense::acquireLicense()
+    this.licenseTimer.start();
     if (!this.mainWindow) {
       appState().activation().emit(DesktopActivation.LAUNCH_FIRST_SESSION);
+    } else {
+      this.updateLicenseWarningBar();
     }
-
-    // part of acquireLicense()
-
-    this.licenseTimer.start();
-
-    // END part of acquireLicense()
   }
 
   /**
@@ -321,11 +320,24 @@ export class LicenseEngine extends EventEmitter {
     logger().logWarning('Required product component is no longer active');
     const mainWindow = this.getMainWindow();
     if (!mainWindow) {
-      logger().logError(new Error('Error occurred while emitting license lost signal'));
+      logger().logError(new Error('Error occurred while displaying license lost dialog'));
       return;
     }
     const licenseStateMessage = await this.licenseStateMessage();
     await executeJavaScript(mainWindow.webContents, `window.desktopHooks.licenseLost("${licenseStateMessage}")`);
+  }
+
+  private async updateLicenseWarningBar() {
+    const mainWindow = this.getMainWindow();
+    if (!mainWindow) {
+      logger().logError(new Error('Error occurred while displaying license expiry warning bar'));
+      return;
+    }
+    const licenseStateMessage = await this.licenseStateMessage(false);
+    await executeJavaScript(
+      mainWindow.webContents,
+      `window.desktopHooks.updateLicenseWarningBar("${licenseStateMessage}")`,
+    );
   }
 
   // steps performed to initialize license system and check for a license
