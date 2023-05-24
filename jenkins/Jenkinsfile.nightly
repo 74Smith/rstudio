@@ -119,8 +119,8 @@ pipeline {
             }
             not {
               allOf {
-                equals expected: 'monitor', actual: env.os;
-                expression { return env.IS_PRO }  
+                equals expected: 'monitor', actual: env.imageType;
+                expression { return !env.IS_PRO }  
               }
             }
           }
