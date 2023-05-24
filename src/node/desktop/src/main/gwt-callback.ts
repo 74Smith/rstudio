@@ -954,8 +954,8 @@ export class GwtCallback extends EventEmitter {
       return appState().activation().licenseStatusDescription();
     });
 
-    ipcMain.handle('desktop_get_license_state_message', async () => {
-      return appState().activation().licenseStateMessage();
+    ipcMain.handle('desktop_get_license_state_message', async (_event, includeLicensee?: boolean) => {
+      return appState().activation().licenseStateMessage(includeLicensee);
     });
 
     ipcMain.handle('desktop_get_license_key', async () => {
