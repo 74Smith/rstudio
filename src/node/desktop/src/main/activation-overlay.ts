@@ -94,8 +94,8 @@ export class DesktopActivation extends EventEmitter {
    * @returns License state description if expired or within certain time window before
    * expiring, otherwise empty string.
    */
-  async licenseStateMessage(): Promise<string> {
-    return this.licenseEngine.licenseStateMessage();
+  async licenseStateMessage(includeLicensee?: boolean): Promise<string> {
+    return this.licenseEngine.licenseStateMessage(true, includeLicensee);
   }
 
   async licenseKey(): Promise<string> {

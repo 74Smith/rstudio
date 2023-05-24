@@ -115,10 +115,14 @@ export class LicenseEngine extends EventEmitter {
       });
   }
 
-  async licenseStateMessage(includeNonAlert = true): Promise<string> {
+  async licenseStateMessage(includeNonAlert = true, includeLicensee = false): Promise<string> {
     return this.getLicenseState()
       .then((licenseState: LicenseState) => {
-        return getLicenseStateAsMessage(licenseState, includeNonAlert);
+        let msg = '';
+        if (includeLicensee) {
+          msg = `${i18next.t('licenseDialog.licenseeLabel')}: ${licenseState.licensee}\n`;
+        }
+        return msg.concat(getLicenseStateAsMessage(licenseState, includeNonAlert));
       })
       .catch((err) => {
         logger().logError(err);
