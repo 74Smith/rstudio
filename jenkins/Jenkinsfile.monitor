@@ -44,7 +44,7 @@ def matrixFilter() {
 }
 
 def dockerTag() {
-  return "monitor-${{utils.getDockerBuildOs(env.OS)}}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
+  return "pro-${{utils.getDockerBuildOs(env.OS)}}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
 }
 
 pipeline {
