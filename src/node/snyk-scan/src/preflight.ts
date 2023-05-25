@@ -3,9 +3,43 @@ import { existsSync } from "fs"
 import { exec } from 'child_process'
 
 import { UNMANAGED_DEPENDENCIES } from './unmanaged-dependencies'
+import { Component, CycloneDXSoftwareBillOfMaterialsStandard } from './bom.schema'
 
 export const rootPath = resolvePath(__dirname, '../../../../')
 export const SNYK_TOKEN = 'SNYK_TOKEN'
+export const SBOM_TYPE = 'cyclonedx1.4+json'
+
+export type BOM = CycloneDXSoftwareBillOfMaterialsStandard &
+  Required<Pick<CycloneDXSoftwareBillOfMaterialsStandard, 'dependencies' | 'components' | 'metadata'>>
+
+export type DefaultBOM = BOM & 
+  { metadata: { component: Required<Pick<Component, 'bom-ref'>> } }
+
+export function createEmptyBom(): DefaultBOM {
+  return {
+    '$schema': 'http://cyclonedx.org/schema/bom-1.4.schema.json',
+    bomFormat: 'CycloneDX',
+    specVersion: '1.4',
+    version: 1,
+    metadata: {
+      timestamp: new Date().toISOString(),
+      tools: [
+      {
+        vendor: "Snyk",
+        name: "Snyk Open Source"
+      }
+      ],
+      component: {
+        'bom-ref': '1-posit-workbench@1.0.0',
+        type: 'application',
+        name: 'workbench',
+        version: '1.0.0'
+      }
+    },
+    components: [ ],
+    dependencies: [ ]
+  }
+}
 
 if (!existsSync(rootPath)) {
   console.error('Could not locate root path')

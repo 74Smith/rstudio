@@ -79,3 +79,15 @@ npm run monitor
 The managed projects are listed in `src/managed-projects.ts`. Any time we need to add a project that is included in the set of [managed project types](https://docs.snyk.io/scan-application-code/snyk-open-source/snyk-open-source-supported-languages-and-package-managers), then this list should be updated with the path _relative to the root of the pro repo._
 
 The unmanaged dependencies are listed in `src/unmanaged-dependencies.ts`, and should be updated whenever we update any of their versions, if we introduce new deps, remove old ones, or change their paths. As of now (April 14, 2023), Snyk's unmanaged database does not contain scans for all of our external C++ dependencies yet, which is why some are commented out. If we add a new dependency that does not scan, then make sure to comment on why it will not scan, and whether it may already have vulnerabilities found by another service.
+
+## BOM Schema
+
+The schema for the SBOMs comes from this source: https://cyclonedx.org/schema/bom-1.4.schema.json
+
+A script runs post-install that pulls from this URL, prepares the data for the converter (by removing two external deps that we can't handle), and then writing the output to the `./src` folder.
+
+If you need to run this again:
+
+```bash
+npm run build-bom-schema
+```
