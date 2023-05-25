@@ -1,3 +1,4 @@
 node_modules
 out
 src/bom.schema.ts
+SBOM.json
