@@ -205,10 +205,6 @@ pipeline {
               timeout(time: 2, unit: 'HOURS', activity: true)
             }
 
-            environment {
-              DOCKER_OS_NAME = utils.getDockerBuildOs("${OS}")
-            }
-
             agent {
               docker {
                 image "jenkins/ide:${utils.getDockerTag()}"

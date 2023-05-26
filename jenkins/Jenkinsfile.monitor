@@ -44,7 +44,7 @@ def matrixFilter() {
 }
 
 def dockerTag() {
-  return "pro-${{utils.getDockerBuildOs(env.OS)}}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
+  return "pro-${utils.getDockerBuildOs(env.OS)}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
 }
 
 pipeline {
@@ -182,7 +182,7 @@ pipeline {
               stage('Build') {
                 agent {
                   docker {
-                    image "jenkins/ide:${dockerTag()}"
+                    image "jenkins/ide:${utils.getDockerTag()}"
                     registryCredentialsId 'ecr:us-east-1:aws-build-role'
                     registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
                     reuseNode true
