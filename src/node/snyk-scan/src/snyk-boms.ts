@@ -3,7 +3,7 @@ import { spawn } from 'child_process'
 import { MANAGED_PROJECTS } from './managed-projects'
 import { rootPath, FILTERED_DEPENDENCIES, SBOM_TYPE, checkForSnyk, createEmptyBom, BOM } from './preflight'
 import { EXTERNAL_REPOS } from './external-repos'
-import { Dependency } from './bom.schema'
+import { Component, Dependency } from './bom.schema'
 import { readFileSync, writeFileSync } from 'fs'
 
 function workbenchVersion() {
@@ -75,14 +75,23 @@ function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ]
     // the roots here need a prefix, but otherwise the name is automatically generated
     rootDependency.dependsOn.push(`${depIndex}-${bomRoot.ref}`)
 
-    // these also need to be added as components, otherwise they won't be visible in
+    // these also need to be added as component, otherwise they won't be visible in
     // the dependency graph
-    completeBom.components.unshift({
+    const component: Component = {
       ...bom.metadata.component,
       'bom-ref': `${depIndex}-${bomRoot.ref}`,
       name: dep.name,
       type: 'application'
-    })
+    }
+
+    // rename any purls that are just "pkg:npm/package.json" since those are
+    // likely to cause a name conflict -- they should be unique 
+    // they should ACTUALLY be renamed in the package.json files themselves, but oh well
+    if (component.purl === 'pkg:npm/package.json' ) {
+      component.purl = `pkg:npm/${dep.name.toLowerCase().replace(/ /,'-')}@1.0.0`
+    }
+
+    completeBom.components.unshift(component)
 
     // rename everything in the dependsOns to match the rename we do in the next step
     for (const bomDep of bom.dependencies) {
