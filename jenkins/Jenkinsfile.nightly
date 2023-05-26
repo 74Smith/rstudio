@@ -142,11 +142,10 @@ pipeline {
 
             environment {
               GITHUB_LOGIN = credentials('github-rstudio-jenkins')
-              DOCKER_TAG = dockerTag()
             }
 
             steps {
-              echo "Creating image jenkins/ide:${getImagePrefix()}${DOCKER_TAG}"
+              echo "Creating image jenkins/ide:${utils.getDockerTag()}"
               pullBuildPush(
                 image_name: 'jenkins/ide',
                 image_tag: "${utils.getDockerTag()}",

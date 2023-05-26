@@ -227,7 +227,6 @@ pipeline {
               AWS_BUCKET="rstudio-ide-build"
               PRODUCT="${utils.getProductName()}"
               BUILD_LOCATION = "build-${FLAVOR}-${ext_map[env.OS].toUpperCase()}" // Don't use BUILD_DIR because it impacts the make-package script
-              DOCKER_OS_NAME = utils.getDockerBuildOs("${OS}")
             }
 
             stages {
