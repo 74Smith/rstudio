@@ -2,8 +2,13 @@ import { resolve as resolvePath } from 'path'
 import { spawn } from 'child_process'
 import { MANAGED_PROJECTS } from './managed-projects'
 import { rootPath, FILTERED_DEPENDENCIES, SBOM_TYPE, checkForSnyk, createEmptyBom, BOM } from './preflight'
+import { EXTERNAL_REPOS } from './external-repos'
 import { Dependency } from './bom.schema'
-import { writeFileSync } from 'fs'
+import { readFileSync, writeFileSync } from 'fs'
+
+function workbenchVersion() {
+  return readFileSync(resolvePath(rootPath, 'version/CALENDAR_VERSION'), { encoding: 'utf8' }).replace(/\n/, '')
+}
 
 function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ] {
     // find the "root dependency" from the "component" in the metadata
@@ -31,6 +36,12 @@ function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ]
 
   // monotonically increasing dependency index for uniqueness
   let depIndex = 1
+  const completeBom = createEmptyBom()
+
+  // use the calendar version file to notate this SBOM
+  const calendarVersion = workbenchVersion()
+  completeBom.metadata.component['bom-ref'] = `1-posit-workbench@${calendarVersion}`
+  console.log(`workbench version: ${calendarVersion}`)
 
   const managedBoms = await Promise.all<BOM>(MANAGED_PROJECTS.map(project => new Promise(resolve => {
     const resolvedDirectory = resolvePath(rootPath, project.path)
@@ -46,8 +57,6 @@ function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ]
       resolve(JSON.parse(buffer))
     })
   })))
-
-  const completeBom = createEmptyBom()
 
   // add a manual root node here for all of the subprojects to count as dependencies
   const rootDependency: Required<Dependency> = {
@@ -66,6 +75,15 @@ function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ]
     // the roots here need a prefix, but otherwise the name is automatically generated
     rootDependency.dependsOn.push(`${depIndex}-${bomRoot.ref}`)
 
+    // these also need to be added as components, otherwise they won't be visible in
+    // the dependency graph
+    completeBom.components.unshift({
+      ...bom.metadata.component,
+      'bom-ref': `${depIndex}-${bomRoot.ref}`,
+      name: dep.name,
+      type: 'application'
+    })
+
     // rename everything in the dependsOns to match the rename we do in the next step
     for (const bomDep of bom.dependencies) {
       bomDep.dependsOn = bomDep.dependsOn || []
@@ -77,6 +95,17 @@ function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ]
     // rename
     Array.prototype.push.apply(completeBom.dependencies, bom.dependencies.map(dep => { return { ...dep, ref: `${depIndex}-${dep.ref}` } }))
     Array.prototype.push.apply(completeBom.components, bom.components.map(comp => { return  { ...comp, 'bom-ref': `${depIndex}-${comp['bom-ref']}` } }))
+    depIndex++
+  }
+
+  // append the external repos as components and dependencies for the overall bom
+  // this may or may not be totally accurate, but it'll at least list them as present
+  for (const externalRepo of EXTERNAL_REPOS) {
+    completeBom.components.push({
+      ...externalRepo,
+      'bom-ref': `${depIndex}-${externalRepo.name}@${externalRepo.version}`
+    })
+    rootDependency.dependsOn.push(`${depIndex}-${externalRepo.name}@${externalRepo.version}`)
     depIndex++
   }
 
