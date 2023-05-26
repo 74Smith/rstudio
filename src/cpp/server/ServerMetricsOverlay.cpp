@@ -100,24 +100,9 @@ public:
          int activeCount = 0;
          for (const auto& job : jobs)
          {
-            std::string workbench;
-            for (const auto& tag : job->tags)
-            {
-               if (tag == kLauncherRSessionTag)
-               {
-                  workbench = "rstudio-pro";
-               }
-               else if (tag == kLauncherJupyterSessionTag)
-               {
-                  workbench = "jupyter";
-               }
-               else if (tag == kLauncherVSCodeSessionTag)
-               {
-                  workbench = "vscode";
-               }
-            }
+            std::string sessionEditor = job_launcher::getEditorFromJob(job);
 
-            if (workbench.empty())
+            if (sessionEditor.empty())
                continue;
 
             // TODO: This will not identify RStudio Pro sessions that are
@@ -126,7 +111,7 @@ public:
             prometheus::Labels labels = {
               {"cluster", job->cluster},
               {"status", job->status},
-              {"type", workbench},
+              {"type", sessionEditor},
             };
             sessions_[labels] += 1;
 

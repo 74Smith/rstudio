@@ -25,6 +25,8 @@
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/AsyncServer.hpp>
 
+#include <core/Log.hpp>
+
 #include "server-config.h"
 
 namespace rstudio {
@@ -56,8 +58,8 @@ public:
          .Register(*registry)));
 
       pHttpResponseTime_.reset(&(prometheus::BuildHistogram()
-         .Name(prefix + "http_response_time_secs")
-         .Help("Time of HTTP requests served.")
+         .Name(prefix + "http_response_duration_seconds")
+         .Help("Duration of HTTP requests served, in seconds.")
          .Register(*registry)));
    }
 
@@ -70,7 +72,7 @@ public:
       pHttpInFlight_->Increment();
    }
 
-   virtual void httpEnd(const core::http::Request& request, const core::http::Response& response)
+   virtual void httpEnd(const core::http::Request& request, const core::http::Response& response, const bool isStreaming)
    {
       pHttpInFlight_->Decrement();
       prometheus::Labels labels = {
@@ -81,14 +83,17 @@ public:
       pHttpResponseSize_->Add(labels).Increment(response.contentLength());
       pHttpRequests_->Add(labels).Increment();
 
-      std::string inStr;
-      boost::posix_time::ptime startTime = request.startTime();
-      if (!startTime.is_not_a_date_time())
+      if (!isStreaming)
       {
-         boost::posix_time::time_duration requestDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
-         pHttpResponseTime_->Add(labels,
-              prometheus::Histogram::BucketBoundaries{0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.8, 1, 1.25, 1.5, 1.75, 2, 4, 8, 16, 32, 64, 128, 256, 512})
-              .Observe(((double) requestDuration.total_milliseconds()) / 1000.0);
+         std::string inStr;
+         boost::posix_time::ptime startTime = request.startTime();
+         if (!startTime.is_not_a_date_time())
+         {
+            boost::posix_time::time_duration requestDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
+            pHttpResponseTime_->Add(labels,
+                 prometheus::Histogram::BucketBoundaries{0, 0.1, 0.3, 0.5, 1, 5, 10, 30, 60, 300})
+                 .Observe(((double) requestDuration.total_milliseconds()) / 1000.0);
+         }
       }
    }
 
@@ -133,25 +138,36 @@ std::string prefix()
       "pwb_" : "rserver_";
 }
 
-void sessionStart(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration)
+void sessionStart(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (sessionEditor.empty())
+   {
+      LOG_DEBUG_MESSAGE("Ignoring session start with no editor");
+      return;
+   }
    prometheus::Labels labels = {
-      {"editor", editor},
+      {"type", sessionEditor},
       {"username", username}
    };
    s_pSessionStartTime->Add(labels,
-        prometheus::Histogram::BucketBoundaries{0.1, 0.3, 0.5, 0.8, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512})
+        prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
+
         .Observe(((double) startDuration.total_seconds()));
 }
 
-void sessionStartConnect(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration)
+void sessionStartConnect(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (sessionEditor.empty())
+   {
+      LOG_DEBUG_MESSAGE("Ignoring session start connection with no editor");
+      return;
+   }
    prometheus::Labels labels = {
-      {"editor", editor},
+      {"type", sessionEditor},
       {"username", username}
    };
    s_pSessionStartConnectTime->Add(labels,
-        prometheus::Histogram::BucketBoundaries{0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512})
+        prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
         .Observe(((double) startDuration.total_seconds()));
 }
 
@@ -190,13 +206,13 @@ void initialize()
            1.0);
 
    s_pSessionStartTime.reset(&(prometheus::BuildHistogram()
-         .Name(prefix() + "session_start_time_secs")
-         .Help("Time to start all but the fastest sessions. Does not record start time for sessions already running on the first check.")
+         .Name(prefix() + "session_startup_duration_seconds")
+         .Help("Duration in seconds for session starts recorded by this server as sessions go from 'starting' to 'active' (misses some fast session starts).")
          .Register(*registry())));
 
    s_pSessionStartConnectTime.reset(&(prometheus::BuildHistogram()
-         .Name(prefix() + "session_start_connect_time_secs")
-         .Help("Time to start a session and receive a response from a join attempt from the same server.")
+         .Name(prefix() + "session_startup_and_connect_duration_seconds")
+         .Help("Duration in seconds for sessions both started and joined by this server (misses unjoined sessions and inaccurate when load balancing).")
          .Register(*registry())));
 }
 

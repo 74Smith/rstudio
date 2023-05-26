@@ -490,14 +490,15 @@ private:
             auto connection = connectionPtr.lock();
             boost::posix_time::ptime startTime = connection->startTime();
 
+            bool isStreaming = isStreamingUri(connection->request().uri());
             if (statsProvider_)
-               statsProvider_->httpEnd(connection->request(), connection->response());
+               statsProvider_->httpEnd(connection->request(), connection->response(), isStreaming);
 
             if (!startTime.is_not_a_date_time())
             {
                if (now > startTime)
                {
-                  if (!isStreamingUri(connection->request().uri()))
+                  if (!isStreaming)
                   {
                      boost::posix_time::time_duration requestTime = now - startTime;
                      numRequests_++;

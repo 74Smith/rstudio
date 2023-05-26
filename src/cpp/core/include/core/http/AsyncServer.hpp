@@ -98,7 +98,7 @@ public:
 
    virtual void httpStart(const AsyncConnection& connection) {}
 
-   virtual void httpEnd(const core::http::Request& request, const core::http::Response& response) {}
+   virtual void httpEnd(const core::http::Request& request, const core::http::Response& response, const bool isStreaming) {}
 };
 
 } // namespace http
