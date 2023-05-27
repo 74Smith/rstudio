@@ -76,11 +76,19 @@ Error initSystemPriv(uid_t in_uid)
    s_privUid = in_uid;
    s_privGid = pPrivPasswd->pw_gid;
    s_privUserName = std::string(pPrivPasswd->pw_name);
-   s_privInited = true;
+   s_privNumGroups = MAX_PRIV_GROUPS;
    // avoids ::initgroups call in onAfterFork callback that can use mutexes and hang!
-   s_privNumGroups = ::getgroups(MAX_PRIV_GROUPS, s_privGids);
+   if (::getgrouplist(s_privUserName.c_str(), s_privGid, s_privGids, &s_privNumGroups) == -1)
+   {
+     if (s_privNumGroups == MAX_PRIV_GROUPS)
+     {
+        s_privNumGroups = 1;
+        s_privGids[0] = 0;
+     }
+   }
    if (s_privNumGroups > MAX_PRIV_GROUPS) // should never happen, but if it does we hopefully only need the first few for pam login etc.
      s_privNumGroups = MAX_PRIV_GROUPS;
+   s_privInited = true;
 
    return Success();
 }
