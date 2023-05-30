@@ -84,13 +84,15 @@ The unmanaged dependencies are listed in `src/unmanaged-dependencies.ts`, and sh
 
 The schema for the SBOMs comes from this source: https://cyclonedx.org/schema/bom-1.4.schema.json
 
-A script runs post-install that pulls from this URL, prepares the data for the converter (by removing two external deps that we can't handle), and then writing the output to the `./src` folder.
+We have a script that pulls from this URL, prepares the data for the converter (by removing two external deps that we can't handle), and then writes the output to the `./src` folder.
 
 If you need to run this again:
 
 ```bash
 npm run build-bom-schema
 ```
+
+This shouldn't be necessary unless we change the version of the SBOM format we use.
 
 ### Visualize the SBOM using [Dependencytrack]( https://dependencytrack.org/)
 

@@ -24,4 +24,10 @@ export const EXTERNAL_REPOS: ExternalRepo[] = [
     name: 'https://github.com/rstudio/gwt',
     path: './src/gwt/lib/gwt/gwt-rstudio'
   },
+  {
+    type: 'library',
+    version: '2.10.1',
+    name: 'https://github.com/rstudio/launcher',
+    path: './dependencies/common/overlay/launcher/rstudio-launcher'
+  },
 ];

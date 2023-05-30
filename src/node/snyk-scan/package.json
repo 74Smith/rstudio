@@ -11,8 +11,7 @@
     "premonitor": "./prepare-nginx.sh",
     "monitor": "tsc && node ./out/snyk-monitor.js",
     "boms": "tsc && node ./out/snyk-boms.js",
-    "build-bom-schema": "tsc --project tsconfig.bom.json && node ./out/build-bom-schema.js",
-    "postinstall": "npm run build-bom-schema"
+    "build-bom-schema": "tsc --project tsconfig.bom.json && node ./out/build-bom-schema.js"
   },
   "author": "",
   "license": "ISC",

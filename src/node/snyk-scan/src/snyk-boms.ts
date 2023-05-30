@@ -1,7 +1,7 @@
 import { resolve as resolvePath } from 'path'
 import { spawn } from 'child_process'
 import { MANAGED_PROJECTS } from './managed-projects'
-import { rootPath, FILTERED_DEPENDENCIES, SBOM_TYPE, checkForSnyk, createEmptyBom, BOM } from './preflight'
+import { rootPath, SBOM_TYPE, checkForSnyk, createEmptyBom, BOM, FILTERED_DEPENDENCIES } from './preflight'
 import { EXTERNAL_REPOS } from './external-repos'
 import { Component, Dependency } from './bom.schema'
 import { readFileSync, writeFileSync } from 'fs'
@@ -110,11 +110,16 @@ function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ]
   // append the external repos as components and dependencies for the overall bom
   // this may or may not be totally accurate, but it'll at least list them as present
   for (const externalRepo of EXTERNAL_REPOS) {
+    const ref = `${depIndex}-${externalRepo.name}@${externalRepo.version}`
     completeBom.components.push({
       ...externalRepo,
-      'bom-ref': `${depIndex}-${externalRepo.name}@${externalRepo.version}`
+      'bom-ref': ref 
     })
     rootDependency.dependsOn.push(`${depIndex}-${externalRepo.name}@${externalRepo.version}`)
+    completeBom.dependencies.push({
+      ref,
+      dependsOn: []
+    })
     depIndex++
   }
 
