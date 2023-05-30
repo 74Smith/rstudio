@@ -78,6 +78,7 @@ pipeline {
     RSTUDIO_VERSION_PATCH = ""
     RSTUDIO_VERSION_SUFFIX = ""
     RSTUDIO_VERSION_FLOWER = ""
+    IS_PRO = true
     AWS_ACCOUNT_ID = '749683154838'
     ENV = ""
   }
