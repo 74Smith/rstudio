@@ -109,7 +109,7 @@ pipeline {
         axes {
           axis {
             name 'os'
-            values 'focal', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'windows'
+            values 'focal', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15', 'windows', 'fedora36'
           }
           axis {
             name 'arch'
