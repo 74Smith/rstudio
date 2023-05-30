@@ -6,6 +6,7 @@ def labelForOS = [
   'centos7':    'linux',
   'rhel8':      'linux',
   'rhel9':      'linux',
+  'fedora36':   'linux',
   'opensuse15': 'linux',
   'windows':    'windows',
   'macos':      'macos'
