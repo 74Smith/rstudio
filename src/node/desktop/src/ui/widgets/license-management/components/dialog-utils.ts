@@ -93,7 +93,10 @@ function getDefaultIconSrc(dialogType: DialogType): string {
 
   // image location is based on webpack assets placement
   // see src/node/desktop/webpack.renderer.config.js
-  return 'assets/img/' + img;
+  // in packaged apps, we need to step up one directory level since the relative path
+  // includes `license_management`, but the assets are not stored within this subdirectory
+  const isPackaged = (window as any).appIsPackaged as boolean;
+  return `${isPackaged ? '../' : ''}` + 'assets/img/' + img;
 }
 
 function getDefaultIconAlt(dialogType: DialogType): string {

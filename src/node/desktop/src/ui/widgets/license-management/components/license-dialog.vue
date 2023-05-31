@@ -187,7 +187,7 @@ export default {
         :tabindex="isActiveTab(licenseTabTitle) ? 0 : -1"
         aria-controls="license-tab-panel"
         @click="setActiveTab(licenseTabTitle)"
-        :class="isActiveTab(licenseTabTitle) ? 'active-tab' : ''"
+        :class="'tab-left' + (isActiveTab(licenseTabTitle) ? ' active-tab' : '')"
         id="license-dialog-license-button"
         ref="licenseTabButton"
         >{{ licenseTabTitle }}
@@ -198,7 +198,7 @@ export default {
         :tabindex="isActiveTab(diagnosticsTabTitle) ? 0 : -1"
         aria-controls="diagnostics-tab-panel"
         @click="setActiveTab(diagnosticsTabTitle)"
-        :class="isActiveTab(diagnosticsTabTitle) ? 'active-tab' : ''"
+        :class="'tab-right' + (isActiveTab(diagnosticsTabTitle) ? ' active-tab' : '')"
         id="license-dialog-diagnostics-button"
         ref="diagnosticsTabButton"
         >{{ diagnosticsTabTitle }}
@@ -210,7 +210,7 @@ export default {
           {{ stateMessage }}
         </div>
         <div v-if="licenseIsActivated" class="license-info" id="license-dialog-license-info">
-          <table role="presentation" style="width: 100%;">
+          <table role="presentation" style="width: 100%; border-spacing: 0 4px;">
             <colgroup>
               <col span="1" style="width: 25%;">
               <col span="1" style="width: 75%;">
@@ -243,7 +243,7 @@ export default {
           </button>
         </div>
         <div v-if="!licenseIsActivated" class="license-how-to-get">
-          <a href="https://posit.co/products/open-source/rstudio/" target="_blank">{{ howToGetALicense }}</a>
+          <a href="https://www.rstudio.org/links/get_pro_desktop" target="_blank">{{ howToGetALicense }}</a>
         </div>
       </div>
       <div role="tabpanel" id="diagnostics-tab-panel" v-if="isActiveTab(diagnosticsTabTitle)" aria-labelledby="license-dialog-diagnostics-button">
@@ -260,6 +260,7 @@ export default {
         :tabindex="interactionEnabled ? 0 : -1"
         @click="$emit('close')"
         :aria-label="licenseIsExpired ? buttonQuit : buttonOk"
+        class="default-button"
         ref="closeDialogButton"
         >{{ licenseIsExpired ? buttonQuit : buttonOk }}
       </button>
@@ -270,7 +271,7 @@ export default {
 <style scoped>
   .active-tab {
     color: white;
-    background: black;
+    background: rgb(111, 107, 107);
   }
   .license-state {
     margin-top: 8px;
@@ -293,5 +294,15 @@ export default {
   }
   .pointer-interaction-disabled {
     pointer-events: none;
+  }
+  .tab-left {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
+    border-right: none;
+  }
+  .tab-right {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    border-left: none;
   }
 </style>

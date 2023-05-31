@@ -13,7 +13,7 @@
  *
  */
 
-import { contextBridge } from 'electron';
+import { app, contextBridge } from 'electron';
 import { getDesktopBridge } from '../../../renderer/desktop-bridge';
 import { getDesktopLoggerBridge } from '../../../renderer/logger-bridge';
 
@@ -35,4 +35,7 @@ export interface LicenseCallbackData {
 
 contextBridge.exposeInMainWorld('desktopLogger', getDesktopLoggerBridge());
 contextBridge.exposeInMainWorld('desktopBridge', getDesktopBridge());
+contextBridge.exposeInMainWorld('appIsPackaged', () => {
+  return app.isPackaged;
+});
 // contextBridge.exposeInMainWorld('licenseCallbacks', callbacks);
