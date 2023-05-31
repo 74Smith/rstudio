@@ -93,9 +93,9 @@ website:
           - text: "Google Accounts (deprecated)"
             href: authenticating_users/google_accounts.qmd
           - authenticating_users/authentication_migration.qmd
-          - text: "AWS Credentials (preview)"
+          - text: "AWS Credentials"
             href: authenticating_users/aws_credentials.qmd
-          - text: "Delegated Azure Credentials (preview)"
+          - text: "Delegated Azure Credentials"
             href: authenticating_users/delegated_azure_credentials.qmd
       - section: "Access and Security"
         contents:
