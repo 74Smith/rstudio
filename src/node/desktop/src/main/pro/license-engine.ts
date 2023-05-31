@@ -13,7 +13,7 @@
  *
  */
 
-import { BrowserWindow, dialog, MessageBoxReturnValue } from 'electron';
+import { BrowserWindow } from 'electron';
 import { FilePath } from '../../core/file-path';
 
 import { LicError } from '../../core/activation/license-error';
@@ -285,50 +285,24 @@ export class LicenseEngine extends EventEmitter {
       await sleepPromise(retryAttempt * 50);
     }
 
-    // Give user an opportunity to try again in case this is an intermittent licensing error
-    // that didn't resolve during the silent retries.
-    let showRetry = true;
-    while (showRetry) {
-      const buttonId = await this.showRetryDialog();
-      showRetry = buttonId === null || buttonId === 0;
-      if (await this.allowProductUsage()) {
-        this.licenseTimer.start();
-        return;
-      }
-    }
-
-    // License was lost while using the product. We give an error message and then the
-    // application is exited. Upon restart, the user will have the option to manage the
-    // license. This should be a rare occurrence.
-    await this.showLicenseLostDialog();
-  }
-
-  private async showRetryDialog(): Promise<number | null> {
+    // If we reach this point, the license was lost while using the product. This should be a rare
+    // occurrence.
     if (!this.mainWindow) {
-      logger().logError(new Error('Error occurred while showing license retry dialog'));
+      logger().logError(new Error('Error occurred in main window while showing license manage prompt dialog'));
       this.licenseTimer.start();
       return null;
     }
-    const msgBoxResult: MessageBoxReturnValue = await dialog.showMessageBox(this.mainWindow, {
-      title: i18next.t('licenseDialog.licenseNotFoundDialogTitle'),
-      message: i18next.t('licenseDialog.unableToFindLicenseFileTryAgain'),
-      type: 'question',
-      defaultId: 0,
-      cancelId: 1,
-      buttons: ['Yes', 'No'], // button indices: [0, 1]
-    });
-    return msgBoxResult.response; // button index that was clicked
-  }
 
-  private async showLicenseLostDialog() {
-    logger().logWarning('Required product component is no longer active');
-    const mainWindow = this.getMainWindow();
-    if (!mainWindow) {
-      logger().logError(new Error('Error occurred while displaying license lost dialog'));
-      return;
-    }
+    // Give the user an opportunity to select a valid license, or to quit RStudio. Upon restart,
+    // will have the option to manage the license.
     const licenseStateMessage = await this.licenseStateMessage();
-    await executeJavaScript(mainWindow.webContents, `window.desktopHooks.licenseLost("${licenseStateMessage}")`);
+    await executeJavaScript(
+      this.mainWindow.webContents,
+      `window.desktopHooks.promptToManageLicense('${licenseStateMessage}')`,
+    ).catch((error) => {
+      logger().logError(new Error('Error occurred while showing license manage prompt dialog: ' + error));
+      this.licenseTimer.start();
+    });
   }
 
   private async updateLicenseWarningBar() {
