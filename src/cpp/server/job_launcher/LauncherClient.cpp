@@ -203,7 +203,11 @@ void LauncherClient::getEndpoints(const JobPtr& pJob,
                                   const ErrorHandler& onError,
                                   bool requirePortBound)
 {
-   if (pJob->container && !pJob->container.get().image.empty())
+   if (pJob->container && !pJob->container.get().image.empty() &&
+       // Skip containers that have no exposed port list -- implicitly, this
+       // means the container runtime uses the host network namespace, as in the
+       // case of Singularity/Apptainer.
+       pJob->exposedPorts.size() != 0)
    {
       int targetPort = safe_convert::stringTo(containerPort, 0);
 
