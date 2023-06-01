@@ -99,6 +99,8 @@ public:
    virtual void httpStart(const AsyncConnection& connection) {}
 
    virtual void httpEnd(const core::http::Request& request, const core::http::Response& response, const bool isStreaming) {}
+
+   virtual void httpNoResponse() {}
 };
 
 } // namespace http

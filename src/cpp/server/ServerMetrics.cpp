@@ -72,6 +72,13 @@ public:
       pHttpInFlight_->Increment();
    }
 
+   // Some job_status connections are just passively closed in the constructor and there's no access to 
+   // the request/response info at that time so just make sure to decrement the inflight counter.
+   virtual void httpNoResponse()
+   {
+      pHttpInFlight_->Decrement();
+   }
+
    virtual void httpEnd(const core::http::Request& request, const core::http::Response& response, const bool isStreaming)
    {
       pHttpInFlight_->Decrement();
@@ -151,8 +158,7 @@ void sessionStart(const std::string& sessionEditor, const std::string& username,
    };
    s_pSessionStartTime->Add(labels,
         prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
-
-        .Observe(((double) startDuration.total_seconds()));
+        .Observe(((double) startDuration.total_milliseconds()) / 1000.0);
 }
 
 void sessionStartConnect(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
@@ -168,7 +174,7 @@ void sessionStartConnect(const std::string& sessionEditor, const std::string& us
    };
    s_pSessionStartConnectTime->Add(labels,
         prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
-        .Observe(((double) startDuration.total_seconds()));
+        .Observe(((double) startDuration.total_milliseconds()) / 1000.0);
 }
 
 boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider()

@@ -520,6 +520,8 @@ private:
             else
                debugMsg = "Closing connection that never started";
          }
+         else if (statsProvider_)
+            statsProvider_->httpNoResponse();
 
          connections_.erase(connectionPtr);
       }
