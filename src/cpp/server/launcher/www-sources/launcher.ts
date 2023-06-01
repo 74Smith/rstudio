@@ -283,6 +283,19 @@ class LauncherUI {
       // populate the available clusters for the default workbench
       this.populateAvailableClusters(workbenchName);
 
+      // Hide the cluster widget entirely when there is only one cluster. This
+      // is a common configuration (probably the most common), and it doesn't
+      // benefit end users to know their sessions are launched on e.g. "Local"
+      // or "Kubernetes" when that's the only option -- we're just leaking
+      // implementation details.
+      const controlClusterVisibility = () => {
+         const hide = this.availableClusters.length === 1;
+         clusterControl.host.style.display = hide ? 'none' : '';
+         clusterControl.host.ariaHidden = `${hide}`;
+      }
+      controlClusterVisibility();
+      this.workbench.addEventListener("change", controlClusterVisibility);
+
       // Change cluster options whenever cluster changes
       this.cluster.addEventListener("change", () => {
          this.showClusterOptions(this.cluster.selectedIndex);
