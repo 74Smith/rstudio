@@ -560,6 +560,50 @@ test('test that using resource profiles changes the behaviour of resource inputs
   });
 });
 
+test('test that using resource profiles with queues changes the behaviour of queue inputs', done => {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('resource_profiles_with_queues.json'),
+    onLauncherUiRendered: () => {
+      try {
+        // we must set an active editor here in order to display the workbench options
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        const profileSelect = document.querySelector('#rstudio_label_resource_profile') as HTMLSelectElement;
+        const queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
+
+        // switch to a non-custom profile, which should disable queue selection
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('interactive');
+
+        // switch to another non-custom profile
+        userEvent.selectOptions(profileSelect, 'large');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('batch');
+
+        // switch to the custom profile, which should enable queue selection
+        userEvent.selectOptions(profileSelect, 'custom');
+        expect(profileSelect.options[3].value).toBe('custom');
+        expect(queueSelect.disabled).toBe(false);
+
+        // modify the queue
+        userEvent.selectOptions(queueSelect, 'normal');
+        expect(queueSelect.value).toBe('normal');
+
+        // switch out of the custom profile, which should revert the modification
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('interactive');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
 // create a test client class that returns something for "fetchAwsRoles" when invoked
 class AwsHomepageClient extends OfflineModel {
   public async fetchAwsRoles(): Promise<string[]> {

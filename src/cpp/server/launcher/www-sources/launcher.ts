@@ -533,6 +533,9 @@ class LauncherUI {
                for (const elem of this.limitElements) {
                   elem.input.disabled = false;
                }
+               if (this.queue) {
+                  this.queue.select.disabled = false;
+               }
             } else {
                for (const elem of this.limitElements) {
                   elem.input.disabled = true;
@@ -545,6 +548,12 @@ class LauncherUI {
                         elem.set(plimit.value);
                      }
                   }
+               }
+               const queue = control.queue();
+               if (queue)
+               {
+                  this.queue.select.disabled = true;
+                  this.queue.set(queue);
                }
             }
             // This should trigger a reflow of content so that newly-disabled or
@@ -653,6 +662,17 @@ class LauncherUI {
          let control = new QueueControl(cluster.queues, cluster.defaultQueue);
          this.queue = control;
          this.options.appendChild(control.make(this.uiOptions));
+
+         // Enable/disable the queue and set its value based on the resource
+         // profile, if present.
+         if (this.resourceProfile) {
+            const queue = this.resourceProfile.queue();
+            if (queue)
+            {
+               this.queue.select.disabled = true;
+               this.queue.set(queue);
+            }
+         }
 
          // Copy first queue settings from previous launch spec if applicable
          if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {
