@@ -879,6 +879,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       std::string jobWorkingDir = pSession->workingDir();
       std::string submissionTime;
       bool jobIsRunning = false;
+      std::string statusDetail;
 
       // Get the activity state doing some retries in case it's being updated by the session
       std::string activityState = getReliableActivityState(pSession);
@@ -928,6 +929,22 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
             continue;
          }
          jobIsRunning = jobStatus == "Running";
+
+         error = json::getOptionalParam(jobObj, "statusMessage", std::string(),
+                                        &statusDetail);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+
+         // Launcher jobs have no distinction between "running" and what
+         // Workbench calls "starting" -- which is a transition period before
+         // the session's port is known. So we create a synthetic status message
+         // for this state.
+         if (statusDetail.empty() && activityState == kActivityStateStarting)
+         {
+            statusDetail = "Waiting for the session to establish a network connection";
+         }
       }
       // When only launcher jobs are enabled, don't expect the job for the session
       else if (options().launcherSessionsEnabled())
@@ -968,6 +985,7 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
       sessionJson["last_state_updated"] = pSession->lastStateUpdated();
       sessionJson["label"] = pSession->label();
       sessionJson["display_name"] = pSession->label();
+      sessionJson["status_detail"] = statusDetail;
 
       if (isRSession)
       {

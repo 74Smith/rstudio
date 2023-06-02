@@ -872,6 +872,9 @@ export default class HomepageClient extends EventTarget {
       if (!this.pendingAutoJoin) { continue; }
       if (session.id !== this.pendingAutoJoin.id) { continue; }
 
+      this.pendingAutoJoin.activity_state = session.activity_state;
+      this.pendingAutoJoin.status_detail = session.status_detail ?? '';
+
       if (session.activity_state === 'running' || this.forceNav) {
         // that event's handlers should not cause a navigation
         this.dispatchEvent(new AutoJoinSessionEvent(session));
@@ -882,8 +885,6 @@ export default class HomepageClient extends EventTarget {
           navigate(session.url, true);
         }, AUTO_JOIN_TRAN_DELAY);
         return;
-      } else if (session.activity_state === 'failed') {
-        this.setPendingAutoJoin(null);
       }
     }
   }

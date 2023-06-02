@@ -57,6 +57,7 @@ export interface ISessionPrimitive extends Indexable {
   job_start_time: string;
   activity_state: string;
   last_state_updated: number;
+  status_detail?: string;
 }
 
 export interface ISession extends ISessionPrimitive, Formatted<ISession> {
@@ -77,6 +78,8 @@ export interface INewSession {
   project_id: string;
   when: number;
   name: string;
+  activity_state?: string;
+  status_detail?: string;
 }
 
 export interface IRecentProject extends Formatted<IRecentProject> {
