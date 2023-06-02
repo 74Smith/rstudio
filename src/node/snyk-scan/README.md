@@ -80,6 +80,20 @@ The managed projects are listed in `src/managed-projects.ts`. Any time we need t
 
 The unmanaged dependencies are listed in `src/unmanaged-dependencies.ts`, and should be updated whenever we update any of their versions, if we introduce new deps, remove old ones, or change their paths. As of now (April 14, 2023), Snyk's unmanaged database does not contain scans for all of our external C++ dependencies yet, which is why some are commented out. If we add a new dependency that does not scan, then make sure to comment on why it will not scan, and whether it may already have vulnerabilities found by another service.
 
+## Software Bill of Materials (SBOM)
+
+Generate an SBOM by performing the following:
+
+1. Ensure that you are authenticated with the Snyk CLI tool first, because `snyk sbom` is utilized by the scripts, which requires an authenticated account.
+2. Ensure that the nginx source files are downloaded and ready
+   ```bash
+   npm run premonitor
+   ```
+3. Generate the SBOM.json file in the current directory
+   ```bash
+   npm run boms
+   ```
+
 ## BOM Schema
 
 The schema for the SBOMs comes from this source: https://cyclonedx.org/schema/bom-1.4.schema.json
