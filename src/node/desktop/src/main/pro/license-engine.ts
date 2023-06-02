@@ -35,13 +35,13 @@ import i18next from 'i18next';
 import { isWithinGracePeriod } from '../../core/activation/license-utils';
 import { FunctionInterval, secondsToMs, sleepPromise } from '../../core/wait-utils';
 import { computeSignature } from '../../native/license.node';
-import { executeJavaScript } from '../utils';
+import { executeJavaScript, getNumericEnvVar } from '../utils';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
 // See src/cpp/desktop/pro/DesktopLocalLicensePro.cpp - localRefreshIntervalMS
-// Interval is 30 seconds as milliseconds
-const LICENSE_REFRESH_INTERVAL_MS = secondsToMs(30);
+const LICENSE_INTERVAL_SECONDS = 30;
+const LICENSE_RETRY_SECONDS = 50;
 
 /**
  * LicenseEngine: responsible for detecting and monitoring license status by launching
@@ -50,7 +50,10 @@ const LICENSE_REFRESH_INTERVAL_MS = secondsToMs(30);
 export class LicenseEngine extends EventEmitter {
   private licenseManager = new LicenseManager();
   private licenseInvoker = new LicenseCommand();
-  private licenseTimer = new FunctionInterval(this.onUpdateLicenseState.bind(this), LICENSE_REFRESH_INTERVAL_MS);
+  private licenseTimer = new FunctionInterval(
+    this.onUpdateLicenseState.bind(this),
+    secondsToMs(getLicenseCheckIntervalSeconds()),
+  );
   mainWindow: BrowserWindow | null = null;
 
   // if true, there is no trial (expired or otherwise)
@@ -277,12 +280,13 @@ export class LicenseEngine extends EventEmitter {
     // checking it or (2) having several sessions running when system was suspended caused
     // unexplained licensing errors upon resume that cleared up when retried after a delay.
     // See https://github.com/rstudio/rstudio-pro/issues/677.
+    const retryDelay = getLicenseRetryDelaySeconds();
     for (let retryAttempt = 1; retryAttempt <= 5; retryAttempt++) {
       if (await this.allowProductUsage()) {
         this.licenseTimer.start();
         return;
       }
-      await sleepPromise(retryAttempt * 50);
+      await sleepPromise(retryAttempt * retryDelay);
     }
 
     // If we reach this point, the license was lost while using the product. This should be a rare
@@ -366,4 +370,34 @@ export class LicenseEngine extends EventEmitter {
   private emitLaunchError(message = '') {
     appState().activation().emitLaunchError(message);
   }
+}
+
+/**
+ * Uses the lower value between the default interval seconds and the
+ * environment variable, to prevent users from extending the license
+ * update check interval beyond the default.
+ * @returns The number of seconds between each license update check.
+ */
+function getLicenseCheckIntervalSeconds(): number {
+  // Suggested value for testing: RSTUDIO_DESKTOP_LICENSE_INTERVAL_SECONDS=3
+  const envVar = getNumericEnvVar('RSTUDIO_DESKTOP_LICENSE_INTERVAL_SECONDS');
+  if (envVar && envVar > 0) {
+    return Math.min(envVar, LICENSE_INTERVAL_SECONDS);
+  }
+  return LICENSE_INTERVAL_SECONDS;
+}
+
+/**
+ * Uses the lower value between the default retry seconds and the
+ * environment variable, to prevent users from extending the license
+ * retry delay beyond the default.
+ * @returns The number of seconds to delay each license check retry.
+ */
+function getLicenseRetryDelaySeconds(): number {
+  // Suggested value for testing: RSTUDIO_DESKTOP_LICENSE_RETRY_SECONDS=0.1
+  const envVar = getNumericEnvVar('RSTUDIO_DESKTOP_LICENSE_RETRY_SECONDS');
+  if (envVar && envVar > 0) {
+    return Math.min(envVar, LICENSE_RETRY_SECONDS);
+  }
+  return LICENSE_RETRY_SECONDS;
 }
