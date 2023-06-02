@@ -810,7 +810,6 @@ Error getIsContainerSession(const boost::shared_ptr<rstudio::job_launcher::clien
    // TODO: Either a plugin supports containers or it doesn't, we could cache
    // these lookups indefinitely and avoid the overhead of making this request
    // on each job submission.
-   bool useHostPorts = false;
    auto handler = [=](const json::Object& cluster) mutable
    {
       std::string defaultImage;
@@ -822,28 +821,24 @@ Error getIsContainerSession(const boost::shared_ptr<rstudio::job_launcher::clien
       }
       hasImage = hasImage || !defaultImage.empty();
 
+      if (!hasImage)
+      {
+         // Non-container jobs *always* use the host network.
+         onSuccess(false, true);
+         return;
+      }
+
+      bool useHostPorts;
       error = json::getOptionalParam(cluster, "containersUseHostNetwork", false, &useHostPorts);
       if (error)
       {
          onError(error);
          return;
       }
+
+      onSuccess(true, useHostPorts);
    };
-   Error error = launcherClient->getCluster(launchParams.cluster(), username, handler, onError);
-   if (error)
-   {
-      return error;
-   }
-
-   if (!hasImage)
-   {
-      // Non-container jobs *always* use the host network.
-      onSuccess(false, true);
-      return Success();
-   }
-
-   onSuccess(true, useHostPorts);
-   return Success();
+   return launcherClient->getCluster(launchParams.cluster(), username, handler, onError);
 }
 
 void getJobsFeatureAvailableRpcHandler(const std::string& username,
