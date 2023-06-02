@@ -49,6 +49,7 @@ interface IModalState {
   canStartSession: boolean;
   workbenches: string[];
   hideWorkbenchSelection: boolean;
+  notify: boolean;
 }
 
 function sizeToContent(el: HTMLElement | null, immediate = false) {
@@ -86,7 +87,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       activeWorkbench: '',
       canStartSession: true,
       workbenches: [],
-      hideWorkbenchSelection: true
+      hideWorkbenchSelection: true,
+      notify: props.remote.getNotifyByDefault()
     };
 
     this.homepageLauncher = null;
@@ -97,6 +99,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.launchProjectSession = this.launchProjectSession.bind(this);
     this.onAutoJoinInputChanged = this.onAutoJoinInputChanged.bind(this);
     this.toggleAutoJoin = this.toggleAutoJoin.bind(this);
+    this.toggleNotify = this.toggleNotify.bind(this);
   }
 
   private onDismiss(accepted: boolean) {
@@ -123,6 +126,39 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       autoJoin: evt.target.checked
     });
     this.props.remote.setAutoJoin(evt.target.checked);
+  }
+
+  private setNotify(value: boolean, permission: string | undefined) {
+    if (typeof Notification === 'undefined') {
+      return;
+    }
+    if (permission === undefined) {
+      permission = Notification.permission;
+    }
+    if (value && permission == 'denied') {
+      if (this.state.notify) {
+        // This might occur when permission is granted but later revoked.
+        this.setState({ notify: false });
+        this.props.remote.setNotifyByDefault(false);
+      }
+      return;
+    }
+    if (permission == 'granted') {
+      this.setState({ notify: value });
+      this.props.remote.setNotifyByDefault(value);
+      return;
+    }
+    Notification.requestPermission().then(result => {
+      this.setNotify(value, result);
+    });
+  }
+
+  private toggleNotify() {
+    this.setNotify(!this.state.notify, undefined);
+  }
+
+  private onNotifyInputChanged(evt: React.ChangeEvent<HTMLInputElement>) {
+    this.setNotify(evt.target.checked, undefined);
   }
 
   private setModalVisible(show = true) {
@@ -174,7 +210,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       workingDir,
       path,
       name,
-      autoJoin: this.state.autoJoin
+      autoJoin: this.state.autoJoin,
+      notify: this.state.notify
     });
 
     try {
@@ -320,6 +357,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
   public render() {
     const disableDismiss = !this.state.activeWorkbench || !this.state.canStartSession;
+    const disableNotifications = typeof Notification === 'undefined' || Notification.permission === 'denied';
     return (
       <Modal
         title={ this.state.title }
@@ -349,6 +387,23 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
               />
               <span style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
             </div>
+            { !disableNotifications && <div
+              id="modal-notification-button"
+              title="When enabled, the page will send a notification when the session is ready."
+              className={ `auto-join${ this.state.notify ? ' checked' : ''}${ disableDismiss? ' disabled' : ''}` }
+              onClick={ this.toggleNotify }
+            >
+              <input
+                type="checkbox"
+                role="checkbox"
+                aria-label="enable notifications"
+                aria-disabled={ disableDismiss }
+                checked={ this.state.notify }
+                onChange={ this.onNotifyInputChanged }
+                disabled={ disableDismiss }
+              />
+              <span style={ { zIndex: 100, display: 'inline-block' } }>Notify when ready</span>
+            </div> }
             <div style={ { flex: 1 } }/>
           </>
         }

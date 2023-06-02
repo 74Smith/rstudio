@@ -56,6 +56,10 @@ import {
   SetPendingAutoJoinEvent,
   UserAction
 } from './Events';
+import rstudioLogo from '../images/logoRStudioIcon.svg';
+import jupyterLabLogo from '../images/jupyterLab.svg';
+import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
+import vsCodeLogo from '../images/vsCode.svg';
 
 interface IErrorProperties {
   [propertyName: string]: string
@@ -81,6 +85,7 @@ const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
 const DEFAULT_AWS_ROLE = 'default-aws-role';
+const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
 
@@ -148,6 +153,10 @@ export default class HomepageClient extends EventTarget {
   // way to detect what might be a sensible default between them.
   protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
 
+  // Recall notification settings.
+  protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
+  protected sessionsNeedingNotifications = new Set();
+
   private retryCount = 0;
   private retryTimer = -1;
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
@@ -182,7 +191,7 @@ export default class HomepageClient extends EventTarget {
     document.addEventListener(
       'visibilitychange',
       () => {
-        if (this.pageIsHidden()) {
+        if (this.pageIsHidden() && !this.hasPendingNotifications()) {
           this.cancelActiveUpdate();
         } else {
           this.poll(this.timestamp, true);
@@ -632,6 +641,28 @@ export default class HomepageClient extends EventTarget {
     return this.pendingAutoJoin.id === id;
   }
 
+  public getNotifyByDefault() {
+    if (typeof Notification === 'undefined') {
+      return false;
+    }
+    // This should only happen when notifications were enabled in the past but
+    // later revoked, and won't take effect until after a reload.
+    if (Notification.permission !== 'granted') {
+      this.setNotifyByDefault(false);
+      return false;
+    }
+    return this.notifyByDefault;
+  }
+
+  public setNotifyByDefault(value: boolean) {
+    this.notifyByDefault = value;
+    window.localStorage.setItem(NOTIFY_BY_DEFAULT, JSON.stringify(this.notifyByDefault));
+  }
+
+  public hasPendingNotifications() {
+    return this.sessionsNeedingNotifications.size != 0;
+  }
+
   public getDefaultAwsRole() {
     return this.defaultAwsRole;
   }
@@ -692,7 +723,8 @@ export default class HomepageClient extends EventTarget {
     workbench: string,
     deleteSessionOnFailure: boolean,
     forceNav = false,
-    autoJoin = true
+    autoJoin = true,
+    notify = true
   ) {
 
     const timestamp = new Date().getTime();
@@ -759,6 +791,10 @@ export default class HomepageClient extends EventTarget {
         this.pendingAutoJoin.url = `${this.pendingAutoJoin.url}?launcher=1`;
       }
 
+      if (notify) {
+        this.sessionsNeedingNotifications.add(newSession.id);
+      }
+
       this.reloadModelNow();
       return;
     }
@@ -806,6 +842,29 @@ export default class HomepageClient extends EventTarget {
     for (const session of this.displayModel.model.sessions) {
       if ([ 'canceled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
         this.markNewSessionUsed(session.id);
+      }
+
+      if (session.activity_state === 'running' && Notification.permission === 'granted' &&
+          this.sessionsNeedingNotifications.delete(session.id)) {
+        // Use the Workbench logo as the icon on the notification (this may not
+        // work on all operating systems or browsers, but it's nice when it does).
+        let icon: string = rstudioLogo;
+        switch(session.workbench) {
+        case JupyterLab:
+          icon = jupyterLabLogo;
+          break;
+        case JupyterNotebook:
+          icon = jupyterNotebookLogo;
+          break;
+        case VSCode:
+          icon = vsCodeLogo;
+          break;
+        }
+        new Notification(
+          'Workbench Session Ready',
+          { body: `"${session.display_name}" is now ready.`,
+            icon: icon,
+            tag: 'posit-workbench' });
       }
 
       if (!this.pendingAutoJoin) { continue; }
@@ -1097,8 +1156,9 @@ export default class HomepageClient extends EventTarget {
 
       }
 
-      // Long poll again if we're not hidden
-      if (!this.pageIsHidden()) {
+      // Poll again unless we're hidden *and* there are no session start
+      // notifications users might be waiting on.
+      if (!this.pageIsHidden() || this.hasPendingNotifications()) {
         this.poll(this.timestamp);
       }
 
