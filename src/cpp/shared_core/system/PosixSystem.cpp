@@ -43,6 +43,13 @@ namespace posix {
 
 namespace {
 
+// Apple uses int for gid_t whereas unix uses uint32
+#ifndef __APPLE__
+   typedef gid_t GIDTYPE;
+#else
+   typedef int GIDTYPE;
+#endif
+
 // Does root ever have more than one group?
 static const int MAX_PRIV_GROUPS = 16;
 
@@ -52,7 +59,6 @@ uid_t s_privUid;
 gid_t s_privGid;
 gid_t s_privGids[MAX_PRIV_GROUPS];
 int s_privNumGroups;
-
 
 // Cache the root uids/gids to keep restorePrivileges from having to call ::getpwuid and ::initgroups. restorePriv is used by
 // rserver-pam's onAfterFork callback, where it can use a vendor api (e.g. centrify) that uses locking that
@@ -78,6 +84,7 @@ Error initSystemPriv(uid_t in_uid)
    s_privUserName = std::string(pPrivPasswd->pw_name);
    s_privNumGroups = MAX_PRIV_GROUPS;
    // avoids ::initgroups call in onAfterFork callback that can use mutexes and hang!
+#ifndef __APPLE__
    if (::getgrouplist(s_privUserName.c_str(), s_privGid, s_privGids, &s_privNumGroups) == -1)
    {
      if (s_privNumGroups == MAX_PRIV_GROUPS)
@@ -86,6 +93,22 @@ Error initSystemPriv(uid_t in_uid)
         s_privGids[0] = 0;
      }
    }
+#else
+   int tmpGids[MAX_PRIV_GROUPS];
+   if (::getgrouplist(s_privUserName.c_str(), s_privGid, tmpGids, &s_privNumGroups) == -1)
+   {
+     if (s_privNumGroups == MAX_PRIV_GROUPS)
+     {
+        s_privNumGroups = 1;
+        tmpGids[0] = 0;
+     }
+   }
+
+   // On apple, need to convert from int to unsigned int to keep type system happy
+   for (int i = 0; i < s_privNumGroups; i++)
+      s_privGids[i] = (gid_t) tmpGids[i];
+#endif
+
    if (s_privNumGroups > MAX_PRIV_GROUPS) // should never happen, but if it does we hopefully only need the first few for pam login etc.
      s_privNumGroups = MAX_PRIV_GROUPS;
    s_privInited = true;
