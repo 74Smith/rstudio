@@ -52,6 +52,8 @@ void sessionStart(const std::string& editor, const std::string& username, boost:
 
 void sessionStartConnect(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
 
+void setActiveUserSessionCount(int count);
+
 } // namespace metrics
 } // namespace server
 } // namespace rstudio

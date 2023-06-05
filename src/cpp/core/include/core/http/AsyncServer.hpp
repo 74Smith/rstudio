@@ -84,6 +84,8 @@ public:
 
    virtual void addStreamingUriPrefix(const std::string& uriPrefix) = 0;
 
+   virtual int getActiveConnectionCount() = 0;
+
 };
 
 class AsyncServerStatsProvider

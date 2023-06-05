@@ -104,6 +104,11 @@ public:
       }
    }
 
+   int getInFlightCount()
+   {
+      return (int) pHttpInFlight_->Value();
+   }
+
    boost::shared_ptr<prometheus::Gauge> pHttpInFlight_;
    boost::shared_ptr<prometheus::Family<prometheus::Histogram>> pHttpResponseTime_;
    boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpResponseSize_;
@@ -114,11 +119,13 @@ public:
 boost::shared_ptr<prometheus::Registry> s_pRegistry;
 std::vector<boost::shared_ptr<prometheus::Collectable>> s_collectors;
 
-boost::shared_ptr<core::http::AsyncServerStatsProvider> s_pHttpStatsProvider;
+boost::shared_ptr<PrometheusStatsProvider> s_pHttpStatsProvider;
 
 boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartTime;
 
 boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartConnectTime;
+
+boost::shared_ptr<prometheus::Gauge> s_pActiveUserSessions;
 
 } // anonymous namespace
 
@@ -177,6 +184,12 @@ void sessionStartConnect(const std::string& sessionEditor, const std::string& us
         .Observe(((double) startDuration.total_milliseconds()) / 1000.0);
 }
 
+void setActiveUserSessionCount(int count)
+{
+   if (s_pActiveUserSessions)
+      s_pActiveUserSessions->Set((double) count);
+}
+
 boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider()
 {
    if (!s_pHttpStatsProvider)
@@ -198,6 +211,8 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
    }
    pResponse->setBody(str);
    pResponse->setStatusCode(200);
+
+   LOG_DEBUG_MESSAGE("Handled metrics request: " + request.debugInfoFinal());
 }
 
 void initialize()
@@ -220,6 +235,12 @@ void initialize()
          .Name(prefix() + "session_startup_and_connect_duration_seconds")
          .Help("Duration in seconds for sessions both started and joined by this server (misses unjoined sessions and inaccurate when load balancing).")
          .Register(*registry())));
+
+   s_pActiveUserSessions.reset(&(prometheus::BuildGauge()
+      .Name(prefix() + "active_user_sessions")
+      .Help("Number of active user login sessions from this server.")
+      .Register(*registry())
+      .Add({})));
 }
 
 } // namespace metrics
