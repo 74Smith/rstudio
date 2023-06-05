@@ -92,6 +92,8 @@ $ sudo rstudio-server restart
 
 You only need to run the `license-server` command once; Posit Workbench saves the server name and will use it on each subsequent startup.
 
+When operating Workbench within a containerization system like Docker, it may also be necessary to specify the `RSW_LICENSE_SERVER` environment variable on the container host. Assuming you use an [official Workbench docker image](https://hub.docker.com/r/rstudio/rstudio-workbench), the container's startup script will check whether this environment variable is defined as it starts the Workbench server process, and automatically run the necessary license server commands. This prevents you from having to access the container and manually run these commands every time. As with the `RSW_LICENSE` environment variable, this is best placed in a `.bashrc` or any similar `rc` file, so that you only have to set it once.
+
 Depending on your system configuration, it is possible that the Posit Workbench service will be started before the service which allows hostname resolution (this is known to be the case for example on some Amazon EC2 systems). If this is the case, you'll want to specify the license server using a private IP address rather than a hostname, so that Posit Workbench can acquire a license immediately when starting up.
 
 ::: {.callout-note}
@@ -108,7 +110,7 @@ $ sudo rstudio-server deactivate-offline-request <product-key>
 
 Workbench supports three methods for connecting to a license server. You can select the method by specifying the license server as follows:
 
-#### Connecting over TCP
+#### 1. Connecting over TCP
 
 *Example*
 
@@ -120,7 +122,7 @@ By default, the Posit Workbench License Server listens via raw TCP on port 8989.
 
 If you wish to use a different port, you will need to specify the port in `/etc/rsp-license-server.conf`, and specify `license-server` to Posit Workbench as `<server-hostname-or-ip:port>`.
 
-#### Connecting over HTTPS
+#### 2. Connecting over HTTPS
 
 *Example*
 
@@ -134,7 +136,7 @@ Configuring the license server for HTTPS support is outside the scope of this gu
 
 [Configuring TurboFloat Server for HTTPS Communication](https://wyday.com/limelm/help/turbofloat-server/#config-https)
 
-#### Connecting to a hosted server
+#### 3. Connecting to a hosted server
 
 *Example*
 
