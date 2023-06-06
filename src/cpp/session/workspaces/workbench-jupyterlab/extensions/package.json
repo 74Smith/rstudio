@@ -52,7 +52,7 @@
   "dependencies": {
     "@jupyterlab/application": "^3.6.1",
     "@jupyterlab/apputils": "^3.6.1",
-    "@jupyterlab/buildutils": "^3.6.1",
+    "@jupyterlab/buildutils": "^4.0.1",
     "@jupyterlab/coreutils": "^5.6.1",
     "@jupyterlab/notebook": "^3.6.1",
     "@jupyterlab/services": "^6.6.1",
