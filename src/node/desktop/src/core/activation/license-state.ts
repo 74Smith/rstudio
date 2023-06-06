@@ -29,34 +29,38 @@ export function licenseStatusIsActive(licenseStatus: LicenseStatus): boolean {
 }
 
 export type LicenseState = {
-  status: LicenseStatus;
-  licenseKey: string;
+  daysLeft: number;
+  expiration: number;
   hasKey: boolean;
   hasTrial: boolean;
-  licenseFile: string;
+  initialized: boolean;
   licensee: string;
-  expiration: number;
-  daysLeft: number;
   licenseEngine: string;
+  licenseFile: string;
+  licenseKey: string;
   licenseScope: string;
   result: number;
-  ts: number;
+  status: LicenseStatus;
   trialType: string; // only exists for trial
+  ts: number;
 };
 
 export function getLicenseStateAsMessage(licenseState: LicenseState, includeNonAlert?: boolean): string {
+  const daysLeft = licenseState.daysLeft as number;
   if (licenseState.status === LicenseStatus.LicenseEvaluation) {
-    if (isNearToExpiration(licenseState.daysLeft) || includeNonAlert) {
+    if (isNearToExpiration(daysLeft) || includeNonAlert) {
       return i18next.t('licenseDialog.licenseEvaluationEndsInText', {
-        expirationTime: daysLeftStr(licenseState.daysLeft),
+        expirationTime: daysLeftStr(daysLeft),
       });
     }
   } else if (licenseState.status === LicenseStatus.LicenseActivated) {
-    if (isNearToExpiration(licenseState.daysLeft) || includeNonAlert) {
-      return i18next.t('licenseDialog.licenseWillExpireInText', { expirationTime: daysLeftStr(licenseState.daysLeft) });
+    if (isNearToExpiration(daysLeft) || includeNonAlert) {
+      return i18next.t('licenseDialog.licenseWillExpireInText',
+        { expirationTime: daysLeftStr(daysLeft) });
     }
   } else if (licenseState.status === LicenseStatus.LicenseExpired) {
-    if (isWithinGracePeriod(licenseState.daysLeft, licenseState.expiration)) {
+    const expiration = licenseState.expiration as number;
+    if (isWithinGracePeriod(daysLeft, expiration)) {
       return i18next.t('licenseDialog.licenseExpiredGracePeriodText');
     } else {
       return i18next.t('licenseDialog.licenseExpiredText');

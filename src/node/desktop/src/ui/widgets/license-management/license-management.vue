@@ -108,9 +108,6 @@ export default {
     this.getLicenseData();
   },
   methods: {
-    doQuitApplication() {
-      (window as any).desktopBridge.onSessionQuit();
-    },
     // Retrieve license data
     getLicenseStatusDescription() {
       (window as any).desktopBridge.getLicenseStatusDescription((response: string) => {
@@ -183,9 +180,7 @@ export default {
     closeLicenseManagement() {
       this.getLicenseData();
       nextTick(() => {
-        if (this.licenseIsExpired) {
-          this.doQuitApplication();
-        }
+        (window as any).licenseDialogCallbacks.closeDialog({ shouldQuit: this.licenseIsExpired });
         window.close();
       });
     },

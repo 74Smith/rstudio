@@ -57,10 +57,6 @@ import { activateWindow, focusedWebContents } from './window-utils';
 import { getenv } from '../core/environment';
 import { safeError } from '../core/err';
 
-// start pro-only imports
-import { LicenseManagementWindow } from '../ui/widgets/license-management';
-// end pro-only-imports
-
 export enum PendingQuit {
   PendingQuitNone,
   PendingQuitAndExit,
@@ -939,51 +935,6 @@ export class GwtCallback extends EventEmitter {
       }
       return resolveTemplateVar(varName, this.errorPageData);
     });
-
-    // pro-only license start
-
-    ipcMain.on('desktop_show_license_dialog', () => {
-      const licenseManagement = new LicenseManagementWindow(this.mainWindow.window);
-      licenseManagement
-        .showModal()
-        .then(() => {})
-        .catch(() => {});
-    });
-
-    ipcMain.handle('desktop_get_license_status_description', async () => {
-      return appState().activation().licenseStatusDescription();
-    });
-
-    ipcMain.handle('desktop_get_license_state_message', async (_event, includeLicensee?: boolean) => {
-      return appState().activation().licenseStateMessage(includeLicensee);
-    });
-
-    ipcMain.handle('desktop_get_license_key', async () => {
-      return appState().activation().licenseKey();
-    });
-
-    ipcMain.handle('desktop_get_licensee', async () => {
-      return appState().activation().licensee();
-    });
-
-    ipcMain.handle('desktop_get_license_status', async () => {
-      return appState().activation().licenseStatus();
-    });
-
-    ipcMain.handle('desktop_allow_product_usage', () => {
-      GwtCallback.unimpl('desktop_allow_product_usage');
-      return true;
-    });
-
-    ipcMain.handle('desktop_remove_license', async () => {
-      return appState().activation().removeLicense();
-    });
-
-    ipcMain.handle('desktop_activate_license', async (_event, filePath: string) => {
-      return appState().activation().activateLicense(filePath);
-    });
-
-    // pro-only license end
   }
 
   addMacOSVersionError(): void {

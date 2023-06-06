@@ -17,6 +17,7 @@ import { BrowserWindow } from 'electron';
 import { EventEmitter } from 'events';
 import { FilePath } from '../core/file-path';
 import { LicenseEngine } from './pro/license-engine';
+import { LicenseCallback } from './pro/license-callback';
 
 export class DesktopActivation extends EventEmitter {
   static LAUNCH_FIRST_SESSION = 'desktop-activation-launch_first_session';
@@ -25,6 +26,12 @@ export class DesktopActivation extends EventEmitter {
   // pro-only start
   static DETECT_LICENSE = 'desktop-activation-detect_license';
   private licenseEngine: LicenseEngine = new LicenseEngine();
+  licenseCallback?: LicenseCallback;
+
+  constructor() {
+    super();
+    this.licenseCallback = new LicenseCallback();
+  }
   // pro-only end
 
   getInitialLicense(installPath: FilePath, devMode: boolean): void {
@@ -98,11 +105,11 @@ export class DesktopActivation extends EventEmitter {
     return this.licenseEngine.licenseStateMessage(true, includeLicensee);
   }
 
-  async licenseKey(): Promise<string> {
+  licenseKey(): string {
     return this.licenseEngine.getLicenseKey();
   }
 
-  async licensee(): Promise<string> {
+  licensee(): string {
     return this.licenseEngine.getLicensee();
   }
 
