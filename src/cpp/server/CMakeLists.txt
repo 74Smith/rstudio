@@ -298,6 +298,12 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_PAM_PROFILE}
            DESTINATION ${RSERVER_PAM_DIR})
 
+   # install grafana dashboards
+   set(RSERVER_GRAFANA_DIR "extras/grafana")
+   set(RSERVER_GRAFANA_DASHBOARD "${RSERVER_GRAFANA_DIR}/workbench-dashboard.json")
+   install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_GRAFANA_DASHBOARD}
+           DESTINATION ${RSERVER_GRAFANA_DIR})
+
    # install configured upstart profile
    set(RSERVER_UPSTART_DIR "extras/upstart")
    set(RSERVER_UPSTART_PROFILE "${RSERVER_UPSTART_DIR}/rstudio-server.conf")
