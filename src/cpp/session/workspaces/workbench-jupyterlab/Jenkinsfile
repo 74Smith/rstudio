@@ -53,7 +53,7 @@ pipeline {
         script {
           dir(srcDir) {
             extVersion = sh(
-              script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR}",
+              script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR} debug",
               returnStdout: true).trim()
           }
           dir(extDir) {
