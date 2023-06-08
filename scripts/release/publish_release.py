@@ -483,8 +483,12 @@ def rstudio_dash_com_update_builds(
             contents = f.read()
 
         data = yaml.safe_load(contents)
+        data["rstudio"]["open_source"]["stable"]["desktop"]["ver"] = release
+        data["rstudio"]["open_source"]["stable"]["server"]["ver"] = release
         data["rstudio"]["open_source"]["preview"]["ver"] = release
-        data["rstudio"]["open_source"]["preview"]["date"] = release_date()
+        data["rstudio"]["pro"]["stable"]["desktop"]["ver"] = release
+        data["rstudio"]["pro"]["stable"]["server"]["ver"] = release
+        data["rstudio"]["pro"]["stable"]["session"]["ver"] = release
 
         contents = yaml.dump(data, indent=2, default_flow_style=False)
         with open(filename, "w") as f:

@@ -22,20 +22,22 @@ declare const LICENSE_MANAGEMENT_WEBPACK_ENTRY: string;
 declare const LICENSE_MANAGEMENT_PRELOAD_WEBPACK_ENTRY: string;
 
 export class LicenseManagementWindow extends ModalDialog<LicenseCallbackData | null> {
-  constructor(parentWindow: BrowserWindow) {
+  constructor(parentWindow?: BrowserWindow) {
     super(LICENSE_MANAGEMENT_WEBPACK_ENTRY, LICENSE_MANAGEMENT_PRELOAD_WEBPACK_ENTRY, parentWindow);
+    this.setResizable(false);
   }
 
   async onShowModal(): Promise<LicenseCallbackData | null> {
     this.webContents.send('initialize', { count: 5 });
 
     return new Promise((resolve) => {
-      // this.addIpcHandler('event-name', (event, params) => {
-      // return '';
-      // });
       this.on('closed', () => {
         logger().logDebug('Close license dialog event');
         return resolve(null);
+      });
+
+      this.addIpcHandler('desktop_license_dialog_close', async (event_, data: LicenseCallbackData) => {
+        resolve(data);
       });
     });
   }

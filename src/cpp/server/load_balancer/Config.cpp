@@ -1157,8 +1157,6 @@ bool Config::isValidNode(const std::string hostAndPort) const
    std::string hostName;
    if (cpos != std::string::npos && hostAndPort.size() > cpos + 1)
    {
-      // TODO: remove this one
-      LOG_DEBUG_MESSAGE("Removing port number in isValidNode");
       hostName = hostAndPort.substr(cpos + 1);
    }
    else

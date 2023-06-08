@@ -29,6 +29,7 @@ interface ResourceProfile {
    name: string;
    displayName?: string;
    limits: Array<ResourceLimit>;
+   queue?: string;
 }
 
 interface SessionLang {

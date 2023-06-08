@@ -40,6 +40,7 @@ interface ResourceProfile {
     name: string;
     displayName?: string;
     limits: Array<ResourceLimit>;
+    queue?: string;
 }
 interface SessionLang {
     name: string;
@@ -204,6 +205,7 @@ declare class ResourceProfileControl extends LauncherControl {
     isCustom(): boolean;
     profile(): string;
     limits(): Array<ResourceLimit>;
+    queue(): string | null;
     set(value: string): void;
     select: HTMLSelectElement;
 }

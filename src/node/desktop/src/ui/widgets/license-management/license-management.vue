@@ -108,10 +108,6 @@ export default {
     this.getLicenseData();
   },
   methods: {
-    doQuitApplication() {
-      // TODO: quit the application
-      window.alert('TODO: quit RStudio due to license expiry');
-    },
     // Retrieve license data
     getLicenseStatusDescription() {
       (window as any).desktopBridge.getLicenseStatusDescription((response: string) => {
@@ -183,10 +179,8 @@ export default {
     },
     closeLicenseManagement() {
       this.getLicenseData();
-      nextTick(()=>{
-        if (this.licenseIsExpired) {
-          this.doQuitApplication();
-        }
+      nextTick(() => {
+        (window as any).licenseDialogCallbacks.closeDialog({ shouldQuit: this.licenseIsExpired });
         window.close();
       });
     },
@@ -276,10 +270,12 @@ export default {
 </template>
 
 <style>
+  body {
+    font-family: 'Lucida Grande', 'Lucida Sans Unicode', Helvetica, sans-serif;
+    font-size: 10pt;
+  }
   .dialog-container {
     margin: 16px 6px;
-    font-size: 10pt;
-    font-family: 'Helvetica', 'Arial', sans-serif;
   }
   .dialog-header {
     text-align: center;
@@ -292,10 +288,9 @@ export default {
   }
   .dialog-content {
     padding: 20px;
-    outline: 1px solid;
-    outline-color: black;
+    outline: 1px solid #c0c0c0;
     border-radius: 4px;
-    background-color: #e1e2e5;
+    background: #f3f4f4;
     height: 200px;
   }
   .dialog-actions {
@@ -306,7 +301,7 @@ export default {
   }
   .dialog-footer {
     text-align: right;
-    margin-top: 20px;
+    margin-top: 12px;
     float: bottom;
   }
   .dialog-footer button {
@@ -322,15 +317,28 @@ export default {
     opacity: 60%;
     pointer-events: none;
   }
+  a {
+    color: rgb(68, 112, 153);
+  }
   input {
     width: 100%;
+    border: none;
+    outline: 1px solid #c0c0c0;
   }
   button {
     cursor: pointer;
+    font-family: 'Lucida Grande', 'Lucida Sans Unicode', Helvetica, sans-serif;
+    border: 1px solid #c0c0c0;
+    border-radius: 4px;
+    height: 24px;
+    background-color: white;
+    box-shadow: 0 1px 3px rgba(0,0,0,.1);
+    padding: 0 1rem;
   }
   .default-button {
     color: white;
-    background-color: black;
+    background-color: rgb(50, 118, 181);
+    border-color: rgb(50, 118, 181);
   }
   /**
    * :focus style is explicitly defined because if the
@@ -343,5 +351,6 @@ export default {
   }
   .disabled-button {
     cursor: default;
+    background-color: #eeeeee;
   }
 </style>

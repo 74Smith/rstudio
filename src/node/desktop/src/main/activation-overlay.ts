@@ -17,15 +17,21 @@ import { BrowserWindow } from 'electron';
 import { EventEmitter } from 'events';
 import { FilePath } from '../core/file-path';
 import { LicenseEngine } from './pro/license-engine';
+import { LicenseCallback } from './pro/license-callback';
 
 export class DesktopActivation extends EventEmitter {
   static LAUNCH_FIRST_SESSION = 'desktop-activation-launch_first_session';
   static LAUNCH_ERROR = 'desktop-activation-launch_error';
 
   // pro-only start
-  static LICENSE_LOST = 'desktop-activation-license_lost';
   static DETECT_LICENSE = 'desktop-activation-detect_license';
   private licenseEngine: LicenseEngine = new LicenseEngine();
+  licenseCallback?: LicenseCallback;
+
+  constructor() {
+    super();
+    this.licenseCallback = new LicenseCallback();
+  }
   // pro-only end
 
   getInitialLicense(installPath: FilePath, devMode: boolean): void {
@@ -73,11 +79,6 @@ export class DesktopActivation extends EventEmitter {
   emitDetectLicense(): void {}
 
   /**
-   * license has been lost while using the program
-   */
-  emitLicenseLostSignal(): void {}
-
-  /**
    * no longer need to show a license warning bar
    */
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -87,23 +88,28 @@ export class DesktopActivation extends EventEmitter {
     return this.licenseEngine;
   }
 
-  allowProductUsage(): boolean {
-    return true;
+  /**
+   * Verifies the license state and determines if product usage
+   * is allowed.
+   * @returns true if product usage is allowed, false otherwise.
+   */
+  async allowProductUsage(): Promise<boolean> {
+    return this.licenseEngine.allowProductUsage();
   }
 
   /**
    * @returns License state description if expired or within certain time window before
    * expiring, otherwise empty string.
    */
-  async licenseStateMessage(): Promise<string> {
-    return this.licenseEngine.licenseStateMessage();
+  async licenseStateMessage(includeLicensee?: boolean): Promise<string> {
+    return this.licenseEngine.licenseStateMessage(true, includeLicensee);
   }
 
-  async licenseKey(): Promise<string> {
+  licenseKey(): string {
     return this.licenseEngine.getLicenseKey();
   }
 
-  async licensee(): Promise<string> {
+  licensee(): string {
     return this.licenseEngine.getLicensee();
   }
 

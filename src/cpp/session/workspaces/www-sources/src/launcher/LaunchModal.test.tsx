@@ -490,6 +490,33 @@ test('test that launcher displays a message when VS Code session components are 
   });
 });
 
+test('test that the Cluster widget is visible only when multiple Launcher clusters are available', done => {
+  // Take the model without workbenches
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+
+        // Multiple clusters are available for RStudio Pro, so the cluster
+        // dialog should be visible.
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+        const clusterContainer = document.querySelector('#rstudio_group_cluster') as HTMLSelectElement;
+        expect(clusterContainer.style.display).toBe('');
+
+        // But only one cluster is available for VS Code, so the cluster dialog
+        // should be hidden.
+        act(() => userEvent.click(editorSelector.children[3] as HTMLDivElement));
+        expect(clusterContainer.style.display).toBe('none');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
 test('test that using resource profiles changes the behaviour of resource inputs', done => {
   testModal({
     rpcUrlPrefix: loadLauncherGetInfo('resource_profiles.json'),
@@ -524,6 +551,50 @@ test('test that using resource profiles changes the behaviour of resource inputs
         // switch out of the custom profile, which should revert the modification
         userEvent.selectOptions(profileSelect, 'default');
         expect(memoryInput.value).toBe('4096');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
+test('test that using resource profiles with queues changes the behaviour of queue inputs', done => {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('resource_profiles_with_queues.json'),
+    onLauncherUiRendered: () => {
+      try {
+        // we must set an active editor here in order to display the workbench options
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        const profileSelect = document.querySelector('#rstudio_label_resource_profile') as HTMLSelectElement;
+        const queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
+
+        // switch to a non-custom profile, which should disable queue selection
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('interactive');
+
+        // switch to another non-custom profile
+        userEvent.selectOptions(profileSelect, 'large');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('batch');
+
+        // switch to the custom profile, which should enable queue selection
+        userEvent.selectOptions(profileSelect, 'custom');
+        expect(profileSelect.options[3].value).toBe('custom');
+        expect(queueSelect.disabled).toBe(false);
+
+        // modify the queue
+        userEvent.selectOptions(queueSelect, 'normal');
+        expect(queueSelect.value).toBe('normal');
+
+        // switch out of the custom profile, which should revert the modification
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('interactive');
 
         done();
       } catch (err) {

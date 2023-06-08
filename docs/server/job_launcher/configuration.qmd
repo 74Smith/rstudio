@@ -54,7 +54,7 @@ launcher-default-cluster=Kubernetes
 launcher-sessions-callback-address=http://10.15.44.30:8787
 
 launcher-use-ssl=1
-launcher-sessions-container-image=rstudio:R-3.5
+launcher-sessions-container-image=rstudio:R-4.2
 launcher-sessions-container-run-as-root=0
 launcher-sessions-create-container-user=1
 ```

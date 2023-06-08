@@ -33,6 +33,7 @@ export interface SessionLauncherParams {
   path: string
   name: string
   autoJoin?: boolean;
+  notify?: boolean;
 }
 
 export default class SessionLauncher {
@@ -45,6 +46,7 @@ export default class SessionLauncher {
   private path!: string;
   private name!: string;
   private autoJoin = true;
+  private notify = false;
 
   constructor({
     path = '',
@@ -143,7 +145,8 @@ export default class SessionLauncher {
       workbench,
       deleteSessionOnFailure,
       forceNav,
-      this.autoJoin
+      this.autoJoin,
+      this.notify
     );
   }
 }

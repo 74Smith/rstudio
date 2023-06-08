@@ -13,27 +13,35 @@
  *
  */
 
-import { BrowserWindow } from 'electron';
+import { app, BrowserWindow } from 'electron';
 import { FilePath } from '../../core/file-path';
 
+import EventEmitter from 'events';
+import i18next from 'i18next';
 import { LicError } from '../../core/activation/license-error';
 import { LicenseManager, LicenseMode } from '../../core/activation/license-manager';
-import { LicenseCommand } from './license-command';
-import { appState } from '../app-state';
-import { findLicenseManagerPath } from './utils-pro';
-import EventEmitter from 'events';
-import { DesktopActivation } from '../activation-overlay';
-import { logger } from '../../core/logger';
 import {
   getLicenseStateAsMessage,
   LicenseState,
   licenseStateFromJsonString,
   LicenseStatus,
+  licenseStatusIsActive,
 } from '../../core/activation/license-state';
-import i18next from 'i18next';
+import { isWithinGracePeriod } from '../../core/activation/license-utils';
+import { logger } from '../../core/logger';
+import { FunctionInterval, secondsToMs, sleepPromise } from '../../core/wait-utils';
 import { computeSignature } from '../../native/license.node';
+import { LicenseManagementWindow } from '../../ui/widgets/license-management';
+import { appState } from '../app-state';
+import { LicenseCommand } from './license-command';
+import { findLicenseManagerPath } from './utils-pro';
+import { executeJavaScript, getNumericEnvVar } from '../utils';
 
 export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
+
+// See src/cpp/desktop/pro/DesktopLocalLicensePro.cpp - localRefreshIntervalMS
+const LICENSE_INTERVAL_SECONDS = 30;
+const LICENSE_RETRY_SECONDS = 50;
 
 /**
  * LicenseEngine: responsible for detecting and monitoring license status by launching
@@ -42,7 +50,13 @@ export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 export class LicenseEngine extends EventEmitter {
   private licenseManager = new LicenseManager();
   private licenseInvoker = new LicenseCommand();
-  mainWindow: BrowserWindow | null = null;
+  private licenseState?: LicenseState;
+  private licenseManagement?: LicenseManagementWindow;
+  private mainWindow?: BrowserWindow;
+  private licenseTimer = new FunctionInterval(
+    this.onUpdateLicenseState.bind(this),
+    secondsToMs(getLicenseCheckIntervalSeconds()),
+  );
 
   // if true, there is no trial (expired or otherwise)
   hasNoTrial = false;
@@ -64,7 +78,25 @@ export class LicenseEngine extends EventEmitter {
    */
   detectLicense() {
     // TODO - implement
-    appState().activation().emit(DesktopActivation.LAUNCH_FIRST_SESSION);
+
+    // part of src/cpp/desktop/pro/DesktopLocalLicensePro.cpp LocalLicense::acquireLicense()
+    this.licenseInvoker.runLicenseJSONCommand('get-verify')
+      .then(({ json, code }) => {
+        const licenseState = licenseStateFromJsonString(JSON.stringify(json));
+        switch(code) {
+          case LicError.OK:
+            if (!licenseState.initialized) {
+              this.initializeLicenseSystem();
+            }
+            this.checkForLicenseKey();
+            break;
+          default:
+            this.emitLaunchError();
+        }
+      })
+      .catch((err) => {
+        logger().logError('detectLicense() failure');
+      });
   }
 
   /**
@@ -84,15 +116,29 @@ export class LicenseEngine extends EventEmitter {
     return true;
   }
 
-  allowProductUsage(): LicError {
-    // TODO - implement
-    return LicError.OK;
+  async allowProductUsage(): Promise<boolean> {
+    return this.getLicenseState()
+      .then((licenseState) => {
+        return (
+          licenseStatusIsActive(licenseState.status) ||
+          (licenseState.status === LicenseStatus.LicenseExpired &&
+            isWithinGracePeriod(licenseState.daysLeft, licenseState.expiration))
+        );
+      })
+      .catch((err) => {
+        logger().logError(err);
+        return false;
+      });
   }
 
-  async licenseStateMessage(includeNonAlert = true): Promise<string> {
+  async licenseStateMessage(includeNonAlert = true, includeLicensee = false): Promise<string> {
     return this.getLicenseState()
       .then((licenseState: LicenseState) => {
-        return getLicenseStateAsMessage(licenseState, includeNonAlert);
+        let msg = '';
+        if (includeLicensee) {
+          msg = `${i18next.t('licenseDialog.licenseeLabel')}: ${licenseState.licensee}\n`;
+        }
+        return msg.concat(getLicenseStateAsMessage(licenseState, includeNonAlert));
       })
       .catch((err) => {
         logger().logError(err);
@@ -130,16 +176,16 @@ export class LicenseEngine extends EventEmitter {
     return LicenseMode.LICENSE_UNKNOWN;
   }
 
-  async getLicenseKey(): Promise<string> {
-    return (await this.getLicenseState()).licenseKey;
+  getLicenseKey(): string {
+    return this.licenseState?.licenseKey ?? '';
   }
 
-  async getLicensee(): Promise<string> {
-    return (await this.getLicenseState()).licensee;
+  getLicensee(): string {
+    return this.licenseState?.licensee ?? '';
   }
 
-  async getLicenseFile(): Promise<string> {
-    return (await this.getLicenseState()).licenseFile;
+  getLicenseFile(): string {
+    return this.licenseState?.licenseFile ?? '';
   }
 
   async getLicenseStatus(): Promise<string> {
@@ -161,11 +207,11 @@ export class LicenseEngine extends EventEmitter {
       .then(({ json, code }) => {
         switch (code) {
           case LicError.OK: {
-            const licenseState = licenseStateFromJsonString(JSON.stringify(json));
-            if (licenseState.status === LicenseStatus.LicenseExpired) {
+            this.licenseState = licenseStateFromJsonString(JSON.stringify(json));
+            if (this.licenseState.status === LicenseStatus.LicenseExpired) {
               // The license may be valid and successfully activated; however, it could have expired already.
               // Instead of returning success, return the relevant expiration message.
-              errorMessage = getLicenseStateAsMessage(licenseState);
+              errorMessage = getLicenseStateAsMessage(this.licenseState);
               logger().logWarning(errorMessage);
             }
             break;
@@ -182,6 +228,7 @@ export class LicenseEngine extends EventEmitter {
         logger().logWarning(errorMessage);
         logger().logError(err);
       });
+
     return errorMessage;
   }
 
@@ -189,9 +236,9 @@ export class LicenseEngine extends EventEmitter {
    * Remove license file by deleting the .lic file.
    * @returns a message to communicate the result of the license removal.
    */
-  async removeLicenseFile(): Promise<string> {
+  removeLicenseFile(): string {
     let errorMessage = '';
-    const licenseLocation = await this.getLicenseFile();
+    const licenseLocation = this.getLicenseFile();
     const licenseFile = new FilePath(licenseLocation);
 
     if (!licenseFile.existsSync()) {
@@ -205,41 +252,214 @@ export class LicenseEngine extends EventEmitter {
       }
     }
 
+    this.detectLicense();
     return errorMessage;
   }
 
-  getMainWindow(): BrowserWindow | null {
+  getMainWindow(): BrowserWindow | undefined {
     return this.mainWindow;
   }
 
-  showLicenseDialog(showQuitButton: boolean) {
-    // TODO - implement
+  showLicenseDialog() {
+    if (this.licenseManagement) {
+      return;
+    }
+
+    this.licenseManagement = new LicenseManagementWindow(this.mainWindow);
+    this.licenseManagement.showModal()
+      .then((data) => {
+        this.licenseManagement = undefined;
+        const [dialogData] = data;
+        if (dialogData?.shouldQuit) {
+          app.quit();
+        } else {
+          this.detectLicense();
+        }
+      })
+      .catch((err) => { logger().logError(err); });
   }
 
   getLicenseManager(): LicenseManager {
     return this.licenseManager;
   }
 
+  /**
+   * This function is called periodically to verify if the user should be allowed to
+   * continue their usage of RStudio. If the user's license has expired, or if they
+   * have an invalid license, we will:
+   *   1) silently retry license detection automatically in case something went wrong
+   *   2) ask the user if they'd like to retry
+   * If after the retries, we still can't detect an active, valid license, then we will
+   * prompt the user to restart RStudio and quit the application once they acknowledge
+   * the message.
+   *
+   * See QT equivalent: src/cpp/desktop/pro/DesktopLocalLicensePro.cpp
+   */
+  private async onUpdateLicenseState() {
+    if (await this.allowProductUsage()) {
+      return;
+    }
+
+    this.licenseTimer.stop();
+
+    // Try to silently deal with cases where: (1) computer was suspended in the middle of
+    // previous updateLicenseState(), allowing the license result metadata to expire before
+    // checking it or (2) having several sessions running when system was suspended caused
+    // unexplained licensing errors upon resume that cleared up when retried after a delay.
+    // See https://github.com/rstudio/rstudio-pro/issues/677.
+    const retryDelay = getLicenseRetryDelaySeconds();
+    for (let retryAttempt = 1; retryAttempt <= 5; retryAttempt++) {
+      if (await this.allowProductUsage()) {
+        this.licenseTimer.start();
+        return;
+      }
+      await sleepPromise(retryAttempt * retryDelay);
+    }
+
+    // If we reach this point, the license was lost while using the product. This should be a rare
+    // occurrence.
+    if (!this.mainWindow) {
+      logger().logError(new Error('Error occurred in main window while showing license manage prompt dialog'));
+      this.licenseTimer.start();
+      return null;
+    }
+
+    // Give the user an opportunity to select a valid license, or to quit RStudio. Upon restart,
+    // will have the option to manage the license.
+    const licenseStateMessage = await this.licenseStateMessage();
+    await executeJavaScript(
+      this.mainWindow.webContents,
+      `window.desktopHooks.promptToManageLicense('${licenseStateMessage}')`,
+    ).catch((error) => {
+      logger().logError(new Error('Error occurred while showing license manage prompt dialog: ' + error));
+      this.licenseTimer.start();
+    });
+  }
+
+  private async updateLicenseWarningBar() {
+    const mainWindow = this.getMainWindow();
+    if (!mainWindow) {
+      logger().logError(new Error('Error occurred while displaying license expiry warning bar'));
+      return;
+    }
+    const licenseStateMessage = await this.licenseStateMessage(false);
+    await executeJavaScript(
+      mainWindow.webContents,
+      `window.desktopHooks.updateLicenseWarningBar("${licenseStateMessage}")`,
+    );
+  }
+
   // steps performed to initialize license system and check for a license
 
   // license-manager initialize (if needed)
   private initializeLicenseSystem() {
-    // TODO - implement
+    const args = [ '--userspace' ];
+    this.licenseInvoker
+      .runLicenseJSONCommand('initialize', args)
+      .then(({ json, code }) => {
+        switch (code) {
+          case LicError.OK:
+          case LicError.TRIAL_EXPIRED:
+          case LicError.VM:
+            if (code === LicError.VM) {
+              // show VM needs Internet message
+            }
+            this.checkForLicenseKey();
+            break;
+          default:
+            this.emitLaunchError(`Error initializing license system: ${JSON.stringify(json)}`);
+        }
+      })
+      .catch((err) => {
+        logger().logError(err);
+      });
+  }
+
+  private determineTrialType() {
+    this.licenseManager.mode = this.trialType === 'FILE' ?
+      LicenseMode.LICENSE_LOCAL_FILE : LicenseMode.LICENSE_TRIAL;
+    this.checkLicenseStatus();
   }
 
   // look for a license key
   private checkForLicenseKey() {
-    // TODO - implement
-  }
-
-  // determine trial type, if any
-  private determineTrialType() {
-    // TODO - implement
+    this.licenseInvoker
+      .runLicenseJSONCommand('status-offline')
+      .then(({ json, code }) => {
+        this.licenseState = licenseStateFromJsonString(JSON.stringify(json));
+        switch(code) {
+          case LicError.OK:
+            if (this.licenseState.hasTrial && this.licenseState.trialType) {
+              const trialType = this.licenseState.trialType.toLowerCase();
+              if (trialType === 'unverified') {
+                this.trialType = 'UNVERIFIED';
+              } else if (trialType === 'verified') {
+                this.trialType = 'VERIFIED';
+              } else if (trialType === 'file') {
+                this.trialType = 'FILE';
+              }
+            }
+            if (this.licenseState.licenseKey) {
+              // determine trial type, if any
+              this.determineTrialType();
+            } else {
+              this.licenseManager.mode = this.licenseState.licenseFile ?
+                LicenseMode.LICENSE_LOCAL_FILE : LicenseMode.LICENSE_LOCAL;
+              this.checkLicenseStatus();
+            }
+            break;
+          default:
+            this.emitLaunchError();
+        }
+      })
+      .catch((err) => {
+        logger().logError(err);
+      });
   }
 
   // finally, see if we have a valid license based on detected configuration
   private checkLicenseStatus() {
-    // TODO - implement
+    switch (this.licenseManager.mode) {
+      case LicenseMode.LICENSE_TRIAL:
+      case LicenseMode.LICENSE_LOCAL:
+      case LicenseMode.LICENSE_LOCAL_FILE:
+        // reset with new local license
+        break;
+      case LicenseMode.LICENSE_UNKNOWN:
+      default:
+        this.emitLaunchError('Unsupported license type');
+        break;
+    }
+
+    if (this.licenseManager.mode === LicenseMode.LICENSE_LOCAL) {
+      // set license expired
+      // show message that license is expired
+    } else {
+      // update license state
+      // check allow product usage
+      // if not allowed, show license dialog
+      // if allowed, start license timer and start first session
+    }
+    this.allowProductUsage()
+      .then( async (allowProductUsage) => {
+        if (allowProductUsage) {
+          this.licenseTimer.start();
+          if (!this.mainWindow) {
+            appState().activation().emitLaunchFirstSession();
+          } else {
+            // inform main window that the license state may have changed (e.g. we potentially
+            // went from a state where a warning bar was shown, to not needing the warning bar, or
+            // in rare cases, the message changed)
+            this.updateLicenseWarningBar().catch((err) => { logger().logError(err); });
+          }
+        } else {
+          this.showLicenseDialog();
+        }
+      })
+      .catch((err) => {
+        logger().logError(`detectLicense() - ${err}`);
+        this.emitLaunchError(err);
+      });
   }
 
   private async getLicenseState(): Promise<LicenseState> {
@@ -255,7 +475,8 @@ export class LicenseEngine extends EventEmitter {
         if (outputSignature !== licenseSignature) {
           throw new Error('license status could not be verified');
         }
-        return licenseStateFromJsonString(licenseJsonString);
+        this.licenseState = licenseStateFromJsonString(licenseJsonString);
+        return this.licenseState;
       })
       .catch((err) => {
         const errorMsg = `Could not retrieve license state: ${err}`;
@@ -268,4 +489,34 @@ export class LicenseEngine extends EventEmitter {
   private emitLaunchError(message = '') {
     appState().activation().emitLaunchError(message);
   }
+}
+
+/**
+ * Uses the lower value between the default interval seconds and the
+ * environment variable, to prevent users from extending the license
+ * update check interval beyond the default.
+ * @returns The number of seconds between each license update check.
+ */
+function getLicenseCheckIntervalSeconds(): number {
+  // Suggested value for testing: RSTUDIO_DESKTOP_LICENSE_INTERVAL_SECONDS=3
+  const envVar = getNumericEnvVar('RSTUDIO_DESKTOP_LICENSE_INTERVAL_SECONDS');
+  if (envVar && envVar > 0) {
+    return Math.min(envVar, LICENSE_INTERVAL_SECONDS);
+  }
+  return LICENSE_INTERVAL_SECONDS;
+}
+
+/**
+ * Uses the lower value between the default retry seconds and the
+ * environment variable, to prevent users from extending the license
+ * retry delay beyond the default.
+ * @returns The number of seconds to delay each license check retry.
+ */
+function getLicenseRetryDelaySeconds(): number {
+  // Suggested value for testing: RSTUDIO_DESKTOP_LICENSE_RETRY_SECONDS=0.1
+  const envVar = getNumericEnvVar('RSTUDIO_DESKTOP_LICENSE_RETRY_SECONDS');
+  if (envVar && envVar > 0) {
+    return Math.min(envVar, LICENSE_RETRY_SECONDS);
+  }
+  return LICENSE_RETRY_SECONDS;
 }
