@@ -54,13 +54,13 @@ RSTUDIO_SUFFIX=(
   "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm"
   # Desktop Pro
-  # "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
-  # "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu20
-  # "desktop/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb"
-  # "desktop/centos7/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  # "desktop/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  # "desktop/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  # "desktop/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
+  "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu20
+  "desktop/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb"
+  "desktop/centos7/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "desktop/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "desktop/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "desktop/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   # Workbench
   "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian10
   "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu20
@@ -89,13 +89,13 @@ RSTUDIO_REPO=(
   "rstudio/open/el/9"
   "rstudio/open/opensuse/15.4"
   # Desktop Pro
-  # "rstudio/pro/debian/buster"
-  # "rstudio/pro/ubuntu/focal"
-  # "rstudio/pro/ubuntu/jammy"
-  # "rstudio/pro/el/7"
-  # "rstudio/pro/el/8"
-  # "rstudio/pro/el/9"
-  # "rstudio/pro/opensuse/15.4"
+  "rstudio/pro/debian/buster"
+  "rstudio/pro/ubuntu/focal"
+  "rstudio/pro/ubuntu/jammy"
+  "rstudio/pro/el/7"
+  "rstudio/pro/el/8"
+  "rstudio/pro/el/9"
+  "rstudio/pro/opensuse/15.4"
   # Workbench
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/focal"
