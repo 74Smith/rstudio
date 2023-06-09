@@ -52,9 +52,11 @@ pipeline {
       steps {
         script {
           dir(srcDir) {
-            extVersion = sh(
-              script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR} debug",
-              returnStdout: true).trim()
+            withAWS(role: 'ide-build') {
+              extVersion = sh(
+                script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR}",
+                returnStdout: true).trim()
+            }
           }
           dir(extDir) {
             sh "EXT_VERSION=${extVersion} node ./configure.mjs"
@@ -105,8 +107,10 @@ pipeline {
     stage('Upload to S3') {
       steps {
         dir(srcDir) {
-          unstash 'wheel'
-          sh 'aws s3 sync dist s3://rstudio-ide-build/workbench-jupyterlab/'
+          withAWS(role: 'ide-build') {
+            unstash 'wheel'
+            sh 'aws s3 sync dist s3://rstudio-ide-build/workbench-jupyterlab/'
+          }
         }
       }
     }
@@ -116,15 +120,17 @@ pipeline {
       environment { PYPI_CREDS = credentials('pypi') }
       steps {
         dir(srcDir) {
-          sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}-py3-none-any.whl ."
-          sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}.tar.gz ."
-          sh """twine upload \
-             --verbose \
-             -u ${PYPI_CREDS_USR} \
-             -p ${PYPI_CREDS_PSW} \
-             workbench_jupyterlab-${extVersion}-py3-none-any.whl \
-             workbench_jupyterlab-${extVersion}.tar.gz \
-             """
+          withAWS(role: 'ide-build') {
+            sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}-py3-none-any.whl ."
+            sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}.tar.gz ."
+            sh """twine upload \
+               --verbose \
+               -u ${PYPI_CREDS_USR} \
+               -p ${PYPI_CREDS_PSW} \
+               workbench_jupyterlab-${extVersion}-py3-none-any.whl \
+               workbench_jupyterlab-${extVersion}.tar.gz \
+               """
+          }
         }
       }
     }
