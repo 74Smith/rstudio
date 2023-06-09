@@ -23,6 +23,7 @@
 #ifndef _WIN32
 #include <sys/types.h>
 #include <unistd.h>
+#include <netdb.h>
 #endif
 
 #include <string>
@@ -33,7 +34,6 @@
 #include <cstdlib>
 #include <csignal>
 #include <limits>
-#include <netdb.h>
 
 #include <boost/shared_ptr.hpp>
 #include <boost/function.hpp>
@@ -1853,10 +1853,8 @@ void afterResume()
 
 std::string getenvForLog(const std::string& envVar)
 {
-   std::string envVal = core::system::getenv("LD_LIBRARY_PATH");
-   if (envVal.empty())
-     return "(empty)";
-   return envVal;
+   std::string envVal = core::system::getenv(envVar);
+   return envVal.empty() ? "(empty)" : envVal;
 }
 
 void logStartingEnv()
@@ -1882,6 +1880,19 @@ void logStartingEnv()
    LOG_DEBUG_MESSAGE("Starting R session with PATH: " + getenvForLog("PATH"));
 #endif
 }
+
+#ifdef _WIN32
+
+void win32InvalidParameterHandler(const wchar_t* expression,
+                                  const wchar_t* function,
+                                  const wchar_t* file,
+                                  unsigned int line,
+                                  uintptr_t pReserved)
+{
+   // This page intentionally left blank.
+}
+
+#endif
 
 // When the nscd service is enabled, the first call to getaddrinfo calls getenv("LOCALDOMAIN")
 // that will intermittently crash if done on a background thread as getenv is not thread-safe.
@@ -1919,6 +1930,17 @@ int main(int argc, char * const argv[])
       // the desktop frontend, it will still be closed if the frontend is closed
 #ifdef _WIN32
       core::system::initHook();
+#endif
+
+      // set an invalid parameter handler -- we do this to match the behavior of
+      // standalone builds of R, which use the MinGW runtime and so normally just
+      // ignore invalid parameters (or quietly log them if configured to do so)
+      //
+      // https://github.com/mirror/mingw-w64/blob/eff726c461e09f35eeaed125a3570fa5f807f02b/mingw-w64-crt/crt/crtexe.c#L98-L108
+#ifdef _WIN32
+      std::string enabled = core::system::getenv("RSTUDIO_WIN32_ENABLE_INVALID_PARAMETER_HANDLER");
+      if (core::string_utils::isTruthy(enabled, true))
+         _set_invalid_parameter_handler(win32InvalidParameterHandler);
 #endif
 
       // save fallback library path

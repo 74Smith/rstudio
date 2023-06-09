@@ -23,7 +23,7 @@ It's also possible to configure an alternative default for user package installa
 r-libs-user=~/R/library/%v
 ```
 
-R interprets `%v` to be the `major.minor` version of R; for example the above would cause R 3.6 to use a package library located at `~/R/library/3.6`.
+R interprets `%v` to be the `major.minor` version of R; for example the above would cause R 4.2 to use a package library located at `~/R/library/4.2`.
 
 #### Unversioned R library
 

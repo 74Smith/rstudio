@@ -39,17 +39,17 @@ rsession-which-r=/usr/local/lib/R
 
 ### Default version per user or group
 
-You can use the [User and Group Profiles](../rstudio_pro_sessions/user_and_group_profiles.html) feature to specify distinct default versions of R for various users and groups. For example, the following profile configuration uses R 3.1.0 as the system default, R 3.2.0 for the `powerusers` group, and R 3.0.2 for the user `jsmith`:
+You can use the [User and Group Profiles](../rstudio_pro_sessions/user_and_group_profiles.html) feature to specify distinct default versions of R for various users and groups. For example, the following profile configuration uses R 4.2.2 as the system default, R 4.3.0 for the `powerusers` group, and R 4.0.0 for the user `jsmith`:
 
 ```{.ini filename="/etc/rstudio/profiles"}
 [*]
-r-version = /opt/R/3.1.0
+r-version = /opt/R/4.2.2
 
 [@powerusers]
-r-version = /opt/R/3.2.0
+r-version = /opt/R/4.3.0
 
 [jsmith]
-r-version = /opt/R/3.0.2
+r-version = /opt/R/4.0.0
 ```
 
 Note that `r-version` specifies the full path to the directory where R is installed.

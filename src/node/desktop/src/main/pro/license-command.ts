@@ -54,10 +54,12 @@ export class LicenseCommand {
    * If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)
    * an error is thrown. Errors are also thrown if license-manager cannot be executed.
    */
+  // eslint-disable-next-line max-len
   async runLicenseJSONCommand(command: string, args: string[] = []): Promise<{ json: object; code: LicError }> {
     interface JSONWithResult {
       result: number;
     }
+    
     const rawResult = await this.runLicenseCommand(command, args.concat('--output=json'));
     const json: JSONWithResult = JSON.parse(rawResult);
     return { json: json, code: json.result };

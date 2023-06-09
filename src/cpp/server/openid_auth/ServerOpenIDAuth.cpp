@@ -91,6 +91,8 @@ ClientSecret& clientSecret()
 
 namespace {
 
+PidType s_lastPid = 0;
+
 void writeError(boost::shared_ptr<core::http::AsyncConnection> pConn,
                 const LoginState& loginState,
                 ErrorType error)
@@ -385,24 +387,26 @@ Error initialize()
       }
       args[args.size() - 1] = "--skip-checks"; // don't repeat dry-run checks
 
-      PidType lastPid;
       processMonitor().registerProcess(openIdPath,
                                        args,
                                        environment,
                                        false,
-                                       [&lastPid, client](core::system::ProcessOperations& process) -> bool
+                                       [client](core::system::ProcessOperations& process) -> bool
                                        {
                                           // only one write per pid
-                                          if (lastPid == process.getPid())
+                                          if (s_lastPid == process.getPid())
                                              return true;
+
+                                          LOG_DEBUG_MESSAGE("Sending secret to rserver-openid with pid: " + std::to_string(process.getPid()) + " s_lastPid: " + std::to_string(s_lastPid));
 
                                           Error error = process.writeToStdin(client.secret, true);
                                           if (error)
                                           {
+                                             LOG_DEBUG_MESSAGE("Error sending secret to rserver-openid with pid: " + std::to_string(process.getPid()));
                                              LOG_ERROR(error);
                                              return false;
                                           }
-                                          lastPid = process.getPid();
+                                          s_lastPid = process.getPid();
                                           return true;
                                        });
    }

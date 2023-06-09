@@ -24,4 +24,8 @@ export const MANAGED_PROJECTS: Project[] = [
     name: 'OSX Packaging',
     path: './package/osx/scripts'
   },
+  {
+    name: 'Quarto Panmirror',
+    path: './src/gwt/lib/quarto/'
+  },
 ]

@@ -1,0 +1,109 @@
+{
+  "result": true,
+  "clusters": [
+    {
+      "supportsContainers": false,
+      "queues": ["normal", "batch", "interactive"],
+      "resourceLimits": [
+        {
+          "type": "memory",
+          "defaultValue": "512",
+          "maxValue": "16384"
+        },
+        {
+          "type": "cpuCount",
+          "defaultValue": "1",
+          "maxValue": "12"
+        }
+      ],
+      "placementConstraints": [],
+      "resourceProfiles": [
+        {
+          "name": "default",
+          "limits": [
+            {
+              "type": "memory",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "4096"
+            },
+            {
+              "type": "cpuCount",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "1"
+            }
+          ],
+          "queue": "interactive"
+        },
+        {
+          "name": "small",
+          "limits": [
+            {
+              "type": "memory",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "512"
+            },
+            {
+              "type": "cpuCount",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "1"
+            }
+          ],
+          "queue": "batch"
+        },
+        {
+          "name": "large",
+          "limits": [
+            {
+              "type": "memory",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "16384"
+            },
+            {
+              "type": "cpuCount",
+              "defaultValue": "",
+              "maxValue": "",
+              "value": "4"
+            }
+          ],
+          "queue": "batch"
+        },
+        {
+          "name": "custom",
+          "displayName": "Custom",
+          "limits": null
+        }
+      ],
+      "name": "Resource Profiles",
+      "type": "Testing",
+      "workbenches": {
+        "RStudio": {
+          "supports_interactive_sessions": true,
+          "supports_adhoc_jobs": true
+        }
+      },
+      "images": []
+    }
+  ],
+  "version": {
+    "major": 2,
+    "minor": 8,
+    "patch": 1,
+    "build": 3,
+    "revision": "2022-11-07T18:17:43Z.65fe494"
+  },
+  "workbenches": {
+    "RStudio": {
+      "default_cluster": "Resource Profiles",
+      "default_image": "",
+      "lang": {
+        "name": "R",
+        "available": true
+      }
+    }
+  }
+}

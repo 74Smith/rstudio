@@ -154,7 +154,7 @@ export default {
     padding: 8px;
     height: 25px;
     display: grid;
-    grid-template-columns: 80% 20%;
+    grid-template-columns: 75% 25%;
   }
   .file-text-input {
     max-width: 95%;

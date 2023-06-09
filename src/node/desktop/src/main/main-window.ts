@@ -1,7 +1,7 @@
 /*
  * main-window.ts
  *
- * Copyright (C) 2022 by Posit Software, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -14,7 +14,7 @@
  */
 
 import { ChildProcess } from 'child_process';
-import { BrowserWindow, dialog, Menu, Rectangle, session, shell } from 'electron';
+import { BrowserWindow, dialog, session, shell } from 'electron';
 
 import { Err } from '../core/err';
 import { logger } from '../core/logger';
@@ -26,7 +26,7 @@ import { ApplicationLaunch, LaunchRStudioOptions } from './application-launch';
 import { DesktopBrowserWindow } from './desktop-browser-window';
 import { GwtCallback, PendingQuit } from './gwt-callback';
 import { GwtWindow } from './gwt-window';
-import { MenuCallback, showPlaceholderMenu } from './menu-callback';
+import { MenuCallback } from './menu-callback';
 import { ElectronDesktopOptions } from './preferences/electron-desktop-options';
 import { RCommandEvaluator } from './r-command-evaluator';
 import { RemoteDesktopSessionLauncher } from './remote-desktop-session-launcher-overlay';
@@ -103,7 +103,7 @@ export class MainWindow extends GwtWindow {
       // channel->registerObject(QStringLiteral("remoteDesktop"), &gwtCallback_);
     }
 
-    showPlaceholderMenu();
+    this.menuCallback.showPlaceholderMenu();
 
     this.menuCallback.on(MenuCallback.MENUBAR_COMPLETED, (/*menu: Menu*/) => {
       // We used to do `Menu.setApplicationMenu(menu);` here but that was causing crashes in
@@ -214,11 +214,13 @@ export class MainWindow extends GwtWindow {
     if (error) {
       logger().logError(error);
 
-      dialog.showMessageBoxSync(this.window, {
-        message: i18next.t('mainWindowTs.rSessionFailedToStart'),
-        type: 'error',
-        title: appState().activation().editionName(),
-      });
+      appState().modalTracker.trackElectronModalSync(() =>
+        dialog.showMessageBoxSync(this.window, {
+          message: i18next.t('mainWindowTs.rSessionFailedToStart'),
+          type: 'error',
+          title: appState().activation().editionName(),
+        }),
+      );
       this.quit();
     }
   }
@@ -324,12 +326,14 @@ export class MainWindow extends GwtWindow {
   }
 
   onSessionQuit(): void {
+    let doQuit = true;
     if (this.isRemoteDesktop) {
       const pendingQuit = this.collectPendingQuitRequest();
-      if (pendingQuit === PendingQuit.PendingQuitAndExit || this.quitConfirmed) {
-        closeAllSatellites(this.window);
-        this.quit();
-      }
+      doQuit = pendingQuit === PendingQuit.PendingQuitAndExit || this.quitConfirmed;
+    }
+    if (doQuit) {
+      closeAllSatellites(this.window);
+      this.quit();
     }
   }
 

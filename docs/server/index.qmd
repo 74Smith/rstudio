@@ -1,6 +1,6 @@
 --- 
 title: "Posit Workbench Administrator Guide"
-subtitle: "Posit Workbench is the premier developer platform for data science professionals using R and Python."
+subtitle: "Posit Workbench is a secure and scalable developer platform for data science in R and Python."
 date: today
 description: "Version {{< var revision >}}"
 aliases:
@@ -17,7 +17,7 @@ Posit Workbench allows users to:
 - Use a centralized installation and configuration of R/Python, R/Python packages, TeX, Quarto, and other supporting libraries.
 - Access more powerful computing resources (memory, processors, etc.) available on a well-equipped server.
 
-Users can choose between four different IDEs:
+Posit Workbench is a secure and scalable developer platform for data science in R and Python. Users can choose between four different IDEs:
 
 1. [RStudio Pro](https://www.rstudio.com/products/rstudio/download/)
 1. [VS Code](https://code.visualstudio.com)

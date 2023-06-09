@@ -251,6 +251,8 @@ bool validateLauncherRpcAuth(boost::shared_ptr<core::http::AsyncConnection> pCon
       }
    }
 
+   LOG_DEBUG_MESSAGE("Start job launcher rpc request: " + pConnection->request().debugInfo());
+
    return true;
 }
 
@@ -285,7 +287,7 @@ bool handleLicenseError(
 void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const Error& error)
 {
-   LOG_ERROR(error);
+   LOG_ERROR_MESSAGE("Launcher rpc error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
 
    json::setJsonRpcError(error, &pConnection->response());
 
@@ -491,7 +493,7 @@ void handleSessionRpc(const std::string& username,
    std::string requestUsername;
    if (!getRequestParams(request, &rpcMethod, &sessionId, &requestUsername))
    {
-      LOG_WARNING_MESSAGE("Invalid Job Launcher Session RPC received: " + request.uri());
+      LOG_WARNING_MESSAGE("Invalid Job Launcher Session RPC received: " + request.debugInfo());
       pConnection->response().setStatusCode(http::status::BadRequest);
       pConnection->writeResponse();
       return;
@@ -1172,8 +1174,14 @@ void markInteractiveSessionClusters(json::Array& clusters)
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
    markSupportedClusters(supportedClusters,
-                         jupyter::sessionClusters(),
-                         vscode::sessionClusters(),
+                         // Historically admins could set Jupyter and VS
+                         // Code-specific settings for this, but there is no
+                         // longer a known usecase for any such IDE-specific
+                         // setting. So we use the global list by default, but
+                         // allow the old IDE settings for backwards
+                         // compatibility.
+                         jupyter::sessionClusters().empty() ? supportedClusters : jupyter::sessionClusters(),
+                         vscode::sessionClusters().empty() ? supportedClusters : vscode::sessionClusters(),
                          "supports_interactive_sessions",
                          clusters);
 }
@@ -1186,8 +1194,14 @@ void markAdhocJobsClusters(json::Array& clusters)
       boost::algorithm::split(supportedClusters, listedClusters, boost::is_any_of(","));
 
    markSupportedClusters(supportedClusters,
-                         jupyter::adhocClusters(),
-                         std::vector<std::string>(), // external workbenches do not support adhoc jobs
+                         // Historically there was a Jupyter-specific setting,
+                         // though it was never documented and it is unlikely
+                         // that anyone ever used it. So we use the global list
+                         // by default, but allow the old IDE setting for
+                         // backwards compatibility.
+                         jupyter::adhocClusters().empty() ? supportedClusters : jupyter::adhocClusters(),
+                         // VS Code never had its own setting.
+                         supportedClusters,
                          "supports_adhoc_jobs",
                          clusters);
 }
@@ -1343,6 +1357,11 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
       {
          json::Object jupyterWorkbench;
          jupyterWorkbench["default_cluster"] = jupyter::options().defaultSessionCluster();
+         if (jupyter::options().defaultSessionCluster().empty())
+         {
+            // Fall back to the global default if unset.
+            jupyterWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
+         }
          jupyterWorkbench["default_image"] = jupyter::options().defaultSessionContainerImage();
 
          if (jupyter::options().labsEnabled())
@@ -1361,6 +1380,11 @@ void getLauncherInfo(const std::string& username, boost::shared_ptr<core::http::
       {
          json::Object vscodeWorkbench;
          vscodeWorkbench["default_cluster"] = vscode::options().defaultSessionCluster();
+         if (vscode::options().defaultSessionCluster().empty())
+         {
+            // Fall back to the global default if unset.
+            vscodeWorkbench["default_cluster"] = getServerStringOption(kLauncherDefaultCluster);
+         }
          vscodeWorkbench["default_image"] = vscode::options().defaultSessionContainerImage();
          vscodeWorkbench["lang"] = vsCode;
          workbenches[kWorkbenchVSCode] = vscodeWorkbench;
@@ -1511,6 +1535,8 @@ void getJobs(const std::string& username,
       json::JsonRpcResponse response;
       response.setField("jobs", jobsArray);
       response.setResult(true);
+
+      LOG_DEBUG_MESSAGE("Sending response with: " + std::to_string(jobs.size()) + " jobs for: " + pConnection->request().debugInfoFinal());
 
       json::setJsonRpcResponse(response, &pConnection->response());
       pConnection->writeResponse();

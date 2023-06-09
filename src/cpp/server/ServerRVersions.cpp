@@ -190,13 +190,27 @@ Error initialize()
          LOG_ERROR(error);
       }
 
-      error = rVersionsPath.changeOwnership(serverUser);
-      if (error)
+      // To avoid sending misleading error messages with root_squash filesystems
+      // where the file already has the correct permissions, check if a chown is
+      // necessary before trying it.
+      bool shouldChown = true;
+      struct stat st;
+      if (::lstat(rVersionsPath.getAbsolutePath().c_str(), &st) == 0 &&
+          st.st_uid == serverUser.getUserId() && st.st_gid == serverUser.getGroupId())
       {
-         error.addProperty("description",
-                           "Could not change owner for path " + server::getServerPathOption(kRVersionsPath).getAbsolutePath() +
+         shouldChown = false;
+      }
+
+      if (shouldChown)
+      {
+         error = rVersionsPath.changeOwnership(serverUser);
+         if (error)
+         {
+            error.addProperty("description",
+                              "Could not change owner for path " + server::getServerPathOption(kRVersionsPath).getAbsolutePath() +
                               ". Is root squash enabled?");
-         LOG_ERROR(error);
+            LOG_ERROR(error);
+         }
       }
    }
 

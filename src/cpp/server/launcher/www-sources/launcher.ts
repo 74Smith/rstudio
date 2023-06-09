@@ -283,6 +283,19 @@ class LauncherUI {
       // populate the available clusters for the default workbench
       this.populateAvailableClusters(workbenchName);
 
+      // Hide the cluster widget entirely when there is only one cluster. This
+      // is a common configuration (probably the most common), and it doesn't
+      // benefit end users to know their sessions are launched on e.g. "Local"
+      // or "Kubernetes" when that's the only option -- we're just leaking
+      // implementation details.
+      const controlClusterVisibility = () => {
+         const hide = this.availableClusters.length === 1;
+         clusterControl.host.style.display = hide ? 'none' : '';
+         clusterControl.host.ariaHidden = `${hide}`;
+      }
+      controlClusterVisibility();
+      this.workbench.addEventListener("change", controlClusterVisibility);
+
       // Change cluster options whenever cluster changes
       this.cluster.addEventListener("change", () => {
          this.showClusterOptions(this.cluster.selectedIndex);
@@ -520,6 +533,9 @@ class LauncherUI {
                for (const elem of this.limitElements) {
                   elem.input.disabled = false;
                }
+               if (this.queue) {
+                  this.queue.select.disabled = false;
+               }
             } else {
                for (const elem of this.limitElements) {
                   elem.input.disabled = true;
@@ -532,6 +548,12 @@ class LauncherUI {
                         elem.set(plimit.value);
                      }
                   }
+               }
+               const queue = control.queue();
+               if (queue)
+               {
+                  this.queue.select.disabled = true;
+                  this.queue.set(queue);
                }
             }
             // This should trigger a reflow of content so that newly-disabled or
@@ -640,6 +662,17 @@ class LauncherUI {
          let control = new QueueControl(cluster.queues, cluster.defaultQueue);
          this.queue = control;
          this.options.appendChild(control.make(this.uiOptions));
+
+         // Enable/disable the queue and set its value based on the resource
+         // profile, if present.
+         if (this.resourceProfile) {
+            const queue = this.resourceProfile.queue();
+            if (queue)
+            {
+               this.queue.select.disabled = true;
+               this.queue.set(queue);
+            }
+         }
 
          // Copy first queue settings from previous launch spec if applicable
          if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {

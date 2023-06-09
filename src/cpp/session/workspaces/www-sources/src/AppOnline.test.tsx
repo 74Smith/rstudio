@@ -225,7 +225,7 @@ test('last user action triggers display refresh if stale-enough', async () => {
   await act(async () => {
     client.reloadModelNow();
 
-    return new Promise(resolve => {
+    return new Promise<void>(resolve => {
       client.addEventListener('load-model', () => {
         resolve();
       }, { once: true });
@@ -259,7 +259,7 @@ test('last user action triggers display refresh if stale-enough', async () => {
   await act(async () => {
     client.reloadModelNow();
 
-    return new Promise(resolve => {
+    return new Promise<void>(resolve => {
       client.addEventListener('load-model', evt => {
         const { model } = evt as LoadModelEvent;
         loadedModel = model;
@@ -310,7 +310,7 @@ test('session jobs array is always present - prevents edge case', async () => {
   await act(async () => {
     client.reloadModelNow();
 
-    return new Promise(resolve => {
+    return new Promise<void>(resolve => {
       client.addEventListener('load-model', () => {
         resolve();
       }, { once: true });
@@ -363,7 +363,7 @@ test('session info modal automatically hides when session is removed from model'
   await act(async () => {
     client.reloadModelNow();
 
-    return new Promise(resolve => {
+    return new Promise<void>(resolve => {
       client.addEventListener('load-model', () => {
         resolve();
       }, { once: true });
@@ -430,7 +430,7 @@ test('session info modal automatically updates when model refreshes', async () =
   await act(async () => {
     client.reloadModelNow();
 
-    return new Promise(resolve => {
+    return new Promise<void>(resolve => {
       client.addEventListener('load-model', () => {
         resolve();
       }, { once: true });

@@ -85,7 +85,7 @@ void initTcpHttpConnectionListener(const std::string& wwwAddress,
 }  // anonymous namespace
 
 
-void initializeHttpConnectionListener()
+Error initializeHttpConnectionListener()
 {
    // alias options
    session::Options& options = session::options();
@@ -168,7 +168,9 @@ void initializeHttpConnectionListener()
 
          if (bindPort == "0" && options.sessionPortRange())
          {
-            bindPort = restrictedPort(options.sessionPortRange().get());
+            Error error = proxy_ports::restrictedPort(options.sessionPortRange().get(), &bindPort);
+            if (error)
+               return error;
          }
 
          initTcpHttpConnectionListener(wwwAddress, bindPort, options, "", "standalone");
@@ -189,6 +191,8 @@ void initializeHttpConnectionListener()
                                           options.limitRpcClientUid());
       }
    }
+
+   return Success();
 }
 
 HttpConnectionListener& httpConnectionListener()

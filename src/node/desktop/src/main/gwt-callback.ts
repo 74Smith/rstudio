@@ -19,12 +19,12 @@ import {
   nativeTheme,
   BrowserWindow,
   clipboard,
-  dialog,
   ipcMain,
   Rectangle,
   screen,
   shell,
   webFrameMain,
+  dialog,
 } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
@@ -56,10 +56,6 @@ import {
 import { activateWindow, focusedWebContents } from './window-utils';
 import { getenv } from '../core/environment';
 import { safeError } from '../core/err';
-
-// start pro-only imports
-import { LicenseManagementWindow } from '../ui/widgets/license-management';
-// end pro-only-imports
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -118,10 +114,8 @@ export class GwtCallback extends EventEmitter {
             }),
           ),
         ].sort((a, b) => a.localeCompare(b));
-        this.proportionalFonts = [
-          ...new Set<string>(
-            findFontsSync({ monospace: false }).map((fd) => 
-              fd.family))].sort((a, b) => a.localeCompare(b),
+        this.proportionalFonts = [...new Set<string>(findFontsSync({ monospace: false }).map((fd) => fd.family))].sort(
+          (a, b) => a.localeCompare(b),
         );
       }
     } catch (err: unknown) {
@@ -168,9 +162,11 @@ export class GwtCallback extends EventEmitter {
           focusedWindow = this.getSender('desktop_open_minimal_window', event.processId, event.frameId).window;
         }
         if (focusedWindow) {
-          return dialog.showOpenDialog(focusedWindow, openDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () =>
+            dialog.showOpenDialog(focusedWindow!, openDialogOptions),
+          );
         } else {
-          return dialog.showOpenDialog(openDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () => dialog.showOpenDialog(openDialogOptions));
         }
       },
     );
@@ -202,9 +198,11 @@ export class GwtCallback extends EventEmitter {
           focusedWindow = this.getSender('desktop_open_minimal_window', event.processId, event.frameId).window;
         }
         if (focusedWindow) {
-          return dialog.showSaveDialog(focusedWindow, saveDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () =>
+            dialog.showSaveDialog(focusedWindow!, saveDialogOptions),
+          );
         } else {
-          return dialog.showSaveDialog(saveDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () => dialog.showSaveDialog(saveDialogOptions));
         }
       },
     );
@@ -225,9 +223,11 @@ export class GwtCallback extends EventEmitter {
         }
 
         if (focusedWindow) {
-          return dialog.showOpenDialog(focusedWindow, openDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () =>
+            dialog.showOpenDialog(focusedWindow!, openDialogOptions),
+          );
         } else {
-          return dialog.showOpenDialog(openDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () => dialog.showOpenDialog(openDialogOptions));
         }
       },
     );
@@ -511,6 +511,10 @@ export class GwtCallback extends EventEmitter {
       },
     );
 
+    ipcMain.on('desktop_set_gwt_num_modals_showing', (_event, gwtModalsShowing: number) => {
+      appState().modalTracker.setNumGwtModalsShowing(gwtModalsShowing);
+    });
+
     ipcMain.handle(
       'desktop_copy_page_region_to_clipboard',
       (_event, x: number, y: number, width: number, height: number) => {
@@ -580,9 +584,11 @@ export class GwtCallback extends EventEmitter {
 
         const focusedWindow = BrowserWindow.getFocusedWindow();
         if (focusedWindow) {
-          return dialog.showMessageBox(focusedWindow, openDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () =>
+            dialog.showMessageBox(focusedWindow, openDialogOptions),
+          );
         } else {
-          return dialog.showMessageBox(openDialogOptions);
+          return appState().modalTracker.trackElectronModalAsync(async () => dialog.showMessageBox(openDialogOptions));
         }
       },
     );
@@ -939,51 +945,6 @@ export class GwtCallback extends EventEmitter {
       }
       return resolveTemplateVar(varName, this.errorPageData);
     });
-
-    // pro-only license start
-
-    ipcMain.on('desktop_show_license_dialog', () => {
-      const licenseManagement = new LicenseManagementWindow(this.mainWindow.window);
-      licenseManagement
-        .showModal()
-        .then(() => {})
-        .catch(() => {});
-    });
-
-    ipcMain.handle('desktop_get_license_status_description', async () => {
-      return appState().activation().licenseStatusDescription();
-    });
-
-    ipcMain.handle('desktop_get_license_state_message', async () => {
-      return appState().activation().licenseStateMessage();
-    });
-
-    ipcMain.handle('desktop_get_license_key', async () => {
-      return appState().activation().licenseKey();
-    });
-
-    ipcMain.handle('desktop_get_licensee', async () => {
-      return appState().activation().licensee();
-    });
-
-    ipcMain.handle('desktop_get_license_status', async () => {
-      return appState().activation().licenseStatus();
-    });
-
-    ipcMain.handle('desktop_allow_product_usage', () => {
-      GwtCallback.unimpl('desktop_allow_product_usage');
-      return true;
-    });
-
-    ipcMain.handle('desktop_remove_license', async () => {
-      return appState().activation().removeLicense();
-    });
-
-    ipcMain.handle('desktop_activate_license', async (_event, filePath: string) => {
-      return appState().activation().activateLicense(filePath);
-    });
-
-    // pro-only license end
   }
 
   addMacOSVersionError(): void {
@@ -1027,9 +988,11 @@ export class GwtCallback extends EventEmitter {
     };
 
     if (focusedWindow) {
-      void dialog.showMessageBox(focusedWindow, dialogOptions);
+      void appState().modalTracker.trackElectronModalAsync(async () =>
+        dialog.showMessageBox(focusedWindow, dialogOptions),
+      );
     } else {
-      void dialog.showMessageBox(dialogOptions);
+      void appState().modalTracker.trackElectronModalAsync(async () => dialog.showMessageBox(dialogOptions));
     }
   }
 

@@ -18,36 +18,20 @@
 
 #include <boost/asio.hpp>
 
-inline bool portInUse(unsigned short port)
-{
-   using namespace boost::asio::ip;
+namespace rstudio {
+namespace core {
+   class Error;
+} // namespace core
+} // namespace rstudio
 
-   boost::asio::io_service svc;
-   tcp::acceptor a(svc);
+namespace rstudio {
+namespace session {
+namespace proxy_ports {
 
-   boost::system::error_code ec;
-   a.open(tcp::v4(), ec) || a.bind({ tcp::v4(), port }, ec);
+core::Error restrictedPort(const std::tuple<int, int>& portRange, std::string* pPort);
 
-   return ec == boost::asio::error::address_in_use;
-}
-
-inline std::string restrictedPort(const std::tuple<int, int>& portRange)
-{
-   int lower, upper;
-   std::tie(lower, upper) = portRange;
-   const int rangesize = upper - lower + 1;
-
-   // Attempt to find a random open port in the range. Note that this is
-   // inherently racy, because the port may no longer available by the time we
-   // attempt to use it.
-   srand(time(NULL));
-   int port = lower + rand() % rangesize;
-   while (portInUse(port))
-   {
-      port = lower + rand() % rangesize;
-   }
-
-   return std::to_string(port);
-}
+} // namespace proxy_ports
+} // namespace session
+} // namespace rstudio
 
 #endif // SESSION_AND_PROXY_PORTS_HPP
