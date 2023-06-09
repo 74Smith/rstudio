@@ -264,6 +264,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     toc: true
     code-overflow: scroll
+    format-links: false
 
   pdf:
     toc: true
