@@ -15,10 +15,9 @@
 
 
 <script lang="ts">
-import { initI18n } from '../../../main/i18n-manager';
 import { t } from 'i18next';
-import { DialogMessageOptions, DialogType } from './components/dialog-utils';
 import { nextTick } from 'vue';
+import { DialogMessageOptions, DialogType, initI18n } from './components/dialog-utils';
 
 initI18n();
 

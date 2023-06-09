@@ -15,10 +15,9 @@
 
 <script lang="ts">
 import { useEventListener } from '@vueuse/core';
-import { initI18n } from '../../../../main/i18n-manager';
 import { t } from 'i18next';
 import { nextTick, watch } from 'vue';
-
+import { initI18n } from './dialog-utils';
 
 initI18n();
 
@@ -94,7 +93,8 @@ export default {
   mounted() {
     useEventListener(document, 'keyup', this.onMaybeEscKeyUp);
     this.setInitialFocus();
-    watch(() => this.interactionEnabled, this.setFocusToLastActiveButton)
+    watch(() => this.interactionEnabled, this.setFocusToLastActiveButton);
+    
   },
   methods: {
     onMaybeEscKeyUp(event: KeyboardEvent) {

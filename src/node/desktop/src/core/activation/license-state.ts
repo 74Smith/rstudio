@@ -15,7 +15,7 @@
 
 import i18next from 'i18next';
 import { logger } from '../logger';
-import { daysLeftStr, isNearToExpiration, isWithinGracePeriod } from './license-utils';
+import { isNearToExpiration, isWithinGracePeriod } from './license-utils';
 
 export enum LicenseStatus {
   Unknown,
@@ -49,14 +49,13 @@ export function getLicenseStateAsMessage(licenseState: LicenseState, includeNonA
   const daysLeft = licenseState.daysLeft as number;
   if (licenseState.status === LicenseStatus.LicenseEvaluation) {
     if (isNearToExpiration(daysLeft) || includeNonAlert) {
-      return i18next.t('licenseDialog.licenseEvaluationEndsInText', {
-        expirationTime: daysLeftStr(daysLeft),
-      });
+      return i18next.t('licenseDialog.licenseEvaluationEndsInText',
+       { count: daysLeft });
     }
   } else if (licenseState.status === LicenseStatus.LicenseActivated) {
     if (isNearToExpiration(daysLeft) || includeNonAlert) {
       return i18next.t('licenseDialog.licenseWillExpireInText',
-        { expirationTime: daysLeftStr(daysLeft) });
+        { count: daysLeft });
     }
   } else if (licenseState.status === LicenseStatus.LicenseExpired) {
     const expiration = licenseState.expiration as number;

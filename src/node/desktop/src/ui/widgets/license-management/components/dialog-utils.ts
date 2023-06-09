@@ -13,6 +13,7 @@
  */
 
 import i18next from 'i18next';
+import { changeLanguage, initI18n as initI18next } from '../../../../main/i18n-manager';
 
 export interface DialogMessageOptions {
   type: DialogType;
@@ -41,6 +42,12 @@ export function addApplicableDefaultOptions(options: DialogMessageOptions): Dial
   options.iconSrc = options.iconSrc ?? getDefaultIconSrc(options.type);
   options.iconAlt = options.iconAlt ?? getDefaultIconAlt(options.type);
   return options;
+}
+
+export function initI18n(): void {
+  initI18next();
+  changeLanguage((window as any).licenseDialogCallbacks.getLanguage())
+    .catch((err: any) => (window as any).desktopLogger.logError(err));
 }
 
 function getConfirmButton(dialogType: DialogType): string | undefined {

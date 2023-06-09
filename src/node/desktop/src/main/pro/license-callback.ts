@@ -17,6 +17,7 @@ import { ipcMain } from 'electron';
 import EventEmitter from 'events';
 import { logger } from '../../core/logger';
 import { appState } from '../app-state';
+import i18next from 'i18next';
 
 
 /**
@@ -64,6 +65,10 @@ export class LicenseCallback extends EventEmitter {
 
     ipcMain.handle('desktop_activate_license', async (_event, filePath: string) => {
       return appState().activation().activateLicense(filePath);
+    });
+    
+    ipcMain.on('desktop_get_language', (event) => {
+      event.returnValue = i18next.language;
     });
   }
 }

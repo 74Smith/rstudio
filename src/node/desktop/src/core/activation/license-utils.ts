@@ -18,11 +18,6 @@ enum TimeThreshold {
   GracePeriodDays = 30,
 }
 
-export function daysLeftStr(daysLeft: number): string {
-  // TODO: this needs to work with i18n
-  return `${daysLeft} day${daysLeft > 1 ? 's' : ''}`;
-}
-
 export function isNearToExpiration(daysLeft: number): boolean {
   return daysLeft <= TimeThreshold.WarningWindowDays;
 }

@@ -28,8 +28,6 @@ export class LicenseManagementWindow extends ModalDialog<LicenseCallbackData | n
   }
 
   async onShowModal(): Promise<LicenseCallbackData | null> {
-    this.webContents.send('initialize', { count: 5 });
-
     return new Promise((resolve) => {
       this.on('closed', () => {
         logger().logDebug('Close license dialog event');
