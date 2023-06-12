@@ -368,23 +368,14 @@ class ModelRequestManager : boost::noncopyable
 private:
    friend ModelRequestManager& modelRequestManager();
    ModelRequestManager()
-      : lastUpdate_(0), fulfillRequestsTime_(0)
+      : lastUpdate_(0),
+        timer_(boost::asio::deadline_timer(workspaces::server().ioService()))
    {
       // monitor filesystem changes (any changes force fulfillment of all
       // pending requests)
       using namespace boost;
       api::monitorChanges(
          bind(&ModelRequestManager::onModelFilesChanged, this, _1)
-      );
-
-      // schedule a timer to check whether it's time to fullfill any pendings
-      // requests (we always fulfill requests after 30 seconds even if
-      // there are no changes in the filesystem -- this is essentially our
-      // "long poll" time)
-      workspaces::server().addScheduledCommand(shared_ptr<ScheduledCommand>(
-         new PeriodicCommand(posix_time::milliseconds(500),
-                             bind(&ModelRequestManager::onTimer, this),
-                             false))
       );
 
       // Listen for change events from the api to refresh the model
@@ -395,10 +386,6 @@ public:
 
    void handleRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
-      // start by putting the request in the deferred pool (might get
-      // immediately fulfilled below depending on the timestamp)
-      pendingRequests_.push_back(pConnection);
-
       // get the timestamp sent from the client
       double timestamp = pConnection->request()
                               .queryParamValue<double>("timestamp", 0);
@@ -408,16 +395,18 @@ public:
           lastUpdate_ == 0         || // server's first request
           timestamp < lastUpdate_)    // client behind server
       {
-         fulfillRequestsAfterSeconds(0);
+         queueRequest(pConnection);
+         return;
       }
 
       // otherwise establish a time to fulfill requests if one isn't already
       // established (fulfill requests in 30 seconds if no changes in the
       // filesystem occur in the meantime -- this is our "long poll" time)
-      else if (fulfillRequestsTime_ == 0)
-      {
-         fulfillRequestsAfterSeconds(30);
-      }
+      const boost::posix_time::ptime after =
+         boost::posix_time::microsec_clock::universal_time() +
+         boost::posix_time::seconds(30);
+
+      queueRequest(pConnection, after);
    }
 
 private:
@@ -425,45 +414,72 @@ private:
    // if any of the underlying files change then fulfill all pending requests
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
    {
-      fulfillRequestsAfterSeconds(0);
+      // Many operations cause a cascade of model file updates, so we debounce
+      // them a little by introducing a delay. This indirectly causes the
+      // frontend to reduce the number of follow-up requests it makes.
+      //
+      // Note that the polling interval for model file updates is 200ms, so a
+      // 500ms delay here will batch up about three of them.
+      const boost::posix_time::ptime after =
+         boost::posix_time::microsec_clock::universal_time() +
+         boost::posix_time::milliseconds(500);
+
+      std::lock_guard<std::mutex> guard(mutex_);
+      scheduleRequestsAfter(guard, after);
    }
 
 
    void invalidateModel()
    {
-      fulfillRequestsAfterSeconds(0);
+      fulfillRequestsNow();
    }
 
-   // check whether we need to fulfill all pending requests (do we have
-   // client(s) with pending requests and is the current time after
-   // the time when we should be fulfilling those requests)
-   bool onTimer()
+   void fulfillRequestsNow()
    {
-      double now = date_time::millisecondsSinceEpoch();
+      std::lock_guard<std::mutex> guard(mutex_);
+      scheduleRequestsAfter(guard, boost::posix_time::min_date_time);
+   }
 
-      if (havePendingRequests() && (now > fulfillRequestsTime_))
+   // Accessing the deadline_timer is not thread-safe, so this method must be
+   // called inside a lock.
+   void scheduleRequestsAfter(const std::lock_guard<std::mutex>& guard,
+                              const boost::posix_time::ptime& expiry)
+   {
+      if (expiry != boost::posix_time::min_date_time)
+      {
+         // Check if we've already got something scheduled in the near future.
+         const boost::posix_time::ptime existing = timer_.expires_at();
+         if (!existing.is_not_a_date_time() &&
+             expiry != boost::posix_time::min_date_time &&
+             existing < expiry &&
+             existing > boost::posix_time::microsec_clock::universal_time())
+         {
+            return;
+         }
+      }
+      timer_.expires_at(expiry); // Sends operation_aborted to existing handlers.
+      timer_.async_wait([=](const boost::system::error_code& error)
+      {
+         if (error == boost::asio::error::operation_aborted)
+            return;
+
          fulfillRequests();
-
-      return true;
-   }
-
-
-   // fulfill all requests after the specified number of seconds
-   void fulfillRequestsAfterSeconds(double seconds)
-   {
-      fulfillRequestsTime_ = date_time::millisecondsSinceEpoch() +
-                             (seconds * 1000);
+      });
    }
 
    void fulfillRequests()
    {
-      // reset our fulfill all requests timer (will be reset the
-      // next time a client sends a request)
-      fulfillRequestsTime_ = 0;
+      {
+         // Only start one fulfillment at a time.
+         std::lock_guard<std::mutex> guard(mutex_);
+         if (flushInProgress_ || pendingRequests_.empty())
+            return;
 
-      // bail if there are no pending requests
-      if (!havePendingRequests())
-         return;
+         flushInProgress_ = true;
+      }
+
+      // We can safely assume that there is at least one pending request at this
+      // point.
 
       // get username and hostPageUrl
       const http::Request& request = pendingRequests_[0]->request();
@@ -471,11 +487,8 @@ private:
       std::string username = core::system::username();
       std::string hostPageUrl = request.headerValue("referer");
 
-      // establish the lastUpdate_ time
-      lastUpdate_ = date_time::millisecondsSinceEpoch();
-
       // get the model
-      json::Object modelJson = readModel(username, hostPageUrl, lastUpdate_);
+      json::Object modelJson = readModel(username, hostPageUrl);
 
       // fulfill all pending requests then clear them
       if (options().launcherSessionsEnabled() || options().launcherJobsEnabled())
@@ -486,24 +499,19 @@ private:
          // number of connections) and then write an enriched model into all
          // pending requests.
 
-         // Make a snapshot of the current list of pending requests to pass into
-         // the async context.
-         std::vector<boost::shared_ptr<http::AsyncConnection>> queue(pendingRequests_.begin(),
-                                                                     pendingRequests_.end());
-
          auto handler = [=](const http::Response& response) {
             // Add Launcher-related information to the model and write the
             // result into each response.
             json::Object enriched = amendModelJson(username, modelJson,
                                                    hostPageUrl, response);
-            flushPendingRequests(enriched, queue);
+            flushPendingRequests(enriched);
          };
          auto onError = [=](Error error) {
             // Affix the Launcher error to the model and write the result into
             // each response.
             json::Object enriched = modelJson;
             enriched["jobs_error"] = error.getSummary();
-            flushPendingRequests(enriched, queue);
+            flushPendingRequests(enriched);
          };
 
          json::Object params;
@@ -532,9 +540,8 @@ private:
       else
       {
          // when not using the launcher, use the model as-is
-         flushPendingRequests(modelJson, pendingRequests_);
+         flushPendingRequests(modelJson);
       }
-      pendingRequests_.clear();
    }
 
    std::string getJsonString(const json::Object &obj, std::string key)
@@ -650,18 +657,36 @@ private:
       s_lastModelJson = modelJson;
    }
 
-   void flushPendingRequests(const json::Object& modelJson,
-                             const std::vector<boost::shared_ptr<http::AsyncConnection>>& connections)
+   void queueRequest(boost::shared_ptr<http::AsyncConnection> pConnection,
+      const boost::posix_time::ptime& after = boost::posix_time::min_date_time)
+   {
+      std::lock_guard<std::mutex> guard(mutex_);
+      pendingRequests_.push_back(pConnection);
+      scheduleRequestsAfter(guard, after);
+   }
+
+   void flushPendingRequests(json::Object modelJson)
    {
       logModelJsonDebug(modelJson);
 
+      // Stamp the model with a timestamp right before we write it out. This
+      // minimizes the window for "stale" requests (those with a timestamp
+      // behind the latest on the server side).
+      double timestamp = date_time::millisecondsSinceEpoch();
+      lastUpdate_ = timestamp;
+      modelJson["timestamp"] = timestamp;
+
       const std::string str = modelJson.write();
-      for (const auto& conn : connections) {
+
+      std::lock_guard<std::mutex> guard(mutex_);
+      for (const auto& conn : pendingRequests_) {
          conn->response().setNoCacheHeaders();
          conn->response().setContentType("application/json");
          conn->response().setBody(str);
          conn->writeResponse();
       }
+      pendingRequests_.clear();
+      flushInProgress_ = false;
    }
 
    json::Object amendModelJson(const std::string& username,
@@ -755,8 +780,7 @@ private:
    }
 
    json::Object readModel(const std::string& username,
-                          const std::string& hostPageUrl,
-                          double timestamp)
+                          const std::string& hostPageUrl)
    {
       // object to return
       json::Object modelJson;
@@ -855,9 +879,6 @@ private:
       // whether or not we use the launcher to create sessions
       modelJson["launcher_sessions"] = options().launcherSessionsEnabled();
 
-      // timestamp
-      modelJson["timestamp"] = timestamp;
-
       // job information; empty for now (we will inject it asynchronously later)
       modelJson["jobs"] = json::Array();
       modelJson["jobs_error"] = json::Value();
@@ -897,15 +918,12 @@ private:
       return modelJson;
    }
 
-   bool havePendingRequests()
-   {
-      return !pendingRequests_.empty();
-   }
-
 private:
-   double lastUpdate_;
-   double fulfillRequestsTime_;
+   std::atomic<double> lastUpdate_;
    std::vector<boost::shared_ptr<http::AsyncConnection> > pendingRequests_;
+   std::mutex mutex_;
+   bool flushInProgress_;
+   boost::asio::deadline_timer timer_;
 };
 
 ModelRequestManager& modelRequestManager()
