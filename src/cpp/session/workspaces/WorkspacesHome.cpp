@@ -482,19 +482,57 @@ private:
       {
          LOG_DEBUG_MESSAGE("Requesting jobs from job launcher for: " + username + " for home page: " + hostPageUrl);
 
-         // when using the job launcher, request a list of jobs to add to the model
-         std::for_each(pendingRequests_.begin(),
-                       pendingRequests_.end(),
-                       boost::bind(&ModelRequestManager::requestJobModel,
-                                   this, username, modelJson, hostPageUrl, _1));
+         // Request the list of jobs from Launcher once (regardless of the
+         // number of connections) and then write an enriched model into all
+         // pending requests.
+
+         // Make a snapshot of the current list of pending requests to pass into
+         // the async context.
+         std::vector<boost::shared_ptr<http::AsyncConnection>> queue(pendingRequests_.begin(),
+                                                                     pendingRequests_.end());
+
+         auto handler = [=](const http::Response& response) {
+            // Add Launcher-related information to the model and write the
+            // result into each response.
+            json::Object enriched = amendModelJson(username, modelJson,
+                                                   hostPageUrl, response);
+            flushPendingRequests(enriched, queue);
+         };
+         auto onError = [=](Error error) {
+            // Affix the Launcher error to the model and write the result into
+            // each response.
+            json::Object enriched = modelJson;
+            enriched["jobs_error"] = error.getSummary();
+            flushPendingRequests(enriched, queue);
+         };
+
+         json::Object params;
+         std::vector<std::string> fields = {
+           "container",
+           "lastUpdateTime",
+           "name",
+           "user",
+           "status",
+           "statusMessage",
+           "submissionTime",
+           "tags",
+           "workingDirectory",
+           "exitCode"
+         };
+         params["fields"] = json::toJsonArray(fields);
+
+         server_core::sessions::sendMethodToLocalServer(
+            pendingRequests_[0]->ioService(),
+            "job_launcher_rpc/get_jobs",
+            params,
+            options().rpcSharedSecret(),
+            handler,
+            onError);
       }
       else
       {
          // when not using the launcher, use the model as-is
-         std::for_each(pendingRequests_.begin(),
-                       pendingRequests_.end(),
-                       boost::bind(&ModelRequestManager::emitModelJson,
-                                   this, modelJson, _1));
+         flushPendingRequests(modelJson, pendingRequests_);
       }
       pendingRequests_.clear();
    }
@@ -612,24 +650,24 @@ private:
       s_lastModelJson = modelJson;
    }
 
-   void emitModelJson(const json::Object& modelJson,
-                      boost::shared_ptr<http::AsyncConnection> pConnection)
+   void flushPendingRequests(const json::Object& modelJson,
+                             const std::vector<boost::shared_ptr<http::AsyncConnection>>& connections)
    {
       logModelJsonDebug(modelJson);
 
-      pConnection->response().setNoCacheHeaders();
-      pConnection->response().setContentType("application/json");
-      std::stringstream str;
-      modelJson.write(str);
-      pConnection->response().setBody(str);
-      pConnection->writeResponse();
+      const std::string str = modelJson.write();
+      for (const auto& conn : connections) {
+         conn->response().setNoCacheHeaders();
+         conn->response().setContentType("application/json");
+         conn->response().setBody(str);
+         conn->writeResponse();
+      }
    }
 
-   void amendModelJson(const std::string& username,
-                       const json::Object& modelJson,
-                       const std::string& hostPageUrl,
-                       boost::shared_ptr<http::AsyncConnection> pConnection,
-                       const http::Response& response)
+   json::Object amendModelJson(const std::string& username,
+                               const json::Object& modelJson,
+                               const std::string& hostPageUrl,
+                               const http::Response& response)
    {
       json::Value rpcResult;
 
@@ -688,50 +726,7 @@ private:
          LOG_ERROR_MESSAGE("Error parsing get_job result from launcher: " + response.body() + " error: " + error.writeFormatted());
       }
 
-      // Pass the updated model to the client
-      emitModelJson(result, pConnection);
-   }
-
-   void handleJobsRpcError(const json::Object& modelJson, 
-                           boost::shared_ptr<core::http::AsyncConnection> pConnection,
-                           const Error& error)
-   {
-      json::Object result = modelJson;
-      result["jobs_error"] = error.getSummary();
-      emitModelJson(result, pConnection);
-   }
-
-   void requestJobModel(const std::string& username,
-                        const json::Object& modelJson,
-                        const std::string& hostPageUrl,
-                        boost::shared_ptr<http::AsyncConnection> pConnection)
-   {
-      // compile the list of fields to return
-      std::vector<std::string> fields {
-         "container",
-         "lastUpdateTime",
-         "name",
-         "user",
-         "status",
-         "statusMessage",
-         "submissionTime",
-         "tags",
-         "workingDirectory",
-         "exitCode"
-      };
-
-      // build parameters for call
-      json::Object params;
-      params["fields"] = json::toJsonArray(fields);
-
-      // ask the job launcher to return the list of jobs for this user
-      server_core::sessions::sendMethodToLocalServer(
-               pConnection->ioService(),
-               "job_launcher_rpc/get_jobs",
-               params,
-               options().rpcSharedSecret(),
-               boost::bind(&ModelRequestManager::amendModelJson, this, username, modelJson, hostPageUrl, pConnection, _1),
-               boost::bind(&ModelRequestManager::handleJobsRpcError, this, modelJson, pConnection, _1));
+      return result;
    }
 
    void updateRemainingSessions(json::Object& modelJson, json::Array& sessionsJson)
