@@ -12,7 +12,7 @@ As the evaluation period or a previously installed license nears expiration, a w
 
 ![License Expiring Soon Warning Bar](../images/license-will-expire-bar.png)
 
-When a license expires, the warning bar will indicate that the license has expired. If the license expires entirely while RStudio is being used, an error is displayed, after which RStudio will close.
+When a license expires, the warning bar will indicate that the license has expired. If the license expires entirely while RStudio is being used, an error is displayed. At this point, you can select a new license or quit the application.
 
 ![License Expired Dialog](../images/no-license.png)
 

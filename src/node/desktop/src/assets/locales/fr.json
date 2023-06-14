@@ -122,6 +122,9 @@
   "i18nManager": {
     "errorLocalizingDocument": "Erreur de localisation du document:"
   },
+  "alertDialog": {
+    "supportMessage": "Pour obtenir de l'aide, veuillez contacter <a href=\"mailto:{{email}}\">{{email}}</a> ou votre représentant de la réussite client."
+  },
   "licenseDialog": {
     "dialogTitle": "Gérer la licence RStudio",
     "removeLicenseDialogTitle": "Supprimer la licence RStudio",
