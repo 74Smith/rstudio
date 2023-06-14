@@ -79,6 +79,16 @@ class ResourceProfileControl extends LauncherControl {
       return null;
    }
 
+   constraints(): Array<PlacementConstraint> {
+      const current = this.profile();
+      for (let profile of this.profiles) {
+         if (current == profile.name) {
+            return profile.placementConstraints ?? [];
+         }
+      }
+      return new Array<PlacementConstraint>();
+   }
+
    set(value: string): void {
       if (value === null) {
          return;
