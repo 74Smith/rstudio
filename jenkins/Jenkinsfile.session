@@ -216,7 +216,7 @@ pipeline {
                   stage("Publish") {
                     environment {
                       GITHUB_LOGIN = credentials('github-rstudio-jenkins')
-                      DAILIES_PATH = "session/${OS}-${ARCH_FOR_OS}"
+                      DAILIES_PATH = "session/${OS}/${ARCH_FOR_OS}"
                     }
 
                     steps {
