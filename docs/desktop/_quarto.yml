@@ -61,8 +61,6 @@ website:
         contents:
           - text: "Overview"
             href: remote_desktop/remote_desktop.qmd
-          - remote_desktop/session_servers.qmd
-    
 
 
   page-footer:
