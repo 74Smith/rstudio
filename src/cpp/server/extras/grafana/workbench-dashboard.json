@@ -11,7 +11,7 @@
   ],
   "__elements": {
     "VF2ADjw4z": {
-      "name": "Requests/minute",
+      "name": "Requests/min",
       "uid": "VF2ADjw4z",
       "kind": 1,
       "model": {
@@ -60,7 +60,8 @@
               "mode": "absolute",
               "steps": [
                 {
-                  "color": "green"
+                  "color": "green",
+                  "value": null
                 },
                 {
                   "color": "red",
@@ -153,7 +154,8 @@
               "mode": "absolute",
               "steps": [
                 {
-                  "color": "green"
+                  "color": "green",
+                  "value": null
                 },
                 {
                   "color": "red",
@@ -162,7 +164,32 @@
               ]
             }
           },
-          "overrides": []
+          "overrides": [
+            {
+              "__systemRef": "hideSeriesFrom",
+              "matcher": {
+                "id": "byNames",
+                "options": {
+                  "mode": "exclude",
+                  "names": [
+                    "/auth-update-credentials "
+                  ],
+                  "prefix": "All except:",
+                  "readOnly": true
+                }
+              },
+              "properties": [
+                {
+                  "id": "custom.hideFrom",
+                  "value": {
+                    "legend": false,
+                    "tooltip": false,
+                    "viz": true
+                  }
+                }
+              ]
+            }
+          ]
         },
         "options": {
           "legend": {
@@ -198,7 +225,7 @@
       }
     },
     "OZ7ovCw4k": {
-      "name": "Requests in progress",
+      "name": "Requests/handlers in progress",
       "uid": "OZ7ovCw4k",
       "kind": 1,
       "model": {
@@ -247,7 +274,8 @@
               "mode": "absolute",
               "steps": [
                 {
-                  "color": "green"
+                  "color": "green",
+                  "value": null
                 },
                 {
                   "color": "red",
@@ -278,9 +306,23 @@
             },
             "editorMode": "builder",
             "expr": "pwb_http_requests_inflight",
-            "legendFormat": "__auto",
+            "interval": "",
+            "legendFormat": "requests",
             "range": true,
             "refId": "A"
+          },
+          {
+            "datasource": {
+              "type": "prometheus",
+              "uid": "${DS_PROMETHEUS}"
+            },
+            "editorMode": "code",
+            "expr": "pwb_http_handlers_inflight",
+            "hide": false,
+            "interval": "",
+            "legendFormat": "handlers",
+            "range": true,
+            "refId": "B"
           }
         ],
         "title": "Requests in flight",
@@ -346,32 +388,7 @@
               ]
             }
           },
-          "overrides": [
-            {
-              "__systemRef": "hideSeriesFrom",
-              "matcher": {
-                "id": "byNames",
-                "options": {
-                  "mode": "exclude",
-                  "names": [
-                    "{instance=\"localhost:8787\", job=\"rserver\", type=\"rstudio-pro\", username=\"jjv\"}"
-                  ],
-                  "prefix": "All except:",
-                  "readOnly": true
-                }
-              },
-              "properties": [
-                {
-                  "id": "custom.hideFrom",
-                  "value": {
-                    "legend": false,
-                    "tooltip": false,
-                    "viz": true
-                  }
-                }
-              ]
-            }
-          ]
+          "overrides": []
         },
         "options": {
           "legend": {
@@ -393,7 +410,8 @@
             },
             "editorMode": "code",
             "expr": "rate(pwb_session_startup_duration_seconds_sum[20s]) / rate(pwb_session_startup_duration_seconds_count[20s])",
-            "legendFormat": "{{type}} ({{username}})",
+            "interval": "",
+            "legendFormat": "{{type}}",
             "range": true,
             "refId": "A"
           }
@@ -483,7 +501,8 @@
             },
             "editorMode": "code",
             "expr": "rate(pwb_session_startup_and_connect_duration_seconds_sum[1m]) / \nrate(pwb_session_startup_and_connect_duration_seconds_count[1m])",
-            "legendFormat": "{{type}} ({{username}})",
+            "interval": "",
+            "legendFormat": "{{type}}",
             "range": true,
             "refId": "A"
           }
@@ -824,7 +843,7 @@
           "refId": "A"
         }
       ],
-      "title": "Num registered users",
+      "title": "Registered users",
       "type": "gauge"
     },
     {
@@ -1056,7 +1075,7 @@
       "id": 6,
       "libraryPanel": {
         "uid": "VF2ADjw4z",
-        "name": "Requests/minute"
+        "name": "Requests/min"
       }
     },
     {
@@ -1070,7 +1089,7 @@
             "mode": "thresholds"
           },
           "mappings": [],
-          "max": 5000,
+          "max": 50000,
           "min": 0,
           "thresholds": {
             "mode": "absolute",
@@ -1081,11 +1100,11 @@
               },
               {
                 "color": "#EAB839",
-                "value": 1000
+                "value": 20000
               },
               {
                 "color": "red",
-                "value": 3000
+                "value": 40000
               }
             ]
           }
@@ -1306,7 +1325,7 @@
           "refId": "A"
         }
       ],
-      "title": "Response size / minute (kb)",
+      "title": "Response size /min (kb)",
       "type": "timeseries"
     },
     {
@@ -1452,7 +1471,7 @@
       "id": 10,
       "libraryPanel": {
         "uid": "OZ7ovCw4k",
-        "name": "Requests in progress"
+        "name": "Requests/handlers in progress"
       }
     },
     {
@@ -1585,13 +1604,13 @@
     "list": []
   },
   "time": {
-    "from": "now-15m",
+    "from": "now-6h",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "",
   "title": "PWB Dashboard",
   "uid": "CeFhvjQ4z",
-  "version": 69,
+  "version": 80,
   "weekStart": ""
 }
