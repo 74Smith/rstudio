@@ -183,8 +183,7 @@ void sessionStart(const std::string& sessionEditor, const std::string& username,
       return;
    }
    prometheus::Labels labels = {
-      {"type", sessionEditor},
-      {"username", username}
+      {"type", sessionEditor}
    };
    s_pSessionStartTime->Add(labels,
         prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
@@ -199,8 +198,7 @@ void sessionStartConnect(const std::string& sessionEditor, const std::string& us
       return;
    }
    prometheus::Labels labels = {
-      {"type", sessionEditor},
-      {"username", username}
+      {"type", sessionEditor}
    };
    s_pSessionStartConnectTime->Add(labels,
         prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
