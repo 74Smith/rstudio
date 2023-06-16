@@ -775,6 +775,9 @@ private:
          if (handlerFunc)
          {
             visitHandler(handlerFunc.get(), pAsyncConnection);
+
+            if (statsProvider_)
+               statsProvider_->httpEndHandler(*pAsyncConnection);
          }
          else
          {

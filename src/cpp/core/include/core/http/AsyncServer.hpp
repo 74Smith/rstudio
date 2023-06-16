@@ -98,8 +98,13 @@ public:
    {
    }
 
+   // Just before the uri handler is called
    virtual void httpStart(const AsyncConnection& connection) {}
 
+   // Just after the uri handler returns used to see how long handlers are blocking the thread
+   virtual void httpEndHandler(const AsyncConnection& connection) {}
+
+   // Just after the response
    virtual void httpEnd(const core::http::Request& request, const core::http::Response& response, const bool isStreaming) {}
 
    virtual void httpNoResponse() {}

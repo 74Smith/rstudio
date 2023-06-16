@@ -47,6 +47,12 @@ public:
          .Register(*registry)
          .Add({})));
 
+      pHttpHandlersInFlight_.reset(&(prometheus::BuildGauge()
+         .Name(prefix + "http_handlers_inflight")
+         .Help("Number of http handlers occupying worker threads")
+         .Register(*registry)
+         .Add({})));
+
       pHttpResponseSize_.reset(&(prometheus::BuildCounter()
          .Name(prefix + "http_response_size_bytes_total")
          .Help("Total bytes served in HTTP responses.")
@@ -70,6 +76,23 @@ public:
    virtual void httpStart(const core::http::AsyncConnection& connection)
    {
       pHttpInFlight_->Increment();
+      pHttpHandlersInFlight_->Increment();
+   }
+
+   // Called when the http handler itself is finished. Since handlers are the biggest consumer of CPU time
+   // on the thread-pool, this is a rough estimate of the number of threads used in the thread pool
+   virtual void httpEndHandler(const core::http::AsyncConnection& connection)
+   {
+      pHttpHandlersInFlight_->Decrement();
+
+      const core::http::Request& request = connection.request();
+      boost::posix_time::ptime startTime = request.startTime();
+      if (!startTime.is_not_a_date_time())
+      {
+         boost::posix_time::time_duration handlerDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
+         if (handlerDuration.total_milliseconds() > 100)
+            LOG_DEBUG_MESSAGE("Slow request handler for: " + request.debugInfo() + " spent: " + std::to_string(handlerDuration.total_milliseconds()) + " on thread");
+      }
    }
 
    // Some job_status connections are just passively closed in the constructor and there's no access to 
@@ -92,7 +115,6 @@ public:
 
       if (!isStreaming)
       {
-         std::string inStr;
          boost::posix_time::ptime startTime = request.startTime();
          if (!startTime.is_not_a_date_time())
          {
@@ -110,6 +132,7 @@ public:
    }
 
    boost::shared_ptr<prometheus::Gauge> pHttpInFlight_;
+   boost::shared_ptr<prometheus::Gauge> pHttpHandlersInFlight_;
    boost::shared_ptr<prometheus::Family<prometheus::Histogram>> pHttpResponseTime_;
    boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpResponseSize_;
    boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpRequests_;
