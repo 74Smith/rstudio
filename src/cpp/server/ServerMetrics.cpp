@@ -15,6 +15,11 @@
 
 #include "ServerMetrics.hpp"
 
+#include <prometheus/counter.h>
+#include <prometheus/gauge.h>
+#include <prometheus/histogram.h>
+#include <prometheus/text_serializer.h>
+
 #include <core/http/Request.hpp>
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
@@ -28,36 +33,235 @@ namespace rstudio {
 namespace server {
 namespace metrics {
 
+namespace {
+
+// At some point this class could move to core/http/metrics package so it can be used by job launcher or other http servers
+class PrometheusStatsProvider : public core::http::AsyncServerStatsProvider
+{
+public:
+   PrometheusStatsProvider(const std::string& prefix, boost::shared_ptr<prometheus::Registry> registry)
+   {
+      pHttpInFlight_.reset(&(prometheus::BuildGauge()
+         .Name(prefix + "http_requests_inflight")
+         .Help("Number of HTTP requests currently being served.")
+         .Register(*registry)
+         .Add({})));
+
+      pHttpHandlersInFlight_.reset(&(prometheus::BuildGauge()
+         .Name(prefix + "http_handlers_inflight")
+         .Help("Number of http handlers occupying worker threads")
+         .Register(*registry)
+         .Add({})));
+
+      pHttpResponseSize_.reset(&(prometheus::BuildCounter()
+         .Name(prefix + "http_response_size_bytes_total")
+         .Help("Total bytes served in HTTP responses.")
+         .Register(*registry)));
+
+      pHttpRequests_.reset(&(prometheus::BuildCounter()
+         .Name(prefix + "http_requests_total")
+         .Help("Total HTTP requests served.")
+         .Register(*registry)));
+
+      pHttpResponseTime_.reset(&(prometheus::BuildHistogram()
+         .Name(prefix + "http_response_duration_seconds")
+         .Help("Duration of HTTP requests served, in seconds.")
+         .Register(*registry)));
+   }
+
+   virtual ~PrometheusStatsProvider()
+   {
+   }
+
+   virtual void httpStart(const core::http::AsyncConnection& connection)
+   {
+      pHttpInFlight_->Increment();
+      pHttpHandlersInFlight_->Increment();
+   }
+
+   // Called when the http handler itself is finished. Since handlers are the biggest consumer of CPU time
+   // on the thread-pool, this is a rough estimate of the number of threads used in the thread pool
+   virtual void httpEndHandler(const core::http::AsyncConnection& connection)
+   {
+      pHttpHandlersInFlight_->Decrement();
+
+      const core::http::Request& request = connection.request();
+      boost::posix_time::ptime startTime = request.startTime();
+      if (!startTime.is_not_a_date_time())
+      {
+         boost::posix_time::time_duration handlerDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
+         if (handlerDuration.total_milliseconds() > 100)
+            LOG_DEBUG_MESSAGE("Slow request handler for: " + request.debugInfo() + " spent: " + std::to_string(handlerDuration.total_milliseconds()) + " on thread");
+      }
+   }
+
+   // Some job_status connections are just passively closed in the constructor and there's no access to 
+   // the request/response info at that time so just make sure to decrement the inflight counter.
+   virtual void httpNoResponse()
+   {
+      pHttpInFlight_->Decrement();
+   }
+
+   virtual void httpEnd(const core::http::Request& request, const core::http::Response& response, const bool isStreaming)
+   {
+      pHttpInFlight_->Decrement();
+      prometheus::Labels labels = {
+         {"code", std::to_string(response.statusCode())},
+         {"method", request.method()},
+         {"uri", request.handlerPrefix()}
+      };
+      pHttpResponseSize_->Add(labels).Increment(response.contentLength());
+      pHttpRequests_->Add(labels).Increment();
+
+      if (!isStreaming)
+      {
+         boost::posix_time::ptime startTime = request.startTime();
+         if (!startTime.is_not_a_date_time())
+         {
+            boost::posix_time::time_duration requestDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
+            pHttpResponseTime_->Add(labels,
+                 prometheus::Histogram::BucketBoundaries{0, 0.1, 0.3, 0.5, 1, 5, 10, 30, 60, 300})
+                 .Observe(((double) requestDuration.total_milliseconds()) / 1000.0);
+         }
+      }
+   }
+
+   int getInFlightCount()
+   {
+      return (int) pHttpInFlight_->Value();
+   }
+
+   boost::shared_ptr<prometheus::Gauge> pHttpInFlight_;
+   boost::shared_ptr<prometheus::Gauge> pHttpHandlersInFlight_;
+   boost::shared_ptr<prometheus::Family<prometheus::Histogram>> pHttpResponseTime_;
+   boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpResponseSize_;
+   boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpRequests_;
+};
+
+
+boost::shared_ptr<prometheus::Registry> s_pRegistry;
+std::vector<boost::shared_ptr<prometheus::Collectable>> s_collectors;
+
+boost::shared_ptr<PrometheusStatsProvider> s_pHttpStatsProvider;
+
+boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartTime;
+
+boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartConnectTime;
+
+boost::shared_ptr<prometheus::Gauge> s_pActiveUserSessions;
+
+} // anonymous namespace
+
+boost::shared_ptr<prometheus::Registry> registry()
+{
+   // Lazily create the registry and other prometheus objects rather than static to avoid
+   // the destructor during the daemonize process when rserver forks
+   if (!s_pRegistry)
+   {
+      s_pRegistry.reset(new prometheus::Registry());
+   }
+
+   return s_pRegistry;
+}
+
+void registerCollector(boost::shared_ptr<prometheus::Collectable> collector)
+{
+   s_collectors.push_back(std::move(collector));
+}
+
 std::string prefix()
 {
-   return "rserver_";
+   return std::string(RSTUDIO_VERSION_SUFFIX).find("pro") != std::string::npos ?
+      "pwb_" : "rserver_";
 }
 
 void sessionStart(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (sessionEditor.empty())
+   {
+      LOG_DEBUG_MESSAGE("Ignoring session start with no editor");
+      return;
+   }
+   prometheus::Labels labels = {
+      {"type", sessionEditor}
+   };
+   s_pSessionStartTime->Add(labels,
+        prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
+        .Observe(((double) startDuration.total_milliseconds()) / 1000.0);
 }
 
 void sessionStartConnect(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (sessionEditor.empty())
+   {
+      LOG_DEBUG_MESSAGE("Ignoring session start connection with no editor");
+      return;
+   }
+   prometheus::Labels labels = {
+      {"type", sessionEditor}
+   };
+   s_pSessionStartConnectTime->Add(labels,
+        prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
+        .Observe(((double) startDuration.total_milliseconds()) / 1000.0);
 }
 
 void setActiveUserSessionCount(int count)
 {
+   if (s_pActiveUserSessions)
+      s_pActiveUserSessions->Set((double) count);
 }
 
 boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider()
 {
-   return boost::shared_ptr<core::http::AsyncServerStatsProvider>();
+   if (!s_pHttpStatsProvider)
+   {
+     s_pHttpStatsProvider.reset(new PrometheusStatsProvider(prefix(), registry()));
+   }
+   return s_pHttpStatsProvider;
 }
 
 void handle(const core::http::Request& request, core::http::Response* pResponse)
 {
-   pResponse->setBody("<html><body>No metrics available</body></html>");
+   prometheus::TextSerializer ser;
+   pResponse->setContentType("text/plain;version=0.0.4");
+   std::stringstream str;
+   ser.Serialize(str, s_pRegistry->Collect());
+   for (const auto& c : s_collectors)
+   {
+      ser.Serialize(str, c->Collect());
+   }
+   pResponse->setBody(str);
    pResponse->setStatusCode(200);
+
+   LOG_DEBUG_MESSAGE("Handled metrics request: " + request.debugInfoFinal());
 }
 
 void initialize()
 {
+   // Expose a metric with build information.
+   prometheus::BuildGauge()
+      .Name(prefix() + "build_info")
+      .Help("Build information for RStudio Server/Workbench.")
+      .Register(*registry())
+      .Add({{"version", RSTUDIO_VERSION},
+            {"release_name", RSTUDIO_RELEASE_NAME}},
+           1.0);
+
+   s_pSessionStartTime.reset(&(prometheus::BuildHistogram()
+         .Name(prefix() + "session_startup_duration_seconds")
+         .Help("Duration in seconds for session starts recorded by this server as sessions go from 'starting' to 'active' (misses some fast session starts).")
+         .Register(*registry())));
+
+   s_pSessionStartConnectTime.reset(&(prometheus::BuildHistogram()
+         .Name(prefix() + "session_startup_and_connect_duration_seconds")
+         .Help("Duration in seconds for sessions both started and joined by this server (misses unjoined sessions and inaccurate when load balancing).")
+         .Register(*registry())));
+
+   s_pActiveUserSessions.reset(&(prometheus::BuildGauge()
+      .Name(prefix() + "active_user_sessions")
+      .Help("Number of active user login sessions from this server.")
+      .Register(*registry())
+      .Add({})));
 }
 
 } // namespace metrics

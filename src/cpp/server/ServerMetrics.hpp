@@ -18,6 +18,7 @@
 
 #include <boost/shared_ptr.hpp>
 #include <boost/date_time/posix_time/posix_time.hpp>
+#include <prometheus/registry.h>
 
 namespace rstudio {
 namespace core {
@@ -34,6 +35,12 @@ namespace server {
 namespace metrics {
 
 void handle(const core::http::Request& request, core::http::Response* pResponse);
+
+boost::shared_ptr<prometheus::Registry> registry();
+
+// prometheus-cpp has no native convention for "just-in-time" collectors, so we
+// have to keep track of them ourselves.
+void registerCollector(boost::shared_ptr<prometheus::Collectable> collector);
 
 std::string prefix();
 

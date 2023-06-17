@@ -2047,11 +2047,14 @@ std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
 {
    // Nothing in the Job that says definitively if it's a notebook or lab
    if (pJob->hasTag(kLauncherJupyterSessionTag))
-      return "Jupyter";
+      return "jupyter";
    else if (pJob->hasTag(kLauncherVSCodeSessionTag))
-      return "VSCode";
-   else
-      return "RStudio";
+      return "vscode";
+   // should be last because all workbench jobs have this tag
+   else if (pJob->hasTag(kLauncherRSessionTag))
+      return "rstudio-pro";
+
+   return "";
 }
 
 Error sendJobSessionRequest(const http::Request& request,

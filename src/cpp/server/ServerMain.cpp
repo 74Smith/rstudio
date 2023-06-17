@@ -73,6 +73,7 @@
 #include "ServerEnvVars.hpp"
 #include "ServerInit.hpp"
 #include "ServerMeta.hpp"
+#include "ServerMetrics.hpp"
 #include "ServerOffline.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerREnvironment.hpp"
@@ -326,6 +327,8 @@ void httpServerAddHandlers()
 
    // add default handler for gwt app
    uri_handlers::setBlockingDefault(blockingFileHandler());
+
+   uri_handlers::addBlocking("/metrics", metrics::handle);
 }
 
 bool reloadLoggingConfiguration()
@@ -858,6 +861,9 @@ int main(int argc, char * const argv[])
       error = auth::handler::initialize();
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
+
+      // initialize Prometheus metrics
+      metrics::initialize();
 
       // add handlers and initialize addins (offline has distinct behavior)
       if (server::options().serverOffline())
