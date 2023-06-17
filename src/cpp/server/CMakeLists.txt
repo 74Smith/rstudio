@@ -68,7 +68,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAdmin.cpp
    ServerDistributedEvents.cpp
    ServerHealthCheck.cpp
-   ServerMetrics.cpp
    ServerMetricsOverlay.cpp
    ServerMonitor.cpp
    ServerMultiSession.cpp
