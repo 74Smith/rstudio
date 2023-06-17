@@ -2,6 +2,7 @@ const path = require('path')
 const TsconfigPathsPlugin = require('tsconfig-paths-webpack-plugin')
 const ForkTsCheckerWebpackPlugin = require('fork-ts-checker-webpack-plugin')
 const HtmlWebpackPlugin = require('html-webpack-plugin')
+const CompressionPlugin = require('compression-webpack-plugin')
 const { DefinePlugin } = require('webpack')
 
 module.exports = (env, options) => {
@@ -26,6 +27,18 @@ module.exports = (env, options) => {
     }),
     new DefinePlugin({
       DEVELOPMENT: JSON.stringify(options.mode === 'development')
+    }),
+    new CompressionPlugin({
+      filename: "[path][base].gz",
+      algorithm: "gzip",
+      test: /\.(js|css|html|svg)$/,
+      threshold: 1024
+    }),
+    new CompressionPlugin({
+      filename: "[path][base].br",
+      algorithm: "brotliCompress",
+      test: /\.(js|css|html|svg)$/,
+      threshold: 1024
     })
   ],
   resolve: {

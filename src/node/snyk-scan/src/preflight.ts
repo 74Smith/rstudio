@@ -1,0 +1,77 @@
+import { resolve as resolvePath } from 'path'
+import { existsSync } from "fs"
+import { exec } from 'child_process'
+
+import { UNMANAGED_DEPENDENCIES } from './unmanaged-dependencies'
+import { Component, CycloneDXSoftwareBillOfMaterialsStandard } from './bom.schema'
+
+export const rootPath = resolvePath(__dirname, '../../../../')
+export const SNYK_TOKEN = 'SNYK_TOKEN'
+export const SBOM_TYPE = 'cyclonedx1.4+json'
+
+export type BOM = CycloneDXSoftwareBillOfMaterialsStandard &
+  Required<Pick<CycloneDXSoftwareBillOfMaterialsStandard, 'dependencies' | 'components' | 'metadata'>>
+
+export type DefaultBOM = BOM & 
+  { metadata: { component: Required<Pick<Component, 'bom-ref'>> } }
+
+export function createEmptyBom(): DefaultBOM {
+  return {
+    '$schema': 'http://cyclonedx.org/schema/bom-1.4.schema.json',
+    bomFormat: 'CycloneDX',
+    specVersion: '1.4',
+    version: 1,
+    metadata: {
+      timestamp: new Date().toISOString(),
+      tools: [
+      {
+        vendor: "Snyk",
+        name: "Snyk Open Source"
+      }
+      ],
+      component: {
+        'bom-ref': '1-posit-workbench@1.0.0',
+        type: 'application',
+        name: 'workbench',
+        version: '1.0.0'
+      }
+    },
+    components: [ ],
+    dependencies: [ ]
+  }
+}
+
+if (!existsSync(rootPath)) {
+  console.error('Could not locate root path')
+  process.exit(1)
+}
+
+// check for the auth environment variable
+if (!process.env[SNYK_TOKEN]) {
+  console.error(`"${SNYK_TOKEN}" environment variable must be defined (not empty) or passed to this process`)
+  process.exit(1)
+}
+
+let attemptAllDependencies = false
+if (process.env['ATTEMPT_ALL_UNMANAGED']) {
+  console.info('attempting all unmanaged dependencies')
+  attemptAllDependencies = !!process.env['ATTEMPT_ALL_UNMANAGED']
+}
+
+export const FILTERED_DEPENDENCIES = attemptAllDependencies ? UNMANAGED_DEPENDENCIES : UNMANAGED_DEPENDENCIES.filter(dependency => !dependency.disabled)
+
+export async function checkForSnyk() {
+  // check for the snyk tool
+  try {
+    const version = await new Promise((resolve, reject) => {
+      exec('snyk version', (err, stdout) => {
+        if (err) { reject (err); return } 
+        resolve(stdout)
+      })
+    })
+    console.log(`Snyk version: ${version}`)
+  } catch (err) {
+    console.log(err)
+    process.exit(1)
+  }
+}

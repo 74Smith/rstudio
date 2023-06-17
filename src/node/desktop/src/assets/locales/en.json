@@ -122,6 +122,9 @@
   "i18nManager": {
     "errorLocalizingDocument": "Error localizing document:"
   },
+  "alertDialog": {
+    "supportMessage": "For assistance, please reach out to <a href=\"mailto:{{email}}\">{{email}}</a> or your Customer Success Representative."
+  },
   "licenseDialog": {
     "dialogTitle": "Manage RStudio License",
     "removeLicenseDialogTitle": "Remove RStudio License",
@@ -137,10 +140,12 @@
     "selectNewLicenseFile": "Select new license file...",
     "removeLicense": "Remove license...",
     "howToGetALicense": "How to get a license...",
-    "licenseWillExpireInText": "Your license will expire in {{expirationTime}}.",
+    "licenseWillExpireInText_one": "Your license will expire in {{count}} day.",
+    "licenseWillExpireInText_other": "Your license will expire in {{count}} days.",
     "licenseExpiredText": "Your license has expired. Please obtain an updated license to resume using the product.",
     "licenseExpiredGracePeriodText": "Your license has expired. Please obtain an updated license to continue using the product.",
-    "licenseEvaluationEndsInText": "Evaluation period ends in {{expirationTime}}. Please obtain a license to continue using the product.",
+    "licenseEvaluationEndsInText_one": "Evaluation period ends in {{count}} day. Please obtain a license to continue using the product.",
+    "licenseEvaluationEndsInText_other": "Evaluation period ends in {{count}} days. Please obtain a license to continue using the product.",
     "removeLicenseDisclaimerMessage": "Are you sure you want to remove your license?\n\nYou may lose access to RStudio Pro.",
     "removeLicenseDisclaimerDetail": "Only do this if instructed by product support or your system administrator.",
     "removeLicenseConfirmationMessage": "Are you sure? This cannot be undone.",

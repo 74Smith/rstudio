@@ -13,6 +13,7 @@
  */
 
 import i18next from 'i18next';
+import { changeLanguage, initI18n as initI18next } from '../../../../main/i18n-manager';
 
 export interface DialogMessageOptions {
   type: DialogType;
@@ -41,6 +42,12 @@ export function addApplicableDefaultOptions(options: DialogMessageOptions): Dial
   options.iconSrc = options.iconSrc ?? getDefaultIconSrc(options.type);
   options.iconAlt = options.iconAlt ?? getDefaultIconAlt(options.type);
   return options;
+}
+
+export function initI18n(): void {
+  initI18next();
+  changeLanguage((window as any).licenseDialogCallbacks.getLanguage())
+    .catch((err: any) => (window as any).desktopLogger.logError(err));
 }
 
 function getConfirmButton(dialogType: DialogType): string | undefined {
@@ -93,7 +100,10 @@ function getDefaultIconSrc(dialogType: DialogType): string {
 
   // image location is based on webpack assets placement
   // see src/node/desktop/webpack.renderer.config.js
-  return 'assets/img/' + img;
+  // in packaged apps, we need to step up one directory level since the relative path
+  // includes `license_management`, but the assets are not stored within this subdirectory
+  const isPackaged = (window as any).appIsPackaged as boolean;
+  return `${isPackaged ? '../' : ''}` + 'assets/img/' + img;
 }
 
 function getDefaultIconAlt(dialogType: DialogType): string {

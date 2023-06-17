@@ -13,26 +13,36 @@
  *
  */
 
-import { contextBridge } from 'electron';
+import { app, contextBridge, ipcRenderer } from 'electron';
 import { getDesktopBridge } from '../../../renderer/desktop-bridge';
 import { getDesktopLoggerBridge } from '../../../renderer/logger-bridge';
+import { LicenseState } from '../../../core/activation/license-state';
 
 // TODO: move license data (status, expiry, etc.) to this interface
 export interface LicenseCallbackData {
-  path?: string;
+  licenseState?: LicenseState;
+  shouldQuit: boolean;
 }
 
-// export interface LicenseCallbacks {
-//   myCallback(param): string;
-// }
+export interface LicenseDialogCallbacks {
+  closeDialog(data: LicenseCallbackData): Promise<boolean>;
+  getLanguage(): string;
+}
 
-// const callbacks: LicenseCallbacks = {
-//   myCallback: (param) => {
-//     ipcRenderer.invoke('event-name', param);
-//     return '';
-//   },
-// };
+const callbacks: LicenseDialogCallbacks = {
+  closeDialog: async (data: LicenseCallbackData) => {
+    const result = await ipcRenderer.invoke('desktop_license_dialog_close', data);
+    return result;
+  },
+  getLanguage: () : string => {
+    const language = ipcRenderer.sendSync('desktop_get_language');
+    return language;
+  }
+};
 
 contextBridge.exposeInMainWorld('desktopLogger', getDesktopLoggerBridge());
 contextBridge.exposeInMainWorld('desktopBridge', getDesktopBridge());
-// contextBridge.exposeInMainWorld('licenseCallbacks', callbacks);
+contextBridge.exposeInMainWorld('appIsPackaged', () => {
+  return app.isPackaged;
+});
+contextBridge.exposeInMainWorld('licenseDialogCallbacks', callbacks);

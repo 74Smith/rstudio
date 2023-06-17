@@ -287,6 +287,10 @@ export function getDesktopBridge() {
         .catch((error) => reportIpcError('prepareForNamedWindow', error));
     },
 
+    setNumGwtModalsShowing: (gwtModalsShowing: number) => {
+      ipcRenderer.send('desktop_set_gwt_num_modals_showing', gwtModalsShowing);
+    },
+
     copyPageRegionToClipboard: (x: number, y: number, width: number, height: number, callback: () => void) => {
       ipcRenderer
         .invoke('desktop_copy_page_region_to_clipboard', x, y, width, height)
@@ -688,6 +692,13 @@ export function getDesktopBridge() {
         .invoke('desktop_get_license_status_description')
         .then((message) => callback(message))
         .catch((error) => reportIpcError('getLicenseStatusDescription', error));
+    },
+
+    getLicenseStatusMessage: (callback: VoidCallback<string>) => {
+      ipcRenderer
+        .invoke('desktop_get_license_state_message', true)
+        .then((message) => callback(message))
+        .catch((error) => reportIpcError('getLicenseStatusMessage', error));
     },
 
     getLicenseStateMessage: (callback: VoidCallback<string>) => {

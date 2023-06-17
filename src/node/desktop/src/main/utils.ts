@@ -30,6 +30,7 @@ import i18next from 'i18next';
 import { spawnSync } from 'child_process';
 import { changeLanguage } from './i18n-manager';
 import { randomUUID } from 'crypto';
+import { appState } from './app-state';
 
 // work around Electron resolving the application path to 'app.asar'
 const appPath = path.join(path.dirname(app.getAppPath()), 'app');
@@ -444,7 +445,9 @@ export async function createStandaloneErrorDialog(
     dialogContent[process.platform === 'win32' ? 'title' : 'message'] = title;
     dialogContent[process.platform === 'win32' ? 'message' : 'detail'] = message;
 
-    await dialog.showMessageBox(options.window, dialogContent);
+    await appState().modalTracker.trackElectronModalAsync(async () =>
+      dialog.showMessageBox(options.window, dialogContent),
+    );
 
     if (options.shouldCloseWindow) window.close();
     // eslint-disable-next-line @typescript-eslint/no-implicit-any-catch
@@ -478,7 +481,6 @@ export const handleLocaleCookies = async (window: BrowserWindow, isMainWindow = 
       await updateLocaleFromCookie(cookie, window);
     });
   }
-
   await window.webContents.session.cookies.get({}).then(async (cookies) => {
     if (cookies.length === 0) {
       await updateLocaleFromCookie({ name: 'LOCALE', value: 'en' } as any, window);
@@ -487,7 +489,7 @@ export const handleLocaleCookies = async (window: BrowserWindow, isMainWindow = 
         await updateLocaleFromCookie(cookie, window);
       });
     }
-  });
+  }).catch((err) => logger().logError(err));
 };
 
 export function registerWebContentsDebugHandlers(webContents: WebContents) {
@@ -587,4 +589,13 @@ function registerWebContentsDebugHandlerImpl(webContents: WebContents, event: st
 
     logger().logDebug(`'${event}': [${json.join(', ')}]`);
   });
+}
+
+export function getNumericEnvVar(envVarName: string): number | undefined {
+  const envVar = getenv(envVarName).trim();
+  if (envVar) {
+    const maybeNum = Number(envVar);
+    return !isNaN(maybeNum) ? maybeNum : undefined;
+  }
+  return undefined;
 }

@@ -14,6 +14,8 @@ website:
     right:
       - text: Version
         menu:
+          - text: 2023.03.1+446.pro1
+            url: https://docs.posit.co/ide/server-pro/2023.03.1/1352/
           - text: 2023.03.0+386.pro1
             url: https://docs.rstudio.com/ide/server-pro/2023.03.0%2B386.pro1/
           - text: 2022.12.0+353.pro20
@@ -91,9 +93,9 @@ website:
           - text: "Google Accounts (deprecated)"
             href: authenticating_users/google_accounts.qmd
           - authenticating_users/authentication_migration.qmd
-          - text: "AWS Credentials (preview)"
+          - text: "AWS Credentials"
             href: authenticating_users/aws_credentials.qmd
-          - text: "Delegated Azure Credentials (preview)"
+          - text: "Delegated Azure Credentials"
             href: authenticating_users/delegated_azure_credentials.qmd
       - section: "Access and Security"
         contents:
