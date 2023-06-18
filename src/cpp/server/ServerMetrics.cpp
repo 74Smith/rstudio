@@ -41,32 +41,32 @@ class PrometheusStatsProvider : public core::http::AsyncServerStatsProvider
 public:
    PrometheusStatsProvider(const std::string& prefix, boost::shared_ptr<prometheus::Registry> registry)
    {
-      pHttpInFlight_.reset(&(prometheus::BuildGauge()
+      pHttpInFlight_ = &(prometheus::BuildGauge()
          .Name(prefix + "http_requests_inflight")
          .Help("Number of HTTP requests currently being served.")
          .Register(*registry)
-         .Add({})));
+         .Add({}));
 
-      pHttpHandlersInFlight_.reset(&(prometheus::BuildGauge()
+      pHttpHandlersInFlight_ = &(prometheus::BuildGauge()
          .Name(prefix + "http_handlers_inflight")
          .Help("Number of http handlers occupying worker threads")
          .Register(*registry)
-         .Add({})));
+         .Add({}));
 
-      pHttpResponseSize_.reset(&(prometheus::BuildCounter()
+      pHttpResponseSize_ = &(prometheus::BuildCounter()
          .Name(prefix + "http_response_size_bytes_total")
          .Help("Total bytes served in HTTP responses.")
-         .Register(*registry)));
+         .Register(*registry));
 
-      pHttpRequests_.reset(&(prometheus::BuildCounter()
+      pHttpRequests_ = &(prometheus::BuildCounter()
          .Name(prefix + "http_requests_total")
          .Help("Total HTTP requests served.")
-         .Register(*registry)));
+         .Register(*registry));
 
-      pHttpResponseTime_.reset(&(prometheus::BuildHistogram()
+      pHttpResponseTime_ = &(prometheus::BuildHistogram()
          .Name(prefix + "http_response_duration_seconds")
          .Help("Duration of HTTP requests served, in seconds.")
-         .Register(*registry)));
+         .Register(*registry));
    }
 
    virtual ~PrometheusStatsProvider()
@@ -131,11 +131,11 @@ public:
       return (int) pHttpInFlight_->Value();
    }
 
-   boost::shared_ptr<prometheus::Gauge> pHttpInFlight_;
-   boost::shared_ptr<prometheus::Gauge> pHttpHandlersInFlight_;
-   boost::shared_ptr<prometheus::Family<prometheus::Histogram>> pHttpResponseTime_;
-   boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpResponseSize_;
-   boost::shared_ptr<prometheus::Family<prometheus::Counter>> pHttpRequests_;
+   prometheus::Gauge* pHttpInFlight_;
+   prometheus::Gauge* pHttpHandlersInFlight_;
+   prometheus::Family<prometheus::Histogram>* pHttpResponseTime_;
+   prometheus::Family<prometheus::Counter>* pHttpResponseSize_;
+   prometheus::Family<prometheus::Counter>* pHttpRequests_;
 };
 
 
@@ -144,11 +144,11 @@ std::vector<boost::shared_ptr<prometheus::Collectable>> s_collectors;
 
 boost::shared_ptr<PrometheusStatsProvider> s_pHttpStatsProvider;
 
-boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartTime;
+prometheus::Family<prometheus::Histogram>* s_pSessionStartTime;
 
-boost::shared_ptr<prometheus::Family<prometheus::Histogram>> s_pSessionStartConnectTime;
+prometheus::Family<prometheus::Histogram>* s_pSessionStartConnectTime;
 
-boost::shared_ptr<prometheus::Gauge> s_pActiveUserSessions;
+prometheus::Gauge* s_pActiveUserSessions;
 
 } // anonymous namespace
 
@@ -247,21 +247,21 @@ void initialize()
             {"release_name", RSTUDIO_RELEASE_NAME}},
            1.0);
 
-   s_pSessionStartTime.reset(&(prometheus::BuildHistogram()
+   s_pSessionStartTime = &(prometheus::BuildHistogram()
          .Name(prefix() + "session_startup_duration_seconds")
          .Help("Duration in seconds for session starts recorded by this server as sessions go from 'starting' to 'active' (misses some fast session starts).")
-         .Register(*registry())));
+         .Register(*registry()));
 
-   s_pSessionStartConnectTime.reset(&(prometheus::BuildHistogram()
+   s_pSessionStartConnectTime = &(prometheus::BuildHistogram()
          .Name(prefix() + "session_startup_and_connect_duration_seconds")
          .Help("Duration in seconds for sessions both started and joined by this server (misses unjoined sessions and inaccurate when load balancing).")
-         .Register(*registry())));
+         .Register(*registry()));
 
-   s_pActiveUserSessions.reset(&(prometheus::BuildGauge()
+   s_pActiveUserSessions = &(prometheus::BuildGauge()
       .Name(prefix() + "active_user_sessions")
       .Help("Number of active user login sessions from this server.")
       .Register(*registry())
-      .Add({})));
+      .Add({}));
 }
 
 } // namespace metrics
