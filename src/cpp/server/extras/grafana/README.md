@@ -76,9 +76,14 @@ scrape_configs:
   static_configs:
           - targets: ['localhost:9100']
 - job_name: rserver
+  scheme: http
   static_configs:
           - targets: ['localhost:8787']
 ```
+
+If using SSL change the scheme to https and localhost:8787 to the ip-address of the server on the default port (:443 )
+
+Confirm that the targets are working in the prometheus dashboard: http://<host>:9090/graph
 
 ## Install Grafana
 
@@ -100,9 +105,13 @@ sudo systemctl start grafana-server
 sudo systemctl status grafana-server.service
 ```
 
+Navigate to the grafana dashboard at: http://<host>:3000/
+
+Login as admin/admin then change the admin password.
+
 ## Add Prometheus Data Source
 
-Add a prometheus data source pointing to the prometheus instance above
+Add a prometheus data source pointing to the prometheus instance above. It's port is usually 9090 so set the host to localhost:9090.
 
 ## Import the Dashboard
 
