@@ -115,6 +115,15 @@ void Options::addOverlayOptions(
       (kServerModulesBinPath,
       value<std::string>(&overlayOptions_[kServerModulesBinPath])->default_value(""),
       "Specifies the path to modules sh init binary. This is necessary if you intend to load R versions via modules.")
+      (kUserServicePath,
+      value<std::string>(&overlayOptions_[kUserServicePath])->default_value("bin/workbench-user-service"),
+      "Specifies the path to the user service executable.")
+      (kUserAutoProvisioningEnabled,
+      value<std::string>(&overlayOptions_[kUserAutoProvisioningEnabled])->default_value("0"),
+      "Enables or disables the auto user provisioning feature of Workbench.")
+      (kUserAutoProvisioningEndpoint,
+      value<std::string>(&overlayOptions_[kUserAutoProvisioningEndpoint])->default_value(""),
+      "Specifies the endpoint that proxies auto-provisioning requests to the user service.")
       (kAdminEnabled,
       value<std::string>(&overlayOptions_[kAdminEnabled])->default_value("0"),
       "Indicates whether or not to allow access to the administration dashboard.")

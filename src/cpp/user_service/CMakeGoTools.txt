@@ -1,0 +1,39 @@
+#
+# CMakeGoTools.txt
+#
+# Copyright (C) 2023 by Posit Software, PBC
+#
+# This program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+# 
+#
+
+# include guard
+if(WORKBENCH_CMAKE_GO_TOOLS_INCLUDED)
+   return()
+endif()
+set(WORKBENCH_CMAKE_GO_TOOLS_INCLUDED YES)
+
+# set cmake env vars for go tools
+
+# Detect go location 
+find_program(GO
+  NAMES go
+  NO_DEFAULT_PATH PATH_SUFFIXES "bin"
+  PATHS "/opt/rstudio-tools/dependencies/common/overlay/go"
+  "${CMAKE_CURRENT_LIST_DIR}/../../../dependencies/common/overlay/go")
+   
+if(GO)
+   message(STATUS "Using Go builder: ${GO}")
+else()
+   message(FATAL_ERROR "Go not found (required)")
+endif()
+
+get_filename_component(GO_PATH ${GO} DIRECTORY CACHE)
+
+# cache variables
+set(GO "${GO}" CACHE INTERNAL "")
+

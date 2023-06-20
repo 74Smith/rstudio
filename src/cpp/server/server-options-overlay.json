@@ -196,6 +196,24 @@
             "description": "Specifies the path to modules sh init binary. This is necessary if you intend to load R versions via modules."
          },
          {
+            "name": {"constant": "kUserServicePath", "value": "user-service-path"},
+            "type": "string",
+            "defaultValue": "bin/workbench-user-service",
+            "description": "Specifies the path to the user service executable."
+         },
+         {
+            "name": {"constant": "kUserAutoProvisioningEnabled", "value": "user-auto-provisioning-enabled"},
+            "type": "string",
+            "defaultValue": "0",
+            "description": "Enables or disables the auto user provisioning feature of Workbench."
+         },
+         {
+            "name": {"constant": "kUserAutoProvisioningEndpoint", "value": "user-auto-provisioning-endpoint"},
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the endpoint that proxies auto-provisioning requests to the user service."
+         },
+         {
             "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},
             "type": "bool",
             "defaultValue": false,

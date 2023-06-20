@@ -1,0 +1,16 @@
+{
+  "id": "User",
+  "name": "User",
+  "endpoint": "/Users",
+  "schema": "urn:ietf:params:scim:schemas:core:2.0:User",
+  "schemaExtensions": [
+    {
+      "schema": "urn:ietf:params:scim:schemas:extension:enterprise:2.0:User",
+      "required": false
+    },
+    {
+      "schema": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User",
+      "required": false
+    }
+  ]
+}

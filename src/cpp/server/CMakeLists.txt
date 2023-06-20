@@ -70,6 +70,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerHealthCheck.cpp
    ServerMetricsOverlay.cpp
    ServerMonitor.cpp
+   ServerUserService.cpp
    ServerMultiSession.cpp
    ServerNginx.cpp
    ServerOptionsOverlay.gen.cpp

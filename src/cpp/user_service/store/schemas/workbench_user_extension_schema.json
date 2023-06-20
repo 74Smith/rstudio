@@ -1,0 +1,52 @@
+{
+  "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User",
+  "name": "Workbench User",
+  "description": "Extension attributes for Workbench users",
+  "attributes": [
+    {
+      "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin",
+      "name": "admin",
+      "type": "boolean",
+      "_index": 0,
+      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin"
+    },
+    {
+      "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId",
+      "name": "posixUserId",
+      "type": "integer",
+      "mutability": "readOnly",
+      "uniqueness": "global",
+      "_index": 2,
+      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId",
+      "_annotations": {
+        "@ReadOnly": {
+          "reset": false,
+          "copy": true
+        }
+      }
+    },
+    {
+      "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserName",
+      "name": "posixUserName",
+      "type": "string",
+      "uniqueness": "global",
+      "_index": 3,
+      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserName"
+    },
+    {
+      "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:shadowPassword",
+      "name": "shadowPassword",
+      "type": "string",
+      "mutability": "readOnly",
+      "returned": "request",
+      "_index": 4,
+      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:shadowPassword",
+      "_annotations": {
+        "@ReadOnly": {
+          "reset": true,
+          "copy": true
+        }
+      }
+    }
+  ]
+}

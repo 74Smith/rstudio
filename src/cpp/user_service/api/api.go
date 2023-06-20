@@ -1,0 +1,475 @@
+// Copyright 2022 RStudio, PBC
+
+package api
+
+import (
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log"
+	"net/http"
+
+	"github.com/imulab/go-scim/pkg/v2/crud"
+	"github.com/imulab/go-scim/pkg/v2/db"
+	"github.com/imulab/go-scim/pkg/v2/handlerutil"
+	scimjson "github.com/imulab/go-scim/pkg/v2/json"
+	"github.com/imulab/go-scim/pkg/v2/service"
+	"github.com/imulab/go-scim/pkg/v2/service/filter"
+	"github.com/imulab/go-scim/pkg/v2/spec"
+	"github.com/julienschmidt/httprouter"
+
+	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
+)
+
+type AuthScheme int
+
+const (
+	OAuthBearerAuthScheme AuthScheme = iota
+	HTTPBasicAuthScheme
+)
+
+type Config struct {
+	spec *spec.ServiceProviderConfig
+}
+
+func NewConfig() *Config {
+	providerConfig := defaultServiceProviderConfig
+	return &Config{&providerConfig}
+}
+
+func (config *Config) WithAuthSchemes(schemes ...AuthScheme) {
+	for _, s := range schemes {
+		config.spec.AuthSchemes = append(config.spec.AuthSchemes, authSchemes[s])
+	}
+}
+
+// NewRouter creates a new HTTP router using the default configuration.
+func NewRouter(userDB db.DB) (*httprouter.Router, error) {
+	return NewRouterWithConfig(userDB, NewConfig())
+}
+
+// NewRouter creates a new HTTP router using the DefaultServiceProviderConfig.
+func NewRouterWithConfig(userDB db.DB, cfg *Config) (*httprouter.Router, error) {
+	router := httprouter.New()
+	router.SaveMatchedRoutePath = true
+	router.GET("/ServiceProviderConfig", spConfigHandler(cfg.spec))
+	router.GET("/Schemas", schemasHandler())
+	router.GET("/Schemas/:id", schemaByIdHandler())
+	router.GET("/ResourceTypes", resourceTypesHandler())
+	router.GET("/ResourceTypes/:id", resourceTypeByIdHandler())
+	router.GET("/Users/:id", getHandler(userDB))
+	router.GET("/Users", queryHandler(cfg.spec, userDB))
+	router.DELETE("/Users/:id", deleteHandler(cfg.spec, userDB))
+	// TODO: These filters seem to be what go-scim uses in its reference
+	// implementation, but I'm not sure they express what is required or
+	// possible in SCIM. Note also that the filters are order-dependent.
+	router.POST("/Users", createHandler(store.UserResourceType(), userDB,
+		filter.ReadOnlyFilter(), filter.UUIDFilter()))
+	router.PUT("/Users/:id", replaceHandler(cfg.spec, store.UserResourceType(),
+		userDB, filter.ReadOnlyFilter()))
+	router.PATCH("/Users/:id", patchHandler(cfg.spec, userDB,
+		filter.ReadOnlyFilter()))
+	return router, nil
+}
+
+func spConfigHandler(providerConfig *spec.ServiceProviderConfig) httprouter.Handle {
+	// spec.ServiceProviderConfig cannot contain invalid JSON values and
+	// does not contain an invalid JSON type, so we can ignore the error
+	// here.
+	bytes, _ := json.Marshal(providerConfig)
+	return logMiddleware(func(w http.ResponseWriter, r *http.Request, params httprouter.Params) {
+		// TODO: Set cache headers?
+		w.Header().Set("Content-Type", spec.ApplicationScimJson)
+		if _, err := w.Write(bytes); err != nil {
+			log.Printf("INFO method=%s path=%s err=\"%v\"",
+				r.Method, params.MatchedRoutePath(), err)
+			return
+		}
+	})
+}
+
+func schemasHandler() httprouter.Handle {
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		path := params.MatchedRoutePath()
+		result := &service.QueryResponse{
+			StartIndex: 1, Resources: []scimjson.Serializable{},
+		}
+		err := spec.Schemas().ForEachSchema(func(schema *spec.Schema) error {
+			// TODO: Are we supposed to list the core schemas?
+			if schema.ID() == spec.CoreSchemaId {
+				return nil
+			}
+			result.Resources = append(result.Resources,
+				scimjson.SchemaToSerializable(schema))
+			return nil
+		})
+		if err != nil {
+			log.Printf("ERROR method=GET path=%s err=\"%v\"", path,
+				err)
+			_ = handlerutil.WriteError(res, spec.ErrInternal)
+			return
+		}
+		result.TotalResults = len(result.Resources)
+		result.ItemsPerPage = len(result.Resources)
+		// TODO: Set cache headers?
+		err = handlerutil.WriteSearchResultToResponse(res, result)
+		if err != nil {
+			log.Printf("ERROR method=GET path=%s err=\"%v\"", path,
+				err)
+			_ = handlerutil.WriteError(res, spec.ErrInternal)
+			return
+		}
+	})
+}
+
+func schemaByIdHandler() httprouter.Handle {
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		id := params.ByName("id")
+		path := params.MatchedRoutePath()
+		schema, ok := spec.Schemas().Get(id)
+		if !ok {
+			detail := fmt.Errorf("%w: schema not found", spec.ErrNotFound)
+			_ = handlerutil.WriteError(res, detail)
+			return
+		}
+		raw, err := scimjson.Serialize(scimjson.SchemaToSerializable(schema))
+		if err != nil {
+			log.Printf("ERROR method=GET path=%s id=%s err=\"%v\"",
+				path, id, err)
+			_ = handlerutil.WriteError(res, spec.ErrInternal)
+			return
+		}
+		// TODO: Set cache headers?
+		res.Header().Set("Content-Type", spec.ApplicationScimJson)
+		if _, err = res.Write(raw); err != nil {
+			log.Printf("INFO method=GET path=%s id=%s err=\"%v\"",
+				path, id, err)
+			return
+		}
+	})
+}
+
+func resourceTypesHandler() httprouter.Handle {
+	result := &service.QueryResponse{
+		TotalResults: 1,
+		StartIndex:   1,
+		ItemsPerPage: 1,
+		Resources: []scimjson.Serializable{
+			scimjson.ResourceTypeToSerializable(store.UserResourceType()),
+		},
+	}
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		path := params.MatchedRoutePath()
+		// TODO: Set cache headers?
+		err := handlerutil.WriteSearchResultToResponse(res, result)
+		if err != nil {
+			log.Printf("ERROR method=GET path=%s err=\"%v\"", path,
+				err)
+			_ = handlerutil.WriteError(res, spec.ErrInternal)
+			return
+		}
+	})
+}
+
+func resourceTypeByIdHandler() httprouter.Handle {
+	raw, _ := scimjson.Serialize(
+		scimjson.ResourceTypeToSerializable(store.UserResourceType()))
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		id := params.ByName("id")
+		path := params.MatchedRoutePath()
+		if id != store.UserResourceType().ID() {
+			detail := fmt.Errorf("%w: resource type not found",
+				spec.ErrNotFound)
+			_ = handlerutil.WriteError(res, detail)
+			return
+		}
+		// TODO: Set cache headers?
+		res.Header().Set("Content-Type", spec.ApplicationScimJson)
+		if _, err := res.Write(raw); err != nil {
+			log.Printf("INFO method=GET path=%s id=%s err=\"%v\"",
+				path, id, err)
+			return
+		}
+	})
+}
+
+func getHandler(database db.DB) httprouter.Handle {
+	scim := service.GetService(database)
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		id := params.ByName("id")
+		proj, err := handlerutil.GetRequestProjection(req)
+		if err != nil {
+			// TODO: Can this generate non-user errors?
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		scimReq := &service.GetRequest{ResourceID: id, Projection: proj}
+		scimRes, err := scim.Do(req.Context(), scimReq)
+		if err != nil {
+			// TODO: Can this generate non-user errors?
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		opt := optsFromProjection(proj)
+		err = handlerutil.WriteResourceToResponse(res, scimRes.Resource, opt...)
+		if err != nil {
+			log.Printf("INFO method=%s path=%s id=%s err=\"%v\"",
+				req.Method, params.MatchedRoutePath(), id, err)
+			return
+		}
+	})
+}
+
+func queryHandler(config *spec.ServiceProviderConfig, database db.DB) httprouter.Handle {
+	scim := service.QueryService(config, database)
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		scimReq, err := handlerutil.QueryRequestFromGet(req)
+		if err != nil {
+			// These errors will always be ErrInvalidSyntax.
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		resp, err := scim.Do(req.Context(), scimReq)
+		if err != nil {
+			// TODO: Can this generate non-user errors?
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		opt := optsFromProjection(resp.Projection)
+		err = handlerutil.WriteSearchResultToResponse(res, resp, opt...)
+		if err != nil {
+			log.Printf("INFO method=%s path=%s err=\"%v\"",
+				req.Method, params.MatchedRoutePath(), err)
+			return
+		}
+	})
+}
+
+func deleteHandler(config *spec.ServiceProviderConfig, database db.DB) httprouter.Handle {
+	svc := service.DeleteService(config, database)
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		id := params.ByName("id")
+		scimReq := &service.DeleteRequest{
+			ResourceID:    id,
+			MatchCriteria: handlerutil.MatchCriteria(req),
+		}
+		_, err := svc.Do(req.Context(), scimReq)
+		if err != nil {
+			// TODO: Can this generate non-user errors?
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		res.WriteHeader(204)
+	})
+}
+
+func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+	filters := []filter.ByResource{
+		filter.ByPropertyToByResource(propFilters...),
+		filter.MetaFilter(),
+		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
+		WorkbenchFilter(),
+	}
+	svc := service.CreateService(rt, database, filters)
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		path := params.MatchedRoutePath()
+		scimReq := &service.CreateRequest{PayloadSource: req.Body}
+		scimRes, err := svc.Do(req.Context(), scimReq)
+		if err != nil {
+			if errors.Is(err, spec.ErrInternal) {
+				log.Printf("ERROR method=%s path=%s err=\"%v\"",
+					req.Method, path, err)
+			}
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		// Note: handlerutil.WriteResourceToResponse(w, resp.Resource)
+		// does not work correctly because it sets both headers and
+		// calls w.Write(), which sets the status. This is ye old "can't
+		// write headers after status, can't write status after body"
+		// problem of net/http. So this is basically copy & paste from
+		// that helper.
+		raw, err := scimjson.Serialize(scimRes.Resource)
+		if err != nil {
+			// TODO: Log internal errors.
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		res.Header().Set("Content-Type", spec.ApplicationScimJson)
+		if location := scimRes.Resource.MetaLocationOrEmpty(); len(location) > 0 {
+			res.Header().Set("Location", location)
+		}
+		if version := scimRes.Resource.MetaVersionOrEmpty(); len(version) > 0 {
+			res.Header().Set("ETag", version)
+		}
+		res.WriteHeader(201)
+		_, err = res.Write(raw)
+		if err != nil {
+			log.Printf("INFO method=%s path=%s err=\"%v\"", req.Method,
+				path, err)
+		}
+	})
+}
+
+func replaceHandler(config *spec.ServiceProviderConfig, rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+	filters := []filter.ByResource{
+		filter.ByPropertyToByResource(propFilters...),
+		filter.MetaFilter(),
+		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
+		WorkbenchFilter(),
+	}
+	svc := service.ReplaceService(config, rt, database, filters)
+	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		id := params.ByName("id")
+		path := params.MatchedRoutePath()
+		scimReq := &service.ReplaceRequest{
+			ResourceID:    id,
+			PayloadSource: req.Body,
+			MatchCriteria: handlerutil.MatchCriteria(req),
+		}
+		scimRes, err := svc.Do(req.Context(), scimReq)
+		if err != nil {
+			// TODO: Can this generate non-user errors?
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		// FIXME: I think this is actually incorrect under the RFC, but
+		// it is what go-scim does.
+		if !scimRes.Replaced {
+			res.WriteHeader(204)
+			return
+		}
+		err = handlerutil.WriteResourceToResponse(res, scimRes.Resource)
+		if err != nil {
+			log.Printf("INFO method=%s path=%s id=%s err=\"%v\"",
+				req.Method, path, id, err)
+		}
+	})
+}
+
+func patchHandler(config *spec.ServiceProviderConfig, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+	filters := []filter.ByResource{
+		filter.ByPropertyToByResource(propFilters...),
+		filter.MetaFilter(),
+		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
+	}
+	svc := service.PatchService(config, database, nil, filters)
+	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		id := params.ByName("id")
+		path := params.MatchedRoutePath()
+		scimReq := &service.PatchRequest{
+			ResourceID:    id,
+			PayloadSource: req.Body,
+			MatchCriteria: handlerutil.MatchCriteria(req),
+		}
+		scimRes, err := svc.Do(req.Context(), scimReq)
+		if err != nil {
+			// TODO: Can this generate non-user errors?
+			_ = handlerutil.WriteError(res, err)
+			return
+		}
+		if !scimRes.Patched {
+			res.WriteHeader(204)
+			return
+		}
+		err = handlerutil.WriteResourceToResponse(res, scimRes.Resource)
+		if err != nil {
+			log.Printf("INFO method=%s path=%s id=%s err=\"%v\"",
+				req.Method, path, id, err)
+		}
+	}
+}
+
+func optsFromProjection(proj *crud.Projection) []scimjson.Options {
+	var options []scimjson.Options
+	if proj == nil {
+		return options
+	}
+	if len(proj.Attributes) > 0 {
+		options = append(options, scimjson.Include(proj.Attributes...))
+	}
+	if len(proj.ExcludedAttributes) > 0 {
+		options = append(options, scimjson.Exclude(proj.ExcludedAttributes...))
+	}
+	return options
+}
+
+// Copy of the internal handlerutils.errMsg struct.
+type scimError struct {
+	Schemas  []string `json:"schemas"`
+	Status   int      `json:"status"`
+	ScimType string   `json:"scimType"`
+	Detail   string   `json:"detail"`
+}
+
+var (
+	defaultServiceProviderConfig spec.ServiceProviderConfig
+	//go:embed assets/service_provider_config.json
+	defaultConfigBytes []byte
+	// Note: this is awful but necessary due to the use of embedded structs
+	// in go-scim and the total lack of built-in authentication support.
+	authSchemes = []struct {
+		Type        string "json:\"type\""
+		Name        string "json:\"name\""
+		Description string "json:\"description\""
+		SpecURI     string "json:\"specUri\""
+		DocURI      string "json:\"documentationUri\""
+	}{
+		{
+			Type:        "oauthbearertoken",
+			Name:        "OAuth Bearer Token",
+			Description: "Authentication scheme using the OAuth Bearer Token Standard",
+			SpecURI:     "https://www.rfc-editor.org/info/rfc6750",
+		},
+		{
+			Type:        "httpbasic",
+			Name:        "HTTP Basic",
+			Description: "Authentication scheme using the HTTP Basic Standard",
+			SpecURI:     "http://www.rfc-editor.org/info/rfc2617",
+		},
+	}
+)
+
+type writerWrapper struct {
+	res http.ResponseWriter
+	status int
+}
+
+func (wrapper *writerWrapper) Header() http.Header {
+	return wrapper.res.Header()
+}
+
+func (wrapper *writerWrapper) Write(b [] byte) (int, error) {
+	return wrapper.res.Write(b)
+}
+
+func (wrapper *writerWrapper) WriteHeader(statusCode int) {
+	wrapper.status = statusCode
+	wrapper.res.WriteHeader(statusCode)
+}
+
+func logMiddleware(handle httprouter.Handle) httprouter.Handle {
+	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
+		id := params.ByName("id")
+		wrapper := &writerWrapper{res, http.StatusOK}
+		handle(wrapper, req, params)
+		if id != "" {
+			log.Printf("DEBUG method=%s path=%s id=%s status=%d",
+				req.Method, params.MatchedRoutePath(), id,
+				wrapper.status)
+		} else {
+			log.Printf("DEBUG method=%s path=%s status=%d",
+				req.Method, params.MatchedRoutePath(),
+				wrapper.status)
+		}
+	}
+}
+
+func init() {
+	// Ensure that the embedded service provider configuration is OK.
+	err := json.Unmarshal(defaultConfigBytes, &defaultServiceProviderConfig)
+	if err != nil {
+		panic(fmt.Sprintf("decoding service_provider_config.json: %v", err))
+	}
+}
