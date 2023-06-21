@@ -51,6 +51,12 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
     version: '0.6.3'
   },
   {
+    name: 'prometheus-cpp', // errors 
+    path: 'src/cpp/ext/prometheus-cpp',
+    version: '1.0.1',
+    disabled: true
+  },
+  {
     name: 'gsl-lite', // nothing found
     path: 'src/cpp/ext/gsl',
     version: '0.34.0',
