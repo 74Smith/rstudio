@@ -216,14 +216,14 @@ pipeline {
                   stage("Publish") {
                     environment {
                       GITHUB_LOGIN = credentials('github-rstudio-jenkins')
-                      DAILIES_PATH = "session/${OS}/${ARCH_FOR_OS}"
+                      DAILIES_PATH = "session/${OS}-${ARCH_FOR_OS}"
                     }
 
                     steps {
                       dir("${PACKAGE_DIR}") {
                         script {
                           // publish build to dailies page
-                          utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH
+                          utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
                         }
                       }
                     }
