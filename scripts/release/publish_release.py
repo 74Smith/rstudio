@@ -98,18 +98,18 @@ RELEASE_NOTES_TEMPLATE = """
 
 # docs.rstudio.com/docs/previous-versions/rstudio/
 PREVIOUS_VERSIONS_TEMPLATE = """
-### VERSION
+### {short_release}
 
 ??? info "Documentation"
 
-    - [RStudio Desktop Pro Admin Guide](https://docs.posit.co/ide/desktop-pro/VERSION/)
-    - [RStudio Workbench Admin Guide](https://docs.posit.co/ide/server-pro/VERSION/)
-    - [User Guide](https://docs.posit.co/ide/server-pro/user/VERSION/)
-    - [IDE - User Guide](https://docs.posit.co/ide/user/VERSION/)
+    - [RStudio Desktop Pro Admin Guide](https://docs.posit.co/ide/desktop-pro/{short_release}/)
+    - [RStudio Workbench Admin Guide](https://docs.posit.co/ide/server-pro/{short_release}/)
+    - [User Guide](https://docs.posit.co/ide/server-pro/user/{short_release}/)
+    - [IDE - User Guide](https://docs.posit.co/ide/user/{short_release}/)
 
 ??? abstract "Installers"
 
-    - [Installers](https://dailies.rstudio.com/version/VERSION/)
+    - [Installers](https://dailies.rstudio.com/version/{release}/)
 """
 
 
@@ -394,7 +394,7 @@ def rstudio_docs_update_vars(
 
 
 def rstudio_docs_update_previous_versions(
-    output_writer, step_num, rstudio_docs_repo, **kw
+    output_writer, step_num, rstudio_docs_repo, release, **kw
 ):
     output_writer.begin(step_num, f"Updating {DOCS_PREVIOUS_VERSIONS_PATH}")
 
@@ -404,8 +404,11 @@ def rstudio_docs_update_previous_versions(
             contents = f.read()
 
         marker = '    [Daily builds](https://dailies.rstudio.com/) are intended for testing purposes, and are not recommended for general use. \n'
-        
-        contents = insert_after(contents, marker, PREVIOUS_VERSIONS_TEMPLATE)
+        to_add = PREVIOUS_VERSIONS_TEMPLATE.format(
+            short_release=short_version(release),
+            release=release,
+        )
+        contents = insert_after(contents, marker, to_add)
 
         with open(filename, "w") as f:
             f.write(contents)
