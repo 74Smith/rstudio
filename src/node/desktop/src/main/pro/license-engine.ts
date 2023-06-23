@@ -136,7 +136,7 @@ export class LicenseEngine extends EventEmitter {
     return this.getLicenseState()
       .then((licenseState: LicenseState) => {
         let msg = '';
-        if (includeLicensee && licenseState.licensee.trim().length > 0) {
+        if (includeLicensee && licenseState.licensee?.trim().length > 0) {
           msg = `${i18next.t('licenseDialog.licenseeLabel')}: ${licenseState.licensee}\n`;
         }
         return msg.concat(getLicenseStateAsMessage(licenseState, includeNonAlert));
