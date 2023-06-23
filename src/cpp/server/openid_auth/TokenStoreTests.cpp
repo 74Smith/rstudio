@@ -22,65 +22,15 @@
 #include <core/json/JsonRpc.hpp>
 #include <core/system/System.hpp>
 
+#include "../ServerDatabaseTests.hpp"
 #include "TokenStore.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
 using namespace rstudio::server::openid_auth;
+using namespace rstudio::server::test;
 
 namespace {
-
-boost::shared_ptr<IConnection> initializeSQLiteDatabase(FilePath dbPath)
-{
-   REQUIRE_FALSE(dbPath.removeIfExists());
-
-   SqliteConnectionOptions options = SqliteConnectionOptions(dbPath.getAbsolutePath());
-   boost::shared_ptr<IConnection> connection;
-   REQUIRE_FALSE(connect(options, &connection));
-
-   FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
-   FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.sqlite");
-   std::string createDbStr;
-   REQUIRE_FALSE(readStringFromFile(createDbPath, &createDbStr));
-   REQUIRE_FALSE(connection->executeStr(createDbStr));
-
-   return connection;
-}
-
-boost::shared_ptr<IConnection> initializePostgresqlDatabase()
-{
-   PostgresqlConnectionOptions options;
-   options.connectionTimeoutSeconds = 10;
-   const char* dbName = std::getenv("RSTUDIO_TEST_DB_NAME");
-   options.database = (dbName) ? dbName : "rstudio_test";
-   const char* dbHost = std::getenv("RSTUDIO_TEST_DB_HOST");
-   options.host = (dbHost) ? dbHost : "localhost";
-   const char* dbUser = std::getenv("RSTUDIO_TEST_DB_USER");
-   options.username = (dbUser) ? dbUser : "postgres";
-   const char* dbPass = std::getenv("RSTUDIO_TEST_DB_PASS");
-   options.password = (dbPass) ? dbPass : "postgres";
-
-   // Establish the connection
-   boost::shared_ptr<IConnection> connection;
-   REQUIRE_FALSE(connect(options, &connection));
-
-   // Drop all database info in our test database
-   connection->executeStr("DROP SCHEMA public CASCADE;");
-   connection->executeStr("CREATE SCHEMA public;");
-   connection->executeStr("GRANT ALL ON SCHEMA public TO "+options.username+";");
-   connection->executeStr("GRANT ALL ON SCHEMA public TO public");
-
-   // Execute the create db script
-   FilePath workingDir = system::currentWorkingDir(system::currentProcessId());
-   FilePath createDbPath = workingDir.completeChildPath("db/CreateTables.postgresql");
-   std::string createDbStr;
-   REQUIRE_FALSE(readStringFromFile(createDbPath, &createDbStr));
-   connection->executeStr("BEGIN TRANSACTION");
-   REQUIRE_FALSE(connection->executeStr(createDbStr));
-   connection->executeStr("COMMIT");
-
-   return connection;
-}
 
 void run(boost::shared_ptr<IConnection> connection)
 {

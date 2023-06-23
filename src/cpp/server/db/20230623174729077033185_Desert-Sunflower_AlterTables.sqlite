@@ -1,0 +1,22 @@
+/* Stores OAuth2 authorization code flow state parameters and their corresponding codes */
+CREATE TABLE IF NOT EXISTS oauth2_state(
+   /* A unique state parameter */
+   state TEXT NOT NULL,
+
+   /* The authorization code */
+   code TEXT NOT NULL,
+
+   /* Creation time */
+   created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+   PRIMARY KEY (state)
+);
+
+/* Automatically expire OAuth2 authorization codes that haven't been retrieved */
+CREATE TRIGGER IF NOT EXISTS oauth2_state_expire
+    BEFORE INSERT ON oauth2_state
+BEGIN
+    DELETE FROM oauth2_state WHERE created <= date('now', '-1 hours'); END;
+
+/* Update the version to the latest after all statements are applied. */
+UPDATE schema_version SET current_version = '20230623174729077033185' , release_name = 'Desert Sunflower';

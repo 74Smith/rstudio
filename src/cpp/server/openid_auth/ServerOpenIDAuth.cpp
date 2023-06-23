@@ -33,6 +33,7 @@
 
 #include "../ServerLoginPages.hpp"
 #include "../ServerEnvVars.hpp"
+#include "OAuthRedirectHandler.hpp"
 #include "TokenStore.hpp"
 
 #define kServerOpenIdSecretEnvVar     "RS_SERVER_OPENID_SECRET"
@@ -254,6 +255,18 @@ Error initialize()
    {
       return error;
    }
+
+   // Register URIs for handling generic OAuth redirects.
+   auto redirectCallback = [](const http::Request& request, http::Response* pResponse)
+   {
+      handleOAuthRedirect(request, pResponse);
+   };
+   auto getAuthCode = [](const http::Request& request, http::Response* pResponse)
+   {
+      handleGetOAuthAuthCode(request, pResponse);
+   };
+   uri_handlers::addBlocking("/oauth_redirect_callback", redirectCallback);
+   uri_handlers::addBlocking("/oauth_code", getAuthCode);
 
    // register ourselves as the auth handler if requested
    if (server::getServerBoolOption(kAuthOpenId))
