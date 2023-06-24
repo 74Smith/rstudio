@@ -201,6 +201,11 @@ if [ -z "${DISTRO}" ]; then
 	echo "Distribution unable to be determined; RedHat set as default."
 fi
 
+if command -v sestatus &> /dev/null; then
+	h2 "sestatus"
+	sestatus
+fi
+
 h2 "uname -a"
 uname -a
 
