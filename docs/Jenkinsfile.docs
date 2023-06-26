@@ -16,29 +16,30 @@ def DOC_USER_WORKBENCH =  'user-workbench'
 def docVars = [
   (DOC_ADMIN_RSTUDIO):   ['buildDir':     'docs/desktop/',
                           'uploadSrc':    'docs/desktop/_site/',
-                          'uploadDst':    'docs.rstudio.com/ide/desktop-pro',
+                          'uploadDst':    'ide/desktop-pro',
                           'dailySuffix':  'daily',
                           'revision':     ''],
 
   (DOC_ADMIN_WORKBENCH): ['buildDir':     'docs/server/',
                           'uploadSrc':    'docs/server/_site/',
-                          'uploadDst':    'docs.rstudio.com/ide/server-pro',
+                          'uploadDst':    'ide/server-pro',
                           'dailySuffix':  'daily',
                           'revision':     ''],
 
   (DOC_USER_RSTUDIO):    ['buildDir':     'docs/user/rstudio/',
                           'uploadSrc':    'docs/user/rstudio/_site/',
-                          'uploadDst':    'docs.rstudio.com/ide/user',
+                          'uploadDst':    'ide/user',
                           'dailySuffix':  'daily',
                           'revision':     ''],
 
   (DOC_USER_WORKBENCH):  ['buildDir':     'docs/user/workbench/',
                           'uploadSrc':    'docs/user/workbench/_site/',
-                          'uploadDst':    'docs.rstudio.com/ide/server-pro/user',
+                          'uploadDst':    'ide/server-pro/user',
                           'dailySuffix':  'daily',
                           'revision':     '']
 ]
 
+def DOCS_S3_BUCKET = 'docs.rstudio.com'
 def versionFlower = ""
 
 pipeline {
@@ -175,8 +176,8 @@ pipeline {
             }
             steps {
               withAWS(role: 'ide-build') {
-                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
-                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${docVars[FLAVOR]['uploadDst']}/${docVars[FLAVOR]['dailySuffix']}")
+                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
+                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${docVars[FLAVOR]['dailySuffix']}")
               }
             }
           }

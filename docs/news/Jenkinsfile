@@ -96,7 +96,7 @@ pipeline {
           steps {
             echo "Uploading release notes"
             withAWS(role: 'ide-build') {
-              s3Upload(file:'./docs/news/_site', bucket:'docs.rstudio.com/ide/news')
+              s3Upload(file:'./docs/news/_site', bucket:'docs.rstudio.com', path: 'ide/news/')
             }
           }
           post {
