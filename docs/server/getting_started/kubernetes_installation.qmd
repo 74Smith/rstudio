@@ -1,0 +1,448 @@
+---
+title: "Kubernetes Installation"
+aliases:
+  - /index.html#kubernetes-installation
+---
+
+## Overview
+
+Posit Workbench can be run in a Kubernetes cluster where Workbench runs in a pod (or multiple in the case of replicas) and each IDE session/job in their own pods. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
+
+Posit recommends using the [Workbench Helm chart](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) to install and run Workbench in a Kubernetes cluster.
+
+For help with any other topology or deployment options, please contact your Posit Customer Success Representative and request an architecture review session with Posit Solutions Engineering.
+
+After completing the steps outlined within this document, you should have a Workbench deployment on Kubernetes. As users start IDE sessions and jobs pods will be created and run in the cluster.
+
+::: {.callout-important}
+The following sections of this guide assume that the reader has a working knowledge of Kubernetes and Helm.
+:::
+
+## Feature requirements
+
+- [Supported version](https://posit.co/support/#supported-pro-versions) of Posit Workbench
+- Valid Posit Workbench license
+- Kubernetes
+  - A working [Kubernetes](https://kubernetes.io/) cluster
+  - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
+  - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
+- [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
+- NFS shared storage
+
+## Planning and preperation
+
+There are several planning and preperation steps which should be performed ahead of the deployment sequence.
+
+### Pull the Helm charts used in this guide
+
+```bash
+# Posit Workbench
+helm repo add rstudio https://helm.rstudio.com
+
+# Pull the latest versions of the Helm charts
+helm repo update
+```
+
+### Network connectivity verification
+
+1.  Verify that the Kubernetes cluster has connectivity to NFS.
+2.  Verify that you can access the PostgreSQL server from within the cluster.
+
+### Network storage capacity verification
+
+Make sure you have enough space on the NFS server. This will be used for user home directories and [server-shared-storage-path](https://docs.posit.co/ide/server-pro/reference/rserver_conf.html#server-shared-storage-path) (shared storage directory for Workbench).
+
+### Posit Workbench license validation
+
+A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you are using an existing Posit Workbench license, you will also need to confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../license_management/license_activation_and_details.qmd). Reach out to your Posit Customer Success representative before proceeding.
+
+To request a separate evaluation license, you can email Customer Success or sales@posit.co and specify that you are trialing this feature.
+
+## Kubernetes cluster preperation
+
+::: {.callout-warning}
+Before continuing with the steps below, please ensure that your Kubernetes cluster is configured according to your provider's instructions. For example, your Kubernetes cluster might need to have Container Storage Interface (CSI) drivers and virtual networks configured.
+:::
+
+### Create namespace for Posit Workbench
+
+You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `rstudio-workbench`.
+This can be accomplished with the following commands:
+
+```bash
+# Create the new namespace
+kubectl create namespace rstudio-workbench
+
+# Switch to the new namespace in your current context
+kubectl config set-context --current --namespace=rstudio-workbench
+```
+
+### Create storage class with ReadWriteMany access
+
+Ensure your cluster has a storage class available that supports `ReadWriteMany` access by `PersistentVolumeClaim` (PVC). Some Kubernetes clusters do not come out of the box with such a storage class and require additional setup. This storage class will be used by PVCs to dynamically provision `PersistentVolume` (PVs) for user home directory storage and Workbench shared storage.
+
+### Create a RSA private key value
+
+Create a RSA private key to be passed in to each Workbench deployment. This will be used to set `launcherPem` in a later step.
+
+```bash
+# Generate an RSA private key for Posit Workbench
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_launcher.pem
+RSW_LAUNCHER_PEM=`cat workbench_launcher.pem`
+```
+
+Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment.
+
+### Create a secure cookie key value
+
+Create a secure cookie key value to be passed in to each Workbench deployment. This will be used to set `secureCookieKey` in a later step.
+
+```bash
+# Generate a secure cookie key for Posit Workbench
+RSW_SECURE_COOKIE_KEY=$(uuidgen | tr -d '-')
+echo "${SECURE_COOKIE_KEY}" > workbench_secure_cookie_key
+```
+
+Save the `workbench_secure_cookie_key` file as this will be needed to be passed into the `global.secureCookieKey` configuration for each helm deployment.
+
+## Configure Helm chart values
+
+Posit maintains a [Helm chart](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) that is recommended for deploying Posit Workbench on Kubernetes. It is highly configurable and supports multiple deployment options to meet your organization's requirements.
+
+The `values.yaml` file is used to override defaults specified within the Helm chart. The steps below will help you set the values for the initial deployment.
+
+The `config` section of your `values.yaml` allows for setting application configuraiton options in one section where they are converted to the correct format and mounted to the right location. To see a full list of how certain configuration values are translated into specific files and mounts see the [Configuration files](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#configuration-files) section of the Helm chart README.
+
+If you're an experienced Helm user and would like to see examples
+of what these deployments can look like, please see
+the [sample values files](https://github.com/rstudio/helm/tree/main/examples/workbench) provided in the Posit Helm repo.
+
+### Create your initial values.yaml file
+
+Create a file called `values.yaml` with the following contents:
+
+```yaml
+# Controls how many instances of Posit Workbench are created.
+replicas: 1
+
+# Configures user home directory shared storage
+homeStorage:
+  create: true
+  mount: true
+
+  # The name of the PVC created for Workbench's user home directory shared storage.
+  name: workbench-user-pvc
+
+  # The storageClass to use for Workbench's user home directory. Must
+  # support RWX.
+  storageClassName: nfs-rwx
+  requests:
+    storage: 100G
+
+# Configures Workbench shared storage
+sharedStorage:
+  create: true
+  mount: true
+
+  # The name of the PVC created for Workbench's shared storage directory.
+  name: workbench-shared-pvc
+
+  # The storageClass to use for Workbench's shared storage directory. Must
+  # support RWX.
+  storageClassName: nfs-rwx
+  requests:
+    storage: 100G
+
+# Creates a test user to verify installation
+userCreate: true
+
+# The config section is converted into the correct configuration files and are
+# mounted to the server/session pods as needed.
+config:
+    secret:
+        database.conf:
+            provider: "postgresql"
+            connection-uri: "postgres://<USERNAME>@<HOST>:<PORT>/<DATABASE>?sslmode=allow"
+            # While it is possible to set a Postgres password here in the 
+            # values file, we recommend providing the password at runtime
+            # using helm install's --set argument instead
+            # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
+    session:
+        repos.conf:
+            RSPM: https://packagemanager.posit.co/cran/__linux__/jammy/latest
+            CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
+        # This will set the Posit Public Package Manager (P3M) as the default R repository
+        # for Workbench users. This is recommended as P3M provides linux binaries for many
+        # R packages which will decrease package installation time. If you have your own
+        # Posit Package Manager server then replace these URLs with the URLs of your server.
+```
+
+::: {.callout-warning}
+For initial deployment and testing the sample `values.yaml` file includes the setting `userCreate: true`. This creates a test user `rstudio` with a password of `rstudio`. This should only be used for initial install verification and not used in production. See the [user provisioning](#setup-user-provisioning) section for more information about user provisioning setup considerations. When setting up user provisioning, `userCreate` should then be set to `false`.
+:::
+
+### Replace the sample values
+
+You should modify the initial `values.yaml` file to match the needs of your environment. For example, you will need to fill in the placeholder values for the PostgreSQL connection string and specify the name of your storage class that supports `ReadWriteMany` access.
+
+If you would like to view the chart's entire set of default values, use the command:
+```bash
+helm show values rstudio/rstudio-workbench
+```
+
+::: {.callout-warning}
+Even if you plan to eventually implement a Highly Available (HA) topology (replicas > 1), we strongly recommend that the initial deployment configuration utilize a single Workbench node. See the post-deployment [Implement high availability](#implement-high-availability) section for more details.
+:::
+
+## Kubernetes deployment
+
+### Installing Posit Workbench within Kubernetes
+
+To complete your installation of Posit Workbench within Kubernetes, run the following commands:
+
+::: {.callout-note}
+The following variables can be defined in the `values.yaml`, but for security reasons we recommend passing them as a part of the `helm install` command instead.
+
+- PostgreSQL database password (`config.secret.database.conf.password`)
+- launcherPem RSA private key (`launcherPem`)
+- secureCookieKey (`global.secureCookieKey`)
+:::
+
+::: {.panel-tabset}
+## License Key
+
+```bash
+# replace this value with your license key
+RSW_LICENSE="<your-posit-workbench-license-key>"
+
+# replace this value with your postgres password
+RSW_POSTGRES_PASS="<your-postgres-database-password>"
+
+# replace this value with your launcherPem RSA private key
+# this value may already be set if you followed the instructions above
+# use RSW_LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+RSW_LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
+
+# replace this value with your secure cookie key
+# this value may already be set if you followed the instructions above
+# use RSW_SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+RSW_SECURE_COOKIE_KEY="<your-secure-cookie-key>"
+
+# install Posit Workbench
+helm upgrade --install rstudio-workbench-prod \
+    rstudio/rstudio-workbench \
+    --set license.key="${RSW_LICENSE}" \
+    --set config.secret.'database\.conf'.password="${RSW_POSTGRES_PASS}" \
+    --set launcherPem="${RSW_LAUNCHER_PEM}" \
+    --set global.secureCookieKey="${RSW_SECURE_COOKIE_KEY}" \
+    --values values.yaml
+```
+
+## Floating License
+
+```bash
+# replace this value with your license server URL
+LICENSE_SERVER="<your-license-server-url>"
+
+# replace this value with your postgres password
+RSW_POSTGRES_PASS="<your-postgres-database-password>"
+
+# replace this value with your launcherPem RSA private key
+# this value may already be set if you followed the instructions above
+# use RSW_LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+RSW_LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
+
+# replace this value with your secure cookie key
+# this value may already be set if you followed the instructions above
+# use RSW_SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+RSW_SECURE_COOKIE_KEY="<your-secure-cookie-key>"
+
+# install Posit Workbench
+helm upgrade --install rstudio-workbench-prod \
+    rstudio/rstudio-workbench \
+    --set license.server="${LICENSE_SERVER}" \
+    --set config.secret.'database\.conf'.password="${RSW_POSTGRES_PASS}" \
+    --set launcherPem="${RSW_LAUNCHER_PEM}" \
+    --set global.secureCookieKey="${RSW_SECURE_COOKIE_KEY}" \
+    --values values.yaml
+```
+
+:::
+
+::: {.callout-warning}
+To ensure a stable production deployment please:
+
+- Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag. *IMPORTANT: This protects you from breaking changes* For example to pin the release to version 0.6.2 add the `--version=0.6.2` flag to your `helm upgrade --install` command.
+- Before upgrading, to avoid breaking changes, use `helm diff upgrade` to check for breaking changes.
+- Pay close attention to [`NEWS.md`](https://github.com/rstudio/helm/blob/main/charts/rstudio-workbench/NEWS.md) for updates on changes.
+:::
+
+::: {.callout-note}
+If you have made changes to your values file and wish to _update_ an existing installation, you can just run the command again.
+:::
+
+Use the following command to check the status of Workbench:
+
+```bash
+kubectl get pod -l app.kubernetes.io/name=rstudio-workbench
+```
+
+You should see output like the following:
+
+```default
+NAME                                           READY   STATUS    RESTARTS   AGE
+workbench-rstudio-workbench-5d45d7b9bc-5wrcn   2/2     Running   0          9m50s
+```
+
+::: {.callout-note}
+The Workbench pod indicates that `2/2` containers are running. In addition to the Workbench container, the pod includes a [Graphite exporter](https://github.com/prometheus/graphite_exporter) container which allows Prometheus to consume metrics about the pod's health. When `prometheusExporter.enabled` is true (the default), `prometheus.io/` annotations are added to the pod so that metrics can be easily consumed.
+:::
+
+If your Workbench pod is failing to start, see the [Debugging workbench in Kubernetes](#debugging-workbench-in-kubernetes) section for details on how to diagnose and fix problems with your deployment.
+
+## Access the Dashboard and Validate Your Installation {#validate-install}
+
+At this point, your Posit Workbench server should be running. To confirm successful completion of this phase, log in to the application and then validate correct functionality of your Posit Workbench server, as described below. 
+
+::: {.callout-warning}
+Manual port-forwarding is appropriate for local testing and validation of the
+installation. Once you have validated the installation, you need to configure
+an `Ingress` and public DNS records for Workbench.
+:::
+
+To interact with your new Workbench installation, you need to temporarily
+enable port-forwarding. For example, to use local port 8787:
+
+```bash
+kubectl port-forward svc/rstudio-workbench-prod 8787:80
+```
+
+You can now point your browser to <http://localhost:8787/> and log into Workbench using the test user created with the `userCreate: true` setting in the `values.yaml` (username: rstudio, password: rstudio).
+
+To verify the correct functionality of your Workbench server:
+
+* Log in successfully
+* Start two RStudio Pro sessions
+* Start a JupyterLab session
+* Start a Jupyter Notebook session
+* Start a VS Code session
+
+::: {.callout-note}
+The first time sessions start they may be slow due to image pulls and extension installs (REWRITE)
+:::
+
+## Post deployment considerations
+
+This section will guide you through the post-deployment steps for your Kubernetes installation of Posit Workbench.
+
+## Custom session container image preparation
+
+Some organizations exercise control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider, `rstudio-workbench` which is used for the actual Workbench pods and `r-session-complete` which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
+
+### rstudio-workbench images
+
+The Helm chart uses `ubuntu2204` images from the `rstudio/rstudio-workbench` repository by default for Workbench containers, which are controlled by the `image.` settings in the `values.yaml` file.
+
+Docker Hub: [https://hub.docker.com/r/rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)  
+GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench](https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench)
+
+### r-session-complete images
+
+The Helm chart uses `ubuntu2204` images from the `rstudio/r-session-complete` repository by default for session containers, which are controlled by the `session.image.` settings in the `values.yaml` file.
+
+Docker Hub: [https://hub.docker.com/r/rstudio/r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete)  
+GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete](https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete)
+
+## Implement high availability
+
+With the Helm Chart `values.yaml` file created earlier, the deployment
+of Workbench was configured with one `replica` so that traffic for a single 
+connection is always routed to the same Workbench pod.
+
+To implement multiple replicas of the Workbench pod, you need to update
+the replicas count in your `values.yaml` file and then run `helm upgrade`. For example,
+the following change would enable three running replicas:
+
+```yaml
+# Controls how many instances of Workbench are created.
+replicas: 3
+```
+
+## Setup user provisioning
+
+Workbench supports a variety of authentication methods including Local Accounts, LDAP/Active Directory and Single Sign-On (SSO). For a full list review the [Authenticating users](../authenticating_users/authenticating_users.qmd) page. Regardless of the method used for authentication, users must be created in the Workbench containers.
+
+The most common way to provision users is via `sssd`. The latest [RStudio Workbench container](https://github.com/rstudio/rstudio-docker-products/tree/main/workbench#user-provisioning) has `sssd` included and running by default.
+
+The `sssd` configuration can be set in the `values.yaml` file under `config.userProvisioning`. For example:
+
+```
+config:
+  userProvisioning:
+    mysssd.conf:
+      sssd:
+        config_file_version: 2
+        services: nss, pam
+        domains: rstudio.com
+      domain/rstudio.com:
+        id_provider: ldap
+        auth_provider: ldap
+```
+
+::: {.callout-warning}
+For initial deployment and testing the sample `values.yaml` file included the setting `userCreate: true`. This creates a test user `rstudio` with a password of `rstudio`. This should only be used for initial install verification and not used in production. When setting up user provisioning with `sssd`, `userCreate` should then be set to `false`.
+:::
+
+## Debugging Workbench in Kubernetes
+
+### Startup failure
+
+If your Posit Workbench pod is failing to start, use the `kubectl describe` command to get its diagnostic information:
+
+```bash
+kubectl describe pod -l app.kubernetes.io/name=rstudio-workbench
+```
+
+It's possible for the pod's `Events` to indicate an error. In this case, we can see that the Posit Workbench pod is failing to start and Kubernetes is repeatedly attempting to restart it.
+
+```default
+Name:         rstudio-workbench-prod-7f65765645-kc4w9
+...
+Events:
+  Type     Reason     Age                 From               Message
+  ----     ------     ----                ----               -------
+  Normal   Scheduled  115s                default-scheduler  Successfully assigned rstudio-workbench/rstudio-workbench-prod-7f65765645-kc4w9 to workbench-default-pool-2dbe9201-37p3
+  Normal   Pulled     109s                kubelet            Container image "prom/graphite-exporter:v0.9.0" already present on machine
+  Normal   Created    109s                kubelet            Created container exporter
+  Normal   Started    109s                kubelet            Started container exporter
+  Normal   Pulled     50s (x4 over 109s)  kubelet            Container image "rstudio/rstudio-workbench:ubuntu2204-2023.06.0" already present on machine
+  Normal   Created    50s (x4 over 109s)  kubelet            Created container rstudio
+  Normal   Started    50s (x4 over 109s)  kubelet            Started container rstudio
+  Warning  Unhealthy  44s (x6 over 104s)  kubelet            Readiness probe failed: Get "http://10.96.0.20:8787/health-check": dial tcp 10.96.0.20:8787: connect: connection refused
+  Warning  BackOff    44s (x4 over 97s)   kubelet            Back-off restarting failed container
+```
+
+If the container fails, you can check the logs of the failed container. This can be done with the following command:
+
+```bash
+kubectl logs -f --tail 50 \
+    -l app.kubernetes.io/name=rstudio-workbench \
+    --container rstudio
+```
+
+In Workbench's logs, we can see that the container is failing to start because Workbench cannot reach our Postgres database:
+
+```default
+2023-06-23T19:45:17.533581Z [rserver] INFO Reading database configuration from '/mnt/secret-configmap/rstudio/database.conf'
+2023-06-23T19:45:17.533929Z [rserver] INFO Connecting to Postgres database: postgres://workbench@rpostgres.rstudio.com:5432/workbench?sslmode=disable
+2023-06-23T19:45:17.534226Z [rserver] INFO Creating database connection pool of size 2 (source: logical CPU count)
+2023-06-23T19:45:17.564619Z [rserver] ERROR database error 7 (Cannot establish connection to the database.
+could not translate host name "postgres.rstudio.com" to address: Name or service not known
+); OCCURRED AT rstudio::core::Error rstudio::core::database::ConnectVisitor::operator()(const rstudio::core::database::PostgresqlConnectionOptions&) const src/cpp/core/Database.cpp:235; LOGGED FROM: int main(int, char* const*) src/cpp/server/ServerMain.cpp:769
+== Exiting ==
++ deactivate
++ echo '== Exiting =='
++ rstudio-server stop
+Deactivating license ...
++ echo 'Deactivating license ...'
+```

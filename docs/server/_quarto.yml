@@ -61,6 +61,7 @@ website:
           - text: "Introduction"
             href: index.qmd
           - getting_started/installation.qmd
+          - getting_started/kubernetes_installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
           - text: "Support"
