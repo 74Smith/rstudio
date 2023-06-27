@@ -290,13 +290,18 @@ export default {
     outline: 1px solid #c0c0c0;
     border-radius: 4px;
     background: #f3f4f4;
-    height: 200px;
   }
   .dialog-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    row-gap: 4px;
+    display: grid;
+    grid-template-columns: 1fr max-content 1fr;
+    gap: 4px;
+  }
+  .dialog-actions button {
+    grid-column: 2 / 3;
+    min-width: 188px;
+    max-width: 370px;
+    word-wrap: break-word;
+    height: auto;
   }
   .dialog-footer {
     text-align: right;
