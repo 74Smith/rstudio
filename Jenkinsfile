@@ -424,7 +424,7 @@ try {
                 packageVersion = packageVersion.replace('+', '-')
 
                 def packageName = "RStudio-pro-${packageVersion}"
-                withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
+                withCredentials([usernamePassword(credentialsId: 'posit-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
 
                   // derive product
                   def product="desktop"
