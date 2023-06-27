@@ -28,7 +28,7 @@ pipeline {
       steps {
         script {
             dir('docs/launcher/') {
-              checkout changelog: false, poll: false, scm: [$class: 'GitSCM', branches: [[name: 'refs/tags/v${LAUNCHER_VERSION}']], userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: 'git@github.com:rstudio/launcher']]]
+              checkout changelog: false, poll: false, scm: [$class: 'GitSCM', branches: [[name: 'refs/tags/v${LAUNCHER_VERSION}']], userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: 'git@github.com:rstudio/launcher']]]
               container = pullBuildPush(
                   image_name: 'jenkins/ide',
                   image_tag: "launcher-docs-${LAUNCHER_VERSION}",
