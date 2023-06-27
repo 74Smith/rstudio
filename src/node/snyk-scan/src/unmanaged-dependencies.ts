@@ -51,6 +51,11 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
     version: '0.6.3'
   },
   {
+    name: 'boost', 
+    path: 'boost-tempdir/',
+    version: '1.78.0'
+  },
+  {
     name: 'prometheus-cpp', // errors 
     path: 'src/cpp/ext/prometheus-cpp',
     version: '1.0.1',
@@ -84,12 +89,6 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
     name: 'cityhash', // Not found, but there is a vuln https://www.cvedetails.com/cve/CVE-2012-6051/
     path: 'src/cpp/server/load_balancer',
     version: 'unknown',
-    disabled: true
-  },
-  {
-    name: 'boost', // Snyk just doesn't work for detecting this one doesn't look like we're affected by any vulns
-    path: '/opt/rstudio-tools/x86_64/boost/boost_1_78_0',
-    version: '1.78.0',
     disabled: true
   },
   {
