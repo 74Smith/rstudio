@@ -113,7 +113,7 @@ try {
                         }
 
                         // Publish the tarball on the dailies build page
-                        withCredentials([usernamePassword(credentialsId: 'github-rstudio-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
+                        withCredentials([usernamePassword(credentialsId: 'posit-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
                             sh "docker/jenkins/publish-build.sh --build session/${current_container.os}-${current_container.arch} --url https://s3.amazonaws.com/rstudio-ide-build/session/${current_container.os}/${current_container.arch}/${packageFile} --pat ${GITHUB_PAT} --file ${buildFolder}/${packageFile} --version ${params.RSTUDIO_VERSION_MAJOR}.${params.RSTUDIO_VERSION_MINOR}.${params.RSTUDIO_VERSION_PATCH}${params.RSTUDIO_VERSION_SUFFIX}"
                         }
                     }
@@ -123,7 +123,7 @@ try {
                         if (current_container.os in build_docker_for_os && current_container.arch in build_docker_for_arch) {
                             withCredentials(bindings: [
                                 usernamePassword(
-                                    credentialsId: 'github-rstudio-jenkins',
+                                    credentialsId: 'posit-jenkins',
                                     usernameVariable: 'GITHUB_USERNAME',
                                     passwordVariable: 'GITHUB_PAT'
                                 )

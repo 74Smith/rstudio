@@ -119,7 +119,7 @@ try {
                         }
                         stage('build monitor package') {
                             prepareWorkspace()
-                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:jenkins-aws') {
+                            docker.withRegistry('https://263245908434.dkr.ecr.us-east-1.amazonaws.com', 'ecr:us-east-1:aws-build-role') {
                                 current_image.inside() {
                                     def env = "RSTUDIO_VERSION_MAJOR=${params.RSTUDIO_VERSION_MAJOR} RSTUDIO_VERSION_MINOR=${params.RSTUDIO_VERSION_MINOR} RSTUDIO_VERSION_PATCH=${params.RSTUDIO_VERSION_PATCH} LIMELM_VERSION_GUID=${product.guid} LICENSE_MANAGER_VERIFY_CONFIG=${product.verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product.userspace} LICENSE_MANAGER_INSTALL_BIN=${product.install} LICENSE_MANAGER_DEFAULT_PORT=${product.port} "
                                     // add version suffix if present
