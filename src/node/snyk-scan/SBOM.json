@@ -4,7 +4,7 @@
   "specVersion": "1.4",
   "version": 1,
   "metadata": {
-    "timestamp": "2023-06-20T20:46:09.299Z",
+    "timestamp": "2023-06-27T17:15:11.212Z",
     "tools": [
       {
         "vendor": "Snyk",
@@ -6144,38 +6144,39 @@
       "version": "0.6.3"
     },
     {
+      "bom-ref": "19-2-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip@1.78.0-rc1",
+      "type": "library",
+      "name": "https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip",
+      "version": "1.78.0-rc1"
+    },
+    {
       "name": "prometheus-cpp",
-      "bom-ref": "19-prometheus-cpp@1.0.1",
+      "bom-ref": "20-prometheus-cpp@1.0.1",
       "type": "library"
     },
     {
       "name": "gsl-lite",
-      "bom-ref": "20-gsl-lite@0.34.0",
+      "bom-ref": "21-gsl-lite@0.34.0",
       "type": "library"
     },
     {
       "name": "synctex",
-      "bom-ref": "21-synctex@1.17",
+      "bom-ref": "22-synctex@1.17",
       "type": "library"
     },
     {
       "name": "hunspell",
-      "bom-ref": "22-hunspell@unknown",
+      "bom-ref": "23-hunspell@unknown",
       "type": "library"
     },
     {
       "name": "rapidxml",
-      "bom-ref": "23-rapidxml@1.13",
+      "bom-ref": "24-rapidxml@1.13",
       "type": "library"
     },
     {
       "name": "cityhash",
-      "bom-ref": "24-cityhash@unknown",
-      "type": "library"
-    },
-    {
-      "name": "boost",
-      "bom-ref": "25-boost@1.78.0",
+      "bom-ref": "25-cityhash@unknown",
       "type": "library"
     },
     {
@@ -6231,13 +6232,13 @@
         "16-2-https://github.com/chromium/crashpad/archive/9a31d3f.zip@9a31d3f",
         "17-2-https://github.com/SOCI/soci/archive/v4.0.3.tar.gz@4.0.3",
         "18-2-https://github.com|jbeder/yaml-cpp@0.6.3",
-        "19-prometheus-cpp@1.0.1",
-        "20-gsl-lite@0.34.0",
-        "21-synctex@1.17",
-        "22-hunspell@unknown",
-        "23-rapidxml@1.13",
-        "24-cityhash@unknown",
-        "25-boost@1.78.0",
+        "19-2-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip@1.78.0-rc1",
+        "20-prometheus-cpp@1.0.1",
+        "21-gsl-lite@0.34.0",
+        "22-synctex@1.17",
+        "23-hunspell@unknown",
+        "24-rapidxml@1.13",
+        "25-cityhash@unknown",
         "26-gzlog@2.2",
         "27-gzlog@2.2",
         "28-limelm@4.3.1",
@@ -11408,31 +11409,31 @@
       "dependsOn": []
     },
     {
-      "ref": "19-prometheus-cpp@1.0.1",
+      "ref": "19-2-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip@1.78.0-rc1",
       "dependsOn": []
     },
     {
-      "ref": "20-gsl-lite@0.34.0",
+      "ref": "20-prometheus-cpp@1.0.1",
       "dependsOn": []
     },
     {
-      "ref": "21-synctex@1.17",
+      "ref": "21-gsl-lite@0.34.0",
       "dependsOn": []
     },
     {
-      "ref": "22-hunspell@unknown",
+      "ref": "22-synctex@1.17",
       "dependsOn": []
     },
     {
-      "ref": "23-rapidxml@1.13",
+      "ref": "23-hunspell@unknown",
       "dependsOn": []
     },
     {
-      "ref": "24-cityhash@unknown",
+      "ref": "24-rapidxml@1.13",
       "dependsOn": []
     },
     {
-      "ref": "25-boost@1.78.0",
+      "ref": "25-cityhash@unknown",
       "dependsOn": []
     },
     {
