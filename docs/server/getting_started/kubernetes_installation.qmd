@@ -46,8 +46,8 @@ helm repo update
 
 ### Network connectivity verification
 
-1.  Verify that the Kubernetes cluster has connectivity to NFS.
-2.  Verify that you can access the PostgreSQL server from within the cluster.
+- Verify that the Kubernetes cluster has connectivity to NFS.
+- Verify that you can access the PostgreSQL server from within the cluster.
 
 ### Network storage capacity verification
 
@@ -95,7 +95,7 @@ Create and save a key:
 
 ```bash
 # Generate a secure cookie key for Posit Workbench
-RSW_SECURE_COOKIE_KEY=$(uuidgen | tr -d '-')
+SECURE_COOKIE_KEY=$(uuidgen | tr -d '-')
 echo "${SECURE_COOKIE_KEY}" > workbench_secure_cookie_key
 ```
 
@@ -112,7 +112,7 @@ Create and save a private key:
 ```bash
 # Generate an RSA private key for Posit Workbench
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_launcher.pem
-RSW_LAUNCHER_PEM=`cat workbench_launcher.pem`
+LAUNCHER_PEM=`cat workbench_launcher.pem`
 ```
 
 Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment. It is important to supply the same key each deployment.
@@ -169,12 +169,26 @@ userCreate: true
 # The config section is converted into the correct configuration files and are
 # mounted to the server/session pods as needed.
 config:
+  secret:
+    database.conf:
+      provider: "postgresql"
+      connection-uri: "postgres://<USERNAME>@<HOST>:<PORT>/<DATABASE>?sslmode=allow"
+      # While it is possible to set a Postgres password here in the 
+      # values file, we recommend providing the password at runtime
+      # using helm install's --set argument instead
+      # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
   session:
     rsession.conf:
       # These settings apply to RStudio Pro IDE sessions
       session-timeout-minutes: 60
       session-timeout-suspend: 1
       session-quit-child-processes-on-exit: 1
+    repos.conf:
+      # This will set the Posit Public Package Manager (P3M) as the default R repository
+      # for Workbench users. This is recommended as P3M provides linux binaries for many
+      # R packages which will decrease package installation time. If you have your own
+      # Posit Package Manager server then replace these URLs with the URLs of your server.
+      CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
   server:
     jupyter.conf:
       # These settings apply to Jupyter Notebook and JupyterLab IDE sessions
@@ -191,21 +205,6 @@ config:
         default-mem-mb: "2048"
         max-cpus: "4.0"
         max-mem-mb: "8192"
-  secret:
-    database.conf:
-      provider: "postgresql"
-      connection-uri: "postgres://<USERNAME>@<HOST>:<PORT>/<DATABASE>?sslmode=allow"
-      # While it is possible to set a Postgres password here in the 
-      # values file, we recommend providing the password at runtime
-      # using helm install's --set argument instead
-      # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
-  session:
-    repos.conf:
-      # This will set the Posit Public Package Manager (P3M) as the default R repository
-      # for Workbench users. This is recommended as P3M provides linux binaries for many
-      # R packages which will decrease package installation time. If you have your own
-      # Posit Package Manager server then replace these URLs with the URLs of your server.
-      CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
 ```
 
 ::: {.callout-warning}
@@ -234,6 +233,7 @@ To complete your installation of Posit Workbench within Kubernetes, run the foll
 ::: {.callout-note}
 The following variables can be defined in the `values.yaml`, but for security reasons we recommend passing them as a part of the `helm install` command instead.
 
+- Posit Workbench license key (`license.key`)
 - PostgreSQL database password (`config.secret.database.conf.password`)
 - launcherPem RSA private key (`launcherPem`)
 - secureCookieKey (`global.secureCookieKey`)
@@ -244,28 +244,28 @@ The following variables can be defined in the `values.yaml`, but for security re
 
 ```bash
 # replace this value with your license key
-RSW_LICENSE="<your-posit-workbench-license-key>"
+PWB_LICENSE="<your-posit-workbench-license-key>"
 
 # replace this value with your postgres password
-RSW_POSTGRES_PASS="<your-postgres-database-password>"
+POSTGRES_PASS="<your-postgres-database-password>"
 
 # replace this value with your launcherPem RSA private key
 # this value may already be set if you followed the instructions above
-# use RSW_LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
-RSW_LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
+# use LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
 
 # replace this value with your secure cookie key
 # this value may already be set if you followed the instructions above
-# use RSW_SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
-RSW_SECURE_COOKIE_KEY="<your-secure-cookie-key>"
+# use SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+SECURE_COOKIE_KEY="<your-secure-cookie-key>"
 
 # install Posit Workbench
-helm upgrade --install posit-workbench-prod \
+helm upgrade --install rstudio-workbench-prod \
     rstudio/rstudio-workbench \
-    --set license.key="${RSW_LICENSE}" \
-    --set config.secret.'database\.conf'.password="${RSW_POSTGRES_PASS}" \
-    --set launcherPem="${RSW_LAUNCHER_PEM}" \
-    --set global.secureCookieKey="${RSW_SECURE_COOKIE_KEY}" \
+    --set license.key="${PWB_LICENSE}" \
+    --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
+    --set launcherPem="${LAUNCHER_PEM}" \
+    --set global.secureCookieKey="${SECURE_COOKIE_KEY}" \
     --values values.yaml
 ```
 
@@ -276,25 +276,25 @@ helm upgrade --install posit-workbench-prod \
 LICENSE_SERVER="<your-license-server-url>"
 
 # replace this value with your postgres password
-RSW_POSTGRES_PASS="<your-postgres-database-password>"
+POSTGRES_PASS="<your-postgres-database-password>"
 
 # replace this value with your launcherPem RSA private key
 # this value may already be set if you followed the instructions above
-# use RSW_LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
-RSW_LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
+# use LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
 
 # replace this value with your secure cookie key
 # this value may already be set if you followed the instructions above
-# use RSW_SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
-RSW_SECURE_COOKIE_KEY="<your-secure-cookie-key>"
+# use SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+SECURE_COOKIE_KEY="<your-secure-cookie-key>"
 
 # install Posit Workbench
-helm upgrade --install posit-workbench-prod \
+helm upgrade --install rstudio-workbench-prod \
     rstudio/rstudio-workbench \
     --set license.server="${LICENSE_SERVER}" \
-    --set config.secret.'database\.conf'.password="${RSW_POSTGRES_PASS}" \
-    --set launcherPem="${RSW_LAUNCHER_PEM}" \
-    --set global.secureCookieKey="${RSW_SECURE_COOKIE_KEY}" \
+    --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
+    --set launcherPem="${LAUNCHER_PEM}" \
+    --set global.secureCookieKey="${SECURE_COOKIE_KEY}" \
     --values values.yaml
 ```
 
@@ -315,14 +315,14 @@ If you have made changes to your values file and wish to _update_ an existing in
 Use the following command to check the status of Workbench:
 
 ```bash
-kubectl get pod -l app.kubernetes.io/name=posit-workbench
+kubectl get pod -l app.kubernetes.io/name=rstudio-workbench
 ```
 
 You should see output like the following:
 
 ```default
-NAME                                           READY   STATUS    RESTARTS   AGE
-workbench-posit-workbench-5d45d7b9bc-5wrcn   2/2     Running   0          9m50s
+NAME                                      READY   STATUS    RESTARTS   AGE
+rstudio-workbench-prod-5d45d7b9bc-5wrcn   2/2     Running   0          9m50s
 ```
 
 ::: {.callout-note}
@@ -345,7 +345,7 @@ To interact with your new Workbench installation, you need to temporarily
 enable port-forwarding. For example, to use local port 8787:
 
 ```bash
-kubectl port-forward svc/posit-workbench-prod 8787:80
+kubectl port-forward svc/rstudio-workbench-prod 8787:80
 ```
 
 You can now point your browser to <http://localhost:8787/> and log into Workbench using the test user created with the `userCreate: true` setting in the `values.yaml` (username: rstudio, password: rstudio).
@@ -475,49 +475,49 @@ For a full list of options see the [Resource profiles](../job_launcher/kubernete
 If your Posit Workbench pod is failing to start, use the `kubectl describe` command to get its diagnostic information:
 
 ```bash
-kubectl describe pod -l app.kubernetes.io/name=posit-workbench
+kubectl describe pod -l app.kubernetes.io/name=rstudio-workbench
 ```
 
 It's possible for the pod's `Events` to indicate an error. In this case, we can see that the Posit Workbench pod is failing to start and Kubernetes is repeatedly attempting to restart it.
 
 ```default
-Name:         posit-workbench-prod-7f65765645-kc4w9
+Name:         rstudio-workbench-prod-57b9fcd98f-7zbx2
 ...
 Events:
-  Type     Reason     Age                 From               Message
-  ----     ------     ----                ----               -------
-  Normal   Scheduled  115s                default-scheduler  Successfully assigned rstudio-workbench/posit-workbench-prod-7f65765645-kc4w9 to workbench-default-pool-2dbe9201-37p3
-  Normal   Pulled     109s                kubelet            Container image "prom/graphite-exporter:v0.9.0" already present on machine
-  Normal   Created    109s                kubelet            Created container exporter
-  Normal   Started    109s                kubelet            Started container exporter
-  Normal   Pulled     50s (x4 over 109s)  kubelet            Container image "rstudio/rstudio-workbench:ubuntu2204-2023.06.0" already present on machine
-  Normal   Created    50s (x4 over 109s)  kubelet            Created container rstudio
-  Normal   Started    50s (x4 over 109s)  kubelet            Started container rstudio
-  Warning  Unhealthy  44s (x6 over 104s)  kubelet            Readiness probe failed: Get "http://10.96.0.20:8787/health-check": dial tcp 10.96.0.20:8787: connect: connection refused
-  Warning  BackOff    44s (x4 over 97s)   kubelet            Back-off restarting failed container
+  Type     Reason     Age                From               Message
+  ----     ------     ----               ----               -------
+  Normal   Scheduled  27s                default-scheduler  Successfully assigned posit-workbench/rstudio-workbench-prod-57b9fcd98f-7zbx2 to gke-workbench-default-pool-2dbe9201-vlv8
+  Normal   Pulled     22s                kubelet            Container image "prom/graphite-exporter:v0.9.0" already present on machine
+  Normal   Created    22s                kubelet            Created container exporter
+  Normal   Started    22s                kubelet            Started container exporter
+  Normal   Pulled     14s (x2 over 22s)  kubelet            Container image "rstudio/rstudio-workbench:ubuntu2204-2023.06.0" already present on machine
+  Normal   Created    14s (x2 over 22s)  kubelet            Created container rstudio
+  Normal   Started    14s (x2 over 22s)  kubelet            Started container rstudio
+  Warning  Unhealthy  10s (x3 over 19s)  kubelet            Readiness probe failed: Get "http://10.96.2.16:8787/health-check": dial tcp 10.96.2.16:8787: connect: connection refused
+  Warning  BackOff    8s                 kubelet            Back-off restarting failed container
 ```
 
 If the container fails, you can check the logs of the failed container. This can be done with the following command:
 
 ```bash
 kubectl logs -f --tail 50 \
-    -l app.kubernetes.io/name=posit-workbench \
+    -l app.kubernetes.io/name=rstudio-workbench \
     --container rstudio
 ```
 
 In Workbench's logs, we can see that the container is failing to start because Workbench cannot reach our Postgres database:
 
 ```default
-2023-06-23T19:45:17.533581Z [rserver] INFO Reading database configuration from '/mnt/secret-configmap/rstudio/database.conf'
-2023-06-23T19:45:17.533929Z [rserver] INFO Connecting to Postgres database: postgres://workbench@rpostgres.rstudio.com:5432/workbench?sslmode=disable
-2023-06-23T19:45:17.534226Z [rserver] INFO Creating database connection pool of size 2 (source: logical CPU count)
-2023-06-23T19:45:17.564619Z [rserver] ERROR database error 7 (Cannot establish connection to the database.
-could not translate host name "postgres.rstudio.com" to address: Name or service not known
+2023-06-28T21:03:24.048603Z [rserver] INFO Reading database configuration from '/mnt/secret-configmap/rstudio/database.conf'
+2023-06-28T21:03:24.048907Z [rserver] INFO Connecting to Postgres database: postgres://workbench@workbench.posit.co:5432/workbench?sslmode=disable
+2023-06-28T21:03:24.049003Z [rserver] INFO Creating database connection pool of size 2 (source: logical CPU count)
+2023-06-28T21:03:24.049414Z [rserver] WARNING A plain text value is potentially being used for the PostgreSQL password, or an encrypted password could not be decrypted. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.; LOGGED FROM: rstudio::core::Error rstudio::core::database::ConnectVisitor::getPassword(const rstudio::core::database::PostgresqlConnectionOptions&, std::string&) const src/cpp/core/Database.cpp:426
+2023-06-28T21:03:24.088341Z [rserver] ERROR database error 7 (Cannot establish connection to the database.
+could not translate host name "workbench.posit.co" to address: Name or service not known
 ); OCCURRED AT rstudio::core::Error rstudio::core::database::ConnectVisitor::operator()(const rstudio::core::database::PostgresqlConnectionOptions&) const src/cpp/core/Database.cpp:235; LOGGED FROM: int main(int, char* const*) src/cpp/server/ServerMain.cpp:769
-== Exiting ==
 + deactivate
 + echo '== Exiting =='
 + rstudio-server stop
-Deactivating license ...
+== Exiting ==
 + echo 'Deactivating license ...'
 ```
