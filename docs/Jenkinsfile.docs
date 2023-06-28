@@ -93,7 +93,7 @@ pipeline {
         checkout([$class: 'GitSCM',
                   branches: [[name: params.COMMIT_HASH]],
                   extensions: [],
-                  userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL]]])
+                  userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: GIT_URL]]])
       }
     }
 
