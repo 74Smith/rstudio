@@ -6,7 +6,7 @@ aliases:
 
 ## Overview
 
-Posit Workbench can be run in a Kubernetes cluster where Workbench runs in a pod (or multiple in the case of replicas) and each IDE session/job in their own pods. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
+Posit Workbench can be run in a Kubernetes cluster where Workbench runs in a pod (or multiple in the case of replicas) and each IDE session/job in its pod. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease the management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
 
 Posit recommends using the [Workbench Helm chart](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) to install and run Workbench in a Kubernetes cluster.
 
@@ -30,9 +30,9 @@ The following sections of this guide assume that the reader has a working knowle
 - [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
 - NFS shared storage
 
-## Planning and preperation
+## Planning and preparation
 
-There are several planning and preperation steps which should be performed ahead of the deployment sequence.
+There are several planning and preparation steps that should be performed ahead of the deployment sequence.
 
 ### Pull the Helm charts used in this guide
 
@@ -51,7 +51,7 @@ helm repo update
 
 ### Network storage capacity verification
 
-Ensure you have enough space on your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of storage in our [Recommended system requirments](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
+Ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of storage in our [Recommended system requirements](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
 
 ### Worker node capacity verification
 
@@ -63,7 +63,7 @@ A valid Posit Workbench license is required to run Posit Workbench in Kubernetes
 
 To request a separate evaluation license, you can email Customer Success or sales@posit.co and specify that you are trialing this feature.
 
-## Kubernetes cluster preperation
+## Kubernetes cluster preparation
 
 ::: {.callout-warning}
 Before continuing with the steps below, please ensure that your Kubernetes cluster is configured according to your provider's instructions. For example, your Kubernetes cluster might need to have Container Storage Interface (CSI) drivers and virtual networks configured.
@@ -71,7 +71,7 @@ Before continuing with the steps below, please ensure that your Kubernetes clust
 
 ### Create a namespace for Posit Workbench
 
-You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `posit-workbench` or having a cluster administor create one on your behalf.
+You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `posit-workbench` or having a cluster administrator create one on your behalf.
 
 This can be accomplished with the following commands:
 
@@ -83,7 +83,7 @@ kubectl create namespace posit-workbench
 kubectl config set-context --current --namespace=posit-workbench
 ```
 
-### Create storage class with ReadWriteMany access
+### Create a storage class with ReadWriteMany access
 
 Ensure your cluster has a storage class available that supports `ReadWriteMany` access by `PersistentVolumeClaim` (PVC). Some Kubernetes clusters do not come out of the box with such a storage class and require additional setup. This storage class will be used by PVCs to dynamically provision `PersistentVolume` (PVs) for user home directory storage and Workbench shared storage.
 
@@ -99,13 +99,13 @@ SECURE_COOKIE_KEY=$(uuidgen | tr -d '-')
 echo "${SECURE_COOKIE_KEY}" > workbench_secure_cookie_key
 ```
 
-Save the `workbench_secure_cookie_key` file as this will be needed to be passed into the `global.secureCookieKey` configuration for each helm deployment. It is important to supply the same key each deployment.
+Save the `workbench_secure_cookie_key` file as this will be needed to be passed into the `global.secureCookieKey` configuration for each helm deployment. It is important to supply the same key for each deployment.
 
 For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
 
 ### Create and save an RSA private key
 
-Posit Workbench when running in a load balanced configuration, replicas > 1, requires an RSA key pair to do additional authentication steps with the launcher service.
+Posit Workbench when running in a load-balanced configuration, replicas > 1, requires an RSA key pair to do additional authentication steps with the launcher service.
 
 Create and save a private key:
 
@@ -115,7 +115,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_laun
 LAUNCHER_PEM=`cat workbench_launcher.pem`
 ```
 
-Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment. It is important to supply the same key each deployment.
+Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment. It is important to supply the same key for each deployment.
 
 For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
 
@@ -125,7 +125,7 @@ Posit maintains a [Helm chart](https://github.com/rstudio/helm/tree/main/charts/
 
 The `values.yaml` file is used to override defaults specified within the Helm chart. The steps below will help you set the values for the initial deployment.
 
-The `config` section of your `values.yaml` allows for setting application configuraiton options in one section where they are converted to the correct format and mounted to the right location. To see a full list of how certain configuration values are translated into specific files and mounts see the [Configuration files](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#configuration-files) section of the Helm chart README.
+The `config` section of your `values.yaml` allows for setting application configuration options in one section where they are converted to the correct format and mounted to the right location. To see a full list of how certain configuration values are translated into specific files and mounts see the [Configuration files](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#configuration-files) section of the Helm chart README.
 
 ### Create your initial values.yaml file
 
@@ -221,7 +221,7 @@ helm show values rstudio/rstudio-workbench
 ```
 
 ::: {.callout-warning}
-Even if you plan to eventually implement a load balanced topology (replicas > 1), we strongly recommend that the initial deployment configuration utilize a single Workbench node. See the post-deployment [Implement load balancing](#implement-load-balancing) section for more details.
+Even if you plan to eventually implement a load-balanced topology (replicas > 1), we strongly recommend that the initial deployment configuration utilize a single Workbench node. See the post-deployment [Implement load balancing](#implement-load-balancing) section for more details.
 :::
 
 ## Kubernetes deployment
@@ -231,7 +231,7 @@ Even if you plan to eventually implement a load balanced topology (replicas > 1)
 To complete your installation of Posit Workbench within Kubernetes, run the following commands:
 
 ::: {.callout-note}
-The following variables can be defined in the `values.yaml`, but for security reasons we recommend passing them as a part of the `helm install` command instead.
+The following variables can be defined in the `values.yaml`, but for security reasons, we recommend passing them as a part of the `helm install` command instead.
 
 - Posit Workbench license key (`license.key`)
 - PostgreSQL database password (`config.secret.database.conf.password`)
@@ -333,7 +333,7 @@ If your Workbench pod is failing to start, see the [Debugging workbench in Kuber
 
 ## Access Workbench and Validate Your Installation {#validate-install}
 
-At this point, your Posit Workbench server should be running. To confirm successful completion of this phase, log in to the application and validate the correct functionality as described below. 
+At this point, your Posit Workbench server should be running. To confirm the successful completion of this phase, log in to the application and validate the correct functionality as described below. 
 
 ::: {.callout-warning}
 Manual port-forwarding is appropriate for local testing and validation of the
@@ -353,16 +353,16 @@ You can now point your browser to <http://localhost:8787/> and log into Workbenc
 To verify the correct functionality of your Workbench server:
 
 * Log in successfully
-* Start a RStudio Pro session
-* Start a JupyterLab session
-* Start a Jupyter Notebook session
-* Start a VS Code session
+* Start and join an RStudio Pro session
+* Start and join a JupyterLab session
+* Start and join a Jupyter Notebook session
+* Start and join a VS Code session
 
 ::: {.callout-note}
 Sessions may be slow to start initially as container images must be pulled and certain extensions installed.
 :::
 
-## Post deployment considerations
+## Post-deployment considerations
 
 This section will guide you through the post-deployment steps for your Kubernetes installation of Posit Workbench.
 
@@ -428,7 +428,7 @@ For initial deployment and testing the sample `values.yaml` file included the se
 
 User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints and more. For a full list of options see the [user and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Admin Guide.
 
-These options can be set globally across all users, per-group or per-user in the `values.yaml` under `config.profiles.launcher.kubernetes.profiles.conf`. See the [`/etc/rstudio/launcher.kubernetes.profiles.conf`](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf) section of the Helm chart README for more details on the required format.
+These options can be set globally across all users, per group or per user in the `values.yaml` under `config.profiles.launcher.kubernetes.profiles.conf`. See the [`/etc/rstudio/launcher.kubernetes.profiles.conf`](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf) section of the Helm chart README for more details on the required format.
 
 In the example `values.yaml` provided in an earlier section there are some default values set which can be customized to suit your user and infrastructure needs.
 
@@ -445,7 +445,7 @@ config:
 
 ### Setup resource profiles
 
-Resource profiles can be setup to simply the task of assigning CPU, memory or GPU resources. Instead of setting resources by group or user, you create resource profiles with user-friendly names with certain resources and users choose from a list of profiles available to them.
+Resource profiles can be set up to simply the task of assigning CPU, memory or GPU resources. Instead of setting resources by group or user, you create resource profiles with user-friendly names with certain resources and users choose from a list of profiles available to them.
 
 An example set of resource profiles is provided below which can be specified in your `values.yaml`:
 
