@@ -1,0 +1,17 @@
+[package]
+name = "nss_scim"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "nss_scim"
+crate-type = ["cdylib"]
+
+[dependencies]
+lazy_static = "1.4.0"
+libc = "0.2.124"
+libnss = "0.4.0"
+paste = "0.1.18"
+serde_json = "1.0.79"
+ureq = { version = "2.4.0", features = ["json"] }
+url = "2.2.2"
