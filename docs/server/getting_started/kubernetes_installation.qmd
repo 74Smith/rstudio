@@ -160,22 +160,44 @@ userCreate: true
 # The config section is converted into the correct configuration files and are
 # mounted to the server/session pods as needed.
 config:
-    secret:
-        database.conf:
-            provider: "postgresql"
-            connection-uri: "postgres://<USERNAME>@<HOST>:<PORT>/<DATABASE>?sslmode=allow"
-            # While it is possible to set a Postgres password here in the 
-            # values file, we recommend providing the password at runtime
-            # using helm install's --set argument instead
-            # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
-    session:
-        repos.conf:
-            RSPM: https://packagemanager.posit.co/cran/__linux__/jammy/latest
-            CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
-        # This will set the Posit Public Package Manager (P3M) as the default R repository
-        # for Workbench users. This is recommended as P3M provides linux binaries for many
-        # R packages which will decrease package installation time. If you have your own
-        # Posit Package Manager server then replace these URLs with the URLs of your server.
+  session:
+    rsession.conf:
+      session-timeout-minutes: 60
+      session-timeout-suspend: 1
+      session-quit-child-processes-on-exit: 1
+      # These settings apply to RStudio Pro IDE sessions
+  server:
+    jupyter.conf:
+      session-cull-minutes: 60
+      session-shutdown-minutes: 5
+      # These settings apply to Jupyter Notebook and JupyterLab IDE sessions
+  profiles:
+    launcher.kubernetes.profiles.conf:
+      "*":
+        default-cpus: "1.0"
+        default-mem-mb: "2048"
+        max-cpus: "4.0"
+        max-mem-mb: "8192"
+        # These settings are applied for all users and can be changed to suit
+        # your particular user needs. See the following resources for more information:
+        # https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf
+        # https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kube-profiles
+  secret:
+    database.conf:
+      provider: "postgresql"
+      connection-uri: "postgres://<USERNAME>@<HOST>:<PORT>/<DATABASE>?sslmode=allow"
+      # While it is possible to set a Postgres password here in the 
+      # values file, we recommend providing the password at runtime
+      # using helm install's --set argument instead
+      # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
+  session:
+    repos.conf:
+      RSPM: https://packagemanager.posit.co/cran/__linux__/jammy/latest
+      CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
+      # This will set the Posit Public Package Manager (P3M) as the default R repository
+      # for Workbench users. This is recommended as P3M provides linux binaries for many
+      # R packages which will decrease package installation time. If you have your own
+      # Posit Package Manager server then replace these URLs with the URLs of your server.
 ```
 
 ::: {.callout-warning}
@@ -210,7 +232,7 @@ The following variables can be defined in the `values.yaml`, but for security re
 :::
 
 ::: {.panel-tabset}
-## License Key
+### License Key
 
 ```bash
 # replace this value with your license key
@@ -239,7 +261,7 @@ helm upgrade --install rstudio-workbench-prod \
     --values values.yaml
 ```
 
-## Floating License
+### Floating License
 
 ```bash
 # replace this value with your license server URL
@@ -336,25 +358,25 @@ The first time sessions start they may be slow due to image pulls and extension 
 
 This section will guide you through the post-deployment steps for your Kubernetes installation of Posit Workbench.
 
-## Custom session container image preparation
+### Custom session container image preparation
 
 Some organizations exercise control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider, `rstudio-workbench` which is used for the actual Workbench pods and `r-session-complete` which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
 
-### rstudio-workbench images
+#### rstudio-workbench images
 
 The Helm chart uses `ubuntu2204` images from the `rstudio/rstudio-workbench` repository by default for Workbench containers, which are controlled by the `image.` settings in the `values.yaml` file.
 
 Docker Hub: [https://hub.docker.com/r/rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)  
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench](https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench)
 
-### r-session-complete images
+#### r-session-complete images
 
 The Helm chart uses `ubuntu2204` images from the `rstudio/r-session-complete` repository by default for session containers, which are controlled by the `session.image.` settings in the `values.yaml` file.
 
 Docker Hub: [https://hub.docker.com/r/rstudio/r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete)  
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete](https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete)
 
-## Implement high availability
+### Implement high availability
 
 With the Helm Chart `values.yaml` file created earlier, the deployment
 of Workbench was configured with one `replica` so that traffic for a single 
@@ -369,7 +391,7 @@ the following change would enable three running replicas:
 replicas: 3
 ```
 
-## Setup user provisioning
+### Setup user provisioning
 
 Workbench supports a variety of authentication methods including Local Accounts, LDAP/Active Directory and Single Sign-On (SSO). For a full list review the [Authenticating users](../authenticating_users/authenticating_users.qmd) page. Regardless of the method used for authentication, users must be created in the Workbench containers.
 
@@ -393,6 +415,50 @@ config:
 ::: {.callout-warning}
 For initial deployment and testing the sample `values.yaml` file included the setting `userCreate: true`. This creates a test user `rstudio` with a password of `rstudio`. This should only be used for initial install verification and not used in production. When setting up user provisioning with `sssd`, `userCreate` should then be set to `false`.
 :::
+
+### Setup user and group profiles
+
+User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/Memory, max CPU/memory, default image, available images, placement-constrains and more. For a full list of options see the [User and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Admin Guide.
+
+These options can be set globally across all users, per-group or per-user in the `values.yaml` under `config.profiles.launcher.kubernetes.profiles.conf`. See the [`/etc/rstudio/launcher.kubernetes.profiles.conf`](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf) section of the Helm chart README for more details on the required format.
+
+In the example `values.yaml` provided in an earlier section there are some default values set which can be customized to suit your user and infrastructure needs.
+
+```
+config:
+  profiles:
+    launcher.kubernetes.profiles.conf:
+      "*":
+        default-cpus: "1.0"
+        default-mem-mb: "2048"
+        max-cpus: "4.0"
+        max-mem-mb: "8192"
+```
+
+### Setup resource profiles
+
+Resource profiles can be setup to simply the task of assigning CPU, memory or GPU resources. Instead of setting resources by group or user, you create resource profiles with user-friendly names with certain resources and users choose from a list of profiles available to them.
+
+An example set of resource profiles is provided below which can be specified in your `values.yaml`:
+
+```
+config:
+  server:
+    launcher.kubernetes.resources.conf:
+      "small":
+        cpus: "1.0"
+        mem-mb: "512"
+      "medium":
+        cpus: "2.0"
+        mem-mb: "4096"
+      "large":
+        cpus: "3.0"
+        mem-mb: "8192"
+```
+
+By default, all profiles are available to all users, however the `resource-profiles` option in `/etc/rstudio/launcher.kubernetes.profiles.conf` can be used to control which resource profiles groups and users have access to.
+
+For a full list of options see the [Resource profiles](../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section of the Workbench Admin Guide.
 
 ## Debugging Workbench in Kubernetes
 
