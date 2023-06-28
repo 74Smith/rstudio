@@ -51,7 +51,11 @@ helm repo update
 
 ### Network storage capacity verification
 
-Make sure you have enough space on the NFS server. This will be used for user home directories and [server-shared-storage-path](https://docs.posit.co/ide/server-pro/reference/rserver_conf.html#server-shared-storage-path) (shared storage directory for Workbench).
+Ensure you have enough space on your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of storage in our [Recommended system requirments](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
+
+### Worker node capacity verification
+
+Ensure you have enough worker node capacity. Each user IDE session/job launched will request resources and the aggregate resources required will vary greatly based on specific user workloads.
 
 ### Posit Workbench license validation
 
@@ -65,38 +69,29 @@ To request a separate evaluation license, you can email Customer Success or sale
 Before continuing with the steps below, please ensure that your Kubernetes cluster is configured according to your provider's instructions. For example, your Kubernetes cluster might need to have Container Storage Interface (CSI) drivers and virtual networks configured.
 :::
 
-### Create namespace for Posit Workbench
+### Create a namespace for Posit Workbench
 
-You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `rstudio-workbench`. Or having a cluster administor create one on your behalf.
+You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `posit-workbench` or having a cluster administor create one on your behalf.
+
 This can be accomplished with the following commands:
 
 ```bash
 # Create the new namespace
-kubectl create namespace rstudio-workbench
+kubectl create namespace posit-workbench
 
 # Switch to the new namespace in your current context
-kubectl config set-context --current --namespace=rstudio-workbench
+kubectl config set-context --current --namespace=posit-workbench
 ```
 
 ### Create storage class with ReadWriteMany access
 
 Ensure your cluster has a storage class available that supports `ReadWriteMany` access by `PersistentVolumeClaim` (PVC). Some Kubernetes clusters do not come out of the box with such a storage class and require additional setup. This storage class will be used by PVCs to dynamically provision `PersistentVolume` (PVs) for user home directory storage and Workbench shared storage.
 
-### Create a RSA private key value
+### Create and save a secure cookie key
 
-Create a RSA private key to be passed in to each Workbench deployment. This will be used to set `launcherPem` in a later step.
+Posit Workbench requires a `secure-cookie-key` to authenticate with the launcher service.
 
-```bash
-# Generate an RSA private key for Posit Workbench
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_launcher.pem
-RSW_LAUNCHER_PEM=`cat workbench_launcher.pem`
-```
-
-Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment.
-
-### Create a secure cookie key value
-
-Create a secure cookie key value to be passed in to each Workbench deployment. This will be used to set `secureCookieKey` in a later step.
+Create and save a key:
 
 ```bash
 # Generate a secure cookie key for Posit Workbench
@@ -104,7 +99,25 @@ RSW_SECURE_COOKIE_KEY=$(uuidgen | tr -d '-')
 echo "${SECURE_COOKIE_KEY}" > workbench_secure_cookie_key
 ```
 
-Save the `workbench_secure_cookie_key` file as this will be needed to be passed into the `global.secureCookieKey` configuration for each helm deployment.
+Save the `workbench_secure_cookie_key` file as this will be needed to be passed into the `global.secureCookieKey` configuration for each helm deployment. It is important to supply the same key each deployment.
+
+For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
+
+### Create and save an RSA private key
+
+Posit Workbench when running in a load balanced configuration, replicas > 1, requires an RSA key pair to do additional authentication steps with the launcher service.
+
+Create and save a private key:
+
+```bash
+# Generate an RSA private key for Posit Workbench
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_launcher.pem
+RSW_LAUNCHER_PEM=`cat workbench_launcher.pem`
+```
+
+Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment. It is important to supply the same key each deployment.
+
+For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
 
 ## Configure Helm chart values
 
@@ -113,10 +126,6 @@ Posit maintains a [Helm chart](https://github.com/rstudio/helm/tree/main/charts/
 The `values.yaml` file is used to override defaults specified within the Helm chart. The steps below will help you set the values for the initial deployment.
 
 The `config` section of your `values.yaml` allows for setting application configuraiton options in one section where they are converted to the correct format and mounted to the right location. To see a full list of how certain configuration values are translated into specific files and mounts see the [Configuration files](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#configuration-files) section of the Helm chart README.
-
-If you're an experienced Helm user and would like to see examples
-of what these deployments can look like, please see
-the [sample values files](https://github.com/rstudio/helm/tree/main/examples/workbench) provided in the Posit Helm repo.
 
 ### Create your initial values.yaml file
 
@@ -134,8 +143,8 @@ homeStorage:
   # The name of the PVC created for Workbench's user home directory shared storage.
   name: workbench-user-pvc
 
-  # The storageClass to use for Workbench's user home directory. Must
-  # support RWX.
+  # The storageClass to use for Workbench's user home directory. Must support RWX.
+  # Replace with your storage class name.
   storageClassName: nfs-rwx
   requests:
     storage: 100G
@@ -148,8 +157,8 @@ sharedStorage:
   # The name of the PVC created for Workbench's shared storage directory.
   name: workbench-shared-pvc
 
-  # The storageClass to use for Workbench's shared storage directory. Must
-  # support RWX.
+  # The storageClass to use for Workbench's shared storage directory. Must support RWX.
+  # Replace with your storage class name.
   storageClassName: nfs-rwx
   requests:
     storage: 100G
@@ -162,26 +171,26 @@ userCreate: true
 config:
   session:
     rsession.conf:
+      # These settings apply to RStudio Pro IDE sessions
       session-timeout-minutes: 60
       session-timeout-suspend: 1
       session-quit-child-processes-on-exit: 1
-      # These settings apply to RStudio Pro IDE sessions
   server:
     jupyter.conf:
+      # These settings apply to Jupyter Notebook and JupyterLab IDE sessions
       session-cull-minutes: 60
       session-shutdown-minutes: 5
-      # These settings apply to Jupyter Notebook and JupyterLab IDE sessions
   profiles:
     launcher.kubernetes.profiles.conf:
       "*":
-        default-cpus: "1.0"
-        default-mem-mb: "2048"
-        max-cpus: "4.0"
-        max-mem-mb: "8192"
         # These settings are applied for all users and can be changed to suit
         # your particular user needs. See the following resources for more information:
         # https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf
         # https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kube-profiles
+        default-cpus: "1.0"
+        default-mem-mb: "2048"
+        max-cpus: "4.0"
+        max-mem-mb: "8192"
   secret:
     database.conf:
       provider: "postgresql"
@@ -192,12 +201,11 @@ config:
       # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
   session:
     repos.conf:
-      RSPM: https://packagemanager.posit.co/cran/__linux__/jammy/latest
-      CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
       # This will set the Posit Public Package Manager (P3M) as the default R repository
       # for Workbench users. This is recommended as P3M provides linux binaries for many
       # R packages which will decrease package installation time. If you have your own
       # Posit Package Manager server then replace these URLs with the URLs of your server.
+      CRAN: https://packagemanager.posit.co/cran/__linux__/jammy/latest
 ```
 
 ::: {.callout-warning}
@@ -206,7 +214,7 @@ For initial deployment and testing the sample `values.yaml` file includes the se
 
 ### Replace the sample values
 
-You should modify the initial `values.yaml` file to match the needs of your environment. For example, you will need to fill in the placeholder values for the PostgreSQL connection string and specify the name of your storage class that supports `ReadWriteMany` access.
+You should modify the initial `values.yaml` file to match the needs of your environment. For example, you will need to fill in the placeholder values for the PostgreSQL connection string and specify the name of your storage class that supports `ReadWriteMany` access (replace `nfs-rwx` with your specific storage class name).
 
 If you would like to view the chart's entire set of default values, use the command:
 ```bash
@@ -214,7 +222,7 @@ helm show values rstudio/rstudio-workbench
 ```
 
 ::: {.callout-warning}
-Even if you plan to eventually implement a Highly Available (HA) topology (replicas > 1), we strongly recommend that the initial deployment configuration utilize a single Workbench node. See the post-deployment [Implement high availability](#implement-high-availability) section for more details.
+Even if you plan to eventually implement a load balanced topology (replicas > 1), we strongly recommend that the initial deployment configuration utilize a single Workbench node. See the post-deployment [Implement load balancing](#implement-load-balancing) section for more details.
 :::
 
 ## Kubernetes deployment
@@ -252,7 +260,7 @@ RSW_LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
 RSW_SECURE_COOKIE_KEY="<your-secure-cookie-key>"
 
 # install Posit Workbench
-helm upgrade --install rstudio-workbench-prod \
+helm upgrade --install posit-workbench-prod \
     rstudio/rstudio-workbench \
     --set license.key="${RSW_LICENSE}" \
     --set config.secret.'database\.conf'.password="${RSW_POSTGRES_PASS}" \
@@ -281,7 +289,7 @@ RSW_LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
 RSW_SECURE_COOKIE_KEY="<your-secure-cookie-key>"
 
 # install Posit Workbench
-helm upgrade --install rstudio-workbench-prod \
+helm upgrade --install posit-workbench-prod \
     rstudio/rstudio-workbench \
     --set license.server="${LICENSE_SERVER}" \
     --set config.secret.'database\.conf'.password="${RSW_POSTGRES_PASS}" \
@@ -295,9 +303,9 @@ helm upgrade --install rstudio-workbench-prod \
 ::: {.callout-warning}
 To ensure a stable production deployment please:
 
-- Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag. *IMPORTANT: This protects you from breaking changes* For example to pin the release to version 0.6.2 add the `--version=0.6.2` flag to your `helm upgrade --install` command.
+- Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag. *IMPORTANT: This protects you from breaking changes*, for example to pin the release to version 0.6.2 add the `--version=0.6.2` flag to your `helm upgrade --install` command.
 - Before upgrading, to avoid breaking changes, use `helm diff upgrade` to check for breaking changes.
-- Pay close attention to [`NEWS.md`](https://github.com/rstudio/helm/blob/main/charts/rstudio-workbench/NEWS.md) for updates on changes.
+- Pay close attention to the Helm chart [`NEWS.md`](https://github.com/rstudio/helm/blob/main/charts/rstudio-workbench/NEWS.md) for updates on changes.
 :::
 
 ::: {.callout-note}
@@ -307,14 +315,14 @@ If you have made changes to your values file and wish to _update_ an existing in
 Use the following command to check the status of Workbench:
 
 ```bash
-kubectl get pod -l app.kubernetes.io/name=rstudio-workbench
+kubectl get pod -l app.kubernetes.io/name=posit-workbench
 ```
 
 You should see output like the following:
 
 ```default
 NAME                                           READY   STATUS    RESTARTS   AGE
-workbench-rstudio-workbench-5d45d7b9bc-5wrcn   2/2     Running   0          9m50s
+workbench-posit-workbench-5d45d7b9bc-5wrcn   2/2     Running   0          9m50s
 ```
 
 ::: {.callout-note}
@@ -323,9 +331,9 @@ The Workbench pod indicates that `2/2` containers are running. In addition to th
 
 If your Workbench pod is failing to start, see the [Debugging workbench in Kubernetes](#debugging-workbench-in-kubernetes) section for details on how to diagnose and fix problems with your deployment.
 
-## Access the Dashboard and Validate Your Installation {#validate-install}
+## Access Workbench and Validate Your Installation {#validate-install}
 
-At this point, your Posit Workbench server should be running. To confirm successful completion of this phase, log in to the application and then validate correct functionality of your Posit Workbench server, as described below. 
+At this point, your Posit Workbench server should be running. To confirm successful completion of this phase, log in to the application and validate the correct functionality as described below. 
 
 ::: {.callout-warning}
 Manual port-forwarding is appropriate for local testing and validation of the
@@ -337,7 +345,7 @@ To interact with your new Workbench installation, you need to temporarily
 enable port-forwarding. For example, to use local port 8787:
 
 ```bash
-kubectl port-forward svc/rstudio-workbench-prod 8787:80
+kubectl port-forward svc/posit-workbench-prod 8787:80
 ```
 
 You can now point your browser to <http://localhost:8787/> and log into Workbench using the test user created with the `userCreate: true` setting in the `values.yaml` (username: rstudio, password: rstudio).
@@ -345,13 +353,13 @@ You can now point your browser to <http://localhost:8787/> and log into Workbenc
 To verify the correct functionality of your Workbench server:
 
 * Log in successfully
-* Start two RStudio Pro sessions
+* Start a RStudio Pro session
 * Start a JupyterLab session
 * Start a Jupyter Notebook session
 * Start a VS Code session
 
 ::: {.callout-note}
-The first time sessions start they may be slow due to image pulls and extension installs (REWRITE)
+Sessions may be slow to start initially as container images must be pulled and certain extensions installed.
 :::
 
 ## Post deployment considerations
@@ -360,7 +368,7 @@ This section will guide you through the post-deployment steps for your Kubernete
 
 ### Custom session container image preparation
 
-Some organizations exercise control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider, `rstudio-workbench` which is used for the actual Workbench pods and `r-session-complete` which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
+Some organizations want control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider, `rstudio-workbench` which is used for the actual Workbench pods and `r-session-complete` which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
 
 #### rstudio-workbench images
 
@@ -376,7 +384,7 @@ The Helm chart uses `ubuntu2204` images from the `rstudio/r-session-complete` re
 Docker Hub: [https://hub.docker.com/r/rstudio/r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete)  
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete](https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete)
 
-### Implement high availability
+### Implement load balancing
 
 With the Helm Chart `values.yaml` file created earlier, the deployment
 of Workbench was configured with one `replica` so that traffic for a single 
@@ -395,11 +403,11 @@ replicas: 3
 
 Workbench supports a variety of authentication methods including Local Accounts, LDAP/Active Directory and Single Sign-On (SSO). For a full list review the [Authenticating users](../authenticating_users/authenticating_users.qmd) page. Regardless of the method used for authentication, users must be created in the Workbench containers.
 
-The most common way to provision users is via `sssd`. The latest [RStudio Workbench container](https://github.com/rstudio/rstudio-docker-products/tree/main/workbench#user-provisioning) has `sssd` included and running by default.
+The most common way to provision users is via `sssd`. The latest [Posit Workbench container](https://github.com/rstudio/rstudio-docker-products/tree/main/workbench#user-provisioning) has `sssd` included and running by default.
 
 The `sssd` configuration can be set in the `values.yaml` file under `config.userProvisioning`. For example:
 
-```
+```yaml
 config:
   userProvisioning:
     mysssd.conf:
@@ -418,13 +426,13 @@ For initial deployment and testing the sample `values.yaml` file included the se
 
 ### Setup user and group profiles
 
-User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/Memory, max CPU/memory, default image, available images, placement-constrains and more. For a full list of options see the [User and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Admin Guide.
+User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints and more. For a full list of options see the [user and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Admin Guide.
 
 These options can be set globally across all users, per-group or per-user in the `values.yaml` under `config.profiles.launcher.kubernetes.profiles.conf`. See the [`/etc/rstudio/launcher.kubernetes.profiles.conf`](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf) section of the Helm chart README for more details on the required format.
 
 In the example `values.yaml` provided in an earlier section there are some default values set which can be customized to suit your user and infrastructure needs.
 
-```
+```yaml
 config:
   profiles:
     launcher.kubernetes.profiles.conf:
@@ -441,7 +449,7 @@ Resource profiles can be setup to simply the task of assigning CPU, memory or GP
 
 An example set of resource profiles is provided below which can be specified in your `values.yaml`:
 
-```
+```yaml
 config:
   server:
     launcher.kubernetes.resources.conf:
@@ -467,18 +475,18 @@ For a full list of options see the [Resource profiles](../job_launcher/kubernete
 If your Posit Workbench pod is failing to start, use the `kubectl describe` command to get its diagnostic information:
 
 ```bash
-kubectl describe pod -l app.kubernetes.io/name=rstudio-workbench
+kubectl describe pod -l app.kubernetes.io/name=posit-workbench
 ```
 
 It's possible for the pod's `Events` to indicate an error. In this case, we can see that the Posit Workbench pod is failing to start and Kubernetes is repeatedly attempting to restart it.
 
 ```default
-Name:         rstudio-workbench-prod-7f65765645-kc4w9
+Name:         posit-workbench-prod-7f65765645-kc4w9
 ...
 Events:
   Type     Reason     Age                 From               Message
   ----     ------     ----                ----               -------
-  Normal   Scheduled  115s                default-scheduler  Successfully assigned rstudio-workbench/rstudio-workbench-prod-7f65765645-kc4w9 to workbench-default-pool-2dbe9201-37p3
+  Normal   Scheduled  115s                default-scheduler  Successfully assigned rstudio-workbench/posit-workbench-prod-7f65765645-kc4w9 to workbench-default-pool-2dbe9201-37p3
   Normal   Pulled     109s                kubelet            Container image "prom/graphite-exporter:v0.9.0" already present on machine
   Normal   Created    109s                kubelet            Created container exporter
   Normal   Started    109s                kubelet            Started container exporter
@@ -493,7 +501,7 @@ If the container fails, you can check the logs of the failed container. This can
 
 ```bash
 kubectl logs -f --tail 50 \
-    -l app.kubernetes.io/name=rstudio-workbench \
+    -l app.kubernetes.io/name=posit-workbench \
     --container rstudio
 ```
 
