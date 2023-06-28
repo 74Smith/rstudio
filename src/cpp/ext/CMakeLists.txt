@@ -23,5 +23,7 @@ set(ENABLE_TESTING OFF)
 set(USE_THIRDPARTY_LIBRARIES OFF)
 set(OVERRIDE_CXX_STANDARD_FLAGS OFF)
 set(GENERATE_PKGCONFIG OFF)
-add_subdirectory(prometheus-cpp)
+if (RSTUDIO_SERVER)
+  add_subdirectory(prometheus-cpp)
+endif()
 
