@@ -24,6 +24,7 @@ The following sections of this guide assume that the reader has a working knowle
 - Valid Posit Workbench license
 - Kubernetes
   - A working [Kubernetes](https://kubernetes.io/) cluster
+  - API access to the [Kubernetes](https://kubernetes.io/) cluster
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
 - [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
@@ -66,7 +67,7 @@ Before continuing with the steps below, please ensure that your Kubernetes clust
 
 ### Create namespace for Posit Workbench
 
-You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `rstudio-workbench`.
+You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `rstudio-workbench`. Or having a cluster administor create one on your behalf.
 This can be accomplished with the following commands:
 
 ```bash
