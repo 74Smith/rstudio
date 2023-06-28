@@ -189,6 +189,12 @@ fi
 # manage vs code extension
 $RSERVER_ADMIN_SCRIPT install-vs-code-ext
 
+# Install symlink to libnss_pwb
+ln -sf ${CMAKE_INSTALL_PREFIX}/bin/libnss_pwb.so ${USER_SERVICE_NSS_SYMLINK_INSTALL}/libnss_pwb.so.2
+
+# Insert pwb into nsswitch.conf
+sed -i --regexp-extended '/^(passwd|group|shadow):/ { /\bpwb\b/! s/$/ pwb/ }' /etc/nsswitch.conf
+
 # clear env variable
 POST_INSTALL_SCRIPT=""
 
