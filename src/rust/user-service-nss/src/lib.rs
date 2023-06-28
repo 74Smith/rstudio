@@ -1,6 +1,22 @@
+/*
+ * lib.rs
+ *
+ * Copyright (C) 2023 by RStudio, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
 #[macro_use]
 extern crate lazy_static;
 
+use std::sync::RwLock;
 use std::time::Duration;
 
 use libc;
@@ -23,7 +39,7 @@ lazy_static! {
     // Should use /var/run/rstudio-server/nss.sock at some point instead, but
     // ureq does not support Unix sockets. See:
     // https://github.com/algesten/ureq/issues/301#issuecomment-1075438799
-    static ref BASE_URL: Url = Url::parse("http://localhost:23579/Users").unwrap();
+    static ref BASE_URL: RwLock<Url> = RwLock::new(Url::parse("http://localhost:23579/Users").unwrap());
 
     static ref AGENT: ureq::Agent = ureq::builder()
         .middleware(auth_middleware)
@@ -40,17 +56,14 @@ fn auth_middleware(
     next.handle(req.set("Authorization", "Bearer xxx"))
 }
 
-struct Scim;
+struct PwbPassword;
+libnss_passwd_hooks!(pwb, PwbPassword);
 
-libnss_passwd_hooks!(scim, Scim);
-libnss_group_hooks!(scim, Scim);
-libnss_shadow_hooks!(scim, Scim);
-
-impl PasswdHooks for Scim {
+impl PasswdHooks for PwbPassword {
     fn get_all_entries() -> Response<Vec<Passwd>> {
         let mut entries = vec![];
         // FIXME: Implement paging.
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         url.set_query(Some(&format!(
             "count=100&startIndex=1&filter={}:posixUserId ne -1",
             SCHEMA
@@ -74,7 +87,7 @@ impl PasswdHooks for Scim {
     }
 
     fn get_entry_by_uid(uid: libc::uid_t) -> Response<Passwd> {
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         url.set_query(Some(&format!("filter={}:posixUserId eq {}", SCHEMA, uid)));
         match make_req::<Passwd>(&url) {
             Ok(resp) => match to_passwd(&resp["Resources"][0]) {
@@ -86,7 +99,7 @@ impl PasswdHooks for Scim {
     }
 
     fn get_entry_by_name(name: String) -> Response<Passwd> {
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         let query = if name.contains("@") {
             format!("filter=userName eq \"{}\"", name)
         } else {
@@ -103,11 +116,14 @@ impl PasswdHooks for Scim {
     }
 }
 
-impl GroupHooks for Scim {
+struct PwbGroup;
+libnss_group_hooks!(pwb, PwbGroup);
+
+impl GroupHooks for PwbGroup {
     fn get_all_entries() -> Response<Vec<Group>> {
         let mut entries = vec![];
         // FIXME: Implement paging.
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         url.set_query(Some(&format!(
             "count=100&startIndex=1&attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
@@ -126,12 +142,12 @@ impl GroupHooks for Scim {
                     Response::NotFound
                 }
             }
-            _ => Response::Unavail,
+            Err(code) => code,
         }
     }
 
     fn get_entry_by_gid(gid: libc::gid_t) -> Response<Group> {
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         url.set_query(Some(&format!(
             "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId eq {}",
             SCHEMA, SCHEMA, SCHEMA, gid
@@ -141,15 +157,12 @@ impl GroupHooks for Scim {
                 Some(p) => Response::Success(p),
                 None => Response::NotFound,
             },
-            Err(code) => match code {
-                Response::NotFound => Response::NotFound,
-                _ => Response::Unavail,
-            },
+            Err(code) => code,
         }
     }
 
     fn get_entry_by_name(name: String) -> Response<Group> {
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         url.set_query(Some(&format!(
             "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserName eq \"{}\"",
             SCHEMA, SCHEMA, SCHEMA, name
@@ -159,19 +172,19 @@ impl GroupHooks for Scim {
                 Some(p) => Response::Success(p),
                 None => Response::NotFound,
             },
-            Err(code) => match code {
-                Response::NotFound => Response::NotFound,
-                _ => Response::Unavail,
-            },
+            Err(code) => code,
         }
     }
 }
 
-impl ShadowHooks for Scim {
+struct PwbShadow;
+libnss_shadow_hooks!(pwb, PwbShadow);
+
+impl ShadowHooks for PwbShadow {
     fn get_all_entries() -> Response<Vec<Shadow>> {
         let mut entries = vec![];
         // FIXME: Implement paging.
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         url.set_query(Some(&format!(
             "count=100&startIndex=1&attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
@@ -195,7 +208,7 @@ impl ShadowHooks for Scim {
     }
 
     fn get_entry_by_name(name: String) -> Response<Shadow> {
-        let mut url = BASE_URL.clone();
+        let mut url = BASE_URL.read().unwrap().clone();
         let query = if name.contains("@") {
             format!(
                 "attributes={}:posixUserName,{}:shadowPassword&filter=userName eq \"{}\"",
@@ -302,10 +315,4 @@ fn to_shadow(resource: &serde_json::Value) -> Option<Shadow> {
 }
 
 #[cfg(test)]
-mod tests {
-    #[test]
-    fn it_works() {
-        let result = 2 + 2;
-        assert_eq!(result, 4);
-    }
-}
+mod tests;
