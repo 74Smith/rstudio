@@ -38,36 +38,32 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 # This may need to be tweaked each release as we add/drop/change binary/OS support
 RSTUDIO_SUFFIX=(
   # OS Desktop
-  "electron/bionic/amd64/rstudio-$os_ver-amd64.deb" #debian10
-  "electron/bionic/amd64/rstudio-$os_ver-amd64.deb" #ubuntu18
-  "electron/bionic/amd64/rstudio-$os_ver-amd64.deb" #ubuntu20
+  "electron/focal/amd64/rstudio-$os_ver-amd64.deb" #debian10
+  "electron/focal/amd64/rstudio-$os_ver-amd64.deb" #ubuntu20
   "electron/jammy/amd64/rstudio-$os_ver-amd64.deb"
   "electron/centos7/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/rhel8/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/opensuse15/x86_64/rstudio-$os_ver-x86_64.rpm"
   # OSS
-  "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #debian10
-  "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu18
-  "server/bionic/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu20
+  "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #debian10
+  "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu20
   "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb"
   "server/centos7/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/rhel8/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm"
   # Desktop Pro
-  "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
-  "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu18
-  "desktop/bionic/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu20
+  "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
+  "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu20
   "desktop/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb"
   "desktop/centos7/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   "desktop/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   "desktop/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   "desktop/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   # Workbench
-  "server/bionic/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian10
-  "server/bionic/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu18
-  "server/bionic/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu20
+  "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian10
+  "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu20
   "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb"
   "server/centos7/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
   "server/rhel8/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
@@ -78,7 +74,6 @@ RSTUDIO_SUFFIX=(
 RSTUDIO_REPO=(
   # OS Desktop
   "rstudio/open/debian/buster"
-  "rstudio/open/ubuntu/bionic"
   "rstudio/open/ubuntu/focal"
   "rstudio/open/ubuntu/jammy"
   "rstudio/open/el/7"
@@ -87,7 +82,6 @@ RSTUDIO_REPO=(
   "rstudio/open/opensuse/15.4"
   # OSS
   "rstudio/open/debian/buster"
-  "rstudio/open/ubuntu/bionic"
   "rstudio/open/ubuntu/focal"
   "rstudio/open/ubuntu/jammy"
   "rstudio/open/el/7"
@@ -96,7 +90,6 @@ RSTUDIO_REPO=(
   "rstudio/open/opensuse/15.4"
   # Desktop Pro
   "rstudio/pro/debian/buster"
-  "rstudio/pro/ubuntu/bionic"
   "rstudio/pro/ubuntu/focal"
   "rstudio/pro/ubuntu/jammy"
   "rstudio/pro/el/7"
@@ -105,7 +98,6 @@ RSTUDIO_REPO=(
   "rstudio/pro/opensuse/15.4"
   # Workbench
   "rstudio/pro/debian/buster"
-  "rstudio/pro/ubuntu/bionic"
   "rstudio/pro/ubuntu/focal"
   "rstudio/pro/ubuntu/jammy"
   "rstudio/pro/el/7"
