@@ -17,3 +17,6 @@
 install(FILES upstream/VERSION
         DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}
         RENAME UPSTREAM_VERSION)
+
+# add rust subdirectory
+add_subdirectory(src/rust)

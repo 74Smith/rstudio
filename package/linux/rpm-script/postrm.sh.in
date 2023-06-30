@@ -50,5 +50,11 @@ then
    rm -rf ${CMAKE_INSTALL_PREFIX}/bin/libcrypto.so.10
 fi
 
+# Remove symlink to libnss_pwb
+rm -f ${USER_SERVICE_NSS_SYMLINK_INSTALL}/libnss_pwb.so.2
+
+# Remove entry from nsswitch.conf
+sed -i --regexp-extended '/^(passwd|group|shadow):/ s/pwb//' /etc/nsswitch.conf
+
 # clear error termination state
 set -e
