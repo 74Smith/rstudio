@@ -14,5 +14,5 @@
 #
 
 IF (RSTUDIO_SERVER AND NOT RSTUDIO_CONFIG_MONITOR_ONLY)
-  add_subdirectory(user-service-nss)
+  add_subdirectory(user_service_nss)
 endif()

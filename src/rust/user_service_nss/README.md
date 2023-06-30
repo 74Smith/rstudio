@@ -1,6 +1,6 @@
 # User Service NSS Library
 
-This Rust library provides a NSS module that surfaces users provisioned to the Posit Workbench User Service to to the local system. This library provides functionality for the following NSS databases:
+This directory contains [an NSS module](https://www.gnu.org/software/libc/manual/html_node/Name-Service-Switch.html) that surfaces users from a Posit Workbench instance to a local Linux system by querying its [SCIM API](https://en.wikipedia.org/wiki/System_for_Cross-domain_Identity_Management). The module provides functionality for the following NSS databases:
 
 * `passwd`
 * `group`

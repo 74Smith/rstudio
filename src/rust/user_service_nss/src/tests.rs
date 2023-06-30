@@ -1,7 +1,7 @@
 /*
  * tests.rs
  *
- * Copyright (C) 2023 by RStudio, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -295,12 +295,10 @@ lazy_static! {
 }
 
 fn set_url(mock_server_base_url: String) {
-    // let mock_server = MockServer::start();
     let mut url = BASE_URL.write().unwrap();
     *url = Url::parse(&(mock_server_base_url + "/Users")).unwrap();
 }
 
-//"count=100&startIndex=1&filter={}:posixUserId ne -1"
 #[test]
 fn test_passwd_get_all_entries_valid_data() {
     let mock_server = MockServer::start();

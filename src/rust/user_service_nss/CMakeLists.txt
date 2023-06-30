@@ -36,44 +36,37 @@ if (CMAKE_BUILD_TYPE STREQUAL "Debug")
 else()
    message(STATUS "[RUST] Using release build")
    set(ARGS ${ARGS} --release)
-	set(_RUST_OUTDIR ${_RUST_TARGETDIR}/release)
+   set(_RUST_OUTDIR ${_RUST_TARGETDIR}/release)
 endif()
 
 add_custom_target(${USER_SERVICE_NSS_NAME} ALL
    COMMAND ${CMAKE_COMMAND} -E env
 	${CARGO} build ${ARGS}
 	WORKING_DIRECTORY ${_RUST_DIR}
-	DEPENDS ${_RUST_DIR}
-	)
+	DEPENDS ${_RUST_DIR})
 
 # Add the same as a custom command to auto build
-add_custom_command(
-	OUTPUT ${_RUST_OUTDIR}/lib${USER_SERVICE_NSS_NAME}.so
+add_custom_command(OUTPUT ${_RUST_OUTDIR}/lib${USER_SERVICE_NSS_NAME}.so
 	COMMAND ${CMAKE_COMMAND} -E env 
 	${CARGO} build ${ARGS}
 	WORKING_DIRECTORY ${_RUST_DIR}
-	DEPENDS ${_RUST_DIR}
-	)
+	DEPENDS ${_RUST_DIR})
 
 # Add a target to test the rust library
 set(_TEST_CMD "${USER_SERVICE_NSS_NAME}-test")
 add_custom_target(${_TEST_CMD} 
 	COMMAND ${CARGO} test ${ARGS}
 	WORKING_DIRECTORY ${_RUST_DIR}
-	DEPENDS ${_RUST_DIR}
-	)
+	DEPENDS ${_RUST_DIR})
 
 # Add a target to clean the rust library
 set(_CLEAN_CMD "${USER_SERVICE_NSS_NAME}-clean")
 add_custom_target(${_CLEAN_CMD} 
 	COMMAND ${CARGO} clean ${ARGS}
-	WORKING_DIRECTORY ${_RUST_DIR}
-	)
+	WORKING_DIRECTORY ${_RUST_DIR})
 
-install(
-	PROGRAMS ${_RUST_OUTDIR}/lib${USER_SERVICE_NSS_NAME}.so
-	DESTINATION ${RSTUDIO_INSTALL_BIN} 
-	)
+install(PROGRAMS ${_RUST_OUTDIR}/lib${USER_SERVICE_NSS_NAME}.so
+	DESTINATION ${RSTUDIO_INSTALL_BIN})
 
 if(NOT RSTUDIO_PACKAGE_BUILD)
    set(USER_SERVICE_NSS_INSTALL ${CMAKE_INSTALL_PREFIX}/${RSTUDIO_INSTALL_BIN}/lib${USER_SERVICE_NSS_NAME}.so)
@@ -85,12 +78,10 @@ if(NOT RSTUDIO_PACKAGE_BUILD)
    message(STATUS "[RUST] libnss_pwb SYMLINK DIR: ${CMAKE_INSTALL_FULL_LIBDIR}" )
 
    # Install symlink to the library in /usr/lib
-   install(
-      CODE "execute_process( \
+   install(CODE "execute_process( \
       COMMAND ${CMAKE_COMMAND} -E create_symlink \
       ${USER_SERVICE_NSS_INSTALL} \
-      ${CMAKE_INSTALL_FULL_LIBDIR}/lib${USER_SERVICE_NSS_NAME}.so.2)"
-      )
+      ${CMAKE_INSTALL_FULL_LIBDIR}/lib${USER_SERVICE_NSS_NAME}.so.2)")
    # Update nsswitch.conf to include the new library
    install(CODE "execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/insert_nss_entry.sh)")
 else()

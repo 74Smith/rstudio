@@ -238,6 +238,7 @@ $RSERVER_ADMIN_SCRIPT install-vs-code-ext
 ln -sf ${CMAKE_INSTALL_PREFIX}/bin/libnss_pwb.so ${USER_SERVICE_NSS_SYMLINK_INSTALL}/libnss_pwb.so.2
 
 # Insert pwb into nsswitch.conf
+# See: https://git.launchpad.net/ubuntu/+source/sssd/tree/debian/libnss-sss.postinst?id=4fa1de848080c10b7d43caebbc4b6d33a52877d6
 sed -i --regexp-extended '/^(passwd|group|shadow):/ { /\bpwb\b/! s/$/ pwb/ }' /etc/nsswitch.conf
 
 # clear env variable

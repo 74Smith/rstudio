@@ -29,5 +29,6 @@ if grep -q "pwb" /etc/nsswitch.conf; then
 fi
 
 # insert pwb into /etc/nsswitch.conf
+# See: https://git.launchpad.net/ubuntu/+source/sssd/tree/debian/libnss-sss.postinst?id=4fa1de848080c10b7d43caebbc4b6d33a52877d6
 echo "Inserting /etc/nsswitch entry for pwb."
 sed -i --regexp-extended '/^(passwd|group|shadow):/ { /\bpwb\b/! s/$/ pwb/ }' /etc/nsswitch.conf

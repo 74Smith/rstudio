@@ -1,7 +1,7 @@
 /*
  * lib.rs
  *
- * Copyright (C) 2023 by RStudio, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
  * Unless you have received this program directly from RStudio pursuant
  * to the terms of a commercial license agreement with RStudio, then
@@ -237,7 +237,6 @@ fn make_req<T>(url: &Url) -> Result<serde_json::Value, Response<T>> {
             return Err(Response::Unavail);
         }
         let decoded: serde_json::Value = resp.into_json().map_err(|_| Response::Unavail)?;
-        // TODO: Return NotFound when there are no results.
         if decoded["totalResults"] == 0 {
             return Err(Response::NotFound);
         }
