@@ -840,11 +840,13 @@ export default class HomepageClient extends EventTarget {
 
     // process pending session, if any
     for (const session of this.displayModel.model.sessions) {
-      if ([ 'canceled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
+      const failed = [ 'canceled', 'killed', 'failed', 'finished' ].includes(session.activity_state);
+      if (failed) {
         this.markNewSessionUsed(session.id);
       }
 
-      if (session.activity_state === 'running' && Notification.permission === 'granted' &&
+      if ((session.activity_state === 'running' || failed) &&
+          Notification.permission === 'granted' &&
           this.sessionsNeedingNotifications.delete(session.id)) {
         // Use the Workbench logo as the icon on the notification (this may not
         // work on all operating systems or browsers, but it's nice when it does).
@@ -861,8 +863,8 @@ export default class HomepageClient extends EventTarget {
           break;
         }
         new Notification(
-          'Workbench Session Ready',
-          { body: `"${session.display_name}" is now ready.`,
+          `Workbench Session ${failed ? 'Failed to Start' : 'Ready'}`,
+          { body: `"${session.display_name}" ${failed ? 'did not start correctly' : 'is now ready'}.`,
             icon: icon,
             tag: 'posit-workbench' });
       }
