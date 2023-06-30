@@ -129,7 +129,9 @@ ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
 ENV PATH="/opt/rstudio-tools/dependencies/common/overlay/rust/bin:${PATH}"
 ENV CARGO_HOME="/opt/rstudio-tools/dependencies/common/overlay/rust"
 ENV RUSTUP_HOME="/opt/rstudio-tools/dependencies/common/overlay/rust"
-RUN chmod -R 777 /opt/rstudio-tools/dependencies/common/overlay/rust
+RUN if [ -d "/opt/rstudio-tools/dependencies/common/overlay/rust" ]; then \
+    chmod -R 777 /opt/rstudio-tools/dependencies/common/overlay/rust \
+    ; fi
 
 # remove any previous users with conflicting IDs
 ARG JENKINS_GID=999
