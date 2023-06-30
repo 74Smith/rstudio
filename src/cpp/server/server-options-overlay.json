@@ -208,12 +208,6 @@
             "description": "Enables or disables the auto user provisioning feature of Workbench."
          },
          {
-            "name": {"constant": "kUserAutoProvisioningEndpoint", "value": "user-auto-provisioning-endpoint"},
-            "type": "string",
-            "defaultValue": "",
-            "description": "Specifies the endpoint that proxies auto-provisioning requests to the user service."
-         },
-         {
             "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},
             "type": "bool",
             "defaultValue": false,

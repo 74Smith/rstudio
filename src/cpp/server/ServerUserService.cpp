@@ -46,9 +46,6 @@ void registerUserServiceProcess()
    std::vector<std::string> args;
    args.push_back("serve");
 
-   // don't use this right now
-   // args.push_back(server::options().getOverlayOption(kUserAutoProvisioningEndpoint));
-
    // user-service requires database.conf in order to locate the database properly
    const std::string databaseConfigFile = options().databaseConfigFile();
    if (!databaseConfigFile.empty())

@@ -121,9 +121,6 @@ void Options::addOverlayOptions(
       (kUserAutoProvisioningEnabled,
       value<std::string>(&overlayOptions_[kUserAutoProvisioningEnabled])->default_value("0"),
       "Enables or disables the auto user provisioning feature of Workbench.")
-      (kUserAutoProvisioningEndpoint,
-      value<std::string>(&overlayOptions_[kUserAutoProvisioningEndpoint])->default_value(""),
-      "Specifies the endpoint that proxies auto-provisioning requests to the user service.")
       (kAdminEnabled,
       value<std::string>(&overlayOptions_[kAdminEnabled])->default_value("0"),
       "Indicates whether or not to allow access to the administration dashboard.")

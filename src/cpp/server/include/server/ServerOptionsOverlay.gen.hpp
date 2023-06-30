@@ -61,7 +61,6 @@
 #define kServerModulesBinPath                        "modules-bin-path"
 #define kUserServicePath                             "user-service-path"
 #define kUserAutoProvisioningEnabled                 "user-auto-provisioning-enabled"
-#define kUserAutoProvisioningEndpoint                "user-auto-provisioning-endpoint"
 #define kAdminEnabled                                "admin-enabled"
 #define kAdminPath                                   "admin-path"
 #define kAdminGroup                                  "admin-group"
