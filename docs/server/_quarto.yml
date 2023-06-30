@@ -56,10 +56,10 @@ website:
     search: true
     pinned: false
     contents:
+      - text: "Introduction"
+        href: index.qmd
       - section: "Getting Started"
         contents:
-          - text: "Introduction"
-            href: index.qmd
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
