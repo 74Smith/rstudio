@@ -521,3 +521,72 @@ could not translate host name "workbench.posit.co" to address: Name or service n
 == Exiting ==
 + echo 'Deactivating license ...'
 ```
+
+## Opening a support ticket
+
+If you have a support plan with Posit and would like to file a request for help with your Posit Workbench deployment on Kubernetes, please execute the following script and attach the resulting diagnostics to your ticket.
+
+::: {.callout-note}
+Using this script requires that the deployment was created with the `helm upgrade --install` command as outlined in the [Installing Posit Workbench within Kubernetes](#installing-posit-workbench-within-kubernetes) section.
+:::
+
+```bash
+#!/usr/bin/env bash
+# Copyright (C) 2023 by Posit Software, PBC.
+
+set -euxo pipefail
+
+NAMESPACE="${1:-rstudio-workbench}"
+RELEASE_NAME=$(helm list -n $NAMESPACE -o yaml | grep "chart: rstudio-workbench-[0-9]" -A1 | grep name | awk '{print $2}')
+
+echo "### Kubernetes version ###"
+kubectl version
+echo
+
+echo "### Helm version ###"
+helm version
+echo
+
+echo "### Helm releases (namespace: $NAMESPACE) ###"
+helm list -n $NAMESPACE
+echo
+
+echo "### values.yaml (release: $RELEASE_NAME) ###"
+helm get values -n $NAMESPACE $RELEASE_NAME | grep -v "password:"
+echo
+
+echo "### Posit Workbench Pod describe ###"
+kubectl describe pod -n $NAMESPACE -l app.kubernetes.io/name=rstudio-workbench
+echo
+
+echo "### Posit Workbench server logs ###"
+kubectl logs -n $NAMESPACE $(kubectl get pod -n $NAMESPACE -l app.kubernetes.io/name=rstudio-workbench -o=jsonpath='{.items[0].metadata.name}') -c rstudio
+```
+
+To produce a diagnostic file for your support ticket:
+
+1.  Save the above script to a file called `run-diagnostics-k8s.sh`
+
+2.  Make the script executable: 
+
+    ```bash
+    chmod 750 ./run-diagnostics-k8s.sh
+    ```
+
+3.  Invoke the script and save the output to a file: 
+
+    ```bash
+    ./run-diagnostics-k8s.sh > pwb-diagnostic-info-k8s.txt
+    ```
+
+4.  Attach the output file `pwb-diagnostic-info-k8s.txt` to your support ticket.
+
+    ::: {.callout-note}
+    `run-diagnostics-k8s.sh` accepts an optional argument that can be used to
+    provide a namespace other than `rstudio-workbench`. This allows you to
+    invoke the script with a non-default namespace:
+    
+    ```bash
+    ./run-diagnostics-k8s.sh my-custom-namespace > pwb-diagnostic-info-k8s.txt
+    ```
+    :::
