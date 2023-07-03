@@ -261,6 +261,35 @@ helm upgrade --install rstudio-workbench-prod \
     --values values.yaml
 ```
 
+### License File
+
+```bash
+# replace this value with the path to your license file
+PWB_LICENSE_FILE="<license-file-path>"
+
+# replace this value with your postgres password
+POSTGRES_PASS="<your-postgres-database-password>"
+
+# replace this value with your launcherPem RSA private key
+# this value may already be set if you followed the instructions above
+# use LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
+
+# replace this value with your secure cookie key
+# this value may already be set if you followed the instructions above
+# use SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+SECURE_COOKIE_KEY="<your-secure-cookie-key>"
+
+# install Posit Workbench
+helm upgrade --install rstudio-workbench-prod \
+    rstudio/rstudio-workbench \
+    --set license.file.contents="${PWB_LICENSE_FILE}" \
+    --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
+    --set launcherPem="${LAUNCHER_PEM}" \
+    --set global.secureCookieKey="${SECURE_COOKIE_KEY}" \
+    --values values.yaml
+```
+
 ### Floating License
 
 ```bash
