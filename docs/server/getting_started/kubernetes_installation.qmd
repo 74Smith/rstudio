@@ -10,8 +10,6 @@ Posit recommends using the [Workbench Helm chart](https://github.com/rstudio/hel
 
 For help with any other topology or deployment options, please contact your Posit Customer Success Representative and request an architecture review session with Posit Solutions Engineering.
 
-After completing the steps outlined within this document, you should have a Workbench deployment on Kubernetes. As users start IDE sessions and jobs pods will be created and run in the cluster.
-
 ::: {.callout-important}
 The following sections of this guide assume that the reader has a working knowledge of Kubernetes and Helm.
 :::
