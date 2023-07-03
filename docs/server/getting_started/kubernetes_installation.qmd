@@ -45,9 +45,9 @@ helm repo update
 - Verify that the Kubernetes cluster has connectivity to NFS.
 - Verify that you can access the PostgreSQL server from within the cluster.
 
-### Network storage capacity verification
+### Shared storage capacity verification
 
-Ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of storage in our [Recommended system requirements](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
+When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must support NFSv3 or NFSv4 protocols and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of storage in our [Recommended system requirements](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
 
 ### Posit Workbench license validation
 
