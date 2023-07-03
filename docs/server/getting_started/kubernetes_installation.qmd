@@ -104,7 +104,7 @@ Create and save a private key:
 ```bash
 # Generate an RSA private key for Posit Workbench
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_launcher.pem
-LAUNCHER_PEM=`cat workbench_launcher.pem`
+LAUNCHER_PEM=$(cat workbench_launcher.pem)
 ```
 
 Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment. It is important to supply the same key for each deployment.
@@ -243,12 +243,12 @@ POSTGRES_PASS="<your-postgres-database-password>"
 
 # replace this value with your launcherPem RSA private key
 # this value may already be set if you followed the instructions above
-# use LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+# use LAUNCHER_PEM=$(cat workbench_launcher.pem) to set based on a file
 LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
 
 # replace this value with your secure cookie key
 # this value may already be set if you followed the instructions above
-# use SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+# use SECURE_COOKIE_KEY=$(cat workbench_secure_cookie_key) to set based on a file
 SECURE_COOKIE_KEY="<your-secure-cookie-key>"
 
 # install Posit Workbench
@@ -272,12 +272,12 @@ POSTGRES_PASS="<your-postgres-database-password>"
 
 # replace this value with your launcherPem RSA private key
 # this value may already be set if you followed the instructions above
-# use LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+# use LAUNCHER_PEM=$(cat workbench_launcher.pem) to set based on a file
 LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
 
 # replace this value with your secure cookie key
 # this value may already be set if you followed the instructions above
-# use SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+# use SECURE_COOKIE_KEY=$(cat workbench_secure_cookie_key) to set based on a file
 SECURE_COOKIE_KEY="<your-secure-cookie-key>"
 
 # install Posit Workbench
@@ -301,12 +301,12 @@ POSTGRES_PASS="<your-postgres-database-password>"
 
 # replace this value with your launcherPem RSA private key
 # this value may already be set if you followed the instructions above
-# use LAUNCHER_PEM=`cat workbench_launcher.pem` to set based on a file
+# use LAUNCHER_PEM=$(cat workbench_launcher.pem) to set based on a file
 LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
 
 # replace this value with your secure cookie key
 # this value may already be set if you followed the instructions above
-# use SECURE_COOKIE_KEY=`cat workbench_secure_cookie_key` to set based on a file
+# use SECURE_COOKIE_KEY=$(cat workbench_secure_cookie_key) to set based on a file
 SECURE_COOKIE_KEY="<your-secure-cookie-key>"
 
 # install Posit Workbench
