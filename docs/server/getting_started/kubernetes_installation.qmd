@@ -212,10 +212,6 @@ If you would like to view the chart's entire set of default values, use the comm
 helm show values rstudio/rstudio-workbench
 ```
 
-::: {.callout-warning}
-Even if you plan to eventually implement a load-balanced topology (replicas > 1), we strongly recommend that the initial deployment configuration utilize a single Workbench node. See the post-deployment [Implement load balancing](#implement-load-balancing) section for more details.
-:::
-
 ## Kubernetes deployment
 
 ### Installing Posit Workbench within Kubernetes
