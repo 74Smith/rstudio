@@ -1,7 +1,5 @@
 ---
 title: "Kubernetes Installation"
-aliases:
-  - /index.html#kubernetes-installation
 ---
 
 ## Overview
