@@ -524,9 +524,7 @@ could not translate host name "workbench.posit.co" to address: Name or service n
 
 If you have a support plan with Posit and would like to file a request for help with your Posit Workbench deployment on Kubernetes, please execute the following script and attach the resulting diagnostics to your ticket.
 
-::: {.callout-note}
 Using this script requires that the deployment was created with the `helm upgrade --install` command as outlined in the [Installing Posit Workbench within Kubernetes](#installing-posit-workbench-within-kubernetes) section.
-:::
 
 ```bash
 #!/usr/bin/env bash
