@@ -49,10 +49,6 @@ helm repo update
 
 Ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of storage in our [Recommended system requirements](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
 
-### Worker node capacity verification
-
-Ensure you have enough worker node capacity. Each user IDE session/job launched will request resources and the aggregate resources required will vary greatly based on specific user workloads.
-
 ### Posit Workbench license validation
 
 A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you are using an existing Posit Workbench license, you will also need to confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../license_management/license_activation_and_details.qmd). Reach out to your Posit Customer Success representative before proceeding.
