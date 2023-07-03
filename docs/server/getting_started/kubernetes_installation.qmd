@@ -28,7 +28,7 @@ The following sections of this guide assume that the reader has a working knowle
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
 - [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
-- NFS shared storage
+- [StorageClass](#create-a-storage-class-with-readwritemany-access) with a volume plugin supporting `ReadWriteMany` access and NFSv3 or NFSv4 protocols
 
 ## Planning and preparation
 
@@ -83,9 +83,9 @@ kubectl create namespace posit-workbench
 kubectl config set-context --current --namespace=posit-workbench
 ```
 
-### Create a storage class with ReadWriteMany access
+### Create a `StorageClass` with `ReadWriteMany` access
 
-Ensure your cluster has a storage class available that supports `ReadWriteMany` access by `PersistentVolumeClaim` (PVC). Some Kubernetes clusters do not come out of the box with such a storage class and require additional setup. This storage class will be used by PVCs to dynamically provision `PersistentVolume` (PVs) for user home directory storage and Workbench shared storage.
+Ensure your cluster has a [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/) available with a volume plugin supporting `ReadWriteMany` access by `PersistentVolumeClaim` (PVC) and supports NFSv3 or NFSv4 protocols. Some Kubernetes clusters do not come out of the box with such a storage class and require additional setup. This storage class will be used by PVCs to dynamically provision `PersistentVolume` (PVs) for user home directory storage and Workbench shared storage.
 
 ### Create and save a secure cookie key
 
