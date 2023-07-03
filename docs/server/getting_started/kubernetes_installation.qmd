@@ -325,7 +325,7 @@ If your Workbench pod is failing to start, see the [Debugging workbench in Kuber
 
 ## Access Workbench and Validate Your Installation {#validate-install}
 
-At this point, your Posit Workbench server should be running. To confirm the successful completion of this phase, log in to the application and validate the correct functionality as described below. 
+At this point, Posit Workbench should be running. To confirm the successful completion of this phase, log in to the application and validate the correct functionality as described below. 
 
 ::: {.callout-warning}
 Manual port-forwarding is appropriate for local testing and validation of the
