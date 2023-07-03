@@ -4,7 +4,7 @@ title: "Kubernetes Installation"
 
 ## Overview
 
-Posit Workbench can be run in a Kubernetes cluster where Workbench runs in a pod (or multiple in the case of replicas) and each IDE session/job in its pod. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease the management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
+Posit Workbench can be run in a Kubernetes cluster where Workbench runs in a pod (or multiple in the case of replicas), and each IDE session/job runs in its own separate pod. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease the management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
 
 Posit recommends using the [Workbench Helm chart](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) to install and run Workbench in a Kubernetes cluster.
 
