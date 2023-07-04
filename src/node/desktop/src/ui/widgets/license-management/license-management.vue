@@ -57,7 +57,8 @@ export default {
         stateMessage: '',
         status: '',
         licenseKey: '',
-        licensee: ''
+        licensee: '',
+        allowProductUsage: false,
       },
       alertOptions: {
         [LicenseAlertType.RemoveLicenseDisclaimer]: {
@@ -133,12 +134,18 @@ export default {
         this.licenseState.status = response;
       });
     },
+    allowProductUsage() {
+      (window as any).desktopBridge.allowProductUsage((response: boolean) => {
+        this.licenseState.allowProductUsage = response;
+      });
+    },
     getLicenseData() {
       this.getLicenseStatusDescription();
       this.getLicenseStateMessage();
       this.getLicenseStatus();
       this.getLicenseKey();
       this.getLicensee();
+      this.allowProductUsage();
     },
     // License actions
     async removeLicense() {
@@ -179,7 +186,7 @@ export default {
     closeLicenseManagement() {
       this.getLicenseData();
       nextTick(() => {
-        (window as any).licenseDialogCallbacks.closeDialog({ shouldQuit: this.licenseIsExpired });
+        (window as any).licenseDialogCallbacks.closeDialog({ shouldQuit: !this.licenseState.allowProductUsage });
         window.close();
       });
     },
@@ -229,14 +236,6 @@ export default {
       this.getLicenseData();
     },
   },
-  computed: {
-    licenseIsActivated() {
-      return this.licenseState.status === 'activated';
-    },
-    licenseIsExpired() {
-      return this.licenseState.status === 'expired';
-    },
-  }
 }
 </script>
 
@@ -247,6 +246,7 @@ export default {
     :status="licenseState.status"
     :licenseKey="licenseState.licenseKey"
     :licensee="licenseState.licensee"
+    :allowProductUsage="licenseState.allowProductUsage"
     :interactionEnabled="!showAlert && !showSelectFile"
     @close="closeLicenseManagement()"
     @remove-license="removeLicenseAction()"
@@ -302,6 +302,7 @@ export default {
     max-width: 370px;
     word-wrap: break-word;
     height: auto;
+    min-height: 24px;
   }
   .dialog-footer {
     text-align: right;
