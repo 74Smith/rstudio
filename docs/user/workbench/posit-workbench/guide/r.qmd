@@ -145,7 +145,7 @@ Many good resources are available on the web for learning R and seeking answers 
 
 If you are learning R, there are several good places to start:
 
-- Our [online learning](https://posit.co/online-learning/) page links to many courses and resources for learning R.
+- Our [online learning](https://education.rstudio.com/) page links to many courses and resources for learning R.
 - [R for Data Science](http://r4ds.had.co.nz/) is a free book that teaches how to do data science with R, from getting your data into R to transforming, visualizing, and modelling.
 - The Posit [cheatsheets](https://posit.co/resources/cheatsheets/) give a good overview of using the IDE and popular R packages.
 - Our [webinars](https://posit.co/resources/videos/) contain a lot of useful information - check out the Posit Essentials section for some helpful R material.
