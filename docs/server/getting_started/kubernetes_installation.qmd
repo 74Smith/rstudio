@@ -349,7 +349,7 @@ At this point, Posit Workbench should be running. To confirm the successful comp
 ::: {.callout-warning}
 Manual port-forwarding is appropriate for local testing and validation of the
 installation. Once you have validated the installation, you need to configure
-an `Ingress` and public DNS records for Workbench.
+an `Ingress` and public DNS records for Workbench. See the [configure external access](#configure-external-access) section for more details.
 :::
 
 To interact with your new Workbench installation, you need to temporarily
@@ -482,6 +482,129 @@ config:
 By default, all profiles are available to all users, however the `resource-profiles` option in `/etc/rstudio/launcher.kubernetes.profiles.conf` can be used to control which resource profiles groups and users have access to.
 
 For a full list of options see the [Resource profiles](../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section of the Workbench Admin Guide.
+
+## Configure external access
+
+For users to access your installation of Posit Workbench running in Kubernetes,
+you need to configure an `Ingress`.  There are many different ways to accomplish
+this, and the steps may vary depending on the requirements of your organization.
+
+In this guide, we use the Traefik v2 Ingress Controller to configure external access
+to our Posit Workbench instance using locally managed TLS certificates.  We use
+the value `workbench.posit.co` as our public domain name in this example, but you
+should modify this everywhere it occurs to use your own domain.
+
+It is also possible to use external certificate management tools
+(like [cert-manager](https://cert-manager.io/),
+[Amazon ACM](https://aws.amazon.com/certificate-manager/), etc.) if you prefer
+not to manage local certificates, but the configurations for these varies depending on
+which Ingress Controller and certificate manager is used.
+
+### Step 1: Install the Traefik Ingress Controller
+
+The [Traefik documentation](https://doc.traefik.io/traefik/getting-started/install-traefik/#use-the-helm-chart)
+contains detailed installation instructions, but the simplest installation steps are:
+
+```bash
+helm repo add traefik https://helm.traefik.io/traefik
+helm repo update
+helm install traefik traefik/traefik
+```
+
+### Step 2: Create TLS Secrets
+
+Replace `workbench.crt` and `workbench.key` with the local path to your TLS certificate files.
+
+```bash
+kubectl create secret tls workbench-tls \
+    --cert workbench.crt \
+    --key workbench.key
+```
+
+### Step 3: Configure the Ingress in your Helm chart values
+
+```yaml
+service:
+  # For High Availability installations of Posit Workbench, where
+  # multiple `replicas` of the Workbench pod are in play, it is
+  # necessary to enable "sticky sessions" so that traffic for a
+  # single connection is always routed to the same Workbench pod.
+  annotations:
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.name: WORKBENCH-SESSION-COOKIE
+    traefik.ingress.kubernetes.io/service.sticky.cookie.secure: "true"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.samesite: "none"
+    traefik.ingress.kubernetes.io/service.sticky.cookie.httponly: "true"
+
+ingress:
+  enabled: true
+  annotations:
+    kubernetes.io/ingress.class: traefik
+
+  hosts:
+    - host: workbench.posit.co
+      paths:
+        - /
+
+  # Tell the ingress controller to use your TLS secret
+  tls:
+    - secretName: workbench-tls
+      hosts:
+        - workbench.posit.co
+```
+
+### Step 4: Apply the Changes to your Installation
+
+See the [updating and changing the deployment](#updating-and-changing-the-deployment) section
+to see how to apply these changes to an existing installation.
+
+### Step 5: Create public DNS records for your installation
+
+In order for you to access your Posit Workbench installation via an `Ingress`,
+you must create a public DNS record. There are many different DNS service
+providers to choose from, or you can host your own DNS servers. Creating the
+DNS records is out of scope for this guide as the process most likely varies for each
+organization.
+
+::: {.callout-note}
+A common way to do this in Kubernetes is by automating the provisioning of DNS
+records by using a tool like
+[external-dns](https://github.com/kubernetes-sigs/external-dns).
+:::
+
+For this guide, the `EXTERNAL-IP` of the Traefik Ingress Controller `Service`
+must resolve to `workbench.posit.co`. To obtain the `EXTERNAL-IP` of the Ingress Controller,
+inspect the `Service` that was created by the Traefik Helm chart.
+
+```bash
+kubectl get svc traefik
+```
+
+You should see output like the following:
+
+```default
+NAME      TYPE           CLUSTER-IP      EXTERNAL-IP       PORT(S)                      AGE
+traefik   LoadBalancer   10.110.77.164   <xx.xx.xx.xx>     80:31869/TCP,443:31047/TCP   20s
+```
+
+Once your DNS records are in place, you can use `netcat` to make sure
+your new DNS records resolve to the correct host. In the example below,
+update your host path for `workbench.posit.co`:
+
+```bash
+nc -vz workbench.posit.co 443
+```
+
+Output:
+
+```default
+Connection to workbench.posit.co port 443 [tcp/https] succeeded!
+```
+
+### Step 6: Connect to the Workbench homepage
+
+You should now be able to visit Workbench's homepage through your web browser.
+
 
 ## Debugging Workbench in Kubernetes
 
