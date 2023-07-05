@@ -19,7 +19,7 @@ project(USER_SERVICE)
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CMakeGlobals.txt")
 
 # defines GO and GO_PATH
-include("${CMAKE_CURRENT_LIST_DIR}/CMakeGoTools.txt")
+include("${CMAKE_CURRENT_LIST_DIR}/../CMakeGoTools.txt")
 
 # ensure go is on the path
 set(MODIFIED_PATH "${GO_PATH}:$ENV{PATH}")
@@ -28,9 +28,7 @@ add_custom_target(workbench-user-service ALL)
 
 # Strip binaries by default to make them smaller.
 set(GO_LDFLAGS "-s -w")
-# Using the 'netgo' tag opts into the native implementation and allows for
-# static binaries.
-set(GO_BUILD_ARGS "-v" "-trimpath" "-buildmode=pie" "-o" "workbench-user-service")
+set(GO_BUILD_ARGS "-v" "-trimpath" "-buildmode=pie" "-o" "${CMAKE_CURRENT_BINARY_DIR}/workbench-user-service")
 
 add_custom_command(
    TARGET workbench-user-service 
@@ -44,6 +42,6 @@ add_custom_command(
    VERBATIM)
 
 # installation rules
-install(PROGRAMS workbench-user-service 
+install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/workbench-user-service 
         DESTINATION ${RSTUDIO_INSTALL_BIN})
 

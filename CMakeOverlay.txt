@@ -20,3 +20,4 @@ install(FILES upstream/VERSION
 
 # add rust subdirectory
 add_subdirectory(src/rust)
+add_subdirectory(src/go)

@@ -26,7 +26,6 @@ endif()
 
 add_subdirectory(cpp)
 add_subdirectory(node)
-add_subdirectory(go)
 
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/CMakeOverlay.txt")
    include(CMakeOverlay.txt)

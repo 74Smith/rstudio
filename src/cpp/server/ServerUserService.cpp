@@ -1,10 +1,10 @@
 /*
  * ServerUserService.cpp
  *
- * Copyright (C) 2023 by RStudio, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
- * Unless you have received this program directly from RStudio pursuant
- * to the terms of a commercial license agreement with RStudio, then
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
  * this program is licensed to you under the terms of version 3 of the
  * GNU Affero General Public License. This program is distributed WITHOUT
  * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
@@ -74,16 +74,13 @@ void registerUserServiceProcess()
 
 Error initialize()
 {
-   // abort if the config has disabled the user service
-   if (!getServerBoolOption(kUserAutoProvisioningEnabled))
+   // only register the user service if the config enables it 
+   if (getServerBoolOption(kUserAutoProvisioningEnabled))
    {
-      LOG_DEBUG_MESSAGE("Not using auto provisioning");
-      return Success();
+      // register the user service process
+      LOG_DEBUG_MESSAGE("Registering user service");
+      registerUserServiceProcess();
    }
-
-   // register the user service process
-   LOG_DEBUG_MESSAGE("Registering user service");
-   registerUserServiceProcess();
 
    return Success();
 }

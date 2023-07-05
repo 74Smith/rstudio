@@ -27,7 +27,6 @@ namespace server {
 namespace user_service {
 
 core::Error initialize();
-bool reloadConfiguration();
 
 } // namespace user_service
 } // namespace server
