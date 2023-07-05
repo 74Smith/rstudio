@@ -81,7 +81,7 @@ Ensure your cluster has a [StorageClass](https://kubernetes.io/docs/concepts/sto
 
 ### Create and save a secure cookie key
 
-Posit Workbench requires a `secure-cookie-key` to authenticate with the launcher service.
+Posit Workbench requires a `secure-cookie-key` to authenticate with the launcher service. It is important to supply the same key for each deployment.
 
 Create and save a key:
 
@@ -91,13 +91,11 @@ SECURE_COOKIE_KEY=$(uuidgen | tr -d '-')
 echo "${SECURE_COOKIE_KEY}" > workbench_secure_cookie_key
 ```
 
-Save the `workbench_secure_cookie_key` file as this will be needed to be passed into the `global.secureCookieKey` configuration for each helm deployment. It is important to supply the same key for each deployment.
-
 For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
 
 ### Create and save an RSA private key
 
-Posit Workbench when running in a load-balanced configuration, replicas > 1, requires an RSA key pair to do additional authentication steps with the launcher service.
+Posit Workbench when running in a load-balanced configuration, replicas > 1, requires an RSA key pair to do additional authentication steps with the launcher service. It is important to supply the same key for each deployment.
 
 Create and save a private key:
 
@@ -106,8 +104,6 @@ Create and save a private key:
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_launcher.pem
 LAUNCHER_PEM=$(cat workbench_launcher.pem)
 ```
-
-Save the `workbench_launcher.pem` file as this will be needed to be passed into the `launcherPem` configuration for each helm deployment. It is important to supply the same key for each deployment.
 
 For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
 
