@@ -101,7 +101,7 @@ The Global Options dialog contains a section dedicated to accessibility options.
 
 Here are some additional resources related to RStudio accessibility, and accessibility of the R ecosystem.
 
--   [RStudio Blog: 1.3 Preview Accessibility](https://blog.rstudio.com/2020/03/04/rstudio-1-3-preview-accessibility/)
+-   [RStudio Blog: 1.3 Preview Accessibility](https://posit.co/blog/rstudio-1-3-preview-accessibility/)
 
 -   [BlindRUG - Blind R Users Group](http://nfbnet.org/mailman/listinfo/blindrug_nfbnet.org)
 

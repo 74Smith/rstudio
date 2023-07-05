@@ -11,7 +11,7 @@ aliases:
 Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following links for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements:
 
 - [Posit Workbench System Requirements](https://docs.posit.co/rsw/requirements/)
-- [Platform Support](https://www.rstudio.com/about/platform-support/)
+- [Platform Support](https://posit.co/about/platform-support/)
 
 ### R
 

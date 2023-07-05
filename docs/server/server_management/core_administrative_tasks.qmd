@@ -290,10 +290,10 @@ $ sudo rstudio-server lock-user <username>
 $ sudo rstudio-server unlock-user <username>
 ```
 
-Note that Posit Workbench's [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
+Note that Posit Workbench's [Software License Descriptions](https://posit.co/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
 
 ::: {.callout-note}
-To permanently terminate a user's access to allow re-assignment of their seat per the Posit Workbench [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/), simply lock that specific user's account.
+To permanently terminate a user's access to allow re-assignment of their seat per the Posit Workbench [Software License Descriptions](https://posit.co/about/software-license-descriptions/), simply lock that specific user's account.
 :::
 
 ### Taking the Workbench server offline
