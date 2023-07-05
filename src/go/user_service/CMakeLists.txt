@@ -23,8 +23,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../CMakeGoTools.txt")
 
 # ensure go is on the path
 set(MODIFIED_PATH "${GO_PATH}:$ENV{PATH}")
+set(USER_SERVICE_NAME workbench-user-service)
 
-add_custom_target(workbench-user-service ALL)
+add_custom_target(${USER_SERVICE_NAME} ALL)
 
 # Strip binaries by default to make them smaller.
 set(GO_LDFLAGS "-s -w")
@@ -40,6 +41,17 @@ add_custom_command(
       "-ldflags=${GO_LDFLAGS}"
       ${GO_BUILD_ARGS}
    VERBATIM)
+ 
+add_custom_target(${USER_SERVICE_NAME}-clean
+      COMMAND ${GO} clean
+      WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+      )
+
+add_custom_target(${USER_SERVICE_NAME}-test
+      COMMAND ${GO} test -v ./...
+      WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+      )
+
 
 # installation rules
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/workbench-user-service 

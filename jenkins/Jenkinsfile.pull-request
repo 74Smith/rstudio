@@ -110,6 +110,15 @@ pipeline {
                 }
               }
             }
+
+            stage('Run Go Unit Tests') {
+              when { expression { return IS_PRO } }
+              steps {
+                dir ("package/linux/build-${FLAVOR.capitalize()}-${type}") {
+                  sh "ninja workbench-user-service-test"
+                }
+              }
+            }
           }
         }
       }
