@@ -37,7 +37,7 @@ For enabling access for all users across the server to a data source or setting 
 
 ### Can I create and use custom Docker images?
 
-Yes, you can create multiple, custom Docker images with the packages you need. Then a specific Docker image can be selected when a session is started. This workflow can be combined with [Posit Package Manager](https://posit.co/products/enterprise/package-manager/) so you always get the exact versions of packages that you expect for reproducibility. Refer to the support article on [Using Docker images with RStudio Workbench, Launcher, and Kubernetes](https://support.posit.co/hc/en-us/articles/360019253393-Using-Docker-images-with-RStudio-Workbench-RStudio-Server-Pro-Launcher-and-Kubernetes) for more information.
+Yes, you can create multiple, custom Docker images with the packages you need. Then a specific Docker image can be selected when a session is started. This workflow can be combined with [Posit Package Manager](https://posit.co/products/enterprise/package-manager/) so you always get the exact versions of packages that you expect for reproducibility. Refer to the support article on [Using Docker images with Posit Workbench, Launcher, and Kubernetes](https://support.posit.co/hc/en-us/articles/360019253393-Using-Docker-images-with-RStudio-Workbench-RStudio-Server-Pro-Launcher-and-Kubernetes) for more information.
 
 :::{.callout-important}
 Docker images are only supported when your Workbench environment is deployed using [Kubernetes](https://docs.posit.co/rsw/integration/launcher-kubernetes/). If you are unsure of the architecture behind your Workbench deployment, please reach out to your server administrator.
