@@ -228,7 +228,7 @@ The following variables can be defined in the `values.yaml`, but for security re
 :::
 
 ::: {.panel-tabset}
-### License Key
+### License key
 
 ```bash
 # replace this value with your license key
@@ -257,7 +257,7 @@ helm upgrade --install rstudio-workbench-prod \
     --values values.yaml
 ```
 
-### License File
+### License file
 
 ```bash
 # replace this value with the path to your license file
@@ -286,7 +286,7 @@ helm upgrade --install rstudio-workbench-prod \
     --values values.yaml
 ```
 
-### Floating License
+### Floating license
 
 ```bash
 # replace this value with your license server URL
@@ -342,7 +342,7 @@ The Workbench pod indicates that `2/2` containers are running. In addition to th
 
 If your Workbench pod is failing to start, see the [Debugging workbench in Kubernetes](#debugging-workbench-in-kubernetes) section for details on how to diagnose and fix problems with your deployment.
 
-## Access Workbench and Validate Your Installation {#validate-install}
+## Access Workbench and validate your installation {#validate-install}
 
 At this point, Posit Workbench should be running. To confirm the successful completion of this phase, log in to the application and validate the correct functionality as described below. 
 
@@ -553,7 +553,7 @@ ingress:
         - workbench.posit.co
 ```
 
-### Step 4: Apply the Changes to your Installation
+### Step 4: Apply the changes to your installation
 
 See the [updating and changing the deployment](#updating-and-changing-the-deployment) section
 to see how to apply these changes to an existing installation.
