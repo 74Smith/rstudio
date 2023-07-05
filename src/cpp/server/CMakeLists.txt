@@ -105,6 +105,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp
+   openid_auth/OAuthRedirectHandler.cpp
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
@@ -423,6 +424,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
      jupyter/JupyterTests.cpp
+     openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp
      openid_auth/TokenStoreTests.cpp
      vscode/VSCodeTests.cpp

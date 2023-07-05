@@ -154,6 +154,32 @@ CREATE TABLE licensed_users_metadata(
    uid text NOT NULL
 );
 
+/* Stores OAuth2 authorization code flow state parameters and their corresponding codes */
+CREATE TABLE oauth2_state(
+   /* A unique state parameter */
+   state TEXT NOT NULL,
+
+   /* The authorization code */
+   code TEXT NOT NULL,
+
+   /* Creation time */
+   created TEXT NOT NULL DEFAULT (now()::text),
+
+   PRIMARY KEY (state)
+);
+
+/* Automatically expire OAuth2 authorization codes that haven't been retrieved */
+CREATE FUNCTION expire_oauth2_state() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM oauth2_state WHERE now() - created::timestamp > INTERVAL '1 hours'; RETURN NEW; END; $$;
+
+CREATE TRIGGER oauth2_state_expire
+    BEFORE INSERT ON oauth2_state
+FOR EACH ROW
+EXECUTE PROCEDURE expire_oauth2_state();
+
 /* Stores information about the load balancing cluster */
 CREATE TABLE cluster(
    /* The id of the Cluster */
@@ -195,4 +221,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230214200015380047036', 'Cherry Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230623174729077033185', 'Desert Sunflower');

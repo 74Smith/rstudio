@@ -1,0 +1,28 @@
+/* Stores OAuth2 authorization code flow state parameters and their corresponding codes */
+CREATE TABLE IF NOT EXISTS oauth2_state(
+   /* A unique state parameter */
+   state TEXT NOT NULL,
+
+   /* The authorization code */
+   code TEXT NOT NULL,
+
+   /* Creation time */
+   created TEXT NOT NULL DEFAULT (now()::text),
+
+   PRIMARY KEY (state)
+);
+
+/* Automatically expire OAuth2 authorization codes that haven't been retrieved */
+CREATE OR REPLACE FUNCTION expire_oauth2_state() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM oauth2_state WHERE now() - created::timestamp > INTERVAL '1 hours'; RETURN NEW; END; $$;
+
+CREATE TRIGGER IF NOT EXISTS oauth2_state_expire
+    BEFORE INSERT ON oauth2_state
+FOR EACH ROW
+EXECUTE PROCEDURE update_lastmodified_version();
+
+/* Update the version to the latest after all statements are applied. */
+UPDATE schema_version SET current_version = '20230623174729077033185' , release_name = 'Desert Sunflower';
