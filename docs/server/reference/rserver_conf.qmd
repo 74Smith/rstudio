@@ -209,13 +209,7 @@ Specifies the path to modules sh init binary. This is necessary if you intend to
 Type: string  
 Default: `<empty string>  `
   
-#### **user-service-path** {.pro-header}  
-Specifies the path to the user service executable.  
-  
-Type: string  
-Default: `bin/workbench-user-service  `
-  
-#### **user-auto-provisioning-enabled** {.pro-header}  
+#### **user-provisioning-enabled** {.pro-header}  
 Enables or disables the auto user provisioning feature of Workbench.  
   
 Type: string  

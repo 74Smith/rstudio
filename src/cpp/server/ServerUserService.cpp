@@ -75,7 +75,7 @@ void registerUserServiceProcess()
 Error initialize()
 {
    // only register the user service if the config enables it 
-   if (getServerBoolOption(kUserAutoProvisioningEnabled))
+   if (getServerBoolOption(kUserProvisioningEnabled))
    {
       // register the user service process
       LOG_DEBUG_MESSAGE("Registering user service");

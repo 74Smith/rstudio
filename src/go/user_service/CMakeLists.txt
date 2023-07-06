@@ -27,8 +27,13 @@ set(USER_SERVICE_NAME workbench-user-service)
 
 add_custom_target(${USER_SERVICE_NAME} ALL)
 
-# Strip binaries by default to make them smaller.
-set(GO_LDFLAGS "-s -w")
+set(GO_LDFLAGS "")
+
+# strip down binary only if CMAKE_BUILD_TYPE is NOT "Debug" or "RelWithDebInfo"
+if(NOT CMAKE_BUILD_TYPE MATCHES "Debug|RelWithDebInfo")
+  set(GO_LDFLAGS "-s -w")
+endif()
+
 set(GO_BUILD_ARGS "-v" "-trimpath" "-buildmode=pie" "-o" "${CMAKE_CURRENT_BINARY_DIR}/workbench-user-service")
 
 add_custom_command(
@@ -38,7 +43,7 @@ add_custom_command(
       -E env PATH="${MODIFIED_PATH}" CGO_ENABLED=1
       ${GO}
       "build"
-      "-ldflags=${GO_LDFLAGS}"
+      -ldflags "${GO_LDFLAGS}"
       ${GO_BUILD_ARGS}
    VERBATIM)
  

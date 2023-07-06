@@ -343,7 +343,7 @@ pipeline {
                         }
                       }
                       stage('Run Go Unit Tests') {
-                        when { expression { return IS_PRO } }
+                        when { expression { return FLAVOR == "Server" && IS_PRO } }
                         steps {
                           dir ( "package/linux/${BUILD_LOCATION}" ) {
                             sh "ninja workbench-user-service-test"

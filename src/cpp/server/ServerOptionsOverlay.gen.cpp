@@ -118,8 +118,8 @@ void Options::addOverlayOptions(
       (kUserServicePath,
       value<std::string>(&overlayOptions_[kUserServicePath])->default_value("bin/workbench-user-service"),
       "Specifies the path to the user service executable.")
-      (kUserAutoProvisioningEnabled,
-      value<std::string>(&overlayOptions_[kUserAutoProvisioningEnabled])->default_value("0"),
+      (kUserProvisioningEnabled,
+      value<std::string>(&overlayOptions_[kUserProvisioningEnabled])->default_value("0"),
       "Enables or disables the auto user provisioning feature of Workbench.")
       (kAdminEnabled,
       value<std::string>(&overlayOptions_[kAdminEnabled])->default_value("0"),

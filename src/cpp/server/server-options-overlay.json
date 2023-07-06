@@ -199,10 +199,11 @@
             "name": {"constant": "kUserServicePath", "value": "user-service-path"},
             "type": "string",
             "defaultValue": "bin/workbench-user-service",
+            "isHidden": true,
             "description": "Specifies the path to the user service executable."
          },
          {
-            "name": {"constant": "kUserAutoProvisioningEnabled", "value": "user-auto-provisioning-enabled"},
+            "name": {"constant": "kUserProvisioningEnabled", "value": "user-provisioning-enabled"},
             "type": "string",
             "defaultValue": "0",
             "description": "Enables or disables the auto user provisioning feature of Workbench."
