@@ -867,7 +867,18 @@ void Server::addScheduledCommand
 Error Server::run(boost::function<void()> onBeforeStop)
 {
    onBeforeStop_ = onBeforeStop;
-   return httpServer_.runSingleThreaded();
+
+   // Run one additional worker thread for the IO service (plus this one). This
+   // allows us to e.g. accept new model requests or serve static assets while
+   // waiting on Launcher requests.
+   Error error = httpServer_.run(1);
+   if (error)
+   {
+      return error;
+   }
+   httpServer_.ioService().run();
+
+   return Success();
 }
 
 void Server::stopServer()

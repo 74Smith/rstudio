@@ -1953,7 +1953,10 @@ public:
                                 + filePath.getAbsolutePath());
          }
       }
-      onChanges(changeTypes);
+      if (changeTypes.size() > 0)
+      {
+         onChanges(changeTypes);
+      }
    }
 
 private:
