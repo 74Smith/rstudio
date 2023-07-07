@@ -377,7 +377,7 @@ This section will guide you through the post-deployment steps for your Kubernete
 
 If you have made changes to your values file and wish to _update_ an existing installation, you can edit your `values.yaml` and run the same `helm upgrade` command again.
 
-### Custom session container image preparation
+### Custom container image preparation
 
 Some organizations want control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider, `rstudio-workbench` which is used for the actual Workbench pods and `r-session-complete` which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
 
