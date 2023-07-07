@@ -533,6 +533,100 @@ test('test that using resource profiles changes the behaviour of resource inputs
   });
 });
 
+test('test that using resource profiles with queues changes the behaviour of queue inputs', done => {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('resource_profiles_with_queues.json'),
+    onLauncherUiRendered: () => {
+      try {
+        // we must set an active editor here in order to display the workbench options
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        const profileSelect = document.querySelector('#rstudio_label_resource_profile') as HTMLSelectElement;
+        const queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
+
+        // switch to a non-custom profile, which should disable queue selection
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('interactive');
+
+        // switch to another non-custom profile
+        userEvent.selectOptions(profileSelect, 'large');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('batch');
+
+        // switch to the custom profile, which should enable queue selection
+        userEvent.selectOptions(profileSelect, 'custom');
+        expect(profileSelect.options[3].value).toBe('custom');
+        expect(queueSelect.disabled).toBe(false);
+
+        // modify the queue
+        userEvent.selectOptions(queueSelect, 'normal');
+        expect(queueSelect.value).toBe('normal');
+
+        // switch out of the custom profile, which should revert the modification
+        userEvent.selectOptions(profileSelect, 'default');
+        expect(queueSelect.disabled).toBe(true);
+        expect(queueSelect.value).toBe('interactive');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
+test('test that using resource profiles with placement constraints changes the behaviour of placement constraint inputs', done => {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('resource_profiles_with_constraints.json'),
+    onLauncherUiRendered: () => {
+      try {
+        // we must set an active editor here in order to display the workbench options
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        const profileSelect = document.querySelector('#rstudio_label_resource_profile') as HTMLSelectElement;
+        const archSelect = document.querySelector('#rstudio_label_architecture') as HTMLSelectElement;
+        const gresInput = document.querySelector('#rstudio_label_gres') as HTMLInputElement;
+
+        // switch to a non-custom profile with an architecture constraint but no
+        // GRES constraint
+        userEvent.selectOptions(profileSelect, 'arm-profile');
+        expect(archSelect.disabled).toBe(true);
+        expect(gresInput.disabled).toBe(false);
+        expect(archSelect.value).toBe('ARM');
+
+        // switch to another non-custom profile with a GRES constraint but no
+        // architecture constraint
+        userEvent.selectOptions(profileSelect, 'gres-profile');
+        expect(archSelect.disabled).toBe(false);
+        expect(gresInput.disabled).toBe(true);
+        expect(gresInput.value).toBe('gpu:tesla:2,gpu:kepler:2,mps:400,bandwidth:lustre:no_consume:4G');
+
+        // switch to the custom profile, which should enable all fields
+        userEvent.selectOptions(profileSelect, 'custom');
+        expect(profileSelect.options[2].value).toBe('custom');
+        expect(archSelect.disabled).toBe(false);
+        expect(gresInput.disabled).toBe(false);
+
+        // modify the architecture
+        userEvent.selectOptions(archSelect, 'x86');
+        expect(archSelect.value).toBe('x86');
+
+        // switch out of the custom profile, which should revert the modification
+        userEvent.selectOptions(profileSelect, 'arm-profile');
+        expect(archSelect.disabled).toBe(true);
+        expect(archSelect.value).toBe('ARM');
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
 // create a test client class that returns something for "fetchAwsRoles" when invoked
 class AwsHomepageClient extends OfflineModel {
   public async fetchAwsRoles(): Promise<string[]> {

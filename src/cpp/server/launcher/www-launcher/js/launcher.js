@@ -469,6 +469,20 @@ var PlacementControl = (function (_super) {
             }
         }
     };
+    PlacementControl.prototype.enable = function () {
+        if (this.input !== null) {
+            this.input.disabled = false;
+            return;
+        }
+        this.select.disabled = false;
+    };
+    PlacementControl.prototype.disable = function () {
+        if (this.input !== null) {
+            this.input.disabled = true;
+            return;
+        }
+        this.select.disabled = true;
+    };
     return PlacementControl;
 }(LauncherControl));
 var ResourceControl = (function (_super) {
@@ -666,6 +680,27 @@ var ResourceProfileControl = (function (_super) {
             var profile = _a[_i];
             if (current == profile.name) {
                 return profile.limits;
+            }
+        }
+        return new Array();
+    };
+    ResourceProfileControl.prototype.queue = function () {
+        var current = this.profile();
+        for (var _i = 0, _a = this.profiles; _i < _a.length; _i++) {
+            var profile = _a[_i];
+            if (current == profile.name) {
+                return profile.queue;
+            }
+        }
+        return null;
+    };
+    ResourceProfileControl.prototype.constraints = function () {
+        var _a;
+        var current = this.profile();
+        for (var _i = 0, _b = this.profiles; _i < _b.length; _i++) {
+            var profile = _b[_i];
+            if (current == profile.name) {
+                return (_a = profile.placementConstraints) !== null && _a !== void 0 ? _a : [];
             }
         }
         return new Array();
@@ -1043,15 +1078,42 @@ var LauncherUI = (function () {
                         var elem = _b[_i];
                         elem.input.disabled = false;
                     }
+                    if (_this.queue) {
+                        _this.queue.select.disabled = false;
+                    }
+                    if (_this.constraintControls) {
+                        for (var _c = 0, _d = _this.constraintControls; _c < _d.length; _c++) {
+                            var cc = _d[_c];
+                            cc.enable();
+                        }
+                    }
                 }
                 else {
-                    for (var _c = 0, _d = _this.limitElements; _c < _d.length; _c++) {
-                        var elem = _d[_c];
+                    for (var _e = 0, _f = _this.limitElements; _e < _f.length; _e++) {
+                        var elem = _f[_e];
                         elem.input.disabled = true;
-                        for (var _e = 0, _f = control_1.limits(); _e < _f.length; _e++) {
-                            var plimit = _f[_e];
+                        for (var _g = 0, _h = control_1.limits(); _g < _h.length; _g++) {
+                            var plimit = _h[_g];
                             if (elem.limit.type == plimit.type) {
                                 elem.set(plimit.value);
+                            }
+                        }
+                    }
+                    var queue = control_1.queue();
+                    if (queue) {
+                        _this.queue.select.disabled = true;
+                        _this.queue.set(queue);
+                    }
+                    if (_this.constraintControls) {
+                        for (var _j = 0, _k = _this.constraintControls; _j < _k.length; _j++) {
+                            var cc = _k[_j];
+                            cc.enable();
+                            for (var _l = 0, _m = _this.resourceProfile.constraints(); _l < _m.length; _l++) {
+                                var pc = _m[_l];
+                                if (cc.name === pc.name) {
+                                    cc.set(pc.value);
+                                    cc.disable();
+                                }
                             }
                         }
                     }
@@ -1105,6 +1167,7 @@ var LauncherUI = (function () {
             }
         }
         if (this.hasCollection(cluster.placementConstraints)) {
+            this.constraintControls = new Array();
             var constraints = {};
             for (var _h = 0, _j = cluster.placementConstraints; _h < _j.length; _h++) {
                 var constraint = _j[_h];
@@ -1123,9 +1186,19 @@ var LauncherUI = (function () {
                 };
                 this.constraints.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
+                if (this.resourceProfile && !this.resourceProfile.isCustom()) {
+                    for (var _k = 0, _l = this.resourceProfile.constraints(); _k < _l.length; _k++) {
+                        var pc = _l[_k];
+                        if (constraint === pc.name) {
+                            control.set(pc.value);
+                            control.disable();
+                        }
+                    }
+                }
+                this.constraintControls.push(control);
                 if (this.resuming()) {
-                    for (var _k = 0, _l = this.input.launch_spec.placement_constraints; _k < _l.length; _k++) {
-                        var p = _l[_k];
+                    for (var _m = 0, _o = this.input.launch_spec.placement_constraints; _m < _o.length; _m++) {
+                        var p = _o[_m];
                         if (p.name === constraint) {
                             control.set(p.value);
                             break;
@@ -1138,6 +1211,13 @@ var LauncherUI = (function () {
             var control = new QueueControl(cluster.queues, cluster.defaultQueue);
             this.queue = control;
             this.options.appendChild(control.make(this.uiOptions));
+            if (this.resourceProfile) {
+                var queue = this.resourceProfile.queue();
+                if (queue) {
+                    this.queue.select.disabled = true;
+                    this.queue.set(queue);
+                }
+            }
             if (this.resuming() && this.hasCollection(this.input.launch_spec.queues)) {
                 control.set(this.input.launch_spec.queues[0]);
             }
