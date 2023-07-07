@@ -401,8 +401,8 @@ To change the image used to create the main Workbench pods, set the following va
 
 ```yaml
 image:
-  repository: yourprivateregistry.com/custom-repo
-  tag: r-session-complete-2023.03.1-r-and-python
+  repository: "yourprivateregistry.com/rstudio-workbench"
+  tag: "ubuntu2204-2023.03.1-custom"
 ```
 
 To change the image used to create Workbench session pods, set the following values:
@@ -410,8 +410,8 @@ To change the image used to create Workbench session pods, set the following val
 ```yaml
 session:
   image:
-      repository: yourprivateregistry.com/custom-repo
-      tag: r-session-complete-2023.03.1-r-and-python
+      repository: "yourprivateregistry.com/r-session-complete"
+      tag: "ubuntu2204-2023.03.1-custom"
 ```
 
 Setting the session image in the `values.yaml` as shown above will set the default image for all users when they go to launch a session. The selection of images presented to each user and group can be customized further by setting `default-container-image` and `container-images` in `launcher.kubernetes.profiles.conf`. See the [setup user and group profiles](#setup-user-and-group-profiles) section for more details on how settings apply globally, per group and user. For example to setup three custom images for all users to choose from:
@@ -421,11 +421,11 @@ config:
   profiles:
     launcher.kubernetes.profiles.conf:
       "*":
-        default-container-image: "yourprivateregistry.com/custom-repo:r-session-complete-2023.03.1-r-and-python"
+        default-container-image: "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1"
         container-images:
-          - "yourprivateregistry.com/custom-repo:r-session-complete-2023.03.1-r-and-python"
-          - "yourprivateregistry.com/custom-repo:r-session-complete-2023.03.1-r-and-python-old"
-          - "yourprivateregistry.com/custom-repo:r-session-complete-2023.03.1-r-and-python-ml-dep"
+          - "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1"
+          - "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1-old-versions"
+          - "yourprivateregistry.com/r-session-complete:ubuntu2204-2023.03.1-ml-dep"
 ```
 
 ### Implement load balancing
