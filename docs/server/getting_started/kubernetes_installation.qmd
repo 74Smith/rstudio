@@ -701,7 +701,7 @@ Using this script requires that the deployment was created with the `helm upgrad
 
 set -euxo pipefail
 
-NAMESPACE="${1:-rstudio-workbench}"
+NAMESPACE="${1:-posit-workbench}"
 RELEASE_NAME=$(helm list -n $NAMESPACE -o yaml | grep "chart: rstudio-workbench-[0-9]" -A1 | grep name | awk '{print $2}')
 
 echo "### Kubernetes version ###"
@@ -748,7 +748,7 @@ To produce a diagnostic file for your support ticket:
 
     ::: {.callout-note}
     `run-diagnostics-k8s-pwb.sh` accepts an optional argument that can be used to
-    provide a namespace other than `rstudio-workbench`. This allows you to
+    provide a namespace other than `posit-workbench`. This allows you to
     invoke the script with a non-default namespace:
     
     ```bash
