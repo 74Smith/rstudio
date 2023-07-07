@@ -217,7 +217,7 @@ To complete your installation of Posit Workbench within Kubernetes, run the foll
 ::: {.callout-note}
 The following variables can be defined in the `values.yaml`, but for security reasons, we recommend passing them as a part of the `helm install` command instead.
 
-- Posit Workbench license key (`license.key`)
+- Posit Workbench license key (`license.key`), license file (`license.file.contents`), or license server (`license.server`)
 - PostgreSQL database password (`config.secret.database.conf.password`)
 - launcherPem RSA private key (`launcherPem`)
 - secureCookieKey (`global.secureCookieKey`)
