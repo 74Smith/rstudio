@@ -1718,7 +1718,6 @@ void constructJob(const std::string& sessionUrl,
          std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = jupyter::options().jupyterExe();
       if (execCommand != "") {
@@ -1730,7 +1729,6 @@ void constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = vscode::options().exe();
       if (execCommand != "") {
@@ -1964,6 +1962,18 @@ void constructJob(const std::string& sessionUrl,
 
       pJob->args.push_back("--runtime-dir");
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
+   }
+
+   // Ensure that the RS_PORT_TOKEN environment variable (if set) is also
+   // written into the job's environment variables as we rely on looking it up
+   // when proxying Jupyter and VS Code content.
+   for (const auto& it : profile.config.environment)
+   {
+      if (it.first == kPortTokenEnvVar)
+      {
+         pJob->environment.push_back(std::make_pair(it.first, it.second));
+         break;
+      }
    }
 
    // forward any XDG environment variables
