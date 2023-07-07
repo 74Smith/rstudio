@@ -127,6 +127,7 @@ if [ "$PLATFORM" == "Linux" ]; then
    ../install-code-server
    ../install-vscode-ext
    ../install-rust
+   ../install-go
 fi
 
 # back to install dir

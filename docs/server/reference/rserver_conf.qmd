@@ -209,6 +209,12 @@ Specifies the path to modules sh init binary. This is necessary if you intend to
 Type: string  
 Default: `<empty string>  `
   
+#### **user-provisioning-enabled** {.pro-header}  
+Enables or disables the auto user provisioning feature of Workbench.  
+  
+Type: string  
+Default: `0  `
+  
 #### **admin-enabled** {.pro-header}  
 Indicates whether or not to allow access to the administration dashboard.  
   

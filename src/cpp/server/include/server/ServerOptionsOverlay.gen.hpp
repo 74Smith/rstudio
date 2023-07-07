@@ -59,6 +59,8 @@
 #define kServerUserHomePage                          "server-user-home-page"
 #define kServerRVersionsScan                         "r-versions-scan"
 #define kServerModulesBinPath                        "modules-bin-path"
+#define kUserServicePath                             "user-service-path"
+#define kUserProvisioningEnabled                     "user-provisioning-enabled"
 #define kAdminEnabled                                "admin-enabled"
 #define kAdminPath                                   "admin-path"
 #define kAdminGroup                                  "admin-group"

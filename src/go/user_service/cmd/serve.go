@@ -1,0 +1,51 @@
+/*
+ * serve.go
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+package cmd
+
+import (
+	"log"
+	"net/http"
+
+	"github.com/rstudio/rstudio-pro/src/go/user_service/api"
+	"github.com/spf13/cobra"
+
+	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
+)
+
+func NewServeCommand(o *store.DBOptions) *cobra.Command {
+	return &cobra.Command{
+		Use:   "serve",
+		Short: "Start the SCIM v2 API server",
+		RunE:  runServe(o),
+	}
+}
+
+func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		db, err := store.NewUserDB(o)
+		if err != nil {
+			return err
+		}
+		cfg := api.NewConfig()
+		cfg.WithAuthSchemes(api.OAuthBearerAuthScheme)
+		router, err := api.NewRouterWithConfig(db, cfg)
+		if err != nil {
+			return err
+		}
+		log.Printf("INFO msg=listening addr=%s", ":23579")
+		return http.ListenAndServe(":23579", router)
+	}
+}

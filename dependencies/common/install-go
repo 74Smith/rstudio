@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+#
+# install-go
+#
+# Copyright (C) 2023 Posit Software, PBC
+#
+# Unless you have received this program directly from Posit Software pursuant
+# to the terms of a commercial license agreement with Posit Software, then
+# this program is licensed to you under the terms of version 3 of the
+# GNU Affero General Public License. This program is distributed WITHOUT
+# ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+# MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+# AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+#
+#
+
+set -e
+
+source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
+section "Installing go"
+
+GO_VERSION=${WORKBENCH_GO_VERSION}
+
+# if we already have go, nothing to do
+if [ -d "go" ]; then
+	echo "go is already installed"
+	exit 0
+fi
+
+# complete url based on platform
+PLATFORM="$(uname)-$(arch)"
+case "${PLATFORM}" in
+
+"Linux-x86_64")  GO_FILE="go${GO_VERSION}.linux-amd64" ;;
+"Linux-aarch64") GO_FILE="go${GO_VERSION}.linux-arm64" ;;
+*)
+	echo "Go binaries not available for platform '${PLATFORM}'."
+	exit 0
+;;
+esac
+
+# build archive paths, etc
+GO_ARCHIVE="${GO_FILE}.tar.gz"
+GO_URL="https://go.dev/dl/${GO_ARCHIVE}"
+
+# download and extract
+echo "Downloading ${GO_FILE} from ${GO_URL}"
+download "${GO_URL}" "${GO_ARCHIVE}"
+extract "${GO_ARCHIVE}"
+rm -f "${GO_ARCHIVE}"
+echo "Go has been installed to $(pwd)/go"
