@@ -730,28 +730,28 @@ kubectl logs -n $NAMESPACE $(kubectl get pod -n $NAMESPACE -l app.kubernetes.io/
 
 To produce a diagnostic file for your support ticket:
 
-1.  Save the above script to a file called `run-diagnostics-k8s.sh`
+1.  Save the above script to a file called `run-diagnostics-k8s-pwb.sh`
 
 2.  Make the script executable: 
 
     ```bash
-    chmod 750 ./run-diagnostics-k8s.sh
+    chmod 750 ./run-diagnostics-k8s-pwb.sh
     ```
 
 3.  Invoke the script and save the output to a file: 
 
     ```bash
-    ./run-diagnostics-k8s.sh > pwb-diagnostic-info-k8s.txt
+    ./run-diagnostics-k8s-pwb.sh > diagnostic-info-k8s-pwb.txt
     ```
 
-4.  Attach the output file `pwb-diagnostic-info-k8s.txt` to your support ticket.
+4.  Attach the output file `diagnostic-info-k8s-pwb.txt` to your support ticket.
 
     ::: {.callout-note}
-    `run-diagnostics-k8s.sh` accepts an optional argument that can be used to
+    `run-diagnostics-k8s-pwb.sh` accepts an optional argument that can be used to
     provide a namespace other than `rstudio-workbench`. This allows you to
     invoke the script with a non-default namespace:
     
     ```bash
-    ./run-diagnostics-k8s.sh my-custom-namespace > pwb-diagnostic-info-k8s.txt
+    ./run-diagnostics-k8s-pwb.sh my-custom-namespace > diagnostic-info-k8s-pwb.txt
     ```
     :::
