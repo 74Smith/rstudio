@@ -19,10 +19,11 @@ CREATE OR REPLACE FUNCTION expire_oauth2_state() RETURNS trigger
 BEGIN
     DELETE FROM oauth2_state WHERE now() - created::timestamp > INTERVAL '1 hours'; RETURN NEW; END; $$;
 
-CREATE TRIGGER IF NOT EXISTS oauth2_state_expire
+DROP TRIGGER IF EXISTS oauth2_state_expire ON oauth2_state;
+CREATE TRIGGER oauth2_state_expire
     BEFORE INSERT ON oauth2_state
 FOR EACH ROW
-EXECUTE PROCEDURE update_lastmodified_version();
+EXECUTE PROCEDURE expire_oauth2_state();
 
 /* Update the version to the latest after all statements are applied. */
 UPDATE schema_version SET current_version = '20230623174729077033185' , release_name = 'Desert Sunflower';
