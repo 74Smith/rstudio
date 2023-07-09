@@ -184,7 +184,7 @@ std::vector<Node> balanceBySessions(std::vector<NodeStatus> nodeStatus)
    std::sort(nodeStatus.begin(), nodeStatus.end(), compareBySessions);
    std::vector<Node> nodes = toNodes(nodeStatus);
 
-   DIAGNOSTICS("Selected node by sessions: " + selectedNode(nodes));
+   DIAGNOSTICS("Selected node by sessions: " + selectedNode(nodes) + " from: " + nodeStatusDebug(nodeStatus));
 
    return nodes;
 }
@@ -194,7 +194,7 @@ std::vector<Node> balanceByLoad(std::vector<NodeStatus> nodeStatus)
    std::sort(nodeStatus.begin(), nodeStatus.end(), compareByLoad);
    std::vector<Node> nodes = toNodes(nodeStatus);
 
-   DIAGNOSTICS("Selected node by load: " + selectedNode(nodes));
+   DIAGNOSTICS("Selected node by load: " + selectedNode(nodes) + " from: " + nodeStatusDebug(nodeStatus));
 
    return nodes;
 }
@@ -263,7 +263,7 @@ void handleCustomResult(const core::system::ProcessResult& result,
       handler(toNodes(nodeStatus, priorityNode));  
    }
    else
-      handler(balanceByLoad(nodeStatus));
+      handler(balanceBySessions(nodeStatus));
 }
 
 void balanceByCustom(const std::string& username,
@@ -296,9 +296,26 @@ void balanceByCustom(const std::string& username,
                     boost::bind(handleCustomResult, _1, nodeStatus, handler));
    if (error)
    {
+      error.addProperty("script", scriptPath.getAbsolutePath());
       LOG_ERROR(error);
-      handler(balanceByLoad(nodeStatus));
+      handler(balanceBySessions(nodeStatus));
    }
+}
+
+std::string nodeStatusDebug(const std::vector<NodeStatus>& nodeStatusList)
+{
+   std::string res;
+   bool first = true;
+   for (NodeStatus nodeStatus : nodeStatusList)
+   {
+      if (!first)
+         res += ", ";
+      else
+         first = false;
+
+      res += nodeStatus.node.host + ":" + nodeStatus.node.port + "(sessions=" + std::to_string(nodeStatus.sessions.size()) + ",load5=" + std::to_string(nodeStatus.load5) + ")";
+   }
+   return res;
 }
 
 } // anonymous namespace

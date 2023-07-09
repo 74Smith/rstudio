@@ -186,7 +186,7 @@ void existingSessionFailed(
       boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
       boost::shared_ptr<core::http::Request> pRequest)
 {
-   DIAGNOSTICS("Unable to locate session",
+   DIAGNOSTICS("Unable to locate session - checking node status for new session start",
                pRequest->uri(),
                context);
 
@@ -799,7 +799,33 @@ bool isLoadBalanced()
 {
    if (s_loadBalancingEnabledSet)
       return s_loadBalancingEnabled;
-   s_loadBalancingEnabled = core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
+
+   std::string optionStr = server::options().getOverlayOption(kLoadBalancingEnabled);
+   optionStr = boost::algorithm::trim_copy(optionStr);
+   if (optionStr.empty())
+   {
+      core::FilePath lbConfigFile = core::system::xdg::systemConfigFile(kLoadBalancerConfig);
+      s_loadBalancingEnabled = lbConfigFile.exists();
+      if (s_loadBalancingEnabled)
+      {
+         LOG_WARNING_MESSAGE("Found " + lbConfigFile.getAbsolutePath() +
+                             " - load balancing enabled for compatibility with 2023.06. Add: "
+                             kLoadBalancingEnabled "=1 or 0 to rserver.conf to explicitly enable load balancing to remove this warning.");
+      }
+   }
+   else
+   {
+      if (optionStr == "1")
+         s_loadBalancingEnabled = true;
+      else if (optionStr == "0")
+         s_loadBalancingEnabled = false;
+      else
+      {
+         s_loadBalancingEnabled = false;
+         LOG_ERROR_MESSAGE("Invalid value for rserver.conf option: " kLoadBalancingEnabled "=" + optionStr + " - must be either 1 to enable or 0 to disable");
+      }
+   }
+
    s_loadBalancingEnabledSet = true;
    return s_loadBalancingEnabled;
 }
@@ -961,6 +987,12 @@ void handleDistributedEvent(const DistributedEvent& event)
 
 Error initialize()
 {
+   if (!isLoadBalanced())
+   {
+      LOG_INFO_MESSAGE("Load balancing disabled");
+      return Success();
+   }
+
    // read the current load balancing configuration, passing reloadConfig=false to initialize the config
    Error error = config().read(false);
    if (error)
@@ -970,6 +1002,8 @@ Error initialize()
    // required to implement load-balancing
    if (config().isActive())
    {
+      LOG_INFO_MESSAGE("Load balancing enabled with local node address: " + config().localNode().toString());
+
       // set the proxy filter (this is what enables us to get in front
       // of all http requests that try to communicate with R sessions)
       server::session_proxy::setProxyFilter(loadBalancerProxyFilter);

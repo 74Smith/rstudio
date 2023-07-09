@@ -17,6 +17,7 @@
 #include <core/system/Xdg.hpp>
 
 #include <session/SessionOptionsOverlay.hpp>
+#include <session/SessionModuleContext.hpp>
 #include <session/projects/SessionProjectSharing.hpp>
 
 #define kLoadBalancerConfig "load-balancer"
@@ -26,17 +27,12 @@ using namespace rstudio::core;
 namespace rstudio {
 namespace session {
 
-bool isLoadBalanced()
-{
-   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists();
-}
-
 bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)
 {
    std::string sharedStoragePath = getOverlayOption(kSharedStoragePath);
    std::string timeoutSessionKill = getOverlayOption(kTimeoutSessionKillOption);
 
-   if (isLoadBalanced() && sharedStoragePath.empty() && timeoutSessionKill != "0")
+   if (module_context::isLoadBalanced() && sharedStoragePath.empty() && timeoutSessionKill != "0")
    {
       osWarnings <<
          "Load balancing and session-timeout-kill-hours are turned on but there is no shared storage path defined. "

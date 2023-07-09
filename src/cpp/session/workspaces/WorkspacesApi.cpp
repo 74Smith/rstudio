@@ -377,7 +377,6 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
    bool isRSession = editor == kWorkbenchRStudio;
    bool anyChanges = false;
 
-   LOG_DEBUG_MESSAGE("In updateActiveSessionFromJobStatus with old: " + activityState + " new job status: " + jobStatus + " for editor: " + editor);
    if (jobStatus == "Pending")
    {
       // When the session is resuming, it may be in suspended or an exited state
@@ -437,10 +436,6 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          {
             emitInitSessionEvent(activeSession);
          }
-         else
-         {
-            LOG_DEBUG_MESSAGE("Not sending initSession event with newState: " + newState + " and initInProgress=" + std::to_string(initInProgress));
-         }
       }
    }
    else if (jobStatus == "Finished")
@@ -475,11 +470,7 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
             LOG_DEBUG_MESSAGE("Job 'Finished' with error exitCode: " + std::to_string(exitCode));
             newState = kActivityStateFailed;
          }
-         else
-            LOG_DEBUG_MESSAGE("Job 'Finished' with success exitCode: " + std::to_string(exitCode));
       }
-      else
-         LOG_DEBUG_MESSAGE("Job launcher session 'Finished' with 0 exit code when in state: " + activityState);
 
       if (isRSession && isRSessionSuccessCode(exitCode))
       {
@@ -1904,6 +1895,7 @@ public:
          {
             if (filePath.getParent() == activeSessionsDir_)
             {
+               LOG_DEBUG_MESSAGE("Active sessions main dir changed path: " + filePath.getAbsolutePath());
                changeTypes.push_back(ChangeTypeSessions);
             }
             else if (filePath.getFilename() == "running"   ||
@@ -1915,7 +1907,6 @@ public:
             }
             else if (filePath.getFilename() == "activity_state")
             {
-               LOG_DEBUG_MESSAGE("activity state changed");
                std::string curState = core::file_utils::readFile(filePath);
                // These are the states that the session can set that the user cares about.
                // 'Running' and 'ShuttingDown' can also be set by rworkspaces, and in that case this update has already been processed.
@@ -1923,28 +1914,33 @@ public:
                if (curState == r_util::kActivityStateResuming || curState == r_util::kActivityStateRunning ||
                    curState == r_util::kActivityStateShuttingDown || curState == r_util::kActivityStateDestroyPending)
                {
-                  LOG_DEBUG_MESSAGE("New activityState from file change: " + curState);
+                  LOG_DEBUG_MESSAGE("New activityState from file change: " + curState + " for: " + filePath.getFilename());
                   changeTypes.push_back(ChangeTypeSessionStatus);
                }
                else
-                  LOG_DEBUG_MESSAGE("Not updating for activityState from file change: " + curState);
+                  LOG_DEBUG_MESSAGE("Ignoring activityState file change with state: " + curState);
             }
-
+            else
+               LOG_DEBUG_MESSAGE("Active sessions file changed ignored for: " + filePath.getFilename());
          }
          else if (filePath.isWithin(recentProjectsDir_))
          {
+            LOG_DEBUG_MESSAGE("Recent projects dir changed: " + filePath.getAbsolutePath());
             changeTypes.push_back(ChangeTypeRecentProjects);
          }
          else if (filePath.isWithin(userSettingsDir_))
          {
+            LOG_DEBUG_MESSAGE("User settings dir changed: " + filePath.getAbsolutePath());
             changeTypes.push_back(ChangeTypeUserSettings);
          }
          else if (filePath.isWithin(sharedProjectsDir_))
          {
+            LOG_DEBUG_MESSAGE("Shared projects dir changed: " + filePath.getAbsolutePath());
             changeTypes.push_back(ChangeTypeSharedProjects);
          }
          else if (filePath.isWithin(recentlyPublishedDir_))
          {
+            LOG_DEBUG_MESSAGE("Recently published dir changed: " + filePath.getAbsolutePath());
             changeTypes.push_back(ChangeTypeRecentlyPublished);
          }
          else
@@ -1955,8 +1951,11 @@ public:
       }
       if (changeTypes.size() > 0)
       {
+         LOG_DEBUG_MESSAGE("Calling file changed handler with: " + std::to_string(changeTypes.size()) + " change types");
          onChanges(changeTypes);
       }
+      else
+         LOG_DEBUG_MESSAGE("No detected model changes from file change event");
    }
 
 private:
@@ -2117,6 +2116,13 @@ void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& sta
 {
    using namespace core::r_util;
    using namespace server_core::sessions;
+
+   if (statusEvent.sessionId == kWorkspacesId)
+   {
+      // If we try to look up the workspaces id as a session, it can create that directory that leads to weirdness
+      LOG_DEBUG_MESSAGE("Ignoring session status event for workspaces process");
+      return;
+   }
 
    std::unique_ptr<ActiveSessions> sessions;
    Error error = activeSessions(&sessions);

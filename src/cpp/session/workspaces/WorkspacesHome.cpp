@@ -414,15 +414,13 @@ private:
    // if any of the underlying files change then fulfill all pending requests
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
    {
-      // Many operations cause a cascade of model file updates, so we debounce
-      // them a little by introducing a delay. This indirectly causes the
-      // frontend to reduce the number of follow-up requests it makes.
-      //
+      // Certain file changes to the active session state need to trigger an model
+      // update - such as 'running', 'activity_state', projects opened etc.
       // Note that the polling interval for model file updates is 200ms, so a
-      // 500ms delay here will batch up about three of them.
+      // 200ms delay here will ensure we don't see the model in an intermediate state
       const boost::posix_time::ptime after =
          boost::posix_time::microsec_clock::universal_time() +
-         boost::posix_time::milliseconds(500);
+         boost::posix_time::milliseconds(200);
 
       std::lock_guard<std::mutex> guard(mutex_);
       scheduleRequestsAfter(guard, after);
@@ -934,9 +932,9 @@ ModelRequestManager& modelRequestManager()
 
 bool shouldSendDistributedEvent()
 {
-   // do not send distributed event if we are using launcher sessions
-   // since they are not tied directly to the rserver machines
-   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists() &&
+   // session control events like quit are distributed when load balancing, without the job launcher,
+   // so that rworkspaces on one node can control sessions on another
+   return !core::system::getenv("RSTUDIO_SESSION_ROUTE").empty() &&
           !options().launcherSessionsEnabled();
 }
 

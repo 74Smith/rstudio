@@ -1279,12 +1279,17 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
    std::string rsSessionUrl = *pBaseUrl + *pSessionPrefix;
    std::string rsPortToken = server_core::generateNewPortToken();
    std::string uvicornRootPath;
-   server_core::getUvicornRootPathEnvVarValue(rsServerUrl, rsSessionUrl, rsPortToken, &uvicornRootPath);
 
-   pProfile->config.environment.push_back({kServerUrlEnvVar, rsServerUrl});
-   pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
-   pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
-   pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
+   // For job launcher verification, there's no session url provided so avoid this api that crashes in debug mode if rsServerUrl is null
+   if (!rsServerUrl.empty())
+   {
+      server_core::getUvicornRootPathEnvVarValue(rsServerUrl, rsSessionUrl, rsPortToken, &uvicornRootPath);
+
+      pProfile->config.environment.push_back({kServerUrlEnvVar, rsServerUrl});
+      pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
+      pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
+      pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
+   }
    
    // env variables require for VS Code Jobs
    std::string serverAddress = options().getOverlayOption(kLauncherSessionsCallbackAddress);

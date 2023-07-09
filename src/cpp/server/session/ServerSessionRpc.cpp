@@ -125,7 +125,7 @@ void validationHandler(
    {
       if (!validateSecureCookie(pConnection, &username, fallbackAllowed))
       {
-         LOG_DEBUG_MESSAGE("validateSecure cookie failed for: " + pConnection->request().uri());
+         // Not necessarily an error - may be another validation check
          unauthorizedResponseFunction(pConnection);
          return;
       }
