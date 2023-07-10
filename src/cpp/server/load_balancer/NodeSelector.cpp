@@ -179,6 +179,22 @@ std::vector<Node> toNodes(std::vector<NodeStatus> nodeStatus,
    return nodes;
 }
 
+std::string nodeStatusDebug(const std::vector<NodeStatus>& nodeStatusList)
+{
+   std::string res;
+   bool first = true;
+   for (NodeStatus nodeStatus : nodeStatusList)
+   {
+      if (!first)
+         res += ", ";
+      else
+         first = false;
+
+      res += nodeStatus.node.host + ":" + nodeStatus.node.port + "(sessions=" + std::to_string(nodeStatus.sessions.size()) + ",load5=" + std::to_string(nodeStatus.load5) + ")";
+   }
+   return res;
+}
+
 std::vector<Node> balanceBySessions(std::vector<NodeStatus> nodeStatus)
 {
    std::sort(nodeStatus.begin(), nodeStatus.end(), compareBySessions);
@@ -300,22 +316,6 @@ void balanceByCustom(const std::string& username,
       LOG_ERROR(error);
       handler(balanceBySessions(nodeStatus));
    }
-}
-
-std::string nodeStatusDebug(const std::vector<NodeStatus>& nodeStatusList)
-{
-   std::string res;
-   bool first = true;
-   for (NodeStatus nodeStatus : nodeStatusList)
-   {
-      if (!first)
-         res += ", ";
-      else
-         first = false;
-
-      res += nodeStatus.node.host + ":" + nodeStatus.node.port + "(sessions=" + std::to_string(nodeStatus.sessions.size()) + ",load5=" + std::to_string(nodeStatus.load5) + ")";
-   }
-   return res;
 }
 
 } // anonymous namespace

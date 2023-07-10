@@ -266,21 +266,36 @@ bool endsWith(const std::string& str, const std::string& suffix)
    return str.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), str.rbegin());
 }
 
-bool sessionProcessFilter(const core::system::ProcessInfo& pinfo)
+std::string sessionProcessName(const core::system::ProcessInfo& pinfo)
 {
    if (pinfo.exe == "rworkspaces" || pinfo.exe == "rsession")
-      return true;
+      return pinfo.exe;
 
    if (pinfo.exe == "bash" && pinfo.arguments.size() > 1)
    {
-      const std::string& script = pinfo.arguments[0];
+      std::string script = pinfo.arguments[0];
       // Since we match on rsession.exe above skip rsession-run here but allow jupyter-session-run and vscode-session-run to match
       // to consistently match the session we would need to find "node code-server", "python jupyter-lab", "python jupyter-notebook"
       if (endsWith(script, SESSION_SUFFIX) && script != "rsession-run")
-         return true;
+      {
+         size_t ix = script.find_last_of("/");
+         if (ix != std::string::npos)
+            script = script.substr(ix+1);
+         ix = script.find("-");
+         if (ix != std::string::npos)
+         {
+            std::string sessionName = script.substr(0, ix);
+            return sessionName;
+         }
+      }
    }
+   return std::string();
+}
 
-   return false;
+
+bool sessionProcessFilter(const core::system::ProcessInfo& pinfo)
+{
+   return !sessionProcessName(pinfo).empty();
 }
 
 void handleNodeStatusRequest(const http::Request& request,
@@ -311,6 +326,7 @@ void handleNodeStatusRequest(const http::Request& request,
       json::Object sessionJson;
       sessionJson["pid"] = session.pid;
       sessionJson["username"] = session.username;
+      sessionJson["type"] = sessionProcessName(session);
       sessionsJson.push_back(sessionJson);
    }
 

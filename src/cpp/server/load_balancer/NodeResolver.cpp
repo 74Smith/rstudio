@@ -100,12 +100,12 @@ Error getDefaultHost(const Cluster& cluster,
          Node node;
          node.host = *pHost;
          getDefaultPort(cluster, &node.port);
-         resolveIpv4(&node, "Failed to resolve address for load balanced node configured with www-address: " + *pHost);
+         resolveIpv4(&node, "Failed to resolve address for load balanced node using default for missing www-host-name when configured with www-address: " + *pHost);
          *pIpv4 = node.ipv4;
       }
       std::string port;
       getDefaultPort(cluster, &port);
-      LOG_INFO_MESSAGE("Load balancer using rserver.conf www-address and www-root-path at " + *pHost + ":" + port);
+      LOG_INFO_MESSAGE("Load balancer default for missing www-host-name using rserver.conf www-address and www-root-path at " + *pHost + ":" + port);
       return Success();
    }
 
@@ -119,13 +119,13 @@ Error getDefaultHost(const Cluster& cluster,
       Node node;
       node.host = hostname;
       getDefaultPort(cluster, &node.port);
-      Error error = resolveIpv4(&node, "Not using system hostname: " + hostname + " for load balancing - will look for system ip-address or set www-host-name in load-balancer config to eliminate this error");
+      Error error = resolveIpv4(&node, "Unable to resolve ip-address for system hostname: " + hostname + " - in default check for missing www-host-name. Using system ip-address. ");
       if (!error)
       {
          *pHost = hostname;
          if (pIpv4 != nullptr)
             *pIpv4 = node.ipv4;
-         LOG_INFO_MESSAGE("Load balancer using address from system hostname: " + *pHost + ":" + node.port);
+         LOG_INFO_MESSAGE("Load balancer default for missing www-host-name using system hostname: " + *pHost + ":" + node.port);
          return Success();
       }
    }
@@ -157,7 +157,7 @@ Error getDefaultHost(const Cluster& cluster,
          }
          std::string port;
          getDefaultPort(cluster, &port);
-         LOG_INFO_MESSAGE("Load balancer selected system ip-address: " + *pHost + ":" + port + ". Set www-host-name or www-port if those are not the correct addresses for other nodes to connect to this one");
+         LOG_INFO_MESSAGE("Load balancer selected system ip-address: " + *pHost + ":" + port + " for intra-node communication. Set www-host-name or www-port to override.");
       }
    }
    return Success();
@@ -248,7 +248,6 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
 
    if (nodeText.empty())
    {
-      LOG_INFO_MESSAGE("www-host-name was not provided - attempting to determine the host for this node.");
       // resolve host before setting any variables so if we fail, an empty node
       // is returned
       Error error = getDefaultHost(cluster, &node.host, &node.ipv4);
