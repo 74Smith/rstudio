@@ -133,6 +133,7 @@ Error ActiveSessions::create(const std::string& project,
       initialMetadata[ActiveSession::kLaunchParameters] = launchParams.writeFormatted();
       initialMetadata[ActiveSession::kLabel] = launchParams.getObject()["name"].getString();
    }
+   LOG_DEBUG_MESSAGE("Creating new session: " + id + ":" + editor + " project: " + project + " dir: " + workingDir);
 
    auto session = get(id);
    session->writeProperties(initialMetadata);

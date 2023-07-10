@@ -166,8 +166,9 @@ export class DesktopBrowserWindow extends EventEmitter {
     }
 
     // register context menu (right click) handler
-    this.window.webContents.on('context-menu', (event, params) => {
-      showContextMenu(event as IpcMainEvent, params);
+    this.window.webContents.on('context-menu', (_event, params) => {
+      const wc = this.window.webContents;
+      showContextMenu(wc, params);
     });
 
     this.window.webContents.on('before-input-event', (event, input) => {
@@ -199,6 +200,12 @@ export class DesktopBrowserWindow extends EventEmitter {
       if (!this.allowNavigation(url)) {
         event.preventDefault();
       }
+    });
+
+    // any redirects should be handled by the default browser
+    this.window.webContents.on('will-redirect', (event, url) => {
+      event.preventDefault();
+      void shell.openExternal(url);
     });
 
     this.window.webContents.on('page-title-updated', (event, title, explicitSet) => {
