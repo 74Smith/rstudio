@@ -70,6 +70,13 @@ func (_ *CryptSuite) TestAgainstMkpasswd(c *check.C) {
 	if err != nil {
 		c.Skip("The 'mkpasswd' utility is not available.")
 	}
+	// Check if the version of mkpasswd supports SHA-512 encryption mode
+	// and skip the test if it doesn't.
+	cmd := exec.Command("mkpasswd", "-m", "sha-512", "-s", "test")
+	_, err = cmd.CombinedOutput()
+	if err != nil {
+		c.Skip("The 'mkpasswd' utility does not support SHA-512 encryption mode.")
+	}
 	for i, tc := range sha512CryptCases {
 		// mkpasswd regards these cases as invald input rather than
 		// silently fixing them.
