@@ -24,6 +24,7 @@ declare const LICENSE_MANAGEMENT_PRELOAD_WEBPACK_ENTRY: string;
 export class LicenseManagementWindow extends ModalDialog<LicenseCallbackData | null> {
   constructor(parentWindow: BrowserWindow) {
     super(LICENSE_MANAGEMENT_WEBPACK_ENTRY, LICENSE_MANAGEMENT_PRELOAD_WEBPACK_ENTRY, parentWindow);
+    this.setResizable(false);
   }
 
   async onShowModal(): Promise<LicenseCallbackData | null> {
