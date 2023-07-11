@@ -163,12 +163,6 @@ HTTPS_PROXY=http://192.168.1.1:8080
 NO_PROXY=localhost,192.168.1.10
 ```
 
-### Load balancing considerations
-
-Because Workbench stores OpenID authentication context in server memory during the OAuth flow, the entire authentication flow must be completed on a single server. If you're using an external load balancer in front of Workbench, you will experience authentication errors if the HTTP requests associated with the authentication flow are not all routed to the same server.
-
-For this reason, you **must enable sticky sessions** in your external load balancer when using OpenID authentication. This feature is sometimes called "sticky cookies" or "session affinity". Consult the documentation for your load balancing software for details; for example if you're using the Amazon Web Services Application Load Balancer (AWS ALB), more information can be found in [Sticky Sessions for your Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html).
-
 ### Troubleshooting
 
 Additional information about the OpenID flow and the received claims may be written to the logs.

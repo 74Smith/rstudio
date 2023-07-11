@@ -24,6 +24,31 @@ CREATE TABLE revoked_cookie(
    PRIMARY KEY (cookie_data)
 );
 
+/* Stores login state with "state" keys. Used by OpenID Connect and SAML-based
+   auth to mitigate XSRF attacks.
+*/
+CREATE TABLE login_state(
+   /* A generated state key */
+   state_key TEXT NOT NULL,
+
+   /* The URI */
+   uri TEXT NOT NULL,
+
+   /* Whether to stay signed in */
+   stay_signed_in BOOLEAN NOT NULL,
+
+   /* Time after which the state key should be considered invalid */
+   expiration TEXT NOT NULL,
+
+   PRIMARY KEY (state_key)
+);
+
+/* Automatically expire login state that hasn't been retrieved */
+CREATE TRIGGER login_state_expire
+    AFTER INSERT ON login_state
+BEGIN
+    DELETE FROM login_state WHERE datetime(expiration) <= datetime('now'); END;
+
 /* Stores users of RStudio Server */
 CREATE TABLE licensed_users(
 
@@ -162,4 +187,4 @@ CREATE TRIGGER oauth2_state_expire
 BEGIN
     DELETE FROM oauth2_state WHERE datetime(created) <= datetime('now', '-1 hours'); END;
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230623174729077033185', 'Desert Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230706014007082846664', 'Desert Sunflower');

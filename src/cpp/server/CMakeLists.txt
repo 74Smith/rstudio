@@ -89,6 +89,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
+   auth/ServerLoginStateStore.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    job_launcher/Job.cpp
@@ -424,6 +425,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationOverlayTests.cpp
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
+     auth/ServerLoginStateStoreTests.cpp
      jupyter/JupyterTests.cpp
      openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp
