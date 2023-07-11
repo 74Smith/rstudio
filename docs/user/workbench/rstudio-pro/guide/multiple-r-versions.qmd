@@ -9,7 +9,7 @@ Posit Workbench allows you to select from multiple versions of R installed on th
 * Supporting projects that depend on various versions of R
 
 ::: callout-note
-Please contact your server administrator to install additional R versions on the server and refer them to the [Installing R](https://docs.rstudio.com/ide/server-pro/r_versions/installing_r.html) section of the Administration Guide.
+Please contact your server administrator to install additional R versions on the server and refer them to the [Installing R](https://docs.posit.co/ide/server-pro/r_versions/installing_r.html) section of the Administration Guide.
 :::
 
 You can select different R versions from the drop-down list at the top-right of the browser window.
@@ -27,5 +27,5 @@ Each session will start with the R version specified as default by your server a
 In most cases, projects will be associated with only one version of R. By default, new sessions in projects will be restored to the last used R version. If you want to disable this feature, clear **Restore last used R version for projects** in the global options.
 
 ::: callout-note
-Server administrators can set default options and permissions around switching R versions. Contact your server administrator to change these defaults and refer them to the [Configuring the Default Version of R](https://docs.rstudio.com/ide/server-pro/r_versions/configuring_default.html) section of the Administration Guide.
+Server administrators can set default options and permissions around switching R versions. Contact your server administrator to change these defaults and refer them to the [Configuring the Default Version of R](https://docs.posit.co/ide/server-pro/r_versions/configuring_default.html) section of the Administration Guide.
 :::

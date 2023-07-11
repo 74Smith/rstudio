@@ -2083,7 +2083,7 @@ Profiler
 
 RStudio Connect
 
-- Publish reports, applications, and plots to [RStudio Connect](https://www.rstudio.com/products/connect/)
+- Publish reports, applications, and plots to [RStudio Connect](https://posit.co/products/enterprise/connect/)
 - One-click deployment of Shiny applications
 - Publish and schedule periodic execution of R Markdown reports
 - Set which users and/or groups have permission to view content

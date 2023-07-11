@@ -9,7 +9,7 @@ Posit Workbench has four types of users:
 1. Workbench Administrator Superusers
 1. Server Administrators
 
-This user guide focuses on the first user type, Workbench Users. It is important to understand the other types of Workbench users and the roles and responsibilities of each type of user. If you are a Server Administrator, you are likely looking for the [Workbench Admin Guide](https://docs.rstudio.com/ide/server-pro/).
+This user guide focuses on the first user type, Workbench Users. It is important to understand the other types of Workbench users and the roles and responsibilities of each type of user. If you are a Server Administrator, you are likely looking for the [Workbench Admin Guide](https://docs.posit.co/ide/server-pro/).
 
 ## Workbench Users
 
@@ -36,7 +36,7 @@ http://<server-address>/admin
 ```
 
 :::{.callout-note}
-The administrative dashboard is disabled by default. To enable the administrative dashboard, contact your Server Administrator. They can enable the dashboard by following the instructions from the [Workbench Admin Guide](https://docs.rstudio.com/ide/server-pro/server_management/administrative_dashboard.html).
+The administrative dashboard is disabled by default. To enable the administrative dashboard, contact your Server Administrator. They can enable the dashboard by following the instructions from the [Workbench Admin Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html).
 :::
 
 Workbench Administrators share all of the same responsibilities as described above for Workbench Users.
@@ -65,7 +65,7 @@ You are not responsible for and should avoid:
 - Installing new versions of Python or R.
 - Installing R or Python packages in the system library.
 
-For more information on Administrator Superusers, please refer to the [Workbench Admin Guide](https://docs.rstudio.com/ide/server-pro/server_management/administrative_dashboard.html#administrator-superusers)
+For more information on Administrator Superusers, please refer to the [Workbench Admin Guide](https://docs.posit.co/ide/server-pro/server_management/administrative_dashboard.html#administrator-superusers)
 
 ## Server Administrators
 
@@ -78,4 +78,4 @@ You are responsible for:
 - Installing and updating R and Python.
 - Determining the package management strategy for R and Python.
 - Configuring network access.
-- And many other tasks! Please refer to the [Workbench Admin guide](https://docs.rstudio.com/ide/server-pro/) for more details.
+- And many other tasks! Please refer to the [Workbench Admin guide](https://docs.posit.co/ide/server-pro/) for more details.
