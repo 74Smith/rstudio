@@ -57,10 +57,6 @@ To request a separate evaluation license, you can email Customer Success or sale
 
 ## Kubernetes cluster preparation
 
-::: {.callout-warning}
-Before continuing with the steps below, please ensure that your Kubernetes cluster is configured according to your provider's instructions. For example, your Kubernetes cluster might need to have Container Storage Interface (CSI) drivers installed to support a [`ReadWriteMany` compatible `StorageClass`](#create-a-storageclass-with-readwritemany-access).
-:::
-
 ### Create a namespace for Posit Workbench
 
 You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `posit-workbench` or having a cluster administrator create one on your behalf.
