@@ -252,8 +252,8 @@ helm upgrade --install rstudio-workbench-prod \
 ### License file
 
 ```bash
-# replace this value with the path to your license file
-PWB_LICENSE_FILE="<license-file-path>"
+# replace this value with the contents of your license file
+PWB_LICENSE_FILE=$(cat <your-license-file-path>)
 
 # replace this value with your postgres password
 POSTGRES_PASS="<your-postgres-database-password>"
