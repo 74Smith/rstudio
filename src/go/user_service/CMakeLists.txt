@@ -57,6 +57,11 @@ add_custom_target(${USER_SERVICE_NAME}-test
       WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
       )
 
+add_custom_target(${USER_SERVICE_NAME}-bench
+      COMMAND ${GO} test -v -p 1 ./... -check.bmem -check.b
+      WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+      )
+
 
 # installation rules
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/workbench-user-service 

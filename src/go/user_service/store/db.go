@@ -186,6 +186,11 @@ INSERT INTO schema_version (current_version, release_name) VALUES ('1', 'SCIM');
 	return &sqlDB{s}, err
 }
 
+func (d *sqlDB) Clear(ctx context.Context) error {
+	_, err := d.db.ExecContext(ctx, `DELETE FROM licensed_users`)
+	return err
+}
+
 func (d *sqlDB) Insert(ctx context.Context, resource *prop.Resource) error {
 	u, err := newUserFromResource(resource)
 	if err != nil {
@@ -422,6 +427,10 @@ LIMIT ?`, start, limit)
 		r, err := u.Resource()
 		if err != nil {
 			return nil, err
+		}
+		if filter == "" {
+			candidates = append(candidates, r)
+			continue
 		}
 		// TODO: Obviously it would be much faster if we could evaluate
 		// the filter in the DB itself.
