@@ -122,6 +122,9 @@
   "i18nManager": {
     "errorLocalizingDocument": "Erreur de localisation du document:"
   },
+  "alertDialog": {
+    "supportMessage": "Pour obtenir de l'aide, veuillez contacter <a href=\"mailto:{{email}}\">{{email}}</a> ou votre représentant de la réussite client."
+  },
   "licenseDialog": {
     "dialogTitle": "Gérer la licence RStudio",
     "removeLicenseDialogTitle": "Supprimer la licence RStudio",
@@ -130,9 +133,9 @@
     "licenseNotFoundDialogTitle": "Licence introuvable",
     "licenseTabTitle": "Licence",
     "diagnosticsTabTitle": "Diagnostique",
-    "licenseKeyLabel": "Clé de licence :",
-    "licenseeLabel": "Licencié :",
-    "licenseFilePathLabel": "Chemin du fichier de licence :",
+    "licenseKeyLabel": "Clé de licence",
+    "licenseeLabel": "Licencié",
+    "licenseFilePathLabel": "Chemin du fichier de licence",
     "selectLicenseFile": "Sélectionner le fichier de licence...",
     "selectNewLicenseFile": "Sélectionner un nouveau fichier de licence...",
     "removeLicense": "Supprimer la licence...",

@@ -16,6 +16,9 @@
 <script lang="ts">
 import { useEventListener } from '@vueuse/core';
 import { addApplicableDefaultOptions, DialogMessageOptions, DialogType } from './dialog-utils';
+import { t } from 'i18next';
+
+const SUPPORT_EMAIL = 'support@posit.co';
 
 export default {
   props: {
@@ -25,7 +28,11 @@ export default {
         type: DialogType.INFO,
         message: ''
       }
-    }
+    },
+    supportMessage: {
+      type: String,
+      default: t('alertDialog.supportMessage', { email: SUPPORT_EMAIL })
+    },
   },
   data() {
     return {
@@ -48,6 +55,9 @@ export default {
   computed: {
     useCancelAsDefaultButton() {
       return this.dialogOptions.useCancelAsDefaultButton === true;
+    },
+    dialogTypeIsError() {
+      return this.dialogOptions.type === DialogType.ERROR;
     }
   },
   emits: ['cancel', 'confirm']
@@ -65,9 +75,15 @@ export default {
     aria-describedby="alertdialog-message"
   >
     <div class="dialog-header" id="alertdialog-header">{{ dialogOptions.title }}</div>
-    <div class="dialog-content alert-dialog-content" id="alertdialog-content">
+    <div :class="'dialog-content alert-dialog-content' + (dialogTypeIsError ? '' : ' alert-short-height')" id="alertdialog-content">
       <img class="dialog-icon" id="alertdialog-icon" :src="dialogOptions.iconSrc" :alt="dialogOptions.iconAlt">
-      <p class="dialog-message" id="alertdialog-message">{{ dialogOptions.message }}</p>
+      <p
+        class="dialog-message"
+        id="alertdialog-message"
+        >{{ dialogOptions.message }}<span
+          v-if="dialogTypeIsError"><br><br><span v-html="supportMessage"
+          ></span></span>
+      </p>
     </div>
     <div class="dialog-footer" id="alertdialog-footer">
       <button
@@ -112,10 +128,14 @@ export default {
   .alert-dialog-content {
     margin-top: 12px;
     padding: 8px;
-    height: 100px;
+    max-height: 150px;
     display: grid;
     grid-template-columns: 80px auto;
     align-items: center;
     column-gap: 8px;
+  }
+
+  .alert-short-height {
+    height: 100px;
   }
 </style>
