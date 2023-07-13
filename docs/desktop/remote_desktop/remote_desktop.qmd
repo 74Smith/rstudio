@@ -6,11 +6,8 @@ aliases:
 
 # Remote Desktop {.pro-header}
 
-When using RStudio Desktop Pro, you can launch and connect to sessions via a remote RStudio Workbench instance, allowing you to do your work on a more powerful computing system while providing the enhanced desktop look-and-feel. 
+Starting with 2023.06.2, remote desktop sessions are no longer supported. You can launch a session on Posit Workbench via a web browser.
 
 ::: {.callout-note}
-RStudio Desktop Pro clients will be unable to connect to RStudio Workbench when it is configured to use Google Authentication due to restrictions from Google - see [Google's Notice](https://developers.googleblog.com/2020/08/guidance-for-our-effort-to-block-less-secure-browser-and-apps.html) for more information.
-:::
-::: {.callout-note}
-Connecting to RStudio Workbench requires the same major version of RStudio Desktop Pro. It may be possible to connect with mismatched versions of Workbench and Desktop Pro, but this may lead to unexpected behavior and is not officially supported.
+Connecting to Posit Workbench requires the same major version of RStudio Desktop Pro. 2023.03.0 RStudio Desktop Pro is compatible with 2023.06.2 Posit Workbench. It may be possible to connect with mismatched versions of Workbench and Desktop Pro, but this may lead to unexpected behavior and is not officially supported.
 :::
