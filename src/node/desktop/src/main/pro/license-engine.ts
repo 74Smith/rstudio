@@ -80,10 +80,11 @@ export class LicenseEngine extends EventEmitter {
     // TODO - implement
 
     // part of src/cpp/desktop/pro/DesktopLocalLicensePro.cpp LocalLicense::acquireLicense()
-    this.licenseInvoker.runLicenseJSONCommand('get-verify')
+    this.licenseInvoker
+      .runLicenseJSONCommand('get-verify')
       .then(({ json, code }) => {
         const licenseState = licenseStateFromJsonString(JSON.stringify(json));
-        switch(code) {
+        switch (code) {
           case LicError.OK:
             if (!licenseState.initialized) {
               this.initializeLicenseSystem();
@@ -135,7 +136,7 @@ export class LicenseEngine extends EventEmitter {
     return this.getLicenseState()
       .then((licenseState: LicenseState) => {
         let msg = '';
-        if (includeLicensee) {
+        if (includeLicensee && licenseState.licensee?.trim().length > 0) {
           msg = `${i18next.t('licenseDialog.licenseeLabel')}: ${licenseState.licensee}\n`;
         }
         return msg.concat(getLicenseStateAsMessage(licenseState, includeNonAlert));
@@ -266,7 +267,8 @@ export class LicenseEngine extends EventEmitter {
     }
 
     this.licenseManagement = new LicenseManagementWindow(this.mainWindow);
-    this.licenseManagement.showModal()
+    this.licenseManagement
+      .showModal()
       .then((data) => {
         this.licenseManagement = undefined;
         const [dialogData] = data;
@@ -276,7 +278,9 @@ export class LicenseEngine extends EventEmitter {
           this.detectLicense();
         }
       })
-      .catch((err) => { logger().logError(err); });
+      .catch((err) => {
+        logger().logError(err);
+      });
   }
 
   getLicenseManager(): LicenseManager {
@@ -353,7 +357,7 @@ export class LicenseEngine extends EventEmitter {
 
   // license-manager initialize (if needed)
   private initializeLicenseSystem() {
-    const args = [ '--userspace' ];
+    const args = ['--userspace'];
     this.licenseInvoker
       .runLicenseJSONCommand('initialize', args)
       .then(({ json, code }) => {
@@ -376,8 +380,7 @@ export class LicenseEngine extends EventEmitter {
   }
 
   private determineTrialType() {
-    this.licenseManager.mode = this.trialType === 'FILE' ?
-      LicenseMode.LICENSE_LOCAL_FILE : LicenseMode.LICENSE_TRIAL;
+    this.licenseManager.mode = this.trialType === 'FILE' ? LicenseMode.LICENSE_LOCAL_FILE : LicenseMode.LICENSE_TRIAL;
     this.checkLicenseStatus();
   }
 
@@ -387,7 +390,7 @@ export class LicenseEngine extends EventEmitter {
       .runLicenseJSONCommand('status-offline')
       .then(({ json, code }) => {
         this.licenseState = licenseStateFromJsonString(JSON.stringify(json));
-        switch(code) {
+        switch (code) {
           case LicError.OK:
             if (this.licenseState.hasTrial && this.licenseState.trialType) {
               const trialType = this.licenseState.trialType.toLowerCase();
@@ -403,8 +406,9 @@ export class LicenseEngine extends EventEmitter {
               // determine trial type, if any
               this.determineTrialType();
             } else {
-              this.licenseManager.mode = this.licenseState.licenseFile ?
-                LicenseMode.LICENSE_LOCAL_FILE : LicenseMode.LICENSE_LOCAL;
+              this.licenseManager.mode = this.licenseState.licenseFile
+                ? LicenseMode.LICENSE_LOCAL_FILE
+                : LicenseMode.LICENSE_LOCAL;
               this.checkLicenseStatus();
             }
             break;
@@ -441,7 +445,7 @@ export class LicenseEngine extends EventEmitter {
       // if allowed, start license timer and start first session
     }
     this.allowProductUsage()
-      .then( async (allowProductUsage) => {
+      .then(async (allowProductUsage) => {
         if (allowProductUsage) {
           this.licenseTimer.start();
           if (!this.mainWindow) {
@@ -450,7 +454,9 @@ export class LicenseEngine extends EventEmitter {
             // inform main window that the license state may have changed (e.g. we potentially
             // went from a state where a warning bar was shown, to not needing the warning bar, or
             // in rare cases, the message changed)
-            this.updateLicenseWarningBar().catch((err) => { logger().logError(err); });
+            this.updateLicenseWarningBar().catch((err) => {
+              logger().logError(err);
+            });
           }
         } else {
           this.showLicenseDialog();
