@@ -478,7 +478,6 @@ export const handleLocaleCookies = async (window: BrowserWindow, isMainWindow = 
       await updateLocaleFromCookie(cookie, window);
     });
   }
-
   await window.webContents.session.cookies.get({}).then(async (cookies) => {
     if (cookies.length === 0) {
       await updateLocaleFromCookie({ name: 'LOCALE', value: 'en' } as any, window);
@@ -487,7 +486,7 @@ export const handleLocaleCookies = async (window: BrowserWindow, isMainWindow = 
         await updateLocaleFromCookie(cookie, window);
       });
     }
-  });
+  }).catch((err) => logger().logError(err));
 };
 
 export function registerWebContentsDebugHandlers(webContents: WebContents) {
