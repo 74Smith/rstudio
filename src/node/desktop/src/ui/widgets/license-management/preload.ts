@@ -26,12 +26,17 @@ export interface LicenseCallbackData {
 
 export interface LicenseDialogCallbacks {
   closeDialog(data: LicenseCallbackData): Promise<boolean>;
+  getLanguage(): string;
 }
 
 const callbacks: LicenseDialogCallbacks = {
   closeDialog: async (data: LicenseCallbackData) => {
     const result = await ipcRenderer.invoke('desktop_license_dialog_close', data);
     return result;
+  },
+  getLanguage: () : string => {
+    const language = ipcRenderer.sendSync('desktop_get_language');
+    return language;
   }
 };
 

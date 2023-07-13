@@ -4,8 +4,17 @@
     "buttonCancel": "Annuler",
     "buttonBrowse": "Parcourir...",
     "unknownErrorOccurred": "Une erreur inconnue s'est produite.",
+    "workingOnIt": "J'y travaille",
     "buttonYes": "Oui",
-    "buttonNo": "Non"
+    "buttonNo": "Non",
+    "buttonQuit": "Quitter",
+    "noFileSelected": "Aucun fichier sélectionné"
+  },
+  "imgAlt": {
+    "dialogQuestion": "Icône de point d'interrogation",
+    "dialogInfo": "Icône d'informations",
+    "dialogWarning": "Icône d'avertissement",
+    "dialogError": "Icône d'erreur"
   },
   "contextMenu": {
     "saveImageAsDots": "Enregistrer l'image sous...",
@@ -111,6 +120,40 @@
     "rSessionFailedToStart": "La session R n'a pas réussi à démarrer."
   },
   "i18nManager": {
-    "errorLocalizingDocument": "Erreur de localisation du document :"
+    "errorLocalizingDocument": "Erreur de localisation du document:"
+  },
+  "licenseDialog": {
+    "dialogTitle": "Gérer la licence RStudio",
+    "removeLicenseDialogTitle": "Supprimer la licence RStudio",
+    "selectLicenseDialogTitle": "Sélectionner la licence RStudio",
+    "activateLicenseDialogTitle": "Activer la licence RStudio",
+    "licenseNotFoundDialogTitle": "Licence introuvable",
+    "licenseTabTitle": "Licence",
+    "diagnosticsTabTitle": "Diagnostique",
+    "licenseKeyLabel": "Clé de licence :",
+    "licenseeLabel": "Licencié :",
+    "licenseFilePathLabel": "Chemin du fichier de licence :",
+    "selectLicenseFile": "Sélectionner le fichier de licence...",
+    "selectNewLicenseFile": "Sélectionner un nouveau fichier de licence...",
+    "removeLicense": "Supprimer la licence...",
+    "howToGetALicense": "Comment obtenir une licence...",
+    "licenseWillExpireInText_one": "La licence expirera dans {{count}} jour.",
+    "licenseWillExpireInText_other": "La licence expirera dans {{count}} jours.",
+    "licenseExpiredText": "Votre licence a expiré. Veuillez obtenir une licence mise à jour pour continuer à utiliser le produit.",
+    "licenseExpiredGracePeriodText": "Votre licence a expiré. Veuillez obtenir une licence mise à jour pour continuer à utiliser le produit.",
+    "licenseEvaluationEndsInText_one": "L'évaluation de votre licence prendra fin dans {{count}} jour.",
+    "licenseEvaluationEndsInText_other": "L'évaluation de votre licence prendra fin dans {{count}} jours.",
+    "removeLicenseDisclaimerMessage": "Êtes-vous sûr de vouloir supprimer la licence?\n\nVous risquez de perdre l'accès à RStudio Pro.",
+    "removeLicenseDisclaimerDetail": "Si vous supprimez la licence, vous devrez activer une nouvelle licence pour continuer à utiliser RStudio Pro.",
+    "removeLicenseConfirmationMessage": "Êtes-vous sûr? Ça ne peut pas être annulé.",
+    "removeLicenseConfirmationDetail": "Sélectionnez Non pour annuler.",
+    "removeLicenseCompletedMessage": "La licence a été supprimée avec succès.",
+    "licenseFileNotFound": "Le fichier de licence n'a pas été trouvé.",
+    "unableToDeleteLicenseFile": "Impossible de supprimer le fichier de licence.",
+    "unableToFindLicenseFileTryAgain": "Impossible de trouver le fichier de licence. Voulez-vous réessayer?",
+    "unableToFindLicenseFilePleaseRestart": "Impossible de trouver une licence. Veuillez redémarrer RStudio pour réessayer.",
+    "activateLicenseCompletedMessage": "La licence a été activée avec succès.",
+    "activateLicenseErrorCodeMessage": "La licence n'a pas pu être activée: [{{code}}]. Veuillez réessayer",
+    "activateLicenseErrorMessage": "La licence n'a pas pu être activée. Le fichier sélectionné n'est peut-être pas un fichier de licence RStudio valide."
   }
 }
