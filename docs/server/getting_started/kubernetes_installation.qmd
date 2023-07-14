@@ -24,7 +24,7 @@ The following sections of this guide assume that the reader has a working knowle
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
 - [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
-- [StorageClass](#create-a-storage-class-with-readwritemany-access) with a POSIX-compliant volume plugin supporting `ReadWriteMany` access
+- [StorageClass](#create-a-storage-class-with-readwritemany-access) with a provisioner or static PersistentVolume storage that is POSIX-compliant and supports `ReadWriteMany` access
 
 ## Planning and preparation
 
@@ -73,7 +73,7 @@ kubectl config set-context --current --namespace=posit-workbench
 
 ### Create a `StorageClass` with `ReadWriteMany` access
 
-Ensure your cluster has a [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/) available with a volume plugin supporting `ReadWriteMany` access by `PersistentVolumeClaim` (PVC) and is POSIX-compliant. Some Kubernetes clusters do not come out of the box with such a storage class and require additional setup. This storage class will be used by PVCs to dynamically provision `PersistentVolume` (PVs) for user home directory storage and Workbench shared storage.
+Ensure your cluster has a [StorageClass](https://kubernetes.io/docs/concepts/storage/storage-classes/) available with a dynamic provisioner of `PersistentVolume` (PV) or static PVs with POSIX-compliant storage supporting `ReadWriteMany` access by `PersistentVolumeClaim` (PVC). Some Kubernetes clusters do not come out of the box with such a storage class and require additional setup. This storage class will be used by PVCs to either dynamically provision `PersistentVolume` (PVs) in the case of a provisioner or use an existing PV for user home directory storage and Workbench shared storage.
 
 ### Create and save a secure cookie key
 
