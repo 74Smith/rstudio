@@ -24,7 +24,7 @@ The following sections of this guide assume that the reader has a working knowle
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
 - [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
-- [StorageClass](#create-a-storage-class-with-readwritemany-access) with a volume plugin supporting `ReadWriteMany` access and POSIX compliance.
+- [StorageClass](#create-a-storage-class-with-readwritemany-access) with a POSIX-compliant volume plugin supporting `ReadWriteMany` access
 
 ## Planning and preparation
 
