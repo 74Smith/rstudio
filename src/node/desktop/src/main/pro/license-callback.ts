@@ -19,7 +19,6 @@ import { logger } from '../../core/logger';
 import { appState } from '../app-state';
 import i18next from 'i18next';
 
-
 /**
  * This is the main-process side of the GwtCallbacks; dispatched from renderer processes
  * via the ContextBridge.
@@ -55,8 +54,8 @@ export class LicenseCallback extends EventEmitter {
       return appState().activation().licenseStatus();
     });
 
-    ipcMain.handle('desktop_allow_product_usage', () => {
-      return true;
+    ipcMain.handle('desktop_allow_product_usage', async () => {
+      return appState().activation().allowProductUsage();
     });
 
     ipcMain.handle('desktop_remove_license', async () => {
@@ -66,7 +65,7 @@ export class LicenseCallback extends EventEmitter {
     ipcMain.handle('desktop_activate_license', async (_event, filePath: string) => {
       return appState().activation().activateLicense(filePath);
     });
-    
+
     ipcMain.on('desktop_get_language', (event) => {
       event.returnValue = i18next.language;
     });

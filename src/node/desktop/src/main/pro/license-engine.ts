@@ -26,6 +26,7 @@ import {
   licenseStateFromJsonString,
   LicenseStatus,
   licenseStatusIsActive,
+  LicenseTrialType,
 } from '../../core/activation/license-state';
 import { isWithinGracePeriod } from '../../core/activation/license-utils';
 import { logger } from '../../core/logger';
@@ -36,8 +37,6 @@ import { appState } from '../app-state';
 import { LicenseCommand } from './license-command';
 import { findLicenseManagerPath } from './utils-pro';
 import { executeJavaScript, getNumericEnvVar } from '../utils';
-
-export type TrialType = 'NONE' | 'VERIFIED' | 'UNVERIFIED' | 'FILE';
 
 // See src/cpp/desktop/pro/DesktopLocalLicensePro.cpp - localRefreshIntervalMS
 const LICENSE_INTERVAL_SECONDS = 30;
@@ -61,7 +60,7 @@ export class LicenseEngine extends EventEmitter {
   // if true, there is no trial (expired or otherwise)
   hasNoTrial = false;
 
-  trialType: TrialType = 'NONE';
+  trialType: LicenseTrialType = LicenseTrialType.NONE;
 
   //std::unique_ptr<License> pLicense_;
 
@@ -74,12 +73,9 @@ export class LicenseEngine extends EventEmitter {
    * - launch the first session (if there isn't already a main window)
    * - resume normal operation of the application (i.e. a license was detected and we
    *   already have a main window)
-   * - can be invoked via emit(DesktopActivation.DETECT_LICENSE)
    */
+  // See detectLicense() in src/cpp/desktop/pro/DesktopLicenseEnginePro.cpp
   detectLicense() {
-    // TODO - implement
-
-    // part of src/cpp/desktop/pro/DesktopLocalLicensePro.cpp LocalLicense::acquireLicense()
     this.licenseInvoker
       .runLicenseJSONCommand('get-verify')
       .then(({ json, code }) => {
@@ -88,6 +84,7 @@ export class LicenseEngine extends EventEmitter {
           case LicError.OK:
             if (!licenseState.initialized) {
               this.initializeLicenseSystem();
+              break;
             }
             this.checkForLicenseKey();
             break;
@@ -136,7 +133,7 @@ export class LicenseEngine extends EventEmitter {
     return this.getLicenseState()
       .then((licenseState: LicenseState) => {
         let msg = '';
-        if (includeLicensee && licenseState.licensee?.trim().length > 0) {
+        if (includeLicensee && licenseState.licensee && licenseState.licensee.trim().length > 0) {
           msg = `${i18next.t('licenseDialog.licenseeLabel')}: ${licenseState.licensee}\n`;
         }
         return msg.concat(getLicenseStateAsMessage(licenseState, includeNonAlert));
@@ -189,13 +186,8 @@ export class LicenseEngine extends EventEmitter {
     return this.licenseState?.licenseFile ?? '';
   }
 
-  async getLicenseStatus(): Promise<string> {
-    return (await this.getLicenseState()).status as string;
-  }
-
-  getTrialType(): TrialType {
-    // TODO - implement
-    return 'NONE';
+  getLicenseStatus(): string {
+    return this.licenseState?.status ?? '';
   }
 
   /**
@@ -210,10 +202,12 @@ export class LicenseEngine extends EventEmitter {
           case LicError.OK: {
             this.licenseState = licenseStateFromJsonString(JSON.stringify(json));
             if (this.licenseState.status === LicenseStatus.LicenseExpired) {
-              // The license may be valid and successfully activated; however, it could have expired already.
-              // Instead of returning success, return the relevant expiration message.
               errorMessage = getLicenseStateAsMessage(this.licenseState);
               logger().logWarning(errorMessage);
+              if (isWithinGracePeriod(this.licenseState.daysLeft, this.licenseState.expiration)) {
+                // if the license is expired, but within the grace period, we will allow the user to continue
+                errorMessage = '';
+              }
             }
             break;
           }
@@ -301,6 +295,7 @@ export class LicenseEngine extends EventEmitter {
    */
   private async onUpdateLicenseState() {
     if (await this.allowProductUsage()) {
+      if (this.mainWindow) this.updateLicenseWarningBar();
       return;
     }
 
@@ -314,6 +309,7 @@ export class LicenseEngine extends EventEmitter {
     const retryDelay = getLicenseRetryDelaySeconds();
     for (let retryAttempt = 1; retryAttempt <= 5; retryAttempt++) {
       if (await this.allowProductUsage()) {
+        if (this.mainWindow) this.updateLicenseWarningBar();
         this.licenseTimer.start();
         return;
       }
@@ -341,21 +337,23 @@ export class LicenseEngine extends EventEmitter {
   }
 
   private async updateLicenseWarningBar() {
-    const mainWindow = this.getMainWindow();
-    if (!mainWindow) {
-      logger().logError(new Error('Error occurred while displaying license expiry warning bar'));
+    if (!this.mainWindow) {
+      logger().logError(new Error('Unable to display license expiry warning bar'));
       return;
     }
     const licenseStateMessage = await this.licenseStateMessage(false);
     await executeJavaScript(
-      mainWindow.webContents,
+      this.mainWindow.webContents,
       `window.desktopHooks.updateLicenseWarningBar("${licenseStateMessage}")`,
-    );
+    ).catch((error) => {
+      logger().logError(new Error('Error occurred while displaying license expiry warning bar: ' + error));
+    });
   }
 
   // steps performed to initialize license system and check for a license
 
   // license-manager initialize (if needed)
+  // See initializeLicenseSystem() in src/cpp/desktop/pro/DesktopLicenseEnginePro.cpp
   private initializeLicenseSystem() {
     const args = ['--userspace'];
     this.licenseInvoker
@@ -379,39 +377,47 @@ export class LicenseEngine extends EventEmitter {
       });
   }
 
+  // See determineTrialType() in src/cpp/desktop/pro/DesktopLicenseEnginePro.cpp
   private determineTrialType() {
-    this.licenseManager.mode = this.trialType === 'FILE' ? LicenseMode.LICENSE_LOCAL_FILE : LicenseMode.LICENSE_TRIAL;
+    this.licenseManager.mode =
+      this.trialType === LicenseTrialType.FILE ? LicenseMode.LICENSE_LOCAL_FILE : LicenseMode.LICENSE_TRIAL;
     this.checkLicenseStatus();
   }
 
-  // look for a license key
+  // See checkForLicenseKey() in src/cpp/desktop/pro/DesktopLicenseEnginePro.cpp
   private checkForLicenseKey() {
     this.licenseInvoker
       .runLicenseJSONCommand('status-offline')
       .then(({ json, code }) => {
         this.licenseState = licenseStateFromJsonString(JSON.stringify(json));
         switch (code) {
-          case LicError.OK:
-            if (this.licenseState.hasTrial && this.licenseState.trialType) {
-              const trialType = this.licenseState.trialType.toLowerCase();
-              if (trialType === 'unverified') {
-                this.trialType = 'UNVERIFIED';
-              } else if (trialType === 'verified') {
-                this.trialType = 'VERIFIED';
-              } else if (trialType === 'file') {
-                this.trialType = 'FILE';
-              }
+          case LicError.OK: {
+            if (this.licenseState.hasTrial === true && this.licenseState.trialType !== undefined) {
+              // determine trial type, as this determines techniques available to
+              // extend the trial
+              this.trialType = this.licenseState.trialType;
             }
-            if (this.licenseState.licenseKey) {
-              // determine trial type, if any
+
+            // license-file mode checks
+            const licenseeIsEmpty = !this.licenseState.licensee || this.licenseState.licensee.trim().length === 0;
+            if (licenseeIsEmpty) {
+              // hmm, having a license-file without a licensee is suspicious;
+              // let's skip on to look for a different license type
               this.determineTrialType();
-            } else {
+              break;
+            }
+
+            if (this.licenseState.licenseKey) {
               this.licenseManager.mode = this.licenseState.licenseFile
                 ? LicenseMode.LICENSE_LOCAL_FILE
                 : LicenseMode.LICENSE_LOCAL;
               this.checkLicenseStatus();
+              break;
             }
+
+            this.determineTrialType();
             break;
+          }
           default:
             this.emitLaunchError();
         }
@@ -422,6 +428,7 @@ export class LicenseEngine extends EventEmitter {
   }
 
   // finally, see if we have a valid license based on detected configuration
+  // See checkLicenseStatus() in src/cpp/desktop/pro/DesktopLicenseEnginePro.cpp
   private checkLicenseStatus() {
     switch (this.licenseManager.mode) {
       case LicenseMode.LICENSE_TRIAL:
@@ -439,13 +446,16 @@ export class LicenseEngine extends EventEmitter {
       // set license expired
       // show message that license is expired
     } else {
-      // update license state
-      // check allow product usage
-      // if not allowed, show license dialog
-      // if allowed, start license timer and start first session
+      // obtain initial license; if successful will trigger first session, if needed; otherwise
+      // shows the license dialog (or exits if there's a critical error)
+      this.acquireLicense();
     }
+  }
+
+  // See acquireLicense() in src/cpp/desktop/pro/DesktopLocalLicensePro.cpp
+  private acquireLicense() {
     this.allowProductUsage()
-      .then(async (allowProductUsage) => {
+      .then((allowProductUsage) => {
         if (allowProductUsage) {
           this.licenseTimer.start();
           if (!this.mainWindow) {
@@ -454,9 +464,7 @@ export class LicenseEngine extends EventEmitter {
             // inform main window that the license state may have changed (e.g. we potentially
             // went from a state where a warning bar was shown, to not needing the warning bar, or
             // in rare cases, the message changed)
-            this.updateLicenseWarningBar().catch((err) => {
-              logger().logError(err);
-            });
+            this.updateLicenseWarningBar();
           }
         } else {
           this.showLicenseDialog();

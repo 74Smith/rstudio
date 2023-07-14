@@ -84,6 +84,7 @@ export default {
     status: String,
     licenseKey: String,
     licensee: String,
+    allowProductUsage: Boolean,
     interactionEnabled: Boolean
   },
   data() {
@@ -157,8 +158,8 @@ export default {
     licenseIsActivated() {
       return this.status === 'activated';
     },
-    licenseIsExpired() {
-      return this.status === 'expired';
+    showQuit() {
+      return !this.allowProductUsage;
     },
   },
   emits: ['close', 'remove-license', 'select-license']
@@ -253,10 +254,10 @@ export default {
       <button
         :tabindex="interactionEnabled ? 0 : -1"
         @click="$emit('close')"
-        :aria-label="licenseIsExpired ? buttonQuit : buttonOk"
+        :aria-label="showQuit ? buttonQuit : buttonOk"
         class="default-button"
         ref="closeDialogButton"
-        >{{ licenseIsExpired ? buttonQuit : buttonOk }}
+        >{{ showQuit ? buttonQuit : buttonOk }}
       </button>
     </div>
   </div>
