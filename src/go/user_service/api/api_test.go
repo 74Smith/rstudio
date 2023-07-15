@@ -515,6 +515,9 @@ func Test(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to set up sqlite database: %v", err)
 	}
+	if err = sql.Bootstrap(); err != nil {
+		t.Fatalf("failed to bootstrap sqlite database: %v", err)
+	}
 	suite, err = NewApiSuite(sql)
 	if err != nil {
 		t.Fatalf("failed to set up test suite: %v", err)

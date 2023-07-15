@@ -21,14 +21,15 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"os"
 	"path"
+	"regexp"
 	"time"
 
 	"github.com/imulab/go-scim/pkg/v2/crud"
 	"github.com/imulab/go-scim/pkg/v2/facade"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/spec"
+	_ "github.com/jackc/pgx/v5/stdlib"
 	_ "github.com/mattn/go-sqlite3"
 )
 
@@ -96,45 +97,84 @@ func (u *sqlUser) Resource() (*prop.Resource, error) {
 }
 
 type UserStore struct {
-	db *sql.DB
+	db       *sql.DB
+	provider string
+	username string
 }
 
-//go:embed CreateTables.sqlite
-var createTablesSqlite string
-
 func NewUserDB(o *DBOptions) (*UserStore, error) {
+	var err error
+	var conn *sql.DB
 	switch o.Provider {
 	case "memory":
-		return newSqliteUserDB(":memory:")
+		o.Provider = "sqlite"
+		conn, err = sql.Open("sqlite3", ":memory:")
 	case "sqlite":
-		return newSqliteUserDB(path.Join(o.Directory,
-			o.Database+".sqlite"))
+		fname := path.Join(o.Directory, o.Database+".sqlite")
+		conn, err = sql.Open("sqlite3", fname)
 	case "postgresql":
-		return nil, fmt.Errorf("not yet implemented")
+		cstr := o.URI
+		if cstr == "" {
+			cstr = fmt.Sprintf("host='%s' dbname='%s' user='%s' password='%s'",
+				o.Host, o.Database, o.Username, o.Password)
+			if o.Port != 0 {
+				cstr += fmt.Sprintf(" port='%d'", o.Port)
+			}
+		}
+		conn, err = sql.Open("pgx", cstr)
 	default:
 		return nil, fmt.Errorf("unsupport database provider: '%s'",
 			o.Provider)
 	}
-}
-
-func newSqliteUserDB(database string) (*UserStore, error) {
-	createTables := true
-	if database != ":memory:" {
-		if _, err := os.Stat(database); err == nil {
-			createTables = false
-		}
-	}
-	s, err := sql.Open("sqlite3", database)
 	if err != nil {
 		return nil, err
 	}
-	if !createTables {
-		return &UserStore{s}, nil
+	return &UserStore{conn, o.Provider, o.Username}, nil
+}
+
+// Raw returns a pointer to the underlying SQL database.
+func (s *UserStore) Raw() *sql.DB {
+	return s.db
+}
+
+// Bootstrap restores a database to a clean slate and then populates it with
+// Workbech's database schema. It is primarily intended for testing.
+func (s *UserStore) Bootstrap() error {
+	if s.provider == "sqlite" {
+		// sqlite can ingest CreateTables.sqlite directly.
+		_, err := s.db.Exec(createTablesSqlite)
+		return err
 	}
-	if _, err = s.Exec(createTablesSqlite); err != nil {
-		return nil, err
+	if _, err := s.db.Exec(`DROP SCHEMA public CASCADE`); err != nil {
+		return err
 	}
-	return &UserStore{s}, nil
+	if _, err := s.db.Exec(`CREATE SCHEMA public`); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(fmt.Sprintf(`GRANT ALL ON SCHEMA public TO %s`,
+		s.username)); err != nil {
+		return err
+	}
+	if _, err := s.db.Exec(`GRANT ALL ON SCHEMA public TO public`); err != nil {
+		return err
+	}
+	// pgx doesn't support sending multiple statements in one command so we
+	// have to break up CreateTables.postgresql into individual statements.
+	// This seems fragile but we do *exactly* the same thing on the C++
+	// side, down to the same regular expression -- so it should be
+	// consistent in its fragility, at least.
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	re := regexp.MustCompile(";[ \\t\\r\\f\\v]*\\n")
+	for _, stmt := range re.Split(createTablesPostgres, -1) {
+		if _, err := tx.Exec(stmt); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
 }
 
 // Clear drops all user records from the database.
@@ -148,7 +188,10 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	if err != nil {
 		return err
 	}
-	res, err := s.db.ExecContext(ctx, `
+	var id string
+	// pgx does not support LastInsertId() so we scan the RETURNING clause
+	// with QueryRowContext instead.
+	err = s.db.QueryRowContext(ctx, `
 INSERT INTO licensed_users
   (user_name,
   locked,
@@ -160,19 +203,14 @@ INSERT INTO licensed_users
   display_name,
   shadow)
 VALUES
-  (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 RETURNING id`,
 		u.UserName, !u.Active, time.Unix(0, 0).Format(time.RFC3339),
 		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
-		u.Password)
+		u.Password).Scan(&id)
 	if err != nil {
 		return err
 	}
-	ret, err := res.LastInsertId()
-	if err != nil {
-		return err
-	}
-	id := fmt.Sprintf("%d", ret)
 	// Update the contents of the resource pointer to reflect the current
 	// state of the database. We need a separate query here because the
 	// RETURNING clause does not account for updates made by the triggers we
@@ -197,7 +235,7 @@ SELECT
   version,
   user_name,
   display_name,
-  locked = 0,
+  locked = '0',
   is_admin,
   user_id,
   shadow,
@@ -205,7 +243,7 @@ SELECT
   email
 FROM
   licensed_users
-WHERE id = ?`, id).
+WHERE id = $1`, id).
 		Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
@@ -227,7 +265,7 @@ func (s *UserStore) Count(ctx context.Context, filter string) (int, error) {
 	count := 0
 	if len(filter) == 0 { // Fast path.
 		err := s.db.QueryRowContext(ctx,
-			`SELECT count() FROM licensed_users`).Scan(&count)
+			`SELECT count(*) FROM licensed_users`).Scan(&count)
 		return count, err
 	}
 	rows, err := s.db.QueryContext(ctx, `
@@ -238,7 +276,7 @@ SELECT
   version,
   user_name,
   display_name,
-  locked = 0,
+  locked = '0',
   is_admin,
   user_id,
   shadow,
@@ -302,7 +340,7 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	// version = ? in a later query. Its true purpose is to grab the ID
 	// column, which we don't otherwise have.
 	tx.QueryRowContext(ctx,
-		`SELECT version FROM licensed_users WHERE id = ?`,
+		`SELECT version FROM licensed_users WHERE id = $1`,
 		current.ID).
 		Scan(&version)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -317,15 +355,15 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	_, err = tx.ExecContext(ctx, `
 UPDATE licensed_users
 SET
-  locked = ?,
-  is_admin = ?,
-  email = ?,
-  posix_name = ?,
-  display_name = ?,
-  shadow = ?,
-  version = ?
+  locked = $1,
+  is_admin = $2,
+  email = $3,
+  posix_name = $4,
+  display_name = $5,
+  shadow = $6,
+  version = $7
 WHERE
-  id = ?`, !update.Active, update.Admin, update.Email, update.POSIXName,
+  id = $8`, !update.Active, update.Admin, update.Email, update.POSIXName,
 		update.DisplayName, update.Password, update.Version, current.ID)
 	if err != nil {
 		return err
@@ -369,7 +407,7 @@ SELECT * FROM (
     version,
     user_name,
     display_name,
-    locked = 0,
+    locked = '0',
     is_admin,
     user_id,
     shadow,
@@ -379,8 +417,8 @@ SELECT * FROM (
     licensed_users
 ) t
 WHERE
-  row_num >= ?
-LIMIT ?`, start, limit)
+  row_num >= $1
+LIMIT $2`, start, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -444,3 +482,11 @@ func parseTimestamps(created, modified string) (int64, int64, error) {
 	}
 	return ctime.Unix(), mtime.Unix(), nil
 }
+
+var (
+	//go:embed CreateTables.sqlite
+	createTablesSqlite string
+
+	//go:embed CreateTables.postgresql
+	createTablesPostgres string
+)

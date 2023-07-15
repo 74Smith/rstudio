@@ -68,6 +68,9 @@ add_custom_target(${USER_SERVICE_NAME}-bench
 configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../cpp/server/db/CreateTables.sqlite"
                "${CMAKE_CURRENT_SOURCE_DIR}/store/CreateTables.sqlite"
                COPYONLY)
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../cpp/server/db/CreateTables.postgresql"
+               "${CMAKE_CURRENT_SOURCE_DIR}/store/CreateTables.postgresql"
+               COPYONLY)
 
 # installation rules
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/workbench-user-service 
