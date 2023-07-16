@@ -1483,6 +1483,13 @@ Error LauncherClient::getSessionPort(const std::string& jobId,
           return false;
        }
 
+       // Need to trim the output in case the session never starts and generates output out of control
+       size_t lastNewLineIx = pOutput->rfind('\n');
+       if (lastNewLineIx != std::string::npos)
+       {
+          pOutput->erase(0, lastNewLineIx);
+       }
+
        return true;
     }, onError);
 
