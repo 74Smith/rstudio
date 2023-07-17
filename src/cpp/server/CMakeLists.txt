@@ -70,7 +70,6 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerHealthCheck.cpp
    ServerMetricsOverlay.cpp
    ServerMonitor.cpp
-   ServerUserService.cpp
    ServerMultiSession.cpp
    ServerNginx.cpp
    ServerOptionsOverlay.gen.cpp
@@ -111,6 +110,8 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
+   user_service/UserService.cpp
+   user_service/NssConfig.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp
@@ -430,6 +431,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp
      openid_auth/TokenStoreTests.cpp
+     user_service/NssConfigTests.cpp
      vscode/VSCodeTests.cpp
   )
 

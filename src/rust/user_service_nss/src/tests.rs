@@ -15,6 +15,8 @@
 
 use super::*;
 
+extern crate serial_test;
+
 use httpmock::prelude::*;
 use libnss::interop::NssStatus;
 use serde_json::json;
@@ -24,11 +26,10 @@ Using the parking_lot crate here because we need a mutex that
 doesn't poison when a thread panics, since we might expect unit
 tests to panic on failure and we don't want other tests to fail
 */
-use parking_lot::Mutex;
+use serial_test::serial;
 
 lazy_static! {
     // Set up a mutex for synchronizing use of the base url
-    static ref REQUEST_MUTEX: Mutex<()> = Mutex::new(());
     static ref USERS_ALL_RESPONSE_BODY_FOUND: serde_json::Value = json!(
         {
             "schemas": [
@@ -296,10 +297,11 @@ lazy_static! {
 
 fn set_url(mock_server_base_url: String) {
     let mut url = BASE_URL.write().unwrap();
-    *url = Url::parse(&(mock_server_base_url + "/Users")).unwrap();
+    *url = Some(Url::parse(&(mock_server_base_url + "/Users")).unwrap());
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_all_entries_valid_data() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -313,7 +315,6 @@ fn test_passwd_get_all_entries_valid_data() {
             .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_all_entries() {
         Response::Success(entries) => {
@@ -345,6 +346,7 @@ fn test_passwd_get_all_entries_valid_data() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_all_entries_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -358,7 +360,6 @@ fn test_passwd_get_all_entries_empty_response() {
             .json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_all_entries() {
         response => response.to_status(),
@@ -381,7 +382,6 @@ fn test_passwd_get_all_entries_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_all_entries() {
         response => response.to_status(),
@@ -392,6 +392,7 @@ fn test_passwd_get_all_entries_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_uid_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -402,7 +403,6 @@ fn test_passwd_get_entry_by_uid_found() {
             .json_body(USER_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_entry_by_uid(1001) {
         Response::Success(entry) => {
@@ -423,6 +423,7 @@ fn test_passwd_get_entry_by_uid_found() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_uid_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -432,7 +433,6 @@ fn test_passwd_get_entry_by_uid_empty_response() {
         then.status(200).json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_entry_by_uid(1002) {
         response => response.to_status(),
@@ -443,6 +443,7 @@ fn test_passwd_get_entry_by_uid_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_uid_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -452,7 +453,6 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_entry_by_uid(1001) {
         response => response.to_status(),
@@ -463,6 +463,7 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_user_name_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -473,7 +474,6 @@ fn test_passwd_get_entry_by_user_name_found() {
             .json_body(USER_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response =
         match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user@okta.local".to_owned()) {
@@ -495,6 +495,7 @@ fn test_passwd_get_entry_by_user_name_found() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_user_name_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -504,7 +505,6 @@ fn test_passwd_get_entry_by_user_name_empty_response() {
         then.status(200).json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response =
         match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user@okta.local".to_owned()) {
@@ -516,6 +516,7 @@ fn test_passwd_get_entry_by_user_name_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_user_name_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -525,7 +526,6 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response =
         match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user@okta.local".to_owned()) {
@@ -537,6 +537,7 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_posix_name_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -548,7 +549,6 @@ fn test_passwd_get_entry_by_posix_name_found() {
             .json_body(USER_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user".to_owned()) {
         Response::Success(entry) => {
@@ -569,6 +569,7 @@ fn test_passwd_get_entry_by_posix_name_found() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_posix_name_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -579,7 +580,6 @@ fn test_passwd_get_entry_by_posix_name_empty_response() {
         then.status(200).json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
@@ -590,6 +590,7 @@ fn test_passwd_get_entry_by_posix_name_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_entry_by_posix_name_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -600,7 +601,6 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
@@ -611,6 +611,7 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_all_entries_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -627,7 +628,6 @@ fn test_group_get_all_entries_found() {
             .json_body(GROUP_ALL_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_all_entries() {
         Response::Success(entries) => {
@@ -653,6 +653,7 @@ fn test_group_get_all_entries_found() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_all_entries_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -669,7 +670,6 @@ fn test_group_get_all_entries_empty_response() {
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_all_entries() {
         response => response.to_status(),
@@ -680,6 +680,7 @@ fn test_group_get_all_entries_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_all_entries_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -695,7 +696,6 @@ fn test_group_get_all_entries_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_all_entries() {
         response => response.to_status(),
@@ -706,6 +706,7 @@ fn test_group_get_all_entries_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_entry_by_gid_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -720,7 +721,6 @@ fn test_group_get_entry_by_gid_found() {
             .json_body(GROUP_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_entry_by_gid(1001) {
         Response::Success(entry) => {
@@ -738,6 +738,7 @@ fn test_group_get_entry_by_gid_found() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_entry_by_gid_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -752,7 +753,6 @@ fn test_group_get_entry_by_gid_empty_response() {
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_entry_by_gid(1001) {
         response => response.to_status(),
@@ -763,6 +763,7 @@ fn test_group_get_entry_by_gid_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_entry_by_gid_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -776,7 +777,6 @@ fn test_group_get_entry_by_gid_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_entry_by_gid(1001) {
         response => response.to_status(),
@@ -787,6 +787,7 @@ fn test_group_get_entry_by_gid_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_entry_by_name_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -804,7 +805,6 @@ fn test_group_get_entry_by_name_found() {
             .json_body(GROUP_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_entry_by_name("test.user".to_owned()) {
         Response::Success(entry) => {
@@ -822,6 +822,7 @@ fn test_group_get_entry_by_name_found() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_entry_by_name_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -839,7 +840,6 @@ fn test_group_get_entry_by_name_empty_response() {
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
@@ -850,6 +850,7 @@ fn test_group_get_entry_by_name_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_group_get_entry_by_name_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -866,7 +867,6 @@ fn test_group_get_entry_by_name_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbGroup as GroupHooks>::get_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
@@ -877,6 +877,7 @@ fn test_group_get_entry_by_name_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_shadow_get_all_entries_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -893,7 +894,6 @@ fn test_shadow_get_all_entries_found() {
             .json_body(SHADOW_ALL_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbShadow as ShadowHooks>::get_all_entries() {
         Response::Success(entries) => {
@@ -928,6 +928,7 @@ fn test_shadow_get_all_entries_found() {
 }
 
 #[test]
+#[serial]
 fn test_shadow_get_all_entries_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -944,7 +945,6 @@ fn test_shadow_get_all_entries_empty_response() {
             .json_body(SHADOW_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbShadow as ShadowHooks>::get_all_entries() {
         response => response.to_status(),
@@ -955,6 +955,7 @@ fn test_shadow_get_all_entries_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_shadow_get_all_entries_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -970,7 +971,6 @@ fn test_shadow_get_all_entries_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbShadow as ShadowHooks>::get_all_entries() {
         response => response.to_status(),
@@ -981,6 +981,7 @@ fn test_shadow_get_all_entries_404_not_found() {
 }
 
 #[test]
+#[serial]
 fn test_shadow_get_entry_by_name_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -998,7 +999,6 @@ fn test_shadow_get_entry_by_name_found() {
             .json_body(SHADOW_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbShadow as ShadowHooks>::get_entry_by_name("test.user".to_owned()) {
         Response::Success(shadow) => {
@@ -1021,6 +1021,7 @@ fn test_shadow_get_entry_by_name_found() {
 }
 
 #[test]
+#[serial]
 fn test_shadow_get_entry_by_name_empty_response() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -1038,7 +1039,6 @@ fn test_shadow_get_entry_by_name_empty_response() {
             .json_body(SHADOW_RESPONSE_BODY_EMPTY.clone());
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbShadow as ShadowHooks>::get_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
@@ -1049,6 +1049,7 @@ fn test_shadow_get_entry_by_name_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_shadow_get_entry_by_name_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -1065,7 +1066,6 @@ fn test_shadow_get_entry_by_name_404_not_found() {
         then.status(404);
     });
 
-    let _lock = REQUEST_MUTEX.lock();
     set_url(mock_server.base_url());
     let response = match <PwbShadow as ShadowHooks>::get_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
@@ -1073,4 +1073,141 @@ fn test_shadow_get_entry_by_name_404_not_found() {
 
     assert_eq!(response, NssStatus::Unavail);
     mock_request.assert();
+}
+
+const CONF_TEST_PATH: &str = "/tmp/pwb.conf";
+
+#[test]
+#[serial]
+fn test_get_users_api_url_no_file() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    assert_eq!(get_users_api_url(CONF_TEST_PATH), None);
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_invalid_url() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(CONF_TEST_PATH, "invalid config");
+    assert_eq!(get_users_api_url(CONF_TEST_PATH), None);
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address=http://localhost",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "http://localhost/scim/v2/Users"
+    );
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url_with_trailing_slash() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address=http://localhost/",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "http://localhost/scim/v2/Users"
+    );
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url_with_trailing_slashes() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address = http://localhost///",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "http://localhost/scim/v2/Users"
+    );
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url_with_path() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address=http://localhost/api",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "http://localhost/api/scim/v2/Users"
+    );
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url_with_path_and_trailing_slash() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address=http://localhost/api/",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "http://localhost/api/scim/v2/Users"
+    );
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url_with_path_and_trailing_slashes() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address=http://localhost/api///",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "http://localhost/api/scim/v2/Users"
+    );
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_invalid_url_with_empty_file() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(CONF_TEST_PATH, "");
+    assert_eq!(get_users_api_url(CONF_TEST_PATH), None);
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url_with_https() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address=https://localhost",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "https://localhost/scim/v2/Users"
+    );
+}
+
+#[test]
+#[serial]
+fn test_get_users_api_url_valid_url_with_newlines() {
+    let _ = std::fs::remove_file(CONF_TEST_PATH);
+    let _ = std::fs::write(
+        CONF_TEST_PATH,
+        "server-address=http://localhost\ninvalidkey=invalidvalue",
+    );
+    assert_eq!(
+        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        "http://localhost/scim/v2/Users"
+    );
 }

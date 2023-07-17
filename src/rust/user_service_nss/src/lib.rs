@@ -16,9 +16,14 @@
 #[macro_use]
 extern crate lazy_static;
 
+mod config;
+
+use std::fs;
+use std::path::Path;
 use std::sync::RwLock;
 use std::time::Duration;
 
+use config::Config;
 use libc;
 use libnss::group::{Group, GroupHooks};
 use libnss::interop::Response;
@@ -31,16 +36,48 @@ use url::Url;
 
 const HOMEDIR: &str = "/home";
 const SHELL: &str = "/bin/bash";
-
 /// The extension schema containing passwd & shadow-related attributes.
 const SCHEMA: &str = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User";
+const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench_nss.conf";
+
+/// Get the users API URL from the config file.
+///
+/// # Arguments
+///
+/// * `path` - The path to the config file
+///
+/// # Returns
+///
+/// * `Option<Url>` - The users API URL, or None if the config file doesn't exist or is invalid
+fn get_users_api_url(path: &str) -> Option<Url> {
+    let path = Path::new(path);
+    if !path.exists() {
+        return None;
+    }
+
+    match fs::read_to_string(path) {
+        Ok(contents) => match Config::new(&contents) {
+            Ok(config) => {
+                match Url::parse(&format!(
+                    "{}/scim/v2/Users",
+                    config
+                        .workbench_server_address
+                        .trim()
+                        .trim_end_matches('/')
+                )) {
+                    Ok(url) => Some(url),
+                    Err(_) => None,
+                }
+            }
+            Err(_) => None,
+        },
+        Err(_) => None,
+    }
+}
 
 lazy_static! {
-    // Should use /var/run/rstudio-server/nss.sock at some point instead, but
-    // ureq does not support Unix sockets. See:
-    // https://github.com/algesten/ureq/issues/301#issuecomment-1075438799
-    static ref BASE_URL: RwLock<Url> = RwLock::new(Url::parse("http://localhost:23579/Users").unwrap());
-
+    static ref BASE_URL: RwLock<Option<Url>> =
+        RwLock::new(get_users_api_url(WORKBENCH_NSS_CONFIG_PATH));
     static ref AGENT: ureq::Agent = ureq::builder()
         .middleware(auth_middleware)
         .timeout(Duration::from_secs(3))
@@ -61,57 +98,70 @@ libnss_passwd_hooks!(pwb, PwbPassword);
 
 impl PasswdHooks for PwbPassword {
     fn get_all_entries() -> Response<Vec<Passwd>> {
-        let mut entries = vec![];
-        // FIXME: Implement paging.
-        let mut url = BASE_URL.read().unwrap().clone();
-        url.set_query(Some(&format!(
-            "count=100&startIndex=1&filter={}:posixUserId ne -1",
-            SCHEMA
-        )));
-        match make_req::<Vec<Passwd>>(&url) {
-            Ok(resp) => {
-                if let serde_json::Value::Array(v) = &resp["Resources"] {
-                    for elt in v {
-                        match to_passwd(elt) {
-                            Some(entry) => entries.push(entry),
-                            None => (),
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            let mut entries = vec![];
+            // FIXME: Implement paging.
+
+            url.set_query(Some(&format!(
+                "count=100&startIndex=1&filter={}:posixUserId ne -1",
+                SCHEMA
+            )));
+            match make_req::<Vec<Passwd>>(&url) {
+                Ok(resp) => {
+                    if let serde_json::Value::Array(v) = &resp["Resources"] {
+                        for elt in v {
+                            match to_passwd(elt) {
+                                Some(entry) => entries.push(entry),
+                                None => (),
+                            }
                         }
+                        Response::Success(entries)
+                    } else {
+                        Response::NotFound
                     }
-                    Response::Success(entries)
-                } else {
-                    Response::NotFound
                 }
+                Err(code) => code,
             }
-            Err(code) => code,
+        } else {
+            Response::Unavail
         }
     }
 
     fn get_entry_by_uid(uid: libc::uid_t) -> Response<Passwd> {
-        let mut url = BASE_URL.read().unwrap().clone();
-        url.set_query(Some(&format!("filter={}:posixUserId eq {}", SCHEMA, uid)));
-        match make_req::<Passwd>(&url) {
-            Ok(resp) => match to_passwd(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            url.set_query(Some(&format!("filter={}:posixUserId eq {}", SCHEMA, uid)));
+            match make_req::<Passwd>(&url) {
+                Ok(resp) => match to_passwd(&resp["Resources"][0]) {
+                    Some(p) => Response::Success(p),
+                    None => Response::NotFound,
+                },
+                Err(code) => code,
+            }
+        } else {
+            Response::Unavail
         }
     }
 
     fn get_entry_by_name(name: String) -> Response<Passwd> {
-        let mut url = BASE_URL.read().unwrap().clone();
-        let query = if name.contains("@") {
-            format!("filter=userName eq \"{}\"", name)
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            let query = if name.contains("@") {
+                format!("filter=userName eq \"{}\"", name)
+            } else {
+                format!("filter={}:posixUserName eq \"{}\"", SCHEMA, name)
+            };
+            url.set_query(Some(&query));
+            match make_req::<Passwd>(&url) {
+                Ok(resp) => match to_passwd(&resp["Resources"][0]) {
+                    Some(p) => Response::Success(p),
+                    None => Response::NotFound,
+                },
+                Err(code) => code,
+            }
         } else {
-            format!("filter={}:posixUserName eq \"{}\"", SCHEMA, name)
-        };
-        url.set_query(Some(&query));
-        match make_req::<Passwd>(&url) {
-            Ok(resp) => match to_passwd(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
+            Response::Unavail
         }
     }
 }
@@ -121,58 +171,70 @@ libnss_group_hooks!(pwb, PwbGroup);
 
 impl GroupHooks for PwbGroup {
     fn get_all_entries() -> Response<Vec<Group>> {
-        let mut entries = vec![];
-        // FIXME: Implement paging.
-        let mut url = BASE_URL.read().unwrap().clone();
-        url.set_query(Some(&format!(
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            let mut entries = vec![];
+            // FIXME: Implement paging.
+            url.set_query(Some(&format!(
             "count=100&startIndex=1&attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
-        )));
-        match make_req::<Vec<Group>>(&url) {
-            Ok(resp) => {
-                if let serde_json::Value::Array(v) = &resp["Resources"] {
-                    for elt in v {
-                        match to_group(elt) {
-                            Some(entry) => entries.push(entry),
-                            None => (),
+            )));
+            match make_req::<Vec<Group>>(&url) {
+                Ok(resp) => {
+                    if let serde_json::Value::Array(v) = &resp["Resources"] {
+                        for elt in v {
+                            match to_group(elt) {
+                                Some(entry) => entries.push(entry),
+                                None => (),
+                            }
                         }
+                        Response::Success(entries)
+                    } else {
+                        Response::NotFound
                     }
-                    Response::Success(entries)
-                } else {
-                    Response::NotFound
                 }
+                Err(code) => code,
             }
-            Err(code) => code,
+        } else {
+            Response::Unavail
         }
     }
 
     fn get_entry_by_gid(gid: libc::gid_t) -> Response<Group> {
-        let mut url = BASE_URL.read().unwrap().clone();
-        url.set_query(Some(&format!(
-            "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId eq {}",
-            SCHEMA, SCHEMA, SCHEMA, gid
-        )));
-        match make_req::<Group>(&url) {
-            Ok(resp) => match to_group(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            url.set_query(Some(&format!(
+                "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId eq {}",
+                SCHEMA, SCHEMA, SCHEMA, gid
+            )));
+            match make_req::<Group>(&url) {
+                Ok(resp) => match to_group(&resp["Resources"][0]) {
+                    Some(p) => Response::Success(p),
+                    None => Response::NotFound,
+                },
+                Err(code) => code,
+            }
+        } else {
+            Response::Unavail
         }
     }
 
     fn get_entry_by_name(name: String) -> Response<Group> {
-        let mut url = BASE_URL.read().unwrap().clone();
-        url.set_query(Some(&format!(
-            "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserName eq \"{}\"",
-            SCHEMA, SCHEMA, SCHEMA, name
-        )));
-        match make_req::<Group>(&url) {
-            Ok(resp) => match to_group(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            url.set_query(Some(&format!(
+                "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserName eq \"{}\"",
+                SCHEMA, SCHEMA, SCHEMA, name
+            )));
+            match make_req::<Group>(&url) {
+                Ok(resp) => match to_group(&resp["Resources"][0]) {
+                    Some(p) => Response::Success(p),
+                    None => Response::NotFound,
+                },
+                Err(code) => code,
+            }
+        } else {
+            Response::Unavail
         }
     }
 }
@@ -182,51 +244,59 @@ libnss_shadow_hooks!(pwb, PwbShadow);
 
 impl ShadowHooks for PwbShadow {
     fn get_all_entries() -> Response<Vec<Shadow>> {
-        let mut entries = vec![];
-        // FIXME: Implement paging.
-        let mut url = BASE_URL.read().unwrap().clone();
-        url.set_query(Some(&format!(
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            let mut entries = vec![];
+            // FIXME: Implement paging.
+            url.set_query(Some(&format!(
             "count=100&startIndex=1&attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
-        )));
-        match make_req::<Vec<Shadow>>(&url) {
-            Ok(resp) => {
-                if let serde_json::Value::Array(v) = &resp["Resources"] {
-                    for elt in v {
-                        match to_shadow(elt) {
-                            Some(entry) => entries.push(entry),
-                            None => (),
+            )));
+            match make_req::<Vec<Shadow>>(&url) {
+                Ok(resp) => {
+                    if let serde_json::Value::Array(v) = &resp["Resources"] {
+                        for elt in v {
+                            match to_shadow(elt) {
+                                Some(entry) => entries.push(entry),
+                                None => (),
+                            }
                         }
+                        Response::Success(entries)
+                    } else {
+                        Response::NotFound
                     }
-                    Response::Success(entries)
-                } else {
-                    Response::NotFound
                 }
+                Err(code) => code,
             }
-            Err(code) => code,
+        } else {
+            Response::Unavail
         }
     }
 
     fn get_entry_by_name(name: String) -> Response<Shadow> {
-        let mut url = BASE_URL.read().unwrap().clone();
-        let query = if name.contains("@") {
-            format!(
-                "attributes={}:posixUserName,{}:shadowPassword&filter=userName eq \"{}\"",
-                SCHEMA, SCHEMA, name
-            )
-        } else {
-            format!(
+        let read_lock = BASE_URL.read().unwrap();
+        if let Some(mut url) = read_lock.clone() {
+            let query = if name.contains("@") {
+                format!(
+                    "attributes={}:posixUserName,{}:shadowPassword&filter=userName eq \"{}\"",
+                    SCHEMA, SCHEMA, name
+                )
+            } else {
+                format!(
                 "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserName eq \"{}\"",
                 SCHEMA, SCHEMA, SCHEMA, name
             )
-        };
-        url.set_query(Some(&query));
-        match make_req::<Shadow>(&url) {
-            Ok(resp) => match to_shadow(&resp["Resources"][0]) {
-                Some(p) => Response::Success(p),
-                None => Response::NotFound,
-            },
-            Err(code) => code,
+            };
+            url.set_query(Some(&query));
+            match make_req::<Shadow>(&url) {
+                Ok(resp) => match to_shadow(&resp["Resources"][0]) {
+                    Some(p) => Response::Success(p),
+                    None => Response::NotFound,
+                },
+                Err(code) => code,
+            }
+        } else {
+            Response::Unavail
         }
     }
 }
