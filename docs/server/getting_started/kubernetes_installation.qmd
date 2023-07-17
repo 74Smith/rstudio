@@ -24,7 +24,7 @@ The following sections of this guide assume that the reader has a working knowle
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
 - [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
-- [StorageClass](#create-a-storage-class-with-readwritemany-access) backed by POSIX-compliant `PersistantVolume` storage that supports symlinks and `ReadWriteMany` access
+- [StorageClass](#create-a-storage-class-with-readwritemany-access) backed by POSIX-compliant `PersistentVolume` storage that supports symlinks and `ReadWriteMany` access
 
 ## Planning and preparation
 
@@ -73,7 +73,7 @@ kubectl config set-context --current --namespace=posit-workbench
 
 ### Create a `StorageClass` with `ReadWriteMany` access
 
-Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/storage/storage-classes/) backed by POSIX-compliant `PersistantVolume` storage that supports symlinks and `ReadWriteMany` access. This storage class is used by `PVC` objects to either dynamically provision `PersistentVolume` (`PV`) objects or use static `PV` objects for user home directory storage and Workbench shared storage.
+Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/storage/storage-classes/) backed by POSIX-compliant `PersistentVolume` (`PV`) storage that supports symlinks and `ReadWriteMany` access. This storage class is used by `PersistentVolumeClaim` (`PVC`) objects to either dynamically provision `PV` objects or use static `PV` objects for user home directory storage and Workbench shared storage.
 
 ### Create and save a secure cookie key
 
