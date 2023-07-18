@@ -62,14 +62,6 @@ def renameTarFile(String dir) {
   return ""
 }
 
-def getAgentLabel(String arch) {
-  if (arch == 'arm64') {
-    return 'linux && arm64 && 4x'
-  }
-
-  return 'linux-4x && x86_64'
-}
-
 pipeline {
   agent none
 
@@ -210,7 +202,7 @@ pipeline {
                 image "jenkins/ide:${utils.getDockerTag()}"
                 registryCredentialsId 'ecr:us-east-1:aws-build-role'
                 registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
-                label "${getAgentLabel(ARCH)}"
+                label "${utils.getLinuxAgentLabel(ARCH)}"
               }
             }
 
