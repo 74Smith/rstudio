@@ -43,7 +43,7 @@ The secret key used to securely sign cookies is stored here by default:
 As with other configuration files, however, you can cause it to be read from another location using the `XDG_CONFIG_DIRS` environment variable. The `secure-cookie-key-file` option in `rserver.conf` can also be used to set the location of the secure cookie key file.
 
 ::: {.callout-note}
-When using Posit Workbench in low privilege mode (single-user, no root access), the secure cookie key is read from the `serve-user`'s home directory instead, in `~/.cache/rstudio/secure-cookie-key`; this location can be changed with the environment variable `$XDG_CACHE_HOME`.
+When using Posit Workbench in low privilege mode (single-user, no root access), the secure cookie key is read from the `server-user`'s home directory instead, in `~/.cache/rstudio/secure-cookie-key`; this location can be changed with the environment variable `$XDG_CACHE_HOME`.
 :::
 
 The key file must be owned by the server user, and its permissions must be `600` (`rw-------`) to ensure that it cannot be read by other users. A user with access to the secure cookie key could theoretically forge login cookies, gaining access to other users' sessions. 
