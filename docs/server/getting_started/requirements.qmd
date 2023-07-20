@@ -19,10 +19,28 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 - SUSE Linux 15 SP4 / openSUSE 15.4
 - Amazon Linux 2
 
-:::{.callout-note}
-Knowledge of Linux systems and root privileges at installation and runtime, is required. For additional information about root and privilege requirements, see the [Professional Product Root & Privileged Requirements](https://support.rstudio.com/hc/en-us/articles/1500005369282-RStudio-Professional-Product-Root-Privileged-Requirements) support article.
-:::
-    
+### Linux systems and root privileges
+
+Knowledge of Linux systems and root privileges at installation and runtime, is required. 
+
+Posit's professional products are designed to run R and Python code safely. The products take advantage of sandboxing and user impersonation. To seamlessly ensure safe execution for many uses, the products themselves have certain privilege requirements.
+
+When run on server, Posit's professional products typically install and run as root. When used in containers, some of Posit's professional products require container privileges. The table below summarizes permission requirements for Workbench.
+
+
+**Posit Workbench (with or without Local Launcher)**
+
+| Location | Permission requirements |
+| ------- | ----------------------------------------------- |
+| [Server](https://solutions.rstudio.com/sys-admin/architectures/rsp/#using-rstudio-server-pro-on-a-single-server)	| Requires root to be installed and runs as root. |
+| [Docker](https://github.com/rstudio/rstudio-docker-products)	| Requires root in container, but container can be unprivileged if you set the local launcher config unprivileged flag. |
+
+**Posit Workbench + Kubernetes Launcher**
+
+| Location | Permission requirements |
+| ------- | ----------------------------------------------- |
+| [Server](https://solutions.rstudio.com/sys-admin/architectures/rsp/#using-rstudio-server-pro-with-an-external-cluster)	| Requires root on the server, Kubernetes launcher must meet requirements(1). Session containers (i.e. pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
+| Docker	| Requires root in the container, but the container can be unprivileged. Kubernetes launcher must meet requirements(1). Session containers (i.e. pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
 
 ### Recommended system requirements
 
