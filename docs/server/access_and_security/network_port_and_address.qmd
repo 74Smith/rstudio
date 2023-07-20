@@ -4,7 +4,11 @@ aliases:
   - /access-and-security.html#network-port-and-address
 ---
 
-After initial installation Posit Workbench accepts connections on port 8787. If you wish to listen on a different port you can modify the `www-port` option. For example:
+After initial installation Posit Workbench accepts connections on port 8787 for HTTP and 443 for HTTPS. 
+
+## Configuring a custom HTTP port
+
+If you wish to listen on a different port you can modify the `www-port` option in the configuration file and restart Workbench. For example:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 www-port=80
@@ -15,5 +19,12 @@ By default Workbench binds to address 0.0.0.0 (accepting connections from any re
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 www-address=127.0.0.1
 ```
+
+Then restart Workbench by running the following command:
+
+``` bash title="Terminal"
+$ sudo rstudio-server restart
+```
+
 
 Note that changes to the configuration will not take effect until the server is restarted. 

@@ -60,11 +60,12 @@ website:
         href: index.qmd
       - section: "Getting Started"
         contents:
+          - getting_started/requirements.qmd
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
-          - text: "Support"
-            href: getting_started/support.qmd
+      - text: "Upgrade"
+        href: upgrade/upgrade.qmd      
       - text: "---"
       - section: "Server Management"
         contents:
@@ -235,6 +236,9 @@ website:
           - reference/launcher_conf.qmd
           - reference/rserver_conf.qmd
           - reference/rsession_conf.qmd
+      - text: "---"
+      - text: "Support"
+        href: getting_started/support.qmd
   page-footer:
     left: |
       Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
