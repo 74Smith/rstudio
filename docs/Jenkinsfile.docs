@@ -181,7 +181,7 @@ pipeline {
                 steps {
                   withAWS(role: 'ide-build') {
                     s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
-                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${IS_MAIN_BRANCH ? '' : DOCS_VERSION + '/'}${docVars[FLAVOR]['dailySuffix']}")
+                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${params.IS_MAIN_BRANCH ? '' : DOCS_VERSION + '/'}${docVars[FLAVOR]['dailySuffix']}")
                   }
                 }
               }
