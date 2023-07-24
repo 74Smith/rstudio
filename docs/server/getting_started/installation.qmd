@@ -4,79 +4,42 @@ aliases:
   - /index.html#installation
 ---
 
-## Prerequisites
 
-### System and platform requirements
-
-Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following links for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements:
-
-- [Posit Workbench System Requirements](https://docs.posit.co/rsw/requirements/)
-- [Platform Support](https://posit.co/about/platform-support/)
-
-### R
-
-Workbench requires an installation of R version 3.3.0 or higher. We recommend installing multiple versions of R. An environment with multiple R versions helps you provide a stable, reproducible environment for your R developers. See [Installing R](../r/installing_r.qmd) for instructions on installing R and for guidance on installing multiple versions of R.
-
-### Python
-
-We recommend installing Python under all configurations. If you choose to enable JupyterLab and Jupyter Notebook, Python is required.
-
-We recommend installing multiple versions of Python. An environment with multiple versions of Python helps you provide a stable, reproducible environment for your Python developers. See [Installing Python](../python/installing_python.qmd) for instructions on installing Python and for guidance on installing multiple versions of Python.
-
-| IDE              | Python Installation Required? |
-| ---------------- | ----------------------------- |
-| RStudio Pro      | No                            |
-| VS Code          | No                            |
-| JupyterLab       | Yes                           |
-| Jupyter Notebook | Yes                           |
-
+These instructions describe how to install  Workbench on a Linux server.
 
 :::{.callout-note}
-RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
+## Posit End User License Agreement
+This page includes instructions for downloading Posit professional products. Download and/or use of these products is governed under the terms of the [Posit End User License Agreement](https://posit.co/about/eula/). By downloading you agree to the terms posted there.
 :::
 
-### Quarto
 
-[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
+## Prerequisites
 
-### User home directories
+???
 
-Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd) for additional NFS requirements.
+## Step 1. Install R & Python {: #step-1-install-r}
 
-If you mount home directories with EFS, we recommend the following settings for the best performance:
+<p class="fake-h3">Install R</p>
 
-- Use the [general purpose](https://docs.posit.co/rstudio-team/integration/efs/#max-io-vs-generalpurpose) performance mode rather than Max I/O mode.
-- In most cases, you should use [bursting behavior](https://docs.posit.co/rstudio-team/integration/efs/#bursting-vs-provisioned-throughput) rather than provisioned throughput.
-- Mount the file system using the [Amazon package `efs-utils`](https://docs.posit.co/rstudio-team/integration/efs/#use-efs-utils-when-mounting-the-file-system).
-- We recommend provisioning [EC2 instances](https://docs.posit.co/rstudio-team/integration/efs/#ec2-instance-types) that are memory or compute-optimized (do not choose general purpose instances), and choose the network enhanced options, e.g., r5n.2xlarge.
-- Use CloudWatch to [monitor usage](https://docs.posit.co/rstudio-team/integration/efs/#monitoring-usage) and identify system performance bottlenecks.
-- Project Sharing must be disabled. For more information, see [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd).
-- File locking must use the `advisory` type. For more information, see [File locking](../load_balancing/configuration.qmd).
+*Installing R is required.*
 
-::: {.callout-note}
-You may experience slower performance in certain areas as EFS is not performant when reading and writing thousands of small files. For example, installing certain R packages with a lot of C++ header files or working with projects that require reading a large number of files.
-:::
+- Install a version of R on the server following the steps to [Install R](/resources/install-r).
 
-Please refer to [Using Amazon EFS (Elastic File System) with Posit Team](https://docs.posit.co/rstudio-team/integration/efs/) for more details on recommended settings and configurations.
+    !!! info
+        Our recommended installation instructions for R allow you to make multiple
+        versions of R available and avoid replacing existing versions of R when
+        updating system packages.
 
-### Database connectivity
+<p class="fake-h3">Install Python</p>
 
-Workbench requires database connectivity. In most cases, no additional configuration is needed - an SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Database](../database/database.qmd) section for more information.
+*Optionally, install Python if you wish to integrate Workbench with VS Code and/or Jupyter.*
 
-## Installation
+- Install a version of Python on the server following the steps to [Install Python](/resources/install-python).
 
-For instructions on installing Workbench, please refer to the [Workbench Installation Guide](https://docs.posit.co/rsw/installation/).
 
 ## IDE selection
 
-### RStudio Pro
+- RStudio Pro: Is installed and enabled by default.
+- VS Code: As of Workbench version 2022.12, VS Code is installed and enabled by default.
+- Jupyter: We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
 
-RStudio Pro is installed and enabled by default.
-
-### VS Code
-
-As of Workbench version 2022.12, VS Code is installed and enabled by default.
-
-### Jupyter
-
-We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
