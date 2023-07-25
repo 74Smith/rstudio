@@ -4,7 +4,6 @@ aliases:
   - /index.html#installation
 ---
 
-
 These instructions describe how to install  Workbench on a Linux server.
 
 :::{.callout-note}
@@ -12,34 +11,155 @@ These instructions describe how to install  Workbench on a Linux server.
 This page includes instructions for downloading Posit professional products. Download and/or use of these products is governed under the terms of the [Posit End User License Agreement](https://posit.co/about/eula/). By downloading you agree to the terms posted there.
 :::
 
-
 ## Prerequisites
 
-???
+- Install R (required)
+- Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
 
-## Step 1. Install R & Python {: #step-1-install-r}
+## Step 1. Install R & Python {#install-r-python}
 
-<p class="fake-h3">Install R</p>
+### Install R
 
 *Installing R is required.*
 
-- Install a version of R on the server following the steps to [Install R](/resources/install-r).
+- Install a version of R on the server following the steps to [Install R](https://docs.posit.co/resources/install-r/).
 
-    !!! info
-        Our recommended installation instructions for R allow you to make multiple
-        versions of R available and avoid replacing existing versions of R when
-        updating system packages.
+:::{.callout-note}
+Our recommended installation instructions for R allow you to make multiple versions of R available and avoid replacing existing versions of R when updating system packages.
+:::
 
-<p class="fake-h3">Install Python</p>
+### Install Python
 
-*Optionally, install Python if you wish to integrate Workbench with VS Code and/or Jupyter.*
+*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.*
 
-- Install a version of Python on the server following the steps to [Install Python](/resources/install-python).
+- Install a version of Python on the server following the steps to [Install Python](https://docs.posit.co/resources/install-python/).
+
+## Step 2. Download and install {#download-and-install}
+
+:::{.callout-warning}
+## Multiple load-balanced instances of Workbench
+If you have multiple load-balanced instances of Workbench, there is a new requirement for a Postgres metadata database to upgrade to **version 1.4 or greater**. If you attempt to install/upgrade to version 1.4 or greater and do not have a Postgres metadata database configured, Workbench will not start. [Contact support](https://posit.co/support/) for assistance.
+<br><br>Additionally, Posit switched to a [calendar-based versioning scheme](https://posit.co/blog/calendar-versioning-for-commercial-rstudio-products/); all semantic versions were released prior to all calendar-based Workbench versions. For example, version 2021.09.1 is greater than version 1.4.
+:::
 
 
-## IDE selection
+- Download and install Workbench version {{ vars.server_pro.rsp.fileversion }}:
+
+
+::: {.panel-tabset}
+## RHEL 9
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
+
+## RHEL 8
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
+
+## RHEL/CentOS 7 / Amazon Linux 2"
+```bash
+$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
+
+## Ubuntu 20 / Debian 10/11
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+```
+
+## Ubuntu 22
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+```
+
+## SUSE 15 SP4 / openSUSE 15.4
+```bash
+$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo zypper install rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
+:::
+
+On installation:
+
+The Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
+
+For additional information, please see the [Workbench Administration Guide Appendix](https://docs.rstudio.com/ide/server-pro/rstudio-configuration-1.html#rserver.conf).
+
+## Step 3. Activate license {#activate-license}
+
+- Run the following command to determine the status of your license and verify
+that your evaluation license is active:
+    
+  ```bash
+  $ sudo rstudio-server license-manager status
+  ```
+
+  :::{.callout-note collapse="true"}
+  ## Using online activation
+  If you already have a license key and your server is in an online environment, you can activate the license using the following command:
+      
+    ```bash
+    $ sudo rstudio-server license-manager activate <LICENSE-KEY>
+    ```
+      
+  where `<LICENSE-KEY>` is the license key that was provided to you.
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using offline activation
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [offline activation section of the Workbench Administration
+  Guide](https://docs.rstudio.com/ide/server-pro/license-management.html#offline-activation).
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using a floating license server
+  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](https://docs.rstudio.com/ide/server-pro/license-management.html#floating-licensing).
+  
+  For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](https://docs.rstudio.com/ide/server-pro/license-management.html).
+  :::
+
+## Step 4. Verify installation
+
+- Now, view Workbench in a browser at `http://<SERVER-ADDRESS>:8787`, replacing `<SERVER-ADDRESS>` with the DNS name or IP address of the server.
+
+## Next steps
+
+### IDE selection
 
 - RStudio Pro: Is installed and enabled by default.
 - VS Code: As of Workbench version 2022.12, VS Code is installed and enabled by default.
 - Jupyter: We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
 
+## Additional information
+
+### Posit Launcher
+
+The Posit Job Launcher (*formerly the RStudio Job Launcher*) provides an extensible and reusable mechanism for Posit applications to start processes within various batch processing systems (e.g., SLURM) and container orchestration platforms (e.g., Kubernetes). Posit products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
+
+We offer the following integration options:
+
+  - [Single Server (Local)](https://docs.rstudio.com/rsw/integration/jupyter-standalone/)
+  - [HA Cluster](https://docs.rstudio.com/rsw/integration/jupyter-ha/) 
+  - [Kubernetes](https://docs.rstudio.com/rsw/integration/launcher-kubernetes/)
+  - [Slurm](https://docs.rstudio.com/rsw/integration/jupyter-slurm/)
+  - [Multiple Python Versions](https://docs.rstudio.com/rsw/integration/jupyter-multiple-python-versions/)
+  
+Additionally, the Job Launcher Administration Guide is available [here](https://docs.posit.co/ide/server-pro/job_launcher/job_launcher.html).
+
+### Previous versions
+
+We understand that older configurations may be incompatible with newer versions of our products. If you require a previous version, we have several supported versions available on our [Previous Versions](../previous-versions/index.md) page.
+
+Please consider:
+
+- Posit is limited on the support that we can provide for older versions
+- If you are using an older version and run into any issues, you may be asked to upgrade to receive support
+
+Please review our [Support Agreement](https://www.posit.co/about/support-agreement/) for more detail on our product support policy.
