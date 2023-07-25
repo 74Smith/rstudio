@@ -4,7 +4,7 @@ aliases:
   - /index.html#installation
 ---
 
-These instructions describe how to install  Workbench on a Linux server.
+These instructions describe how to install Workbench on a Linux server.
 
 :::{.callout-note}
 ## Posit End User License Agreement
@@ -141,7 +141,7 @@ that your evaluation license is active:
 
 ### Posit Launcher
 
-The Posit Job Launcher (*formerly the RStudio Job Launcher*) provides an extensible and reusable mechanism for Posit applications to start processes within various batch processing systems (e.g., SLURM) and container orchestration platforms (e.g., Kubernetes). Posit products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
+The Posit Job Launcher provides an extensible and reusable mechanism for Posit applications to start processes within various batch processing systems (e.g., SLURM) and container orchestration platforms (e.g., Kubernetes). Posit products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
 
 We offer the following integration options:
 
