@@ -3,3 +3,43 @@ title: "Upgrade"
 aliases:
   - /upgrade.html#upgrade
 ---
+
+These instructions describe the configuration requirements and how to upgrade Posit Workbench and RStudio Server Pro
+
+:::{.callout-warning collapse="true"}
+## For RStudio Server Pro versions prior to 1.4
+If you are running *RStudio Server Pro versions prior to 1.4*, then additional steps are required before continuing; the procedures below will not work for your environment.
+
+Please copy the text below into an email to <a href="support@posit.co">support@posit.co</a>. We will route your email appropriately once it has been received.
+
+```
+This message is copy/pasted from the Posit Workbench Upgrade guide: https://docs.posit.co/rsw/upgrade. 
+
+I am a customer attempting to upgrade Posit Workbench from a version below 1.4.
+
+Please forward this message to Solutions Engineering to schedule an architecture call to discuss my migration.
+```
+:::
+
+## Requirements
+
+Your environment must be running *RStudio Server Pro or RStudio Workbench version 1.4, or greater* (including versions of Posit Workbench).
+
+## Before you begin
+
+- These upgrade procedures are not incremental:
+    - Therefore, if you wish to upgrade to versions 2022.02.0+, then you *do not* need to complete the section to Upgrading to 2021.09.0+.
+- We recommend that you upgrade to the latest version of Workbench. Please review the [Release Notes](https://www.rstudio.com/products/rstudio/release-notes/) prior to performing an upgrade.
+- If you want to upgrade from Open Source to Workbench:
+    - If you currently have RStudio Server Open Source installed and want to upgrade to Workbench, then please follow the procedures available in the [Upgrading from Open Source to Workbench](https://support.rstudio.com/hc/en-us/articles/216079967-Upgrading-RStudio-Workbench-or-RStudio-Server) section of the support article.
+
+## Upgrade Behavior
+
+If you upgrade of Workbench and an existing version of the server is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version.
+
+This includes the following behavior:
+
+- Running R sessions are suspended so that future interactions with the server automatically launch the updated R session binary.
+-  Connected browser clients are notified that a new version is available and automatically refreshes themselves.
+- The core server binary restarts.
+- 
