@@ -64,7 +64,7 @@ public class RStudioUnitTestSuite extends GWTTestSuite
       suite.addTestSuite(SafeHtmlUtilTests.class);
       suite.addTestSuite(TestMocks.class);
       suite.addTestSuite(ApplicationUtilsTests.class);
-      
+
       // Pro-only tests
       suite.addTestSuite(LauncherJobTests.class);
       suite.addTestSuite(LauncherJobsListTests.class);
