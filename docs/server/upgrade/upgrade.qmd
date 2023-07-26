@@ -31,7 +31,7 @@ Your environment must be running *RStudio Server Pro or RStudio Workbench versio
     - Therefore, if you wish to upgrade to versions 2022.02.0+, then you *do not* need to complete the section to Upgrading to 2021.09.0+.
 - We recommend that you upgrade to the latest version of Workbench. Please review the [Release Notes](https://www.rstudio.com/products/rstudio/release-notes/) prior to performing an upgrade.
 - If you want to upgrade from Open Source to Workbench:
-    - Follow the procedures available in the [Upgrading from Open Source to Workbench](https://support.rstudio.com/hc/en-us/articles/216079967-Upgrading-RStudio-Workbench-or-RStudio-Server) section of the support article.
+    - Follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
 
 ## Upgrade Behavior
 
@@ -39,9 +39,9 @@ Your environment must be running *RStudio Server Pro or RStudio Workbench versio
 
 ## Upgrading to Version 2021.09.0+ {#upgrading-to-version-2021.09.0}
 
-Your RStudio Server Pro or RStudio Workbench version is *currently* version 1.4, or greater:
+Your RStudio Server Pro or Workbench version is *currently* version 1.4, or greater:
 
-- If your RStudio Server Pro or RStudio Workbench version is currently version 1.4 or greater, and you would like to upgrade to RStudio Workbench version 2021.09.0 or greater, there may be additional configuration updates required for your upgrade, which are available below.
+- If your RStudio Server Pro or Workbench version is currently version 1.4 or greater, and you would like to upgrade to Workbench version 2021.09.0 or greater, there may be additional configuration updates required for your upgrade, which are available below.
 
 ### Administrative requirements
 
@@ -63,7 +63,7 @@ If the options listed above do not apply to your configuration, skip to the [Upg
 
 The formatting of the load balancing configuration file has changed. The prior format of this file is still supported, but it is highly recommended that you update your configuration files now to prevent issues with future releases.
 
-To update a load-balanced RStudio Workbench cluster to 2021.09.0 or greater, you need to stop all nodes in the cluster and then make the following changes to the configuration file on each node:
+To update a load-balanced Workbench cluster to 2021.09.0 or greater, you need to stop all nodes in the cluster and then make the following changes to the configuration file on each node:
 
 1.  Remove the `[config]` header.
 1.  Add a new option `www-host-name` set to the hostname or IP address of the node whose configuration you are currently updating. This is the address that other nodes in the cluster can reach this node at. It should already be listed under the `[nodes]` section of this file.
@@ -73,7 +73,7 @@ To update a load-balanced RStudio Workbench cluster to 2021.09.0 or greater, you
 It is no longer required that the load balanced configuration file be identical across nodes.
 :::
 
-For complete details on configuring load balancing with RStudio Workbench, see the [RStudio Workbench Professional Edition Admin Guide](../load_balancing/configuration.html).
+For complete details on configuring load balancing with Posit Workbench, see the [Load Balancing > Configuration](../load_balancing/configuration.html) section.
 
 #### Session Configuration {#session-configuration}
 
@@ -86,13 +86,13 @@ The following name changes were made to the optional, user-configurable, `rsessi
 
 If your configuration is using either of these `rsession.conf` options (`session-env-var-save-blacklist` and/or `directory-view-whitelist`):
 
-- You need to update the legacy names to reflect the renamed changes for these options prior to updating to a newer version of RStudio Workbench.
+- You need to update the legacy names to reflect the renamed changes for these options prior to updating to a newer version of Workbench.
 
 ---
 
 #### Create container user changes
 
-If your system uses the Job Launcher option `launcher-sessions-create-container-user=1` in `launcher.conf`, RStudio Workbench now, by default, creates supplemental groups as well as the user's primary group.
+If your system uses the Job Launcher option `launcher-sessions-create-container-user=1` in `launcher.conf`, Workbench now, by default, creates supplemental groups as well as the user's primary group.
 
 If enumerating groups in your environment is expensive or these extra groups are not desired, then:
 
@@ -104,18 +104,18 @@ If enumerating groups in your environment is expensive or these extra groups are
 
 Systems using Active Directory, or LDAP may support more than one username for the same UNIX user ID. They may support upper and lowercase aliases or may allow users to log in with their email address as well as their normal UNIX username.
 
-- In this version of RStudio Workbench, any valid username for a user may be used to authenticate the user.
+- In this version of Workbench, any valid username for a user may be used to authenticate the user.
 - Once authenticated, the canonical username for that user's ID will be used by the system.
 
 ---
 
 ## Upgrading to Version 2022.02.0+ {#upgrading-to-version-2022.02.0}
 
-If you would like to upgrade to RStudio Workbench version 2022.02.0 or greater, there may be additional configuration updates required for your upgrade:
+If you would like to upgrade to Workbench version 2022.02.0 or greater, there may be additional configuration updates required for your upgrade:
 
 - Some systems with project sharing enabled may have Posit Workbench configured to manage shared files in the session rather than in RStudio Server or Posit Workbench.
   - This configuration is no longer supported and related options have been removed. Project Sharing is now coordinated by Posit Workbench rather than sessions.
-- If your system is configured in this manner, the following changes must be made to your system's configuration files to prior to updating to a new version of RStudio Workbench:
+- If your system is configured in this manner, the following changes must be made to your system's configuration files to prior to updating to a new version of Workbench:
 
 ### Administrative requiremnts
 
@@ -232,9 +232,9 @@ $ sudo zypper install rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x8
 ```
 :::
 
-:::{.callout-note}
-For older versions of RStudio, please review the [Previous Versions](https://docs.posit.co/previous-versions/) page.
-:::
+  :::{.callout-note}
+  For older versions of RStudio/Workbench, please review the [Previous Versions](https://docs.posit.co/previous-versions/) page.
+  :::
 
 <ol start="5">
 <li>Restart the server: <code>sudo rstudio-server restart</code>.</li>
