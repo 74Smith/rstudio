@@ -98,8 +98,13 @@ interface ServerError {
 interface ErrorResult {
     error: ServerError;
 }
+interface OAuthClient {
+    startAuthCodeFlow(): Promise<void>;
+}
 interface DatabricksInstance {
     url: string;
+    authenticated: boolean;
+    oauth_client?: OAuthClient;
 }
 declare enum ShowClusterType {
     All = "all",
@@ -220,13 +225,17 @@ declare class ResourceProfileControl extends LauncherControl {
     select: HTMLSelectElement;
 }
 declare class DatabricksInstanceControl {
-    readonly instances: DatabricksInstance[];
     readonly defaultInstance: string | null;
     constructor(instances: DatabricksInstance[], defaultInstance: string | null);
     make(options: LauncherUIOptions): HTMLElement;
     isNone(): boolean;
     url(): string | null;
+    private onTriggerSignIn;
+    private restyleForUrl;
+    private instances;
     private select;
+    private button;
+    private span;
 }
 declare class LauncherUI {
     readonly host: HTMLElement;

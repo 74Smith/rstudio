@@ -743,7 +743,21 @@ export default class HomepageClient extends EventTarget {
    */
   public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
     // TODO: Query the Workbench server for available Databricks instances.
-    return [];
+    const instances: DatabricksInstance[] = [];
+
+    // Create an OAuth client for instances that we aren't already signed in to.
+    class DummyOAuthClient {
+      async startAuthCodeFlow() {
+        throw Error('Sign-in is not yet supported');
+      }
+    }
+    for (let i = 0; i < instances.length; i++) {
+      if (instances[i].authenticated) {
+        continue;
+      }
+      instances[i].oauth_client = new DummyOAuthClient();
+    }
+    return instances;
   }
 
   /**
