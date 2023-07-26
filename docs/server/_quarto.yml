@@ -64,8 +64,12 @@ website:
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
-      - text: "Upgrade"
-        href: upgrade/upgrade.qmd      
+      - section: "Upgrade"
+        contents:
+          - text: "Upgrade Workbench"
+            href: upgrade/upgrade.qmd   
+          - text: "Upgrade RStudio Server to Workbench"
+            href: upgrade/upgrade-from-open-source.qmd   
       - text: "---"
       - section: "Server Management"
         contents:
