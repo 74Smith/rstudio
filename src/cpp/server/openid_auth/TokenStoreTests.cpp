@@ -35,9 +35,11 @@ namespace {
 void run(boost::shared_ptr<IConnection> connection)
 {
    json::Object identity;
+   std::string token, refreshToken;
+   boost::posix_time::ptime expiryOut;
    bool exists;
-   boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
-     boost::posix_time::minutes(60);
+   const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+      boost::posix_time::minutes(60);
 
    connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
                           "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
@@ -99,6 +101,48 @@ void run(boost::shared_ptr<IConnection> connection)
             CHECK_FALSE(awsWebIdentity("nobody", &identity, &exists, connection));
             REQUIRE(exists);
             CHECK(identity["token"].getString() == "fc482108938e6fd527eb00817d62561c");
+         }
+      }
+
+      THEN("Database queries for OAuth2 tokens should not error")
+      {
+         CHECK_FALSE(oauthToken("nobody", "issuer", "scope", &token,
+                                &refreshToken, &expiryOut, &exists,
+                                connection));
+         CHECK_FALSE(exists);
+      }
+
+      WHEN("An OAuth token is registered for a user")
+      {
+         REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+                                          "cf9075bca107d70217d97caa344c8db1",
+                                          expiry,
+                                          "d78f7c0635c66b4564d13278e5a38480",
+                                          connection));
+
+         THEN("It will be availble for that user")
+         {
+            CHECK_FALSE(oauthToken("nobody", "issuer", "scope", &token,
+                                   &refreshToken, &expiryOut, &exists,
+                                   connection));
+            REQUIRE(exists);
+            CHECK(token == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
+            CHECK(expiryOut == expiry);
+         }
+
+         THEN("It can be replaced for that user")
+         {
+            CHECK_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+                                           "872efb02407248b048718f952d9e9f55",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+            CHECK_FALSE(oauthToken("nobody", "issuer", "scope", &token,
+                                   &refreshToken, &expiryOut, &exists,
+                                   connection));
+            REQUIRE(exists);
+            CHECK(token == "872efb02407248b048718f952d9e9f55");
          }
       }
    }
@@ -317,15 +361,39 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       object = rpcResponse.error().getObject();
       CHECK(object["code"].getInt() == json::errc::InvalidRequest);
       CHECK(object["message"].getString() == "Invalid json-rpc request");
+
+      handleExchangeOAuthCode("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
    }
 
    SECTION("Malformed requests generate errors")
    {
       json::Array params;
+      json::Object kwparams;
 
       // Wrong number of parameters.
       req.setBody(rpcRequest.toJsonObject().write());
       handleGetDelegatedAzureToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleExchangeOAuthCode("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
@@ -337,6 +405,35 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       rpcRequest.params = params;
       req.setBody(rpcRequest.toJsonObject().write());
       handleGetDelegatedAzureToken("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      kwparams["code"] = "";
+      kwparams["code_verifier"] = "";
+      kwparams["redirect_uri"] = "";
+      kwparams["client_id"] = "";
+      kwparams["issuer"] = "";
+      kwparams["token_url"] = 1; // Not a string.
+      rpcRequest.params = json::Array();
+      rpcRequest.kwparams = kwparams;
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleExchangeOAuthCode("testuser", req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      params = json::Array();
+      params.push_back("issuer");
+      params.push_back(1); // Not a string.
+      rpcRequest.params = params;
+      rpcRequest.kwparams = json::Object();
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleGetOAuthToken("testuser", req, &resp);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.error().isObject());
       object = rpcResponse.error().getObject();
@@ -681,6 +778,42 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
 
       // Check that Azure resource => scope translation works.
       CHECK(props["scope"].getString() == "https://storage.azure.com/.default");
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
+   SECTION("Registered OAuth tokens can be retrieved via RPC")
+   {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+
+      rpcRequest.params = json::Array();
+      rpcRequest.params.push_back("issuer");
+      rpcRequest.params.push_back("scope");
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      // Initially, there should be no token.
+
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(!rpcResponse.result().getBool());
+
+      // Now, register a token and it should become available.
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerOAuthToken("nobody", "issuer", "scope",
+                                       "cf9075bca107d70217d97caa344c8db1",
+                                       expiry,
+                                       "d78f7c0635c66b4564d13278e5a38480",
+                                       connection));
+
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }

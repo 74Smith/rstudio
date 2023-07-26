@@ -212,6 +212,8 @@ export interface IAwsRolesResult {
 export interface IDatabricksInstance {
    url: string;
    authenticated: boolean;
+   client_id?: string;
+   scopes?: string[];
 }
 
 export interface IDatabricksInstancesResult {
