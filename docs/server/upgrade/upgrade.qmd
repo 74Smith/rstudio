@@ -7,7 +7,7 @@ aliases:
 These instructions describe the configuration requirements and how to upgrade Posit Workbench and RStudio Server Pro
 
 :::{.callout-warning collapse="true"}
-## For RStudio Server Pro versions prior to 1.4
+## STOP! - If your version is less than RStudio Server Pro 1.4, contact support before continuing
 If you are running *RStudio Server Pro versions prior to 1.4*, then additional steps are required before continuing; the procedures below will not work for your environment.
 
 Please copy the text below into an email to <a href="support@posit.co">support@posit.co</a>. We will route your email appropriately once it has been received.
@@ -35,13 +35,7 @@ Your environment must be running *RStudio Server Pro or RStudio Workbench versio
 
 ## Upgrade Behavior
 
-If you upgrade Workbench and an existing version of the server is currently running, then the upgrade process also ensures that active sessions are immediately migrated to the new version.
-
-This includes the following behavior:
-
-- Running R sessions are suspended so that future interactions with the server automatically launch the updated R session binary.
-- Connected browser clients are notified that a new version is available and automatically refreshes themselves.
-- The core server binary restarts.
+{{< include ../upgrade/includes/upgrade-behavior.qmd >}}
 
 ## Upgrading to Version 2021.09.0+ {#upgrading-to-version-2021.09.0}
 
@@ -186,76 +180,69 @@ There are no additional requirements to upgrade to version 2023.06.1+. Continue 
 
 ## Upgrade Procedures
 
-!!! important
-    Review the applicable Upgrade - Administrative Requirements sections (above) for the desired version that you wish to upgrade to prior to continuing with this section.
+:::{.callout-important}
+Review the applicable Upgrade - Administrative Requirements sections (above) for the desired version that you wish to upgrade to prior to continuing with this section.
+:::
 
-    There are additional configuration requirements that must be satisfied for a successful upgrade. Failure to do so may result in an unsuccessful upgrade with configuration issues.
+There are additional configuration requirements that must be satisfied for a successful upgrade. Failure to do so may result in an unsuccessful upgrade with configuration issues.
 
 1. Notify users ahead of time of the upgrade. You can use the [admin notification feature](https://docs.rstudio.com/ide/server-pro/r-sessions.html#notifications).
 2. Check if there are any active sessions running: `sudo rstudio-server active-sessions`
-    1. If there are active sessions, then [suspend all](https://docs.rstudio.com/ide/server-pro/server-management.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
+    - If there are active sessions, then [suspend all](https://docs.rstudio.com/ide/server-pro/server-management.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
 3. Put the old version of the server into [offline mode](https://docs.rstudio.com/ide/server-pro/server-management.html#taking-the-server-offline): `sudo rstudio-server offline`.
 4. Download and upgrade Workbench:
 
-=== "RHEL 8"
-    ```
-    $ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    $ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    ```
+::: {.panel-tabset}
+"RHEL 9"
+```
+$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
 
-=== "RHEL/CentOS 7 / Amazon Linux 2"
-    ```
-    $ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    $ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    ```
+## RHEL 8
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
 
-=== "RHEL 9"
-    ```
-    $ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    $ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    ```
+## RHEL/CentOS 7 / Amazon Linux 2
+```bash
+$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
 
-=== "Ubuntu 20 / Debian 10/11"
-    ```
-    $ sudo apt-get install gdebi-core
-    $ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
-    $ sudo gdebi rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
-    ```
+## Ubuntu 20 / Debian 10/11
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+```
 
-=== "Ubuntu 22"
-    ```
-    $ sudo apt-get install gdebi-core
-    $ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
-    $ sudo gdebi rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
-    ```
+## Ubuntu 22
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+```
 
-=== "SUSE 15 SP4 / openSUSE 15.4"
-    ```
-    $ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    $ sudo zypper install rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
-    ```
+## SUSE 15 SP4 / openSUSE 15.4
+```bash
+$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ sudo zypper install rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+```
+:::
 
-!!! info ""
-    For older versions of RStudio, please review the [Previous Versions](../../previous-versions/index.md) page.
+:::{.callout-note}
+For older versions of RStudio, please review the [Previous Versions](../../previous-versions/index.md) page.
+:::
 
 <ol start="5">
 <li>Restart the server: <code>sudo rstudio-server restart</code>.</li>
 <li>Put the new version <a href="https://docs.rstudio.com/ide/server-pro/server-management.html#taking-the-server-offline">online</a>: <code>sudo rstudio-server online</code>.</li>
 </ol>
 
-!!! info ""
-    The service will never be truly down (in the sense that users see a failure to connect). The offline mode keeps users from trying to start new sessions while you’re doing the upgrade.
+:::{.callout-note}
+The service will never be truly down (in the sense that users see a failure to connect). The offline mode keeps users from trying to start new sessions while you’re doing the upgrade.
+:::
 
 Your configuration and settings remain unchanged from the previous version, and if you are running Workbench, your license status will remain untouched as well.
-
-
-## Additional information
-
-For more information about upgrading RStudio Workbench, navigate to section [2.1.6 Upgrading to a New
-Version](https://docs.rstudio.com/ide/server-pro/server_management/core_administrative_tasks.html#upgrading-to-a-new-version)
-of the Admin Guide.
-
-For addition information about Upgrading to a later version of RStudio Server, please reference this
-[Support Article](https://support.rstudio.com/hc/en-us/articles/216079967-Upgrading-RStudio-Server#:~:text=Install%20the%20new%20version%20of,online%3A%20sudo%20rstudio%2Dserver%20online).
-
-

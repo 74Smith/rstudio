@@ -314,13 +314,7 @@ When the Workbench server is taken offline all RStudio Pro Sessions will be susp
 
 ### Upgrading to a new version
 
-If you perform an upgrade of Posit Workbench and an existing version of the service is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
-
-- Running RStudio Pro Sessions are suspended so that future interactions with the Workbench server automatically launch the updated RStudio Pro Session binary
-- Currently connected browser clients are notified that a new version is available and automatically refresh themselves.
-- The core Workbench server binary is restarted
- 
-When load balancing is configured upgrading multiple nodes may cause brief glitches if you upgrade each Workbench node one at a time. This is due to the possibility of two Workbench nodes with different versions trying to coordinate. If some downtime is acceptable, we recommend taking all nodes offline before upgrading.
+{{< include ../upgrade/includes/upgrade-behavior.qmd >}}
 
 To upgrade to a new version of Posit Workbench you simply install the new version:
 
@@ -343,3 +337,5 @@ $ sudo yum install <posit-workbench-package.rpm>
 $ sudo zypper install <posit-workbench-package.rpm>
 ```
 :::
+
+For complete upgrade procedures and requirements, see the [Upgrade](../upgrade/upgrade.qmd) section.

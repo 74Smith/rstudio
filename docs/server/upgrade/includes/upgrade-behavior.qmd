@@ -1,0 +1,9 @@
+If you upgrade Workbench and an existing version of the server is currently running, then the upgrade process also ensures that active sessions are immediately migrated to the new version.
+
+This includes the following behavior:
+
+- Running R sessions are suspended so that future interactions with the server automatically launch the updated R session binary.
+- Connected browser clients are notified that a new version is available and automatically refreshes themselves.
+- The core server binary restarts.
+
+When load balancing is configured upgrading multiple nodes may cause brief glitches if you upgrade each Workbench node one at a time. This is due to the possibility of two Workbench nodes with different versions trying to coordinate. If some downtime is acceptable, we recommend taking all nodes offline before upgrading.
