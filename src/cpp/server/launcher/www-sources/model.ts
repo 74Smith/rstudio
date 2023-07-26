@@ -98,6 +98,10 @@ interface ErrorResult {
    error: ServerError; 
 }
 
+interface DatabricksInstance {
+   url: string;
+}
+
 enum ShowClusterType {
    All = "all",
    Interactive = "interactive",
@@ -112,6 +116,8 @@ interface LaunchInput {
    show_workbenches: Boolean;
    aws_roles?: Array<string>;
    default_aws_role?: string | null;
+   databricks_instances?: Array<DatabricksInstance>;
+   default_databricks_instance?: string | null;
 }
 
 interface LaunchSpec {

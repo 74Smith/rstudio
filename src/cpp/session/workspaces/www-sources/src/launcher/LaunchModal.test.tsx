@@ -766,3 +766,21 @@ test('test that AWS roles are available when resuming, but default to None for s
     }
   }, session);
 });
+
+test('test that the Databricks widget is hidden when no instances are available', done => {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).toBeNull();
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
