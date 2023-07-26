@@ -737,6 +737,9 @@ public abstract class
    public abstract AppCommand copilotSignOut();
    public abstract AppCommand copilotStatus();
 
+   // Databricks
+   public abstract AppCommand layoutZoomDatabricks();
+
    // Internal
    public abstract AppCommand showDomElements();
    public abstract AppCommand showShortcutCommand();

@@ -710,6 +710,9 @@ public class ElementIds
    public final static String JOB_STOP = "job_stop";
    public final static String JOB_REPLAY = "job_replay";
 
+   // Databricks pane
+   public final static String DATABRICKS_FRAME = "databricks_frame";
+
    // OpenProjectDialog
    public final static String OP_NEW_SESSION = "op_new_session";
 

@@ -98,7 +98,8 @@ public class PaneManager
 
    public enum Tab {
       History, Files, Plots, Packages, Help, VCS, Tutorial, Build, Connections,
-      Presentation, Presentations, Environment, Viewer, Source, Console, SourceColumn
+      Presentation, Presentations, Environment, Viewer, Source, Console, SourceColumn,
+      Databricks
    }
 
    public static final String LEFT_COLUMN = "left";
@@ -247,6 +248,7 @@ public class PaneManager
                       @Named(LAUNCHER_PANE) final WorkbenchTab launcherJobsTab,
                       @Named(DATA_OUTPUT_PANE) final WorkbenchTab dataTab,
                       @Named(TUTORIAL_PANE) final WorkbenchTab tutorialTab,
+                      @Named(DATABRICKS_PANE) final WorkbenchTab databricksTab,
                       final MarkersOutputTab markersTab,
                       final FindOutputTab findOutputTab,
                       OptionsLoader.Shim optionsLoader,
@@ -285,6 +287,7 @@ public class PaneManager
       testsTab_ = testsTab;
       dataTab_ = dataTab;
       tutorialTab_ = tutorialTab;
+      databricksTab_ = databricksTab;
       pGlobalDisplay_ = pGlobalDisplay;
 
       binder.bind(commands, this);
@@ -1341,6 +1344,8 @@ public class PaneManager
             return viewerTab_;
          case Connections:
             return connectionsTab_;
+         case Databricks:
+            return databricksTab_;
          case Source:
          case SourceColumn:
          case Console:
@@ -1905,6 +1910,8 @@ public class PaneManager
          return Tab.Console;
       if (name.equalsIgnoreCase(SOURCE_COLUMN))
          return Tab.SourceColumn;
+      if (name.equalsIgnoreCase(DATABRICKS_PANE))
+         return Tab.Databricks;
 
       return null;
    }
@@ -1931,6 +1938,7 @@ public class PaneManager
       case Viewer:       return commands_.layoutZoomViewer();
       case Connections:  return commands_.layoutZoomConnections();
       case Presentations: return commands_.layoutZoomPresentation2();
+      case Databricks:  return commands_.layoutZoomDatabricks();
       default:
          throw new IllegalArgumentException("Unexpected tab '" + tab.toString() + "'");
       }
@@ -1997,6 +2005,7 @@ public class PaneManager
       commands.add(commands_.layoutZoomViewer());
       commands.add(commands_.layoutZoomConnections());
       commands.add(commands_.layoutZoomPresentation2());
+      commands.add(commands_.layoutZoomDatabricks());
 
       return commands;
    }
@@ -2058,6 +2067,7 @@ public class PaneManager
    private final WorkbenchTab launcherJobsTab_;
    private final WorkbenchTab dataTab_;
    private final WorkbenchTab tutorialTab_;
+   private final WorkbenchTab databricksTab_;
    private final OptionsLoader.Shim optionsLoader_;
    private final Provider<GlobalDisplay> pGlobalDisplay_;
    private final MainSplitPanel panel_;
@@ -2123,4 +2133,5 @@ public class PaneManager
    public static final String SOURCE_COLUMN = "SourceColumn"; //$NON-NLS-1$
    public static final String FIND_PANE = "Find"; //$NON-NLS-1$
    public static final String MARKERS_PANE = "Markers"; //$NON-NLS-1$
+   public static final String DATABRICKS_PANE = "Databricks"; //$NON-NLS-1$
 }
