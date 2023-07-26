@@ -186,10 +186,10 @@ Review the applicable Upgrade - Administrative Requirements sections (above) for
 
 There are additional configuration requirements that must be satisfied for a successful upgrade. Failure to do so may result in an unsuccessful upgrade with configuration issues.
 
-1. Notify users ahead of time of the upgrade. You can use the [admin notification feature](https://docs.rstudio.com/ide/server-pro/r-sessions.html#notifications).
+1. Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).
 2. Check if there are any active sessions running: `sudo rstudio-server active-sessions`
-    - If there are active sessions, then [suspend all](https://docs.rstudio.com/ide/server-pro/server-management.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
-3. Put the old version of the server into [offline mode](https://docs.rstudio.com/ide/server-pro/server-management.html#taking-the-server-offline): `sudo rstudio-server offline`.
+    - If there are active sessions, then [suspend all](../server_management/core_administrative_tasks.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
+3. Put the old version of the server into [offline mode](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline): `sudo rstudio-server offline`.
 4. Download and upgrade Workbench:
 
 ::: {.panel-tabset}
@@ -233,12 +233,12 @@ $ sudo zypper install rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x8
 :::
 
 :::{.callout-note}
-For older versions of RStudio, please review the [Previous Versions](../../previous-versions/index.md) page.
+For older versions of RStudio, please review the [Previous Versions](https://docs.posit.co/previous-versions/) page.
 :::
 
 <ol start="5">
 <li>Restart the server: <code>sudo rstudio-server restart</code>.</li>
-<li>Put the new version <a href="https://docs.rstudio.com/ide/server-pro/server-management.html#taking-the-server-offline">online</a>: <code>sudo rstudio-server online</code>.</li>
+<li>Put the new version [online](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline): <code>sudo rstudio-server online</code>.</li>
 </ol>
 
 :::{.callout-note}
