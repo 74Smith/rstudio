@@ -24,9 +24,9 @@ This page includes instructions for downloading Posit professional products. Dow
 
 - Install a version of R on the server following the steps to [Install R](https://docs.posit.co/resources/install-r/).
 
-:::{.callout-note}
-Our recommended installation instructions for R allow you to make multiple versions of R available and avoid replacing existing versions of R when updating system packages.
-:::
+  :::{.callout-note}
+  Our recommended installation instructions for R allow you to make multiple versions of R available and avoid replacing existing versions of R when updating system packages.
+  :::
 
 ### Install Python
 
@@ -86,9 +86,7 @@ $ sudo zypper install rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x8
 ```
 :::
 
-On installation:
-
-The Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
+On installation, the Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
 
 For additional information, please see the [Workbench Administration Guide Appendix](https://docs.rstudio.com/ide/server-pro/rstudio-configuration-1.html#rserver.conf).
 

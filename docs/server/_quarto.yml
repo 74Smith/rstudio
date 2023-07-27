@@ -64,6 +64,17 @@ website:
           - getting_started/installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
+      - text: "Networking"
+        href: getting_started/networking.qmd
+      - section: "License Management"
+        contents:
+          - license_management/license_management.qmd
+          - text: "License Activation"
+            href: license_management/license_activation_and_details.qmd
+          - license_management/connectivity_requirements.qmd
+          - license_management/evaluations.qmd
+          - license_management/floating_licensing.qmd
+          - license_management/userspace_licensing.qmd
       - section: "Upgrade"
         contents:
           - text: "Upgrade Workbench"
@@ -178,15 +189,6 @@ website:
           - auditing_and_monitoring/auditing_configuration.qmd
           - auditing_and_monitoring/monitoring_configuration.qmd
           - auditing_and_monitoring/server_health_checks.qmd
-      - section: "License Management"
-        contents:
-          - license_management/license_management.qmd
-          - text: "License Activation"
-            href: license_management/license_activation_and_details.qmd
-          - license_management/connectivity_requirements.qmd
-          - license_management/evaluations.qmd
-          - license_management/floating_licensing.qmd
-          - license_management/userspace_licensing.qmd
       - section: "Data Connectivity"
         contents:
           - data_connectivity/data_connectivity.qmd
