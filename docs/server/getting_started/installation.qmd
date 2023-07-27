@@ -2,6 +2,10 @@
 title: "Installation"
 aliases:
   - /index.html#installation
+format:
+    html:
+      toc-depth: 4
+      toc-expand: 4
 ---
 
 These instructions describe how to install Workbench on a Linux server.
@@ -15,6 +19,10 @@ This page includes instructions for downloading Posit professional products. Dow
 
 - Install R (required)
 - Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
+
+### Requirements
+
+-  Database Connectivity: <br>Workbench requires database connectivity. In most cases, no additional configuration is needed; an SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Database](../database/database.qmd) section for more information.
 
 ## Step 1. Install R & Python {#install-r-python}
 
@@ -135,6 +143,10 @@ that your evaluation license is active:
 - VS Code: As of Workbench version 2022.12, VS Code is installed and enabled by default.
 - Jupyter: We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
 
+### Quarto
+
+[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
+
 ## Additional information
 
 ### Posit Launcher
@@ -149,7 +161,7 @@ We offer the following integration options:
   - [Slurm](https://docs.rstudio.com/rsw/integration/jupyter-slurm/)
   - [Multiple Python Versions](https://docs.rstudio.com/rsw/integration/jupyter-multiple-python-versions/)
   
-Additionally, the Job Launcher Administration Guide is available [here](https://docs.posit.co/ide/server-pro/job_launcher/job_launcher.html).
+See the Job Launcher Administration documentation [here](../job_launcher/job_launcher.html).
 
 ### Previous versions
 

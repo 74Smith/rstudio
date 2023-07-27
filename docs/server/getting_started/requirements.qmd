@@ -87,10 +87,6 @@ We recommend installing multiple versions of Python. An environment with multipl
 RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
 :::
 
-## Quarto
-
-[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
-
 ## User home directories
 
 Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd) for additional NFS requirements.
@@ -111,6 +107,3 @@ You may experience slower performance in certain areas as EFS is not performant 
 
 Please refer to [Using Amazon EFS (Elastic File System) with Posit Team](https://docs.posit.co/rstudio-team/integration/efs/) for more details on recommended settings and configurations.
 
-## Database connectivity
-
-Workbench requires database connectivity. In most cases, no additional configuration is needed; an SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Database](../database/database.qmd) section for more information.
