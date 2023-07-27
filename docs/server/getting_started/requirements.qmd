@@ -32,14 +32,14 @@ When run on server, Posit's professional products typically install and run as r
 
 | Location | Permission requirements |
 | ------- | ----------------------------------------------- |
-| [Server](https://solutions.rstudio.com/sys-admin/architectures/rsp/#using-rstudio-server-pro-on-a-single-server)	| Requires root to be installed and runs as root. |
+| [Server](https://solutions.posit.co/architecting/architectures/pwb/#single-node-routing) | Requires root to be installed and runs as root. |
 | [Docker](https://github.com/rstudio/rstudio-docker-products)	| Requires root in container, but container can be unprivileged if you set the local launcher config unprivileged flag. |
 
 **Posit Workbench + Kubernetes Launcher**
 
 | Location | Permission requirements |
 | ------- | ----------------------------------------------- |
-| [Server](https://solutions.rstudio.com/sys-admin/architectures/rsp/#using-rstudio-server-pro-with-an-external-cluster)	| Requires root on the server, Kubernetes launcher must meet requirements(1). Session containers (i.e. pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
+| [Server](https://solutions.posit.co/architecting/architectures/pwb/#external-load-balancer)	| Requires root on the server, Kubernetes launcher must meet requirements(1). Session containers (i.e. pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
 | Docker	| Requires root in the container, but the container can be unprivileged. Kubernetes launcher must meet requirements(1). Session containers (i.e. pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
 
 ### Recommended system requirements
