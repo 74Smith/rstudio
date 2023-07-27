@@ -52,6 +52,7 @@
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixGroup.hpp>
 #include <core/system/PosixUser.hpp>
+#include <core/system/User.hpp>
 #include <core/r_util/RSessionContext.hpp>
 
 #include <core/json/JsonRpc.hpp>
@@ -543,7 +544,7 @@ void handleContentError(
       const Error& error)
 {   
    // if there was a launch pending then remove it
-   sessionManager().removePendingLaunch(context, false, "content error: " + error.asString());
+   sessionManager().removePendingLaunch(context, false, std::string());
 
    // check for authentication error
    if (server::isAuthenticationError(error))
@@ -630,7 +631,7 @@ void handleRpcError(
       const Error& error)
 {
    // if there was a launch pending then remove it
-   sessionManager().removePendingLaunch(context, false, "rpc error: " + error.asString());
+   sessionManager().removePendingLaunch(context, false, std::string());
 
    // check for authentication error
    if (server::isAuthenticationError(error))
@@ -745,7 +746,7 @@ Error userIdForUsername(const std::string& username, UidType* pUID)
    else
    {
       core::system::User user;
-      Error error = core::system::User::getUserFromIdentifier(username, user);
+      Error error = system::getUserFromUsername(username, user);
       if (error)
          return error;
 

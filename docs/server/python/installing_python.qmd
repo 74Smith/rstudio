@@ -4,7 +4,7 @@ title: "Installing Python"
 
 ## Installing Python
 
-To install Python, please follow the directions at <https://docs.rstudio.com/resources/install-python-source/>.
+To install Python, please follow the directions at <https://docs.posit.co/resources/install-python-source/>.
 
 ## Multiple versions of Python
 

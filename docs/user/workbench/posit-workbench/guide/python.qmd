@@ -32,7 +32,7 @@ alias python="/opt/python/3.10.7/bin/python3"
 
 ### Using multiple versions of Python
 
-Posit Workbench users can switch between multiple versions of Python. Assuming that your Server Administrator installed Python following the instructions from the [Installing Python](https://docs.rstudio.com/ide/server-pro/python/installing_python.html) Admin Guide page, users can identify all available versions of Python by running the following command:
+Posit Workbench users can switch between multiple versions of Python. Assuming that your Server Administrator installed Python following the instructions from the [Installing Python](https://docs.posit.co/ide/server-pro/python/installing_python.html) Admin Guide page, users can identify all available versions of Python by running the following command:
 
 ```bash
 $ ls -1d /opt/python/*

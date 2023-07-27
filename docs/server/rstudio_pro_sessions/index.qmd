@@ -15,6 +15,6 @@ Session configuration files `rsession.conf`, `repos.conf`, and `notifications.co
 
 * For Slurm: an accessible location on an NFS mount is required
 * For Kubernetes:
-  * Either the files must be built into the image, so that the session containers will contain them ([Use Custom Docker Images](https://docs.rstudio.com/rsw/integration/launcher-kubernetes/#use-custom-docker-images))
-  * Or the files must be available inside a volume mount when the container is first launched ([Kubernetes Object Templating](https://docs.rstudio.com/job-launcher/kube.html#kube-templating))
+  * Either the files must be built into the image, so that the session containers will contain them ([Use Custom Docker Images](https://docs.posit.co/rsw/integration/launcher-kubernetes/#use-custom-docker-images))
+  * Or the files must be available inside a volume mount when the container is first launched ([Kubernetes Object Templating](https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kubernetes-object-templating-kube-templating))
 :::
