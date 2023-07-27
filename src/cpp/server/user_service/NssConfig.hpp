@@ -1,5 +1,5 @@
 /*
- * ServerUserService.hpp
+ * NssConfig.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,25 +13,21 @@
  *
  */
 
-#ifndef SERVER_USER_SERVICE_HPP
-#define SERVER_USER_SERVICE_HPP
+#ifndef NSS_CONFIG
+#define NSS_CONFIG
 
-namespace rstudio {
-namespace core {
-   class Error;
-}
-}
+#include <shared_core/Error.hpp>
 
 namespace rstudio {
 namespace server {
 namespace user_service {
+namespace nss {
 
-core::Error initialize();
+core::Error validateConfig(const std::string& config);
 
+} // namespace nss
 } // namespace user_service
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_USER_SERVICE_HPP
-
-
+#endif // NSS_CONFIG

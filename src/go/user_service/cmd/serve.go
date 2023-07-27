@@ -17,11 +17,13 @@ package cmd
 
 import (
 	"log"
+	"net"
 	"net/http"
+	"os"
 
-	"github.com/rstudio/rstudio-pro/src/go/user_service/api"
 	"github.com/spf13/cobra"
 
+	"github.com/rstudio/rstudio-pro/src/go/user_service/api"
 	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
 )
 
@@ -45,7 +47,20 @@ func runServe(o *store.DBOptions) func(*cobra.Command, []string) error {
 		if err != nil {
 			return err
 		}
-		log.Printf("INFO msg=listening addr=%s", ":23579")
-		return http.ListenAndServe(":23579", router)
+		socketPath := os.Getenv("WORKBENCH_USER_SERVICE_SOCKET_PATH")
+		if socketPath != "" {
+			_ = os.Remove(socketPath)
+			log.Printf("INFO msg=listening at socket " + socketPath)
+			l, err := net.Listen("unix", socketPath)
+			if err != nil {
+				return err
+			}
+
+			defer l.Close()
+			return http.Serve(l, router)
+		} else {
+			log.Printf("INFO msg=listening addr=%s", ":23579")
+			return http.ListenAndServe(":23579", router)
+		}
 	}
 }

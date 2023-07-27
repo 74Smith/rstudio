@@ -1,0 +1,108 @@
+/*
+ * NssConfig.cpp
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include "NssConfig.hpp"
+
+#include <tuple>
+#include <boost/algorithm/string/trim.hpp>
+
+#include <core/http/URL.hpp>
+
+using namespace rstudio::core;
+
+namespace rstudio {
+namespace server {
+namespace user_service {
+namespace nss {
+
+namespace {
+static constexpr const char* kNssConfOptionServerAddress =
+    "server-address";
+
+struct NssConfig
+{
+   std::string serverAddress;
+};
+
+typedef std::tuple<NssConfig, Error> ConfigResult;
+
+ConfigResult parseConfig(const std::string& config)
+{
+   NssConfig nssConfig;
+
+   std::istringstream iss(config);
+   std::string line;
+   while (std::getline(iss, line))
+   {
+      boost::algorithm::trim(line);
+      if (line.empty() || line[0] == '#')
+         continue;
+
+      std::string::size_type pos = line.find("=");
+      if (pos == std::string::npos)
+         return std::make_tuple(
+             nssConfig,
+             systemError(boost::system::errc::not_supported,
+                         "Invalid configuration line: " + line,
+                         ERROR_LOCATION));
+
+      std::string key = line.substr(0, pos);
+      boost::algorithm::trim(key);
+      std::string value = line.substr(pos + 1);
+      boost::algorithm::trim(value);
+
+      if (key == kNssConfOptionServerAddress)
+      {
+         nssConfig.serverAddress = value;
+      }
+      else
+      {
+         return std::make_tuple(
+             nssConfig,
+             systemError(boost::system::errc::not_supported,
+                         "Invalid configuration option: " + key,
+                         ERROR_LOCATION));
+      }
+   }
+
+   return std::make_tuple(nssConfig, Success());
+}
+} // namespace
+
+Error validateConfig(const std::string& config)
+{
+   const ConfigResult nssConfigResult = parseConfig(config);
+   Error error;
+   NssConfig nssConfig;
+   std::tie(nssConfig, error) = nssConfigResult;
+
+   if (error)
+      return error;
+
+   // validate URL
+   http::URL url(nssConfig.serverAddress);
+   if (!url.isValid())
+      return systemError(
+          boost::system::errc::invalid_argument,
+          "The server-address option must be a valid URL.",
+          ERROR_LOCATION);
+
+   return Success();
+}
+
+} // namespace nss
+} // namespace user_service
+} // namespace server
+} // namespace rstudio
