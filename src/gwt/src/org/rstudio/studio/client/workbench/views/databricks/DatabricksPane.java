@@ -30,8 +30,6 @@ import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksTh
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
-import com.google.gwt.resources.client.ClientBundle;
-import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
@@ -113,20 +111,6 @@ public class DatabricksPane extends WorkbenchPane
    private native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject data) /*-{
       requestSource.postMessage(data, origin);
    }-*/;
-
-   public interface Styles extends CssResource
-   {
-      String databricks();
-   }
-
-   public interface Resources extends ClientBundle
-   {
-      @Source("DatabricksPane.css")
-      Styles styles();
-   }
-
-   private static final Resources RES = GWT.create(Resources.class);
-   static { RES.styles().ensureInjected(); }
 
    private final String DATABRICKS_UI_URL = "http://127.0.0.1:3003";
    private final String DATABRICKS_RPC_PREFIX = "databricks-ui-";
