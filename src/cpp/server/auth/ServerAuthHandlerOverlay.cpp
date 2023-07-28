@@ -225,11 +225,15 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       for (const User& user : users)
       {
          std::string lastSignin = date_time::format(user.lastSignin, date_time::kIso8601Format);
-         Query query = connection->query("INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin) VALUES (:un, :locked, :lsi, :ia)")
+         Query query = connection->query(
+            "INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow) "
+            "VALUES (:un, :locked, :lsi, :ia, '', :pn, :dn, '')")
                .withInput(user.username)
                .withInput(static_cast<int>(user.locked))
                .withInput(lastSignin)
-               .withInput(static_cast<int>(false)); // is_admin is false for all importing users - this concept did not exist in 1.3
+               .withInput(static_cast<int>(false)) // is_admin is false for all importing users - this concept did not exist in 1.3
+               .withInput(user.username)
+               .withInput(user.username);
 
          error = connection->execute(query);
          if (error)

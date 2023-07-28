@@ -62,6 +62,12 @@ add_custom_target(${USER_SERVICE_NAME}-bench
       WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
       )
 
+# Copy the SQL schema into the Go source tree so it can be used for unit tests.
+# (go:embed does not support bundling files outside of the source tree at time
+# of writing.)
+configure_file("${CMAKE_CURRENT_SOURCE_DIR}/../../cpp/server/db/CreateTables.sqlite"
+               "${CMAKE_CURRENT_SOURCE_DIR}/store/CreateTables.sqlite"
+               COPYONLY)
 
 # installation rules
 install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/workbench-user-service 

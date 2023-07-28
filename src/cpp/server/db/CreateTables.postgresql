@@ -93,12 +93,55 @@ CREATE TABLE licensed_users(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id SERIAL NOT NULL,
 
+   /* Creation time for the user */
+   created TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+
+   /* The last time this user record was modified */
+   last_modified TEXT,
+
+   /* A version field to support the SCIM spec */
+   version TEXT,
+
+   /* The email for the user */
+   email TEXT,
+
+   /* The display name for the user */
+   display_name TEXT,
+
+   /* The POSIX-compatible name for the user */
+   posix_name TEXT,
+
+   /* The /etc/shadow entry for the user */
+   shadow TEXT,
+
+   /* The home directory for the user */
+   homedir TEXT,
+
    /* Add Primary Key */
    PRIMARY KEY(id)
 
 );
 
-/* Stores metadata about actvie sessions */ 
+/* Automatically update the last_modified and version columns if and only if
+   user metadata related to SCIM changes. */
+CREATE FUNCTION update_lastmodified_version() RETURNS TRIGGER
+   LANGUAGE plpgsql
+   AS $$
+BEGIN
+   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+   /* Generate a random 16-character hex string. */
+   ; NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
+      FROM generate_series(1, 16))
+   ; RETURN NEW; END; $$;
+
+CREATE TRIGGER update_licensed_users_version
+   BEFORE INSERT OR UPDATE OF
+      user_name, locked, is_admin, user_id, email, display_name, posix_name, shadow, homedir
+   ON licensed_users
+FOR EACH ROW
+EXECUTE PROCEDURE update_lastmodified_version();
+
+/* Stores metadata about actvie sessions */
 CREATE TABLE active_session_metadata(
 
    /* The ID of the session which this row describes */
@@ -252,4 +295,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230706014007082846664', 'Desert Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230711142351898394401', 'Desert Sunflower');
