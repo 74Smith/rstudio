@@ -25,7 +25,8 @@ import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
-import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksMessageEventData;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksMessageData;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksMessageMethod;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeData;
 
 import com.google.gwt.core.client.GWT;
@@ -46,9 +47,11 @@ public class DatabricksPane extends WorkbenchPane
       globalDisplay_ = globalDisplay;
       commands_ = commands;
       userPrefs_ = userPrefs;
+      _databricksThemeData = new DatabricksThemeData();
+      _databricksThemeData.setTheme();
 
       ensureWidget();
-      initializeMessageListeners(frame_.getWindow(), DATABRICKS_UI_URL, DATABRICKS_RPC_PREFIX);
+      initializeMessageListeners(frame_.getWindow(), DATABRICKS_UI_URL, DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
    }
 
    @Override
@@ -94,30 +97,37 @@ public class DatabricksPane extends WorkbenchPane
       $wnd.addEventListener('message', callback);
    }-*/;
 
-   private void onMessage(DatabricksMessageEventData data, WindowEx source, String origin)
+   private void onMessage(DatabricksMessageData data, WindowEx source, String origin)
    {
       // TODO: clean up handling and separate handling for each method
-      Debug.log("DatabricksPane.onMessage: method: " + data.getMethod(true, DATABRICKS_RPC_PREFIX));
-      String method = data.getMethod(true, DATABRICKS_RPC_PREFIX);
-      if (method.equals("theme")) {
-         DatabricksThemeData themeData = new DatabricksThemeData();
-         themeData.setTheme();
-         postMessage(frame_.getWindow(), DATABRICKS_UI_URL, themeData.getTheme());
+      String method = data.getMethod();
+      Debug.log("DatabricksPane.onMessage: method = " + method);
+      if (data.getMethod().equals(DatabricksMessageMethod.INIT)) {
+         DatabricksMessageData response = DatabricksMessageData.createData(
+            DatabricksMessageMethod.THEME,
+            _databricksThemeData.getTheme(),
+            data.getId()
+         );
+         postMessage(frame_.getWindow(), DATABRICKS_UI_URL, response);
       } else {
          Debug.log("DatabricksPane.onMessage: unknown method: " + method);
       }
    }
 
    private native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject data) /*-{
+      console.log("[ide] postMessage: " + JSON.stringify(data));
       requestSource.postMessage(data, origin);
    }-*/;
 
+   // TODO - this is a hack to get the databricks pane to show up. We need to include
+   // the databricks UI as a submodule or otherwise include it in the build.
    private final String DATABRICKS_UI_URL = "http://127.0.0.1:3003";
-   private final String DATABRICKS_RPC_PREFIX = "databricks-ui-";
+   
    private GlobalDisplay globalDisplay_;
    private final Commands commands_;
    private UserPrefs userPrefs_;
    private RStudioThemedFrame frame_;
    private HtmlMessageListener htmlMessageListener_;
+   private DatabricksThemeData _databricksThemeData;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }

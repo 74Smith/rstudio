@@ -17,19 +17,48 @@ package org.rstudio.studio.client.workbench.views.databricks.message;
 
 import com.google.gwt.core.client.JavaScriptObject;
 
-public class DatabricksMessageEventData extends JavaScriptObject {
-    protected DatabricksMessageEventData() {}
+public class DatabricksMessageData extends JavaScriptObject {
+    protected DatabricksMessageData() {}
 
-    public final native String getMethod(boolean removePrefix, String prefix) /*-{
-        return removePrefix && this.method.startsWith(prefix) ? this.method.substring(prefix.length) : this.method;
+    public static DatabricksMessageData createData(String method, JavaScriptObject params, String id) {
+        DatabricksMessageData data = create();
+        data.setMethod(method);
+        data.setParams(params);
+        data.setId(id);
+        data.setJsonrpc("2.0");
+        return data;
+    }
+
+    public static native DatabricksMessageData create() /*-{
+        return {};
+    }-*/;
+
+    public final native void setMethod(String method) /*-{
+        this.method = method;
+    }-*/;
+
+    public final native String getMethod() /*-{
+        return this.method;
+    }-*/;
+
+    public final native void setParams(JavaScriptObject params) /*-{
+        this.params = params;
     }-*/;
 
     public final native JavaScriptObject getParams() /*-{
         return this.params;
     }-*/;
 
+    public final native void setId(String id) /*-{
+        this.id = id;
+    }-*/;
+
     public final native String getId() /*-{
         return this.id;
+    }-*/;
+
+    public final native void setJsonrpc(String jsonrpc) /*-{
+        this.jsonrpc = jsonrpc;
     }-*/;
 
     public final native String getJsonrpc() /*-{

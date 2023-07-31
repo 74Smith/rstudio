@@ -22,7 +22,10 @@ public class DatabricksThemeData {
 
    // TODO: grab the theming colours from the actual theme
    public final native void setTheme() /*-{
-      this.theme = { 'color': 'red' };
+      this.theme = {
+         'color': 'red',
+         'padding': '5rem'
+      };
    }-*/;
 
    public final native JavaScriptObject getTheme() /*-{
