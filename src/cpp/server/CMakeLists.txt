@@ -110,8 +110,10 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
-   user_service/UserService.cpp
+   user_service/AuthTokenStore.cpp
    user_service/NssConfig.cpp
+   user_service/UserService.cpp
+   user_service/UserServiceRpc.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp
@@ -431,7 +433,9 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp
      openid_auth/TokenStoreTests.cpp
+     user_service/AuthTokenStoreTests.cpp
      user_service/NssConfigTests.cpp
+     user_service/UserServiceRpcTests.cpp
      vscode/VSCodeTests.cpp
   )
 

@@ -15,6 +15,8 @@
 
 #include "UserService.hpp"
 
+#include <boost/date_time/posix_time/posix_time.hpp>
+
 #include <core/FileUtils.hpp>
 
 #include <core/activation/Activation.hpp>
@@ -22,6 +24,7 @@
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
+#include <shared_core/system/Crypto.hpp>
 
 #include <core/LogOptions.hpp>
 #include <core/system/Environment.hpp>
@@ -29,13 +32,21 @@
 #include <core/system/PosixUser.hpp>
 #include <core/FileSerializer.hpp>
 
+#include <server_core/ServerDatabase.hpp>
+
 #include <server/ServerConstants.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerUriHandlers.hpp>
 
+#include <server/session/ServerSessionRpc.hpp>
+
 #include "NssConfig.hpp"
+#include "NssToken.hpp"
+#include "UserServiceRpc.hpp"
+#include "IAuthTokenStore.hpp"
+#include "AuthTokenStore.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -53,6 +64,21 @@ static constexpr const char* kWorkbenchNssConfigPath =
 static constexpr const char* kUserServiceSocket = "user-service.socket";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
+static constexpr const char* kUserServiceGenerateTokenEndpoint =
+    "/user_service/generate_token";
+static constexpr const char* kUserServiceListTokensEndpoint =
+    "/user_service/list_tokens";
+static constexpr const char* kUserServiceRevokeTokenEndpoint =
+    "/user_service/revoke_token";
+    
+IAuthTokenStore& tokenStore()
+{
+   static const auto getConnection = []() {
+      return server_core::database::getConnection();
+   };
+   static AuthTokenStore store(getConnection);
+   return store;
+}
 
 void registerUserServiceProcess()
 {
@@ -88,6 +114,15 @@ void registerUserServiceProcess()
 void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    LOG_DEBUG_MESSAGE("Proxying SCIM request to user service");
+
+   if(!tokenStore().validateRequest(ptrConnection->request()))
+   {
+      LOG_ERROR_MESSAGE("Invalid token in SCIM request");
+      ptrConnection->response().setError(http::status::Unauthorized, "Invalid token");
+      ptrConnection->writeResponse();
+      return;
+   }
+
    boost::shared_ptr<http::LocalStreamAsyncClient> pClient(
        new http::LocalStreamAsyncClient(
            ptrConnection->ioService(),
@@ -167,8 +202,27 @@ Error initialize()
 
       // register the user service process
       LOG_INFO_MESSAGE("Enabling user provisioning");
+      tokenStore().addValidToken(nss::kNssToken, "NSS Token", Scope::READ, boost::posix_time::not_a_date_time, false, true);
       registerUserServiceProcess();
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
+      session_rpc::addHandler(
+          kUserServiceGenerateTokenEndpoint,
+          [](const std::string& username,
+             boost::shared_ptr<core::http::AsyncConnection> pConnection)
+          { generateTokenHandler(pConnection, tokenStore()); },
+          false);
+      session_rpc::addHandler(
+          kUserServiceListTokensEndpoint,
+          [](const std::string& username,
+             boost::shared_ptr<core::http::AsyncConnection> pConnection)
+          { listTokensHandler(pConnection, tokenStore()); },
+          false);
+      session_rpc::addHandler(
+          kUserServiceRevokeTokenEndpoint,
+          [](const std::string& username,
+             boost::shared_ptr<core::http::AsyncConnection> pConnection)
+          { revokeTokenHandler(pConnection, tokenStore()); },
+          false);
    }
 
    return Success();

@@ -1,0 +1,128 @@
+/*
+ * UserServiceRpc.hpp
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#ifndef USER_SERVICE_RPC
+#define USER_SERVICE_RPC
+
+#include <core/http/AsyncConnection.hpp>
+
+#include "IAuthTokenStore.hpp"
+
+namespace rstudio {
+namespace server {
+namespace user_service {
+
+/**
+ * @brief Generates a new token for the user.
+ *
+ * @param pConnection The connection to respond to.
+ * @param tokenStore The token store to use.
+ *
+ * This function is a handler for a json rpc request to the server for
+ * generating a new token for the user service. It adds generated token to the
+ * token store, and responds with the token. 
+ * 
+ * The request should be of the form:
+ * {
+ *    "method":"/generate-user-service-token",
+ *    "params":[{
+ *                "name"    : string,
+ *                "scope"   : "WRITE"|"READ",
+ *                "duration": int (days)
+ *             }]
+ * }
+ *
+ * The response will be of the form:
+ * {
+ *   "result": boolean,
+ *   "token": string,
+ * }
+ *
+ */
+void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore);
+
+/**
+ * @brief Lists all tokens for the user.
+ *
+ * @param pConnection The connection to respond to.
+ * @param tokenStore The token store to use.
+ *
+ * This function is a handler for a json rpc request to the server for listing
+ * all tokens for the user service. It responds with a list of all tokens
+ * currently in the user token store, omitting any tokens that are ephemeral.
+ *
+ * The request should be of the form:
+ * {
+ *   "method":"/list-user-service-tokens",
+ *   "params":[]
+ * }
+ *
+ * The response will be of the form:
+ * {
+ *   "result": boolean,
+ *   "tokens": [
+ *    {
+ *       "name": string,
+ *       "token": string,
+ *       "scope": "WRITE"|"READ",
+ *       "created": string (ISO 8601 date),
+ *       "expires": string (ISO 8601 date),
+ *       "last_used": string (ISO 8601 date)
+ *    }
+ *  ]
+ * }
+ *
+ * Note that the token returned is a scrubbed key that only shows the first four
+ * characters of the token for identification purposes.
+ */
+void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore);
+
+/**
+ * @brief Revokes a token for the user.
+ * 
+ * @param pConnection The connection to respond to.
+ * @param tokenStore The token store to use.
+ * 
+ * This function is a handler for a json rpc request to the server for revoking
+ * a token for the user service. It removes the token from the token store and the database.
+ * 
+ * The request should be of the form:
+ * {
+ *    "method":"/revoke-user-service-token",
+ *    "params":[{
+ *               "name" : string
+ *              }]
+ * }
+ * 
+ * Or, to revoke all tokens, simply pass an empty array as the params:
+ * {
+ *   "method":"/revoke-user-service-token",
+ *   "params":[]
+ * }
+ * 
+ * The response will return the tokens that were successfully revoked, if any:
+ * {
+ *  "result": boolean,
+ *  "revoked": [string]
+ * }
+ * 
+*/
+void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore);
+
+} // namespace user_service
+} // namespace server
+} // namespace rstudio
+
+#endif // USER_SERVICE_HELPERS
