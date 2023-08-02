@@ -189,7 +189,7 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
     const job = this.props.job;
     const href = window.location.pathname + '?job=' + encodeURIComponent(job.id);
 
-    if (window.JOB_WINDOW_HANDLE == null || !window.JOB_WINDOW_HANDLE.location.href) {
+    if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE?.closed) {
       window.JOB_WINDOW_HANDLE = window.open(href, '_blank');
     } else {
       window.JOB_WINDOW_HANDLE.location.assign(href);
