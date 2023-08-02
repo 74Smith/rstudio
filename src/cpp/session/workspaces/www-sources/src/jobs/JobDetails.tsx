@@ -70,14 +70,14 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
             { job.status }
           </div>
           { this.props.embedded && (
-            <a 
-              style= { { fontSize: 'var(--font-regular)' } }
-              href="#" 
-              title={ job.name } 
+            <button 
+              style={ { marginTop: '4px', fontSize: 'var(--font-regular)' } }
+              className="btn btn-default"
+              title={ `Job details for ${job.name}` } 
               onClick={ this.navigate }
             >
               Details <span className="glyphicon bi-window" />
-            </a>
+            </button>
           ) }
         </div>
         <h3>{ job.name }</h3>
@@ -185,7 +185,7 @@ export default class JobDetails extends React.Component<IJobDetailsProps> {
 
   // only have one job window open at a time, this breaks down if they navigate away
   // but it works well enough otherwise
-  public navigate(e: React.MouseEvent<HTMLAnchorElement>) {
+  public navigate(e: React.MouseEvent<HTMLElement>) {
     const job = this.props.job;
     const href = window.location.pathname + '?job=' + encodeURIComponent(job.id);
 
