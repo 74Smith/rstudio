@@ -14,7 +14,6 @@
  */
 
 import { INewSession } from '../client/Interface';
-import { AUTO_JOIN_LONG as AJL, AUTO_JOIN_VERY_LONG as AJVL } from '../client/Timing';
 import alert, { dismissAlert } from './Alerts';
 
 import HomepageClient from '../client/HomepageClient';
@@ -22,8 +21,6 @@ import React from 'react';
 
 export function showAutoJoinAlert(client: HomepageClient, newSession?: INewSession | null) {
   if (newSession) {
-    const title = newSession.name ? `Auto-joining "${newSession.name}"` : 'Auto-joining session';
-    const description = newSession.name ? `"${newSession.name}" will be auto-joined when ready.` : 'Session will be auto-joined when ready.';
     const style = {
       border: '1px solid var(--grey35)',
       padding: '0.2em',
@@ -33,21 +30,35 @@ export function showAutoJoinAlert(client: HomepageClient, newSession?: INewSessi
       backgroundColor: 'rgb(var(--black-s),15%)'
     } as React.CSSProperties;
 
+    const sessionName = newSession.name ? `“${newSession.name}”` : 'Session';
+
+    // Don't leave users hanging on sessions that fail to start. Instead, change
+    // the nature of the alert entirely.
+    if ([ 'canceled', 'killed', 'failed', 'finished' ].includes(newSession.activity_state ?? '')) {
+      alert({
+        title: 'Session Failed to Start',
+        description: `${sessionName} did not start correctly and cannot be opened.`,
+        type: 'error',
+        dismissText: 'Close',
+        onDismiss: () => client.setPendingAutoJoin()
+      }, 'auto-join-session');
+      return;
+    }
+
     const diff = Date.now() - newSession.when;
     // show either minutes or seconds as a single number
-    const formattedTime = diff < 60_000 ? `${Math.floor(diff / 1000)} s` : `${Math.floor(diff / 60_000)} m`;
+    const formattedTime = diff < 300_000 ? `${Math.floor(diff / 1000)}\u00A0s` : `${Math.floor(diff / 60_000)}\u00A0m`;
 
     alert({
-      title,
-      description,
-      type: diff < AJL ? 'info' : ( diff < AJVL ? 'warn' : 'error'),
-      dismissText: 'Cancel Auto-join',
+      title: 'Starting Session',
+      description: `${sessionName} will open when ready. Waiting on session to start (${formattedTime}).`,
+      type: 'info',
+      dismissText: 'Cancel',
       children: (
         <>
-          { diff < AJL ? null :
-            <div style={ { marginTop: '0.5em' } }>Session is taking { diff < AJVL ? 'slightly' : 'much' } longer than usual to start ({ formattedTime })</div>
-          }
-          <div style={ { marginTop: '0.5em' } }>Press <span style={ style }>Escape</span> or click &ldquo;Cancel Auto-join&rdquo; to cancel</div>
+          { !!newSession.status_detail && <><hr/><div style={ { marginTop: '0.5em' } }>{ newSession.status_detail }</div></> }
+          <hr/>
+          <div style={ { marginTop: '0.5em' } }>Press <span style={ style }>Escape</span> or click &ldquo;Cancel&rdquo; to remain on this page.</div>
         </>
       ),
       onDismiss: () => {
