@@ -156,25 +156,29 @@ To switch to the newer VS Code components:
 
 1. Complete the [Upgrade Procedures](#upgrade-procedures) section below.
 1. For reference, make a backup copy of the existing `/etc/rstudio/vscode.conf` file.
-1. Then, run: `rstudio-server configure-vs-code`.
+1. Then, run: 
+
+    ```bash
+    rstudio-server configure-vs-code
+    ```
 
 This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor. 
 
 See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
 
-### Upgrading to Version 2023.03.0+ {#upgrading-to-version-2023.03.0}
+## Upgrading to Version 2023.03.0+ {#upgrading-to-version-2023.03.0}
 
 There are no additional requirements to upgrade to version 2023.03.0+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
-### Upgrading to Version 2023.03.1+ {#upgrading-to-version-2023.03.1}
+## Upgrading to Version 2023.03.1+ {#upgrading-to-version-2023.03.1}
 
 There are no additional requirements to upgrade to version 2023.03.1+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
-### Upgrading to Version 2023.06.0+ {#upgrading-to-version-2023.06.0}
+## Upgrading to Version 2023.06.0+ {#upgrading-to-version-2023.06.0}
 
 There are no additional requirements to upgrade to version 2023.06.0+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
-### Upgrading to Version 2023.06.1+ {#upgrading-to-version-2023.06.1}
+## Upgrading to Version 2023.06.1+ {#upgrading-to-version-2023.06.1}
 
 There are no additional requirements to upgrade to version 2023.06.1+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
@@ -187,9 +191,22 @@ Review the applicable Upgrade - Administrative Requirements sections (above) for
 There are additional configuration requirements that must be satisfied for a successful upgrade. Failure to do so may result in an unsuccessful upgrade with configuration issues.
 
 1. Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).
-2. Check if there are any active sessions running: `sudo rstudio-server active-sessions`
-    - If there are active sessions, then [suspend all](../server_management/core_administrative_tasks.html#managing-active-sessions) active user sessions: `sudo rstudio-server suspend-all`.
-3. Put the old version of the server into [offline mode](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline): `sudo rstudio-server offline`.
+2. Check if there are any active sessions running: 
+  
+    ```bash
+    sudo rstudio-server active-sessions
+    ```
+  
+  - If there are active sessions, then [suspend all](../server_management/core_administrative_tasks.html#managing-active-sessions) active user sessions: 
+    
+    ```bash
+    sudo rstudio-server suspend-all
+    ```
+3. Put the old version of the server into [offline mode](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline):
+  
+    ```bash
+    sudo rstudio-server offline
+    ```
 4. Download and upgrade Workbench:
 
 ::: {.panel-tabset}
@@ -232,17 +249,22 @@ $ sudo zypper install rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-x8
 ```
 :::
 
-  :::{.callout-note}
-  For older versions of RStudio/Workbench, please review the [Previous Versions](https://docs.posit.co/previous-versions/) page.
-  :::
-
-<ol start="5">
-<li>Restart the server: <code>sudo rstudio-server restart</code>.</li>
-<li>Put the new version [online](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline): <code>sudo rstudio-server online</code>.</li>
-</ol>
-
 :::{.callout-note}
-The service will never be truly down (in the sense that users see a failure to connect). The offline mode keeps users from trying to start new sessions while you’re doing the upgrade.
+For older versions of RStudio/Workbench, please review the [Previous Versions](https://docs.posit.co/previous-versions/) page.
 :::
 
-Your configuration and settings remain unchanged from the previous version, and if you are running Workbench, your license status will remain untouched as well.
+5. Restart the server:
+
+    ```bash
+    sudo rstudio-server restart
+    ```
+
+6. Put the new version [online](../server_management/core_administrative_tasks.html#taking-the-workbench-server-offline):
+
+    ```bash
+    sudo rstudio-server online
+    ```
+
+The service will never be truly down (in the sense that users see a failure to connect). The offline mode keeps users from trying to start new sessions while you’re doing the upgrade.
+
+Your configuration and settings remain unchanged from the previous version, and if you are running Workbench, your license status remains untouched as well.

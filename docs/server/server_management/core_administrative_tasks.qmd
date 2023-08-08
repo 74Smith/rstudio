@@ -316,26 +316,5 @@ When the Workbench server is taken offline all RStudio Pro Sessions will be susp
 
 {{< include ../upgrade/includes/upgrade-behavior.qmd >}}
 
-To upgrade to a new version of Posit Workbench you simply install the new version:
+To upgrade to a new version of Posit Workbench, please use our [Upgrade](../upgrade/upgrade.qmd) documentation.
 
-:::{.panel-tabset}
-# Debian/Ubuntu
-
-```bash
-$ sudo gdebi <posit-workbench-package.deb>
-```
-
-# RedHat/CentOS:
-
-```bash
-$ sudo yum install <posit-workbench-package.rpm>
-```
-
-# openSUSE/SLES:
-
-```bash
-$ sudo zypper install <posit-workbench-package.rpm>
-```
-:::
-
-For complete upgrade procedures and requirements, see the [Upgrade](../upgrade/upgrade.qmd) section.
