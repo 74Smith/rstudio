@@ -51,7 +51,7 @@ public class DatabricksPane extends WorkbenchPane
       _databricksThemeData.setTheme();
 
       ensureWidget();
-      initializeMessageListeners(frame_.getWindow(), DATABRICKS_UI_URL, DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
+      initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
    }
 
    @Override
@@ -68,19 +68,14 @@ public class DatabricksPane extends WorkbenchPane
       frame_.setSize("100%", "100%");
       frame_.setStylePrimaryName("rstudio-HelpFrame"); // maybe create rstudio-DatabricksFrame?
       ElementIds.assignElementId(frame_.getElement(), ElementIds.DATABRICKS_FRAME);
-      frame_.setUrl(DATABRICKS_UI_URL);
+      frame_.setUrl("js/databricks/index.html");
       return new AutoGlassPanel(frame_);
    }
 
-   private native void initializeMessageListeners(JavaScriptObject frameWindow, String origin, String rpcPrefix) /*-{
+   private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
       var self = this;
       var callback = $entry(function(event) {
          console.log("[ide] message received: " + JSON.stringify(event.data));
-
-         if (event.origin !== origin) {
-            console.log("[ide] origin mismatch: " + event.origin + " != " + origin);
-            return;
-         }
 
          var eventMethod = event.data.method;
          if (eventMethod && !eventMethod.startsWith(rpcPrefix)) {
@@ -90,14 +85,13 @@ public class DatabricksPane extends WorkbenchPane
 
          self.@org.rstudio.studio.client.workbench.views.databricks.DatabricksPane::onMessage(*)(
             event.data,
-            event.source,
-            event.origin
+            event.source
          );
       });
       $wnd.addEventListener('message', callback);
    }-*/;
 
-   private void onMessage(DatabricksMessageData data, WindowEx source, String origin)
+   private void onMessage(DatabricksMessageData data, WindowEx source)
    {
       // TODO: clean up handling and separate handling for each method
       String method = data.getMethod();
@@ -108,7 +102,7 @@ public class DatabricksPane extends WorkbenchPane
             _databricksThemeData.getTheme(),
             data.getId()
          );
-         postMessage(frame_.getWindow(), DATABRICKS_UI_URL, response);
+         postMessage(frame_.getWindow(), GWT.getHostPageBaseURL(), response);
       } else {
          Debug.log("DatabricksPane.onMessage: unknown method: " + method);
       }
@@ -119,10 +113,6 @@ public class DatabricksPane extends WorkbenchPane
       requestSource.postMessage(data, origin);
    }-*/;
 
-   // TODO - this is a hack to get the databricks pane to show up. We need to include
-   // the databricks UI as a submodule or otherwise include it in the build.
-   private final String DATABRICKS_UI_URL = "http://127.0.0.1:3003";
-   
    private GlobalDisplay globalDisplay_;
    private final Commands commands_;
    private UserPrefs userPrefs_;
