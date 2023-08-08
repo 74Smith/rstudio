@@ -7,7 +7,6 @@ aliases:
     - /r-sessions.html#kerberos
     - /r_sessions/kerberos.html
     - /r_sessions/kerberos
-    - /access_and_security/pam_sessions.html
     - /rstudio_pro_sessions/kerberos.html
 ---
 
