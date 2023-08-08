@@ -144,7 +144,7 @@ Additionally, both the Posit Workbench and Job Launcher root certificates need t
 
 ### Job Launcher and PAM Sessions
 
-PAM Sessions work slightly differently when used with Launcher sessions. See [PAM sessions with the Job Launcher](../rstudio_pro_sessions/pam_sessions.qmd#pam-sessions-with-the-job-launcher) for more information.
+PAM Sessions work slightly differently when used with Launcher sessions. See [PAM sessions with the Job Launcher](../access_and_security/pam_sessions.qmd#pam-sessions-with-the-job-launcher) for more information.
 
 ### Authentication
 
