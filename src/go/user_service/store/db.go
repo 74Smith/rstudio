@@ -34,11 +34,8 @@ import (
 
 // TODO: Do we need to store password, locale, externalId, groups?
 type sqlUser struct {
-	ID           int64
-	Created      time.Time
-	LastModified time.Time
-	UID          string `scim:"id"`
-	Version      string `scim:"meta.version"`
+	ID      string `scim:"id"`
+	Version string `scim:"meta.version"`
 	// This will be whatever we get from the IdP, which is usually (but not
 	// always) an email. Workbench currently writes into the licensed_users
 	// table the user_name value provided by the IdP, so that's what we must
@@ -69,8 +66,6 @@ func newUserFromResource(r *prop.Resource) (*sqlUser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("facade: %w", err)
 	}
-	u.Created = time.Unix(u.CreatedInt, 0)
-	u.LastModified = time.Unix(u.LastModifiedInt, 0)
 	return &u, nil
 }
 
@@ -83,8 +78,6 @@ func (u *sqlUser) MustResource() *prop.Resource {
 }
 
 func (u *sqlUser) Resource() (*prop.Resource, error) {
-	u.CreatedInt = u.Created.Unix()
-	u.LastModifiedInt = u.LastModified.Unix()
 	resource, err := facade.Export(u, userResourceType)
 	if err != nil {
 		return nil, err
@@ -98,18 +91,18 @@ func (u *sqlUser) Resource() (*prop.Resource, error) {
 	if nav.Dot("location").HasError() {
 		return nil, nav.Error()
 	}
-	location := userResourceType.Endpoint() + "/" + u.UID
+	location := userResourceType.Endpoint() + "/" + u.ID
 	return resource, nav.Replace(location).Error()
 }
 
-type sqlDB struct {
+type UserStore struct {
 	db *sql.DB
 }
 
 //go:embed CreateTables.sqlite
 var createTablesSqlite string
 
-func NewUserDB(o *DBOptions) (*sqlDB, error) {
+func NewUserDB(o *DBOptions) (*UserStore, error) {
 	switch o.Provider {
 	case "memory":
 		return newSqliteUserDB(":memory:")
@@ -124,7 +117,7 @@ func NewUserDB(o *DBOptions) (*sqlDB, error) {
 	}
 }
 
-func newSqliteUserDB(database string) (*sqlDB, error) {
+func newSqliteUserDB(database string) (*UserStore, error) {
 	createTables := true
 	if database != ":memory:" {
 		if _, err := os.Stat(database); err == nil {
@@ -135,101 +128,70 @@ func newSqliteUserDB(database string) (*sqlDB, error) {
 	if err != nil {
 		return nil, err
 	}
-	if createTables {
-		_, err = s.Exec(createTablesSqlite)
-		if err != nil {
-			return nil, err
-		}
+	if !createTables {
+		return &UserStore{s}, nil
 	}
-	migrate := false
-	var version string
-	err = s.QueryRow(`SELECT current_version FROM schema_version WHERE release_name = 'SCIM'`).
-		Scan(&version)
-	if errors.Is(err, sql.ErrNoRows) || version != "1" {
-		migrate = true
+	if _, err = s.Exec(createTablesSqlite); err != nil {
+		return nil, err
 	}
-	if migrate {
-		_, err = s.Exec(`
-/* Additional user attributes for SCIM. */
-CREATE TABLE IF NOT EXISTS licensed_users_ext(
-   created DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-   last_modified DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-   email text,
-   posix_name text,
-   display_name text,
-   shadow text,
-   uuid text NOT NULL,
-   version text NOT NULL,
-   id integer NOT NULL,
-   FOREIGN KEY (id) REFERENCES licensed_users(id) ON DELETE CASCADE
-);
-
-CREATE TRIGGER IF NOT EXISTS licensed_users_modified
-  AFTER UPDATE ON licensed_users_ext
-BEGIN
-  UPDATE
-    licensed_users_ext
-  SET
-    last_modified = CURRENT_TIMESTAMP
-  WHERE
-    ROWID = new.ROWID;
-END;
-
-/* TODO: Index on UUID. */
-
-INSERT INTO schema_version (current_version, release_name) VALUES ('1', 'SCIM');
-`)
-		if err != nil {
-			return nil, err
-		}
-	}
-	return &sqlDB{s}, err
+	return &UserStore{s}, nil
 }
 
-func (d *sqlDB) Clear(ctx context.Context) error {
-	_, err := d.db.ExecContext(ctx, `DELETE FROM licensed_users`)
+// Clear drops all user records from the database.
+func (s *UserStore) Clear(ctx context.Context) error {
+	_, err := s.db.ExecContext(ctx, `DELETE FROM licensed_users`)
 	return err
 }
 
-func (d *sqlDB) Insert(ctx context.Context, resource *prop.Resource) error {
+func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	u, err := newUserFromResource(resource)
 	if err != nil {
 		return err
 	}
-	// Sync the resource input with what we can actually store so that the
-	// user sees the right representation.
-	*resource = *u.MustResource()
-	tx, err := d.db.BeginTx(ctx, nil)
-	if err != nil {
-		return err
-	}
-	defer tx.Rollback()
-	res, err := tx.ExecContext(ctx,
-		`INSERT INTO licensed_users(user_name, locked, last_sign_in, is_admin, user_id) VALUES (?, ?, ?, ?, ?) RETURNING id`,
+	res, err := s.db.ExecContext(ctx, `
+INSERT INTO licensed_users
+  (user_name,
+  locked,
+  last_sign_in,
+  is_admin,
+  user_id,
+  email,
+  posix_name,
+  display_name,
+  shadow)
+VALUES
+  (?, ?, ?, ?, ?, ?, ?, ?, ?)
+RETURNING id`,
 		u.UserName, !u.Active, time.Unix(0, 0).Format(time.RFC3339),
-		u.Admin, u.UserID)
+		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
+		u.Password)
 	if err != nil {
 		return err
 	}
-	u.ID, err = res.LastInsertId()
+	ret, err := res.LastInsertId()
 	if err != nil {
 		return err
 	}
-	_, err = tx.ExecContext(ctx,
-		`INSERT INTO licensed_users_ext(email, posix_name, display_name, shadow, uuid, version, id) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-		u.Email, u.POSIXName, u.DisplayName, u.Password, u.UID,
-		u.Version, u.ID)
+	id := fmt.Sprintf("%d", ret)
+	// Update the contents of the resource pointer to reflect the current
+	// state of the database. We need a separate query here because the
+	// RETURNING clause does not account for updates made by the triggers we
+	// use.
+	written, err := s.Get(ctx, id, nil)
 	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	*resource = *written
+	return nil
 }
 
-func (m *sqlDB) Get(ctx context.Context, id string, _ *crud.Projection) (*prop.Resource, error) {
+func (s *UserStore) Get(ctx context.Context, id string, _ *crud.Projection) (*prop.Resource, error) {
 	var u sqlUser
-	err := m.db.QueryRowContext(ctx, `
+	var created string
+	var lastModified string
+	err := s.db.QueryRowContext(ctx, `
 SELECT
-  uuid,
+  id,
   created,
   last_modified,
   version,
@@ -242,33 +204,35 @@ SELECT
   posix_name,
   email
 FROM
-  licensed_users_ext
-INNER JOIN licensed_users USING(id) WHERE uuid = ?`, id).
-		Scan(&u.UID, &u.Created, &u.LastModified, &u.Version,
+  licensed_users
+WHERE id = ?`, id).
+		Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: user not found", spec.ErrNotFound)
 	}
+	u.CreatedInt, u.LastModifiedInt, err = parseTimestamps(created,
+		lastModified)
 	if err != nil {
 		return nil, err
 	}
 	return u.Resource()
 }
 
-func (m *sqlDB) Count(ctx context.Context, filter string) (int, error) {
+func (s *UserStore) Count(ctx context.Context, filter string) (int, error) {
 	// Unfortunately, go-scim likes to count up the total results in a
 	// separate database query. This seems pretty silly but I guess we have
 	// to implement it.
 	count := 0
 	if len(filter) == 0 { // Fast path.
-		err := m.db.QueryRowContext(ctx,
+		err := s.db.QueryRowContext(ctx,
 			`SELECT count() FROM licensed_users`).Scan(&count)
 		return count, err
 	}
-	rows, err := m.db.QueryContext(ctx, `
+	rows, err := s.db.QueryContext(ctx, `
 SELECT
-  uuid,
+  id,
   created,
   last_modified,
   version,
@@ -281,17 +245,23 @@ SELECT
   posix_name,
   email
 FROM
-  licensed_users_ext
-INNER JOIN licensed_users USING(id)`)
+  licensed_users`)
 	if err != nil {
 		return 0, err
 	}
 	defer rows.Close()
 	var u sqlUser
+	var created string
+	var lastModified string
 	for rows.Next() {
-		err = rows.Scan(&u.UID, &u.Created, &u.LastModified, &u.Version,
+		err = rows.Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
+		if err != nil {
+			return count, err
+		}
+		u.CreatedInt, u.LastModifiedInt, err = parseTimestamps(created,
+			lastModified)
 		if err != nil {
 			return count, err
 		}
@@ -312,7 +282,7 @@ INNER JOIN licensed_users USING(id)`)
 	return count, rows.Err()
 }
 
-func (d *sqlDB) Replace(ctx context.Context, ref *prop.Resource, replacement *prop.Resource) error {
+func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement *prop.Resource) error {
 	current, err := newUserFromResource(ref)
 	if err != nil {
 		return err
@@ -321,22 +291,20 @@ func (d *sqlDB) Replace(ctx context.Context, ref *prop.Resource, replacement *pr
 	if err != nil {
 		return err
 	}
-	*replacement = *update.MustResource()
-	tx, err := d.db.BeginTx(ctx, nil)
+	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	var id int
 	var version string
 	// This initial query checks for version mismatches (due to racing
 	// replacement operations), but that could be accomplished using WHERE
 	// version = ? in a later query. Its true purpose is to grab the ID
 	// column, which we don't otherwise have.
 	tx.QueryRowContext(ctx,
-		`SELECT id, version FROM licensed_users_ext WHERE uuid = ?`,
-		current.UID).
-		Scan(&id, &version)
+		`SELECT version FROM licensed_users WHERE id = ?`,
+		current.ID).
+		Scan(&version)
 	if errors.Is(err, sql.ErrNoRows) {
 		return fmt.Errorf("%w: user not found", spec.ErrNotFound)
 	}
@@ -350,36 +318,39 @@ func (d *sqlDB) Replace(ctx context.Context, ref *prop.Resource, replacement *pr
 UPDATE licensed_users
 SET
   locked = ?,
-  is_admin = ?
-WHERE
-  id = ?`, !update.Active, update.Admin, id)
-	if err != nil {
-		return err
-	}
-	_, err = tx.ExecContext(ctx, `
-UPDATE licensed_users_ext
-SET
+  is_admin = ?,
   email = ?,
   posix_name = ?,
   display_name = ?,
   shadow = ?,
   version = ?
 WHERE
-  uuid = ?`,
-		update.Email, update.POSIXName, update.DisplayName,
-		update.Password, update.Version, current.UID)
+  id = ?`, !update.Active, update.Admin, update.Email, update.POSIXName,
+		update.DisplayName, update.Password, update.Version, current.ID)
 	if err != nil {
 		return err
 	}
-	return tx.Commit()
+	if err = tx.Commit(); err != nil {
+		return err
+	}
+	// Update the contents of the replacement resource pointer to reflect
+	// the current state of the database. Again, we need a separate query
+	// here because the RETURNING clause does not account for updates made
+	// by the triggers we use.
+	written, err := s.Get(ctx, current.ID, nil)
+	if err != nil {
+		return err
+	}
+	*replacement = *written
+	return nil
 }
 
-func (m *sqlDB) Delete(ctx context.Context, resource *prop.Resource) error {
+func (s *UserStore) Delete(ctx context.Context, resource *prop.Resource) error {
 	// Let's not.
 	return nil
 }
 
-func (m *sqlDB) Query(ctx context.Context, filter string, sort *crud.Sort, pagination *crud.Pagination, _ *crud.Projection) ([]*prop.Resource, error) {
+func (s *UserStore) Query(ctx context.Context, filter string, sort *crud.Sort, pagination *crud.Pagination, _ *crud.Projection) ([]*prop.Resource, error) {
 	var candidates = make([]*prop.Resource, 0)
 	start := 1
 	limit := 2147483647 // This is IntMax. Sue me.
@@ -388,11 +359,11 @@ func (m *sqlDB) Query(ctx context.Context, filter string, sort *crud.Sort, pagin
 		limit = pagination.Count
 	}
 	// This uses window functions for basic pagination in pure SQL.
-	rows, err := m.db.QueryContext(ctx, `
+	rows, err := s.db.QueryContext(ctx, `
 SELECT * FROM (
   SELECT
     row_number() OVER ( ORDER BY id ) row_num,
-    uuid,
+    id,
     created,
     last_modified,
     version,
@@ -405,8 +376,7 @@ SELECT * FROM (
     posix_name,
     email
   FROM
-    licensed_users_ext
-  INNER JOIN licensed_users USING(id)
+    licensed_users
 ) t
 WHERE
   row_num >= ?
@@ -416,11 +386,18 @@ LIMIT ?`, start, limit)
 	}
 	defer rows.Close()
 	var u sqlUser
+	var created string
+	var lastModified string
 	var row int // Ignored, used for the window function.
 	for rows.Next() {
-		err = rows.Scan(&row, &u.UID, &u.Created, &u.LastModified,
-			&u.Version, &u.UserName, &u.DisplayName, &u.Active,
-			&u.Admin, &u.UserID, &u.Password, &u.POSIXName, &u.Email)
+		err = rows.Scan(&row, &u.ID, &created, &lastModified, &u.Version,
+			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
+			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
+		if err != nil {
+			return nil, err
+		}
+		u.CreatedInt, u.LastModifiedInt, err = parseTimestamps(created,
+			lastModified)
 		if err != nil {
 			return nil, err
 		}
@@ -454,4 +431,16 @@ LIMIT ?`, start, limit)
 		}
 	}
 	return candidates, nil
+}
+
+func parseTimestamps(created, modified string) (int64, int64, error) {
+	ctime, err := time.Parse(time.RFC3339Nano, created)
+	if err != nil {
+		return 0, 0, err
+	}
+	mtime, err := time.Parse(time.RFC3339Nano, modified)
+	if err != nil {
+		return 0, 0, err
+	}
+	return ctime.Unix(), mtime.Unix(), nil
 }

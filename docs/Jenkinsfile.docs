@@ -65,6 +65,7 @@ pipeline {
     string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
     booleanParam(name: 'FORCE_BUILD', defaultValue: false, description: 'Force all docs to build, even if there are not any changes')
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'If TRUE uploads the documents, otherwise only builds. Defaults to false')
+    booleanParam(name: 'IS_MAIN_BRANCH', defaultValue: true, description: 'If TRUE uploads the documents to /daily, otherwise uploads to <RSTUDIO_VERSION>/daily. Defaults to true')
   }
 
   environment {
@@ -177,7 +178,7 @@ pipeline {
             steps {
               withAWS(role: 'ide-build') {
                 s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
-                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${docVars[FLAVOR]['dailySuffix']}")
+                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${params.IS_MAIN_BRANCH ? '' : DOCS_VERSION + '/'}${docVars[FLAVOR]['dailySuffix']}")
               }
             }
           }

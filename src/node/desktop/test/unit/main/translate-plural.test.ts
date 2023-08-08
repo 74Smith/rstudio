@@ -18,7 +18,7 @@ import { assert } from 'chai';
 import { initI18n } from '../../../src/main/i18n-manager';
 import { t } from 'i18next';
 
-describe('WIP translate plural for i18next', () => {
+describe('translate plural for i18next', () => {
   initI18n();
   
   it('returns a localized string', () => {

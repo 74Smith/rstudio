@@ -179,7 +179,8 @@ pipeline {
                 string(name: "COMMIT_HASH", value: "${COMMIT_HASH}"),
                 string(name: "RSTUDIO_VERSION", value: "${RSTUDIO_VERSION_MAJOR}.${RSTUDIO_VERSION_MINOR}.${RSTUDIO_VERSION_PATCH}"),
                 booleanParam(name: "PUBLISH", value: params.PUBLISH),
-                booleanParam(name: "FORCE_BUILD", value: params.FORCE_BUILD)]
+                booleanParam(name: "FORCE_BUILD", value: params.FORCE_BUILD),
+                booleanParam(name: "IS_MAIN_BRANCH", value: env.BUILD_BRANCH == 'main')]
       }
     }
 

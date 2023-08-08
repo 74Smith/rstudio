@@ -174,7 +174,7 @@ func (suite *ApiSuite) TestLookup(c *check.C) {
 	var req *http.Request
 	var e scimError
 	var list service.QueryResponse
-	req = httptest.NewRequest("GET", "http://localhost/Users/1", nil)
+	req = httptest.NewRequest("GET", "http://localhost/Users/1000", nil)
 	res = httptest.NewRecorder()
 
 	suite.Router.ServeHTTP(res, req)

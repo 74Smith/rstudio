@@ -80,6 +80,12 @@ pipeline {
                   }
                 }
               }
+              //Archive the build
+              post {
+                success {
+                  archiveArtifacts artifacts: "package/linux/build-${FLAVOR}-${TYPE}/rstudio-*.${TYPE.toLowerCase()}", fingerprint: true
+                }
+              }
             }
 
             stage('Run GWT Unit Tests') {

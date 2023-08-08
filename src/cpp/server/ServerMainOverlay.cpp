@@ -46,7 +46,7 @@
 #include "ServerNginx.hpp"
 #include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
-#include "ServerUserService.hpp"
+#include "user_service/UserService.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerSessionExec.hpp"
 #include "ServerSharedStorage.hpp"

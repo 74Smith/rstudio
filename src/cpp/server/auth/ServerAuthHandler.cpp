@@ -436,7 +436,7 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
    *pLocked = true;
 
    Rowset rows;
-   Query userQuery = connection->query("SELECT user_name, user_id, last_sign_in, locked FROM licensed_users WHERE user_id = :uid OR user_name = :username")
+   Query userQuery = connection->query("SELECT posix_name, user_id, last_sign_in, locked FROM licensed_users WHERE user_id = :uid OR posix_name = :pn")
          .withInput(user.getUserId())
          .withInput(user.getUsername());
 
@@ -626,12 +626,16 @@ Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
    std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                 date_time::kIso8601Format);
    int locked = 0;
-   Query insertQuery = connection->query("INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin) VALUES (:un, :ui, :lk, :ls, :ia)")
+   Query insertQuery = connection->query(
+      "INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow) "
+      "VALUES (:un, :ui, :lk, :ls, :ia, '', :pn, :dn, '')")
          .withInput(user.getUsername())
          .withInput(user.getUserId())
          .withInput(locked)
          .withInput(currentTime)
-         .withInput(static_cast<int>(isAdmin));
+         .withInput(static_cast<int>(isAdmin))
+         .withInput(user.getUsername())
+         .withInput(user.getUsername());
 
    Error error = connection->execute(insertQuery);
    if (error)
@@ -754,6 +758,13 @@ Error isUserLicensed(const system::User& user,
             return Success();
          }
       }
+   }
+   else if (options().getOverlayOption("user-provisioning-enabled") == "1")
+   {
+      // When users are provisioned from an external identity provider, only
+      // existing users can be considered licensed.
+      *pLicensed = false;
+      return Success();
    }
    else
    {
@@ -916,7 +927,11 @@ boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string&
    END_LOCK_MUTEX
 
    // Make sure there's a database record for the user when creating the session
-   ensureDatabaseUser(username);
+   // *unless* users can be provisioned only by an external identity provider.
+   if (options().getOverlayOption("user-provisioning-enabled") != "1")
+   {
+      ensureDatabaseUser(username);
+   }
 
    metrics::setActiveUserSessionCount(activeSessions);
 

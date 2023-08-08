@@ -22,7 +22,6 @@ import (
 
 	"github.com/imulab/go-scim/pkg/v2/crud"
 	"github.com/imulab/go-scim/pkg/v2/prop"
-	"github.com/satori/go.uuid"
 	"gopkg.in/check.v1"
 )
 
@@ -37,16 +36,14 @@ var (
 )
 
 type DBSuite struct {
-	DB *sqlDB
+	DB *UserStore
 }
 
 func (suite *DBSuite) SetUpTest(c *check.C) {
 	// Prepopulate the database with 50 users before each test or benchmark.
-	user := sampleUser
 	for i := 0; i < 50; i++ {
-		user.UID = uuid.NewV4().String()
-		c.Assert(suite.DB.Insert(context.TODO(), user.MustResource()),
-			check.IsNil)
+		c.Assert(suite.DB.Insert(context.TODO(),
+			sampleUser.MustResource()), check.IsNil)
 	}
 }
 
@@ -65,28 +62,31 @@ func (suite *DBSuite) TestClear(c *check.C) {
 }
 
 func (suite *DBSuite) TestInsertion(c *check.C) {
-	user := sampleUser
-	user.UID = uuid.NewV4().String()
-	c.Check(suite.DB.Insert(context.TODO(), user.MustResource()),
-		check.IsNil)
-	count, err := suite.DB.Count(context.TODO(),
-		fmt.Sprintf("id eq \"%s\"", user.UID))
-	c.Check(err, check.IsNil)
-	c.Check(count, check.Equals, 1)
-	resource, err := suite.DB.Get(context.TODO(), user.UID, nil)
-	c.Check(err, check.IsNil)
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
 	c.Check(resourceValueAt(resource, "active").(bool), check.Equals, true)
 	c.Check(resourceValueAt(resource, "userName").(string), check.Equals,
-		user.UserName)
+		sampleUser.UserName)
+	// Check that the triggers generate meta values automatically.
+	c.Check(resourceValueAt(resource, "meta", "version").(string),
+		check.Not(check.HasLen), 0)
+	c.Check(resourceValueAt(resource, "meta", "created").(string),
+		check.Not(check.HasLen), 0)
+	c.Check(resourceValueAt(resource, "meta", "lastModified").(string),
+		check.Not(check.HasLen), 0)
+	id := resourceValueAt(resource, "id").(string)
+	c.Check(id, check.Not(check.HasLen), 0)
+	count, err := suite.DB.Count(context.TODO(),
+		fmt.Sprintf("id eq \"%s\"", id))
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 1)
 }
 
 func (suite *DBSuite) BenchmarkInsertion(c *check.C) {
 	c.StopTimer()
 	ctx := context.TODO()
-	user := sampleUser
+	resource := sampleUser.MustResource()
 	for i := 0; i < c.N; i++ {
-		user.UID = uuid.NewV4().String()
-		resource := user.MustResource()
 		c.StartTimer()
 		c.Assert(suite.DB.Insert(ctx, resource), check.IsNil)
 		c.StopTimer()
@@ -94,54 +94,54 @@ func (suite *DBSuite) BenchmarkInsertion(c *check.C) {
 }
 
 func (suite *DBSuite) TestReplacement(c *check.C) {
-	user := sampleUser
-	user.UID = uuid.NewV4().String()
-	c.Assert(suite.DB.Insert(context.TODO(), user.MustResource()),
+	original := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), original), check.IsNil)
+	replacement := original.Clone()
+	c.Assert(replaceValueAt(replacement, false, "active"), check.IsNil)
+	c.Assert(suite.DB.Replace(context.TODO(), original, replacement),
 		check.IsNil)
-	original, err := suite.DB.Get(context.TODO(), user.UID, nil)
-	c.Check(err, check.IsNil)
-	user.Active = false
-	c.Check(suite.DB.Replace(context.TODO(), original, user.MustResource()),
-		check.IsNil)
-	replacement, err := suite.DB.Get(context.TODO(), user.UID, nil)
-	c.Check(err, check.IsNil)
 	c.Check(resourceValueAt(original, "active").(bool), check.Equals, true)
 	c.Check(resourceValueAt(replacement, "active").(bool), check.Equals, false)
 	c.Check(original.Hash(), check.Not(check.Equals), replacement.Hash())
+	// Check that the triggers update meta values automatically.
+	c.Check(resourceValueAt(original, "meta", "version").(string),
+		check.Not(check.Equals),
+		resourceValueAt(replacement, "meta", "version").(string))
+	// Check that the creation timestamp has not changed.
+	c.Check(resourceValueAt(original, "meta", "created").(string),
+		check.Equals,
+		resourceValueAt(replacement, "meta", "created").(string))
 }
 
 func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
 	c.StopTimer()
 	ctx := context.TODO()
-	user := sampleUser
-	user.UID = uuid.NewV4().String()
-	c.Assert(suite.DB.Insert(ctx, user.MustResource()), check.IsNil)
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(ctx, resource), check.IsNil)
 	for i := 0; i < c.N; i++ {
-		resource, err := suite.DB.Get(context.TODO(), user.UID, nil)
-		c.Assert(err, check.IsNil)
-		newUser, err := newUserFromResource(resource)
-		c.Assert(err, check.IsNil)
-		newUser.UID = uuid.NewV4().String() // Not realistic, but easy to generate.
+		// Flip the value of active.
+		next := resource.Clone()
+		active := resourceValueAt(next, "active").(bool)
+		c.Assert(replaceValueAt(next, !active, "active"), check.IsNil)
 		c.StartTimer()
-		c.Assert(suite.DB.Replace(ctx, resource, newUser.MustResource()),
-			check.IsNil)
+		c.Assert(suite.DB.Replace(ctx, resource, next), check.IsNil)
 		c.StopTimer()
+		resource = next
 	}
 }
 
 func (suite *DBSuite) TestDeletion(c *check.C) {
 	c.ExpectFailure("user deletion is not yet implemented")
-	user := sampleUser
-	user.UID = uuid.NewV4().String()
-	c.Assert(suite.DB.Insert(context.TODO(), user.MustResource()), check.IsNil)
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
+	id := resourceValueAt(resource, "id").(string)
 	count, err := suite.DB.Count(context.TODO(),
-		fmt.Sprintf("id eq \"%s\"", user.UID))
+		fmt.Sprintf("id eq \"%s\"", id))
 	c.Check(err, check.IsNil)
 	c.Check(count, check.Equals, 1)
-	c.Check(suite.DB.Delete(context.TODO(), user.MustResource()),
-		check.IsNil)
+	c.Check(suite.DB.Delete(context.TODO(), resource), check.IsNil)
 	count, err = suite.DB.Count(context.TODO(),
-		fmt.Sprintf("id eq \"%s\"", user.UID))
+		fmt.Sprintf("id eq \"%s\"", id))
 	c.Check(err, check.IsNil)
 	c.Check(count, check.Equals, 0)
 }
@@ -176,7 +176,6 @@ func (suite *DBSuite) BenchmarkQueryFilter(c *check.C) {
 }
 
 func (suite *DBSuite) TestQuerySorting(c *check.C) {
-	c.ExpectFailure("sorting currently duplicates rows")
 	sort := &crud.Sort{By: "id", Order: crud.SortAsc}
 	resources, err := suite.DB.Query(context.TODO(), "", sort, nil, nil)
 	c.Check(err, check.IsNil)
@@ -246,7 +245,18 @@ func resourceValueAt(p *prop.Resource, keys ...string) any {
 	return cursor.Current().Raw()
 }
 
-func TestSqliteStore(t *testing.T) {
+func replaceValueAt(p *prop.Resource, value any, keys ...string) error {
+	cursor := p.Navigator()
+	if len(keys) == 0 {
+		return p.Navigator().Replace(value).Error()
+	}
+	for _, key := range keys {
+		cursor = cursor.Dot(key)
+	}
+	return cursor.Replace(value).Error()
+}
+
+func TestUserStore(t *testing.T) {
 	db, err := NewUserDB(&DBOptions{Provider: "memory"})
 	if err != nil {
 		t.Fatalf("failed to set up sqlite database: %v", err)
