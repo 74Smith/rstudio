@@ -627,7 +627,7 @@ Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
                                                 date_time::kIso8601Format);
    int locked = 0;
    Query insertQuery = connection->query(
-      "INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow) "
+      "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow) "
       "VALUES (:un, :ui, :lk, :ls, :ia, '', :pn, :dn, '')")
          .withInput(user.getUsername())
          .withInput(user.getUserId())
