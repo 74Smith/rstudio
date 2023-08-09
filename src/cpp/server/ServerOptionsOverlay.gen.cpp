@@ -213,7 +213,7 @@ void Options::addOverlayOptions(
       "Indicates whether or not RStudio Pro Sessions can be started from the homepage.")
       (kLoadBalancingEnabled,
       value<std::string>(&overlayOptions_[kLoadBalancingEnabled])->default_value(""),
-      "Set to 1 to enable server load balancing, 0 to disable");
+      "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).");
 
    pWww->add_options()
       (kSslEnabled,

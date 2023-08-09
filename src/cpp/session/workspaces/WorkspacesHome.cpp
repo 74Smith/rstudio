@@ -30,6 +30,7 @@
 
 #include <core/SocketRpc.hpp>
 
+#include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
 
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -934,7 +935,7 @@ bool shouldSendDistributedEvent()
 {
    // session control events like quit are distributed when load balancing, without the job launcher,
    // so that rworkspaces on one node can control sessions on another
-   return !core::system::getenv("RSTUDIO_SESSION_ROUTE").empty() &&
+   return !core::system::getenv(kRStudioSessionRoute).empty() &&
           !options().launcherSessionsEnabled();
 }
 
