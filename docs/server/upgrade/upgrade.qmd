@@ -23,7 +23,7 @@ Please forward this message to Solutions Engineering to schedule an architecture
 
 ## Requirements
 
-Your environment must be running *RStudio Server Pro or RStudio Workbench version 1.4, or greater* (including versions of Posit Workbench).
+Your environment must be running RStudio Server Pro or RStudio Workbench version 1.4, or greater (including versions of Posit Workbench).
 
 ## Before you begin
 
