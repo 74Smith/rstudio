@@ -1,5 +1,5 @@
 /*
- * DatabricksThemeData.java
+ * DatabricksDialogData.java
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -17,18 +17,17 @@ package org.rstudio.studio.client.workbench.views.databricks.message;
 
 import com.google.gwt.core.client.JavaScriptObject;
 
-public class DatabricksThemeData {
-   private JavaScriptObject theme;
+public class DatabricksDialogResponse extends JavaScriptObject {
 
-   // TODO: grab the theming colours from the actual theme
-   public final native void setTheme() /*-{
-      this.theme = {
-         'color': 'red',
-         'padding': '5rem'
-      };
+   public static native DatabricksDialogResponse create() /*-{
+      return {};
    }-*/;
 
-   public final native JavaScriptObject getTheme() /*-{
-      return this.theme;
+   public final native void setAction(String action) /*-{
+      this.action = action;
+   }-*/;
+
+   public final native void setCancelled(boolean cancelled) /*-{
+      this.cancelled = cancelled;
    }-*/;
 }

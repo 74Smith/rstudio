@@ -19,6 +19,8 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HtmlMessageListener;
 import org.rstudio.core.client.dom.WindowEx;
+import org.rstudio.core.client.widget.MessageDialog;
+import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.RStudioThemedFrame;
 import org.rstudio.studio.client.common.AutoGlassPanel;
 import org.rstudio.studio.client.common.GlobalDisplay;
@@ -27,7 +29,7 @@ import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksMessageData;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksMessageMethod;
-import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeData;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponse;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
@@ -47,7 +49,7 @@ public class DatabricksPane extends WorkbenchPane
       globalDisplay_ = globalDisplay;
       commands_ = commands;
       userPrefs_ = userPrefs;
-      _databricksThemeData = new DatabricksThemeData();
+      _databricksThemeData = new DatabricksThemeResponse();
       _databricksThemeData.setTheme();
 
       ensureWidget();
@@ -95,17 +97,70 @@ public class DatabricksPane extends WorkbenchPane
    {
       // TODO: clean up handling and separate handling for each method
       String method = data.getMethod();
+      String id = data.getId();
+      String origin = GWT.getHostPageBaseURL();
       Debug.log("DatabricksPane.onMessage: method = " + method);
-      if (data.getMethod().equals(DatabricksMessageMethod.INIT)) {
-         DatabricksMessageData response = DatabricksMessageData.createData(
-            DatabricksMessageMethod.THEME,
-            _databricksThemeData.getTheme(),
-            data.getId()
-         );
-         postMessage(frame_.getWindow(), GWT.getHostPageBaseURL(), response);
-      } else {
-         Debug.log("DatabricksPane.onMessage: unknown method: " + method);
-      }
+      switch (method) {
+         case DatabricksMessageMethod.INIT:
+            postMessage(
+               frame_.getWindow(),
+               origin,
+               DatabricksMessageData.createData(
+                  DatabricksMessageMethod.THEME,
+                  _databricksThemeData.getTheme(),
+                  id
+               )
+            );
+            return;
+         case DatabricksMessageMethod.DIALOG:
+            // get data.params and show dialog
+            // extract title, message, actions and input from params
+            // use the extracted info to populate the dialog
+            // show the dialog and wait for response
+            // depending on response, send a response back to databricks
+            Debug.log("params: " + data.getParams());
+            globalDisplay_.showYesNoMessage(
+               MessageDialog.QUESTION,
+               "caption",
+               "",
+               false,
+               new Operation() {
+                  @Override
+                  public void execute() {
+                     Debug.log("yes operation");
+                     // postMessage(
+                     //    frame_.getWindow(),
+                     //    origin,
+                     //    DatabricksMessageData.createData(
+                     //       DatabricksMessageMethod.DIALOG,
+                     //       _databricksThemeData.getTheme(), // create response with yesOperation result
+                     //       id
+                     //    )
+                     // );
+                  }
+               },
+               new Operation() {
+                  @Override
+                  public void execute() {
+                     Debug.log("no operation");
+                     // postMessage(
+                     //    frame_.getWindow(),
+                     //    origin,
+                     //    DatabricksMessageData.createData(
+                     //       DatabricksMessageMethod.DIALOG,
+                     //       _databricksThemeData.getTheme(), // create response with noOperation result
+                     //       id
+                     //    )
+                     // );
+                  }
+               },
+               false
+            );
+            return;
+         default:
+            Debug.log("DatabricksPane.onMessage: unknown method: " + method);
+            break;
+      }         
    }
 
    private native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject data) /*-{
@@ -118,6 +173,6 @@ public class DatabricksPane extends WorkbenchPane
    private UserPrefs userPrefs_;
    private RStudioThemedFrame frame_;
    private HtmlMessageListener htmlMessageListener_;
-   private DatabricksThemeData _databricksThemeData;
+   private DatabricksThemeResponse _databricksThemeData;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }
