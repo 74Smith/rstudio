@@ -46,8 +46,10 @@ When run on server, Posit's professional products typically install and run as r
 
 | Location | Permission requirements |
 | ------- | ----------------------------------------------- |
-| [Server](https://solutions.posit.co/architecting/architectures/pwb/#external-load-balancer)	| Requires root on the server, Kubernetes launcher must meet requirements(1). Session containers (i.e. pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
-| Docker	| Requires root in the container, but the container can be unprivileged. Kubernetes launcher must meet requirements(1). Session containers (i.e. pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
+| [Server](https://solutions.posit.co/architecting/architectures/pwb/#external-load-balancer)	| Requires root on the server, Kubernetes launcher must meet requirements[^1]. Session containers (i.e., pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
+| Docker	| Requires root in the container, but the container can be unprivileged. Kubernetes launcher must meet requirements[^1]. Session containers (i.e., pods) launched by Kubernetes launcher do not require privilege but temporarily use root in the container. |
+
+[^1]: Reference our [Kubernetes documentation](https://docs.rstudio.com/rsp/integration/launcher-kubernetes/#6-create-kubernetes-resources-for-launcher-sessions-and-jobs); includes full access to a rstudio namespace and limited access (get,watch,list) to the K8s nodes resource API.
 
 ## Recommended system requirements
 
@@ -74,7 +76,7 @@ For additional information, such as configuring a custom port, see the [Network 
 
 ### R
 
-Workbench requires an installation of R version 3.3.0 or higher. We recommend installing multiple versions of R. An environment with multiple R versions helps you provide a stable, reproducible environment for your R developers. See [Installing R](../r/installing_r.qmd) for instructions on installing R and for guidance on installing multiple versions of R.
+Workbench requires an installation of R version 3.3.0, or higher. We recommend installing multiple versions of R. An environment with multiple R versions helps you provide a stable, reproducible environment for your R developers. See [Installing R](../r/installing_r.qmd) for instructions on installing R and for guidance on installing multiple versions of R.
 
 ### Python
 
