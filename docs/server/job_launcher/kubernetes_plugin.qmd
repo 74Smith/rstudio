@@ -188,11 +188,7 @@ The settings available in each section of the `/etc/rstudio/launcher.kubernetes.
 | nvidia-gpus    | Number of NVIDIA GPUs, if supported by the cluster.                                  | **N**          | 0                 |
 | amd-gpus       | Number of AMD GPUs, if supported by the cluster.                                     | **N**          | 0                 |
 
-### Kubernetes object templating {#kube-templating} {.preview-header}
-
-{{< include /_preview_text.qmd >}}
-
-> Note: This feature is in preview. While its functionality is much more flexible than the [JSON overrides](#kube-json) feature, it is subject to change.
+### Kubernetes object templating {#kube-templating}
 
 The new preferred method for modifying objects (jobs and services) submitted to Kubernetes is to use the new *templating* feature. This allows templating of the entire YAML payload that is submitted to the Kubernetes API using a syntax similar to [Helm charts](https://helm.sh/). This new method is easier to use than the previous `job-json-overrides` functionality, and allows for the use of conditional logic to make job modification dynamic, as opposed to the static transformations offered by `job-json-overrides`.
 
