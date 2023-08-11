@@ -583,10 +583,10 @@ ingress:
 See the [updating and changing the deployment](#updating-and-changing-the-deployment) section
 to see how to apply these changes to an existing installation.
 
-### Step 5: Create public DNS records for your installation
+### Step 5: Create DNS records for your installation
 
 In order for you to access your Posit Workbench installation via an `Ingress`,
-you must create a public DNS record. There are many different DNS service
+you must create a DNS record. There are many different DNS service
 providers to choose from, or you can host your own DNS servers. Creating the
 DNS records is out of scope for this guide as the process most likely varies for each
 organization.
