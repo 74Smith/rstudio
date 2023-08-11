@@ -341,7 +341,7 @@ At this point, Posit Workbench should be running. To confirm the successful comp
 ::: {.callout-warning}
 Manual port-forwarding is appropriate for local testing and validation of the
 installation. Once you have validated the installation, you need to configure
-an `Ingress` and public DNS records for Workbench. See the [configure external access](#configure-external-access) section for more details.
+an `Ingress` and DNS records for Workbench. See the [configure external access](#configure-external-access) section for more details.
 :::
 
 To interact with your new Workbench installation, you need to temporarily
