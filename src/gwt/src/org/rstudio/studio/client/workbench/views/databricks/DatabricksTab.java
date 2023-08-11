@@ -22,7 +22,7 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.DelayLoadTabShim;
 import org.rstudio.studio.client.workbench.ui.DelayLoadWorkbenchTab;
-import org.rstudio.studio.client.workbench.views.databricks.events.DatabricksEvent;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksEvent;
 
 public class DatabricksTab extends DelayLoadWorkbenchTab<DatabricksPresenter>
 {

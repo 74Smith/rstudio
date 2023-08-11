@@ -12,29 +12,46 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-package org.rstudio.studio.client.workbench.views.databricks.events;
+package org.rstudio.studio.client.workbench.views.databricks.model;
 
-import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksState;
 
 import com.google.gwt.event.shared.EventHandler;
 import com.google.gwt.event.shared.GwtEvent;
 
 public class DatabricksEvent extends GwtEvent<DatabricksEvent.Handler>
 {
+   public static enum DatabricksEventType
+   {
+      DATABRICKS_UI_REQUEST,
+      DATABRICKS_UI_REQUEST_CANCELLED,
+      DATABRICKS_UI_REQUEST_ERROR,
+   }
+
+   public DatabricksEvent(DatabricksEventType type, Object data)
+   {
+      type_ = type;
+      data_ = data;
+   }
+
+   public DatabricksEvent(DatabricksEventType type)
+   {
+      this(type, null);
+   }
+
+   public DatabricksEventType getType()
+   {
+      return type_;
+   }
+   
+   public Object getData()
+   {
+      return data_;
+   }
+
+   // Boilerplate ----
    public interface Handler extends EventHandler
    {
-      // TODO
-   }
-
-   public DatabricksEvent(DatabricksState state)
-   {
-      // state.<Event>();
-      state_ = state;
-   }
-
-   public DatabricksState state()
-   {
-      return state_;
+      void onDatabricksUi(DatabricksEvent event);
    }
 
    @Override
@@ -46,10 +63,10 @@ public class DatabricksEvent extends GwtEvent<DatabricksEvent.Handler>
    @Override
    protected void dispatch(Handler handler)
    {
-      // handler.<Event>(this);
+      handler.onDatabricksUi(this);
    }
 
-   private final DatabricksState state_;
-
+   private final DatabricksEventType type_;
+   private final Object data_;
    public static final Type<Handler> TYPE = new Type<>();
 }

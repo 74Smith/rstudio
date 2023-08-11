@@ -21,11 +21,11 @@ import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.WorkbenchView;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.views.BasePresenter;
-import org.rstudio.studio.client.workbench.views.databricks.events.DatabricksEventHandlers;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksEvent;
 
 import com.google.inject.Inject;
 
-public class DatabricksPresenter extends BasePresenter implements DatabricksEventHandlers
+public class DatabricksPresenter extends BasePresenter
 {
    public interface Binder extends CommandBinder<Commands, DatabricksPresenter> {}
 
@@ -45,6 +45,10 @@ public class DatabricksPresenter extends BasePresenter implements DatabricksEven
       globalDisplay_ = globalDisplay;
       commands_ = commands;
       binder.bind(commands, this);
+   }
+
+   void onDatabricksUi(DatabricksEvent event) {
+      // TODO
    }
 
    // injected

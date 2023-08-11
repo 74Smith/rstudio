@@ -1,5 +1,5 @@
 /*
- * DatabricksMessageMethod.java
+ * DatabricksDialogRequestParams.java
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -15,9 +15,24 @@
 
 package org.rstudio.studio.client.workbench.views.databricks.message;
 
-public class DatabricksMessageMethod {
-    public static final String DATABRICKS_RPC_PREFIX = "databricks-ui-";
-    public static final String INIT = DATABRICKS_RPC_PREFIX + "init";
-    public static final String THEME = DATABRICKS_RPC_PREFIX + "theme";
-    public static final String DIALOG = DATABRICKS_RPC_PREFIX + "dialog";
+import com.google.gwt.core.client.JavaScriptObject;
+
+public class DatabricksDialogRequestParams extends JavaScriptObject {
+   protected DatabricksDialogRequestParams() {}
+
+   public final native String getTitle() /*-{
+      return this.title;
+   }-*/;
+
+   public final native String getMessage() /*-{
+      return this.message;
+   }-*/;
+
+   public final native String[] getActions() /*-{
+      return this.actions;
+   }-*/;
+
+   public final native boolean getInput() /*-{
+      return this.input;
+   }-*/;
 }

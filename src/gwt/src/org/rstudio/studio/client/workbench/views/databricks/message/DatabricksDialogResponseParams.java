@@ -1,5 +1,5 @@
 /*
- * DatabricksThemeResponse.java
+ * DatabricksDialogResponseParams.java
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -17,24 +17,18 @@ package org.rstudio.studio.client.workbench.views.databricks.message;
 
 import com.google.gwt.core.client.JavaScriptObject;
 
-public class DatabricksThemeResponse {
-   private JavaScriptObject theme;
+public class DatabricksDialogResponseParams extends JavaScriptObject {
+   protected DatabricksDialogResponseParams() {}
 
-   // TODO: grab the theming colours from the actual theme
-   public final native void setTheme() /*-{
-      this.theme = {
-         'header-bg': 'red',
-         'header-fg': 'yellow',
-         'header-border': 'green',
-         'button-bg': 'blue',
-         'button-fg': 'orange',
-         'button-hover-bg': 'purple',
-         'button-hover-fg': 'pink',
-         'button-border': 'brown',
-      };
+   public static native DatabricksDialogResponseParams create() /*-{
+      return {};
    }-*/;
 
-   public final native JavaScriptObject getTheme() /*-{
-      return this.theme;
+   public final native void setAction(String action) /*-{
+      this.action = action;
+   }-*/;
+
+   public final native void setCancelled(boolean cancelled) /*-{
+      this.cancelled = cancelled;
    }-*/;
 }

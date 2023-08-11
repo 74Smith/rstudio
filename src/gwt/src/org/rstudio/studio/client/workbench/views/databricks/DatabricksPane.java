@@ -15,6 +15,10 @@
 
 package org.rstudio.studio.client.workbench.views.databricks;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HtmlMessageListener;
@@ -27,17 +31,19 @@ import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
-import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksMessageData;
-import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksMessageMethod;
-import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponse;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponseParams;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksMessageMethod;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
-public class DatabricksPane extends WorkbenchPane 
+public class DatabricksPane extends WorkbenchPane
                             implements DatabricksPresenter.Display
+
 {
    @Inject
    public DatabricksPane(GlobalDisplay globalDisplay,
@@ -49,8 +55,6 @@ public class DatabricksPane extends WorkbenchPane
       globalDisplay_ = globalDisplay;
       commands_ = commands;
       userPrefs_ = userPrefs;
-      _databricksThemeData = new DatabricksThemeResponse();
-      _databricksThemeData.setTheme();
 
       ensureWidget();
       initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
@@ -85,76 +89,94 @@ public class DatabricksPane extends WorkbenchPane
             return;
          }
 
+         if (event.data.jsonrpc == null || event.data.jsonrpc !== "2.0") {
+            console.log("[ide] jsonrpc = " + event.data.jsonrpc + " is not supported");
+            return;
+         }
+
          self.@org.rstudio.studio.client.workbench.views.databricks.DatabricksPane::onMessage(*)(
-            event.data,
-            event.source
+            event.data
          );
       });
       $wnd.addEventListener('message', callback);
    }-*/;
 
-   private void onMessage(DatabricksMessageData data, WindowEx source)
+   // want to use DatabricksUiRpcMessage as the type but it's parameterized
+   // how to pass the type based on the message method as the parameter?
+   private void onMessage(DatabricksUiRpcMessage message)
    {
-      // TODO: clean up handling and separate handling for each method
-      String method = data.getMethod();
-      String id = data.getId();
+      String method = message.getMethod();
+      String id = message.getId();
       String origin = GWT.getHostPageBaseURL();
+
       Debug.log("DatabricksPane.onMessage: method = " + method);
+      // TODO: clean up handling and separate handling for each method
       switch (method) {
          case DatabricksMessageMethod.INIT:
+            // TODO - get theme from user prefs
+            // For now, we set the theme here
+            DatabricksThemeResponseParams databricksThemeParams = DatabricksThemeResponseParams.create();
+            databricksThemeParams.setTheme();
+
             postMessage(
                frame_.getWindow(),
                origin,
-               DatabricksMessageData.createData(
+               DatabricksUiRpcMessage.create(
                   DatabricksMessageMethod.THEME,
-                  _databricksThemeData.getTheme(),
+                  databricksThemeParams.getTheme(),
                   id
                )
             );
             return;
          case DatabricksMessageMethod.DIALOG:
+            DatabricksDialogRequestParams params = message.getParams().cast();
             // get data.params and show dialog
             // extract title, message, actions and input from params
             // use the extracted info to populate the dialog
             // show the dialog and wait for response
             // depending on response, send a response back to databricks
-            Debug.log("params: " + data.getParams());
-            globalDisplay_.showYesNoMessage(
+            Debug.log("params: " + params);
+
+            List<Operation> buttonOperations = new ArrayList<>();
+            buttonOperations.add(new Operation() {
+               @Override
+               public void execute() {
+                  Debug.log("yes operation");
+                  // postMessage(
+                  //    frame_.getWindow(),
+                  //    origin,
+                  //    DatabricksMessageData.createData(
+                  //       DatabricksMessageMethod.DIALOG,
+                  //       _databricksThemeData.getTheme(), // create response with yesOperation result
+                  //       id
+                  //    )
+                  // );
+               }
+            });
+            buttonOperations.add(new Operation() {
+               @Override
+               public void execute() {
+                  Debug.log("no operation");
+                  // postMessage(
+                  //    frame_.getWindow(),
+                  //    origin,
+                  //    DatabricksMessageData.createData(
+                  //       DatabricksMessageMethod.DIALOG,
+                  //       _databricksThemeData.getTheme(), // create response with noOperation result
+                  //       id
+                  //    )
+                  // );
+               }
+            });
+
+            globalDisplay_.showGenericDialog(
                MessageDialog.QUESTION,
-               "caption",
-               "",
-               false,
-               new Operation() {
-                  @Override
-                  public void execute() {
-                     Debug.log("yes operation");
-                     // postMessage(
-                     //    frame_.getWindow(),
-                     //    origin,
-                     //    DatabricksMessageData.createData(
-                     //       DatabricksMessageMethod.DIALOG,
-                     //       _databricksThemeData.getTheme(), // create response with yesOperation result
-                     //       id
-                     //    )
-                     // );
-                  }
-               },
-               new Operation() {
-                  @Override
-                  public void execute() {
-                     Debug.log("no operation");
-                     // postMessage(
-                     //    frame_.getWindow(),
-                     //    origin,
-                     //    DatabricksMessageData.createData(
-                     //       DatabricksMessageMethod.DIALOG,
-                     //       _databricksThemeData.getTheme(), // create response with noOperation result
-                     //       id
-                     //    )
-                     // );
-                  }
-               },
-               false
+               params.getTitle(),
+               params.getMessage(),
+               Arrays.asList(params.getActions()),
+               Arrays.asList(params.getActions()),
+               buttonOperations,
+               0
             );
             return;
          default:
@@ -163,9 +185,9 @@ public class DatabricksPane extends WorkbenchPane
       }         
    }
 
-   private native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject data) /*-{
-      console.log("[ide] postMessage: " + JSON.stringify(data));
-      requestSource.postMessage(data, origin);
+   private native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
+      console.log("[ide] postMessage: " + JSON.stringify(params));
+      requestSource.postMessage(params, origin);
    }-*/;
 
    private GlobalDisplay globalDisplay_;
@@ -173,6 +195,5 @@ public class DatabricksPane extends WorkbenchPane
    private UserPrefs userPrefs_;
    private RStudioThemedFrame frame_;
    private HtmlMessageListener htmlMessageListener_;
-   private DatabricksThemeResponse _databricksThemeData;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }

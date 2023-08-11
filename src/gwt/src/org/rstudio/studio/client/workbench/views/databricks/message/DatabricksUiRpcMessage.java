@@ -1,5 +1,5 @@
 /*
- * DatabricksMessageEventData.java
+ * DatabricksUiRpcMessage.java
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -17,19 +17,26 @@ package org.rstudio.studio.client.workbench.views.databricks.message;
 
 import com.google.gwt.core.client.JavaScriptObject;
 
-public class DatabricksMessageData extends JavaScriptObject {
-    protected DatabricksMessageData() {}
+public class DatabricksUiRpcMessage extends JavaScriptObject {
+    protected DatabricksUiRpcMessage() {}
 
-    public static DatabricksMessageData createData(String method, JavaScriptObject params, String id) {
-        DatabricksMessageData data = create();
+    /**
+     * Create a DatabricksMessageData object
+     * @param method The request or response method. See DatabricksMessageMethod.java
+     * @param params The data to send as part of the request or response
+     * @param id The ID of the request or response
+     * @return
+     */
+    public static DatabricksUiRpcMessage create(String method, JavaScriptObject params, String id) {
+        DatabricksUiRpcMessage data = create();
         data.setMethod(method);
         data.setParams(params);
         data.setId(id);
-        data.setJsonrpc("2.0");
+        data.setJsonrpc("2.0"); // Should always be "2.0"
         return data;
     }
 
-    public static native DatabricksMessageData create() /*-{
+    public static native DatabricksUiRpcMessage create() /*-{
         return {};
     }-*/;
 

@@ -1,5 +1,5 @@
 /*
- * DatabricksState.java
+ * DatabricksMessageMethod.java
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -12,14 +12,12 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
 package org.rstudio.studio.client.workbench.views.databricks.model;
 
-import org.rstudio.core.client.js.JsObject;
-
-public class DatabricksState extends JsObject
-{
-   protected DatabricksState()
-   {
-      // TODO
-   }
+public class DatabricksMessageMethod {
+    public static final String DATABRICKS_RPC_PREFIX = "databricks-ui-";
+    public static final String INIT = DATABRICKS_RPC_PREFIX + "init";
+    public static final String THEME = DATABRICKS_RPC_PREFIX + "theme";
+    public static final String DIALOG = DATABRICKS_RPC_PREFIX + "dialog";
 }
