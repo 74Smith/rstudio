@@ -142,10 +142,6 @@ sudo chown rstudio-server /etc/rstudio/launcher.key
 
 Additionally, both the Posit Workbench and Job Launcher root certificates need to be imported into the trusted root certificate store on the systems that are accessing those addresses. For example, the Workbench server nodes need to have the Job Launcher root certificate installed in their trusted certificate store to ensure that certificate verification works correctly. The exact steps for importing a certificate into the trusted root store are operating system specific and outside of the scope of this document.
 
-### Job Launcher and PAM Sessions
-
-PAM Sessions work slightly differently when used with Launcher sessions. See [PAM sessions with the Job Launcher](../rstudio_pro_sessions/pam_sessions.qmd#pam-sessions-with-the-job-launcher) for more information.
-
 ### Authentication
 
 Posit Workbench authenticates with the Job Launcher via the `secure-cookie-key` file, a secret key that is read on startup of both the launcher and Workbench which is only readable by the root account. The file is present at `/etc/rstudio/secure-cookie-key`. If the Job Launcher is running on a different machine than Posit Workbench, you will need to make sure that the exact same `secure-cookie-key` file is present on both machines.
