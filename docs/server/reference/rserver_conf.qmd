@@ -365,6 +365,12 @@ Indicates whether or not RStudio Pro Sessions can be started from the homepage.
 Type: bool  
 Default: `1  `
   
+#### **load-balancing-enabled** {.pro-header}  
+Set to 1 to enable server load balancing, 0 to disable  
+  
+Type: string  
+Default: `<empty string>  `
+  
 
 ### *www* Settings
 

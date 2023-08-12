@@ -259,6 +259,12 @@ Error handleWorkspacesEvent(boost::shared_ptr<core::http::AsyncConnection> pConn
       return error;
    }
 
+   if (statusEvent.sessionId == kWorkspacesId)
+   {
+      LOG_DEBUG_MESSAGE("Not delivering session status event for rworkspaces to itself");
+      return Success();
+   }
+
    // get the system username of the user that initiated the request
    core::system::User user;
    error = core::system::getUserFromUsername(statusEvent.username, user);

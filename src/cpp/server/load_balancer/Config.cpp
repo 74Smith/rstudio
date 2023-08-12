@@ -767,7 +767,7 @@ std::set<std::string> Config::hosts() const
 
 Balancer Config::balancer() const
 {
-   Balancer balancer = BalancerLoad;
+   Balancer balancer = BalancerSessions;
    LOCK_MUTEX(mutex_) 
    {
       balancer = balancer_;
@@ -967,7 +967,7 @@ Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IC
          return error;
 
       std::string originalIpv4 = localNode_.ipv4;
-      error = resolveIpv4(&localNode_);
+      error = resolveIpv4(&localNode_, "resolving local node's load balanced info");
 
       if (error)
       {

@@ -32,7 +32,7 @@ int getNextId(const std::vector<Node>& nodes);
 
 core::Error getDefaultHost(const Cluster& cluster, std::string* pHost, std::string* pIpv4=nullptr);
 void getDefaultPort(const Cluster& cluster, std::string* pPort);
-core::Error resolveIpv4(Node* pNode);
+core::Error resolveIpv4(Node* pNode, const std::string& logDesc);
 
 Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText);
                

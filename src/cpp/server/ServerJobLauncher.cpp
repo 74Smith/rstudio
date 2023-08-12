@@ -1276,15 +1276,20 @@ void setUrlEnvironmentVariables(const std::string& sessionUrl,
 
    // variables required to form the user's proxied servers URLs
    std::string rsServerUrl = boost::algorithm::replace_first_copy(*pUrlWithoutPrefix, *pBaseUrl, "");
-   std::string rsSessionUrl = *pBaseUrl + *pSessionPrefix;
-   std::string rsPortToken = server_core::generateNewPortToken();
-   std::string uvicornRootPath;
-   server_core::getUvicornRootPathEnvVarValue(rsServerUrl, rsSessionUrl, rsPortToken, &uvicornRootPath);
+   // For job launcher verification, there's no session url provided so avoid this api that crashes in debug mode if rsServerUrl is null
+   if (!rsServerUrl.empty())
+   {
+      std::string rsSessionUrl = *pBaseUrl + *pSessionPrefix;
+      std::string rsPortToken = server_core::generateNewPortToken();
+      std::string uvicornRootPath;
 
-   pProfile->config.environment.push_back({kServerUrlEnvVar, rsServerUrl});
-   pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
-   pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
-   pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
+      server_core::getUvicornRootPathEnvVarValue(rsServerUrl, rsSessionUrl, rsPortToken, &uvicornRootPath);
+
+      pProfile->config.environment.push_back({kServerUrlEnvVar, rsServerUrl});
+      pProfile->config.environment.push_back({kSessionUrlEnvVar, rsSessionUrl});
+      pProfile->config.environment.push_back({kPortTokenEnvVar, rsPortToken});
+      pProfile->config.environment.push_back({kUvicornRootPathEnvVar, uvicornRootPath});
+   }
    
    // env variables require for VS Code Jobs
    std::string serverAddress = options().getOverlayOption(kLauncherSessionsCallbackAddress);

@@ -26,6 +26,7 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 
+#include <core/system/System.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <core/http/Request.hpp>
@@ -250,6 +251,7 @@ void handleStatus(std::vector<NodeStatus> nodes,
    ptrConnection->writeResponse();
 }
 
+const static std::string SESSION_SUFFIX = "-session-run";
 
 } // anonymous namespace
 
@@ -257,6 +259,43 @@ void handleStatus(std::vector<NodeStatus> nodes,
 void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn)
 {
    NodeStatusCollector::start(ioService, handler, excludeMissedCheckIn);
+}
+
+bool endsWith(const std::string& str, const std::string& suffix)
+{
+   return str.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), str.rbegin());
+}
+
+std::string sessionProcessName(const core::system::ProcessInfo& pinfo)
+{
+   if (pinfo.exe == "rworkspaces" || pinfo.exe == "rsession")
+      return pinfo.exe;
+
+   if (pinfo.exe == "bash" && pinfo.arguments.size() > 1)
+   {
+      std::string script = pinfo.arguments[0];
+      // Since we match on rsession.exe above skip rsession-run here but allow jupyter-session-run and vscode-session-run to match
+      // to consistently match the session we would need to find "node code-server", "python jupyter-lab", "python jupyter-notebook"
+      if (endsWith(script, SESSION_SUFFIX) && script != "rsession-run")
+      {
+         size_t ix = script.find_last_of("/");
+         if (ix != std::string::npos)
+            script = script.substr(ix+1);
+         ix = script.find("-");
+         if (ix != std::string::npos)
+         {
+            std::string sessionName = script.substr(0, ix);
+            return sessionName;
+         }
+      }
+   }
+   return std::string();
+}
+
+
+bool sessionProcessFilter(const core::system::ProcessInfo& pinfo)
+{
+   return !sessionProcessName(pinfo).empty();
 }
 
 void handleNodeStatusRequest(const http::Request& request,
@@ -273,7 +312,7 @@ void handleNodeStatusRequest(const http::Request& request,
 
    // get active sessions
    std::vector<core::system::ProcessInfo> sessions;
-   error = core::system::processInfo("rsession", &sessions);
+   error = core::system::processInfo(std::string(), &sessions, true, sessionProcessFilter);
    if (error)
    {
       pResponse->setError(error);
@@ -287,6 +326,7 @@ void handleNodeStatusRequest(const http::Request& request,
       json::Object sessionJson;
       sessionJson["pid"] = session.pid;
       sessionJson["username"] = session.username;
+      sessionJson["type"] = sessionProcessName(session);
       sessionsJson.push_back(sessionJson);
    }
 
