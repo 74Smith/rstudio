@@ -369,6 +369,38 @@ Error listNodes()
    return Success();
 }
 
+Error activeSessions()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/active-sessions", json::Array(), &response);
+   if (error)
+      return error;
+
+   std::cout << "Active sessions result:" << std::endl;
+
+   json::Object result = response.result().getObject();
+
+   std::cout << result.writeFormatted() << std::endl;
+
+   return Success();
+}
+
+Error nodeStatus()
+{
+   json::JsonRpcResponse response;
+   Error error = runRpcSend("/node-status", json::Array(), &response);
+   if (error)
+      return error;
+
+   std::cout << "Node status result:" << std::endl;
+
+   json::Object result = response.result().getObject();
+
+   std::cout << result.writeFormatted() << std::endl;
+
+   return Success();
+}
+
 // safely converts an unhappy rpcResponse to an Error object,
 // we also enrich the error message with as much metadata as
 // we can find.
@@ -684,6 +716,15 @@ int main(int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
+      else if (options.command() == "active-sessions")
+      {
+         Error error = activeSessions();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
       else if (options.command() == "add-user")
       {
          Error error = addUser(options.user(), options.isAdmin());
@@ -741,6 +782,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "delete-node")
       {
          Error error = deleteNode(options.node());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "node-status")
+      {
+         Error error = nodeStatus();
          if (error)
          {
             LOG_ERROR(error);

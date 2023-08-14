@@ -16,6 +16,7 @@
 #include "ServerSessionLauncher.hpp"
 
 #include <queue>
+#include <boost/date_time/c_local_time_adjustor.hpp>
 
 #include <core/Thread.hpp>
 #include <server_core/SecureDictionary.hpp>
@@ -29,6 +30,7 @@
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/http/TcpIpAsyncClient.hpp>
 #include <core/LogOptions.hpp>
+#include <core/DateTime.hpp>
 
 #include <core/system/Crypto.hpp>
 #include <core/system/Xdg.hpp>
@@ -60,6 +62,7 @@
 #include "ServerActivation.hpp"
 #include "ServerPAMAuth.hpp"
 #include "ServerJobLauncher.hpp"
+#include "job_launcher/Job.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -353,7 +356,7 @@ Error checkSessionLimit(const std::vector<server_core::sessions::SessionInfo>& a
 void getLauncherSessions(boost::function<void(std::vector<server_core::sessions::SessionInfo>)> onComplete,
                          const http::ErrorHandler& onError)
 {
-   server::job_launcher::getLauncherSessions("*", {"user"}, {"Pending", "Running"},
+   server::job_launcher::getLauncherSessions("*", {"user", "pid", "tags", "submissionTime"}, {"Pending", "Running"},
     [=](const json::Array& jobs)
     {
        // each entry is  an active session (pending or running state)
@@ -361,15 +364,27 @@ void getLauncherSessions(boost::function<void(std::vector<server_core::sessions:
        for (json::Array::Iterator it = jobs.begin(); it != jobs.end(); ++it)
        {
           const json::Object& jobObj = (*it).getObject();
-
-          server_core::sessions::SessionInfo info;
-
-          Error error = json::readObject(jobObj, "user", info.username);
+          rstudio::job_launcher::impls::JobPtr job;
+          Error error = rstudio::job_launcher::impls::Job::fromJson(jobObj, &job, false);
           if (error)
           {
              onError(error);
              return;
           }
+
+          server_core::sessions::SessionInfo info;
+
+          // Not a session job
+          if (job_launcher::getSessionIdFromJob(job, &info.sessionId))
+             continue;
+
+          info.username = job->user;
+          info.workbench = job_launcher::getEditorFromJob(job);
+          if (job->pid)
+             info.pid = job->pid.get();
+          else
+             info.pid = -1;
+          info.startTime = job->submissionTime;
 
           sessionInfos.push_back(info);
        }
@@ -476,6 +491,44 @@ void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConn
 
        json::JsonRpcResponse response;
        response.setResult(limits);
+
+       json::setJsonRpcResponse(response, &(pConnection->response()));
+       pConnection->writeResponse();
+    },
+    [=](const Error& error)
+    {
+       json::JsonRpcResponse response;
+       response.setError(error);
+
+       json::setJsonRpcResponse(response, &(pConnection->response()));
+       pConnection->writeResponse();
+    });
+}
+
+void handleActiveSessions(boost::shared_ptr<core::http::AsyncConnection> pConnection)
+{
+   getSessions(
+    [=](const std::vector<server_core::sessions::SessionInfo>& sessions)
+    {
+       json::Object result;
+       json::Array sessionsJson;
+       for (server_core::sessions::SessionInfo session : sessions)
+       {
+          json::Object sessionJson;
+          sessionJson["username"] = session.username;
+          sessionJson["sessionId"] = session.sessionId;
+          sessionJson["type"] = session.workbench;
+          sessionJson["pid"] = session.pid;
+          if (session.startTime != boost::posix_time::not_a_date_time)
+             sessionJson["startTime"] = date_time::format(session.startTime, date_time::kIso8601Format);
+
+          sessionsJson.push_back(sessionJson);
+       }
+ 
+       result["sessions"] = sessionsJson;
+
+       json::JsonRpcResponse response;
+       response.setResult(result);
 
        json::setJsonRpcResponse(response, &(pConnection->response()));
        pConnection->writeResponse();
@@ -895,6 +948,10 @@ Error initialize()
    session_rpc::addHandler("/all-users",
                            boost::bind(getAllUsers, _2));
 
+   // uri handler for admin to get all active sessions
+   session_rpc::addHandler("/active-sessions",
+                           boost::bind(handleActiveSessions, _2));
+
    // uri handlers for locking and unlock named users
    session_rpc::addHandler("/lock-user",
                            boost::bind(lockUser, _2),
@@ -916,9 +973,13 @@ Error initialize()
                            boost::bind(setAdmin, _2),
                            false);
 
-   // uri handler for getting the status of all load balancer nodes
+   // uri handler for getting the database status of all load balancer nodes
    session_rpc::addHandler("/all-nodes",
                            boost::bind(getAllNodes, _2));
+
+   // uri handler for getting the node status by querying the node status endpoint
+   session_rpc::addHandler("/node-status",
+                           boost::bind(load_balancer::handleStatusJsonRequest, _2));
 
    // uri handler for stopping the current load balance node
    session_rpc::addHandler("/stop-node",

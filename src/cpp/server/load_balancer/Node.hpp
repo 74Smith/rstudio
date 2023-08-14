@@ -238,6 +238,14 @@ struct Node
    }
 };
 
+struct NodeSessionInfo
+{
+   NodeSessionInfo() : pid(0) {}
+   PidType pid;
+   std::string username;
+   std::string type;
+};
+
 struct NodeStatus
 {
    static NodeStatus unreachable(const Node& node)
@@ -274,7 +282,7 @@ struct NodeStatus
    double load1;
    double load5;
    double load15;
-   std::vector<core::system::ProcessInfo> sessions;
+   std::vector<NodeSessionInfo> sessions;
 
    bool empty() const { return node.empty(); }
 
@@ -295,9 +303,9 @@ inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
       << "  Load: " << status.load1 << ", " << status.load5 << ", "
       << status.load15 << std::endl;
 
-   BOOST_FOREACH(const core::system::ProcessInfo& session, status.sessions)
+   BOOST_FOREACH(const NodeSessionInfo& session, status.sessions)
    {
-      os << "   " << session << std::endl;
+      os << "   " << session.pid << " - " << session.username << " " << session.type << std::endl;
    }
 
    return os;

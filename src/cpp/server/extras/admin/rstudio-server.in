@@ -19,7 +19,7 @@ testConfig() {
 }
 
 runDiagnostics() {
-  ${CMAKE_INSTALL_PREFIX}/bin/run-diagnostics $1 $2
+  ${CMAKE_INSTALL_PREFIX}/bin/run-diagnostics $1 $2 $3 $4 $5 $6
 }
 
 verifyInstallation() {
@@ -68,6 +68,14 @@ stopNode() {
 
 listNodes() {
   ${CMAKE_INSTALL_PREFIX}/bin/rserver-db list-nodes
+}
+
+nodeStatus() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db node-status
+}
+
+activeSessions() {
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db active-sessions
 }
 
 resetCluster() {
@@ -343,7 +351,11 @@ case "$1" in
         ;;
 
     active-sessions)
-        ps opid,cputime,args -C "rsession"
+        if launcherSessionsEnabled; then
+           activeSessions
+        else
+           ps opid,cputime,args -C "rsession"
+        fi
         ;;
 
     version)
@@ -381,7 +393,7 @@ case "$1" in
         ;;
 
     run-diagnostics)
-        runDiagnostics "$2" "$3"
+        runDiagnostics "$2" "$3" "$4" "$5" 
         ;;
 
     list-users)
@@ -420,6 +432,10 @@ case "$1" in
        listNodes
        ;;
 
+    node-status)
+       nodeStatus
+       ;;
+
     reset-cluster)
        resetCluster
        ;;
@@ -430,7 +446,7 @@ case "$1" in
              read -p "
 WARNING This command is only intended to be used to delete offline nodes without any active sessions, but does NOT verify this state before deleting the node. If node '$2' has active sessions, data loss may occur within those sessions.
 
-To verify the node's status run 'rstudio-server list-nodes' or 'curl http://localhost:8787/load-balancer/status'.
+To verify the node's status run 'rstudio-server list-nodes' and 'rstudio-server node-status'
 
 Run 'rstudio-server stop' from the to-be-deleted node or 'man rstudio-server' to view options for suspending sessions.
 
@@ -472,7 +488,7 @@ Are you sure you want to delete node '$2' (y or n)? " yn
         ;;
 
     *)
-        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|delete-node|reset-cluster}"
+        echo $"Usage: rstudio-server {status|start|stop|restart|test-config|verify-installation|run-diagnostics|reload|configure-vs-code|install-vs-code-ext|suspend-session|suspend-all|force-suspend-session|force-suspend-all|kill-session|kill-all|upload-minidump|offline|online|active-sessions|version|list-users|add-user|set-admin|lock-user|unlock-user|list-nodes|node-status|delete-node|reset-cluster}"
         echo ""
         echo "See the Posit Workbench Administration Guide or run 'man rstudio-server' for documentation on supported commands."
         exit 2
