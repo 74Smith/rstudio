@@ -1,0 +1,57 @@
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS created TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'));
+
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS last_modified TEXT;
+
+/* No default here, since postgres needs a subquery to generate a hex string. */
+ALTER TABLE licensed_users
+  ADD COLUMN IF NOT EXISTS version TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS email TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS display_name TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS posix_name TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS shadow TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS homedir TEXT;
+
+/* Automatically update the last_modified and version columns if and only if
+   user metadata related to SCIM changes. */
+CREATE OR REPLACE FUNCTION update_lastmodified_version() RETURNS TRIGGER
+   LANGUAGE plpgsql
+   AS $$
+BEGIN
+   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+   /* Generate a random 16-character hex string. */
+   ; NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
+      FROM generate_series(1, 16))
+   ; RETURN NEW; END; $$;
+
+DROP TRIGGER IF EXISTS update_licensed_users_version ON licensed_users;
+CREATE TRIGGER update_licensed_users_version
+   BEFORE INSERT OR UPDATE OF
+      user_name, locked, is_admin, user_id, email, display_name, posix_name, shadow, homedir
+   ON licensed_users
+FOR EACH ROW
+EXECUTE PROCEDURE update_lastmodified_version();
+
+/* Populate metadata values for existing users. */
+UPDATE licensed_users
+   SET
+      email = '',
+      display_name = user_name,
+      posix_name = user_name,
+      shadow = '',
+      homedir = ''
+   WHERE last_modified IS NULL;
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20230711142351898394401' , release_name = 'Desert Sunflower';

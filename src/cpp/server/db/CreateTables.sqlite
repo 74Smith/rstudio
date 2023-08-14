@@ -83,10 +83,60 @@ CREATE TABLE licensed_users(
    token_expiry text,
 
    /* Auto incrementing ID for each user for internal FK relationships. */
-   id integer PRIMARY KEY
+   id integer PRIMARY KEY,
+
+   /* Creation time for the user */
+   created TEXT,
+
+   /* The last time this user record was modified */
+   last_modified TEXT,
+
+   /* A version field to support the SCIM spec */
+   version TEXT,
+
+   /* The email for the user */
+   email TEXT,
+
+   /* The display name for the user */
+   display_name TEXT,
+
+   /* The POSIX-compatible name for the user */
+   posix_name TEXT,
+
+   /* The /etc/shadow entry for the user */
+   shadow TEXT,
+
+   /* The home directory for the user */
+   homedir TEXT
 );
 
-/* Stores metadata about actvie sessions */ 
+/* Automatically set the created, last_modified, and version columns when a user
+   record is created. SQLite does not support AFTER INSERT OR UPDATE so we need
+   two triggers here. */
+CREATE TRIGGER insert_licensed_users_timestamps
+   AFTER INSERT ON licensed_users
+BEGIN
+   UPDATE licensed_users
+   SET
+      last_modified = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      created = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      version = lower(hex(randomblob(8)))
+   WHERE ROWID = new.ROWID; END;
+
+/* Automatically update the last_modified and version columns if and only if
+   user metadata related to SCIM changes. */
+CREATE TRIGGER update_licensed_users_version
+   AFTER UPDATE OF
+      user_name, locked, is_admin, user_id, email, display_name, posix_name, shadow, homedir
+   ON licensed_users
+BEGIN
+   UPDATE licensed_users
+   SET
+      last_modified = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      version = lower(hex(randomblob(8)))
+   WHERE ROWID = new.ROWID; END;
+
+/* Stores metadata about actvie sessions */
 CREATE TABLE active_session_metadata(
 
    /* The ID of the session which this row describes */
@@ -187,4 +237,4 @@ CREATE TRIGGER oauth2_state_expire
 BEGIN
     DELETE FROM oauth2_state WHERE datetime(created) <= datetime('now', '-1 hours'); END;
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230706014007082846664', 'Desert Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230711142351898394401', 'Desert Sunflower');

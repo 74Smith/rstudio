@@ -100,12 +100,12 @@ Error getDefaultHost(const Cluster& cluster,
          Node node;
          node.host = *pHost;
          getDefaultPort(cluster, &node.port);
-         resolveIpv4(&node);
+         resolveIpv4(&node, "Failed to resolve address for load balanced node using default for missing www-host-name when configured with www-address: " + *pHost);
          *pIpv4 = node.ipv4;
       }
       std::string port;
       getDefaultPort(cluster, &port);
-      LOG_INFO_MESSAGE("Retrieved default address from www-address and www-root-path at " + *pHost + ":" + port);
+      LOG_INFO_MESSAGE("Load balancer default for missing www-host-name using rserver.conf www-address and www-root-path at " + *pHost + ":" + port);
       return Success();
    }
 
@@ -119,13 +119,13 @@ Error getDefaultHost(const Cluster& cluster,
       Node node;
       node.host = hostname;
       getDefaultPort(cluster, &node.port);
-      Error error = resolveIpv4(&node);
+      Error error = resolveIpv4(&node, "Unable to resolve ip-address for system hostname: " + hostname + " - in default check for missing www-host-name. Using system ip-address. ");
       if (!error)
       {
          *pHost = hostname;
          if (pIpv4 != nullptr)
             *pIpv4 = node.ipv4;
-         LOG_INFO_MESSAGE("Retrieved default address from hostname syscall at " + *pHost + ":" + node.port);
+         LOG_INFO_MESSAGE("Load balancer default for missing www-host-name using system hostname: " + *pHost + ":" + node.port);
          return Success();
       }
    }
@@ -157,13 +157,13 @@ Error getDefaultHost(const Cluster& cluster,
          }
          std::string port;
          getDefaultPort(cluster, &port);
-         LOG_INFO_MESSAGE("Retrieved default address from IP address iteration at " + *pHost + ":" + port);
+         LOG_INFO_MESSAGE("Load balancer selected system ip-address: " + *pHost + ":" + port + " for intra-node communication. Set www-host-name or www-port to override.");
       }
    }
    return Success();
 }
 
-Error resolveIpv4(Node* pNode)
+Error resolveIpv4(Node* pNode, const std::string& logDesc)
 {
    using namespace boost::asio::ip;
    boost::asio::io_service ioService;
@@ -176,6 +176,7 @@ Error resolveIpv4(Node* pNode)
       pNode->dbStatus = DbNodeStatus::FailedToResolve;
 
       Error error = Error(ec, ERROR_LOCATION);
+      error.addProperty("description", logDesc);
       error.addProperty("host", pNode->host);
       error.addProperty("port", pNode->port);
       LOG_ERROR(error);
@@ -187,12 +188,18 @@ Error resolveIpv4(Node* pNode)
       while (it != tcp::resolver::iterator())
       {
          boost::system::error_code ec;
+         bool first = true;
          std::string endpointAddress = it->endpoint().address().to_string(ec);
          if (ec)
          {
             Error error = Error(ec, ERROR_LOCATION);
             error.addProperty("host", pNode->host);
             error.addProperty("port", pNode->port);
+            if (first)
+            {
+               first = false;
+               error.addProperty("description", logDesc);
+            }
             errorList.push_back(error);
          }
          else if (!it->endpoint().address().is_loopback() &&
@@ -224,8 +231,9 @@ Error resolveIpv4(Node* pNode)
 
       pNode->dbStatus = DbNodeStatus::FailedToResolve;
       Error error = systemError(boost::system::errc::bad_address,
-                                "Failed to find host '" + pNode->host + "'",
+                                "Unable to resolve ip-address for hostname: '" + pNode->host + "'",
                                 ERROR_LOCATION);
+      error.addProperty("description", logDesc);
       LOG_ERROR(error);
       return error;
    }
@@ -240,7 +248,6 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
 
    if (nodeText.empty())
    {
-      LOG_INFO_MESSAGE("www-host-name was not provided - attempting to determine the host for this node.");
       // resolve host before setting any variables so if we fail, an empty node
       // is returned
       Error error = getDefaultHost(cluster, &node.host, &node.ipv4);
@@ -287,7 +294,7 @@ Node resolveNode(int id, const Cluster& cluster, const std::string& nodeText)
    {
       // do a DNS lookup on it so we can route traffic to/from the node
       // without incurring a lookup every time
-      resolveIpv4(&node);
+      resolveIpv4(&node, "Failed to resolve load balanced cluster node");
    }
 
    node.id = std::to_string(id);
