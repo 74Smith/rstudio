@@ -59,6 +59,8 @@ namespace {
 
 static constexpr const char* kUserServiceSocketPathEnvVar =
     "WORKBENCH_USER_SERVICE_SOCKET_PATH";
+static constexpr const char* kUserServiceHomeDirRootEnvVar =
+    "WORKBENCH_USER_SERVICE_HOME_DIR_ROOT";
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench_nss.conf";
 static constexpr const char* kUserServiceSocket = "user-service.socket";
@@ -105,6 +107,10 @@ void registerUserServiceProcess()
    environment.push_back(std::make_pair(
        kUserServiceSocketPathEnvVar,
        serverTmpDir().completeChildPath(kUserServiceSocket).getAbsolutePath()));
+   
+   const auto homeDirRoot = getServerStringOption(kUserProvisioningHomeDirRoot);
+   environment.push_back(
+       std::make_pair(kUserServiceHomeDirRootEnvVar, homeDirRoot));
 
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);

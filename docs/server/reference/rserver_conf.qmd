@@ -215,6 +215,12 @@ Enables or disables the auto user provisioning feature of Workbench.
 Type: string  
 Default: `0  `
   
+#### **user-homedir-path** {.pro-header}  
+When user provisioning is enabled, this path will serve as the parent for user home directories.  
+  
+Type: string  
+Default: `/home  `
+  
 #### **admin-enabled** {.pro-header}  
 Indicates whether or not to allow access to the administration dashboard.  
   

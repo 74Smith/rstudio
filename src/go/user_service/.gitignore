@@ -3,3 +3,4 @@ user_service
 workbench-user-service
 build/
 store/CreateTables.sqlite
+store/CreateTables.postgresql
