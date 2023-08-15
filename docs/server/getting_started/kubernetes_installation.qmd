@@ -47,7 +47,7 @@ helm repo update
 
 ### Shared storage capacity verification
 
-When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of storage in our [Recommended system requirements](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
+When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of combined storage in our [Recommended system requirements](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
 
 ### Posit Workbench license validation
 
@@ -145,7 +145,7 @@ sharedStorage:
   # Replace with your storage class name.
   storageClassName: nfs-rwx
   requests:
-    storage: 100G
+    storage: 1G
 
 # Creates a test user to verify installation
 userCreate: true
