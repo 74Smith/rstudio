@@ -157,9 +157,10 @@ config:
     database.conf:
       provider: "postgresql"
       connection-uri: "postgres://<USERNAME>@<HOST>:<PORT>/<DATABASE>?sslmode=allow"
+      password: "<PASSWORD>"
       # While it is possible to set a Postgres password here in the 
-      # values file, we recommend providing the password at runtime
-      # using helm install's --set argument instead
+      # values file, we recommend removing the line above and providing
+      # the password at runtime using helm install's --set argument instead
       # (e.g. --set config.secret.database\.conf.password=<your-postgres-password>)
   session:
     rsession.conf:
