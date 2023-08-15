@@ -1,19 +1,5 @@
 def utils
 
-def getCurlCommand() {
-  return """
-    curl \
-      --silent \
-      --output \${OUTPUT_FILE} \
-      --write-out "%{http_code}" \
-      -X POST \
-      -H "Accept: application/vnd.github+json" \
-      -H "Authorization: Bearer \${GITHUB_LOGIN_PSW}" \
-      https://api.github.com/repos/rstudio/rstudio-docker-products/actions/workflows/build-preview-webhook.yaml/dispatches \
-      -d '{"ref":"dev","inputs":{"product":"r-session-complete","os":"${env.OS}","version":"${RSTUDIO_VERSION}","type":"daily"}}'
-  """.trim()
-}
-
 pipeline {
   agent none
 
@@ -231,36 +217,6 @@ pipeline {
                 } 
               }
 
-              stage('Trigger Session Docker Image Build') {
-                when {
-                  allOf {
-                    expression { return DAILY; }
-                    environment name: 'ARCH', value: 'x86_64'
-                    anyOf {
-                      environment name: 'OS', value: 'centos7'
-                      environment name: 'OS', value: 'focal'
-                    }
-                  }
-                }
-
-                steps {
-                  sh """
-                    OUTPUT_FILE=\$(mktemp)
-                    HTTP_CODE=\$(${getCurlCommand()})
-                    if [ \${HTTP_CODE} -lt 200 -o \${HTTP_CODE} -gt 299 ] ; then
-                      >&2 cat \$OUTPUT_FILE
-                      exit 22
-                    fi
-                    cat \$OUTPUT_FILE
-                    rm \$OUTPUT_FILE
-                    """
-                }
-
-                options {
-                  warnError('Failed to build r-session-complete docker images for version ${RSTUDIO_VERSION}.')
-                }
-
-              }
             }
           }
         }
