@@ -312,7 +312,7 @@ helm upgrade --install rstudio-workbench-prod \
 To ensure a stable production deployment please:
 
 - Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag. *IMPORTANT: This protects you from breaking changes*, for example to pin the release to version 0.6.2 add the `--version=0.6.2` flag to your `helm upgrade --install` command.
-- Before upgrading, to avoid breaking changes, use `helm diff upgrade` to check for breaking changes.
+- Use `helm diff upgrade` before upgrading, to avoid breaking changes. This requires the [helm-diff](https://github.com/databus23/helm-diff) plugin.
 - Pay close attention to the Helm chart [`NEWS.md`](https://github.com/rstudio/helm/blob/main/charts/rstudio-workbench/NEWS.md) for updates on changes.
 
 Use the following command to check the status of Workbench:
