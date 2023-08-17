@@ -144,10 +144,9 @@ std::vector<boost::shared_ptr<prometheus::Collectable>> s_collectors;
 
 boost::shared_ptr<PrometheusStatsProvider> s_pHttpStatsProvider;
 
+prometheus::Family<prometheus::Counter>* s_pSessionsLaunched;
 prometheus::Family<prometheus::Histogram>* s_pSessionStartTime;
-
 prometheus::Family<prometheus::Histogram>* s_pSessionStartConnectTime;
-
 prometheus::Gauge* s_pActiveUserSessions;
 
 } // anonymous namespace
@@ -173,6 +172,17 @@ std::string prefix()
 {
    return std::string(RSTUDIO_VERSION_SUFFIX).find("pro") != std::string::npos ?
       "pwb_" : "rserver_";
+}
+
+void sessionLaunch(const std::string& sessionEditor)
+{
+   if (sessionEditor.empty())
+      return;
+
+   prometheus::Labels labels = {
+      {"type", sessionEditor}
+   };
+   s_pSessionsLaunched->Add(labels).Increment();
 }
 
 void sessionStart(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
@@ -246,6 +256,11 @@ void initialize()
       .Add({{"version", RSTUDIO_VERSION},
             {"release_name", RSTUDIO_RELEASE_NAME}},
            1.0);
+
+   s_pSessionsLaunched = &(prometheus::BuildCounter()
+         .Name(prefix() + "sessions_launched_total")
+         .Help("Cumulative IDE sessions launched from this server.")
+         .Register(*registry()));
 
    s_pSessionStartTime = &(prometheus::BuildHistogram()
          .Name(prefix() + "session_startup_duration_seconds")

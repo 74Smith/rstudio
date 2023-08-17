@@ -34,6 +34,10 @@ class AsyncServerStatsProvider;
 namespace server {
 namespace metrics {
 
+constexpr const char* kEditorRStudio = "rstudio-pro";
+constexpr const char* kEditorJupyter = "jupyter";
+constexpr const char* kEditorVSCode = "vscode";
+
 void handle(const core::http::Request& request, core::http::Response* pResponse);
 
 boost::shared_ptr<prometheus::Registry> registry();
@@ -47,6 +51,8 @@ std::string prefix();
 void initialize();
 
 boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider();
+
+void sessionLaunch(const std::string& editor);
 
 void sessionStart(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
 

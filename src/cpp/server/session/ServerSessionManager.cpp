@@ -375,6 +375,7 @@ Error SessionManager::launchAndTrackSession(
 
    LOG_DEBUG_MESSAGE("Launched session process for user: " + runAsUser + ": " + profile.executablePath +
                      " pid: " + safe_convert::numberToString(pid));
+   metrics::sessionLaunch(metrics::kEditorRStudio);
 
    // track it for subsequent reaping
    processTracker_.addProcess(pid, boost::bind(onProcessExit,
