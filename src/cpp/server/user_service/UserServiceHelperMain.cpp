@@ -1,0 +1,453 @@
+/*
+ * UserServiceHelperMain.cpp
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <boost/program_options.hpp>
+
+#include <core/CrashHandler.hpp>
+#include <core/DateTime.hpp>
+#include <core/Log.hpp>
+
+#include <server_core/RpcSend.hpp>
+
+#include <core/system/PosixChildProcess.hpp>
+#include <core/system/PosixSystem.hpp>
+
+#include <core/json/JsonRpc.hpp>
+
+using namespace rstudio;
+using namespace rstudio::core;
+
+FilePath s_executablePath;
+static constexpr const char* kUserServiceGenerateTokenEndpoint =
+    "/user_service/generate_token";
+static constexpr const char* kUserServiceListTokensEndpoint =
+    "/user_service/list_tokens";
+static constexpr const char* kUserServiceRevokeTokenEndpoint =
+    "/user_service/revoke_token";
+
+void printUsage()
+{
+   std::cout << "Usage: rstudio-server user-service"
+             << " <command> [OPTION]" << std::endl;
+   std::cout << std::endl;
+   std::cout << "A helper tool to manage the Workbench user service"
+             << std::endl;
+   std::cout << std::endl;
+   std::cout << "Commands:" << std::endl;
+   std::cout << "  generate-token: Generate a new access token" << std::endl;
+   std::cout << "  list-tokens: List all access tokens" << std::endl;
+   std::cout << "  revoke-token: Revoke an existing access token" << std::endl;
+   std::cout << std::endl;
+   std::cout << "Run 'rstudio-server user-service COMMAND --help' for more "
+                "information on a command."
+             << std::endl;
+}
+
+int generateTokenCommand(std::vector<std::string>& opts, bool help)
+{
+   if (help)
+   {
+      std::cout << "Usage: rstudio-server user-service generate-token "
+                   "[OPTIONS] [NAME]"
+                << std::endl;
+      std::cout << std::endl;
+      std::cout << "Generate a new access token" << std::endl;
+      std::cout << std::endl;
+      std::cout << "Examples:" << std::endl;
+      std::cout << "- $ rstudio-server user-service generate-token"
+                << std::endl;
+      std::cout << "- $ rstudio-server user-service generate-token \"My Token\""
+                << std::endl;
+      std::cout << "- $ rstudio-server user-service generate-token --duration "
+                   "365 \"My Token\""
+                << std::endl;
+      std::cout << std::endl;
+      std::cout << "Options:" << std::endl;
+      std::cout << "  --duration=DURATION The duration of the token to "
+                   "generate (in days) (default: 365, -1 for no expiry)"
+                << std::endl;
+      std::cout << "  --no-expiry         Generate a token that never expires"
+                << std::endl;
+      std::cout << "  --help              Print this help message and exit"
+                << std::endl;
+      std::cout << std::endl;
+      return EXIT_SUCCESS;
+   }
+
+   boost::program_options::options_description desc("generate-token options");
+   desc.add_options()("duration",
+                      boost::program_options::value<int>()->default_value(365),
+                      "The duration of the token to generate (in days)")(
+       "name",
+       boost::program_options::value<std::string>()->default_value(""),
+       "The name of the token to generate. Used to identify and revoke the "
+       "token.")("no-expiry",
+                 "Generate a token that never expires");
+   boost::program_options::positional_options_description positionalOptions;
+   positionalOptions.add("name", 1);
+   boost::program_options::variables_map variables;
+   boost::program_options::store(
+       boost::program_options::command_line_parser(opts)
+           .options(desc)
+           .positional(positionalOptions)
+           .run(),
+       variables);
+   boost::program_options::notify(variables);
+
+   int duration = variables["duration"].as<int>();
+   if(variables.count("no-expiry"))
+   {
+      duration = -1;
+   }
+   std::string name = variables["name"].as<std::string>();
+
+   while (name.empty())
+   {
+      std::cout << "Enter a descriptive token name (used to identify and "
+                   "revoke the token in the future): ";
+      std::getline(std::cin, name);
+      if (name.empty())
+      {
+         std::cout << "Token name cannot be empty" << std::endl;
+      }
+   }
+
+   json::Object requestObject;
+   requestObject["name"] = name;
+   requestObject["scope"] = "WRITE";
+   requestObject["duration"] = duration;
+   json::Array params;
+   params.push_back(requestObject);
+
+   json::JsonRpcResponse response;
+   Error error =
+       server_core::runRpcSend(FilePath("/usr/lib/rstudio-server/bin/"),
+                               kUserServiceGenerateTokenEndpoint,
+                               &response,
+                               params);
+
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error generating token: " << error.getMessage()
+                << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   error = server_core::rpcResponseToError(response, "Error generating token");
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error generating token: " << error.getMessage()
+                << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   std::string token;
+   error = response.getField("token", &token);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error generating token: " << error.getMessage()
+                << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   std::cout << std::endl;
+   std::cout << "Here's your new token. Copy it now! This is the only time "
+                "we'll show it to you. "
+             << std::endl;
+   std::cout << "------------------------------------" << std::endl;
+   std::cout << "| " << token << " |" << std::endl;
+   std::cout << "------------------------------------" << std::endl;
+
+   std::cout << "You can revoke this token at any time by running "
+                "'rstudio-server user-service revoke-token '"
+             << name << "'" << std::endl;
+   std::cout << "Treat this token like a password. Do not share it with anyone."
+             << std::endl;
+
+   return EXIT_SUCCESS;
+}
+
+int listTokensCommand(std::vector<std::string> opts, bool help)
+{
+   if (help)
+   {
+      std::cout << "Usage: rstudio-server user-service list-tokens [OPTIONS]"
+                << std::endl;
+      std::cout << std::endl;
+      std::cout << "List all access tokens" << std::endl;
+      std::cout << std::endl;
+      std::cout << "Options:" << std::endl;
+      std::cout << "  --help  Print this help message and exit" << std::endl;
+      std::cout << std::endl;
+      return EXIT_SUCCESS;
+   }
+
+   json::JsonRpcResponse response;
+   Error error = server_core::runRpcSend(
+       s_executablePath, kUserServiceListTokensEndpoint, &response);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error listing tokens: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+   error = server_core::rpcResponseToError(response, "Error listing tokens");
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error generating tokens: " << error.getMessage()
+                << std::endl;
+      return EXIT_FAILURE;
+   }
+   if(!response.hasField("tokens"))
+   {
+      std::cout << "No tokens found" << std::endl;
+      return EXIT_SUCCESS;
+   }
+   json::Array resultArray;
+   error = response.getField("tokens", &resultArray);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error listing tokens: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+
+    // Get the longest name
+    unsigned int longestName = 0;
+    for (const auto& val : resultArray)
+    {
+        json::Object tokenObj = val.getObject();
+        std::string name = tokenObj["name"].getString();
+        if (name.length() > longestName)
+            longestName = name.length();
+    }
+    longestName += 4;
+
+   std::cout << std::endl;
+   std::cout << std::setw(longestName) << std::left << "Name" 
+             << std::setw(34) << std::left << "Token" 
+             << std::setw(22) << std::left << "Created"
+             << std::setw(22) << std::left << "Expires" 
+             << std::setw(22) << std::left << "Last Used" 
+             << std::endl;
+
+   for (const auto& val : resultArray)
+   {
+      json::Object tokenObj = val.getObject();
+      std::string name = tokenObj["name"].getString();
+      std::string token = tokenObj["token"].getString();
+      std::string created = tokenObj["created"].getString();
+      std::string expires = tokenObj["expires"].getString();
+      std::string lastUsed = tokenObj["last_used"].getString();
+      std::cout << std::setw(longestName) << std::left << name 
+                << std::setw(34)
+                << std::left << token 
+                << std::setw(22) << std::left << created
+                << std::setw(22) << std::left << expires 
+                << std::setw(22) << std::left << lastUsed 
+                << std::endl;
+   }
+
+   return EXIT_SUCCESS;
+}
+
+int revokeTokenCommand(std::vector<std::string> opts, bool help)
+{
+   if (help)
+   {
+      std::cout
+          << "Usage: rstudio-server user-service revoke-token [OPTIONS] NAME"
+          << std::endl;
+      std::cout << std::endl;
+      std::cout << "Revoke an existing access token" << std::endl;
+      std::cout << std::endl;
+      std::cout << "Options:" << std::endl;
+      std::cout << "  --all   Revoke all tokens" << std::endl;
+      std::cout << "  --help  Print this help message and exit" << std::endl;
+      std::cout << std::endl;
+      return EXIT_SUCCESS;
+   }
+
+   boost::program_options::options_description desc("revoke-token options");
+   desc.add_options()(
+       "name",
+       boost::program_options::value<std::string>()->default_value(""),
+       "The name of the token to revoke")("all", "Revoke all tokens");
+
+   boost::program_options::positional_options_description positionalOptions;
+   positionalOptions.add("name", 1);
+   boost::program_options::variables_map variables;
+   boost::program_options::store(
+       boost::program_options::command_line_parser(opts)
+           .options(desc)
+           .positional(positionalOptions)
+           .run(),
+       variables);
+   boost::program_options::notify(variables);
+
+   std::string name = variables["name"].as<std::string>();
+   const auto revokeAll = variables.count("all");
+
+   if (name.empty() && !revokeAll)
+   {
+      std::cout << "Token name cannot be empty" << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   json::Array params = json::Array();
+   json::Object requestObject;
+   if (!revokeAll)
+   {
+      requestObject["name"] = name;
+      params.push_back(requestObject);
+   }
+
+   json::JsonRpcResponse response;
+   Error error = server_core::runRpcSend(
+       s_executablePath, kUserServiceRevokeTokenEndpoint, &response, params);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error revoking token: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+   error = server_core::rpcResponseToError(response, "Error revoking token");
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error revoking token: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+
+   if(!response.hasField("revoked"))
+   {
+      std::cout << "No tokens revoked" << std::endl;
+      return EXIT_SUCCESS;
+   }
+   json::Array revokedTokens;
+   error = response.getField("revoked", &revokedTokens);
+   if (error)
+   {
+      LOG_ERROR(error);
+      std::cout << "Error revoking token: " << error.getMessage() << std::endl;
+      return EXIT_FAILURE;
+   }
+   std::cout << "Tokens revoked: " << std::endl;
+   for (const auto& token : revokedTokens)
+   {
+      std::cout << "\t" << token.getString() << std::endl;
+   }
+   return EXIT_SUCCESS;
+}
+
+int main(int argc, char* const argv[])
+{
+   try
+   {
+      // initialize log
+      log::setProgramId("workbench-user-service-helper");
+      core::system::initializeLog("workbench-user-service-helper",
+                                  core::log::LogLevel::WARN);
+
+      // catch unhandled exceptions
+      Error error = crash_handler::initialize();
+      if (error)
+         LOG_ERROR(error);
+
+      if (!core::system::realUserIsRoot())
+      {
+         return core::system::exitFailure("Command must be run as root",
+                                          ERROR_LOCATION);
+      }
+
+      // cache executable path
+      error = core::system::executablePath(argv[0], &s_executablePath);
+      if (error)
+      {
+         LOG_ERROR_MESSAGE("Cannot determine executable path");
+         LOG_ERROR(error);
+         return EXIT_FAILURE;
+      }
+
+      // read options
+      std::string command;
+      boost::program_options::options_description global("UserServiceHelper");
+      global.add_options()(
+          "command",
+          boost::program_options::value<std::string>(&command)->default_value(
+              ""),
+          "The command to run")(
+          "subargs",
+          boost::program_options::value<std::vector<std::string>>(),
+          "Arguments for command")("help", "Print this help message and exit");
+
+      boost::program_options::positional_options_description positionalOptions;
+      positionalOptions.add("command", 1);
+      positionalOptions.add("subargs", -1);
+
+      boost::program_options::variables_map variables;
+      boost::program_options::parsed_options parsed =
+          boost::program_options::command_line_parser(argc, argv)
+              .options(global)
+              .positional(positionalOptions)
+              .allow_unregistered()
+              .run();
+      boost::program_options::store(parsed, variables);
+      boost::program_options::notify(variables);
+
+      bool help = variables.count("help");
+
+      auto opts = boost::program_options::collect_unrecognized(
+          parsed.options, boost::program_options::include_positional);
+      if (!opts.empty())
+      {
+         opts.erase(opts.begin());
+      }
+
+      if (command.empty() && help)
+      {
+         printUsage();
+         return EXIT_SUCCESS;
+      }
+      else if (command == "generate-token")
+      {
+         return generateTokenCommand(opts, help);
+      }
+      else if (command == "list-tokens")
+      {
+         return listTokensCommand(opts, help);
+      }
+      else if (command == "revoke-token")
+      {
+         return revokeTokenCommand(opts, help);
+      }
+      else
+      {
+         LOG_ERROR_MESSAGE("Unknown command: " + command);
+         std::cout << "Unknown command: " << command << std::endl;
+         std::cout << "Run 'rstudio-server user-service --help' for help."
+                   << std::endl;
+         return EXIT_FAILURE;
+      }
+   }
+   CATCH_UNEXPECTED_EXCEPTION
+
+   // if we got this far we had an unexpected exception
+   return EXIT_FAILURE;
+}

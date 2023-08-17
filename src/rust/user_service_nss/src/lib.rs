@@ -17,6 +17,7 @@
 extern crate lazy_static;
 
 mod config;
+mod token;
 
 use std::fs;
 use std::path::Path;
@@ -31,6 +32,7 @@ use libnss::passwd::{Passwd, PasswdHooks};
 use libnss::shadow::{Shadow, ShadowHooks};
 use libnss::{libnss_group_hooks, libnss_passwd_hooks, libnss_shadow_hooks};
 use serde_json;
+use token::NSS_TOKEN;
 use ureq;
 use url::Url;
 
@@ -90,7 +92,7 @@ fn auth_middleware(
     req: ureq::Request,
     next: ureq::MiddlewareNext,
 ) -> Result<ureq::Response, ureq::Error> {
-    next.handle(req.set("Authorization", "Bearer xxx"))
+    next.handle(req.set("Authorization", &format!("Bearer {}", NSS_TOKEN)))
 }
 
 struct PwbPassword;

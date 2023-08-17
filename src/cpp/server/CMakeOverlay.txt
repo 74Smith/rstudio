@@ -22,6 +22,7 @@ if (NOT RSTUDIO_CONFIG_SESSION_ONLY)
    add_subdirectory(pamtester)
    add_subdirectory(rpcsend)
    add_subdirectory(db)
+   add_subdirectory(user_service)
 endif()
 
 add_subdirectory(filebase)
