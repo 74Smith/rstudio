@@ -46,7 +46,7 @@ This page includes instructions for downloading Posit professional products. Dow
 
 :::{.callout-warning}
 ## Multiple load-balanced instances of Workbench
-If you have multiple load-balanced instances of Workbench, there is a new requirement for a Postgres metadata database to upgrade to **version 1.4 or greater**. If you attempt to install/upgrade to version 1.4 or greater and do not have a Postgres metadata database configured, Workbench will not start. [Contact support](https://posit.co/support/) for assistance.
+If you have multiple load-balanced instances of Workbench, a Postgres metadata database is required to upgrade to **version 1.4 or greater**. If you attempt to install/upgrade to version 1.4 or greater and do not have a Postgres metadata database configured, Workbench will not start. [Contact support](https://posit.co/support/) for assistance.
 <br><br>Additionally, Posit switched to a [calendar-based versioning scheme](https://posit.co/blog/calendar-versioning-for-commercial-rstudio-products/); all semantic versions were released prior to all calendar-based Workbench versions. For example, version 2021.09.1 is greater than version 1.4.
 :::
 
