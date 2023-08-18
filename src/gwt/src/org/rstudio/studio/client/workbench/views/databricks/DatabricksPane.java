@@ -33,6 +33,7 @@ import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksMessageMethod;
 
@@ -101,8 +102,6 @@ public class DatabricksPane extends WorkbenchPane
       $wnd.addEventListener('message', callback);
    }-*/;
 
-   // want to use DatabricksUiRpcMessage as the type but it's parameterized
-   // how to pass the type based on the message method as the parameter?
    private void onMessage(DatabricksUiRpcMessage message)
    {
       String method = message.getMethod();
@@ -113,8 +112,8 @@ public class DatabricksPane extends WorkbenchPane
       // TODO: clean up handling and separate handling for each method
       switch (method) {
          case DatabricksMessageMethod.INIT:
-            // TODO - get theme from user prefs
-            // For now, we set the theme here
+            // TODO: get theme from user prefs
+            // For now, we explicitly set the theme with sample values
             DatabricksThemeResponseParams databricksThemeParams = DatabricksThemeResponseParams.create();
             databricksThemeParams.setTheme();
 
@@ -130,51 +129,45 @@ public class DatabricksPane extends WorkbenchPane
             return;
          case DatabricksMessageMethod.DIALOG:
             DatabricksDialogRequestParams params = message.getParams().cast();
-            // get data.params and show dialog
-            // extract title, message, actions and input from params
-            // use the extracted info to populate the dialog
-            // show the dialog and wait for response
-            // depending on response, send a response back to databricks
-            Debug.log("params: " + params);
+            String[] buttonActions = params.getActions();
+            List<Operation> buttonOperations = new ArrayList<>(buttonActions.length);
 
-            List<Operation> buttonOperations = new ArrayList<>();
-            buttonOperations.add(new Operation() {
-               @Override
-               public void execute() {
-                  Debug.log("yes operation");
-                  // postMessage(
-                  //    frame_.getWindow(),
-                  //    origin,
-                  //    DatabricksMessageData.createData(
-                  //       DatabricksMessageMethod.DIALOG,
-                  //       _databricksThemeData.getTheme(), // create response with yesOperation result
-                  //       id
-                  //    )
-                  // );
-               }
-            });
-            buttonOperations.add(new Operation() {
-               @Override
-               public void execute() {
-                  Debug.log("no operation");
-                  // postMessage(
-                  //    frame_.getWindow(),
-                  //    origin,
-                  //    DatabricksMessageData.createData(
-                  //       DatabricksMessageMethod.DIALOG,
-                  //       _databricksThemeData.getTheme(), // create response with noOperation result
-                  //       id
-                  //    )
-                  // );
-               }
+            // loop through buttonActions and add a new Operation for each
+            for (String buttonAction : buttonActions)
+            {
+               buttonOperations.add(new Operation() {
+                  @Override
+                  public void execute() {
+                     Debug.log("operation: " + buttonAction);
+                     DatabricksDialogResponseParams responseParams = DatabricksDialogResponseParams.create();
+                     responseParams.setAction(buttonAction);
+                     postMessage(
+                        frame_.getWindow(),
+                        origin,
+                        DatabricksUiRpcMessage.create(
+                           DatabricksMessageMethod.DIALOG,
+                           responseParams,
+                           id
+                        )
+                     );
+                  }
+               });
+            }                           
+
+            List<String> buttonActionsIds = Arrays.asList(buttonActions);
+            buttonActionsIds.forEach((buttonAction) -> {
+               buttonAction = "databricks-ui-dialog-" + buttonAction;
             });
 
+            // TODO: this doesn't support user text input
+            // TODO: expand dialog handling to use globalDisplay_.promptForTextWithOption()
+            //       if `input = true`
             globalDisplay_.showGenericDialog(
                MessageDialog.QUESTION,
                params.getTitle(),
                params.getMessage(),
-               Arrays.asList(params.getActions()),
-               Arrays.asList(params.getActions()),
+               Arrays.asList(buttonActions),
+               buttonActionsIds,
                buttonOperations,
                0
             );
