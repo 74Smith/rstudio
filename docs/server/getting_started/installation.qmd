@@ -164,7 +164,7 @@ See the Job Launcher Administration documentation [here](../job_launcher/job_lau
 
 ### Previous versions
 
-We understand that older configurations may be incompatible with newer versions of our products. If you require a previous version, we have several supported versions available on our [Previous Versions](../previous-versions/index.md) page.
+We understand that older configurations may be incompatible with newer versions of our products. If you require a previous version, we have several supported versions available on our [Previous Versions](https://docs.posit.co/previous-versions/rstudio/) page.
 
 Please consider:
 
