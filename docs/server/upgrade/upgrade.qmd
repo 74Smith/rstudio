@@ -4,7 +4,7 @@ aliases:
   - /upgrade.html#upgrade
 ---
 
-These instructions describe the configuration requirements and how to upgrade Posit Workbench and RStudio Server Pro
+These instructions describe the configuration requirements and how to upgrade Posit Workbench.
 
 :::{.callout-warning collapse="true"}
 ## STOP! - If your version is less than RStudio Server Pro 1.4, contact support before continuing
