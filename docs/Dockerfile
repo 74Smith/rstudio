@@ -2,6 +2,10 @@ FROM ubuntu:bionic
 
 ENV TZ="Etc/UTC"
 
+# Workaround for 'gpg: keyserver receive failed: Cannot assign requested address' error with apt-key adv and ipv6
+RUN mkdir ~/.gnupg
+RUN echo "disable-ipv6" >> ~/.gnupg/dirmngr.conf
+
 RUN apt-get update && apt-get install -y --no-install-recommends gnupg wget software-properties-common dirmngr
 # set up for installation of R
 RUN set -x \
