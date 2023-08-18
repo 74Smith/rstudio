@@ -120,8 +120,7 @@ that your evaluation license is active:
 
   :::{.callout-note collapse="true"}
   ## Using offline activation
-  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [offline activation section of the Workbench Administration
-  Guide](https://docs.rstudio.com/ide/server-pro/license-management.html#offline-activation).
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../license_management/connectivity_requirements.html#offline-activation).
   :::
 
   :::{.callout-note collapse="true"}
