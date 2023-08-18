@@ -8,7 +8,7 @@ On installation, Posit Workbench accepts connections on port 8787 for HTTP and 4
 
 ## Configuring a custom HTTP port
 
-If you wish to listen on a different port you can modify the `www-port` option in the configuration file and restart Workbench. For example:
+To configure Workbench to listen on a different port, modify the `www-port` option in `rserver.conf` and restart Workbench. For example: 
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 www-port=80
