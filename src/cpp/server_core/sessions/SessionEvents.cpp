@@ -13,6 +13,8 @@
  *
  */
 
+#include <core/DateTime.hpp>
+
 #include <server_core/sessions/SessionEvents.hpp>
 
 namespace rstudio {
@@ -66,6 +68,40 @@ json::Object InitSession::toJson() const
    object["sessionId"] = sessionId;
    object["editor"] = editor;
 
+   return object;
+}
+
+Error SessionExit::fromJson(const json::Object &json, SessionExit* pOut)
+{
+   std::string startedStr, finishedStr;
+   Error error = json::readObject(json, "username", pOut->username,
+                                  "editor", pOut->editor, "state", pOut->state,
+                                  "started", startedStr,
+                                  "finished", finishedStr);
+   if (error)
+   {
+      return error;
+   }
+
+   date_time::parseUtcTimeFromIso8601String(startedStr, &pOut->started);
+   date_time::parseUtcTimeFromIso8601String(finishedStr, &pOut->finished);
+   return Success();
+}
+
+json::Object SessionExit::toJson() const
+{
+   json::Object object;
+   object["username"] = username;
+   object["editor"] = editor;
+   object["state"] = state;
+   if (!started.is_not_a_date_time())
+   {
+      object["started"] = date_time::format(started, date_time::kIso8601Format);
+   }
+   if (!finished.is_not_a_date_time())
+   {
+      object["finished"] = date_time::format(finished, date_time::kIso8601Format);
+   }
    return object;
 }
 

@@ -52,11 +52,16 @@ void initialize();
 
 boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider();
 
+std::string editorFromSessionContextEditor(const std::string& editor);
+
 void sessionLaunch(const std::string& editor);
 
 void sessionStart(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
 
 void sessionStartConnect(const std::string& editor, const std::string& username, boost::posix_time::time_duration startDuration);
+
+void sessionExit(const std::string& editor, const std::string& state,
+                 boost::posix_time::time_duration duration);
 
 void setActiveUserSessionCount(int count);
 

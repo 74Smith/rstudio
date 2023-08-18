@@ -319,8 +319,37 @@ core::Error getJobTimeProperty(const json::Object& jobObj, const std::string& pr
    return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
 }
 
-bool updateActivityStateFromJobStatus(r_util::ActiveSession& activeSession, const std::string& activityState,
-                                      const std::string& newState, const std::string& jobStatus, const bool updateTime)
+void emitSessionExitedEvent(const std::string& id, const std::string& editor,
+                            const std::string& state,
+                            const boost::posix_time::ptime& started,
+                            const boost::posix_time::ptime& finished)
+{
+   LOG_DEBUG_MESSAGE("Sending sessionExit event, id: " + id + ", editor: " +
+                     editor + ", state: " + state + ", duration: " +
+                     to_simple_string(finished - started));
+
+   using server_core::sessions::SessionExit;
+   Error error = distributed_events::emitDistributedEvent(
+      kDistEvtTargetServer,
+      kDistEvtTargetSession,
+      DistributedEvent(DistEvtSessionExit,
+                       SessionExit(core::system::username(),
+                                   editor, state, started,
+                                   finished).toJson(),
+                       "workspaces"));
+   if (error)
+   {
+      error.addProperty("description", "Failed to send sessionExit event");
+      LOG_ERROR(error);
+   }
+}
+
+bool updateActivityStateFromJobStatus(r_util::ActiveSession& activeSession,
+                                      const std::string& activityState,
+                                      const std::string& newState,
+                                      const std::string& jobStatus,
+                                      const bool updateTime,
+                                      const json::Object& job = json::Object())
 {
    if (activityState != newState)
    {
@@ -329,6 +358,23 @@ bool updateActivityStateFromJobStatus(r_util::ActiveSession& activeSession, cons
       else
          LOG_DEBUG_MESSAGE("Updating activityState to: " + newState + " for launcher job status: " + jobStatus + " with previous state: " + activityState + " for: " + activeSession.id());
       activeSession.setActivityState(newState, updateTime);
+
+      if (r_util::ActiveSession::isExitedState(newState))
+      {
+         // Make a best-effort attempt to derive meaningful start and end times
+         // from Launcher's metadata so we can compute the duration of the
+         // session.
+         //
+         // Note that this is a bit misleading as written: it excludes time the
+         // job spent pending, and also assumes that the last update was made
+         // when the job transitioned to the exited state.
+         boost::posix_time::ptime started;
+         boost::posix_time::ptime finished;
+         getJobTimeProperty(job, "submissionTime", &started);
+         getJobTimeProperty(job, "lastUpdateTime", &finished);
+         emitSessionExitedEvent(activeSession.id(), activeSession.editor(),
+                                newState, started, finished);
+      }
 
       return true;
    }
@@ -480,19 +526,19 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
       }
 
       if (!staleJob)
-         anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true);
+         anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, newState, jobStatus, true, jobObj);
    }
    else if (jobStatus == "Canceled")
    {
-      anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateCanceled, jobStatus, true);
+      anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateCanceled, jobStatus, true, jobObj);
    }
    else if (jobStatus == "Failed")
    {
-      anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateFailed, jobStatus, true);
+      anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateFailed, jobStatus, true, jobObj);
    }
    else if (jobStatus == "Killed")
    {
-      anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateKilled, jobStatus, true);
+      anyChanges = updateActivityStateFromJobStatus(activeSession, activityState, kActivityStateKilled, jobStatus, true, jobObj);
    }
    else
       LOG_WARNING_MESSAGE("Unrecognized job status: " + jobStatus + " for sessionId " + sessionId + " with activityState: " + activityState);
@@ -957,6 +1003,10 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
             LOG_DEBUG_MESSAGE("Updating R session with no job from activityState to 'suspended' from: " + curActivityState + " for: " + pSession->id());
             pSession->setActivityState(kActivityStateSuspended, true);
             activityState = kActivityStateSuspended;
+            emitSessionExitedEvent(pSession->id(), pSession->editor(),
+                                   kActivityStateSuspended,
+                                   pSession->lastResumed(),
+                                   pSession->suspensionTime());
          }
          // The rworkspaces was not running when the job exited and now the job is gone
          else if (curActivityState == kActivityStateRunning)
