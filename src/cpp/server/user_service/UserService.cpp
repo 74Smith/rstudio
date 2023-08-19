@@ -21,6 +21,7 @@
 
 #include <core/activation/Activation.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/ChunkProxy.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
@@ -134,9 +135,10 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
        ptrConnection->request().uri().substr(kUserServiceUriLength));
 
    pClient->request().assign(userServiceRequest);
+   const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
+   chunkProxy->proxy(pClient);
    const auto handleResponse = [ptrConnection](const http::Response& response)
    {
-      LOG_DEBUG_MESSAGE("Got response from user service: " + response.body());
       ptrConnection->writeResponse(response);
    };
    const auto handleError = [](const Error& error)

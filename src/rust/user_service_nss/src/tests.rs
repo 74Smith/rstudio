@@ -307,8 +307,6 @@ fn test_passwd_get_all_entries_valid_data() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
             .header("content-type", "application/json")
@@ -352,8 +350,6 @@ fn test_passwd_get_all_entries_empty_response() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
             .header("content-type", "application/json")
@@ -376,8 +372,6 @@ fn test_passwd_get_all_entries_404_not_found() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(404);
     });
@@ -617,8 +611,6 @@ fn test_group_get_all_entries_found() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
@@ -659,8 +651,6 @@ fn test_group_get_all_entries_empty_response() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
@@ -686,8 +676,6 @@ fn test_group_get_all_entries_404_not_found() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
@@ -883,8 +871,6 @@ fn test_shadow_get_all_entries_found() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
@@ -934,8 +920,6 @@ fn test_shadow_get_all_entries_empty_response() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
@@ -961,8 +945,6 @@ fn test_shadow_get_all_entries_404_not_found() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/Users")
-            .query_param("count", "100")
-            .query_param("startIndex", "1")
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),

@@ -30,9 +30,8 @@ import (
 const userExtURI = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
 
 const (
-	// FIXME: Come up with more sensible defaults here.
 	minUserId = 1000
-	maxUserId = 1500
+	maxUserId = 60000
 )
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
@@ -192,8 +191,8 @@ func (f *workbenchFilter) uidForUser(username string, id int) (int, error) {
 	id = f.nextUserId
 	for {
 		if id > maxUserId {
-			return id, fmt.Errorf("%w: no user IDs remaining",
-				spec.ErrUniqueness)
+			return id, fmt.Errorf("%w: no user IDs remaining, max is %d",
+				spec.ErrUniqueness, maxUserId)
 		}
 		u, _ = user.LookupId(strconv.Itoa(id))
 		g, _ := user.LookupGroupId(strconv.Itoa(id))
