@@ -51,7 +51,7 @@ If you have multiple load-balanced instances of Workbench, there is a new requir
 :::
 
 
-- Download and install Workbench version {{ vars.server_pro.rsp.fileversion }}:
+- Download and install Workbench version {{< var fileversion >}}:
 
 
 ::: {.panel-tabset}
