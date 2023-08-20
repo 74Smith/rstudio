@@ -4,7 +4,7 @@ aliases:
   - /upgrade.html#upgrade
 ---
 
-These instructions describe the configuration requirements and how to upgrade Posit Workbench and RStudio Server Pro
+These instructions describe the configuration requirements and how to upgrade Posit Workbench.
 
 :::{.callout-warning collapse="true"}
 ## STOP! - If your version is less than RStudio Server Pro 1.4, contact support before continuing
@@ -23,7 +23,7 @@ Please forward this message to Solutions Engineering to schedule an architecture
 
 ## Requirements
 
-Your environment must be running RStudio Server Pro or RStudio Workbench version 1.4, or greater (including versions of Posit Workbench).
+Your environment must be running RStudio Server Pro or Posit Workbench version 1.4, or greater.
 
 ## Before you begin
 

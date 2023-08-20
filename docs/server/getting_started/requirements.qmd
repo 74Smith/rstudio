@@ -26,7 +26,7 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 
 #### Linux systems and root privileges
 
-Knowledge of Linux systems and root privileges at installation and runtime, is required. 
+Knowledge of Linux systems and root privileges at installation and runtime is required. 
 
 #### Privilege requirements
 
