@@ -410,7 +410,7 @@ fi
 if [ -f ${RSTUDIO_CONFIG_DIR}/logging.conf ]; then
   RSP_LOG_DIRS=$(grep -E '^log-dir=' ${RSTUDIO_CONFIG_DIR}/logging.conf | cut -d'=' -f2)
 fi
-if [ "${RSP_LOG_DIR}" == "" ]; then
+if [ "${RSP_LOG_DIRS}" == "" ]; then
   RSP_LOG_DIRS="/var/log/rstudio/rstudio-server"
 fi
 for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
@@ -425,6 +425,8 @@ for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
                cat_log_file "${RSP_LOG_DIR}/rserver-acls"
                cat_log_file "${RSP_LOG_DIR}/rserver-openid"
                cat_log_file "${RSP_LOG_DIR}/rserver-saml"
+               cat_log_file "${RSP_LOG_DIR}/rserver-db"
+               cat_log_file "${RSP_LOG_DIR}/rserver-admin"
        else
                echo "Unable to open main workbench log dir: ${RSP_LOG_DIR}"
        fi
