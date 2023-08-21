@@ -21,7 +21,6 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
-	"path"
 	"regexp"
 	"time"
 
@@ -111,8 +110,7 @@ func NewUserDB(o *DBOptions) (*UserStore, error) {
 		o.Provider = "sqlite"
 		conn, err = sql.Open("sqlite3", ":memory:")
 	case "sqlite":
-		fname := path.Join(o.Directory, o.Database+".sqlite")
-		conn, err = sql.Open("sqlite3", fname)
+		conn, err = sql.Open("sqlite3", o.File)
 	case "postgresql":
 		cstr := o.URI
 		if cstr == "" {
