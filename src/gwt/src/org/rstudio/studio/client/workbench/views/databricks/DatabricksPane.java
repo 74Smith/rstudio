@@ -112,20 +112,20 @@ public class DatabricksPane extends WorkbenchPane
       // TODO: clean up handling and separate handling for each method
       switch (method) {
          case DatabricksMessageMethod.INIT:
-            // TODO: get theme from user prefs
+            // TODO: get theme from user prefs and send theme info (uncomment code below)
             // For now, we explicitly set the theme with sample values
-            DatabricksThemeResponseParams databricksThemeParams = DatabricksThemeResponseParams.create();
-            databricksThemeParams.setTheme();
+            // DatabricksThemeResponseParams databricksThemeParams = DatabricksThemeResponseParams.create();
+            // databricksThemeParams.setTheme();
 
-            postMessage(
-               frame_.getWindow(),
-               origin,
-               DatabricksUiRpcMessage.create(
-                  DatabricksMessageMethod.THEME,
-                  databricksThemeParams.getTheme(),
-                  id
-               )
-            );
+            // postMessage(
+            //    frame_.getWindow(),
+            //    origin,
+            //    DatabricksUiRpcMessage.create(
+            //       DatabricksMessageMethod.THEME,
+            //       databricksThemeParams.getTheme(),
+            //       id
+            //    )
+            // );
             return;
          case DatabricksMessageMethod.DIALOG:
             DatabricksDialogRequestParams params = message.getParams().cast();
