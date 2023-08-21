@@ -172,6 +172,8 @@ export default class HomepageClient extends EventTarget {
     this.callback = null;
     this.pendingAutoJoin = null;
     this.displayModel = null;
+    // Set after receiving a status change event, until a model change is detected
+    this.statusChangePending = false;
 
     // Ascertain and store the browser's hidden page API names
     // this is supported on our supported browsers without requiring vendor prefixes
@@ -966,7 +968,7 @@ export default class HomepageClient extends EventTarget {
    *
    * Automatically calls itself to perform another model refresh when complete.
    */
-  private poll(timestamp: number, forceRefresh = false) {
+  private poll(timestamp: number, forceRefresh = false, delay = -1) {
 
     if (this.inProgressOp || this.haltPolling) {
       window.clearTimeout(this.retryTimer);
@@ -979,7 +981,8 @@ export default class HomepageClient extends EventTarget {
 
     // Create a new XHR to manage the model update
     const xhr = new XMLHttpRequest();
-    xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}`);
+    const delaySuffix = delay != -1 ? '&delay=' + delay : '';
+    xhr.open('GET', `${this.urlPrefix}model?timestamp=${timestamp}` + delaySuffix);
     xhr.onload = () => {
       // cancel all load logic if we definitely don't have a valid response
       // some 400 errors are technically still valid within workbench
@@ -993,6 +996,8 @@ export default class HomepageClient extends EventTarget {
 
       let result: IModel;
       let hasJobs = false;
+
+      let delay = -1;
 
       const contentType = xhr.getResponseHeader('Content-Type');
       const contentLength = xhr.getResponseHeader('Content-Length') || '';
@@ -1095,12 +1100,21 @@ export default class HomepageClient extends EventTarget {
           this.loadModel(new DisplayModel(result, this));
         }
 
+        // on the first "no change" model response after a status change event, need to poll
+        // again in 5 seconds to deal with latency added by job launcher load balancing and polling
+        // in slurm.
+        if (this.statusChangePending && !foundDifference) {
+          delay = 5;
+        }
+        this.statusChangePending = false;
       }
 
       // Long poll again if we're not hidden
       if (!this.pageIsHidden()) {
-        this.poll(this.timestamp);
+        this.poll(this.timestamp, false, delay);
       }
+      else
+        this.cancelActiveUpdate();
 
       // If the model contains any jobs, make sure we're polling for job status
       if (hasJobs) {
@@ -1211,7 +1225,15 @@ export default class HomepageClient extends EventTarget {
       (update: IJobStatusUpdate) => {
         if (update && this.displayModel) {
           for (const session of this.displayModel.model.sessions) {
-            if (!session.jobs || !session.jobs.length) { continue; }
+            if (!session.jobs || !session.jobs.length) {
+              if (update.status === 'Running' || update.status === 'Pending') {
+                this.statusChangePending = true;
+                this.poll(0);
+                break;
+              }
+              else
+                continue;
+            }
 
             const existingJob = session.jobs.find(job => job.id === update.jobId);
             if (!existingJob) { continue; }
@@ -1226,6 +1248,7 @@ export default class HomepageClient extends EventTarget {
                 window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
                 this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
               }
+              this.statusChangePending = true;
               this.poll(0);
               break;
             } 

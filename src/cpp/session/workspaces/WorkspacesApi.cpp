@@ -950,12 +950,22 @@ json::Array getActiveLauncherSessions(const std::string &hostPageUrl, const json
             pSession->setActivityState(kActivityStateSuspended, true);
             activityState = kActivityStateSuspended;
          }
-         // The rworkspaces was not running when the job exited and now the job is gone
+         // Either rworkspaces was not running when the job exited and now the job is gone
+         // or the session started but the job launcher is slow to find the job (due to load balancing/polling)
          else if (curActivityState == kActivityStateRunning)
          {
-            LOG_DEBUG_MESSAGE("Updating R session with no job from activityState 'running' to 'finished' for: " + pSession->id());
-            pSession->setActivityState(kActivityStateFinished, true);
-            activityState = kActivityStateFinished;
+            boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+            boost::posix_time::time_duration timeRunning = now - pSession->lastStateUpdatedTime();
+            // give job launcher time to find the job in a clustered environment
+            if (pSession->lastStateUpdated() != 0.0 && timeRunning.seconds() > 60)
+            {
+               LOG_DEBUG_MESSAGE("Updating running R session with no job after 60s from activityState 'running' to 'finished' for: " + pSession->id() + " session state updated: " + std::to_string(timeRunning.seconds()) + "s ago");
+               pSession->setActivityState(kActivityStateFinished, true);
+               activityState = kActivityStateFinished;
+            }
+            else
+               LOG_DEBUG_MESSAGE("Not updating running R session's activity state with no job (< 60s): " + pSession->id() +
+                                 " session state updated: " + std::to_string(timeRunning.seconds()) + "s ago");
          }
          else
             LOG_DEBUG_MESSAGE("Not updating R session with no job: " + editor + ":" + activityState + " lastStateUpdated: " + std::to_string(pSession->lastStateUpdated()));
@@ -2197,6 +2207,13 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
          {
             LOG_DEBUG_MESSAGE("Updating activity state to running"); 
             updateActivityStateFromSessionStatus(*pSession, oldState, kActivityStateRunning, sessionStatus, true);
+         }
+         // The session may have updated the activtyState file to running but the file monitor has not refreshed it yet
+         // so its better to refresh here since it's a one-time event than miss
+         else if (oldState == kActivityStateRunning)
+         {
+            LOG_DEBUG_MESSAGE("Refresh model from session status event even though session is already running");
+            sessionEvents().onSessionChanged();
          }
          else
             LOG_DEBUG_MESSAGE("Ignoring session status update to 'running' when in: " + oldState);
