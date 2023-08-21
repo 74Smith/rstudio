@@ -185,10 +185,6 @@ void sessionLaunch(const std::string& sessionEditor)
    s_pSessionsLaunched->Add(labels).Increment();
 }
 
-void sessionLaunch(const std::string& sessionEditor)
-{
-}
-
 void sessionStart(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
    if (sessionEditor.empty())
