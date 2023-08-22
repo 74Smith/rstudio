@@ -1762,6 +1762,7 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
          if (jobStatus.isEmpty())
          {
+            LOG_DEBUG_MESSAGE("Job status stream for username: " + username + " received empty response - restarting");
             // status stream ended unexpectedly - restart it
             pBackoff->next();
             return false;
@@ -1795,6 +1796,8 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          }
          else if (streamType == HttpStream)
          {
+            LOG_DEBUG_MESSAGE("Sending job status update for username: " + username + ": " + payload.writeFormatted());
+
             // write the job update to the chunk stream
             pContext->writeStreamResponse(payload, http::status::Ok);
          }

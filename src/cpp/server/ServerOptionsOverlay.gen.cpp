@@ -121,6 +121,9 @@ void Options::addOverlayOptions(
       (kUserProvisioningEnabled,
       value<std::string>(&overlayOptions_[kUserProvisioningEnabled])->default_value("0"),
       "Enables or disables the auto user provisioning feature of Workbench.")
+      (kUserProvisioningHomeDirRoot,
+      value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
+      "When user provisioning is enabled, this path will serve as the parent for user home directories.")
       (kAdminEnabled,
       value<std::string>(&overlayOptions_[kAdminEnabled])->default_value("0"),
       "Indicates whether or not to allow access to the administration dashboard.")

@@ -83,6 +83,34 @@ struct InitSession
    std::string editor;
 };
 
+// Sent from rworkspaces to rserver when it notices a Launcher-backed session
+// has exited.
+struct SessionExit
+{
+   SessionExit() {}
+
+   SessionExit(const std::string& username, const std::string& editor,
+               const std::string& state,
+               const boost::posix_time::ptime& started,
+               const boost::posix_time::ptime& finished) :
+      username(username),
+      editor(editor),
+      state(state),
+      started(started),
+      finished(finished) {}
+
+   static core::Error fromJson(const core::json::Object& json,
+                               SessionExit* pOut);
+
+   core::json::Object toJson() const;
+
+   std::string username;
+   std::string editor;
+   std::string state;
+   boost::posix_time::ptime started;
+   boost::posix_time::ptime finished;
+};
+
 // The parameter in an RPC sent from rserver to rworkspaces when there's a response from getSessionEndpoints 
 // to indicate the session is listening or whether there's an error.
 struct SessionStatusUpdate

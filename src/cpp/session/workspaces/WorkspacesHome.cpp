@@ -390,10 +390,15 @@ public:
       // get the timestamp sent from the client
       double timestamp = pConnection->request()
                               .queryParamValue<double>("timestamp", 0);
+      int delay = pConnection->request()
+                              .queryParamValue<int>("delay", 30);
+      if (delay < 0 || delay > 30)
+         delay = 30;
 
       // check for whether we need to fulfill this request right away
       if (timestamp == 0           || // client's first request
           lastUpdate_ == 0         || // server's first request
+          delay == 0               ||
           timestamp < lastUpdate_)    // client behind server
       {
          queueRequest(pConnection);
@@ -405,7 +410,7 @@ public:
       // filesystem occur in the meantime -- this is our "long poll" time)
       const boost::posix_time::ptime after =
          boost::posix_time::microsec_clock::universal_time() +
-         boost::posix_time::seconds(30);
+         boost::posix_time::seconds(delay);
 
       queueRequest(pConnection, after);
    }

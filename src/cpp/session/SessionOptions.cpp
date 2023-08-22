@@ -126,6 +126,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description external("external");
    options_description git("git");
    options_description user("user");
+   options_description copilot("copilot");
    options_description misc("misc");
    std::string saveActionDefault;
    int sameSite;
@@ -133,7 +134,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
 
    program_options::OptionsDescription optionsDesc =
          buildOptions(&runTests, &runScript, &verify, &version, &program, &log, &docs, &www,
-                      &session, &allow, &r, &limits, &external, &git, &user, &misc,
+                      &session, &allow, &r, &limits, &external, &git, &user, &copilot, &misc,
                       &saveActionDefault, &sameSite, &sessionPortRange);
 
    addOverlayOptions(&misc, &www);
@@ -153,6 +154,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.commandLine.add(external);
    optionsDesc.commandLine.add(git);
    optionsDesc.commandLine.add(user);
+   optionsDesc.commandLine.add(copilot);
    optionsDesc.commandLine.add(misc);
 
    // define groups included in config-file processing
@@ -166,6 +168,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.configFile.add(limits);
    optionsDesc.configFile.add(external);
    optionsDesc.configFile.add(user);
+   optionsDesc.configFile.add(copilot);
    optionsDesc.configFile.add(misc);
 
    // read configuration
@@ -311,6 +314,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    resolvePath(resourcePath_, &mathjaxPath_);
    resolvePandocPath(resourcePath_, &pandocPath_);
    resolveQuartoPath(resourcePath_, &quartoPath_);
+   resolveNodePath(resourcePath_, &nodePath_);
 
    // rsclang
    if (libclangPath_ != kDefaultRsclangPath)
@@ -665,6 +669,20 @@ void Options::resolveQuartoPath(const FilePath& resourcePath,
    }
 }
 
+void Options::resolveNodePath(const FilePath& resourcePath,
+                              std::string* pPath)
+{
+   if (*pPath == kDefaultNodePath && programMode() == kSessionProgramModeDesktop)
+   {
+      FilePath path = macBinaryPath(resourcePath, "node");
+      *pPath = path.getAbsolutePath();
+   }
+   else
+   {
+      resolvePath(resourcePath, pPath);
+   }
+}
+
 void Options::resolveRsclangPath(const FilePath& resourcePath,
                                  std::string* pPath)
 {
@@ -697,6 +715,17 @@ void Options::resolveQuartoPath(const FilePath& resourcePath,
                                 std::string* pPath)
 {
    resolvePath(resourcePath, pPath);
+}
+
+void Options::resolveNodePath(const FilePath& resourcePath,
+                              std::string* pPath)
+{
+#if defined(__linux__) && !defined(RSTUDIO_PACKAGE_BUILD)
+   FilePath dependenciesPath = resourcePath.completePath("../../dependencies/common/node/16.14.0");
+   resolvePath(dependenciesPath, pPath);
+#else
+   resolvePath(resourcePath, pPath);
+#endif
 }
 
 void Options::resolveRsclangPath(const FilePath& resourcePath,
