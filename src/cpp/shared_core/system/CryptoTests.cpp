@@ -21,6 +21,7 @@
  *
  */
 
+#include "shared_core/Error.hpp"
 #include <tests/TestThat.hpp>
 
 #include <shared_core/system/Crypto.hpp>
@@ -59,6 +60,60 @@ TEST_CASE("Crypto Tests")
       auto result = splitPasswordKeyHash("MyPlainTextPassword!!");
       CHECK(result.first.empty());
       CHECK(result.second == "MyPlainTextPassword!!");
+   }
+
+   SECTION("Base64 Encode/Decode")
+   {
+      // Encode
+      // An empty string encoded is also empty
+      std::vector<unsigned char> input = {};
+      std::string result = "";
+      base64Encode(input, result);
+      CHECK(input.size() == input.size());
+      CHECK(result == "");
+
+      // Output parameter should be empty when passed with an empty input vector
+      // even if it's passed in while non-empty
+      result = "hello";
+      base64Encode(input, result);
+      CHECK(input.size() == input.size());
+      CHECK(result == "");
+
+      input.clear();
+      std::string inStr = "t";
+      std::copy(inStr.begin(), inStr.end(), std::back_inserter(input));
+      base64Encode(input, result);
+      CHECK(result == "dA");
+
+      input.clear();
+      inStr = "test";
+      std::copy(inStr.begin(), inStr.end(), std::back_inserter(input));
+      base64Encode(input, result);
+      CHECK(result == "dGVzdA==");
+
+      input.clear();
+      inStr = "test string";
+      std::copy(inStr.begin(), inStr.end(), std::back_inserter(input));
+      base64Encode(input, result);
+      CHECK(result == "dGVzdCBzdHJpbmc=");
+
+      // Decode
+      // An empty string decoded is also empty
+      result = "";
+      base64Decode("", result);
+      CHECK(result == "");
+
+      result = "";
+      base64Decode("Zg==", result);
+      CHECK(result == "f");
+
+      result = "";
+      base64Decode("Zm9vYmFy", result);
+      CHECK(result == "foobar");
+
+      result = "";
+      base64Decode("aGVsbG8gd29ybGQ=", result);
+      CHECK(result == "hello world");
    }
 }
 
