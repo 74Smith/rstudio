@@ -114,25 +114,28 @@ public class DatabricksPane extends WorkbenchPane
          case DatabricksMessageMethod.INIT:
             // TODO: get theme from user prefs and send theme info (uncomment code below)
             // For now, we explicitly set the theme with sample values
-            // DatabricksThemeResponseParams databricksThemeParams = DatabricksThemeResponseParams.create();
-            // databricksThemeParams.setTheme();
+            DatabricksThemeResponseParams databricksThemeParams = DatabricksThemeResponseParams.create();
+            databricksThemeParams.setTheme();
 
-            // postMessage(
-            //    frame_.getWindow(),
-            //    origin,
-            //    DatabricksUiRpcMessage.create(
-            //       DatabricksMessageMethod.THEME,
-            //       databricksThemeParams.getTheme(),
-            //       id
-            //    )
-            // );
+            postMessage(
+               frame_.getWindow(),
+               origin,
+               DatabricksUiRpcMessage.create(
+                  DatabricksMessageMethod.THEME,
+                  databricksThemeParams.getTheme(),
+                  id
+               )
+            );
+
+            // TODO: call server operation to retrieve list of clusters and postMessage the
+            // list of clusters to databricks ui
+            
             return;
          case DatabricksMessageMethod.DIALOG:
             DatabricksDialogRequestParams params = message.getParams().cast();
             String[] buttonActions = params.getActions();
             List<Operation> buttonOperations = new ArrayList<>(buttonActions.length);
 
-            // loop through buttonActions and add a new Operation for each
             for (String buttonAction : buttonActions)
             {
                buttonOperations.add(new Operation() {
@@ -159,9 +162,9 @@ public class DatabricksPane extends WorkbenchPane
                buttonAction = "databricks-ui-dialog-" + buttonAction;
             });
 
-            // TODO: this doesn't support user text input
+            // TODO: this doesn't support user text input into the dialog
             // TODO: expand dialog handling to use globalDisplay_.promptForTextWithOption()
-            //       if `input = true`
+            //       if `input = true` in the dialog request params
             globalDisplay_.showGenericDialog(
                MessageDialog.QUESTION,
                params.getTitle(),

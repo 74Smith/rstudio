@@ -24,17 +24,30 @@ public class DatabricksThemeResponseParams extends JavaScriptObject {
       return {};
    }-*/;
 
-   // TODO: grab the theming colours from the actual theme
+   // TODO: missing options from posit-databricks-ui
+   //   - font-family = Lucida Grande, serif
+   //   - header font size = 11px (currently there is only one font-size css variable)
+   //   - row font size = 12px (currently there is only one font-size css variable)
+
+   // TODO: dark mode vs light mode
+   // NOTE: Currently, the below colours are specific to this theme configuration (which is a light mode theme):
+   //   - RStudio theme: Modern
+   //   - Editor theme: Textmate (default)
    public final native void setTheme() /*-{
       this.theme = {
-         'header-bg': 'red',
-         'header-fg': 'yellow',
-         'header-border': 'green',
-         'button-bg': 'blue',
-         'button-fg': 'orange',
-         'button-hover-bg': 'purple',
-         'button-hover-fg': 'pink',
-         'button-border': 'brown',
+         'padding': '2px',
+         'font-size': '11px',
+         'icon-scale': '0.75',
+         'header-bg': '#F4F8F9',
+         'header-fg': '#3C474D',
+         'header-border': '#D6DADC',
+         'header-bottom-border': 'var(--header-border)',
+         'row-bottom-border': 'var(--header-border)',
+         'button-bg': '#000000',
+         'button-fg': '#000000',
+         'button-hover-bg': '#D6E9F8',
+         'button-hover-fg': '#000000',
+         'button-padding': '2px'
       };
    }-*/;
 
