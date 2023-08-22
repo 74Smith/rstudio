@@ -331,7 +331,10 @@ fn to_passwd(resource: &serde_json::Value) -> Option<Passwd> {
         serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
         _ => return None,
     };
-    let homedir = format!("{}/{}", HOMEDIR, &name);
+    let homedir = match &resource[SCHEMA]["homeDirectory"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => format!("{}/{}", HOMEDIR, name),
+    };
     Some(Passwd {
         name: name,
         passwd: "x".to_string(),

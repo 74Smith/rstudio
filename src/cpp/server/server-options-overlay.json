@@ -209,6 +209,12 @@
             "description": "Enables or disables the auto user provisioning feature of Workbench."
          },
          {
+            "name": {"constant": "kUserProvisioningHomeDirRoot", "value": "user-homedir-path"},
+            "type": "string",
+            "defaultValue": "/home",
+            "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
+         },
+         {
             "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},
             "type": "bool",
             "defaultValue": false,

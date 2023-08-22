@@ -52,10 +52,11 @@ type sqlUser struct {
 	// Active is equivalent to "not locked" for Workbench.
 	Active bool `scim:"active"`
 	// These are custom attributes for Workbench.
-	Admin     bool   `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin"`
-	UserID    int64  `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId"`
-	POSIXName string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserName"`
-	Password  string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:shadowPassword"`
+	Admin         bool   `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin"`
+	UserID        int64  `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId"`
+	POSIXName     string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserName"`
+	Password      string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:shadowPassword"`
+	HomeDirectory string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory"`
 	// Handle go-scim's Unix timestamp obsession.
 	CreatedInt      int64 `scim:"meta.created"`
 	LastModifiedInt int64 `scim:"meta.lastModified"`
@@ -201,13 +202,14 @@ INSERT INTO licensed_users
   email,
   posix_name,
   display_name,
-  shadow)
+  shadow,
+	homedir)
 VALUES
-  ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING id`,
 		u.UserName, !u.Active, time.Unix(0, 0).Format(time.RFC3339),
 		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
-		u.Password).Scan(&id)
+		u.Password, u.HomeDirectory).Scan(&id)
 	if err != nil {
 		return err
 	}
@@ -240,13 +242,14 @@ SELECT
   user_id,
   shadow,
   posix_name,
-  email
+  email,
+	homedir
 FROM
   licensed_users
 WHERE id = $1`, id).
 		Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
-			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
+			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &u.HomeDirectory)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: user not found", spec.ErrNotFound)
 	}
@@ -361,10 +364,11 @@ SET
   posix_name = $4,
   display_name = $5,
   shadow = $6,
-  version = $7
+  version = $7,
+	homedir = $8
 WHERE
-  id = $8`, !update.Active, update.Admin, update.Email, update.POSIXName,
-		update.DisplayName, update.Password, update.Version, current.ID)
+  id = $9`, !update.Active, update.Admin, update.Email, update.POSIXName,
+		update.DisplayName, update.Password, update.Version, update.HomeDirectory, current.ID)
 	if err != nil {
 		return err
 	}
@@ -412,7 +416,8 @@ SELECT * FROM (
     user_id,
     shadow,
     posix_name,
-    email
+    email,
+		homedir
   FROM
     licensed_users
 ) t
@@ -430,7 +435,7 @@ LIMIT $2`, start, limit)
 	for rows.Next() {
 		err = rows.Scan(&row, &u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
-			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
+			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &u.HomeDirectory)
 		if err != nil {
 			return nil, err
 		}

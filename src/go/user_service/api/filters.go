@@ -18,6 +18,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"os"
 	"os/user"
 	"strconv"
 	"strings"
@@ -34,6 +35,8 @@ const (
 	minUserId = 1000
 	maxUserId = 1500
 )
+
+var homeDirRoot = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
@@ -133,6 +136,21 @@ func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) err
 	if nav.Replace(password).HasError() {
 		return nav.Error()
 	}
+	nav.Retract()
+	// If a home directory was provided use that, otherwise generate one from the root
+	// directory and username.
+	if nav.Dot("homeDirectory").HasError() {
+		return nav.Error()
+	}
+	if nav.Current().IsUnassigned() {
+		if homeDirRoot == "" {
+			homeDirRoot = "/home"
+		}
+		if nav.Replace(homeDirRoot + "/" + username).HasError() {
+			return nav.Error()
+		}
+	}
+
 	return nil
 }
 
