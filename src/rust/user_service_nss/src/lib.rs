@@ -103,10 +103,9 @@ impl PasswdHooks for PwbPassword {
         let read_lock = BASE_URL.read().unwrap();
         if let Some(mut url) = read_lock.clone() {
             let mut entries = vec![];
-            // FIXME: Implement paging.
-
+            
             url.set_query(Some(&format!(
-                "count=100&startIndex=1&filter={}:posixUserId ne -1",
+                "filter={}:posixUserId ne -1",
                 SCHEMA
             )));
             match make_req::<Vec<Passwd>>(&url) {
@@ -178,7 +177,7 @@ impl GroupHooks for PwbGroup {
             let mut entries = vec![];
             // FIXME: Implement paging.
             url.set_query(Some(&format!(
-            "count=100&startIndex=1&attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
+            "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
             )));
             match make_req::<Vec<Group>>(&url) {
@@ -251,7 +250,7 @@ impl ShadowHooks for PwbShadow {
             let mut entries = vec![];
             // FIXME: Implement paging.
             url.set_query(Some(&format!(
-            "count=100&startIndex=1&attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
+            "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
             )));
             match make_req::<Vec<Shadow>>(&url) {
