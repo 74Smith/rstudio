@@ -126,7 +126,6 @@ export default class DisplayModel extends EventTarget {
     // format recent dates
     model.projects ||= [];
     DisplayModel.formatter.apply(model.projects, 'last_used', DisplayModel.formatter.formatTime());
-    DisplayModel.formatter.apply(model.projects, 'last_used', DisplayModel.formatter.formatToday());
 
     model.recently_published ||= [];
     DisplayModel.formatter.apply(model.recently_published, 'when', DisplayModel.formatter.formatTime(true));

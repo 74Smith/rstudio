@@ -49,11 +49,14 @@ export default class Project extends React.Component <IProjectProps> {
                 <span className="label">Owner: { project.owner }</span>
               </span>
             </div>
-            <div className="itemInfo">
-              <span className="chunk">
-                <span className="label">Last Used: { project.formatted.get('last_used') }</span>
-              </span>
-            </div>
+            { project.formatted.get('last_used') !== '' ?
+              <div className="itemInfo">
+                <span className="chunk">
+                  <span className="label">Last Used: { project.formatted.get('last_used') }</span>
+                </span>
+              </div>
+              : null
+            }
           </div>
 
         </div>
