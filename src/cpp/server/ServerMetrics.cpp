@@ -24,7 +24,7 @@
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/AsyncServer.hpp>
-
+#include <core/r_util/RActiveSessions.hpp>
 #include <core/Log.hpp>
 
 #include "server-config.h"
@@ -145,8 +145,10 @@ std::vector<boost::shared_ptr<prometheus::Collectable>> s_collectors;
 boost::shared_ptr<PrometheusStatsProvider> s_pHttpStatsProvider;
 
 prometheus::Family<prometheus::Counter>* s_pSessionsLaunched;
+prometheus::Family<prometheus::Counter>* s_pSessionsFailed;
 prometheus::Family<prometheus::Histogram>* s_pSessionStartTime;
 prometheus::Family<prometheus::Histogram>* s_pSessionStartConnectTime;
+prometheus::Family<prometheus::Histogram>* s_pSessionDuration;
 prometheus::Gauge* s_pActiveUserSessions;
 
 } // anonymous namespace
@@ -172,6 +174,24 @@ std::string prefix()
 {
    return std::string(RSTUDIO_VERSION_SUFFIX).find("pro") != std::string::npos ?
       "pwb_" : "rserver_";
+}
+
+std::string editorFromSessionContextEditor(const std::string& sessionEditor)
+{
+   if (sessionEditor == kWorkbenchRStudio)
+   {
+      return kEditorRStudio;
+   }
+   else if (sessionEditor == kWorkbenchVSCode)
+   {
+      return kEditorVSCode;
+   }
+   else if (sessionEditor == kWorkbenchJupyterLab ||
+            sessionEditor == kWorkbenchJupyterNotebook)
+   {
+      return kEditorJupyter;
+   }
+   return sessionEditor;
 }
 
 void sessionLaunch(const std::string& sessionEditor)
@@ -213,6 +233,32 @@ void sessionStartConnect(const std::string& sessionEditor, const std::string& us
    s_pSessionStartConnectTime->Add(labels,
         prometheus::Histogram::BucketBoundaries{0, 1, 5, 10, 30, 60, 300})
         .Observe(((double) startDuration.total_milliseconds()) / 1000.0);
+}
+
+void sessionExit(const std::string& editor, const std::string& state,
+                 boost::posix_time::time_duration duration)
+{
+   // Buckets for my best-guess at realistic session times: 5m, 30m, 1h, 3h, 6h,
+   // 24h, 72h, 10d.
+   static prometheus::Histogram::BucketBoundaries buckets =
+      {0, 300, 1800, 3600, 10800, 21600, 86400, 259200, 864000};
+
+   if (editor.empty() || !core::r_util::ActiveSession::isExitedState(state))
+   {
+      return;
+   }
+
+   prometheus::Labels labels = {{"type", editor}};
+   if (state != core::r_util::kActivityStateFinished &&
+       state != core::r_util::kActivityStateSuspended)
+   {
+      s_pSessionsFailed->Add(labels).Increment();
+   }
+   if (!duration.is_not_a_date_time() && !duration.is_negative())
+   {
+      s_pSessionDuration->Add(labels, buckets)
+         .Observe((double) duration.total_seconds());
+   }
 }
 
 void setActiveUserSessionCount(int count)
@@ -262,6 +308,11 @@ void initialize()
          .Help("Cumulative IDE sessions launched from this server.")
          .Register(*registry()));
 
+   s_pSessionsFailed = &(prometheus::BuildCounter()
+         .Name(prefix() + "sessions_failed_total")
+         .Help("IDE sessions known to have exited abnormally.")
+         .Register(*registry()));
+
    s_pSessionStartTime = &(prometheus::BuildHistogram()
          .Name(prefix() + "session_startup_duration_seconds")
          .Help("Duration in seconds for session starts recorded by this server as sessions go from 'starting' to 'active' (misses some fast session starts).")
@@ -270,6 +321,11 @@ void initialize()
    s_pSessionStartConnectTime = &(prometheus::BuildHistogram()
          .Name(prefix() + "session_startup_and_connect_duration_seconds")
          .Help("Duration in seconds for sessions both started and joined by this server (misses unjoined sessions and inaccurate when load balancing).")
+         .Register(*registry()));
+
+   s_pSessionDuration = &(prometheus::BuildHistogram()
+         .Name(prefix() + "session_duration_seconds")
+         .Help("Total session duration, in seconds. Includes sessions that exited abnormally.")
          .Register(*registry()));
 
    s_pActiveUserSessions = &(prometheus::BuildGauge()
