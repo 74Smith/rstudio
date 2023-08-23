@@ -326,7 +326,7 @@ Error listNodes()
 Error activeSessions()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/active-sessions", json::Array(), &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/active-sessions", &response);
    if (error)
       return error;
 
@@ -342,7 +342,7 @@ Error activeSessions()
 Error nodeStatus()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/node-status", json::Array(), &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/node-status", &response);
    if (error)
       return error;
 
