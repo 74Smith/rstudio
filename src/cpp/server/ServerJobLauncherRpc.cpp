@@ -560,12 +560,23 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
-   // if we are load balanced, we want to attempt to balance the load based on the balance
-   // strategy specified within the load balancer config - for most clusters this will effectively
-   // do nothing as clusters themselves (like Kubernetes) balance the load automatically - however,
-   // the local plugin for example does not, so this helps to load balance when the plugin is not
-   // intelligent enough to do so itself
-   if (load_balancer::isLoadBalanced())
+   // Get cluster type for load balancing optimization
+   // Can largely ignore errors, and default to attempting to load balance if
+   // anything goes wrong
+   bool shouldBalance = true;
+   LaunchParameters launchParams;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+       (*paramIter).getValue().isObject())
+   {
+      error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
+      if (!error && (launchParams.cluster() != "Local"))
+         shouldBalance = false;
+   }
+
+   // Clusters like Kubernetes can load balance themselves, so to save ourselves some work we
+   // only attempt to load balance the new session if we're about to use the local plugin.
+   if (load_balancer::isLoadBalanced() && shouldBalance)
    {
       // load balance this session launch via configured balance strategy
       if (load_balancer::balanceRequest(pConnection, context))
