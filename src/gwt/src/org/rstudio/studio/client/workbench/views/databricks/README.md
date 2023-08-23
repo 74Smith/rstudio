@@ -20,6 +20,22 @@ pnpm watch
 
 In this repo, build and run the IDE as usual. Upon opening the IDE, you should see the Databricks pane in the top-right quadrant. If you don't see the Databricks pane, you may need to go to Tools > Global Options > Pane Layout and ensure the Databricks checkbox is selected in your pane layout.
 
+## Experimental Builds
+Commit `Set up test build for Linux` modifies the Linux build to not publish the build artifact to the dailies site.
+
+To generate an experimental build, go to:
+https://build.posit.it/job/IDE/job/Pro-Builds/job/Platforms/job/linux-pipeline/job/databricks-build/
+
+Click on the `Build with Parameters` action. Change these options from the defaults:
+
+`RSTUDIO_VERSION_PATCH=0`
+
+`DAILY=false`
+
+`PUBLISH=true` - This *does not* publish the build to RStudio Dailies but will upload the package to Amazon S3
+
+A link will be generated in the Publish build stage to the file in Amazon S3. It should be something like this: https://rstudio-ide-build.s3.amazonaws.com/server/jammy/amd64/rstudio-workbench-2023.09.0-hourly-310.pro14-amd64-experimental.deb.
+
 ## relevant code
 
 - [DatabricksPane.java](./DatabricksPane.java) is the main driver of the pane
