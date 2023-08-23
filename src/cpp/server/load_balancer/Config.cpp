@@ -763,6 +763,26 @@ Balancer Config::balancer() const
    return balancer;
 }
 
+std::string Config::balancerName() const
+{
+   switch(balancer())
+   {
+      case BalancerSessions:
+         return "sessions";
+
+      case BalancerLoad:
+         return "system-load";
+         break;
+
+      case BalancerHashed:
+         return "user-hash";
+
+      case BalancerCustom:
+         return "custom";
+   }
+   return "unknown";
+}
+
 FilePath Config::balancerScript() const
 {
    FilePath balancerScript;
@@ -1026,7 +1046,7 @@ bool Config::startNodesRefresh()
             return true;
          }
       }
-      else if (now - lastRefreshTime_ > std::chrono::milliseconds(5000))
+      else if (now - lastRefreshTime_ > std::chrono::milliseconds(1000))
       {
          pendingStartTime_ = now;
          pendingRefresh_ = true;

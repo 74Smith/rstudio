@@ -323,6 +323,38 @@ Error listNodes()
    return Success();
 }
 
+Error activeSessions()
+{
+   json::JsonRpcResponse response;
+   Error error = server_core::runRpcSend(s_executablePath, "/active-sessions", &response);
+   if (error)
+      return error;
+
+   std::cout << "Active sessions result:" << std::endl;
+
+   json::Object result = response.result().getObject();
+
+   std::cout << result.writeFormatted() << std::endl;
+
+   return Success();
+}
+
+Error nodeStatus()
+{
+   json::JsonRpcResponse response;
+   Error error = server_core::runRpcSend(s_executablePath, "/node-status", &response);
+   if (error)
+      return error;
+
+   std::cout << "Node status result:" << std::endl;
+
+   json::Object result = response.result().getObject();
+
+   std::cout << result.writeFormatted() << std::endl;
+
+   return Success();
+}
+
 Error getAwsRoleArns(const std::string& user) 
 {
    Error error = userExists(user);
@@ -589,6 +621,15 @@ int main(int argc, char * const argv[])
             return EXIT_FAILURE;
          }
       }
+      else if (options.command() == "active-sessions")
+      {
+         Error error = activeSessions();
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
       else if (options.command() == "add-user")
       {
          Error error = addUser(options.user(), options.isAdmin());
@@ -646,6 +687,15 @@ int main(int argc, char * const argv[])
       else if (options.command() == "delete-node")
       {
          Error error = deleteNode(options.node());
+         if (error)
+         {
+            LOG_ERROR(error);
+            return EXIT_FAILURE;
+         }
+      }
+      else if (options.command() == "node-status")
+      {
+         Error error = nodeStatus();
          if (error)
          {
             LOG_ERROR(error);

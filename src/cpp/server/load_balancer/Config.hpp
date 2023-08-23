@@ -94,6 +94,8 @@ public:
 
    Balancer balancer() const;
 
+   std::string balancerName() const;
+
    core::FilePath balancerScript() const;
 
    Diagnostics diagnostics() const;
