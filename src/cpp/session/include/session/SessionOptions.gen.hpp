@@ -56,6 +56,7 @@ protected:
                 boost::program_options::options_description* pExternal,
                 boost::program_options::options_description* pGit,
                 boost::program_options::options_description* pUser,
+                boost::program_options::options_description* pCopilot,
                 boost::program_options::options_description* pMisc,
                 std::string* pSaveActionDefault,
                 int* wwwSameSite,
@@ -280,10 +281,7 @@ protected:
       "Indicates whether or not to allow full standalone UI mode.")
       ("allow-launcher-jobs",
       value<bool>(&allowLauncherJobs_)->default_value(true),
-      "Indicates whether or not to allow running jobs via the Launcher.")
-      ("allow-copilot",
-      value<bool>(&allowCopilot_)->default_value(true),
-      "Indicates whether or not GitHub Copilot integration can be enabled.");
+      "Indicates whether or not to allow running jobs via the Launcher.");
 
    pR->add_options()
       ("r-core-source",
@@ -380,6 +378,12 @@ protected:
       ("external-quarto-path",
       value<std::string>(&quartoPath_)->default_value(kDefaultQuartoPath),
       "Specifies the path to quarto binaries.")
+      ("external-node-path",
+      value<std::string>(&nodePath_)->default_value(kDefaultNodePath),
+      "Specifies the path to node binaries.")
+      ("external-copilot-path",
+      value<std::string>(&copilotPath_)->default_value(std::string()),
+      "Specifies the path to the GitHub Copilot agent.")
       ("external-libclang-path",
       value<std::string>(&libclangPath_)->default_value(kDefaultRsclangPath),
       "Specifies the path to the libclang shared library")
@@ -388,13 +392,7 @@ protected:
       "Specifies the path to the libclang builtin headers.")
       ("external-winpty-path",
       value<std::string>(&winptyPath_)->default_value("bin"),
-      "Specifies the path to winpty binaries.")
-      ("external-node-path",
-      value<std::string>(&nodePath_)->default_value(std::string()),
-      "Specifies the path to node binaries.")
-      ("external-copilot-path",
-      value<std::string>(&copilotPath_)->default_value(std::string()),
-      "Specifies the path to the GitHub Copilot agent.");
+      "Specifies the path to winpty binaries.");
 
    pGit->add_options()
       ("git-commit-large-file-size",
@@ -417,6 +415,11 @@ protected:
       ("launcher-token",
       value<std::string>(&launcherToken_)->default_value(""),
       "Specifies the token identifying the session launcher.");
+
+   pCopilot->add_options()
+      ("copilot-enabled",
+      value<bool>(&copilotEnabled_)->default_value(true),
+      "Indicates whether or not GitHub Copilot integration can be enabled.");
 
    pMisc->add_options();
 
@@ -493,7 +496,6 @@ public:
    bool allowPresentationCommands() const { return allowPresentationCommands_ || allowOverlay(); }
    bool allowFullUI() const { return allowFullUI_ || allowOverlay(); }
    bool allowLauncherJobs() const { return allowLauncherJobs_ || allowOverlay(); }
-   bool allowCopilot() const { return allowCopilot_ || allowOverlay(); }
    core::FilePath coreRSourcePath() const { return core::FilePath(coreRSourcePath_); }
    core::FilePath modulesRSourcePath() const { return core::FilePath(modulesRSourcePath_); }
    core::FilePath sessionLibraryPath() const { return core::FilePath(sessionLibraryPath_); }
@@ -524,15 +526,16 @@ public:
    core::FilePath mathjaxPath() const { return core::FilePath(mathjaxPath_); }
    core::FilePath pandocPath() const { return core::FilePath(pandocPath_); }
    core::FilePath quartoPath() const { return core::FilePath(quartoPath_); }
+   core::FilePath nodePath() const { return core::FilePath(nodePath_); }
+   core::FilePath copilotPath() const { return core::FilePath(copilotPath_); }
    core::FilePath libclangPath() const { return core::FilePath(libclangPath_); }
    core::FilePath libclangHeadersPath() const { return core::FilePath(libclangHeadersPath_); }
    core::FilePath winptyPath() const { return core::FilePath(winptyPath_); }
-   core::FilePath nodePath() const { return core::FilePath(nodePath_); }
-   core::FilePath copilotPath() const { return core::FilePath(copilotPath_); }
    int gitCommitLargeFileSize() const { return gitCommitLargeFileSize_; }
    std::string userIdentity() const { return userIdentity_; }
    bool showUserIdentity() const { return showUserIdentity_; }
    std::string launcherToken() const { return launcherToken_; }
+   bool copilotEnabled() const { return copilotEnabled_; }
 
 
 protected:
@@ -602,7 +605,6 @@ protected:
    bool allowPresentationCommands_;
    bool allowFullUI_;
    bool allowLauncherJobs_;
-   bool allowCopilot_;
    std::string coreRSourcePath_;
    std::string modulesRSourcePath_;
    std::string sessionLibraryPath_;
@@ -633,17 +635,18 @@ protected:
    std::string mathjaxPath_;
    std::string pandocPath_;
    std::string quartoPath_;
+   std::string nodePath_;
+   std::string copilotPath_;
    std::string libclangPath_;
    std::string libclangHeadersPath_;
    std::string winptyPath_;
-   std::string nodePath_;
-   std::string copilotPath_;
    int gitCommitLargeFileSize_;
    std::string userIdentity_;
    bool showUserIdentity_;
    std::string projectId_;
    std::string scopeId_;
    std::string launcherToken_;
+   bool copilotEnabled_;
    virtual bool allowOverlay() const { return false; };
 };
 

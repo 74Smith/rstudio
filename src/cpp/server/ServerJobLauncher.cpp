@@ -75,6 +75,7 @@
 #include "ServerPAMAuthOverlay.hpp"
 #include "ServerPyVersions.hpp"
 #include "openid_auth/TokenStore.hpp"
+#include "ServerMetrics.hpp"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1959,7 +1960,30 @@ Error launchSession(r_util::SessionLaunchProfile profile,
       std::string profileStr = r_util::sessionLaunchProfileToJson(profile).write();
       job.stdin = profileStr;
 
-      error = launcherClient->submitJob(profile.context.username, job, responseHandler, errorHandler);
+      // Track successful session launches, by editor.
+      std::string editor = metrics::kEditorRStudio;
+      if (job.hasTag(kLauncherJupyterSessionTag))
+      {
+         editor = metrics::kEditorJupyter;
+      }
+      else if (job.hasTag(kLauncherVSCodeSessionTag))
+      {
+         editor = metrics::kEditorVSCode;
+      }
+      const http::ResponseHandler handlerWrapper = [=](const http::Response& resp)
+      {
+         responseHandler(resp);
+         if (resp.statusCode() == 200)
+         {
+            metrics::sessionLaunch(editor);
+         }
+      };
+
+      error = launcherClient->submitJob(profile.context.username, job, handlerWrapper, errorHandler);
+      if (error)
+      {
+         errorHandler(error);
+      }
    }, errorHandler);
 }
 

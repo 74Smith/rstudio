@@ -25,6 +25,7 @@
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <server_core/RpcSend.hpp>
 #include <server_core/ServerDatabase.hpp>
 
 #include <shared_core/Error.hpp>
@@ -38,53 +39,6 @@ using namespace rstudio;
 using namespace rstudio::core;
 
 FilePath s_executablePath;
-
-Error runRpcSend(const std::string& rpcEndpoint,
-                 const json::Array& params,
-                 json::JsonRpcResponse* pResponse)
-{
-   // find the rpcsend binary - depending on whether this is a local dev run or
-   // an installation run, the path may vary
-   FilePath rpcSendPath = s_executablePath.getParent().completeChildPath("rpcsend");
-   if (!rpcSendPath.exists())
-   {
-      rpcSendPath = s_executablePath.getParent().getParent().completeChildPath("rpcsend/rpcsend");
-      if (!rpcSendPath.exists())
-      {
-         return systemError(boost::system::errc::no_such_file_or_directory,
-                            "Could not located rpcsend binary",
-                            ERROR_LOCATION);
-      }
-   }
-
-   std::vector<std::string> args;
-   args.push_back(rpcEndpoint);
-   args.push_back(params.write());
-
-   core::system::ProcessOptions options;
-   options.threadSafe = true;
-   core::system::SyncChildProcess child(rpcSendPath.getAbsolutePath(), args, options);
-
-   core::system::ProcessResult result;
-   Error error = child.run(std::string(), &result);
-   if (error)
-      return error;
-
-   std::string output;
-   if (result.stdOut.empty() && !result.stdErr.empty())
-      output = result.stdErr;
-   else
-      output = result.stdOut;
-
-   if (!json::JsonRpcResponse::parse(output, pResponse))
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Call to " + rpcEndpoint + " returned invalid response: " + output,
-                         ERROR_LOCATION);
-   }
-
-   return Success();
-}
 
 Error userExists(const std::string& username)
 {
@@ -101,7 +55,7 @@ Error userExists(const std::string& username)
 Error listUsers()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/all-users", json::Array(), &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/all-users", &response);
    if (error)
       return error;
 
@@ -138,7 +92,7 @@ Error addUser(const std::string& user, bool isAdmin)
    params.push_back(isAdmin);
 
    json::JsonRpcResponse response;
-   error = runRpcSend("/add-user", params, &response);
+   error = server_core::runRpcSend(s_executablePath, "/add-user", &response, params);
    if (error)
       return error;
 
@@ -168,7 +122,7 @@ Error lockUser(const std::string& user)
    params.push_back(user);
 
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/lock-user", params, &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/lock-user", &response, params);
    if (error)
       return error;
 
@@ -199,7 +153,7 @@ Error unlockUser(const std::string& user)
    params.push_back(user);
 
    json::JsonRpcResponse response;
-   error = runRpcSend("/unlock-user", params, &response);
+   error = server_core::runRpcSend(s_executablePath, "/unlock-user", &response, params);
    if (error)
       return error;
 
@@ -231,7 +185,7 @@ Error setAdmin(const std::string& user, bool isAdmin)
    params.push_back(isAdmin);
 
    json::JsonRpcResponse response;
-   error = runRpcSend("/set-admin", params, &response);
+   error = server_core::runRpcSend(s_executablePath, "/set-admin", &response, params);
    if (error)
       return error;
 
@@ -255,7 +209,7 @@ Error setAdmin(const std::string& user, bool isAdmin)
 Error stopNode()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/stop-node", json::Array(), &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/stop-node", &response);
    if (error)
       return error;
    
@@ -265,7 +219,7 @@ Error stopNode()
 Error listNodes()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/all-nodes", json::Array(), &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/all-nodes", &response);
    if (error)
       return error;
 
@@ -401,55 +355,6 @@ Error nodeStatus()
    return Success();
 }
 
-// safely converts an unhappy rpcResponse to an Error object,
-// we also enrich the error message with as much metadata as
-// we can find.
-Error rpcResponseToError(json::JsonRpcResponse response, std::string& message)
-{
-   if (response.error().isObject())
-   {
-      json::Object object = response.error().getObject();
-      json::Object errorObject;
-      if (object["error"].isObject())
-      {
-         errorObject = object["error"].getObject();
-      }
-
-      int errorCode;
-      if (errorObject["code"].isInt())
-      {
-         errorCode = errorObject["code"].getInt();
-      }
-      else
-      {
-         errorCode = boost::system::errc::operation_canceled;
-      }
-      std::string errorMsg = message;
-      if (errorObject["message"].isString())
-      {
-         errorMsg = errorMsg + ": " + errorObject["message"].getString();
-      }
-      if (object["properties"].isObject())
-      {
-         json::Object properties = object["properties"].getObject();
-         if (properties["description"].isString())
-         {
-            errorMsg = errorMsg + ": " + properties["description"].getString();
-         }
-      }
-      if (errorObject["location"].isString())
-      {
-         errorMsg = errorMsg + " AT " + errorObject["location"].getString();
-      }
-      return systemError(
-         errorCode,
-         errorMsg,
-         ERROR_LOCATION
-      );
-   }
-   return Success();
-}
-
 Error getAwsRoleArns(const std::string& user) 
 {
    Error error = userExists(user);
@@ -460,7 +365,7 @@ Error getAwsRoleArns(const std::string& user)
    params.push_back(user);
 
    json::JsonRpcResponse response;
-   error = runRpcSend("/aws_roles", params, &response);
+   error = server_core::runRpcSend(s_executablePath, "/aws_roles", &response, params);
    if (error)
    {
       return error;
@@ -468,7 +373,7 @@ Error getAwsRoleArns(const std::string& user)
 
    // handle error first
    std::string baseError = "Failed to get AWS Role ARNs for user " + user;
-   error = rpcResponseToError(response, baseError);
+   error = server_core::rpcResponseToError(response, baseError);
    if (error)
    {
       return error;
@@ -572,7 +477,7 @@ Error setAwsRoleArns(const std::string& user, const std::string& awsRoles)
    params.push_back(rolesArray);
 
    json::JsonRpcResponse response;
-   error = runRpcSend("/set_aws_roles", params, &response);
+   error = server_core::runRpcSend(s_executablePath, "/set_aws_roles", &response, params);
    if (error)
    {
       return error;
@@ -580,7 +485,7 @@ Error setAwsRoleArns(const std::string& user, const std::string& awsRoles)
 
    // handle error first
    std::string baseError = "Failed to set AWS Role ARNs for user " + user;
-   error = rpcResponseToError(response, baseError);
+   error = server_core::rpcResponseToError(response, baseError);
    if (error)
    {
       return error;
@@ -619,7 +524,7 @@ Error deleteNode(const std::string& nodeId)
    params.push_back(nodeId);
 
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/delete-node", params, &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/delete-node", &response, params);
    if (error)
       return error;
 
@@ -650,7 +555,7 @@ Error deleteNode(const std::string& nodeId)
 Error resetCluster()
 {
    json::JsonRpcResponse response;
-   Error error = runRpcSend("/reset-cluster", json::Array(), &response);
+   Error error = server_core::runRpcSend(s_executablePath, "/reset-cluster", &response);
    if (error)
       return error;
 

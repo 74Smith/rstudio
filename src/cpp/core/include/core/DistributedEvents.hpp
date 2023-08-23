@@ -88,7 +88,8 @@ enum DistEvtType
    DistEvtServerCollabEnded,
    DistEvtServerNodeUpdate,
    DistEvtSessionStatusChanged,
-   DistEvtInitSession
+   DistEvtInitSession,
+   DistEvtSessionExit
 };
 
 class DistributedEvent
