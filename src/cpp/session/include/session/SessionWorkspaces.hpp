@@ -494,23 +494,34 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
          projPath = projPath.getParent();
       project = FilePath::createAliasedPath(projPath, userHomePath);
 
-      // skip if directory doesn't exist
-      if (!projPath.exists())
-         continue;
+      // The project's directory might not be in a filesystem mounted on the
+      // server node, in which case we can't verify that it exists or determine
+      // the canonical path. However, we don't want to totally ignore the fact
+      // that we can't find the directory, because it's common for project
+      // directories to be moved or deleted. So we set a flag indicating whether
+      // the server "found" the directory that the frontend can make use of.
+      const bool exists = projPath.exists();
+      std::string canonicalAliasedPath = project;
+      if (exists)
+      {
+         // Skip this project if user does not have write access to the project
+         // file, because this usually means their access to a shared project
+         // has been revoked.
+         bool writeable = false;
+         Error error = projPath.isWriteable(writeable);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         if (!writeable)
+         {
+            continue;
+         }
 
-      bool writeable = false;
-      Error error = projPath.isWriteable(writeable);
-
-      if (error)
-         LOG_ERROR(error);
-
-      // skip if user does not have write access to the project file
-      if (!writeable)
-         continue;
-
-      // get the canonical (but aliased) path of the project directory
-      FilePath canonicalPath = FilePath(projPath.getCanonicalPath());
-      std::string canonicalAliasedPath = FilePath::createAliasedPath(canonicalPath, userHomePath);
+         // Determine the canonical (but aliased) path of the project directory.
+         canonicalAliasedPath = FilePath::createAliasedPath(
+            FilePath(projPath.getCanonicalPath()), userHomePath);
+      }
 
       core::r_util::ProjectId projectId = projectToProjectId(
                                                  userScratchPath,
@@ -521,6 +532,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       projectJson["path"] = project;
       projectJson["id"] = projectId.asString();
       projectJson["canonical_path"] = canonicalAliasedPath;
+      projectJson["not_found"] = !exists;
       // determine last_used time if possible
       projectJson["last_used"] = json::Value();
       if (!contextIdentifier.empty())
