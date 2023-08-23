@@ -75,34 +75,6 @@ kubectl config set-context --current --namespace=posit-workbench
 
 Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/storage/storage-classes/) backed by POSIX-compliant `PersistentVolume` (`PV`) storage that supports symlinks and `ReadWriteMany` access. This storage class is used by `PersistentVolumeClaim` (`PVC`) objects to either dynamically provision `PV` objects or use static `PV` objects for user home directory storage and Workbench shared storage.
 
-### Create and save a secure cookie key
-
-Posit Workbench requires a `secure-cookie-key` to authenticate with the launcher service. It is important to supply the same key for each deployment.
-
-Create and save a key:
-
-```bash
-# Generate a secure cookie key for Posit Workbench
-SECURE_COOKIE_KEY=$(uuidgen | tr -d '-')
-echo "${SECURE_COOKIE_KEY}" > workbench_secure_cookie_key
-```
-
-For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
-
-### Create and save an RSA private key
-
-Posit Workbench when running in a load-balanced configuration, replicas > 1, requires an RSA key pair to do additional authentication steps with the launcher service. It is important to supply the same key for each deployment.
-
-Create and save a private key:
-
-```bash
-# Generate an RSA private key for Posit Workbench
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out workbench_launcher.pem
-LAUNCHER_PEM=$(cat workbench_launcher.pem)
-```
-
-For more information see the [launcher authentication](../job_launcher/configuration.qmd#authentication) section of the Workbench Admin Guide.
-
 ## Configure Helm chart values
 
 Posit maintains a [Helm chart](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) that is recommended for deploying Posit Workbench on Kubernetes. It is highly configurable and supports multiple deployment options to meet your organization's requirements.
@@ -216,8 +188,6 @@ The following variables can be defined in the `values.yaml`, but for security re
 
 - Posit Workbench license key (`license.key`), license file (`license.file.contents`), or license server (`license.server`)
 - PostgreSQL database password (`config.secret.database.conf.password`)
-- launcherPem RSA private key (`launcherPem`)
-- secureCookieKey (`global.secureCookieKey`)
 :::
 
 ::: {.panel-tabset}
@@ -230,23 +200,11 @@ PWB_LICENSE="<your-posit-workbench-license-key>"
 # replace this value with your postgres password
 POSTGRES_PASS="<your-postgres-database-password>"
 
-# replace this value with your launcherPem RSA private key
-# this value may already be set if you followed the instructions above
-# use LAUNCHER_PEM=$(cat workbench_launcher.pem) to set based on a file
-LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
-
-# replace this value with your secure cookie key
-# this value may already be set if you followed the instructions above
-# use SECURE_COOKIE_KEY=$(cat workbench_secure_cookie_key) to set based on a file
-SECURE_COOKIE_KEY="<your-secure-cookie-key>"
-
 # install Posit Workbench
 helm upgrade --install rstudio-workbench-prod \
     rstudio/rstudio-workbench \
     --set license.key="${PWB_LICENSE}" \
     --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
-    --set launcherPem="${LAUNCHER_PEM}" \
-    --set global.secureCookieKey="${SECURE_COOKIE_KEY}" \
     --values values.yaml
 ```
 
@@ -259,23 +217,11 @@ PWB_LICENSE_FILE=$(cat <your-license-file-path>)
 # replace this value with your postgres password
 POSTGRES_PASS="<your-postgres-database-password>"
 
-# replace this value with your launcherPem RSA private key
-# this value may already be set if you followed the instructions above
-# use LAUNCHER_PEM=$(cat workbench_launcher.pem) to set based on a file
-LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
-
-# replace this value with your secure cookie key
-# this value may already be set if you followed the instructions above
-# use SECURE_COOKIE_KEY=$(cat workbench_secure_cookie_key) to set based on a file
-SECURE_COOKIE_KEY="<your-secure-cookie-key>"
-
 # install Posit Workbench
 helm upgrade --install rstudio-workbench-prod \
     rstudio/rstudio-workbench \
     --set license.file.contents="${PWB_LICENSE_FILE}" \
     --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
-    --set launcherPem="${LAUNCHER_PEM}" \
-    --set global.secureCookieKey="${SECURE_COOKIE_KEY}" \
     --values values.yaml
 ```
 
@@ -288,23 +234,11 @@ LICENSE_SERVER="<your-license-server-url>"
 # replace this value with your postgres password
 POSTGRES_PASS="<your-postgres-database-password>"
 
-# replace this value with your launcherPem RSA private key
-# this value may already be set if you followed the instructions above
-# use LAUNCHER_PEM=$(cat workbench_launcher.pem) to set based on a file
-LAUNCHER_PEM="<your-launcherPem-rsa-private-key>"
-
-# replace this value with your secure cookie key
-# this value may already be set if you followed the instructions above
-# use SECURE_COOKIE_KEY=$(cat workbench_secure_cookie_key) to set based on a file
-SECURE_COOKIE_KEY="<your-secure-cookie-key>"
-
 # install Posit Workbench
 helm upgrade --install rstudio-workbench-prod \
     rstudio/rstudio-workbench \
     --set license.server="${LICENSE_SERVER}" \
     --set config.secret.'database\.conf'.password="${POSTGRES_PASS}" \
-    --set launcherPem="${LAUNCHER_PEM}" \
-    --set global.secureCookieKey="${SECURE_COOKIE_KEY}" \
     --values values.yaml
 ```
 
