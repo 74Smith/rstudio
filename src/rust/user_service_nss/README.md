@@ -74,3 +74,5 @@ rpc:            db files
 
 netgroup:       nis
 ```
+
+3. Follow the instructions in the admin guide for configuring the libnss_pwb module (set the Workbench host and the admin and user API tokens).
