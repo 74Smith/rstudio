@@ -15,13 +15,13 @@ These instructions describe how to install Workbench on a Linux server.
 This page includes instructions for downloading Posit professional products. Download and/or use of these products is governed under the terms of the [Posit End User License Agreement](https://posit.co/about/eula/). By downloading you agree to the terms posted there.
 :::
 
-## Requirements
-
-:::{.callout-important}
-We have several requirements, such as [Database Connectivity](../requirements.html#database-connectivity), that must be satisfied before installing Workbench. Please review the [Requirements] page in its entirety before proceeding with the installation.
-:::
-
 ## Prerequisites
+
+- Review and meet the [requirements](../getting_started/requirements.qmd)
+  
+  :::{.callout-important}
+  We have several requirements, such as [Database Connectivity](../getting_started/requirements.qmd#database-connectivity), that must be satisfied before installing Workbench. Please review the [Requirements](../getting_started/requirements.qmd) page in its entirety before proceeding with the installation.
+  :::
 
 - Install R (required)
 - Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
