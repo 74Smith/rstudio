@@ -15,14 +15,17 @@ These instructions describe how to install Workbench on a Linux server.
 This page includes instructions for downloading Posit professional products. Download and/or use of these products is governed under the terms of the [Posit End User License Agreement](https://posit.co/about/eula/). By downloading you agree to the terms posted there.
 :::
 
+## Requirements
+
+:::{.callout-important}
+We have several requirements, such as [Database Connectivity](../requirements.html#database-connectivity), that must be satisfied before installing Workbench. Please review the [Requirements] page in its entirety before proceeding with the installation.
+:::
+
 ## Prerequisites
 
 - Install R (required)
 - Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
 
-### Requirements
-
--  Database Connectivity: <br>Workbench requires database connectivity. In most cases, no additional configuration is needed; an SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Database](../database/database.qmd) section for more information.
 
 ## Step 1. Install R & Python {#install-r-python}
 
