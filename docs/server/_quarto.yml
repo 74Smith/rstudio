@@ -217,9 +217,12 @@ website:
           - hardening/example_secure_configuration.qmd
       - text: "---"
       - section: "Integrations"
-          - text: "Jupyter Notebooks"
-            contents: integration/slurm.qmd
-
+        contents:
+          - text: "Overview"
+            href: integration/index.qmd
+          - section: "Resource Managers"
+            contents:
+              - integration/launcher-slurm.qmd
       - text: "---"
       - section: "Tutorial API"
         contents:
