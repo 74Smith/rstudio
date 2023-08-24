@@ -1,0 +1,17 @@
+---
+title: Integrating with Jupyter Notebooks, Launcher, and Slurm
+description: How to integrate Posit Workbench with Slurm.
+---
+
+## Overview
+
+These steps describe how to integrate Posit Workbench with Jupyter Notebooks
+running with Launcher and Slurm.
+
+## Prerequisites
+
+This integration is intended to be performed on top of an installation of
+Workbench that has already been configured with Launcher and
+Slurm.
+
+- [x] <a href="/rsw/integration/launcher-slurm">RStudio Server Pro 1.2.5+ or Workbench configured with Launcher and Slurm</a>

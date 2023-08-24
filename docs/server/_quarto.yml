@@ -216,6 +216,11 @@ website:
           - hardening/other.qmd
           - hardening/example_secure_configuration.qmd
       - text: "---"
+      - section: "Integrations"
+          - text: "Jupyter Notebooks"
+            contents: integration/slurm.qmd
+
+      - text: "---"
       - section: "Tutorial API"
         contents:
           - tutorial_api/tutorial_api.qmd
