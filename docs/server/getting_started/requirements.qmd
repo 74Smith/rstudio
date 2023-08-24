@@ -2,6 +2,7 @@
 title: "Requirements"
 aliases:
   - /requirements.html
+  - /installation.html#prerequisites
 ---
 
 The following page lists detailed information on the supported server and browser platforms, recommended minimal CPU, RAM, and disk storage, and other requirements.
