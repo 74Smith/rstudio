@@ -1,0 +1,97 @@
+---
+title: Integrating with Slurm
+---
+
+These steps describe how to integrate Posit Workbench with Launcher and
+Slurm.
+
+In this configuration, the Workbench and Launcher services are
+installed to one node in the Slurm cluster, and the Workbench Session
+Components are installed on all other Slurm nodes.
+
+## Prerequisites
+
+- An existing Slurm cluster
+- Supported versions of Slurm are 20.X, 21.X, or 22.X.
+- Access to the `rsession.conf` file:
+  - The `rsession.conf` contains configurations specific to the sessions Workbench launches. Therefore, it needs to exist on the Slurm nodes where the sessions are being run. See the [Appendix H - rsession.conf](../reference/rsession_conf.html) section for more information.
+
+## Pre-Flight Configuration Checks
+
+### Verifying active Slurm compute nodes
+
+On a machine with Slurm configured, ensure that you have one or more worker
+nodes that are ready to accept jobs as part of the Slurm cluster by running the
+following command:
+
+```bash
+$ sinfo
+```
+
+### Verifying functionality with a test job###
+
+On a machine with Slurm configured, ensure that you are able to deploy a sample
+jobs to your Slurm cluster by running a test command:
+
+``` bash
+$ srun date
+```
+
+You can also create a sample script called submit.sh:
+
+``` bash
+#!/bin/bash
+#
+#SBATCH --job-name=test
+#SBATCH --output=res.txt
+#
+#SBATCH --ntasks=1
+#SBATCH --time=10:00
+
+srun hostname
+srun sleep 60
+```
+
+Then submit the job by running the following command:
+
+``` bash
+$ sbatch submit.sh
+```
+
+Verify that it runs successfully on the Slurm cluster.
+
+## Step 1. Install Workbench on one Slurm node {#install-workbench-on-one-slurm-node}
+
+You can [install Workbench](/rsw/installation) on any Slurm node that
+has access to the Slurm tooling such as `sbatch`, `srun`, `sinfo`, etc. This can
+be a Slurm login/submission node, controller node, or compute node.
+
+{.callout-note}
+:::
+You only need to install Workbench on one node. In later steps, you'll install R and the Workbench Session Components on other Slurm nodes.
+:::
+
+## Step 2. Configure Workbench with Launcher {: #2-configure-rstudio-server-pro-with-launcher}
+
+- On the node where Workbench is installed, add the following lines to
+the Workbench configuration file:
+
+    ```ini title="File: /etc/rstudio/rserver.conf"
+    # Launcher Config
+    launcher-address=127.0.0.1
+    launcher-port=5559
+    launcher-sessions-enabled=1
+    launcher-default-cluster=Slurm
+    launcher-sessions-callback-address=http://<SERVER-ADDRESS>:8787
+    ```
+
+- We recommend that you do the following:
+    - In the `launcher-sessions-callback-address` setting, you should replace `<SERVER-ADDRESS>` with the hostname or IP address of Workbench.
+    - You should also change the protocol and port if you are using HTTPS or a
+      different port.
+      
+        !!! note
+            If HTTPS is being used, ensure you have `launcher-use-ssl=1` configured in the `rserver.conf` file.
+
+- Ensure that the `launcher-sessions-callback-address` is reachable from the Slurm
+compute nodes.
