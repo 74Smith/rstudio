@@ -49,3 +49,28 @@ The CMAKE install steps will also modify the NSS configuration file at `/etc/nss
 * `shadow`
 
 The NSS module will be added to the end of the list of modules for each database, so it will be the last module to be queried for each database.
+
+## Manual Installation Steps
+
+For customers that use the session component packages instead of the full Posit Workbench install, the following steps can be used to manually install the User Service NSS module:
+
+1. Make a symlink from /usr/lib/rstudio-server/bin to a system library location, such as /usr/lib/x86_64-linux-gnu. Sample command: `sudo ln -sf /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64-linux-gnu/libnss_pwb.so.2`
+
+2. On debian based systems, add `pwb`to the end of the `passwd`, `group`, and `shadow` lines in /etc/nsswitch.conf. E.g.:
+
+```ini
+passwd:         files systemd pwb
+group:          files systemd pwb
+shadow:         files pwb
+gshadow:        files
+
+hosts:          files mdns4_minimal [NOTFOUND=return] dns
+networks:       files
+
+protocols:      db files
+services:       db files
+ethers:         db files
+rpc:            db files
+
+netgroup:       nis
+```
