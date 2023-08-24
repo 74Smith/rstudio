@@ -23,13 +23,16 @@ In order to test that the Jenkinsfile build works properly, do the following.
 
 ### <a id="generate"></a> Generate \_quarto.yml and \_variables.yml
 
-```
-cd docs/server
+```shell
+cd docs
 docker build --tag rstudio/docs .
+cd server
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 
-RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2022 RSTUDIO_VERSION_MINOR=02 RSTUDIO_VERSION_PATCH=0 RSTUDIO_VERSION_SUFFIX=-dev+999.pro1 cmake .
+cd /app
+RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2023 RSTUDIO_VERSION_MINOR=09 RSTUDIO_VERSION_PATCH=0 RSTUDIO_VERSION_SUFFIX=-dev+999.pro1 cmake .
 ```
+
 Note that the `cmake` command needs to be run in the `docs/server` folder.
 
 This command populates the version number that appears in the final docs. 
@@ -40,7 +43,7 @@ The final version number will be made from these variables and will show up in `
 
 Afterwards, exit the container, reenter the container from the project root directory, and `cd` back to the Quarto docs directory before running `make` to mimic the build pipeline on Jenkins: 
 
-```
+```shell
 ## Exit container & cd to root directory in order to test build in proper directory
 cd ../..
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
