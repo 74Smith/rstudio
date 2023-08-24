@@ -43,7 +43,6 @@
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "NssConfig.hpp"
-#include "NssToken.hpp"
 #include "UserServiceProcessOptions.hpp"
 #include "UserServiceRpc.hpp"
 #include "IAuthTokenStore.hpp"
@@ -199,12 +198,6 @@ Error initialize()
       if (error)
          return error;
 
-      tokenStore().addValidToken(nss::kNssToken,
-                                 "NSS Token",
-                                 Scope::READ,
-                                 boost::posix_time::not_a_date_time,
-                                 false,
-                                 true);
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
       session_rpc::addHandler(
           kUserServiceGenerateTokenEndpoint,

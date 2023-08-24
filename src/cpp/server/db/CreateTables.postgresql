@@ -271,8 +271,11 @@ CREATE TABLE user_service_tokens(
    /* The last time the token was used */
    last_used TEXT NOT NULL,
 
-   /* The scope of the token */
-   scope integer NOT NULL DEFAULT 0,
+   /* The permission of the token */
+   permission integer NOT NULL DEFAULT 0,
+
+   /* The access level of the token */
+   access_level integer NOT NULL DEFAULT 0,
 
    PRIMARY KEY (key)
 );
@@ -324,4 +327,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230815173821357649558', 'Desert Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230823130343129485113', 'Desert Sunflower');

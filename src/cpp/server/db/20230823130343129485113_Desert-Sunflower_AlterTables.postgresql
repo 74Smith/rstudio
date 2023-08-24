@@ -1,0 +1,10 @@
+/* Move scope column from user_service_tokens to a new permission column */
+ALTER TABLE user_service_tokens
+    RENAME COLUMN scope TO permission;
+  
+/* Add a new access_level column to user_service_tokens */
+ALTER TABLE user_service_tokens
+    ADD COLUMN access_level integer NOT NULL DEFAULT 0;
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20230823130343129485113', release_name = 'Desert Sunflower';

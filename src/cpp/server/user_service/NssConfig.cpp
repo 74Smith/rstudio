@@ -30,10 +30,16 @@ namespace nss {
 namespace {
 static constexpr const char* kNssConfOptionServerAddress =
     "server-address";
+static constexpr const char* kNssConfigOptionAdminTokenPath = 
+      "admin-token-path";
+static constexpr const char* kNssConfigOptionUserTokenPath = 
+      "user-token-path";
 
 struct NssConfig
 {
    std::string serverAddress;
+   std::string adminTokenPath;
+   std::string userTokenPath;
 };
 
 typedef std::tuple<NssConfig, Error> ConfigResult;
@@ -66,6 +72,14 @@ ConfigResult parseConfig(const std::string& config)
       if (key == kNssConfOptionServerAddress)
       {
          nssConfig.serverAddress = value;
+      }
+      else if(key == kNssConfigOptionAdminTokenPath)
+      {
+         nssConfig.adminTokenPath = value;
+      }
+      else if(key == kNssConfigOptionUserTokenPath)
+      {
+         nssConfig.userTokenPath = value;
       }
       else
       {
