@@ -61,7 +61,7 @@ Information provided from our licensing vendor, Linux hardware should be from wi
 
 ## Network
 
-By default, Posit Workbench uses port 8787 for HTTP and port 443 for HTTPS.
+{{< include ../_snippets/default-ports.qmd >}}
 
 For additional information, such as configuring a custom port, see the [Network Port and Address](../access_and_security/network_port_and_address.qmd) section.
 

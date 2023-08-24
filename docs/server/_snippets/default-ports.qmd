@@ -1,0 +1,1 @@
+By default, Posit Workbench accepts connections on port 8787 for HTTP and 443 for HTTPS. 
