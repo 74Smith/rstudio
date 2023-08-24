@@ -38,7 +38,11 @@ This page includes instructions for downloading Posit professional products. Dow
 
 ### Install Python
 
-*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.*
+*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.* 
+
+:::{.callout-note}
+RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice and the option to develop in Python and/or R.
+:::
 
 - Install a version of Python on the server following the steps to [Install Python](https://docs.posit.co/resources/install-python/).
 
