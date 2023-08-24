@@ -22,7 +22,6 @@ import java.util.List;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HtmlMessageListener;
-import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.RStudioThemedFrame;
@@ -32,6 +31,7 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksClusterListResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponseParams;
@@ -95,6 +95,10 @@ public class DatabricksPane extends WorkbenchPane
             return;
          }
 
+         if (!eventMethod) {
+            return;
+         }
+
          self.@org.rstudio.studio.client.workbench.views.databricks.DatabricksPane::onMessage(*)(
             event.data
          );
@@ -108,28 +112,24 @@ public class DatabricksPane extends WorkbenchPane
       String id = message.getId();
       String origin = GWT.getHostPageBaseURL();
 
-      Debug.log("DatabricksPane.onMessage: method = " + method);
+      // Debug.log("DatabricksPane.onMessage: method = " + method);
       // TODO: clean up handling and separate handling for each method
       switch (method) {
          case DatabricksMessageMethod.INIT:
             // TODO: get theme from user prefs and send theme info (uncomment code below)
             // For now, we explicitly set the theme with sample values
-            DatabricksThemeResponseParams databricksThemeParams = DatabricksThemeResponseParams.create();
-            databricksThemeParams.setTheme();
+            DatabricksThemeResponseParams themeParams = DatabricksThemeResponseParams.create();
+            themeParams.setTheme();
 
             postMessage(
                frame_.getWindow(),
                origin,
                DatabricksUiRpcMessage.create(
                   DatabricksMessageMethod.THEME,
-                  databricksThemeParams.getTheme(),
+                  themeParams.getTheme(),
                   id
                )
-            );
-
-            // TODO: call server operation to retrieve list of clusters and postMessage the
-            // list of clusters to databricks ui
-            
+            );            
             return;
          case DatabricksMessageMethod.DIALOG:
             DatabricksDialogRequestParams params = message.getParams().cast();
@@ -175,8 +175,20 @@ public class DatabricksPane extends WorkbenchPane
                0
             );
             return;
+         case DatabricksMessageMethod.LIST_CLUSTERS:
+            // TODO: call server operation to retrieve list of clusters and postMessage the
+            // list of clusters to databricks ui
+            postMessage(
+               frame_.getWindow(),
+               origin,
+               DatabricksUiRpcMessage.create(
+                  DatabricksMessageMethod.LIST_CLUSTERS,
+                  DatabricksClusterListResponseParams.create(),
+                  id
+               )
+            );
+            return;
          default:
-            Debug.log("DatabricksPane.onMessage: unknown method: " + method);
             break;
       }         
    }

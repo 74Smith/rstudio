@@ -20,4 +20,5 @@ public class DatabricksMessageMethod {
     public static final String INIT = DATABRICKS_RPC_PREFIX + "init";
     public static final String THEME = DATABRICKS_RPC_PREFIX + "theme";
     public static final String DIALOG = DATABRICKS_RPC_PREFIX + "dialog";
+    public static final String LIST_CLUSTERS = DATABRICKS_RPC_PREFIX + "list-clusters";
 }
