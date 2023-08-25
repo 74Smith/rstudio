@@ -361,7 +361,7 @@ void handleNodeStatusRequest(const http::Request& request,
 
    // get active sessions
    std::vector<core::system::ProcessInfo> sessions;
-   error = core::system::processInfo(std::string(), &sessions, true, sessionProcessFilter);
+   error = core::system::processInfo(std::string(), &sessions, true, sessionProcessFilter, false);
    if (error)
    {
       pResponse->setError(error);
@@ -370,11 +370,11 @@ void handleNodeStatusRequest(const http::Request& request,
 
    // create array for process info
    json::Array sessionsJson;
-   BOOST_FOREACH(const core::system::ProcessInfo& session, sessions)
+   BOOST_FOREACH(core::system::ProcessInfo& session, sessions)
    {
       json::Object sessionJson;
       sessionJson["pid"] = session.pid;
-      sessionJson["username"] = session.username;
+      sessionJson["username"] = session.getUsername();
       sessionJson["type"] = sessionProcessName(session);
       sessionsJson.push_back(sessionJson);
    }
