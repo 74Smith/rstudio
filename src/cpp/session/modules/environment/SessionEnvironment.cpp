@@ -20,6 +20,7 @@
 
 #include <core/Exec.hpp>
 #include <core/RecursionGuard.hpp>
+#include <core/system/LibraryLoader.hpp>
 
 #define INTERNAL_R_FUNCTIONS
 #include <r/RJson.hpp>
@@ -37,6 +38,14 @@
 #include <r/RSxpInfo.hpp>
 
 #include "EnvironmentUtils.hpp"
+
+#if defined(_WIN32)
+# define kLibraryName "R.dll"
+#elif defined(__APPLE__)
+# define kLibraryName "libR.dylib"
+#else
+# define kLibraryName "libR.so"
+#endif
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -70,6 +79,10 @@ bool s_browserActive = false;
 bool s_monitoring = true;
 
 namespace {
+
+// by default, use regular 'INTEGER' accessor; 'INTEGER_OR_NULL' will be loaded
+// if provided by this version of R
+int* (*INTEGER_OR_NULL)(SEXP) = INTEGER;
 
 // Keeps track of the data related to the most recent debugging event
 class LineDebugState
@@ -384,6 +397,61 @@ SEXP rs_isAltrep(SEXP obj)
 {
    r::sexp::Protect protect;
    return r::sexp::create(isAltrep(obj), &protect);
+}
+
+SEXP rs_dim(SEXP objectSEXP)
+{
+   // For 'data.frame' objects, check the 'row.names' attribute
+   if (Rf_inherits(objectSEXP, "data.frame"))
+   {
+      // default values for rows, columns
+      int numRows = -1;
+      int numCols = r::sexp::length(objectSEXP);
+      
+      SEXP rowNamesInfoSEXP = R_NilValue;
+      r::sexp::Protect protect;
+   
+      Error error = r::exec::RFunction("base:::.row_names_info")
+            .addParam(objectSEXP)
+            .addParam(0)
+            .call(&rowNamesInfoSEXP, &protect);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return R_NilValue;
+      }
+      
+      // Detect compact row names
+      if (TYPEOF(rowNamesInfoSEXP) == INTSXP && LENGTH(rowNamesInfoSEXP) == 2)
+      {
+         // Use INTEGER_OR_NULL to allow for ALTREP vectors
+         // https://github.com/rstudio/rstudio/pull/13544
+         const int* data = INTEGER_OR_NULL(rowNamesInfoSEXP);
+         if (data != nullptr && data[0] == NA_INTEGER)
+            numRows = abs(data[1]);
+      }
+      else
+      {
+         numRows = Rf_length(rowNamesInfoSEXP);
+      }
+      
+      SEXP resultSEXP = Rf_allocVector(INTSXP, 2);
+      INTEGER(resultSEXP)[0] = numRows;
+      INTEGER(resultSEXP)[1] = numCols;
+      return resultSEXP;
+   }
+   
+   // Otherwise, just call 'dim()' directly
+   
+   r::sexp::Protect protect;
+   SEXP dimSEXP = R_NilValue;
+   Error error = r::exec::RFunction("base:::dim")
+         .addParam(objectSEXP)
+         .call(&dimSEXP, &protect);
+   if (error)
+      LOG_ERROR(error);
+   
+   return dimSEXP;
 }
 
 SEXP rs_newTestExternalPointer(SEXP nullSEXP)
@@ -1438,6 +1506,13 @@ Error initialize()
          boost::make_shared<int>(0);
    boost::shared_ptr<r::context::RCntxt> pCurrentContext =
          boost::make_shared<r::context::RCntxt>(r::context::globalContext());
+   
+   // get reference to INTEGER_OR_NULL if provided by this version of R
+   {
+      using core::system::Library;
+      Library rLibrary(kLibraryName);
+      core::system::loadSymbol(rLibrary, "INTEGER_OR_NULL", (void**) &INTEGER_OR_NULL);
+   }
 
    // functions that emit call frames also emit source references; these
    // values capture and supply the currently executing expression emitted by R
@@ -1452,6 +1527,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_hasExternalPointer);
    RS_REGISTER_CALL_METHOD(rs_hasAltrep);
    RS_REGISTER_CALL_METHOD(rs_isAltrep);
+   RS_REGISTER_CALL_METHOD(rs_dim);
    RS_REGISTER_CALL_METHOD(rs_dumpContexts);
    RS_REGISTER_CALL_METHOD(rs_newTestExternalPointer);
 
