@@ -62,36 +62,259 @@ Verify that it runs successfully on the Slurm cluster.
 
 ## Step 1. Install Workbench on one Slurm node {#install-workbench-on-one-slurm-node}
 
-You can [install Workbench](/rsw/installation) on any Slurm node that
+You can [install Workbench](../../getting_started/installation.html) on any Slurm node that
 has access to the Slurm tooling such as `sbatch`, `srun`, `sinfo`, etc. This can
 be a Slurm login/submission node, controller node, or compute node.
 
-{.callout-note}
-:::
+:::{.callout-note}
 You only need to install Workbench on one node. In later steps, you'll install R and the Workbench Session Components on other Slurm nodes.
 :::
 
-## Step 2. Configure Workbench with Launcher {: #2-configure-rstudio-server-pro-with-launcher}
+## Step 2. Configure Workbench with Launcher {#configure-workbench-with-launcher}
 
-- On the node where Workbench is installed, add the following lines to
+On the node where Workbench is installed, add the following lines to
 the Workbench configuration file:
 
-    ```ini title="File: /etc/rstudio/rserver.conf"
-    # Launcher Config
-    launcher-address=127.0.0.1
-    launcher-port=5559
-    launcher-sessions-enabled=1
-    launcher-default-cluster=Slurm
-    launcher-sessions-callback-address=http://<SERVER-ADDRESS>:8787
+```{.ini filename="File: /etc/rstudio/rserver.conf"}
+# Launcher Config
+launcher-address=127.0.0.1
+launcher-port=5559
+launcher-sessions-enabled=1
+launcher-default-cluster=Slurm
+launcher-sessions-callback-address=http://<SERVER-ADDRESS>:8787
+```
+
+We recommend that you do the following:
+
+- In the `launcher-sessions-callback-address` setting, you should replace `<SERVER-ADDRESS>` with the hostname or IP address of Workbench.
+- You should also change the protocol and port if you are using HTTPS or a
+    different port.
+    
+  :::{.callout-note}
+  If HTTPS is being used, ensure you have `launcher-use-ssl=1` configured in the `rserver.conf` file.
+  :::
+
+Ensure that the `launcher-sessions-callback-address` is reachable from the Slurm
+compute nodes.
+
+## Step 3. Configure Launcher settings and plugins {#configure-launcher-settings-and-plugins}
+
+On the node where Workbench is installed, add the following lines to
+the Launcher configuration file:
+
+```{.ini filename="File: /etc/rstudio/launcher.conf"}
+[server]
+address=127.0.0.1
+port=5559
+server-user=rstudio-server
+admin-group=rstudio-server
+authorization-enabled=1
+thread-pool-size=4
+enable-debug-logging=1
+
+[cluster]
+name=Slurm
+type=Slurm
+```
+
+## Step 4. Configure profile for Launcher Slurm plugin {#configure-profile-for-launcher-slurm-plugin}
+
+On the node where Workbench is installed, add the following lines to
+the Launcher profiles configuration file:
+
+```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
+[*]
+default-cpus=1
+default-mem-mb=512
+max-cpus=2
+max-mem-mb=1024
+```
+
+## Step 5. Configure Launcher with Slurm {#configure-launcher-with-slurm}
+
+On the node where Workbench is installed, add the following lines to
+the Launcher Slurm configuration file:
+
+```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
+slurm-service-user=slurm
+enable-debug-logging=1
+```
+
+:::{.callout-note collapse="true"}
+## The Slurm CLI is installed in a non-default location
+
+If the Slurm CLI is installed in a non-default location, then it must be specified in the Slurm configuration file. For example:
+
+```{.ini filename="File: /etc/rstudio/launcher.slurm.conf"}
+slurm-service-user=slurm
+slurm-bin-path=/usr/local/bin
+```
+
+If you fail to add the non-default location in the configuration file, then the following error may return:
+
+```{.ini filename="Error"}
+03 Aug 2021 17:42:42 [rstudio-slurm-launcher] ERROR slurm error 7 (Slurm command exited due to an unknown error: /bin/sh: scontrol: command not found
+```
+:::
+
+The `slurm-service-user` should match the Slurm service user in your cluster.
+
+## Step 6. Verify Slurm configuration and cluster environment {#verify-slurm-configuration-and-cluster-environment}
+
+Verify that the following requirements are satisfied for Workbench and
+Launcher to work with your Slurm cluster:
+
+- All Slurm nodes should have user's home directories mounted via shared file
+    storage with matching user and group IDs across all nodes.
+- The `root` user should have read access to all users' home directories.
+- In your Slurm configuration file (`slurm.conf`), the `MinJobAge` setting should be equal to or greater than the `job-expiry-time` setting in `/etc/rstudio/launcher.conf`, which is 24 h by default. For both of them to be 24 h, you would need to set `MinJobAge=86400` in your `slurm.conf`. 
+    
+  :::{.callout-note}
+  The `MinJobAge` setting in `slurm.conf` is configured in seconds, rather than hours.
+  :::
+
+## Step 7. Ensure that R is available on Slurm compute nodes {#ensure-that-r-is-available-on-slurm-compute-nodes}
+
+- On each Slurm compute node in the cluster (where you did not install Workbench), you will need to install one or more versions of R and associated R
+packages to be able to start R sessions via Slurm.
+- We recommend installing R to a shared file server or network drive location so
+that any installed packages are also available across all compute nodes. You can
+also make use of existing versions of R and environment modules that are
+available on the cluster.
+- When using multiple versions of R, the shared file `/var/lib/rstudio-server/r-versions`
+must be reachable by all Slurm nodes. Note that this file is generated by Workbench,
+and that its location may be changed by setting `r-versions-path=<shared directory>/r-versions`
+in `rserver.conf`.
+
+  :::{.callout-note}
+  For more information on using Launcher and Slurm with multiple versions of R and module loading, refer to the [Multiple Versions of R and Module Loading](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html#multiple-versions-of-r-and-module-loading) section of the Workbench Launcher Administration Guide and the [R Versions](https://docs.rstudio.com/ide/server-pro/r-versions.html) section
+  of the Workbench Administration Guide.
+  :::
+
+  - Alternatively, you can manually install R and R packages by following the steps to [Install R](/resources/install-r/) on each Slurm compute node.
+
+## Step 8. Install Workbench session components on Slurm compute nodes {#install-workbench-session-components-on-slurm-compute-nodes}
+
+On each Slurm compute node in the cluster (where you did not install
+Workbench), you will need to install the Workbench session components and create an `rstudio-server` user
+to be able to start R sessions via Slurm.
+
+- Use the following commands to install the Workbench session components
+on each Slurm compute node:
+
+::: {.panel-tabset}
+## RHEL 7 / CentOS 7
+       
+``` {.linux}
+sudo yum install libcurl-devel openssl-devel rrdtool
+
+curl -O https://download1.rstudio.org/session/centos7/x86_64/rsp-session-centos7-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-centos7-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-centos7-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+```
+
+## RHEL 8
+
+```
+sudo yum install libcurl-devel openssl-devel rrdtool
+
+curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+```
+
+## RHEL 9
+       
+```
+sudo yum install libcurl-devel libuser-devel openssl-devel rrdtool
+
+curl -O https://download1.rstudio.org/session/rhel9/x86_64/rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+```
+
+## Ubuntu 20 / Debian 10/11
+        
+```
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser libuser1-dev rrdtool
+
+curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+```
+
+## Ubuntu 22
+        
+```
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser1-dev rrdtool
+curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+```
+
+## SUSE 15 SP4 / openSUSE 15.4
+        
+```
+zypper install curl libsqlite3-0 
+curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+```
+:::
+
+- To create `rstudio-server` user on each Slurm compute node, first check the `uid` and `gid` of the `rstudio-server` user
+by running `id rstudio-server` on the  Workbench host machine. Then, on each compute node run the following commands:
+
+    ``` bash title="Terminal"
+    $ sudo groupadd --system --gid <gid of rstudio-server> rstudio-server
+    $ sudo useradd --system --gid rstudio-server --uid <uid of rstudio-server> rstudio-server
     ```
 
-- We recommend that you do the following:
-    - In the `launcher-sessions-callback-address` setting, you should replace `<SERVER-ADDRESS>` with the hostname or IP address of Workbench.
-    - You should also change the protocol and port if you are using HTTPS or a
-      different port.
-      
-        !!! note
-            If HTTPS is being used, ensure you have `launcher-use-ssl=1` configured in the `rserver.conf` file.
+::: {.panel-tabset}
+## R
 
-- Ensure that the `launcher-sessions-callback-address` is reachable from the Slurm
-compute nodes.
+``` {.r}
+fizz_buzz <- function(fbnums = 1:50) {
+  output <- dplyr::case_when(
+    fbnums %% 15 == 0 ~ "FizzBuzz",
+    fbnums %% 3 == 0 ~ "Fizz",
+    fbnums %% 5 == 0 ~ "Buzz",
+    TRUE ~ as.character(fbnums)
+  )
+  print(output)
+}
+```
+
+## Python
+
+``` {.python}
+def fizz_buzz(num):
+  if num % 15 == 0:
+    print("FizzBuzz")
+  elif num % 5 == 0:
+    print("Buzz")
+  elif num % 3 == 0:
+    print("Fizz")
+  else:
+    print(num)
+```
+
+:::
