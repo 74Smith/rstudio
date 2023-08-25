@@ -1,4 +1,6 @@
-Here's how to work with the docs in this folder:
+# Working with these docs
+
+## <a id="preview-local"></a>Preview the docs locally
 
 1. [Install Quarto](https://quarto.org/docs/getting-started/installation.html). 
     * Download the CLI [here](https://github.com/quarto-dev/quarto-cli/releases/latest)
@@ -17,7 +19,7 @@ Note that you **do not** need to stop the server while doing this.
 
 After making your changes, it is recommended that you [test the build locally](#test-local) and visually inspect the results (either in the `_site` directory or the resulting `rstudio-server-pro*zip` folder) to make sure that your changes will show up in the final site. Additionally, if you've made changes that could impact the build process, it is also recommended you [test against the build server](#test-build-server).
 
-## <a id="test-local"></a>Testing the build locally
+## <a id="test-local"></a>Testing the CI build process locally
 
 In order to test that the Jenkinsfile build works properly, do the following.
 
