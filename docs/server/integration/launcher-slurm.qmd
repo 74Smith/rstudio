@@ -205,7 +205,7 @@ on each Slurm compute node:
 ::: {.panel-tabset}
 ## RHEL 7 / CentOS 7
        
-``` {.linux}
+``` {.bash}
 sudo yum install libcurl-devel openssl-devel rrdtool
 
 curl -O https://download1.rstudio.org/session/centos7/x86_64/rsp-session-centos7-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
@@ -216,105 +216,6 @@ sudo rm -rf /usr/lib/rstudio-server/rsp-session*
 rm -f ./rsp-session-centos7-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
 ```
 
-## RHEL 8
-
-```
-sudo yum install libcurl-devel openssl-devel rrdtool
-
-curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
-sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86-64.tar.gz -C /usr/lib/rstudio-server/
-sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
-sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
-```
-
-## RHEL 9
-       
-```
-sudo yum install libcurl-devel libuser-devel openssl-devel rrdtool
-
-curl -O https://download1.rstudio.org/session/rhel9/x86_64/rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
-sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86-64.tar.gz -C /usr/lib/rstudio-server/
-sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
-sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
-```
-
-## Ubuntu 20 / Debian 10/11
-        
-```
-sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser libuser1-dev rrdtool
-
-curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
-sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz -C /usr/lib/rstudio-server/
-sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
-sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
-```
-
-## Ubuntu 22
-        
-```
-sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser1-dev rrdtool
-curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
-sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz -C /usr/lib/rstudio-server/
-sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
-sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
-```
-
-## SUSE 15 SP4 / openSUSE 15.4
-        
-```
-zypper install curl libsqlite3-0 
-curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
-sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz -C /usr/lib/rstudio-server/
-sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
-sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
-```
 :::
 
-- To create `rstudio-server` user on each Slurm compute node, first check the `uid` and `gid` of the `rstudio-server` user
-by running `id rstudio-server` on the  Workbench host machine. Then, on each compute node run the following commands:
-
-    ``` bash title="Terminal"
-    $ sudo groupadd --system --gid <gid of rstudio-server> rstudio-server
-    $ sudo useradd --system --gid rstudio-server --uid <uid of rstudio-server> rstudio-server
-    ```
-
-::: {.panel-tabset}
-## R
-
-``` {.r}
-fizz_buzz <- function(fbnums = 1:50) {
-  output <- dplyr::case_when(
-    fbnums %% 15 == 0 ~ "FizzBuzz",
-    fbnums %% 3 == 0 ~ "Fizz",
-    fbnums %% 5 == 0 ~ "Buzz",
-    TRUE ~ as.character(fbnums)
-  )
-  print(output)
-}
-```
-
-## Python
-
-``` {.python}
-def fizz_buzz(num):
-  if num % 15 == 0:
-    print("FizzBuzz")
-  elif num % 5 == 0:
-    print("Buzz")
-  elif num % 3 == 0:
-    print("Fizz")
-  else:
-    print(num)
-```
-
-:::
+test
