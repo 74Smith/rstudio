@@ -7,9 +7,9 @@ aliases:
 The Kubernetes Job Launcher Plugin provides the capability to launch executables on a Kubernetes cluster.
 
 ::: {.callout-note}
-Kubernetes provides a stable, backward-compatible API, and Posit Launcher relies on major features of the API that are unlikely to be removed. Posit Products that integrate with Kubernetes are therefore compatible with all supported previously released versions of Kubernetes and is extremely likely compatible with newer versions as they release.
+Kubernetes provides a stable, backward-compatible API, and Posit Launcher relies on major features of the API that are unlikely to be removed. New versions of Posit products will remain compatible with previously released versions of Kubernetes that are still supported, and are extremely likely compatible with newer versions as they release.
 
-The most recently tested compatible version of Kubernetes tested by Posit is 1.27.
+The most recent compatible version of Kubernetes tested by Posit is 1.27.
 :::
 
 ### Configuration {#kube-config}
