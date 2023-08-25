@@ -45,8 +45,14 @@ Error readNodes(const std::string& host,
 
 Error readCluster(Cluster* pCluster, boost::shared_ptr<database::IConnection> pConnection);
 
+Error readLauncherKeys(std::string* pPublicKey,
+                       std::string* pPrivateKey,
+                       boost::shared_ptr<database::IConnection> pConnection);
+
 Error updateClusterDb(Cluster cluster,
                       boost::shared_ptr<database::IConnection> pConnection);
+Error upgradeClusterDb(Cluster cluster,
+                       boost::shared_ptr<database::IConnection> pConnection);
 Error updateNodeLastSeenDb(const std::string& id,
                            boost::shared_ptr<database::IConnection> pConnection);
 

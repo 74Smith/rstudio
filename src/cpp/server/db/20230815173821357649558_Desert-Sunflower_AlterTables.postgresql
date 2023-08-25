@@ -1,0 +1,11 @@
+ALTER TABLE cluster
+   ADD COLUMN IF NOT EXISTS secure_cookie_key TEXT;
+
+ALTER TABLE cluster
+   ADD COLUMN IF NOT EXISTS launcher_pem TEXT;
+
+ALTER TABLE cluster
+   ADD COLUMN IF NOT EXISTS launcher_pub TEXT;
+
+/* Update the version to the latest after all alter statements are applied */
+UPDATE schema_version SET current_version = '20230815173821357649558' , release_name = 'Desert Sunflower';

@@ -22,6 +22,7 @@
 #include <core/DateTime.hpp>
 
 #include <server_core/ServerDatabase.hpp>
+#include <server_core/http/SecureCookie.hpp>
 
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
@@ -47,6 +48,9 @@ namespace
    static const std::string kClusterId = "id";
    static const std::string kClusterKeyHash = "key_hash";
    static const std::string kClusterProtocol = "protocol";
+   static const std::string kClusterSecureCookieKey = "secure_cookie_key";
+   static const std::string kClusterLauncherpem = "launcher_pem";
+   static const std::string kClusterLauncherpub = "launcher_pub";
 
    // node table column names
    static const std::string kNodeId = "id";
@@ -141,14 +145,35 @@ Error readCluster(Cluster* pCluster, boost::shared_ptr<IConnection> pConnection)
       pCluster->id = getRowStringValue(row, kClusterId);
       pCluster->keyHash = getRowStringValue(row, kClusterKeyHash);
       pCluster->setProtocol(getRowStringValue(row, kClusterProtocol));
+      pCluster->secureCookieKey = getRowStringValue(row, kClusterSecureCookieKey);
+      pCluster->launcherPem = getRowStringValue(row, kClusterLauncherpem);
+      pCluster->launcherPub = getRowStringValue(row, kClusterLauncherpub);
    });
    return error;
+}
+
+Error readLauncherKeys(std::string* pPublicKey, std::string* pPrivateKey,
+                       boost::shared_ptr<IConnection> pConnection)
+{
+   Cluster cluster = Cluster();
+   Error error = readCluster(&cluster, pConnection);
+   if (error)
+   {
+      error.addProperty("description", "Reading launcher keys");
+      return error;
+   }
+   *pPrivateKey = cluster.launcherPem;
+   *pPublicKey = cluster.launcherPub;
+   return Success();
 }
 
 Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnection)
 {
    std::string queryStr("UPDATE " + kClusterTable +
                         " SET " + kClusterKeyHash + " = '" + cluster.keyHash + "', "
+                                + kClusterSecureCookieKey + " = '" + cluster.secureCookieKey + "', "
+                                + kClusterLauncherpem + " = '" + cluster.launcherPem + "', "
+                                + kClusterLauncherpub + " = '" + cluster.launcherPub + "', "
                                 + kClusterProtocol + " = '" + cluster.getProtocolAsString() + "'");
 
    Query query = pConnection->query(queryStr);
@@ -159,6 +184,22 @@ Error updateClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnectio
       return error;
    }
    return Success();
+}
+
+// on upgrade from versions prior to 2023.09.0, we need to insert the keys into the cluster table
+Error upgradeClusterDb(Cluster cluster, boost::shared_ptr<IConnection> pConnection)
+{
+   std::string queryStr("UPDATE " + kClusterTable +
+                        " SET " + kClusterSecureCookieKey + " = '" + cluster.secureCookieKey + "', "
+                                + kClusterLauncherpem + " = '" + cluster.launcherPem + "', "
+                                + kClusterLauncherpub + " = '" + cluster.launcherPub + "'");
+   Query query = pConnection->query(queryStr);
+   Error error = pConnection->execute(query);
+   if (error)
+   {
+      error.addProperty("description", "Upgrading cluster table");
+   }
+   return error;
 }
 
 Error updateNodeLastSeenDb(const std::string& id, boost::shared_ptr<IConnection> pConnection)
@@ -210,10 +251,16 @@ std::string insertClusterSQL(const Cluster& cluster)
    return std::string("INSERT INTO " + kClusterTable +
                       "(" + kClusterId + ", " +
                             kClusterKeyHash + "," +
-                            kClusterProtocol +
+                            kClusterProtocol + "," +
+                            kClusterSecureCookieKey +  "," +
+                            kClusterLauncherpem + "," +  
+                            kClusterLauncherpub +
                       ") VALUES ('" + cluster.id + "', '" +
                                       cluster.keyHash + "', '" +
-                                      cluster.getProtocolAsString() + "')");
+                                      cluster.getProtocolAsString() + "', '" +
+                                      cluster.secureCookieKey +  "', '" +
+                                      cluster.launcherPem + "', '" +
+                                      cluster.launcherPub + "')");
 }
 
 std::string insertNodeSQL(const Node& node)
@@ -250,7 +297,12 @@ std::string lockClusterSQL(const std::string& lockMode)
 
 std::string selectClusterSQL()
 {
-   return std::string("SELECT " + kClusterId + ", " + kClusterKeyHash + ", " + kClusterProtocol +
+   return std::string("SELECT " + kClusterId + ", " +
+                                  kClusterKeyHash + ", " +
+                                  kClusterProtocol + ", " +
+                                  kClusterSecureCookieKey + ", " +
+                                  kClusterLauncherpem + ", " +
+                                  kClusterLauncherpub +
                       " FROM " + kClusterTable);
 }
 

@@ -288,6 +288,13 @@ CREATE TABLE cluster(
    /* Protocol used to connect between nodes, either "http", "https", or "https no verify" */
    protocol text DEFAULT 'http',
 
+   secure_cookie_key text,
+
+   launcher_pem text,
+
+   launcher_pub text,
+
+   CHECK (launcher_pem IS NULL AND launcher_pub IS NULL)
    PRIMARY KEY (id)
 );
 

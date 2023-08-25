@@ -25,6 +25,8 @@
 #include <core/StringUtils.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <server_core/SecureDictionary.hpp>
+
 #define kLoadBalancerPath "/load-balancer"
 
 using namespace rstudio::core;
@@ -52,7 +54,9 @@ enum DbNodeStatus
    FailedToResolve,
    CookieInvalidHash,
    CookieInvalidPermissions,
-   CookieMissing,
+   LauncherKeyInvalidPermissions,
+   LauncherKeyInvalid,
+   LauncherKeyReadError,
    Online
 };
 
@@ -71,6 +75,9 @@ struct Cluster
    std::string id;
    std::string keyHash;
    ClusterProtocol protocol;
+   std::string secureCookieKey;
+   std::string launcherPem;
+   std::string launcherPub;
 
    bool empty() const { return id.empty(); }
 
@@ -205,12 +212,14 @@ struct Node
             return "Invalid secure cookie key";
          case DbNodeStatus::CookieInvalidPermissions:
             return "Invalid permissions on secure cookie key";
-         case DbNodeStatus::CookieMissing:
-            return "Missing secure cookie key";
          case DbNodeStatus::Online:
             return "Online";
          case DbNodeStatus::Deleting:
             return "Deleting";
+         case DbNodeStatus::LauncherKeyInvalid:
+            return "Invalid launcher key";
+         case DbNodeStatus::LauncherKeyReadError:
+            return "Error reading launcher key";
    
          default:
             return "Offline";
@@ -227,12 +236,14 @@ struct Node
          dbStatus = DbNodeStatus::CookieInvalidHash;
       else if (boost::iequals(status, "invalid permissions on secure cookie key"))
          dbStatus = DbNodeStatus::CookieInvalidPermissions;
-      else if (boost::iequals(status, "missing secure cookie key"))
-         dbStatus = DbNodeStatus::CookieMissing;
       else if (boost::iequals(status, "starting"))
          dbStatus = DbNodeStatus::Starting;
       else if (boost::iequals(status, "deleting"))
          dbStatus = DbNodeStatus::Deleting;
+      else if (boost::iequals(status, "invalid launcher key"))
+         dbStatus = DbNodeStatus::LauncherKeyInvalid;
+      else if (boost::iequals(status, "error reading launcher key"))
+         dbStatus = DbNodeStatus::LauncherKeyReadError;
       else
          dbStatus = DbNodeStatus::Offline;
    }

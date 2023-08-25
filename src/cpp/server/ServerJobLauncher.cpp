@@ -69,6 +69,7 @@
 
 #include "core/system/Environment.hpp"
 #include "load_balancer/LoadBalancer.hpp"
+#include "load_balancer/LoadBalancerDb.hpp"
 #include "ServerActivation.hpp"
 #include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
@@ -183,19 +184,13 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
    return Success();
 }
 
-Error keyFileNotFoundError(const FilePath& keyFile)
+Error keyDatabaseReadError(const FilePath& keyFile)
 {
    return systemError(
       boost::system::errc::no_such_file_or_directory,
-      "The RSA key file " + keyFile.getAbsolutePath() + " must be "
-      "provided for all servers defined as load-balancer nodes and the keys must match. "
-      "Create the private RSA key file by generating an openssl RSA key, "
-      "then extract its public key and ensure "
-      "that the private key is owned by root with 0600 permissions. "
-      "This can be accomplished with the following commands: "
-      "sudo openssl genpkey -algorithm RSA -out /etc/rstudio/launcher.pem -pkeyopt rsa_keygen_bits:2048 && "
-      "sudo openssl rsa -in /etc/rstudio/launcher.pem -pubout > /etc/rstudio/launcher.pub && "
-      "sudo chmod 0600 /etc/rstudio/launcher.pem",
+      "The RSA key file " + keyFile.getAbsolutePath() + " was not found on this node, and the "
+      "attempt to read the key from the database failed. " +
+      "Ensure the node has access to the database to continue.",
       ERROR_LOCATION);
 }
 
@@ -231,6 +226,43 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
    return Success();
 }
 
+Error generateKeyFilesWithKeys(const std::string& privateKey,
+                               const std::string& publicKey,
+                               const FilePath& privateKeyPath,
+                               const FilePath& publicKeyPath)
+{
+   Error error = writeStringToFile(privateKeyPath, privateKey);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Cannot generate launcher sessions RSA key file at " +
+                        privateKeyPath.getAbsolutePath());
+      return error;
+   }
+
+   error = writeStringToFile(publicKeyPath, publicKey);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Cannot generate launcher sessions RSA key file at " +
+                        publicKeyPath.getAbsolutePath());
+      return error;
+   }
+
+   // change modes so public key is readable by all
+   error = publicKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
+   if (error)
+      return error;
+
+   // change mode so private key is only readable by user
+   error = privateKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE);
+   if (error)
+      return error;
+
+   LOG_INFO_MESSAGE("Successfully generated launcher session RSA key files at " +
+                     publicKeyPath.getAbsolutePath() + " and " + 
+                     privateKeyPath.getAbsolutePath());
+   return Success();
+}
+
 Error loadLauncherKeys()
 {
    // validate that the rsa public/private keys exist
@@ -239,11 +271,38 @@ Error loadLauncherKeys()
    FilePath publicKey = core::system::xdg::findSystemConfigFile(
          "launcher public key", "launcher.pub");
 
-   // if we are in load balancing mode and the keys are not generated
-   // return an error as the admin needs to set up the keys across nodes
+   // if we are in load balancing mode and the keys are not generated, then read the keys from
+   // the database. if the keys are not in the database, then we will generate them
    bool missingKey = !(privateKey.exists() && publicKey.exists());
-   if (load_balancer::isLoadBalanced() && missingKey)
-      return keyFileNotFoundError(privateKey);
+   if (missingKey && load_balancer::isLoadBalanced())
+   {
+      std::string privateKeyStr;
+      std::string publicKeyStr;
+
+      // If we cannot connect to the database, fail rather than generate keys
+      boost::shared_ptr<database::IConnection> dbConnection;
+      Error dbError = load_balancer::verifyConnection(&dbConnection, "job launcher config read");
+      if (dbError)
+      {
+         LOG_ERROR(dbError);
+         return keyDatabaseReadError(privateKey);
+      }
+
+      dbError = load_balancer::readLauncherKeys(&publicKeyStr, &privateKeyStr, dbConnection);
+      if (dbError)
+      {
+         LOG_ERROR(dbError);
+         return keyDatabaseReadError(privateKey);
+      }
+
+      if (!publicKeyStr.empty() && !privateKeyStr.empty())
+      {
+         Error error = generateKeyFilesWithKeys(privateKeyStr, publicKeyStr, privateKey, publicKey);
+         if (error)
+            return error;
+         missingKey = false;
+      }
+   }
 
    // otherwise generate them automatically if they do not exist
    if (missingKey)

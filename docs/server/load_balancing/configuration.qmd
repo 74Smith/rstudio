@@ -24,7 +24,7 @@ There are several requirements for nodes within Posit Workbench clusters:
 
 ### Defining the cluster
 
-Only one load balancing cluster can exist per database, and this cluster is defined by the first node that comes online within the cluster. The cluster data contains the hash of the secure cookie key and the communication protocol (http, https, or https no verify). When each node comes online, it verifies its own secure cookie key and protocol against the cluster's data and will only come online if this data matches. There are two ways to reset the data stored in the cluster:
+Only one load balancing cluster can exist per database, and this cluster is defined by the first node that comes online within the cluster. The cluster data contains the hash of the secure cookie key, the communication protocol (http, https, or https no verify), the secure cookie key, and the launcher key pair. When the 2nd node comes online, its keys on the file system are automatically populated from the cluster to ensure all nodes use the same ones. If a node defines conflicting keys on the file system, an error is logged and the system won't start until those keys are removed or the cluster is reset. There are two ways to reset the cluster:
 
 1.  Bring all nodes offline; then reconfigure each node. The first node that comes online will be able to update the cluster data.
 2.  Manually reset the cluster by running `rstudio-server reset-cluster` from the command line. The next node that is started, restarted, or reloaded will update the cluster data.
@@ -34,16 +34,11 @@ It shows the status, health, and last seen time for each node using the server's
 
 ### Defining nodes
 
-To define a cluster node, two configuration files need to be provided:
+To define a cluster node, set `load-balancing-enabled = 1` in the `rserver.conf` file.
 
-``` {.bash}
-/etc/rstudio/load-balancer
-/etc/rstudio/secure-cookie-key
-```
+Additional configurations can be specified in the `load-balancer` configuration file to define the load balancing strategy and the node's public-facing address.
 
-The first of these defines the load balancing strategy and the node's public-facing address. The second defines a shared key used for signing cookies (in single-node configurations this key is generated automatically, however with multiple nodes explicit coordination is required. The same secure-cookie-key value **must** be used on each node).
-
-Each setting in the load balancing configuration file has a default value, so the file may be empty, but its presence is required to activate load balancing. Most users should at a minimum set `www-host-name` to indicate the address that other nodes in the cluster can reach this node at. Fallback methods for determining this address exist, but may not return the desired result for all configurations. The following ordered strategies are used to determine this address, with preference given to the first that is successful:
+It may be helpful to set `www-host-name` to indicate the address that other nodes in the cluster can reach this node at. Fallback methods for determining this address exist, but may not return the desired result for all configurations. The following ordered strategies are used to determine this address, with preference given to the first that is successful:
 
 1.  Use the value `www-host-name` provided in the configuration file.
 
@@ -58,8 +53,6 @@ Most users will want to configure Posit Workbench to use one of the first two ap
 ::: {.callout-note}
 If `www-host-name` is provided without a port, but a port has been set with `www-port` in `rserver.conf`, `www-host-name` will be used with the custom `www-port` as the load balancing address.
 :::
-
-When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. 
 
 For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running RStudio Pro Sessions you could use the following configuration:
 
@@ -79,15 +72,16 @@ balancer=system-load
 www-host-name=server2.example.com
 ```
 
-``` {.bash}
-# /etc/rstudio/secure-cookie-key
-a55e5dc0-d6ae-11e3-9334-000c29635f71
-```
+When load balancing is configured, during startup each node will query the internal database for information about the active cluster and nodes. If the relevant data doesn't exist for a particular node, that node will insert it. It will then alert existing nodes of its presence and configuration. 
 
-The secure cookie key file above is only an example; you need to generate your own unique key to share among the nodes in your cluster.
+When load balancing is enabled, Posit Workbench will automatically manage the `secure-cookie-key` and launcher key pair on each node. With a load balanced configuration, it's best if these files do not exist on startup. The first node to define the cluster will create new keys, and the other nodes will update their config files to have the same ones. If a node attempts to join the cluster with a key on the file system that doesn't match the cluster's key it will fail to start. 
 
 ::: {.callout-note}
 Previous versions of Posit Workbench required the host name of each node be included on every active node under a [nodes] title in lieu of the `www-host-name` field, and a [config] title prior to the balancing options. This configuration will continue to work, but it is no longer the preferred configuration method. It is highly recommended that you update your config files accordingly.
+:::
+
+::: {.callout-note}
+Previous versions of Posit Workbench relied on the presence of the `load-balancer` configuration file to determine if load balancing is enabled. This configuration will continue to work, but it is highly recommended that you update the `rserver.conf` file to enabled load balancing. If your `load-balancer` file is empty, you can delete it once setting this option.
 :::
 
 The following table lists the various configuration options that are available to be specified in the `load-balancer` configuration file:
@@ -135,16 +129,7 @@ The following are the requirements for the secure cookie key file:
 
 ### Generating a key
 
-You can create a secure cookie key using the `uuid` utility as follows:
-
-``` {.bash}
-$ sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
-$ sudo chmod 0600 /etc/rstudio/secure-cookie-key
-```
-
-This is the recommended method, but any mechanism that generates a unique, random value will work.
-
-You do not need to generate a `secure-cookie-key` file on each server; generate it once, and copy it to each node along with the rest of the `/etc/rstudio` directory.
+If a secure cookie key file does not exist on a node, one will be created by Posit Workbench. Workbench looks for the secure cookie key in the default configuration file location and `/var/lib/rstudio-server/secure-cookie-key`. If a secure cookie key file does not match the key stored in the cluster, the node will not come online.
 
 This secure cookie key will also be used for encrypting and decrypting the PostgreSQL database password, if applicable. See [PostgreSQL Password Encryption](../database/configuration.qmd#postgresql-password-encryption) for more details.
 
@@ -167,7 +152,7 @@ For convenience, this path will often be located on the same volume used for sha
 
 ### Launcher considerations
 
-If you are running Posit Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. Failure to do so will prevent users from being able to connect to their sessions from Workbench nodes other than where their sessions were initiated.
+If you are running Posit Workbench load balancing in addition to using Launcher sessions, you will need to ensure that the `/etc/rstudio/launcher.pub` and `/etc/rstudio/launcher.pem` files match on all Workbench nodes in the cluster. These files will be created when they do not exist, but if conflicting versions of the file exist on a node, it will fail to start.
 
 For more information, see [Posit Workbench integration](../job_launcher/configuration.html#rstudio-workbench-integration).
 
@@ -262,7 +247,7 @@ If you are having issues with file locking, you can set `enable-logging=1`, and 
 
 #### Starting up
 
-When configuring each node, be sure to copy all of the configuration files from `/etc/rstudio/` to each node. Then add the `load-balancer` configuration file with the optional `www-host-name` option which will be unique for each node. Assuming that the server is already installed and running on each node, you can then apply the load balancing configuration by restarting the server:
+When configuring each node, be sure to copy all of the configuration files from `/etc/rstudio/` to each node. If applicable, then add the `load-balancer` configuration file with the optional `www-host-name` option which will be unique for each node. Assuming that the server is already installed and running on each node, you can then apply the load balancing configuration by restarting the server:
 
 ``` {.bash}
 $ sudo rstudio-server restart
@@ -305,25 +290,27 @@ While the status endpoint retrieves information from each node via HTTP requests
 
 **Node Database Statuses**
 
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Status                                   | Description                                                                                                                                                                                                                                                                                      |
-+:========================================:+==================================================================================================================================================================================================================================================================================================+
-| Offline                                  | The node was properly configured and is currently Offline.                                                                                                                                                                                                                                       |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Starting                                 | The node is processing and validating its configuration; each node only spends a short amount of time in this state.                                                                                                                                                                             |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Deleting                                 | A request is being processed to delete this node or a request was received to delete this node but it could not complete. If the request could not complete, an error is logged in the system logs with more information.                                                                        |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Failed to resolve                        | The node attempted to come online, but could not resolve its host name to an IP address. To manually specify the node's host name, specify `www-host-name` in the load balancer configuration file.                                                                                              |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Invalid secure cookie key                | The node attempted to come online, but its `secure-cookie-key` does not match the existing cluster's key. To reset the cookie key, run the command `rstudio-server reset-cluster`.                                                                                                               |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Invalid permissions on secure cookie key | The node attempted to come online, but its secure cookie key file has invalid permissions. The permissions must be set to 0600.                                                                                                                                                                  |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Missing secure cookie key                | The node attempted to come online, but it did not find a secure cookie key file. The default location of the key file is `/etc/rstudio/secure-cookie-key` or alternatively can be set by setting the `secure-cookie-key-file` in `rserver.conf` and `launcher.conf`.                             |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
-| Online                                   | The node is properly configured and online. A node may also have this status when it was not properly shutdown. When `rstudio-server list-nodes` is run and the node's Last Seen column has not been updated in the last 10 minutes, this value will be displayed as "Missed check-in".          |
-+------------------------------------------+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Status                                   | Description                                                                                                                                                                                                                                                                             |
++:========================================:+=========================================================================================================================================================================================================================================================================================+
+| Offline                                  | The node was properly configured and is currently Offline.                                                                                                                                                                                                                              |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Starting                                 | The node is processing and validating its configuration; each node only spends a short amount of time in this state.                                                                                                                                                                    |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Deleting                                 | A request is being processed to delete this node or a request was received to delete this node but it could not complete. If the request could not complete, an error is logged in the system logs with more information.                                                               |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Failed to resolve                        | The node attempted to come online, but could not resolve its host name to an IP address. To manually specify the node's host name, specify `www-host-name` in the load balancer configuration file.                                                                                     |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Invalid secure cookie key                | The node attempted to come online, but its `secure-cookie-key` does not match the existing cluster's key. Manually remove this file or reset the stored data by following either approach described in [Defining the cluster](#defining-the-cluster).                                   |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Invalid permissions on secure cookie key | The node attempted to come online, but its secure cookie key file has invalid permissions. The permissions must be set to 0600.                                                                                                                                                         |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Error reading launcher key               | An error occured while attempting to read the launcher key pair. Investigate the associated error message in the `rserver.log` file.                                                                                                                                                    |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Invalid launcher key                     | The node attempted to come online, but an invalid `launcher.pem` or `launcher.pub` key was found. Manually remove these files or reset the stored data by following either approach described in [Defining the cluster](#defining-the-cluster).                                         |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
+| Online                                   | The node is properly configured and online. A node may also have this status when it was not properly shutdown. When `rstudio-server list-nodes` is run and the node's Last Seen column has not been updated in the last 10 minutes, this value will be displayed as "Missed check-in". |
++------------------------------------------+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+
 
 #### Adding and removing nodes
 
@@ -339,7 +326,7 @@ RStudio Pro Sessions running on that node will be automatically moved to another
 $ sudo rstudio-server start
 ```
 
-To add a new node, create the file `/etc/rstudio/load-balancer`. Leave it empty for default settings. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
+To add a new node, create a node with `load-balancer-enabled = 1` and the `load-balancer` config file if desired. When the rstudio-server is restarted, it will broadcast its arrival to the other online nodes in the cluster. They do not have to be restarted or reloaded. All nodes sharing a database will be part of the same cluster.
 
 Reloading the load balancer configuration will also cause the `rserver-http` proxy configuration to be updated as well, which affects Workbench's running HTTP server. It is recommended that you do not make any other HTTP-related changes when updating the load balancer configuration unless you are aware of the potential side-effects!
 
@@ -369,7 +356,7 @@ Node 1 deleted.
 The output from the `rstudio-server list-nodes` command above was shortened to improve readability.
 :::
 
-When the command is run, the node's database status will shortly change to 'Deleting' and then the node will be removed from the database. The node that the `delete-node` command was ran from will broadcast a message to all other online nodes in the cluster that this node has been deleted. On receipt of this message, nodes will stop routing messages to the deleted node.
+When the command is run, the node's database status will briefly change to 'Deleting' and then the node will be removed from the database. The node that the `delete-node` command was ran from will broadcast a message to all other online nodes in the cluster that this node has been deleted. On receipt of this message, nodes will stop routing messages to the deleted node.
 
 To permanently remove a node from the database, first stop Posit Workbench on that node. From an active node, retrieve the to-be-deleted node's ID, then pass it to the `delete-node` command. For example, your commands may look like the following:
 

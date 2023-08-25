@@ -61,17 +61,21 @@ int getNextId(const std::vector<Node>& nodes)
    return nodeId;
 }
 
-Cluster resolveCluster(bool sslEnabled, bool verifySslCerts)
+Cluster resolveCluster(const std::string& launcherPub, const std::string& launcherPem,
+   bool sslEnabled, bool verifySslCerts)
 {
    Cluster cluster;
    cluster.id = "1";
-   uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
-                            http::secure_cookie::getKey().length());
+   cluster.secureCookieKey = http::secure_cookie::getKey();
+   uint64 hash = CityHash64(cluster.secureCookieKey.data(),
+                            cluster.secureCookieKey.length());
    cluster.keyHash = std::to_string(hash);
    cluster.protocol = sslEnabled
                           ? (verifySslCerts ? ClusterProtocol::HttpsNoVerify
                                             : ClusterProtocol::Https)
                           : ClusterProtocol::Http;
+   cluster.launcherPub = launcherPub;
+   cluster.launcherPem = launcherPem;
 
    return cluster;
 }
