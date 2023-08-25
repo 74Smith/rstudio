@@ -187,11 +187,11 @@ and that its location may be changed by setting `r-versions-path=<shared directo
 in `rserver.conf`.
 
   :::{.callout-note}
-  For more information on using Launcher and Slurm with multiple versions of R and module loading, refer to the [Multiple Versions of R and Module Loading](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html#multiple-versions-of-r-and-module-loading) section of the Workbench Launcher Administration Guide and the [R Versions](https://docs.rstudio.com/ide/server-pro/r-versions.html) section
+  For more information on using Launcher and Slurm with multiple versions of R and module loading, refer to the [Multiple Versions of R and Module Loading](../../job_launcher/slurm_plugin.html#multiple-versions-of-r-and-module-loading) section of the Workbench Launcher Administration Guide and the [R Versions](../../r/configuring_default.html) section
   of the Workbench Administration Guide.
   :::
 
-  - Alternatively, you can manually install R and R packages by following the steps to [Install R](/resources/install-r/) on each Slurm compute node.
+  - Alternatively, you can manually install R and R packages by following the steps to [Install R](https://docs.posit.co/resources/install-r/) on each Slurm compute node.
 
 ## Step 8. Install Workbench session components on Slurm compute nodes {#install-workbench-session-components-on-slurm-compute-nodes}
 
@@ -199,12 +199,38 @@ On each Slurm compute node in the cluster (where you did not install
 Workbench), you will need to install the Workbench session components and create an `rstudio-server` user
 to be able to start R sessions via Slurm.
 
-- Use the following commands to install the Workbench session components
+Use the following commands to install the Workbench session components
 on each Slurm compute node:
 
 ::: {.panel-tabset}
+## RHEL 9
+
+``` {.bash}
+sudo yum install libcurl-devel libuser-devel openssl-devel rrdtool
+
+curl -O https://download1.rstudio.org/session/rhel9/x86_64/rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-rhel9-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+```
+
+## RHEL 8
+
+``` {.bash}
+sudo yum install libcurl-devel openssl-devel rrdtool
+
+curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-rhel8-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+```
+
 ## RHEL 7 / CentOS 7
-       
+    
 ``` {.bash}
 sudo yum install libcurl-devel openssl-devel rrdtool
 
@@ -216,6 +242,76 @@ sudo rm -rf /usr/lib/rstudio-server/rsp-session*
 rm -f ./rsp-session-centos7-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
 ```
 
+## Ubuntu 22
+
+``` {.bash}
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser1-dev rrdtool
+
+curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-jammy-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+```
+
+## Ubuntu 20 / Debian 10/11
+
+``` {.bash}
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser libuser1-dev rrdtool
+
+curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-focal-{{ vars.server_pro.rsp.fileversion }}-amd64.tar.gz
+```
+
+## SUSE 15 SP4 / openSUSE 15.4
+
+``` {.bash}
+zypper install curl libsqlite3-0 
+curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+sudo mkdir -p /usr/lib/rstudio-server
+sudo tar -zxvf ./rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz -C /usr/lib/rstudio-server/
+sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
+sudo rm -rf /usr/lib/rstudio-server/rsp-session*
+rm -f ./rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.gz
+```
+
 :::
 
-test
+To create `rstudio-server` user on each Slurm compute node, first check the `uid` and `gid` of the `rstudio-server` user
+by running `id rstudio-server` on the  Workbench host machine. Then, on each compute node run the following commands:
+
+``` bash
+$ sudo groupadd --system --gid <gid of rstudio-server> rstudio-server
+$ sudo useradd --system --gid rstudio-server --uid <uid of rstudio-server> rstudio-server
+```
+
+## Step 9. Restart Workbench and Launcher Services {#restart-rstudio-server-pro-and-launcher-services}
+
+Run the following to restart services:
+
+``` bash
+$ sudo rstudio-server restart
+$ sudo rstudio-launcher restart
+```
+
+## Step 10. Test Workbench with Launcher and Slurm {#test-rstudio-server-pro-with-launcher-and-slurm}
+
+- In your browser, navigate to the Workbench interface and log in.
+- Select **New Session**, then click the **Start Session** button.
+- You can then use the RStudio Session, which is running as a Slurm job.
+
+## Additional Documentation
+
+For more information on Workbench and Launcher, refer to the following
+reference documentation, see the [Launcher section in the Workbench Administration
+Guide](../../job_launcher/job_launcher.html).
+
+## Troubleshooting Workbench and Slurm
+
+For additional information on troubleshooting Workbench with Launcher
+and Slurm, see the [Launcher Troubleshooting](../../job_launcher/troubleshooting.html) section of the Workbench Admin Guide.
