@@ -64,7 +64,7 @@ If you have multiple load-balanced instances of Workbench, a Postgres metadata d
 ::: {.panel-tabset}
 ## RHEL 9
 ```bash
-curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
+$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{ vars.server_pro.rsp.fileversion }}-x86_64.rpm
 ```
 
