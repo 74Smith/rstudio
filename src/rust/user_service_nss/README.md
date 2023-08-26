@@ -54,9 +54,15 @@ The NSS module will be added to the end of the list of modules for each database
 
 For customers that use the session component packages instead of the full Posit Workbench install, the following steps can be used to manually install the User Service NSS module:
 
-1. Make a symlink from /usr/lib/rstudio-server/bin to a system library location, such as /usr/lib/x86_64-linux-gnu. Sample command: `sudo ln -sf /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64-linux-gnu/libnss_pwb.so.2`
+1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems. E.g.: 
 
-2. On debian based systems, add `pwb`to the end of the `passwd`, `group`, and `shadow` lines in /etc/nsswitch.conf. E.g.:
+   `sudo ln -sf /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64-linux-gnu/libnss_pwb.so.2`
+
+   `sudo ln -sf /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib64/libnss_pwb.so.2`
+
+2. Configure pwb as a nss database:
+   
+   a. On debian based systems, add `pwb` to the end of the `passwd`, `group`, and `shadow` lines in `/etc/nsswitch.conf`. E.g.:
 
 ```ini
 passwd:         files systemd pwb
@@ -74,5 +80,6 @@ rpc:            db files
 
 netgroup:       nis
 ```
+  b. On RHEL based systems, follow the instructions in the admin guide for configuring the `libnss_pwb` module.
 
-3. Follow the instructions in the admin guide for configuring the libnss_pwb module (set the Workbench host and the admin and user API tokens).
+3. Follow the instructions in the admin guide for configuring the `libnss_pwb` module (set the Workbench host and the admin and user API tokens).
