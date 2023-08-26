@@ -260,4 +260,4 @@ CREATE TABLE user_service_tokens(
    PRIMARY KEY (key)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230804162447026931453', 'Desert Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230815173821357649558', 'Desert Sunflower');
