@@ -1,0 +1,3 @@
+
+/* Empty version change for sqlite - only load balancing changes to the cluster table that is not used in sqlite for this version */
+UPDATE schema_version SET current_version = '20230815173821357649558' , release_name = 'Desert Sunflower';
