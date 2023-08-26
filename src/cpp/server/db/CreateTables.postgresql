@@ -294,7 +294,6 @@ CREATE TABLE cluster(
 
    launcher_pub text,
 
-   CHECK (launcher_pem IS NULL AND launcher_pub IS NULL)
    PRIMARY KEY (id)
 );
 
