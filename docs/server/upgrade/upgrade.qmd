@@ -169,9 +169,8 @@ $ sudo apt-get install ./rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}
 
 ## Ubuntu 22
 ```bash
-$ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
-$ sudo gdebi rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
+$ sudo apt-get install ./rstudio-workbench-{{ vars.server_pro.rsp.fileversion }}-amd64.deb
 ```
 
 ## SUSE 15 SP4 / openSUSE 15.4
