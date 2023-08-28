@@ -17,7 +17,6 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 
 ### Supported x86-64 Linux distributions
 
-- RHEL/CentOS Linux 7
 - RHEL 8 and 9
 - Ubuntu Linux 20 and 22
 - Debian Linux 10 and 11
