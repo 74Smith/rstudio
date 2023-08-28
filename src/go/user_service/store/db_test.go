@@ -28,13 +28,20 @@ import (
 
 var (
 	sampleDisplayName = "Test User"
-	sampleUser        = sqlUser{
+	userId            = int64(1000)
+)
+
+func getSampleUser() (sampleUser sqlUser) {
+	sampleUser = sqlUser{
 		UserName:    "test.user@okta.local",
 		Email:       "test.user@okta.local",
 		DisplayName: &sampleDisplayName,
 		Active:      true,
+		UserID:      userId,
 	}
-)
+	userId++
+	return
+}
 
 type DBSuite struct {
 	DB *UserStore
@@ -46,6 +53,7 @@ func (suite *DBSuite) SetUpTest(c *check.C) {
 	}
 	// Prepopulate the database with 50 users before each test or benchmark.
 	for i := 0; i < 50; i++ {
+		sampleUser := getSampleUser()
 		c.Assert(suite.DB.Insert(context.TODO(),
 			sampleUser.MustResource()), check.IsNil)
 	}
@@ -66,6 +74,7 @@ func (suite *DBSuite) TestClear(c *check.C) {
 }
 
 func (suite *DBSuite) TestInsertion(c *check.C) {
+	sampleUser := getSampleUser()
 	resource := sampleUser.MustResource()
 	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
 	c.Check(resourceValueAt(resource, "active").(bool), check.Equals, true)
@@ -89,6 +98,7 @@ func (suite *DBSuite) TestInsertion(c *check.C) {
 func (suite *DBSuite) BenchmarkInsertion(c *check.C) {
 	c.StopTimer()
 	ctx := context.TODO()
+	sampleUser := getSampleUser()
 	resource := sampleUser.MustResource()
 	for i := 0; i < c.N; i++ {
 		c.StartTimer()
@@ -98,6 +108,7 @@ func (suite *DBSuite) BenchmarkInsertion(c *check.C) {
 }
 
 func (suite *DBSuite) TestReplacement(c *check.C) {
+	sampleUser := getSampleUser()
 	original := sampleUser.MustResource()
 	c.Assert(suite.DB.Insert(context.TODO(), original), check.IsNil)
 	replacement := original.Clone()
@@ -120,6 +131,7 @@ func (suite *DBSuite) TestReplacement(c *check.C) {
 func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
 	c.StopTimer()
 	ctx := context.TODO()
+	sampleUser := getSampleUser()
 	resource := sampleUser.MustResource()
 	c.Assert(suite.DB.Insert(ctx, resource), check.IsNil)
 	for i := 0; i < c.N; i++ {
@@ -136,6 +148,7 @@ func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
 
 func (suite *DBSuite) TestDeletion(c *check.C) {
 	c.ExpectFailure("user deletion is not yet implemented")
+	sampleUser := getSampleUser()
 	resource := sampleUser.MustResource()
 	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
 	id := resourceValueAt(resource, "id").(string)
