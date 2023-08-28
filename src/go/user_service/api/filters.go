@@ -18,6 +18,7 @@ package api
 import (
 	"context"
 	"fmt"
+	"os"
 	"os/user"
 	"strconv"
 	"strings"
@@ -30,10 +31,11 @@ import (
 const userExtURI = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
 
 const (
-	// FIXME: Come up with more sensible defaults here.
 	minUserId = 1000
-	maxUserId = 1500
+	maxUserId = 60000
 )
+
+var homeDirRoot = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
@@ -133,6 +135,21 @@ func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) err
 	if nav.Replace(password).HasError() {
 		return nav.Error()
 	}
+	nav.Retract()
+	// If a home directory was provided use that, otherwise generate one from the root
+	// directory and username.
+	if nav.Dot("homeDirectory").HasError() {
+		return nav.Error()
+	}
+	if nav.Current().IsUnassigned() {
+		if homeDirRoot == "" {
+			homeDirRoot = "/home"
+		}
+		if nav.Replace(homeDirRoot + "/" + username).HasError() {
+			return nav.Error()
+		}
+	}
+
 	return nil
 }
 
@@ -192,8 +209,8 @@ func (f *workbenchFilter) uidForUser(username string, id int) (int, error) {
 	id = f.nextUserId
 	for {
 		if id > maxUserId {
-			return id, fmt.Errorf("%w: no user IDs remaining",
-				spec.ErrUniqueness)
+			return id, fmt.Errorf("%w: no user IDs remaining, max is %d",
+				spec.ErrUniqueness, maxUserId)
 		}
 		u, _ = user.LookupId(strconv.Itoa(id))
 		g, _ := user.LookupGroupId(strconv.Itoa(id))

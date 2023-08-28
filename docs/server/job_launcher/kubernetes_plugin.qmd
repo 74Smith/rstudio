@@ -192,7 +192,7 @@ The settings available in each section of the `/etc/rstudio/launcher.kubernetes.
 
 ### Kubernetes object templating {#kube-templating}
 
-The preferred method for modifying objects (jobs and services) submitted to Kubernetes is to use the new *templating* feature. This allows templating of the entire YAML payload that is submitted to the Kubernetes API using a syntax similar to [Helm charts](https://helm.sh/). This new method is easier to use than the previous `job-json-overrides` functionality, and allows for the use of conditional logic to make job modification dynamic, as opposed to the static transformations offered by `job-json-overrides`.
+The new preferred method for modifying objects (jobs and services) submitted to Kubernetes is to use the new *templating* feature. This allows templating of the entire YAML payload that is submitted to the Kubernetes API using a syntax similar to [Helm charts](https://helm.sh/). This new method is easier to use than the previous `job-json-overrides` functionality, and allows for the use of conditional logic to make job modification dynamic, as opposed to the static transformations offered by `job-json-overrides`.
 
 To use the templating feature, enable it in */etc/rstudio/launcher.kubernetes.conf*:
 

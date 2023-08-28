@@ -17,6 +17,7 @@
 extern crate lazy_static;
 
 mod config;
+mod token;
 
 use std::fs;
 use std::path::Path;
@@ -31,6 +32,7 @@ use libnss::passwd::{Passwd, PasswdHooks};
 use libnss::shadow::{Shadow, ShadowHooks};
 use libnss::{libnss_group_hooks, libnss_passwd_hooks, libnss_shadow_hooks};
 use serde_json;
+use token::NSS_TOKEN;
 use ureq;
 use url::Url;
 
@@ -90,7 +92,7 @@ fn auth_middleware(
     req: ureq::Request,
     next: ureq::MiddlewareNext,
 ) -> Result<ureq::Response, ureq::Error> {
-    next.handle(req.set("Authorization", "Bearer xxx"))
+    next.handle(req.set("Authorization", &format!("Bearer {}", NSS_TOKEN)))
 }
 
 struct PwbPassword;
@@ -101,10 +103,9 @@ impl PasswdHooks for PwbPassword {
         let read_lock = BASE_URL.read().unwrap();
         if let Some(mut url) = read_lock.clone() {
             let mut entries = vec![];
-            // FIXME: Implement paging.
-
+            
             url.set_query(Some(&format!(
-                "count=100&startIndex=1&filter={}:posixUserId ne -1",
+                "filter={}:posixUserId ne -1",
                 SCHEMA
             )));
             match make_req::<Vec<Passwd>>(&url) {
@@ -176,7 +177,7 @@ impl GroupHooks for PwbGroup {
             let mut entries = vec![];
             // FIXME: Implement paging.
             url.set_query(Some(&format!(
-            "count=100&startIndex=1&attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
+            "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
             )));
             match make_req::<Vec<Group>>(&url) {
@@ -249,7 +250,7 @@ impl ShadowHooks for PwbShadow {
             let mut entries = vec![];
             // FIXME: Implement paging.
             url.set_query(Some(&format!(
-            "count=100&startIndex=1&attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
+            "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
             SCHEMA, SCHEMA, SCHEMA
             )));
             match make_req::<Vec<Shadow>>(&url) {
@@ -329,7 +330,10 @@ fn to_passwd(resource: &serde_json::Value) -> Option<Passwd> {
         serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
         _ => return None,
     };
-    let homedir = format!("{}/{}", HOMEDIR, &name);
+    let homedir = match &resource[SCHEMA]["homeDirectory"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => format!("{}/{}", HOMEDIR, name),
+    };
     Some(Passwd {
         name: name,
         passwd: "x".to_string(),

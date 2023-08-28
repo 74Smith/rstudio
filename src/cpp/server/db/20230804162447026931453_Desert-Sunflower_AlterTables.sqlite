@@ -1,0 +1,25 @@
+/* Stores auth tokens for the user service */
+CREATE TABLE user_service_tokens(
+   /* The hashed token key */
+   key TEXT NOT NULL,
+
+   /* The name of the token */
+   name TEXT NOT NULL,
+
+   /* The time at which the token was created */
+   created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+   /* The time at which the token expires */
+   expires TEXT NOT NULL,
+
+   /* The last time the token was used */
+   last_used TEXT NOT NULL,
+
+   /* The scope of the token */
+   scope integer NOT NULL DEFAULT 0,
+
+   PRIMARY KEY (key)
+);
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20230804162447026931453' , release_name = 'Desert Sunflower';

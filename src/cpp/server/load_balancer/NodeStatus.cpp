@@ -26,6 +26,7 @@
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 
+#include <core/system/System.hpp>
 #include <core/system/PosixSystem.hpp>
 
 #include <core/http/Request.hpp>
@@ -37,6 +38,7 @@
 
 #include "Config.hpp"
 #include "Common.hpp"
+#include "LoadBalancer.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -204,7 +206,7 @@ private:
             continue;
          }
 
-         core::system::ProcessInfo pi;
+         NodeSessionInfo pi;
          const json::Object& sessionJson = valueJson.getObject();
          Error error = json::readObject(sessionJson,
                                         "pid", pi.pid,
@@ -214,6 +216,9 @@ private:
             LOG_ERROR(error);
             continue;
          }
+
+         // optional
+         json::readObject(sessionJson, "type", pi.type);
 
          pStatus->sessions.push_back(pi);
       }
@@ -228,6 +233,39 @@ private:
    std::vector<Node> nodes_;
    NodeStatusHandler handler_;
 };
+
+const static std::string SESSION_SUFFIX = "-session-run";
+
+bool endsWith(const std::string& str, const std::string& suffix)
+{
+   return str.size() >= suffix.size() && std::equal(suffix.rbegin(), suffix.rend(), str.rbegin());
+}
+
+std::string sessionProcessName(const core::system::ProcessInfo& pinfo)
+{
+   if (pinfo.exe == "rworkspaces" || pinfo.exe == "rsession")
+      return pinfo.exe;
+
+   if (pinfo.exe == "bash" && pinfo.arguments.size() > 1)
+   {
+      std::string script = pinfo.arguments[0];
+      // Since we match on rsession.exe above skip rsession-run here but allow jupyter-session-run and vscode-session-run to match
+      // to consistently match the session we would need to find "node code-server", "python jupyter-lab", "python jupyter-notebook"
+      if (endsWith(script, SESSION_SUFFIX) && script != "rsession-run")
+      {
+         size_t ix = script.find_last_of("/");
+         if (ix != std::string::npos)
+            script = script.substr(ix+1);
+         ix = script.find("-");
+         if (ix != std::string::npos)
+         {
+            std::string sessionName = script.substr(0, ix);
+            return sessionName;
+         }
+      }
+   }
+   return std::string();
+}
 
 void handleStatus(std::vector<NodeStatus> nodes,
                   boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
@@ -250,6 +288,51 @@ void handleStatus(std::vector<NodeStatus> nodes,
    ptrConnection->writeResponse();
 }
 
+void handleJsonStatus(std::vector<NodeStatus> nodeStatusList,
+                      boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   json::JsonRpcResponse response;
+
+   json::Array nodeListJson;
+   for (const NodeStatus& nodeStatus : nodeStatusList)
+   {
+      const Node& node = nodeStatus.node;
+      json::Object nodeJson;
+      json::Array sessionListJson;
+      for (const NodeSessionInfo& session : nodeStatus.sessions)
+      {
+         json::Object sessionJson;
+         sessionJson["type"] = session.type;
+         sessionJson["username"] = session.username;
+         sessionJson["pid"] = session.pid;
+         sessionListJson.push_back(sessionJson);
+      }
+      nodeJson["id"] = node.id;
+      nodeJson["clusterId"] = node.clusterId;
+      nodeJson["host"] = node.host;
+      nodeJson["ipv4"] = node.ipv4;
+      nodeJson["port"] = node.port;
+      nodeJson["lastSeen"] = node.lastSeen;
+      nodeJson["reachable"] = nodeStatus.reachable;
+      nodeJson["online"] = nodeStatus.online;
+      nodeJson["cores"] = nodeStatus.cores;
+      nodeJson["load1"] = nodeStatus.load1;
+      nodeJson["load5"] = nodeStatus.load5;
+      nodeJson["load15"] = nodeStatus.load15;
+      nodeJson["sessions"] = sessionListJson;
+      nodeListJson.push_back(nodeJson);
+   }
+
+   json::Object result;
+   result["message"] = "Load balancing enabled - local node: " + config().localNode().toString();
+   result["balancer"] = config().balancerName();
+   result["nodes"] = nodeListJson;
+
+   response.setResult(result);
+
+   json::setJsonRpcResponse(response, &ptrConnection->response());
+   ptrConnection->writeResponse();
+}
 
 } // anonymous namespace
 
@@ -257,6 +340,11 @@ void handleStatus(std::vector<NodeStatus> nodes,
 void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn)
 {
    NodeStatusCollector::start(ioService, handler, excludeMissedCheckIn);
+}
+
+bool sessionProcessFilter(const core::system::ProcessInfo& pinfo)
+{
+   return !sessionProcessName(pinfo).empty();
 }
 
 void handleNodeStatusRequest(const http::Request& request,
@@ -273,7 +361,7 @@ void handleNodeStatusRequest(const http::Request& request,
 
    // get active sessions
    std::vector<core::system::ProcessInfo> sessions;
-   error = core::system::processInfo("rsession", &sessions);
+   error = core::system::processInfo(std::string(), &sessions, true, sessionProcessFilter);
    if (error)
    {
       pResponse->setError(error);
@@ -287,6 +375,7 @@ void handleNodeStatusRequest(const http::Request& request,
       json::Object sessionJson;
       sessionJson["pid"] = session.pid;
       sessionJson["username"] = session.username;
+      sessionJson["type"] = sessionProcessName(session);
       sessionsJson.push_back(sessionJson);
    }
 
@@ -309,6 +398,27 @@ void handleStatusRequest(
 {
    nodeStatus(ptrConnection->ioService(),
               boost::bind(handleStatus, _1, ptrConnection));
+}
+
+void handleStatusJsonRequest(
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   if (!isLoadBalanced())
+   {
+      json::JsonRpcResponse response;
+      json::Object result;
+      result["message"] = "Load balancing is disabled";
+      response.setResult(result);
+
+      json::setJsonRpcResponse(response, &ptrConnection->response());
+      ptrConnection->writeResponse();
+
+   }
+   else
+   {
+      nodeStatus(ptrConnection->ioService(),
+                 boost::bind(handleJsonStatus, _1, ptrConnection));
+   }
 }
 
 

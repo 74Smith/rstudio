@@ -17,12 +17,16 @@ package org.rstudio.studio.client.workbench.views.source.editors.text;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.MathUtil;
+import org.rstudio.core.client.command.CommandBinder;
+import org.rstudio.core.client.command.Handler;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.Timers;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.copilot.Copilot;
+import org.rstudio.studio.client.workbench.copilot.model.CopilotConstants;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotEvent;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotEvent.CopilotEventType;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.CopilotGenerateCompletionsResponse;
@@ -47,9 +51,14 @@ import jsinterop.base.JsArrayLike;
 
 public class TextEditingTargetCopilotHelper
 {
+   interface CopilotCommandBinder extends CommandBinder<Commands, TextEditingTargetCopilotHelper>
+   {
+   }
+   
    public TextEditingTargetCopilotHelper(TextEditingTarget target)
    {
       RStudioGinjector.INSTANCE.injectMembers(this);
+      binder_.bind(commands_, this);
       
       target_ = target;
       display_ = target.getDocDisplay();
@@ -92,12 +101,23 @@ public class TextEditingTargetCopilotHelper
                            CopilotError error = response.error;
                            if (error != null)
                            {
-                              String message = copilot_.messageForError(error);
-                              events_.fireEvent(
-                                    new CopilotEvent(
-                                          CopilotEventType.COMPLETION_ERROR,
-                                          message));
-                              return;
+                              // Handle 'document could not be found' errors up-front. These errors
+                              // will normally self-resolve after the user starts editing the document,
+                              // so it should suffice just to indicate that no completions are available.
+                              int code = error.code;
+                              if (code == CopilotConstants.ErrorCodes.DOCUMENT_NOT_FOUND)
+                              {
+                                 events_.fireEvent(new CopilotEvent(CopilotEventType.COMPLETION_RECEIVED_NONE));
+                              }
+                              else
+                              {
+                                 String message = copilot_.messageForError(error);
+                                 events_.fireEvent(
+                                       new CopilotEvent(
+                                             CopilotEventType.COMPLETION_ERROR,
+                                             message));
+                                 return;
+                              }
                            }
                            
                            // Check for null result. This might occur if the completion request
@@ -191,7 +211,7 @@ public class TextEditingTargetCopilotHelper
                   }
                   
                   // Request completions on cursor navigation.
-                  int delayMs = MathUtil.clamp(prefs_.copilotCompletionsDelay().getValue(), 10, 2000);
+                  int delayMs = MathUtil.clamp(prefs_.copilotCompletionsDelay().getValue(), 10, 5000);
                   completionTimer_.schedule(delayMs);
 
                   // Delay handler so we can handle a Tab keypress
@@ -230,6 +250,10 @@ public class TextEditingTargetCopilotHelper
 
                         activeCompletion_ = null;
                      }
+                     else if (event.getKeyCode() == KeyCodes.KEY_BACKSPACE)
+                     {
+                        display_.removeGhostText();
+                     }
                   }
                })
 
@@ -239,15 +263,25 @@ public class TextEditingTargetCopilotHelper
       
    }
    
+   @Handler
+   public void onCopilotRequestCompletions()
+   {
+      completionTimer_.schedule(0);
+   }
+   
    @Inject
    private void initialize(Copilot copilot,
                            EventBus events,
                            UserPrefs prefs,
+                           Commands commands,
+                           CopilotCommandBinder binder,
                            CopilotServerOperations server)
    {
       copilot_ = copilot;
       events_ = events;
       prefs_ = prefs;
+      commands_ = commands;
+      binder_ = binder;
       server_ = server;
    }
    
@@ -265,5 +299,7 @@ public class TextEditingTargetCopilotHelper
    private Copilot copilot_;
    private EventBus events_;
    private UserPrefs prefs_;
+   private Commands commands_;
+   private CopilotCommandBinder binder_;
    private CopilotServerOperations server_;
 }

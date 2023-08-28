@@ -18,6 +18,7 @@ package store
 import (
 	"context"
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/imulab/go-scim/pkg/v2/crud"
@@ -40,6 +41,9 @@ type DBSuite struct {
 }
 
 func (suite *DBSuite) SetUpTest(c *check.C) {
+	if err := suite.DB.Raw().Ping(); err != nil {
+		c.Skip(fmt.Sprintf("unreachable database: %v", err))
+	}
 	// Prepopulate the database with 50 users before each test or benchmark.
 	for i := 0; i < 50; i++ {
 		c.Assert(suite.DB.Insert(context.TODO(),
@@ -261,6 +265,46 @@ func TestUserStore(t *testing.T) {
 	if err != nil {
 		t.Fatalf("failed to set up sqlite database: %v", err)
 	}
+	if err = db.Bootstrap(); err != nil {
+		t.Fatalf("failed to bootstrap sqlite database: %v", err)
+	}
+	_ = check.Suite(&DBSuite{db})
+	cfg := testPostgresConfig()
+	db, err = NewUserDB(cfg)
+	if err != nil {
+		t.Fatalf("failed to set up postgres database: %v", err)
+	}
+	if err = db.Raw().Ping(); err == nil {
+		// Only bomb during the bootstrap phase if the database is
+		// actually accessible; we'll officially skip tests later on if
+		// not.
+		if err = db.Bootstrap(); err != nil {
+			t.Fatalf("failed to bootstrap postgres database: %v", err)
+		}
+	}
 	_ = check.Suite(&DBSuite{db})
 	check.TestingT(t)
+}
+
+func testPostgresConfig() *DBOptions {
+	out := &DBOptions{
+		Provider: "postgresql",
+		Host:     os.Getenv("RSTUDIO_TEST_DB_HOST"),
+		Database: os.Getenv("RSTUDIO_TEST_DB_NAME"),
+		Username: os.Getenv("RSTUDIO_TEST_DB_USER"),
+		Password: os.Getenv("RSTUDIO_TEST_DB_PASS"),
+	}
+	if out.Host == "" {
+		out.Host = "localhost"
+	}
+	if out.Database == "" {
+		out.Database = "rstudio_test"
+	}
+	if out.Username == "" {
+		out.Username = "postgres"
+	}
+	if out.Password == "" {
+		out.Password = "postgres"
+	}
+	return out
 }

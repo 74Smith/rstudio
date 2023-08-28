@@ -121,6 +121,9 @@ void Options::addOverlayOptions(
       (kUserProvisioningEnabled,
       value<std::string>(&overlayOptions_[kUserProvisioningEnabled])->default_value("0"),
       "Enables or disables the auto user provisioning feature of Workbench.")
+      (kUserProvisioningHomeDirRoot,
+      value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
+      "When user provisioning is enabled, this path will serve as the parent for user home directories.")
       (kAdminEnabled,
       value<std::string>(&overlayOptions_[kAdminEnabled])->default_value("0"),
       "Indicates whether or not to allow access to the administration dashboard.")
@@ -210,7 +213,10 @@ void Options::addOverlayOptions(
       "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.")
       (kRStudioProSessionsEnabled,
       value<std::string>(&overlayOptions_[kRStudioProSessionsEnabled])->default_value("1"),
-      "Indicates whether or not RStudio Pro Sessions can be started from the homepage.");
+      "Indicates whether or not RStudio Pro Sessions can be started from the homepage.")
+      (kLoadBalancingEnabled,
+      value<std::string>(&overlayOptions_[kLoadBalancingEnabled])->default_value(""),
+      "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).");
 
    pWww->add_options()
       (kSslEnabled,

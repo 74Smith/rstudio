@@ -40,6 +40,7 @@ set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    PyVersionsScanner.cpp
    SecureDictionary.cpp
    sessions/ActiveSessions.cpp
+   RpcSend.cpp
    system/User.cpp
 )
 

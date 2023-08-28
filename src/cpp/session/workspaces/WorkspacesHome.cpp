@@ -30,6 +30,7 @@
 
 #include <core/SocketRpc.hpp>
 
+#include <session/SessionConstants.hpp>
 #include <session/SessionWorkspaces.hpp>
 
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -389,10 +390,15 @@ public:
       // get the timestamp sent from the client
       double timestamp = pConnection->request()
                               .queryParamValue<double>("timestamp", 0);
+      int delay = pConnection->request()
+                              .queryParamValue<int>("delay", 30);
+      if (delay < 0 || delay > 30)
+         delay = 30;
 
       // check for whether we need to fulfill this request right away
       if (timestamp == 0           || // client's first request
           lastUpdate_ == 0         || // server's first request
+          delay == 0               ||
           timestamp < lastUpdate_)    // client behind server
       {
          queueRequest(pConnection);
@@ -404,7 +410,7 @@ public:
       // filesystem occur in the meantime -- this is our "long poll" time)
       const boost::posix_time::ptime after =
          boost::posix_time::microsec_clock::universal_time() +
-         boost::posix_time::seconds(30);
+         boost::posix_time::seconds(delay);
 
       queueRequest(pConnection, after);
    }
@@ -414,15 +420,13 @@ private:
    // if any of the underlying files change then fulfill all pending requests
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
    {
-      // Many operations cause a cascade of model file updates, so we debounce
-      // them a little by introducing a delay. This indirectly causes the
-      // frontend to reduce the number of follow-up requests it makes.
-      //
+      // Certain file changes to the active session state need to trigger an model
+      // update - such as 'running', 'activity_state', projects opened etc.
       // Note that the polling interval for model file updates is 200ms, so a
-      // 500ms delay here will batch up about three of them.
+      // 200ms delay here will ensure we don't see the model in an intermediate state
       const boost::posix_time::ptime after =
          boost::posix_time::microsec_clock::universal_time() +
-         boost::posix_time::milliseconds(500);
+         boost::posix_time::milliseconds(200);
 
       std::lock_guard<std::mutex> guard(mutex_);
       scheduleRequestsAfter(guard, after);
@@ -934,9 +938,9 @@ ModelRequestManager& modelRequestManager()
 
 bool shouldSendDistributedEvent()
 {
-   // do not send distributed event if we are using launcher sessions
-   // since they are not tied directly to the rserver machines
-   return core::system::xdg::systemConfigFile(kLoadBalancerConfig).exists() &&
+   // session control events like quit are distributed when load balancing, without the job launcher,
+   // so that rworkspaces on one node can control sessions on another
+   return !core::system::getenv(kRStudioSessionRoute).empty() &&
           !options().launcherSessionsEnabled();
 }
 

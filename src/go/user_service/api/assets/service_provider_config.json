@@ -8,8 +8,7 @@
     "supported": false
   },
   "filter": {
-    "supported": true,
-    "maxResults": 100
+    "supported": true
   },
   "changePassword": {
     "supported": false

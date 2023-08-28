@@ -254,6 +254,29 @@ CREATE TRIGGER oauth2_state_expire
 FOR EACH ROW
 EXECUTE PROCEDURE expire_oauth2_state();
 
+/* Stores auth tokens for the user service */
+CREATE TABLE user_service_tokens(
+   /* The hashed token key */
+   key TEXT NOT NULL,
+
+   /* The name of the token */
+   name TEXT NOT NULL,
+
+   /* The time at which the token was created */
+   created TEXT NOT NULL DEFAULT (now()::text),
+
+   /* The time at which the token expires */
+   expires TEXT NOT NULL,
+
+   /* The last time the token was used */
+   last_used TEXT NOT NULL,
+
+   /* The scope of the token */
+   scope integer NOT NULL DEFAULT 0,
+
+   PRIMARY KEY (key)
+);
+
 /* Stores information about the load balancing cluster */
 CREATE TABLE cluster(
    /* The id of the Cluster */
@@ -264,6 +287,12 @@ CREATE TABLE cluster(
 
    /* Protocol used to connect between nodes, either "http", "https", or "https no verify" */
    protocol text DEFAULT 'http',
+
+   secure_cookie_key text,
+
+   launcher_pem text,
+
+   launcher_pub text,
 
    PRIMARY KEY (id)
 );
@@ -295,4 +324,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230711142351898394401', 'Desert Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230815173821357649558', 'Desert Sunflower');

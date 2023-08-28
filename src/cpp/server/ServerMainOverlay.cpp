@@ -316,6 +316,10 @@ bool requireLocalR()
    return !getServerBoolOption(kLauncherSessionsEnabled);
 }
 
+bool isLoadBalanced()
+{
+  return load_balancer::isLoadBalanced();
+}
 } // namespace overlay
 } // namespace server
 } // namespace rstudio
