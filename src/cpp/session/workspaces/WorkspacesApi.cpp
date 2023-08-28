@@ -1301,7 +1301,7 @@ void handleSessionRpcError(
       else
       {
          boost::shared_ptr<r_util::ActiveSession> pSession = sessions->get(sessionId);
-         if (pSession)
+         if (pSession && !pSession->emptySession())
          {
             LOG_DEBUG_MESSAGE("Session RPC " + opName + " failed - restoring activityState to: " + oldActivityState);
             pSession->setActivityState(oldActivityState, false);
@@ -2213,7 +2213,7 @@ void updateSessionForStatusChange(server_core::sessions::SessionStatusEvent& sta
 
 
    boost::shared_ptr<ActiveSession> pSession = sessions->get(statusEvent.sessionId);
-   if (pSession)
+   if (pSession && !pSession->emptySession())
    {
       std::string oldState = pSession->activityState();
       std::string sessionStatus = statusEvent.status;
@@ -2270,7 +2270,7 @@ void applySessionStatusUpdate(server_core::sessions::SessionStatusUpdate& status
    }
 
    boost::shared_ptr<ActiveSession> pSession = sessions->get(statusUpdate.sessionId);
-   if (pSession)
+   if (pSession && !pSession->emptySession())
    {
       std::string oldState = pSession->activityState();
       std::string sessionStatus = statusUpdate.status;
