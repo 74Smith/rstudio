@@ -110,6 +110,10 @@ int generateTokenCommand(std::vector<std::string>& opts, bool help)
    boost::program_options::notify(variables);
 
    int duration = variables["duration"].as<int>();
+   if(duration < 0) {
+      std::cout << "Auth token duration must not be negative" << std::endl;
+      return EXIT_FAILURE;
+   }
    if(variables.count("no-expiry"))
    {
       duration = -1;
