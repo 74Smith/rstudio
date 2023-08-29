@@ -239,6 +239,18 @@ void handleEventFromWorkspaces(const DistributedEvent& event)
          sendSessionStatusUpdate(initSession.username, initSession.sessionId, "failed", "Error in get endpoints request");
       }
    }
+   else if (event.type() == DistEvtSessionExit)
+   {
+      server_core::sessions::SessionExit exit;
+      Error error = server_core::sessions::SessionExit::fromJson(data, &exit);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return;
+      }
+      metrics::sessionExit(metrics::editorFromSessionContextEditor(exit.editor),
+                           exit.state, exit.finished - exit.started);
+   }
    else
       LOG_DEBUG_MESSAGE("In handleEventFromWorkspaces - not the valid event type");
 }

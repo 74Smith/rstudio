@@ -168,6 +168,7 @@ namespace prefs {
 #define kShowInlineToolbarForRCodeChunks "show_inline_toolbar_for_r_code_chunks"
 #define kHighlightCodeChunks "highlight_code_chunks"
 #define kSaveFilesBeforeBuild "save_files_before_build"
+#define kSaveAndReloadWorkspaceOnBuild "save_and_reload_workspace_on_build"
 #define kFontSizePoints "font_size_points"
 #define kHelpFontSizePoints "help_font_size_points"
 #define kEditorTheme "editor_theme"
@@ -244,6 +245,8 @@ namespace prefs {
 #define kTerminalCloseBehaviorClean "clean"
 #define kTerminalCloseBehaviorNever "never"
 #define kTerminalTrackEnvironment "terminal_track_environment"
+#define kTerminalIgnoredEnvironmentVariables "terminal_ignored_environment_variables"
+#define kTerminalHooks "terminal_hooks"
 #define kTerminalBellStyle "terminal_bell_style"
 #define kTerminalBellStyleNone "none"
 #define kTerminalBellStyleSound "sound"
@@ -288,6 +291,7 @@ namespace prefs {
 #define kGlobalThemeDefault "default"
 #define kGlobalThemeAlternate "alternate"
 #define kGitDiffIgnoreWhitespace "git_diff_ignore_whitespace"
+#define kGitSignedCommits "git_signed_commits"
 #define kConsoleDoubleClickSelect "console_double_click_select"
 #define kConsoleSuspendBlockedNotice "console_suspend_blocked_notice"
 #define kConsoleSuspendBlockedNoticeDelay "console_suspend_blocked_notice_delay"
@@ -936,6 +940,12 @@ public:
    core::Error setSaveFilesBeforeBuild(bool val);
 
    /**
+    * Whether RStudio should save and reload the R workspace when building the project.
+    */
+   bool saveAndReloadWorkspaceOnBuild();
+   core::Error setSaveAndReloadWorkspaceOnBuild(bool val);
+
+   /**
     * The default editor font size, in points.
     */
    double fontSizePoints();
@@ -1248,6 +1258,18 @@ public:
    core::Error setTerminalTrackEnvironment(bool val);
 
    /**
+    * Environment variables which should be ignored when tracking changed to environment variables within a Terminal. Environment variables in this list will not be saved when a Terminal instance is saved and restored.
+    */
+   core::json::Array terminalIgnoredEnvironmentVariables();
+   core::Error setTerminalIgnoredEnvironmentVariables(core::json::Array val);
+
+   /**
+    * Enabled Terminal hooks? Required for Python terminal integration, which places the active version of Python on the PATH in new Terminal sessions.
+    */
+   bool terminalHooks();
+   core::Error setTerminalHooks(bool val);
+
+   /**
     * Terminal bell style
     */
    std::string terminalBellStyle();
@@ -1372,6 +1394,12 @@ public:
     */
    bool gitDiffIgnoreWhitespace();
    core::Error setGitDiffIgnoreWhitespace(bool val);
+
+   /**
+    * Whether to sign git commits.
+    */
+   bool gitSignedCommits();
+   core::Error setGitSignedCommits(bool val);
 
    /**
     * Whether double-clicking should select a word in the Console pane.

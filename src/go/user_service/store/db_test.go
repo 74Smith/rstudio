@@ -1,0 +1,310 @@
+/*
+ * db_test.go
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+package store
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"testing"
+
+	"github.com/imulab/go-scim/pkg/v2/crud"
+	"github.com/imulab/go-scim/pkg/v2/prop"
+	"gopkg.in/check.v1"
+)
+
+var (
+	sampleDisplayName = "Test User"
+	sampleUser        = sqlUser{
+		UserName:    "test.user@okta.local",
+		Email:       "test.user@okta.local",
+		DisplayName: &sampleDisplayName,
+		Active:      true,
+	}
+)
+
+type DBSuite struct {
+	DB *UserStore
+}
+
+func (suite *DBSuite) SetUpTest(c *check.C) {
+	if err := suite.DB.Raw().Ping(); err != nil {
+		c.Skip(fmt.Sprintf("unreachable database: %v", err))
+	}
+	// Prepopulate the database with 50 users before each test or benchmark.
+	for i := 0; i < 50; i++ {
+		c.Assert(suite.DB.Insert(context.TODO(),
+			sampleUser.MustResource()), check.IsNil)
+	}
+}
+
+func (suite *DBSuite) TearDownTest(c *check.C) {
+	c.Assert(suite.DB.Clear(context.TODO()), check.IsNil)
+}
+
+func (suite *DBSuite) TestClear(c *check.C) {
+	count, err := suite.DB.Count(context.TODO(), "")
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 50)
+	c.Check(suite.DB.Clear(context.TODO()), check.IsNil)
+	count, err = suite.DB.Count(context.TODO(), "")
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 0)
+}
+
+func (suite *DBSuite) TestInsertion(c *check.C) {
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
+	c.Check(resourceValueAt(resource, "active").(bool), check.Equals, true)
+	c.Check(resourceValueAt(resource, "userName").(string), check.Equals,
+		sampleUser.UserName)
+	// Check that the triggers generate meta values automatically.
+	c.Check(resourceValueAt(resource, "meta", "version").(string),
+		check.Not(check.HasLen), 0)
+	c.Check(resourceValueAt(resource, "meta", "created").(string),
+		check.Not(check.HasLen), 0)
+	c.Check(resourceValueAt(resource, "meta", "lastModified").(string),
+		check.Not(check.HasLen), 0)
+	id := resourceValueAt(resource, "id").(string)
+	c.Check(id, check.Not(check.HasLen), 0)
+	count, err := suite.DB.Count(context.TODO(),
+		fmt.Sprintf("id eq \"%s\"", id))
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 1)
+}
+
+func (suite *DBSuite) BenchmarkInsertion(c *check.C) {
+	c.StopTimer()
+	ctx := context.TODO()
+	resource := sampleUser.MustResource()
+	for i := 0; i < c.N; i++ {
+		c.StartTimer()
+		c.Assert(suite.DB.Insert(ctx, resource), check.IsNil)
+		c.StopTimer()
+	}
+}
+
+func (suite *DBSuite) TestReplacement(c *check.C) {
+	original := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), original), check.IsNil)
+	replacement := original.Clone()
+	c.Assert(replaceValueAt(replacement, false, "active"), check.IsNil)
+	c.Assert(suite.DB.Replace(context.TODO(), original, replacement),
+		check.IsNil)
+	c.Check(resourceValueAt(original, "active").(bool), check.Equals, true)
+	c.Check(resourceValueAt(replacement, "active").(bool), check.Equals, false)
+	c.Check(original.Hash(), check.Not(check.Equals), replacement.Hash())
+	// Check that the triggers update meta values automatically.
+	c.Check(resourceValueAt(original, "meta", "version").(string),
+		check.Not(check.Equals),
+		resourceValueAt(replacement, "meta", "version").(string))
+	// Check that the creation timestamp has not changed.
+	c.Check(resourceValueAt(original, "meta", "created").(string),
+		check.Equals,
+		resourceValueAt(replacement, "meta", "created").(string))
+}
+
+func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
+	c.StopTimer()
+	ctx := context.TODO()
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(ctx, resource), check.IsNil)
+	for i := 0; i < c.N; i++ {
+		// Flip the value of active.
+		next := resource.Clone()
+		active := resourceValueAt(next, "active").(bool)
+		c.Assert(replaceValueAt(next, !active, "active"), check.IsNil)
+		c.StartTimer()
+		c.Assert(suite.DB.Replace(ctx, resource, next), check.IsNil)
+		c.StopTimer()
+		resource = next
+	}
+}
+
+func (suite *DBSuite) TestDeletion(c *check.C) {
+	c.ExpectFailure("user deletion is not yet implemented")
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
+	id := resourceValueAt(resource, "id").(string)
+	count, err := suite.DB.Count(context.TODO(),
+		fmt.Sprintf("id eq \"%s\"", id))
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 1)
+	c.Check(suite.DB.Delete(context.TODO(), resource), check.IsNil)
+	count, err = suite.DB.Count(context.TODO(),
+		fmt.Sprintf("id eq \"%s\"", id))
+	c.Check(err, check.IsNil)
+	c.Check(count, check.Equals, 0)
+}
+
+func (suite *DBSuite) TestBasicQuerying(c *check.C) {
+	resources, err := suite.DB.Query(context.TODO(), "", nil, nil, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 50)
+	resources, err = suite.DB.Query(context.TODO(), "id ne \"invalid\"", nil,
+		nil, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 50)
+}
+
+func (suite *DBSuite) BenchmarkQueryAll(c *check.C) {
+	ctx := context.TODO()
+	for i := 0; i < c.N; i++ {
+		resources, err := suite.DB.Query(ctx, "", nil, nil, nil)
+		c.Assert(err, check.IsNil)
+		c.Assert(resources, check.HasLen, 50)
+	}
+}
+
+func (suite *DBSuite) BenchmarkQueryFilter(c *check.C) {
+	ctx := context.TODO()
+	for i := 0; i < c.N; i++ {
+		resources, err := suite.DB.Query(ctx, "id ne \"invalid\"", nil,
+			nil, nil)
+		c.Assert(err, check.IsNil)
+		c.Assert(resources, check.HasLen, 50)
+	}
+}
+
+func (suite *DBSuite) TestQuerySorting(c *check.C) {
+	sort := &crud.Sort{By: "id", Order: crud.SortAsc}
+	resources, err := suite.DB.Query(context.TODO(), "", sort, nil, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 50)
+	first := resources[0]
+	sort = &crud.Sort{By: "id", Order: crud.SortDesc}
+	resources, err = suite.DB.Query(context.TODO(), "", sort, nil, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 50)
+	c.Check(resourceValueAt(first, "id").(string), check.Not(check.Equals),
+		resourceValueAt(resources[0], "id").(string))
+}
+
+func (suite *DBSuite) BenchmarkSorting(c *check.C) {
+	ctx := context.TODO()
+	sort := &crud.Sort{By: "id", Order: crud.SortDesc}
+	for i := 0; i < c.N; i++ {
+		resources, err := suite.DB.Query(ctx, "", sort, nil, nil)
+		c.Assert(err, check.IsNil)
+		c.Assert(resources, check.HasLen, 50)
+	}
+}
+
+func (suite *DBSuite) TestQueryPagination(c *check.C) {
+	pgn := &crud.Pagination{Count: 5}
+	resources, err := suite.DB.Query(context.TODO(), "", nil, pgn, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 5)
+	first := resources[0]
+	pgn = &crud.Pagination{StartIndex: 3, Count: 5}
+	resources, err = suite.DB.Query(context.TODO(), "", nil, pgn, nil)
+	c.Check(err, check.IsNil)
+	c.Check(resources, check.HasLen, 5)
+	c.Check(resourceValueAt(first, "id").(string), check.Not(check.Equals),
+		resourceValueAt(resources[0], "id").(string))
+}
+
+func (suite *DBSuite) BenchmarkLimitFive(c *check.C) {
+	ctx := context.TODO()
+	pgn := &crud.Pagination{Count: 5}
+	for i := 0; i < c.N; i++ {
+		resources, err := suite.DB.Query(ctx, "", nil, pgn, nil)
+		c.Assert(err, check.IsNil)
+		c.Assert(resources, check.HasLen, 5)
+	}
+}
+
+func (suite *DBSuite) BenchmarkPagination(c *check.C) {
+	ctx := context.TODO()
+	pgn := &crud.Pagination{StartIndex: 1, Count: 49}
+	for i := 0; i < c.N; i++ {
+		resources, err := suite.DB.Query(ctx, "", nil, pgn, nil)
+		c.Assert(err, check.IsNil)
+		c.Assert(resources, check.HasLen, 49)
+	}
+}
+
+// Helper function for extracting elements of a prop.Resource.
+func resourceValueAt(p *prop.Resource, keys ...string) any {
+	cursor := p.Navigator()
+	if len(keys) == 0 {
+		return p.Navigator().Current().Raw()
+	}
+	for _, key := range keys {
+		cursor = cursor.Dot(key)
+	}
+	return cursor.Current().Raw()
+}
+
+func replaceValueAt(p *prop.Resource, value any, keys ...string) error {
+	cursor := p.Navigator()
+	if len(keys) == 0 {
+		return p.Navigator().Replace(value).Error()
+	}
+	for _, key := range keys {
+		cursor = cursor.Dot(key)
+	}
+	return cursor.Replace(value).Error()
+}
+
+func TestUserStore(t *testing.T) {
+	db, err := NewUserDB(&DBOptions{Provider: "memory"})
+	if err != nil {
+		t.Fatalf("failed to set up sqlite database: %v", err)
+	}
+	if err = db.Bootstrap(); err != nil {
+		t.Fatalf("failed to bootstrap sqlite database: %v", err)
+	}
+	_ = check.Suite(&DBSuite{db})
+	cfg := testPostgresConfig()
+	db, err = NewUserDB(cfg)
+	if err != nil {
+		t.Fatalf("failed to set up postgres database: %v", err)
+	}
+	if err = db.Raw().Ping(); err == nil {
+		// Only bomb during the bootstrap phase if the database is
+		// actually accessible; we'll officially skip tests later on if
+		// not.
+		if err = db.Bootstrap(); err != nil {
+			t.Fatalf("failed to bootstrap postgres database: %v", err)
+		}
+	}
+	_ = check.Suite(&DBSuite{db})
+	check.TestingT(t)
+}
+
+func testPostgresConfig() *DBOptions {
+	out := &DBOptions{
+		Provider: "postgresql",
+		Host:     os.Getenv("RSTUDIO_TEST_DB_HOST"),
+		Database: os.Getenv("RSTUDIO_TEST_DB_NAME"),
+		Username: os.Getenv("RSTUDIO_TEST_DB_USER"),
+		Password: os.Getenv("RSTUDIO_TEST_DB_PASS"),
+	}
+	if out.Host == "" {
+		out.Host = "localhost"
+	}
+	if out.Database == "" {
+		out.Database = "rstudio_test"
+	}
+	if out.Username == "" {
+		out.Username = "postgres"
+	}
+	if out.Password == "" {
+		out.Password = "postgres"
+	}
+	return out
+}

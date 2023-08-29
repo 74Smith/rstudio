@@ -57,7 +57,8 @@ export default {
         stateMessage: '',
         status: '',
         licenseKey: '',
-        licensee: ''
+        licensee: '',
+        allowProductUsage: false,
       },
       alertOptions: {
         [LicenseAlertType.RemoveLicenseDisclaimer]: {
@@ -133,12 +134,18 @@ export default {
         this.licenseState.status = response;
       });
     },
+    allowProductUsage() {
+      (window as any).desktopBridge.allowProductUsage((response: boolean) => {
+        this.licenseState.allowProductUsage = response;
+      });
+    },
     getLicenseData() {
       this.getLicenseStatusDescription();
       this.getLicenseStateMessage();
       this.getLicenseStatus();
       this.getLicenseKey();
       this.getLicensee();
+      this.allowProductUsage();
     },
     // License actions
     async removeLicense() {
@@ -179,7 +186,7 @@ export default {
     closeLicenseManagement() {
       this.getLicenseData();
       nextTick(() => {
-        (window as any).licenseDialogCallbacks.closeDialog({ shouldQuit: this.licenseIsExpired });
+        (window as any).licenseDialogCallbacks.closeDialog({ shouldQuit: !this.licenseState.allowProductUsage });
         window.close();
       });
     },
@@ -229,14 +236,6 @@ export default {
       this.getLicenseData();
     },
   },
-  computed: {
-    licenseIsActivated() {
-      return this.licenseState.status === 'activated';
-    },
-    licenseIsExpired() {
-      return this.licenseState.status === 'expired';
-    },
-  }
 }
 </script>
 
@@ -247,6 +246,7 @@ export default {
     :status="licenseState.status"
     :licenseKey="licenseState.licenseKey"
     :licensee="licenseState.licensee"
+    :allowProductUsage="licenseState.allowProductUsage"
     :interactionEnabled="!showAlert && !showSelectFile"
     @close="closeLicenseManagement()"
     @remove-license="removeLicenseAction()"
@@ -290,13 +290,19 @@ export default {
     outline: 1px solid #c0c0c0;
     border-radius: 4px;
     background: #f3f4f4;
-    height: 200px;
   }
   .dialog-actions {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    row-gap: 4px;
+    display: grid;
+    grid-template-columns: 1fr max-content 1fr;
+    gap: 4px;
+  }
+  .dialog-actions button {
+    grid-column: 2 / 3;
+    min-width: 188px;
+    max-width: 370px;
+    word-wrap: break-word;
+    height: auto;
+    min-height: 24px;
   }
   .dialog-footer {
     text-align: right;

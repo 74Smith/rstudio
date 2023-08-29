@@ -49,6 +49,8 @@ const kRendererUseGpuDriverBugWorkarounds = 'renderer.useGpuDriverBugWorkarounds
 const kRExecutablePath = 'platform.windows.rExecutablePath';
 const kPreferR64 = 'platform.windows.preferR64';
 
+const kCheckForRosetta = 'platform.macos.checkForRosetta';
+
 const userStateSchema = generateSchema<RStudioUserState>(properties);
 
 export let defaultFonts = ['monospace'];
@@ -163,8 +165,11 @@ export class DesktopOptionsImpl implements DesktopOptions {
     const savedBounds = this.windowBounds();
 
     positionAndEnsureVisible(
-      mainWindow, savedBounds,
-      properties.view.default.windowBounds.width, properties.view.default.windowBounds.height);
+      mainWindow,
+      savedBounds,
+      properties.view.default.windowBounds.width,
+      properties.view.default.windowBounds.height,
+    );
 
     if (savedBounds.maximized) {
       mainWindow.maximize();
@@ -241,6 +246,26 @@ export class DesktopOptionsImpl implements DesktopOptions {
 
   public useGpuDriverBugWorkarounds(): boolean {
     return this.config.get(kRendererUseGpuDriverBugWorkarounds, properties.renderer.default.useGpuDriverBugWorkarounds);
+  }
+
+  // MacOS Apple Silicon-only option
+  public setCheckForRosetta(value: boolean): void {
+    const isAppleSilicon = process.platform === 'darwin' && process.arch === 'arm64';
+    if (!isAppleSilicon) {
+      return;
+    }
+    this.config.set(kCheckForRosetta, value);
+  }
+
+  // MacOS Apple Silicon-only option
+  public checkForRosetta(): boolean {
+    const isAppleSilicon = process.platform === 'darwin' && process.arch === 'arm64';
+    if (!isAppleSilicon) {
+      return false;
+    }
+    const checkForRosettaConfig = this.config.get(kCheckForRosetta, properties.platform.default.macos.checkForRosetta);
+    logger().logDebug(`Desktop option 'checkForRosetta' is: ${checkForRosettaConfig}`);
+    return checkForRosettaConfig;
   }
 
   // Windows-only option
@@ -345,7 +370,7 @@ export function fixWindowsRExecutablePath(rExePath: string): string {
   const origPath = rExePath;
   if (selectedDir === 'bin') {
     // User picked bin\*.exe; insert the subfolder matching the machine's architecture.
-    const archDir = process.arch === 'x32' ? 'i386' : 'x64';
+    const archDir = process.arch === 'x64' ? 'x64' : 'i386';
     rExePath = join(dirname(rExePath), archDir, kWindowsRExe);
     logger().logDebug(`User selected ${origPath}, replacing with ${rExePath}`);
   } else {

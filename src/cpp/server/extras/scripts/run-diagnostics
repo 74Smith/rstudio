@@ -6,10 +6,13 @@ if [[ $EUID -ne 0 ]]; then
 	exit 1
 fi
 
+LOG_FILE_DAYS=7
+
 read -r -d '' USAGE <<- EOF
 Usage: rstudio-server run-diagnostics [--output-file=<path>]
 
 Options:
+        -d, --days         Number of days of log history to gather (default is $LOG_FILE_DAYS)
 	-o, --output-file  An optional location where the RStudio diagnostics
 	                   report should be written. Defaults to a file in
 	                   the /tmp/rstudio-diagnostics directory.
@@ -108,6 +111,15 @@ while [ "$#" -ne "0" ]; do
 		shift
 	;;
 
+	--days=*|-d=*)
+		LOG_FILE_DAYS="${1#*=}"
+	;;
+
+	-d|--days)
+		LOG_FILE_DAYS="$2"
+		shift
+	;;
+
 	*)
 		echo "Error: unexpected argument '$1'."
 		exit 1
@@ -150,12 +162,35 @@ cat_config () {
 
 cat_log () {
 
-	find "$1/" -maxdepth 1 ! -type d -mtime -14 | while IFS= read -r f; do
+	find "$1/" -maxdepth 1 ! -type d -mtime -${LOG_FILE_DAYS} | while IFS= read -r f; do
                 echo "=== ${f}:"
 		cat "${f}"
 		echo "==="
                 echo ""
         done
+
+}
+
+cat_log_file () {
+
+       main_log_file="${1}.log"
+       echo "=== $main_log_file"
+       if [ -f "${main_log_file}" ] ; then
+          if [ -f "${1}.1.log" ] ; then
+             log_files=$(ls -tr ${1}.[1-9].log)
+             for log_file in ${log_files[@]}
+             do
+                echo "------------------ ${log_file} ---------------------"
+                cat "${log_file}"
+             done
+          fi
+          echo "------------------ ${main_log_file} ---------------------"
+          cat "${main_log_file}"
+       else
+          echo "File ${main_log_file} does not exit"
+       fi
+       echo "==="
+       echo ""
 
 }
 
@@ -199,6 +234,11 @@ fi
 if [ -z "${DISTRO}" ]; then
 	DISTRO="RedHat"
 	echo "Distribution unable to be determined; RedHat set as default."
+fi
+
+if command -v sestatus &> /dev/null; then
+	h2 "sestatus"
+	sestatus
 fi
 
 h2 "uname -a"
@@ -269,6 +309,14 @@ rstudio-server verify-installation
 h2 "rstudio-launcher version and status"
 rstudio-launcher version
 rstudio-launcher status
+
+h2 "Active sessions"
+echo "Running: rstudio-server active-sessions"
+rstudio-server active-sessions
+
+h2 "Load balancing status"
+echo "Running: rstudio-server node-status"
+rstudio-server node-status
 
 h1 "RStudio Server config files"
 
@@ -359,21 +407,33 @@ else
 fi
 
 # also include any files seen in a configured log directory
-if [ -f /etc/rstudio/logging.conf ]; then
-	RSP_LOG_DIRS=$(grep -E '^log-dir=' /etc/rstudio/logging.conf | cut -d'=' -f2)
-	for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
-                if [ "${RSP_LOG_DIR}" == "" ]; then
-                        RSP_LOG_DIR="/var/log/rstudio/rstudio-server"
-                fi
-		if [ -d "${RSP_LOG_DIR}" ]; then
-                        h1 "Log files from logging.conf log-dir: ${RSP_LOG_DIR}"
-			cat_log "${RSP_LOG_DIR}"
-		fi
-	done
+if [ -f ${RSTUDIO_CONFIG_DIR}/logging.conf ]; then
+  RSP_LOG_DIRS=$(grep -E '^log-dir=' ${RSTUDIO_CONFIG_DIR}/logging.conf | cut -d'=' -f2)
 fi
+if [ "${RSP_LOG_DIRS}" == "" ]; then
+  RSP_LOG_DIRS="/var/log/rstudio/rstudio-server"
+fi
+for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
+       if [ -d "${RSP_LOG_DIR}" ]; then
+               h1 "Log files from logging.conf log-dir: ${RSP_LOG_DIR}"
+               cat_log_file "${RSP_LOG_DIR}/rserver"
+               cat_log_file "${RSP_LOG_DIR}/rserver-launcher"
+               cat_log_file "${RSP_LOG_DIR}/rserver-http-access"
+               cat_log_file "${RSP_LOG_DIR}/rserver-http-error"
+               cat_log_file "${RSP_LOG_DIR}/rserver-session-reaper"
+               cat_log_file "${RSP_LOG_DIR}/rserver-pam"
+               cat_log_file "${RSP_LOG_DIR}/rserver-acls"
+               cat_log_file "${RSP_LOG_DIR}/rserver-openid"
+               cat_log_file "${RSP_LOG_DIR}/rserver-saml"
+               cat_log_file "${RSP_LOG_DIR}/rserver-db"
+               cat_log_file "${RSP_LOG_DIR}/rserver-admin"
+       else
+               echo "Unable to open main workbench log dir: ${RSP_LOG_DIR}"
+       fi
+done
 
 h1 "Job Launcher debug logs"
-LAUNCHER_CONF_FILE="/etc/rstudio/launcher.conf"
+LAUNCHER_CONF_FILE="${RSTUDIO_CONFIG_DIR}/launcher.conf"
 LAUNCHER_LOG_PATH="/var/log/rstudio/launcher"
 declare -a LAUNCHER_CONF_FILES
 cat $LAUNCHER_CONF_FILE | while read LINE; do
@@ -392,11 +452,23 @@ cat $LAUNCHER_CONF_FILE | while read LINE; do
 	fi
 done
 
-LAUNCHER_LOG_FILES=($(find $LAUNCHER_LOG_PATH -name "*.log"))
-for LOG_FILE in "${LAUNCHER_LOG_FILES[@]}"; do 
-        h1 "Launcher log file: $LOG_FILE"
-	cat "$LOG_FILE"
-done
+#LAUNCHER_LOG_FILES=($(find $LAUNCHER_LOG_PATH -name "*.log" -mtime -${LOG_FILE_DAYS}))
+h1 "Launcher log files"
+
+cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-launcher"
+cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-launcher-debug"
+LOCAL_LAUNCHER_LOG_PATH=$(ls ${LAUNCHER_LOG_PATH}/rstudio-local-launcher-*.log 2> /dev/null | sort -r | head -1)
+if [ "$LOCAL_LAUNCHER_LOG_PATH" != "" ] ; then
+   LOCAL_LAUNCHER_LOG_PATH=${LOCAL_LAUNCHER_LOG_PATH%%.*}
+   cat_log_file "$LOCAL_LAUNCHER_LOG_PATH"
+   cat_log_file "${LOCAL_LAUNCHER_LOG_PATH}-debug"
+fi
+cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-slurm-launcher"
+cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-slurm-launcher-debug"
+cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-kubernetes-launcher"
+cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-kubernetes-launcher-debug"
+
+h1 "Launcher conf files"
 
 for CONF_FILE in "${LAUNCHER_CONF_FILES[@]}"; do
 	cat $CONF_FILE | while read LINE; do
@@ -405,7 +477,7 @@ for CONF_FILE in "${LAUNCHER_CONF_FILES[@]}"; do
                   if [ -z "$launcherLoggingDir" ]; then
                         continue
                   fi
-			PLUGIN_LOG_FILES=($(find $scratchPath -name "*.log"))
+			PLUGIN_LOG_FILES=($(find $scratchPath -name "*.log" -mtime ${LOG_FILE_DAYS}))
 			for LOG_FILE in "${PLUGIN_LOG_FILES[@]}"; do
                                 h1 "Launcher plugin log file: $LOG_FILE"
 				cat $LOG_FILE
@@ -455,7 +527,7 @@ h2 "GET headers"
 curl -vs www.google.com 1> /dev/null
 
 h2 "Check websocket handshake headers"
-PORT=$(sed -nE 's/^www-port[^{0-9}]+//p' < /etc/rstudio/rserver.conf)
+PORT=$(sed -nE 's/^www-port[^{0-9}]+//p' < ${RSTUDIO_CONFIG_DIR}/rserver.conf)
 [ -z "${PORT}" ] && PORT=8787
 curl -i -N -H "Connection: Upgrade" -H "Upgrade: websocket" -H "Host: localhost:$PORT" -H "Origin: localhost:$PORT" http://localhost:$PORT
 

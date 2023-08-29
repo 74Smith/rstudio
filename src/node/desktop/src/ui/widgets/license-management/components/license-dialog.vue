@@ -21,6 +21,8 @@ import { initI18n } from './dialog-utils';
 
 initI18n();
 
+const PRO_DESKTOP_URL = 'https://www.rstudio.org/links/get_pro_desktop';
+
 enum ActiveButton {
   NONE,
   SELECT_LICENSE,
@@ -82,12 +84,14 @@ export default {
     status: String,
     licenseKey: String,
     licensee: String,
+    allowProductUsage: Boolean,
     interactionEnabled: Boolean
   },
   data() {
     return {
       activeTab: this.licenseTabTitle,
-      activeButtonRef: ActiveButton.NONE
+      activeButtonRef: ActiveButton.NONE,
+      proDesktopUrl: PRO_DESKTOP_URL
     };
   },
   mounted() {
@@ -145,14 +149,17 @@ export default {
         this.activeButtonRef = ActiveButton.NONE;
         })
       }
+    },
+    openUrl(url: string) {
+      (window as any).desktopBridge.browseUrl(url);
     }
   },
   computed: {
     licenseIsActivated() {
       return this.status === 'activated';
     },
-    licenseIsExpired() {
-      return this.status === 'expired';
+    showQuit() {
+      return !this.allowProductUsage;
     },
   },
   emits: ['close', 'remove-license', 'select-license']
@@ -204,28 +211,16 @@ export default {
         >{{ diagnosticsTabTitle }}
       </button>
     </div>
-    <div class="dialog-content" id="license-dialog-content">
+    <div class="dialog-content license-dialog-content" id="license-dialog-content">
       <div role="tabpanel" id="license-tab-panel" v-if="isActiveTab(licenseTabTitle)" aria-labelledby="license-dialog-license-button">
         <div class="license-state" id="license-dialog-license-state">
           {{ stateMessage }}
         </div>
         <div v-if="licenseIsActivated" class="license-info" id="license-dialog-license-info">
-          <table role="presentation" style="width: 100%; border-spacing: 0 4px;">
-            <colgroup>
-              <col span="1" style="width: 25%;">
-              <col span="1" style="width: 75%;">
-            </colgroup>
-            <tbody>
-              <tr>
-                <td><label for="license-key">{{ licenseKeyLabel }}</label></td>
-                <td><input :value="licenseKey" type="text" id="license-key" readonly></td>
-              </tr>
-              <tr>
-                <td><label for="licensee">{{ licenseeLabel }}</label></td>
-                <td><input :value="licensee" type="text" id="licensee" readonly></td>
-              </tr>
-            </tbody>
-          </table>
+          <div><label for="license-key">{{ licenseKeyLabel }}</label></div>
+          <div><input :value="licenseKey" type="text" id="license-key" readonly></div>
+          <div><label for="licensee">{{ licenseeLabel }}</label></div>
+          <div><input :value="licensee" type="text" id="licensee" readonly></div>
         </div>
         <div class="dialog-actions" id="license-dialog-actions">
           <button
@@ -243,7 +238,7 @@ export default {
           </button>
         </div>
         <div v-if="!licenseIsActivated" class="license-how-to-get">
-          <a href="https://www.rstudio.org/links/get_pro_desktop" target="_blank">{{ howToGetALicense }}</a>
+          <a :href="proDesktopUrl" @click.prevent="openUrl(proDesktopUrl)">{{ howToGetALicense }}</a>
         </div>
       </div>
       <div role="tabpanel" id="diagnostics-tab-panel" v-if="isActiveTab(diagnosticsTabTitle)" aria-labelledby="license-dialog-diagnostics-button">
@@ -259,10 +254,10 @@ export default {
       <button
         :tabindex="interactionEnabled ? 0 : -1"
         @click="$emit('close')"
-        :aria-label="licenseIsExpired ? buttonQuit : buttonOk"
+        :aria-label="showQuit ? buttonQuit : buttonOk"
         class="default-button"
         ref="closeDialogButton"
-        >{{ licenseIsExpired ? buttonQuit : buttonOk }}
+        >{{ showQuit ? buttonQuit : buttonOk }}
       </button>
     </div>
   </div>
@@ -273,6 +268,9 @@ export default {
     color: white;
     background: rgb(111, 107, 107);
   }
+  .license-dialog-content {
+    min-height: 200px;
+  }
   .license-state {
     margin-top: 8px;
     margin-bottom: 30px;
@@ -280,6 +278,10 @@ export default {
   .license-info {
     margin-top: 8px;
     margin-bottom: 30px;
+    display: grid;
+    grid-template-columns: 1fr 3fr;
+    gap: 6px;
+    word-break: break-all;
   }
   .license-how-to-get {
     margin-top: 30px;

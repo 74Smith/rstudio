@@ -24,7 +24,6 @@ export class DesktopActivation extends EventEmitter {
   static LAUNCH_ERROR = 'desktop-activation-launch_error';
 
   // pro-only start
-  static DETECT_LICENSE = 'desktop-activation-detect_license';
   private licenseEngine: LicenseEngine = new LicenseEngine();
   licenseCallback?: LicenseCallback;
 
@@ -35,10 +34,8 @@ export class DesktopActivation extends EventEmitter {
   // pro-only end
 
   getInitialLicense(installPath: FilePath, devMode: boolean): void {
-    this.licenseEngine.on(DesktopActivation.DETECT_LICENSE, this.licenseEngine.detectLicense.bind(this.licenseEngine));
-
     if (this.licenseEngine.locateLicenseManager(installPath, devMode)) {
-      this.licenseEngine.emit(DesktopActivation.DETECT_LICENSE);
+      this.licenseEngine.detectLicense();
     }
   }
 
@@ -73,17 +70,6 @@ export class DesktopActivation extends EventEmitter {
 
   // pro-only below
 
-  /**
-   * detect (or re-detect) license status
-   */
-  emitDetectLicense(): void {}
-
-  /**
-   * no longer need to show a license warning bar
-   */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  emitUpdateLicenseWarningBarSignal(message: string): void {}
-
   getLicenseEngine(): LicenseEngine {
     return this.licenseEngine;
   }
@@ -113,7 +99,7 @@ export class DesktopActivation extends EventEmitter {
     return this.licenseEngine.getLicensee();
   }
 
-  async licenseStatus(): Promise<string> {
+  licenseStatus(): string {
     return this.licenseEngine.getLicenseStatus();
   }
 

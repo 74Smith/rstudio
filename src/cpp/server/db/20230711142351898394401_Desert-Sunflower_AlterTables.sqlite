@@ -1,0 +1,63 @@
+ALTER TABLE licensed_users
+   ADD COLUMN created TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN last_modified TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN version TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN email TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN display_name TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN posix_name TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN shadow TEXT;
+
+ALTER TABLE licensed_users
+   ADD COLUMN homedir TEXT;
+
+/* Automatically set the created, last_modified, and version columns when a user
+   record is created. SQLite does not support AFTER INSERT OR UPDATE so we need
+   two triggers here. */
+CREATE TRIGGER IF NOT EXISTS insert_licensed_users_timestamps
+   AFTER INSERT ON licensed_users
+BEGIN
+   UPDATE licensed_users
+   SET
+      last_modified = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      created = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      version = lower(hex(randomblob(8)))
+   WHERE ROWID = NEW.ROWID; END;
+
+/* Automatically update the last_modified and version columns if and only if
+   user metadata related to SCIM changes. */
+CREATE TRIGGER IF NOT EXISTS update_licensed_users_version
+   AFTER UPDATE OF
+      user_name, locked, is_admin, user_id, email, display_name, posix_name, shadow, homedir
+   ON licensed_users
+BEGIN
+   UPDATE licensed_users
+   SET
+      last_modified = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      version = lower(hex(randomblob(8)))
+   WHERE ROWID = NEW.ROWID; END;
+
+/* Populate metadata values for existing users. */
+UPDATE licensed_users
+   SET
+      created = strftime('%Y-%m-%dT%H:%M:%fZ'),
+      email = '',
+      display_name = user_name,
+      posix_name = user_name,
+      shadow = '',
+      homedir = ''
+   WHERE last_modified IS NULL;
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20230711142351898394401' , release_name = 'Desert Sunflower';

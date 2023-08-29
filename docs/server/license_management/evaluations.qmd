@@ -8,7 +8,7 @@ aliases:
 
 If you are unable to complete your evaluation of Posit Workbench during the
 initial evaluation period, contact your Customer Success Representative or
-Posit Sales (<sales@rstudio.com>) to speak about your evaluation process and how we may be able to help with the remaining items you need to test.
+Posit Sales (<sales@posit.co>) to speak about your evaluation process and how we may be able to help with the remaining items you need to test.
 
 Once you have the key, supply it to Posit Workbench using the `extend-evaluation` command.
 

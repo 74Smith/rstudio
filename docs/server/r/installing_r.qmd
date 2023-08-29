@@ -10,7 +10,7 @@ We recommend installing multiple versions of R because an environment with multi
 versions of R helps provide a stable, reproducible environment for your R
 developers.
 
-Install R using the directions at <https://docs.rstudio.com/resources/install-r/>.
+Install R using the directions at <https://docs.posit.co/resources/install-r/>.
 
 ### Recommended installation directories
 

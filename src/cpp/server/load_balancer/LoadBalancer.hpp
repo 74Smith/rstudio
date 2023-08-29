@@ -70,6 +70,8 @@ bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
 
 bool needsServerProxy(const std::string& hostname);
 
+void handleStatusJsonRequest(boost::shared_ptr<core::http::AsyncConnection> ptrConnection);
+
 } // namespace load_balancer
 } // namespace server
 } // namespace rstudio

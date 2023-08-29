@@ -1129,6 +1129,19 @@ core::Error UserPrefValues::setSaveFilesBeforeBuild(bool val)
 }
 
 /**
+ * Whether RStudio should save and reload the R workspace when building the project.
+ */
+bool UserPrefValues::saveAndReloadWorkspaceOnBuild()
+{
+   return readPref<bool>("save_and_reload_workspace_on_build");
+}
+
+core::Error UserPrefValues::setSaveAndReloadWorkspaceOnBuild(bool val)
+{
+   return writePref("save_and_reload_workspace_on_build", val);
+}
+
+/**
  * The default editor font size, in points.
  */
 double UserPrefValues::fontSizePoints()
@@ -1805,6 +1818,32 @@ core::Error UserPrefValues::setTerminalTrackEnvironment(bool val)
 }
 
 /**
+ * Environment variables which should be ignored when tracking changed to environment variables within a Terminal. Environment variables in this list will not be saved when a Terminal instance is saved and restored.
+ */
+core::json::Array UserPrefValues::terminalIgnoredEnvironmentVariables()
+{
+   return readPref<core::json::Array>("terminal_ignored_environment_variables");
+}
+
+core::Error UserPrefValues::setTerminalIgnoredEnvironmentVariables(core::json::Array val)
+{
+   return writePref("terminal_ignored_environment_variables", val);
+}
+
+/**
+ * Enabled Terminal hooks? Required for Python terminal integration, which places the active version of Python on the PATH in new Terminal sessions.
+ */
+bool UserPrefValues::terminalHooks()
+{
+   return readPref<bool>("terminal_hooks");
+}
+
+core::Error UserPrefValues::setTerminalHooks(bool val)
+{
+   return writePref("terminal_hooks", val);
+}
+
+/**
  * Terminal bell style
  */
 std::string UserPrefValues::terminalBellStyle()
@@ -2075,6 +2114,19 @@ bool UserPrefValues::gitDiffIgnoreWhitespace()
 core::Error UserPrefValues::setGitDiffIgnoreWhitespace(bool val)
 {
    return writePref("git_diff_ignore_whitespace", val);
+}
+
+/**
+ * Whether to sign git commits.
+ */
+bool UserPrefValues::gitSignedCommits()
+{
+   return readPref<bool>("git_signed_commits");
+}
+
+core::Error UserPrefValues::setGitSignedCommits(bool val)
+{
+   return writePref("git_signed_commits", val);
 }
 
 /**
@@ -3283,6 +3335,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kShowInlineToolbarForRCodeChunks,
       kHighlightCodeChunks,
       kSaveFilesBeforeBuild,
+      kSaveAndReloadWorkspaceOnBuild,
       kFontSizePoints,
       kHelpFontSizePoints,
       kEditorTheme,
@@ -3335,6 +3388,8 @@ std::vector<std::string> UserPrefValues::allKeys()
       kTerminalWebsockets,
       kTerminalCloseBehavior,
       kTerminalTrackEnvironment,
+      kTerminalIgnoredEnvironmentVariables,
+      kTerminalHooks,
       kTerminalBellStyle,
       kTerminalRenderer,
       kTerminalWeblinks,
@@ -3356,6 +3411,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kWrapTabNavigation,
       kGlobalTheme,
       kGitDiffIgnoreWhitespace,
+      kGitSignedCommits,
       kConsoleDoubleClickSelect,
       kConsoleSuspendBlockedNotice,
       kConsoleSuspendBlockedNoticeDelay,

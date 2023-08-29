@@ -26,6 +26,37 @@ CREATE TABLE revoked_cookie(
    PRIMARY KEY (cookie_data)
 );
 
+/* Stores login state with "state" keys. Used by OpenID Connect and SAML-based
+   auth to mitigate XSRF attacks.
+*/
+CREATE TABLE login_state(
+   /* A generated state key */
+   state_key TEXT NOT NULL,
+
+   /* The URI */
+   uri TEXT NOT NULL,
+
+   /* Whether to stay signed in */
+   stay_signed_in BOOLEAN NOT NULL,
+
+   /* Time after which the state key should be considered invalid */
+   expiration TEXT NOT NULL,
+
+   PRIMARY KEY (state_key)
+);
+
+/* Automatically expire login state that hasn't been retrieved */
+CREATE FUNCTION expire_login_state() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM login_state WHERE expiration::timestamp <= now(); RETURN NEW; END; $$;
+
+CREATE TRIGGER login_state_expire
+    AFTER INSERT ON login_state
+FOR EACH ROW
+EXECUTE PROCEDURE expire_login_state();
+
 /* Stores users of RStudio Server */
 CREATE TABLE licensed_users(
 
@@ -62,12 +93,55 @@ CREATE TABLE licensed_users(
    /* Auto incrementing ID for each user for internal FK relationships. */
    id SERIAL NOT NULL,
 
+   /* Creation time for the user */
+   created TEXT NOT NULL DEFAULT (to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')),
+
+   /* The last time this user record was modified */
+   last_modified TEXT,
+
+   /* A version field to support the SCIM spec */
+   version TEXT,
+
+   /* The email for the user */
+   email TEXT,
+
+   /* The display name for the user */
+   display_name TEXT,
+
+   /* The POSIX-compatible name for the user */
+   posix_name TEXT,
+
+   /* The /etc/shadow entry for the user */
+   shadow TEXT,
+
+   /* The home directory for the user */
+   homedir TEXT,
+
    /* Add Primary Key */
    PRIMARY KEY(id)
 
 );
 
-/* Stores metadata about actvie sessions */ 
+/* Automatically update the last_modified and version columns if and only if
+   user metadata related to SCIM changes. */
+CREATE FUNCTION update_lastmodified_version() RETURNS TRIGGER
+   LANGUAGE plpgsql
+   AS $$
+BEGIN
+   NEW.last_modified := to_char(CURRENT_TIMESTAMP, 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+   /* Generate a random 16-character hex string. */
+   ; NEW.version := (SELECT string_agg (substr('0123456789abcdef', ceil (random() * 16)::integer, 1), '')
+      FROM generate_series(1, 16))
+   ; RETURN NEW; END; $$;
+
+CREATE TRIGGER update_licensed_users_version
+   BEFORE INSERT OR UPDATE OF
+      user_name, locked, is_admin, user_id, email, display_name, posix_name, shadow, homedir
+   ON licensed_users
+FOR EACH ROW
+EXECUTE PROCEDURE update_lastmodified_version();
+
+/* Stores metadata about actvie sessions */
 CREATE TABLE active_session_metadata(
 
    /* The ID of the session which this row describes */
@@ -154,6 +228,55 @@ CREATE TABLE licensed_users_metadata(
    uid text NOT NULL
 );
 
+/* Stores OAuth2 authorization code flow state parameters and their corresponding codes */
+CREATE TABLE oauth2_state(
+   /* A unique state parameter */
+   state TEXT NOT NULL,
+
+   /* The authorization code */
+   code TEXT NOT NULL,
+
+   /* Creation time */
+   created TEXT NOT NULL DEFAULT (now()::text),
+
+   PRIMARY KEY (state)
+);
+
+/* Automatically expire OAuth2 authorization codes that haven't been retrieved */
+CREATE FUNCTION expire_oauth2_state() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    DELETE FROM oauth2_state WHERE now() - created::timestamp > INTERVAL '1 hours'; RETURN NEW; END; $$;
+
+CREATE TRIGGER oauth2_state_expire
+    BEFORE INSERT ON oauth2_state
+FOR EACH ROW
+EXECUTE PROCEDURE expire_oauth2_state();
+
+/* Stores auth tokens for the user service */
+CREATE TABLE user_service_tokens(
+   /* The hashed token key */
+   key TEXT NOT NULL,
+
+   /* The name of the token */
+   name TEXT NOT NULL,
+
+   /* The time at which the token was created */
+   created TEXT NOT NULL DEFAULT (now()::text),
+
+   /* The time at which the token expires */
+   expires TEXT NOT NULL,
+
+   /* The last time the token was used */
+   last_used TEXT NOT NULL,
+
+   /* The scope of the token */
+   scope integer NOT NULL DEFAULT 0,
+
+   PRIMARY KEY (key)
+);
+
 /* Stores information about the load balancing cluster */
 CREATE TABLE cluster(
    /* The id of the Cluster */
@@ -164,6 +287,12 @@ CREATE TABLE cluster(
 
    /* Protocol used to connect between nodes, either "http", "https", or "https no verify" */
    protocol text DEFAULT 'http',
+
+   secure_cookie_key text,
+
+   launcher_pem text,
+
+   launcher_pub text,
 
    PRIMARY KEY (id)
 );
@@ -195,4 +324,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230214200015380047036', 'Cherry Blossom');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20230815173821357649558', 'Desert Sunflower');

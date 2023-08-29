@@ -19,7 +19,7 @@ boolean hasChangesIn(String module, boolean invertMatch = false) {
   * Adds a remote reference to the specified branch.
   */
 void addRemoteRef(String branchName) {
-  withCredentials([gitUsernamePassword(credentialsId: 'github-rstudio-jenkins', gitToolName: 'Default')]) {
+  withCredentials([gitUsernamePassword(credentialsId: 'posit-jenkins', gitToolName: 'Default')]) {
     sh "git config --add remote.origin.fetch +refs/heads/${branchName}:refs/remotes/origin/${branchName}"
     sh "git fetch --no-tags --force --progress ${GIT_URL} refs/heads/${branchName}:refs/remotes/origin/${branchName}"
   }
@@ -182,6 +182,17 @@ def getBuildEnv(boolean isHourly) {
   }
 
   return env
+}
+
+/**
+  * Gets the Linux agent label based on the arch.
+  */
+def getLinuxAgentLabel(String arch) {
+  if (arch == 'arm64') {
+    return 'linux && arm64 && 4x'
+  }
+
+  return 'linux-4x && x86_64'
 }
 
 /** 

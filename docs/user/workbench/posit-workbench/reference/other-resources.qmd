@@ -4,5 +4,5 @@ title: "Other Resources for Posit Workbench"
 
 In addition to the resources on this site, you may find these helpful:
 
-- Posit Workbench Administration Guide: <https://docs.rstudio.com/ide/server-pro/>
-- All Documentation for Posit Workbench: <https://docs.rstudio.com/rsw/documentation/>
+- Posit Workbench Administration Guide: <https://docs.posit.co/ide/server-pro/>
+- All Documentation for Posit Workbench: <https://docs.posit.co/rsw/documentation/>

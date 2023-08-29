@@ -62,14 +62,6 @@ def renameTarFile(String dir) {
   return ""
 }
 
-def getAgentLabel(String arch) {
-  if (arch == 'arm64') {
-    return 'linux && arm64 && 4x'
-  }
-
-  return 'linux-4x && x86_64'
-}
-
 pipeline {
   agent none
 
@@ -128,7 +120,7 @@ pipeline {
             checkout([$class: 'GitSCM',
                       branches: [[name: "${params.COMMIT_HASH}"]],
                       extensions: [],
-                      userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL ]]])
+                      userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: GIT_URL ]]])
           }
         }
 
@@ -210,7 +202,7 @@ pipeline {
                 image "jenkins/ide:${utils.getDockerTag()}"
                 registryCredentialsId 'ecr:us-east-1:aws-build-role'
                 registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
-                label "${getAgentLabel(ARCH)}"
+                label "${utils.getLinuxAgentLabel(ARCH)}"
               }
             }
 
@@ -223,7 +215,7 @@ pipeline {
             }
 
             environment {
-              GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+              GITHUB_LOGIN = credentials('posit-jenkins')
               AWS_BUCKET="rstudio-ide-build"
               PRODUCT="${utils.getProductName()}"
               BUILD_LOCATION = "build-${FLAVOR}-${ext_map[env.OS].toUpperCase()}" // Don't use BUILD_DIR because it impacts the make-package script
@@ -237,7 +229,7 @@ pipeline {
                   checkout([$class: 'GitSCM',
                             branches: [[name: "${params.COMMIT_HASH}"]],
                             extensions: [],
-                            userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL ]]])
+                            userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: GIT_URL ]]])
                 }
               }
 
@@ -332,6 +324,24 @@ pipeline {
                           }
                         }
                       }
+                      stage('Run Rust Unit Tests') {
+                        when { expression { return FLAVOR == 'Server' && IS_PRO } }
+                        steps {
+                          dir ( "package/linux/${BUILD_LOCATION}" ) {
+                            // Just run the nss_pwb tests for now to keep it simple
+                            // We may want to consider adding a rust workspace in the future if we add more rust targets
+                            sh "ninja nss_pwb-test"
+                          }
+                        }
+                      }
+                      stage('Run Go Unit Tests') {
+                        when { expression { return FLAVOR == "Server" && IS_PRO } }
+                        steps {
+                          dir ( "package/linux/${BUILD_LOCATION}" ) {
+                            sh "ninja workbench-user-service-test"
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -396,7 +406,7 @@ pipeline {
                   
                   stage("Publish") {
                     environment {
-                      GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+                      GITHUB_LOGIN = credentials('posit-jenkins')
                       DAILIES_PATH = "${PRODUCT}/${OS}-${utils.getArchForOs(OS, ARCH)}"
                     }
 

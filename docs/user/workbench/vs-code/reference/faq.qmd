@@ -18,7 +18,7 @@ If SSL has not been configured in Posit Workbench, you may see the following war
 
 "code-server is being accessed over an insecure domain. Web views, the clipboard, and other functionality will not work as expected."
 
-These limitations occur due to browser restrictions in insecure environments and primarily affect copy/paste functionality. More information regarding the problem, workaround, and improvement plan are available on the [code-server repository](https://github.com/coder/code-server/issues/1106). Instructions for configuring SSL in Posit Workbench are available in the [Administration Guide](https://docs.rstudio.com/ide/server-pro/access_and_security/secure_sockets.html)
+These limitations occur due to browser restrictions in insecure environments and primarily affect copy/paste functionality. More information regarding the problem, workaround, and improvement plan are available on the [code-server repository](https://github.com/coder/code-server/issues/1106). Instructions for configuring SSL in Posit Workbench are available in the [Administration Guide](https://docs.posit.co/ide/server-pro/access_and_security/secure_sockets.html)
 
 ### Why am I asked if I want to open an external website when clicking a link from the Posit Workbench Extension?
 

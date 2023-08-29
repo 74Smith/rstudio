@@ -470,6 +470,9 @@ export RSTUDIO_TOOLS_ROOT
 # version of node.js used for building
 export RSTUDIO_NODE_VERSION="16.14.0"
 
+# version of go used for building
+export WORKBENCH_GO_VERSION="1.20.5"
+
 # create a copy of a file in the same folder with .original extension
 save-original-file () {
 

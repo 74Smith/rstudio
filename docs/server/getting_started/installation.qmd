@@ -2,81 +2,169 @@
 title: "Installation"
 aliases:
   - /index.html#installation
+format:
+    html:
+      toc-depth: 4
+      toc-expand: 4
 ---
+
+These instructions describe how to install Workbench on a Linux server.
+
+:::{.callout-note}
+## Posit End User License Agreement
+This page includes instructions for downloading Posit professional products. Download and/or use of these products is governed under the terms of the [Posit End User License Agreement](https://posit.co/about/eula/). By downloading you agree to the terms posted there. The same instructions apply if you are still using a legacy RStudio Server Pro license configuration (no launcher enabled).
+:::
 
 ## Prerequisites
 
-### System and platform requirements
+- Review and meet the [requirements](../getting_started/requirements.qmd)
+  
+  :::{.callout-important}
+  We have several requirements, such as [Database Connectivity](../getting_started/requirements.qmd#database-connectivity), that must be satisfied before installing Workbench. Please review the [Requirements](../getting_started/requirements.qmd) page in its entirety before proceeding with the installation.
+  :::
 
-Posit Workbench runs on most modern Linux distributions and can be accessed in most modern browsers. See the following links for detailed information on the supported server and browser platforms and recommended minimal CPU, RAM, and disk storage requirements:
-
-- [Posit Workbench System Requirements](https://docs.rstudio.com/rsp/requirements/)
-- [Platform Support](https://www.rstudio.com/about/platform-support/)
-
-### R
-
-Workbench requires an installation of R version 3.3.0 or higher. We recommend installing multiple versions of R. An environment with multiple R versions helps you provide a stable, reproducible environment for your R developers. See [Installing R](../r/installing_r.qmd) for instructions on installing R and for guidance on installing multiple versions of R.
-
-### Python
-
-We recommend installing Python under all configurations. If you choose to enable JupyterLab and Jupyter Notebook, Python is required.
-
-We recommend installing multiple versions of Python. An environment with multiple versions of Python helps you provide a stable, reproducible environment for your Python developers. See [Installing Python](../python/installing_python.qmd) for instructions on installing Python and for guidance on installing multiple versions of Python.
-
-| IDE              | Python Installation Required? |
-| ---------------- | ----------------------------- |
-| RStudio Pro      | No                            |
-| VS Code          | No                            |
-| JupyterLab       | Yes                           |
-| Jupyter Notebook | Yes                           |
+- Install R (required)
+- Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
 
 
-:::{.callout-note}
-RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
+## Step 1. Install R & Python {#install-r-python}
+
+### Install R
+
+*Installing R is required.*
+
+- Install a version of R on the server following the steps to [Install R](https://docs.posit.co/resources/install-r/).
+
+  :::{.callout-note}
+  Our recommended installation instructions for R allow you to make multiple versions of R available and avoid replacing existing versions of R when updating system packages.
+  :::
+
+### Install Python
+
+*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.* 
+
+- Install a version of Python on the server following the steps to [Install Python](https://docs.posit.co/resources/install-python/).
+
+  :::{.callout-note}
+  RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice and the option to develop in Python and/or R.
+  :::
+
+## Step 2. Download and install {#download-and-install}
+
+:::{.callout-warning}
+## Multiple load-balanced instances of Workbench
+If you have multiple load-balanced instances of Workbench, a Postgres metadata database is required to upgrade to **version 1.4 or greater**. If you attempt to install/upgrade to version 1.4 or greater and do not have a Postgres metadata database configured, Workbench will not start. [Contact support](https://posit.co/support/) for assistance.
+<br><br>Additionally, Posit switched to a [calendar-based versioning scheme](https://posit.co/blog/calendar-versioning-for-commercial-rstudio-products/); all semantic versions were released prior to all calendar-based Workbench versions. For example, version 2021.09.1 is greater than version 1.4.
 :::
+
+
+- Download and install Workbench version {{< var version >}}:
+
+
+::: {.panel-tabset}
+## RHEL 9
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+```
+
+## RHEL 8
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+```
+
+## RHEL/CentOS 7 / Amazon Linux 2"
+```bash
+$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+```
+
+## Ubuntu 22
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
+```
+
+## Ubuntu 20 / Debian 10/11
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
+```
+
+## SUSE 15 SP4 / openSUSE 15.4
+```bash
+$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
+$ sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
+```
+:::
+
+Upon installation, Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
+
+For additional information, please see the [Workbench Administration Guide Appendix](../reference/rserver_conf.html).
+
+## Step 3. Activate license {#activate-license}
+
+- Run the following command to determine the status of your license and verify
+that your evaluation license is active:
+    
+  ```bash
+  $ sudo rstudio-server license-manager status
+  ```
+
+  :::{.callout-note collapse="true"}
+  ## Using online activation
+  If you already have a license key and your server is in an online environment, you can activate the license using the following command:
+      
+    ```bash
+    $ sudo rstudio-server license-manager activate <LICENSE-KEY>
+    ```
+      
+  where `<LICENSE-KEY>` is the license key that was provided to you.
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using offline activation
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../license_management/connectivity_requirements.html#offline-activation).
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using a floating license server
+  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](https://docs.rstudio.com/ide/server-pro/license-management.html#floating-licensing).
+  
+  For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](https://docs.rstudio.com/ide/server-pro/license-management.html).
+  :::
+
+## Step 4. Verify installation
+
+- Now, view Workbench in a browser at `http://<SERVER-ADDRESS>:8787`, replacing `<SERVER-ADDRESS>` with the DNS name or IP address of the server.
+
+## Next steps
+
+### IDE selection
+
+- RStudio Pro: Is installed and enabled by default.
+- VS Code: Is installed and enabled by default.
+- Jupyter: We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
 
 ### Quarto
 
-[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.rstudio.com/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
+[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
 
-### User home directories
+## Additional information
 
-Workbench frequently interacts with user home directories. If you mount home directories with NFS, we recommend using the `async` mount option and a modern, high-throughput network connection that can support many simultaneous clients. If you'd like your users to be able to share their projects, see the section on [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd) for additional NFS requirements.
+### Posit Launcher
 
-If you mount home directories with EFS, we recommend the following settings for the best performance:
+The Posit Job Launcher provides an extensible and reusable mechanism for Posit applications to start processes within various batch processing systems (e.g., SLURM) and container orchestration platforms (e.g., Kubernetes). Posit products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
 
-- Use the [general purpose](https://docs.rstudio.com/rstudio-team/integration/efs/#max-io-vs-generalpurpose) performance mode rather than Max I/O mode.
-- In most cases, you should use [bursting behavior](https://docs.rstudio.com/rstudio-team/integration/efs/#bursting-vs-provisioned-throughput) rather than provisioned throughput.
-- Mount the file system using the [Amazon package `efs-utils`](https://docs.rstudio.com/rstudio-team/integration/efs/#use-efs-utils-when-mounting-the-file-system).
-- We recommend provisioning [EC2 instances](https://docs.rstudio.com/rstudio-team/integration/efs/#ec2-instance-types) that are memory or compute-optimized (do not choose general purpose instances), and choose the network enhanced options, e.g., r5n.2xlarge.
-- Use CloudWatch to [monitor usage](https://docs.rstudio.com/rstudio-team/integration/efs/#monitoring-usage) and identify system performance bottlenecks.
-- Project Sharing must be disabled. For more information, see [Project Sharing](../rstudio_pro_sessions/project_sharing.qmd).
-- File locking must use the `advisory` type. For more information, see [File locking](../load_balancing/configuration.qmd).
+We offer the following integration options:
 
-::: {.callout-note}
-You may experience slower performance in certain areas as EFS is not performant when reading and writing thousands of small files. For example, installing certain R packages with a lot of C++ header files or working with projects that require reading a large number of files.
-:::
-
-Please refer to [Using Amazon EFS (Elastic File System) with RStudio Team](https://docs.rstudio.com/rstudio-team/integration/efs) for more details on recommended settings and configurations.
-
-### Database connectivity
-
-Workbench requires database connectivity. In most cases, no additional configuration is needed - an SQLite database will be created and used automatically. However, if you are running a load-balanced setup, you must set up a PostgreSQL database for Posit Workbench to connect to before installation; if one is not configured, the service will refuse to start. See the [Database](../database/database.qmd) section for more information.
-
-## Installation
-
-For instructions on installing Workbench, please refer to the [Workbench Installation Guide](https://docs.rstudio.com/rsw/installation/).
-
-## IDE selection
-
-### RStudio Pro
-
-RStudio Pro is installed and enabled by default.
-
-### VS Code
-
-As of Workbench version 2022.12, VS Code is installed and enabled by default.
-
-### Jupyter
-
-We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
+  - [Single Server (Local)](https://docs.rstudio.com/rsw/integration/jupyter-standalone/)
+  - [HA Cluster](https://docs.rstudio.com/rsw/integration/jupyter-ha/) 
+  - [Kubernetes](https://docs.rstudio.com/rsw/integration/launcher-kubernetes/)
+  - [Slurm](https://docs.rstudio.com/rsw/integration/jupyter-slurm/)
+  - [Multiple Python Versions](https://docs.rstudio.com/rsw/integration/jupyter-multiple-python-versions/)
+  
+See the Job Launcher Administration documentation [here](../job_launcher/job_launcher.html).

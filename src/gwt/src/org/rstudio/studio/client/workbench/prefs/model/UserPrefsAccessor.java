@@ -1288,6 +1288,18 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Whether RStudio should save and reload the R workspace when building the project.
+    */
+   public PrefValue<Boolean> saveAndReloadWorkspaceOnBuild()
+   {
+      return bool(
+         "save_and_reload_workspace_on_build",
+         _constants.saveAndReloadWorkspaceOnBuildTitle(), 
+         _constants.saveAndReloadWorkspaceOnBuildDescription(), 
+         true);
+   }
+
+   /**
     * The default editor font size, in points.
     */
    public PrefValue<Double> fontSizePoints()
@@ -1983,6 +1995,30 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Environment variables which should be ignored when tracking changed to environment variables within a Terminal. Environment variables in this list will not be saved when a Terminal instance is saved and restored.
+    */
+   public PrefValue<JsArrayString> terminalIgnoredEnvironmentVariables()
+   {
+      return object(
+         "terminal_ignored_environment_variables",
+         _constants.terminalIgnoredEnvironmentVariablesTitle(), 
+         _constants.terminalIgnoredEnvironmentVariablesDescription(), 
+         JsArrayUtil.createStringArray());
+   }
+
+   /**
+    * Enabled Terminal hooks? Required for Python terminal integration, which places the active version of Python on the PATH in new Terminal sessions.
+    */
+   public PrefValue<Boolean> terminalHooks()
+   {
+      return bool(
+         "terminal_hooks",
+         _constants.terminalHooksTitle(), 
+         _constants.terminalHooksDescription(), 
+         true);
+   }
+
+   /**
     * Terminal bell style
     */
    public PrefValue<String> terminalBellStyle()
@@ -2304,6 +2340,18 @@ public class UserPrefsAccessor extends Prefs
          "git_diff_ignore_whitespace",
          _constants.gitDiffIgnoreWhitespaceTitle(), 
          _constants.gitDiffIgnoreWhitespaceDescription(), 
+         false);
+   }
+
+   /**
+    * Whether to sign git commits.
+    */
+   public PrefValue<Boolean> gitSignedCommits()
+   {
+      return bool(
+         "git_signed_commits",
+         _constants.gitSignedCommitsTitle(), 
+         _constants.gitSignedCommitsDescription(), 
          false);
    }
 
@@ -3665,6 +3713,8 @@ public class UserPrefsAccessor extends Prefs
          highlightCodeChunks().setValue(layer, source.getBool("highlight_code_chunks"));
       if (source.hasKey("save_files_before_build"))
          saveFilesBeforeBuild().setValue(layer, source.getBool("save_files_before_build"));
+      if (source.hasKey("save_and_reload_workspace_on_build"))
+         saveAndReloadWorkspaceOnBuild().setValue(layer, source.getBool("save_and_reload_workspace_on_build"));
       if (source.hasKey("font_size_points"))
          fontSizePoints().setValue(layer, source.getDbl("font_size_points"));
       if (source.hasKey("help_font_size_points"))
@@ -3769,6 +3819,10 @@ public class UserPrefsAccessor extends Prefs
          terminalCloseBehavior().setValue(layer, source.getString("terminal_close_behavior"));
       if (source.hasKey("terminal_track_environment"))
          terminalTrackEnvironment().setValue(layer, source.getBool("terminal_track_environment"));
+      if (source.hasKey("terminal_ignored_environment_variables"))
+         terminalIgnoredEnvironmentVariables().setValue(layer, source.getObject("terminal_ignored_environment_variables"));
+      if (source.hasKey("terminal_hooks"))
+         terminalHooks().setValue(layer, source.getBool("terminal_hooks"));
       if (source.hasKey("terminal_bell_style"))
          terminalBellStyle().setValue(layer, source.getString("terminal_bell_style"));
       if (source.hasKey("terminal_renderer"))
@@ -3811,6 +3865,8 @@ public class UserPrefsAccessor extends Prefs
          globalTheme().setValue(layer, source.getString("global_theme"));
       if (source.hasKey("git_diff_ignore_whitespace"))
          gitDiffIgnoreWhitespace().setValue(layer, source.getBool("git_diff_ignore_whitespace"));
+      if (source.hasKey("git_signed_commits"))
+         gitSignedCommits().setValue(layer, source.getBool("git_signed_commits"));
       if (source.hasKey("console_double_click_select"))
          consoleDoubleClickSelect().setValue(layer, source.getBool("console_double_click_select"));
       if (source.hasKey("console_suspend_blocked_notice"))
@@ -4072,6 +4128,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(showInlineToolbarForRCodeChunks());
       prefs.add(highlightCodeChunks());
       prefs.add(saveFilesBeforeBuild());
+      prefs.add(saveAndReloadWorkspaceOnBuild());
       prefs.add(fontSizePoints());
       prefs.add(helpFontSizePoints());
       prefs.add(editorTheme());
@@ -4124,6 +4181,8 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(terminalWebsockets());
       prefs.add(terminalCloseBehavior());
       prefs.add(terminalTrackEnvironment());
+      prefs.add(terminalIgnoredEnvironmentVariables());
+      prefs.add(terminalHooks());
       prefs.add(terminalBellStyle());
       prefs.add(terminalRenderer());
       prefs.add(terminalWeblinks());
@@ -4145,6 +4204,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(wrapTabNavigation());
       prefs.add(globalTheme());
       prefs.add(gitDiffIgnoreWhitespace());
+      prefs.add(gitSignedCommits());
       prefs.add(consoleDoubleClickSelect());
       prefs.add(consoleSuspendBlockedNotice());
       prefs.add(consoleSuspendBlockedNoticeDelay());

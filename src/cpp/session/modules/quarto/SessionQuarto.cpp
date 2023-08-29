@@ -537,25 +537,29 @@ Error getQmdPublishDetails(const json::JsonRpcRequest& request,
 
    // Look up configuration for this Quarto project, if this file is part of a Quarto book or
    // website.
-   std::string websiteDir, websiteOutputDir;
+   std::string websiteDir, websiteOutputDir, projectType;
    auto projectMeta = inspect.find("project");
    if (projectMeta != inspect.end())
    {
       FilePath quartoConfig = quartoProjectConfigFile(qmdPath);
       if (!quartoConfig.isEmpty())
       {
-          std::string type, outputDir;
-          readQuartoProjectConfig(quartoConfig, &type, &outputDir);
-          if (type == kQuartoProjectBook || type == kQuartoProjectWebsite)
+          std::string outputDir;
+          readQuartoProjectConfig(quartoConfig, &projectType, &outputDir);
+          if (projectType == kQuartoProjectBook || projectType == kQuartoProjectWebsite || projectType == kQuartoProjectManuscript)
           {
              FilePath configPath = quartoConfig.getParent();
              websiteDir = configPath.getAbsolutePath();
              // Infer output directory
              if (outputDir.empty())
              {
-                 if (type == kQuartoProjectBook)
+                 if (projectType == kQuartoProjectBook)
                  {
                      outputDir = "_book";
+                 }
+                 else if (projectType == kQuartoProjectManuscript)
+                 {
+                     outputDir = "_manuscript";
                  }
                  else
                  {
@@ -586,6 +590,7 @@ Error getQmdPublishDetails(const json::JsonRpcRequest& request,
 
 
    // Build result object
+   result["project_type"] = projectType;
    result["is_self_contained"] = selfContained;
    result["title"] = title;
    result["is_shiny_qmd"] = isShinyQmd;
@@ -718,7 +723,8 @@ Error quartoCreateProject(const json::JsonRpcRequest& request,
    using namespace module_context;
    std::vector<std::string> projFiles;
    if (boost::algorithm::starts_with(type, kQuartoProjectWebsite) ||
-       boost::algorithm::starts_with(type, kQuartoProjectBook))
+       boost::algorithm::starts_with(type, kQuartoProjectBook) ||
+       boost::algorithm::starts_with(type, kQuartoProjectManuscript))
    {
       projFiles.push_back("index.qmd");
       projFiles.push_back("_quarto.yml");
@@ -877,6 +883,8 @@ void readQuartoConfig()
                s_quartoConfig.project_output_dir = "_site";
             else if (s_quartoConfig.project_type == kQuartoProjectBook)
                s_quartoConfig.project_output_dir = "_book";
+             else if (s_quartoConfig.project_type == kQuartoProjectManuscript)
+               s_quartoConfig.project_output_dir = "_manuscript";
          }
       }
    }
@@ -942,6 +950,7 @@ const char* const kQuartoProjectDefault = "default";
 const char* const kQuartoProjectWebsite = "website";
 const char* const kQuartoProjectSite = "site"; // 'website' used to be 'site'
 const char* const kQuartoProjectBook = "book";
+const char* const kQuartoProjectManuscript = "manuscript";
 
 // possible values for the execute-dir project option
 const char* const kQuartoExecuteDirProject = "project";

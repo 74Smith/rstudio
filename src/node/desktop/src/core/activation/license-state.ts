@@ -18,10 +18,17 @@ import { logger } from '../logger';
 import { isNearToExpiration, isWithinGracePeriod } from './license-utils';
 
 export enum LicenseStatus {
-  Unknown,
+  Unknown = 'unknown',
   LicenseActivated = 'activated',
   LicenseEvaluation = 'evaluation',
   LicenseExpired = 'expired',
+}
+
+export enum LicenseTrialType {
+  NONE = 'none',
+  VERIFIED = 'verified',
+  UNVERIFIED = 'unverified',
+  FILE = 'file',
 }
 
 export function licenseStatusIsActive(licenseStatus: LicenseStatus): boolean {
@@ -41,7 +48,7 @@ export type LicenseState = {
   licenseScope: string;
   result: number;
   status: LicenseStatus;
-  trialType: string; // only exists for trial
+  trialType?: LicenseTrialType; // only exists for trial
   ts: number;
 };
 
@@ -49,13 +56,11 @@ export function getLicenseStateAsMessage(licenseState: LicenseState, includeNonA
   const daysLeft = licenseState.daysLeft as number;
   if (licenseState.status === LicenseStatus.LicenseEvaluation) {
     if (isNearToExpiration(daysLeft) || includeNonAlert) {
-      return i18next.t('licenseDialog.licenseEvaluationEndsInText',
-       { count: daysLeft });
+      return i18next.t('licenseDialog.licenseEvaluationEndsInText', { count: daysLeft });
     }
   } else if (licenseState.status === LicenseStatus.LicenseActivated) {
     if (isNearToExpiration(daysLeft) || includeNonAlert) {
-      return i18next.t('licenseDialog.licenseWillExpireInText',
-        { count: daysLeft });
+      return i18next.t('licenseDialog.licenseWillExpireInText', { count: daysLeft });
     }
   } else if (licenseState.status === LicenseStatus.LicenseExpired) {
     const expiration = licenseState.expiration as number;
@@ -96,7 +101,7 @@ export function licenseStateFromJsonString(jsonString: string): LicenseState {
       this.licenseScope = value;
       return;
     } else if (key === 'trial-type') {
-      this.trialType = value;
+      this.trialType = value.toLowerCase();
       return;
     }
     return value; // Keeps the original property key

@@ -9,6 +9,59 @@ format:
 
 This page provides the release notes associated with each release of RStudio and Posit Workbench. Please contact customer support (<a href="mailto:support@posit.co">support@posit.co</a>) for questions about the described changes.
 
+## RStudio 2023.06.2 
+
+**"Mountain Hydrangea"**
+
+>Date: 2023-08-24
+
+### Fixed
+
+#### RStudio IDE
+- Fixed an issue causing data to be sorted incorrectly in the data viewer within paginated columns (#13328)
+- Fixed bug preventing files from being saved when user `HOME` path includes trailing slashes on Windows (#13105)
+- Fixed issue where Electron menubar commands are not disabled when modals are displayed (#12972)
+- Fixed bug preventing Update Available from displaying (#13347)
+- Fixed bug causing dataframe help preview to fail for nested objects (#13291)
+- Fixed bug where clicking "Ignore Update" would fail to ignore the update (#13379)
+- Fixed bug preventing `HOME` from being modified in system init scripts (rstudio-pro:#4584)
+
+#### Posit Workbench
+- Caching of passwd lookups for a few more api calls including the process info api used by load balancing (rstudio/rstudio-pro#4800)
+- Avoid intermittent hanging `rserver` process when using 3rd party active directory (rstudio/rstudio-pro#4614)
+- Fixed rserver CPU utilization bug when starting a session that emits lots of output without the expected "listening on port" pattern (rstudio/rstudio-pro#4865)
+- Fixed bug when resuming session not restoring current working directory for Terminal pane (rstudio/rstudio-pro#4027)
+- More efficient version of is user in groups feature and improved error handling for when get group fails (rstudio/rstudio-pro#4643)
+- Fixed issue with Slurm and load balancing that could delay session starts or occasionally fail to start (rstudio/rstudio-pro#4971)
+- Updated jupyterlab buildutils package to fix vulnerability (rstudio/rstudio-pro#4951)
+- Updated the SAML helper program to fix problem found in vulnerability scan (rstudio/rstudio-pro#4903)
+- Add support for newer Slurm v23 (rstduio/rstudio-pro#4766)
+
+### Deprecated / Removed
+
+#### RStudio IDE
+- Remote desktop sessions are no longer supported (rstudio-pro:#4832)
+
+## RStudio 2023.06.1
+
+**"Mountain Hydrangea"**
+
+>Date: 2023-07-07
+
+### New
+
+#### RStudio IDE
+
+#### Posit Workbench
+
+### Fixed
+
+#### RStudio IDE
+- Fixed bug causing invalid/empty `cacheKey` error when accessing a dataframe variable (#13188)
+- Fixed bug preventing dataframe column navigation past the default number of display columns (#13220)
+
+#### Posit Workbench
+
 ## RStudio 2023.06.0
 
 **"Mountain Hydrangea"**
@@ -99,6 +152,7 @@ This page provides the release notes associated with each release of RStudio and
 - The Kubernetes plugin should now reload authorization tokens more reliably (rstudio/launcher#685)
 - Fixed a memory leak and various crashes in the Kubernetes plugin (rstudio/launcher#584, rstudio/launcher#645, rstudio/launcher#660)
 - The Kubernetes plugin now interprets the default number of AMD GPUs correctly (rstudio/launcher#688)
+- Fixed the logic when manipulating ACLs for project sharing to not remove permissions on parent directories (rstudio/rstudio-pro#4258)
 
 ## RStudio 2023.03.2
 
@@ -340,6 +394,7 @@ Experimental ARM64 and RedHat 9 support
 - Fixed issue with session-ssl that prevented resuming some sessions in a load-balanced environment (rstudio/rstudio-pro#3759)
 - Fixed intermittent problem where sessions in the Posit Workbench homepage would display incorrect status over NFS (rstudio/rstudio-pro#3979)
 - Fixed an issue where Workbench Job output would somtimes fail to show (rstudio-pro#3972)
+- Fixed an issue where reactivating a user could result in an erroneous warning that user license limit had been reached (rstudio-pro#3874)
 
 ### Deprecated / Removed
 
@@ -2063,7 +2118,7 @@ Profiler
 
 RStudio Connect
 
-- Publish reports, applications, and plots to [RStudio Connect](https://www.rstudio.com/products/connect/)
+- Publish reports, applications, and plots to [RStudio Connect](https://posit.co/products/enterprise/connect/)
 - One-click deployment of Shiny applications
 - Publish and schedule periodic execution of R Markdown reports
 - Set which users and/or groups have permission to view content

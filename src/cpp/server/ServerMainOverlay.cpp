@@ -46,6 +46,7 @@
 #include "ServerNginx.hpp"
 #include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
+#include "user_service/UserService.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerSessionExec.hpp"
 #include "ServerSharedStorage.hpp"
@@ -235,6 +236,7 @@ Error initialize()
       (server::admin::initialize)
       (server::monitor::initialize)
       (server::nginx::initialize)
+      (server::user_service::initialize)
       (server::session_launcher::initialize)
       (server::proxy_auth::initialize)
       (server::google_auth::oauth::initialize)
@@ -314,6 +316,10 @@ bool requireLocalR()
    return !getServerBoolOption(kLauncherSessionsEnabled);
 }
 
+bool isLoadBalanced()
+{
+  return load_balancer::isLoadBalanced();
+}
 } // namespace overlay
 } // namespace server
 } // namespace rstudio

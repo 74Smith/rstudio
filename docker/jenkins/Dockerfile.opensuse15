@@ -12,12 +12,15 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     curl \
     expect \
     fakeroot \
+    freetype-devel  \
     gcc \
     gcc-c++ \
     gdb \
     git \
     java-1_8_0-openjdk-devel  \
     jq \
+    libXcursor-devel \
+    libXrandr-devel \
     libacl-devel \
     libatk-1_0-0 \
     libatk-bridge-2_0-0 \
@@ -26,12 +29,13 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     libcups2 \
     libcurl-devel \
     libgtk-3-0 \
+    libjpeg-devel \
     libopenssl-devel \
+    libpng-devel  \
+    libtiff-devel  \
     libuser-devel \
     libuuid-devel \
     libxml2-devel \
-    libXcursor-devel \
-    libXrandr-devel \
     lsof \
     make \
     ninja \
@@ -113,6 +117,14 @@ RUN cd /opt/rstudio-tools/dependencies/common && /bin/bash ./install-quarto
 # set github login from build argument if defined
 ARG GITHUB_LOGIN
 ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
+
+# Set Rust environment variables
+ENV PATH="/opt/rstudio-tools/dependencies/common/overlay/rust/bin:${PATH}"
+ENV CARGO_HOME="/opt/rstudio-tools/dependencies/common/overlay/rust"
+ENV RUSTUP_HOME="/opt/rstudio-tools/dependencies/common/overlay/rust"
+RUN if [ -d "/opt/rstudio-tools/dependencies/common/overlay/rust" ]; then \
+    chmod -R 777 /opt/rstudio-tools/dependencies/common/overlay/rust \
+    ; fi
 
 # create nobody user and group, used by unit tests
 RUN groupadd -g 65534 nobody && \

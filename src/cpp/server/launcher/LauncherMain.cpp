@@ -55,6 +55,7 @@
 #include <sys/prctl.h>
 
 #define EX_FORCE 101 // also defined in RSession.hpp
+#define EX_CONTINUE 100
 
 using namespace rstudio;
 using namespace rstudio::core;
@@ -189,6 +190,8 @@ Error invokeServerRpc(const std::string& endpoint, const json::Value& param0, js
    return invokeServerRpc(request, pResult);
 }
 
+std::map<std::string, boost::posix_time::ptime> s_startTimeCache;
+
 void onSessionExit(int exitCode,
                    PidType pid,
                    boost::shared_ptr<r_util::SessionLaunchProfile> &pProfile,
@@ -204,6 +207,9 @@ void onSessionExit(int exitCode,
       executePrivileged(closePAM);
    }
 
+   if (!s_pLauncherServer)
+      return;
+
    using namespace server_core::sessions;
    core::DistributedEvent distEvent(core::DistEvtSessionStatusChanged,
                                     SessionStatusEvent(pProfile->context.username,
@@ -211,9 +217,50 @@ void onSessionExit(int exitCode,
                                                        SessionStatusEvent::Status::Finished,
                                                        pid, exitCode).toJson());
 
-   if (s_pLauncherServer)
-      distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioService(), kDistEvtTargetWorkspacesEvent,
-                                                    pProfile->context.username, distEvent, eventRequestSuccess, eventRequestError);
+   distributed_events::emitDistributedEventAsync(
+      s_pLauncherServer->ioService(),
+      kDistEvtTargetWorkspacesEvent,
+      pProfile->context.username,
+      distEvent,
+      eventRequestSuccess,
+      eventRequestError);
+
+   // Don't consider sessions that are "restarting" to have ended just yet.
+   // Unfortunately, this means that if we are load-balanced and the new process
+   // for the session ends up on a different node, we won't be able to track its
+   // total duration because we don't have its original start time.
+   auto it = s_startTimeCache.find(pProfile->context.scope.id());
+   if (exitCode == EX_CONTINUE || it == s_startTimeCache.end())
+   {
+      return;
+   }
+
+   const boost::posix_time::ptime started = it->second;
+   s_startTimeCache.erase(it);
+   const boost::posix_time::ptime finished =
+      boost::posix_time::microsec_clock::universal_time();
+
+   std::string state = r_util::kActivityStateFinished;
+   if (exitCode == EX_FORCE)
+   {
+      state = r_util::kActivityStateSuspended;
+   }
+   else if (exitCode != 0)
+   {
+      state = r_util::kActivityStateFailed;
+   }
+
+   distributed_events::emitDistributedEventAsync(
+      s_pLauncherServer->ioService(),
+      kDistEvtTargetServer,
+      kDistEvtTargetSession,
+      core::DistributedEvent(
+         DistEvtSessionExit,
+         SessionExit(pProfile->context.username, kWorkbenchRStudio, state,
+                     started, finished).toJson(),
+         "workspaces"),
+      eventRequestSuccess,
+      eventRequestError);
 }
 
 std::vector<core::r_util::RVersion> readRVersions(bool logErrors = true)
@@ -440,6 +487,12 @@ Error launchSession(boost::shared_ptr<r_util::SessionLaunchProfile>& pProfile,
    distributed_events::emitDistributedEventAsync(s_pLauncherServer->ioService(), kDistEvtTargetWorkspacesEvent,
                                                   pProfile->context.username, distEvent, eventRequestSuccess, eventRequestError);
 
+   // Track when the session began if we haven't already.
+   if (s_startTimeCache.find(pProfile->context.scope.id()) == s_startTimeCache.end())
+   {
+      s_startTimeCache[pProfile->context.scope.id()] =
+         boost::posix_time::microsec_clock::universal_time();
+   }
 
    // track process and hookup onSessionExit handler
    pChildTracker->addProcess(pid, boost::bind(onSessionExit, _2, pid, pProfile, pPAM));

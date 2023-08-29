@@ -28,11 +28,13 @@
 
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthCommon.hpp>
+#include <server/auth/ServerLoginStateStore.hpp>
 
 #include <server/session/ServerSessionManager.hpp>
 
 #include "../ServerLoginPages.hpp"
 #include "../ServerEnvVars.hpp"
+#include "OAuthRedirectHandler.hpp"
 #include "TokenStore.hpp"
 
 #define kServerOpenIdSecretEnvVar     "RS_SERVER_OPENID_SECRET"
@@ -145,7 +147,23 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
    }
 
    std::string openIdState = openId["state"].getString();
-   LoginState state = parseLoginState(openIdState);
+   LoginState state;
+   bool exists = false;
+   Error error = auth::common::verifyLoginState(openIdState, &state.appUri,
+                                                &state.staySignedIn, &exists);
+   if (error)
+   {
+      LOG_ERROR(error); // Probably a temporary database issue.
+      writeError(ptrConnection, state, kErrorServer);
+      return;
+   }
+   if (!exists)
+   {
+      LOG_ERROR_MESSAGE("Unknown OAuth2 state: " + openIdState);
+      writeError(ptrConnection, state, kErrorOpenIdNoUser);
+      return;
+   }
+
    json::Object claims = openId["claims"].getObject();
    std::string usernameClaim = getServerStringOption(kAuthOpenIdUsernameClaim);
    if (!claims.hasMember(usernameClaim))
@@ -182,7 +200,7 @@ void writeResponse(boost::shared_ptr<http::AsyncConnection> ptrConnection,
       return;
    }
 
-   Error error = maybeRegisterIdentity(username, openId);
+   error = maybeRegisterIdentity(username, openId);
    if (error)
    {
       LOG_ERROR(error);
@@ -224,9 +242,22 @@ void openIdSignIn(boost::shared_ptr<core::http::AsyncConnection> pConn)
 
    // get the state (appUri and remember me)
    LoginState loginState = getLoginState(request, kAuthOpenIdSignIn);
-   std::string state = loginStateToString(loginState);
    if (!auth::common::validateSignIn(request, &response))
    {
+      redirectToLoginPage(pConn->request(), &response, loginState.appUri, kErrorServer);
+      return;
+   }
+
+   std::string state;
+   const boost::posix_time::ptime expiry =
+      boost::posix_time::second_clock::universal_time() +
+      boost::posix_time::hours(1);
+   Error error = auth::common::storeLoginState(loginState.appUri,
+                                               loginState.staySignedIn,
+                                               expiry, &state);
+   if (error)
+   {
+      LOG_ERROR(error);
       redirectToLoginPage(pConn->request(), &response, loginState.appUri, kErrorServer);
       return;
    }
@@ -254,6 +285,18 @@ Error initialize()
    {
       return error;
    }
+
+   // Register URIs for handling generic OAuth redirects.
+   auto redirectCallback = [](const http::Request& request, http::Response* pResponse)
+   {
+      handleOAuthRedirect(request, pResponse);
+   };
+   auto getAuthCode = [](const http::Request& request, http::Response* pResponse)
+   {
+      handleGetOAuthAuthCode(request, pResponse);
+   };
+   uri_handlers::addBlocking("/oauth_redirect_callback", redirectCallback);
+   uri_handlers::addBlocking("/oauth_code", getAuthCode);
 
    // register ourselves as the auth handler if requested
    if (server::getServerBoolOption(kAuthOpenId))
@@ -289,6 +332,9 @@ Error initialize()
       // They will be written to stdout
       // and captured as INFO log entries.
       args.push_back("--debug");
+
+      // Tell the OpenID binary that we'll manage the OAuth2 state ourselves.
+      args.push_back("--passthrough-state");
 
       std::string issuer = getServerStringOption(kAuthOpenIdIssuer);
       if (!issuer.empty())

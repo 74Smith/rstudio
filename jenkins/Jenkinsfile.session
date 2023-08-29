@@ -1,19 +1,5 @@
 def utils
 
-def getCurlCommand() {
-  return """
-    curl \
-      --silent \
-      --output \${OUTPUT_FILE} \
-      --write-out "%{http_code}" \
-      -X POST \
-      -H "Accept: application/vnd.github+json" \
-      -H "Authorization: Bearer \${GITHUB_LOGIN_PSW}" \
-      https://api.github.com/repos/rstudio/rstudio-docker-products/actions/workflows/build-preview-webhook.yaml/dispatches \
-      -d '{"ref":"dev","inputs":{"product":"r-session-complete","os":"${env.OS}","version":"${RSTUDIO_VERSION}","type":"daily"}}'
-  """.trim()
-}
-
 pipeline {
   agent none
 
@@ -70,7 +56,7 @@ pipeline {
             checkout([$class: 'GitSCM',
                       branches: [[name: "${params.COMMIT_HASH}"]],
                       extensions: [],
-                      userRemoteConfigs: [[credentialsId: 'github-rstudio-jenkins', url: GIT_URL ]]])
+                      userRemoteConfigs: [[credentialsId: 'posit-jenkins', url: GIT_URL ]]])
           }
         }
 
@@ -144,12 +130,12 @@ pipeline {
                 registryCredentialsId 'ecr:us-east-1:aws-build-role'
                 registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
                 reuseNode true
-                label "linux && ${ARCH}"
+                label "${utils.getLinuxAgentLabel(ARCH)}"
               }
             }
 
             environment {
-              GITHUB_LOGIN = credentials('github-rstudio-jenkins')
+              GITHUB_LOGIN = credentials('posit-jenkins')
               ARCH_FOR_OS = utils.getArchForOs(env.OS, env.ARCH)
             }
 
@@ -174,6 +160,7 @@ pipeline {
                     script: "basename `ls ${PACKAGE_DIR}/*.tar.gz`",
                     returnStdout: true).trim()
                   }"""
+                  AWS_PATH = "session/${OS}/${ARCH_FOR_OS}"
                 }
 
                 stages {
@@ -199,9 +186,6 @@ pipeline {
                   }
 
                   stage("Upload Package") {
-                    environment {
-                      AWS_PATH = "session/${OS}/${ARCH_FOR_OS}"
-                    }
                     steps {
                       withAWS(role: 'ide-build', region: 'us-east-1') {
                         retry(5) {
@@ -215,15 +199,15 @@ pipeline {
                     
                   stage("Publish") {
                     environment {
-                      GITHUB_LOGIN = credentials('github-rstudio-jenkins')
-                      DAILIES_PATH = "session/${OS}/${ARCH_FOR_OS}"
+                      GITHUB_LOGIN = credentials('posit-jenkins')
+                      DAILIES_PATH = "session/${OS}-${ARCH_FOR_OS}"
                     }
 
                     steps {
                       dir("${PACKAGE_DIR}") {
                         script {
                           // publish build to dailies page
-                          utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH
+                          utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
                         }
                       }
                     }
@@ -231,36 +215,6 @@ pipeline {
                 } 
               }
 
-              stage('Trigger Session Docker Image Build') {
-                when {
-                  allOf {
-                    expression { return DAILY; }
-                    environment name: 'ARCH', value: 'x86_64'
-                    anyOf {
-                      environment name: 'OS', value: 'centos7'
-                      environment name: 'OS', value: 'focal'
-                    }
-                  }
-                }
-
-                steps {
-                  sh """
-                    OUTPUT_FILE=\$(mktemp)
-                    HTTP_CODE=\$(${getCurlCommand()})
-                    if [ \${HTTP_CODE} -lt 200 -o \${HTTP_CODE} -gt 299 ] ; then
-                      >&2 cat \$OUTPUT_FILE
-                      exit 22
-                    fi
-                    cat \$OUTPUT_FILE
-                    rm \$OUTPUT_FILE
-                    """
-                }
-
-                options {
-                  warnError('Failed to build r-session-complete docker images for version ${RSTUDIO_VERSION}.')
-                }
-
-              }
             }
           }
         }

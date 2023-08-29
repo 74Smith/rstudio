@@ -1,7 +1,6 @@
 # Posit Workbench User Guide
 
 - Source code: <https://github.com/rstudio/rstudio-pro/tree/main/docs/user/workbench>
-- Deployment preview: <https://colorado.rstudio.com/rsc/posit-workbench-user-guide-preview/>
 
 ## Development
 

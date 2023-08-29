@@ -290,10 +290,10 @@ $ sudo rstudio-server lock-user <username>
 $ sudo rstudio-server unlock-user <username>
 ```
 
-Note that Posit Workbench's [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
+Note that Posit Workbench's [Software License Descriptions](https://posit.co/about/software-license-descriptions/) only allow this feature to be used to permanently terminate a named user's access.
 
 ::: {.callout-note}
-To permanently terminate a user's access to allow re-assignment of their seat per the Posit Workbench [Software License Descriptions](https://rstudio.com/about/software-license-descriptions/), simply lock that specific user's account.
+To permanently terminate a user's access to allow re-assignment of their seat per the Posit Workbench [Software License Descriptions](https://posit.co/about/software-license-descriptions/), simply lock that specific user's account.
 :::
 
 ### Taking the Workbench server offline
@@ -314,32 +314,7 @@ When the Workbench server is taken offline all RStudio Pro Sessions will be susp
 
 ### Upgrading to a new version
 
-If you perform an upgrade of Posit Workbench and an existing version of the service is currently running, then the upgrade process will also ensure that active sessions are immediately migrated to the new version. This includes the following behavior:
+{{< include ../upgrade/includes/upgrade-behavior.qmd >}}
 
-- Running RStudio Pro Sessions are suspended so that future interactions with the Workbench server automatically launch the updated RStudio Pro Session binary
-- Currently connected browser clients are notified that a new version is available and automatically refresh themselves.
-- The core Workbench server binary is restarted
- 
-When load balancing is configured upgrading multiple nodes may cause brief glitches if you upgrade each Workbench node one at a time. This is due to the possibility of two Workbench nodes with different versions trying to coordinate. If some downtime is acceptable, we recommend taking all nodes offline before upgrading.
+To upgrade to a new version of Posit Workbench, please use our [Upgrade](../upgrade/upgrade.qmd) documentation.
 
-To upgrade to a new version of Posit Workbench you simply install the new version:
-
-:::{.panel-tabset}
-# Debian/Ubuntu
-
-```bash
-$ sudo gdebi <posit-workbench-package.deb>
-```
-
-# RedHat/CentOS:
-
-```bash
-$ sudo yum install <posit-workbench-package.rpm>
-```
-
-# openSUSE/SLES:
-
-```bash
-$ sudo zypper install <posit-workbench-package.rpm>
-```
-:::

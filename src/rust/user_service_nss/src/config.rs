@@ -1,0 +1,147 @@
+/*
+ * config.rs
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from RStudio pursuant
+ * to the terms of a commercial license agreement with RStudio, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+/// Config struct that holds the config values
+pub struct Config {
+    pub workbench_server_address: String,
+}
+
+/// Parse a config string into a Config struct
+/// The config string is a series of lines, each line is a key=value pair
+/// The only required key is server-address
+/// Comments (starting with #) and blank lines are ignored
+///
+/// # Arguments
+///
+/// * `config_string` - A string containing the config
+///
+/// # Returns
+///
+/// Result<Config, String> - A Config struct or an error message
+///
+/// # Example
+///
+/// ```
+/// let config_string = "server-address=https://localhost";
+/// let config = Config::new(config_string).unwrap();
+/// assert_eq!(config.workbench_server_address, "https://localhost");
+/// ```
+impl Config {
+    pub fn new(config_string: &str) -> Result<Config, String> {
+        let mut config = Config {
+            workbench_server_address: String::new(),
+        };
+
+        for line in config_string.lines() {
+            if line.trim().is_empty() {
+                continue;
+            }
+            if line.starts_with("#") {
+                continue;
+            }
+            let mut split = line.trim().split('=');
+            let key = split.next().ok_or("Invalid config line")?.trim();
+            let value = split.next().ok_or("Invalid config line")?.trim();
+
+            match key {
+                "server-address" => {
+                    config.workbench_server_address = value.to_string()
+                }
+                _ => continue,
+            }
+        }
+
+        if config.workbench_server_address.is_empty() {
+            return Err("server-address is required".to_string());
+        }
+
+        Ok(config)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_config() {
+        let config_string = "server-address=https://localhost";
+        let config = Config::new(config_string).unwrap();
+        assert_eq!(config.workbench_server_address, "https://localhost");
+    }
+
+    #[test]
+    fn test_ignore_invalid_keys() {
+        let config_string =
+            "server-address=https://localhost\ninvalid_key=invalid_value";
+        let config = Config::new(config_string).unwrap();
+        assert!(config.workbench_server_address == "https://localhost");
+    }
+
+    #[test]
+    fn test_empty_config() {
+        let config_string = "";
+        let config = Config::new(config_string);
+        assert!(config.is_err());
+    }
+
+    #[test]
+    fn test_empty_line_config() {
+        let config_string = "\n\n\n";
+        let config = Config::new(config_string);
+        assert!(config.is_err());
+    }
+
+    #[test]
+    fn test_empty_line_config_with_valid_line() {
+        let config_string = "\n\n\nserver-address=https://localhost";
+        let config = Config::new(config_string).unwrap();
+        assert_eq!(config.workbench_server_address, "https://localhost");
+    }
+
+    #[test]
+    fn test_empty_line_config_with_invalid_line() {
+        let config_string = "\n\n\ninvalid_key=invalid_value";
+        let config = Config::new(config_string);
+        assert!(config.is_err());
+    }
+
+    #[test]
+    fn test_config_with_spaces() {
+        let config_string = "  server-address = https://localhost  ";
+        let config = Config::new(config_string).unwrap();
+        assert_eq!(config.workbench_server_address, "https://localhost");
+    }
+
+    #[test]
+    fn test_missing_value() {
+        let config_string = "server-address=";
+        let config = Config::new(config_string);
+        assert!(config.is_err());
+    }
+
+    #[test]
+    fn test_missing_key() {
+        let config_string = "=https://localhost";
+        let config = Config::new(config_string);
+        assert!(config.is_err());
+    }
+
+    #[test]
+    fn test_allow_comments_in_config() {
+        let config_string = "# This is a comment\nserver-address=https://localhost";
+        let config = Config::new(config_string).unwrap();
+        assert_eq!(config.workbench_server_address, "https://localhost");
+    }
+}

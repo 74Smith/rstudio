@@ -4,12 +4,13 @@
   "description": "run snyk scans across the codebase",
   "main": "out/snyk-test.js",
   "scripts": {
-    "prestart": "./prepare-nginx.sh",
+    "prestart": "./prepare-deps.sh",
     "start": "tsc && node ./out/snyk-test.js",
     "test": "npm run start",
     "build": "tsc",
-    "premonitor": "./prepare-nginx.sh",
+    "premonitor": "./prepare-deps.sh",
     "monitor": "tsc && node ./out/snyk-monitor.js",
+    "preboms": "./prepare-deps.sh",
     "boms": "tsc && node ./out/snyk-boms.js",
     "build-bom-schema": "tsc --project tsconfig.bom.json && node ./out/build-bom-schema.js"
   },

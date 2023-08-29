@@ -744,6 +744,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String saveFilesBeforeBuildDescription();
 
    /**
+    * Whether RStudio should save and reload the R workspace when building the project.
+    */
+   @DefaultStringValue("Save and reload R workspace on build")
+   String saveAndReloadWorkspaceOnBuildTitle();
+   @DefaultStringValue("Whether RStudio should save and reload the R workspace when building the project.")
+   String saveAndReloadWorkspaceOnBuildDescription();
+
+   /**
     * The default editor font size, in points.
     */
    @DefaultStringValue("Editor font size (points)")
@@ -1166,6 +1174,22 @@ public interface UserPrefsAccessorConstants extends Constants {
    String terminalTrackEnvironmentDescription();
 
    /**
+    * Environment variables which should be ignored when tracking changed to environment variables within a Terminal. Environment variables in this list will not be saved when a Terminal instance is saved and restored.
+    */
+   @DefaultStringValue("Ignored environment variables")
+   String terminalIgnoredEnvironmentVariablesTitle();
+   @DefaultStringValue("Environment variables which should be ignored when tracking changed to environment variables within a Terminal. Environment variables in this list will not be saved when a Terminal instance is saved and restored.")
+   String terminalIgnoredEnvironmentVariablesDescription();
+
+   /**
+    * Enabled Terminal hooks? Required for Python terminal integration, which places the active version of Python on the PATH in new Terminal sessions.
+    */
+   @DefaultStringValue("Enable Terminal hooks")
+   String terminalHooksTitle();
+   @DefaultStringValue("Enabled Terminal hooks? Required for Python terminal integration, which places the active version of Python on the PATH in new Terminal sessions.")
+   String terminalHooksDescription();
+
+   /**
     * Terminal bell style
     */
    @DefaultStringValue("Terminal bell style")
@@ -1332,6 +1356,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String gitDiffIgnoreWhitespaceTitle();
    @DefaultStringValue("Whether to ignore whitespace when generating diffs of version controlled files.")
    String gitDiffIgnoreWhitespaceDescription();
+
+   /**
+    * Whether to sign git commits.
+    */
+   @DefaultStringValue("Sign git commits")
+   String gitSignedCommitsTitle();
+   @DefaultStringValue("Whether to sign git commits.")
+   String gitSignedCommitsDescription();
 
    /**
     * Whether double-clicking should select a word in the Console pane.

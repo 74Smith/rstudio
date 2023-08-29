@@ -753,6 +753,8 @@ void Options::resolveOverlayOptions()
    resolvePath(installPath_,
                &overlayOptions_[kWorkspacesWwwPath]);
    resolvePath(installPath_,
+               &overlayOptions_[kUserServicePath]);
+   resolvePath(installPath_,
                &overlayOptions_[kFilebasePath]);
    resolvePath(installPath_,
                &overlayOptions_[kAuthOpenIdBinPath]);

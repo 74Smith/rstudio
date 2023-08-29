@@ -613,6 +613,12 @@
             "title": "Save files before building",
             "description": "Whether to save all open, unsaved files before building the project."
         },
+        "save_and_reload_workspace_on_build": {
+            "type": "boolean",
+            "default": true,
+            "title": "Save and reload R workspace on build",
+            "description": "Whether RStudio should save and reload the R workspace when building the project."
+        },
         "font_size_points": {
             "type": "number",
             "default": 10.0,
@@ -931,6 +937,19 @@
             "title": "Save and restore system environment in Terminal tab",
             "description": "Whether to track and save changes to system environment variables in the Terminal."
         },
+        "terminal_ignored_environment_variables": {
+            "type": "array",
+            "items": { "type": "string" },
+            "default": [],
+            "title": "Ignored environment variables",
+            "description": "Environment variables which should be ignored when tracking changed to environment variables within a Terminal. Environment variables in this list will not be saved when a Terminal instance is saved and restored."
+        },
+        "terminal_hooks": {
+            "type": "boolean",
+            "default": true,
+            "title": "Enable Terminal hooks",
+            "description": "Enabled Terminal hooks? Required for Python terminal integration, which places the active version of Python on the PATH in new Terminal sessions."
+        },
         "terminal_bell_style": {
             "type": "string",
             "enum": ["none", "sound"],
@@ -1087,6 +1106,12 @@
             "default": false,
             "title": "Ignore whitespace in VCS diffs",
             "description": "Whether to ignore whitespace when generating diffs of version controlled files."
+        },
+        "git_signed_commits": {
+            "type": "boolean",
+            "default": false,
+            "title": "Sign git commits",
+            "description": "Whether to sign git commits."
         },
         "console_double_click_select": {
             "type": "boolean",

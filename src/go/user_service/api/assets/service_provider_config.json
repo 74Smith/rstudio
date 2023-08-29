@@ -1,0 +1,23 @@
+{
+  "schemas": ["urn:ietf:params:scim:schemas:core:2.0:ServiceProviderConfig"],
+  "documentationUri": "",
+  "patch": {
+    "supported": true
+  },
+  "bulk": {
+    "supported": false
+  },
+  "filter": {
+    "supported": true
+  },
+  "changePassword": {
+    "supported": false
+  },
+  "sort": {
+    "supported": true
+  },
+  "etag": {
+    "supported": true
+  },
+  "authenticationSchemes": []
+}

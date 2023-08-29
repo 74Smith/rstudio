@@ -33,7 +33,7 @@ website:
       - text: "Guides"
         menu:
           - text: "Workbench Install Guide"
-            url: 'https://docs.posit.co/rsw/installation/'
+            url: 'https://docs.posit.co/ide/server-pro/getting_started/installation/'
           - text: "Workbench User Guide"
             url: 'https://docs.posit.co/ide/server-pro/user/'
           - text: "RStudio Open Source User Guide"
@@ -56,16 +56,32 @@ website:
     search: true
     pinned: false
     contents:
+      - text: "Introduction"
+        href: index.qmd
       - section: "Getting Started"
         contents:
-          - text: "Introduction"
-            href: index.qmd
+          - getting_started/requirements.qmd
           - getting_started/installation.qmd
           - getting_started/kubernetes_installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
-          - text: "Support"
-            href: getting_started/support.qmd
+      - text: "Networking"
+        href: getting_started/networking.qmd
+      - section: "License Management"
+        contents:
+          - license_management/license_management.qmd
+          - text: "License Activation"
+            href: license_management/license_activation_and_details.qmd
+          - license_management/connectivity_requirements.qmd
+          - license_management/evaluations.qmd
+          - license_management/floating_licensing.qmd
+          - license_management/userspace_licensing.qmd
+      - section: "Upgrade"
+        contents:
+          - text: "Upgrade Workbench"
+            href: upgrade/upgrade.qmd   
+          - text: "Upgrade RStudio Server to Workbench"
+            href: upgrade/upgrade-from-open-source.qmd   
       - text: "---"
       - section: "Server Management"
         contents:
@@ -174,15 +190,6 @@ website:
           - auditing_and_monitoring/auditing_configuration.qmd
           - auditing_and_monitoring/monitoring_configuration.qmd
           - auditing_and_monitoring/server_health_checks.qmd
-      - section: "License Management"
-        contents:
-          - license_management/license_management.qmd
-          - text: "License Activation"
-            href: license_management/license_activation_and_details.qmd
-          - license_management/connectivity_requirements.qmd
-          - license_management/evaluations.qmd
-          - license_management/floating_licensing.qmd
-          - license_management/userspace_licensing.qmd
       - section: "Data Connectivity"
         contents:
           - data_connectivity/data_connectivity.qmd
@@ -236,6 +243,9 @@ website:
           - reference/launcher_conf.qmd
           - reference/rserver_conf.qmd
           - reference/rsession_conf.qmd
+      - text: "---"
+      - text: "Support"
+        href: getting_started/support.qmd
   page-footer:
     left: |
       Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
@@ -265,6 +275,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     toc: true
     code-overflow: scroll
+    format-links: false
 
   pdf:
     toc: true

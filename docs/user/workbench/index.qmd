@@ -15,7 +15,7 @@ Posit Workbench also allows users to:
 
 Users can choose between four different IDEs:
 
-1. [RStudio Pro](https://www.rstudio.com/products/rstudio/download/)
+1. [RStudio Pro](https://posit.co/products/open-source/rstudio/)
 1. [VS Code](https://code.visualstudio.com)
 1. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
 1. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
@@ -29,5 +29,5 @@ This guide describes how to utilize Posit Workbench's functionality once it is c
 This guide is intended for Posit Workbench users (e.g., data scientists). 
 
 :::{.callout-note}
-This guide is intended for Posit Workbench users. If you are a Posit Workbench administrator, please refer to the [Posit Workbench Administrator Guide](https://docs.rstudio.com/ide/server-pro/).
+This guide is intended for Posit Workbench users. If you are a Posit Workbench administrator, please refer to the [Posit Workbench Administrator Guide](https://docs.posit.co/ide/server-pro/).
 :::

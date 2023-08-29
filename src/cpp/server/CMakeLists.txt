@@ -88,6 +88,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherRpc.cpp
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
+   auth/ServerLoginStateStore.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    job_launcher/Job.cpp
@@ -105,9 +106,15 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    load_balancer/NodeSelector.cpp
    load_balancer/NodeStatus.cpp
    load_balancer/SessionProxy.cpp
+   openid_auth/OAuthRedirectHandler.cpp
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
+   user_service/AuthTokenStore.cpp
+   user_service/NssConfig.cpp
+   user_service/UserService.cpp
+   user_service/UserServiceProcessOptions.cpp
+   user_service/UserServiceRpc.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp
@@ -317,7 +324,7 @@ if (UNIX AND NOT APPLE)
    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_UPSTART_PROFILE_REDHAT}
            DESTINATION ${RSERVER_UPSTART_DIR})
 
-    # install configured systemd profile
+   # install configured systemd profile
    set(RSERVER_SYSTEMD_DIR "extras/systemd")
    set(RSERVER_SYSTEMD_PROFILE "${RSERVER_SYSTEMD_DIR}/rstudio-server.service")
    configure_file(${CMAKE_CURRENT_SOURCE_DIR}/${RSERVER_SYSTEMD_PROFILE}.in
@@ -329,6 +336,12 @@ if (UNIX AND NOT APPLE)
                   ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_SYSTEMD_PROFILE_REDHAT})
    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${RSERVER_SYSTEMD_PROFILE_REDHAT}
            DESTINATION ${RSERVER_SYSTEMD_DIR})
+
+   # install node
+   install(
+      DIRECTORY "${RSTUDIO_DEPENDENCIES_DIR}/common/node/${RSTUDIO_NODE_VERSION}/"
+      DESTINATION "${RSTUDIO_INSTALL_BIN}/node"
+      USE_SOURCE_PERMISSIONS)
 
    # install default rserver.conf file
    set(RSERVER_RSERVER_CONF_FILE "${RSERVER_CONF_DIR}/rserver.conf")
@@ -422,9 +435,15 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationOverlayTests.cpp
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
+     auth/ServerLoginStateStoreTests.cpp
      jupyter/JupyterTests.cpp
+     openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp
      openid_auth/TokenStoreTests.cpp
+     user_service/AuthTokenStoreTests.cpp
+     user_service/NssConfigTests.cpp
+     user_service/UserServiceProcessOptionsTests.cpp
+     user_service/UserServiceRpcTests.cpp
      vscode/VSCodeTests.cpp
   )
 

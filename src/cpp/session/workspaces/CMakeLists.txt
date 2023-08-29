@@ -65,7 +65,8 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
 else()
    # exclude debug files in other builds
    install(DIRECTORY www-workspaces DESTINATION ${RSTUDIO_INSTALL_SUPPORTING}
-      PATTERN "debug.*" EXCLUDE)
+      PATTERN "debug.*" EXCLUDE
+      PATTERN ".gitignore" EXCLUDE)
 endif()
 
 

@@ -21,6 +21,7 @@ RUN dnf install -y \
     curl-minimal \
     expect \
     fakeroot \
+    freetype-devel \
     fuse-libs \
     gcc \
     gcc-c++ \
@@ -37,6 +38,9 @@ RUN dnf install -y \
     libcap-devel \ 
     libcurl-devel \
     libffi \
+    libjpeg-turbo-devel \
+    libpng-devel \
+    libtiff-devel \
     libuser-devel \
     libuuid-devel \
     llvm-devel \
@@ -59,9 +63,15 @@ RUN dnf install -y \
     sudo \
     valgrind \
     wget \
+    whois \
     xml-commons-apis \
     xorg-x11-server-Xvfb \
     zlib-devel
+
+# The latest redhat build of java-11-openjdk (11.0.20.0.8-2.el9) is missing a dependency on tzdata-java
+# https://bugzilla.redhat.com/show_bug.cgi?id=2225018 
+# use the workaround until they resolve the issue
+RUN dnf install -y tzdata-java
 
 # ensure we use the java 11 compiler to build GWT
 ENV JAVA_HOME=/usr/lib/jvm/java-11-openjdk
@@ -112,6 +122,14 @@ RUN cd /opt/rstudio-tools/dependencies/common && /bin/bash ./install-quarto
 # set github login from build argument if defined
 ARG GITHUB_LOGIN
 ENV RSTUDIO_GITHUB_LOGIN=$GITHUB_LOGIN
+
+# Set Rust environment variables
+ENV PATH="/opt/rstudio-tools/dependencies/common/overlay/rust/bin:${PATH}"
+ENV CARGO_HOME="/opt/rstudio-tools/dependencies/common/overlay/rust"
+ENV RUSTUP_HOME="/opt/rstudio-tools/dependencies/common/overlay/rust"
+RUN if [ -d "/opt/rstudio-tools/dependencies/common/overlay/rust" ]; then \
+    chmod -R 777 /opt/rstudio-tools/dependencies/common/overlay/rust \
+    ; fi
 
 # remove any previous users with conflicting IDs
 ARG JENKINS_GID=999
