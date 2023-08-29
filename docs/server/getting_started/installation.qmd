@@ -58,50 +58,50 @@ If you have multiple load-balanced instances of Workbench, a Postgres metadata d
 :::
 
 
-- Download and install Workbench version {{< var buildType >}} {{< var version >}}:
+- Download and install Workbench version {{< var version >}}:
 
 
 ::: {.panel-tabset}
 ## RHEL 9
 ```bash
-$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var buildType >}} {{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var buildType >}} {{< var version >}}-x86_64.rpm
+$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## RHEL 8
 ```bash
-$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var buildType >}} {{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var buildType >}} {{< var version >}}-x86_64.rpm
+$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## RHEL/CentOS 7 / Amazon Linux 2"
 ```bash
-$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var buildType >}} {{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var buildType >}} {{< var version >}}-x86_64.rpm
+$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
 ## Ubuntu 22
 ```bash
 $ sudo apt-get install gdebi-core
-$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var buildType >}} {{< var version >}}-amd64.deb
-$ sudo gdebi rstudio-workbench-{{< var buildType >}} {{< var version >}}-amd64.deb
+$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
 ## Ubuntu 20 / Debian 10/11
 ```bash
 $ sudo apt-get install gdebi-core
-$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-On installation, the Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configurat{{< var buildType >}} {{< var version >}}ion to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
--amd64.deb
-$ sudo gdebi rstudio-workbench-{{< var buildType >}} {{< var version >}}-amd64.deb
+$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
 ## SUSE 15 SP4 / openSUSE 15.4
 ```bash
-$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var buildType >}} {{< var version >}}-x86_64.rpm
-$ sudo zypper install rstudio-workbench-{{< var buildType >}} {{< var version >}}-x86_64.rpm
+$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
+$ sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
 ```
 :::
 
+Upon installation, Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
 
 For additional information, please see the [Workbench Administration Guide Appendix](../reference/rserver_conf.html).
 
