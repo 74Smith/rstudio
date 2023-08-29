@@ -1057,33 +1057,32 @@ fn test_shadow_get_entry_by_name_404_not_found() {
     mock_request.assert();
 }
 
-const CONF_TEST_PATH: &str = "/tmp/pwb.conf";
-
 #[test]
 #[serial]
 fn test_get_users_api_url_no_file() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    assert_eq!(get_users_api_url(CONF_TEST_PATH), None);
+    assert_eq!(get_users_api_url(&None), None);
+}
+
+fn get_config(conf: &str) -> Option<config::Config> {
+    match config::Config::new(conf) {
+        Ok(config) => Some(config),
+        Err(_) => None,
+    }
 }
 
 #[test]
 #[serial]
 fn test_get_users_api_url_invalid_url() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(CONF_TEST_PATH, "invalid config");
-    assert_eq!(get_users_api_url(CONF_TEST_PATH), None);
+    let conf = get_config("invalid config");
+    assert_eq!(get_users_api_url(&conf), None)
 }
 
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address=http://localhost",
-    );
+    let conf = get_config("server-address=http://localhost");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "http://localhost/scim/v2/Users"
     );
 }
@@ -1091,13 +1090,9 @@ fn test_get_users_api_url_valid_url() {
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url_with_trailing_slash() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address=http://localhost/",
-    );
+    let conf = get_config("server-address=http://localhost/");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "http://localhost/scim/v2/Users"
     );
 }
@@ -1105,13 +1100,9 @@ fn test_get_users_api_url_valid_url_with_trailing_slash() {
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url_with_trailing_slashes() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address = http://localhost///",
-    );
+    let conf = get_config("server-address = http://localhost///");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "http://localhost/scim/v2/Users"
     );
 }
@@ -1119,13 +1110,9 @@ fn test_get_users_api_url_valid_url_with_trailing_slashes() {
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url_with_path() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address=http://localhost/api",
-    );
+    let conf = get_config("server-address=http://localhost/api");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "http://localhost/api/scim/v2/Users"
     );
 }
@@ -1133,13 +1120,9 @@ fn test_get_users_api_url_valid_url_with_path() {
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url_with_path_and_trailing_slash() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address=http://localhost/api/",
-    );
+    let conf = get_config("server-address=http://localhost/api/");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "http://localhost/api/scim/v2/Users"
     );
 }
@@ -1147,13 +1130,9 @@ fn test_get_users_api_url_valid_url_with_path_and_trailing_slash() {
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url_with_path_and_trailing_slashes() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address=http://localhost/api///",
-    );
+    let conf = get_config("server-address=http://localhost/api///");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "http://localhost/api/scim/v2/Users"
     );
 }
@@ -1161,21 +1140,16 @@ fn test_get_users_api_url_valid_url_with_path_and_trailing_slashes() {
 #[test]
 #[serial]
 fn test_get_users_api_url_invalid_url_with_empty_file() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(CONF_TEST_PATH, "");
-    assert_eq!(get_users_api_url(CONF_TEST_PATH), None);
+    let conf = get_config("");
+    assert_eq!(get_users_api_url(&conf), None);
 }
 
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url_with_https() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address=https://localhost",
-    );
+    let conf = get_config("server-address=https://localhost");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "https://localhost/scim/v2/Users"
     );
 }
@@ -1183,13 +1157,57 @@ fn test_get_users_api_url_valid_url_with_https() {
 #[test]
 #[serial]
 fn test_get_users_api_url_valid_url_with_newlines() {
-    let _ = std::fs::remove_file(CONF_TEST_PATH);
-    let _ = std::fs::write(
-        CONF_TEST_PATH,
-        "server-address=http://localhost\ninvalidkey=invalidvalue",
-    );
+    let conf = get_config("server-address=http://localhost\ninvalidkey=invalidvalue");
     assert_eq!(
-        get_users_api_url(CONF_TEST_PATH).unwrap().as_str(),
+        get_users_api_url(&conf).unwrap().as_str(),
         "http://localhost/scim/v2/Users"
     );
+}
+
+#[test]
+#[serial]
+fn test_get_auth_token_none() {
+    assert_eq!(get_auth_token(&None, false), None);
+}
+
+const USER_TOKEN_TEST_PATH: &str = "/tmp/user-token";
+const ADMIN_TOKEN_TEST_PATH: &str = "/tmp/admin-token";
+
+#[test]
+#[serial]
+fn test_get_auth_token_empty() {
+    let conf = get_config("");
+    assert_eq!(get_auth_token(&conf, false), None);
+}
+
+#[test]
+#[serial]
+fn test_get_user_token() {
+    let conf = get_config("server-address=http://localhost\nuser-token-path=/tmp/user-token\nadmin-token-path=/tmp/admin-token");
+    let _ = std::fs::remove_file(ADMIN_TOKEN_TEST_PATH);
+    let _ = std::fs::write(ADMIN_TOKEN_TEST_PATH, "admin");
+    let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
+    let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
+    assert_eq!(get_auth_token(&conf, false), Some("user".to_owned()));
+}
+
+#[test]
+#[serial]
+fn test_get_admin_token() {
+    let conf = get_config("server-address=http://localhost\nadmin-token-path=/tmp/admin-token");
+    let _ = std::fs::remove_file(ADMIN_TOKEN_TEST_PATH);
+    let _ = std::fs::write(ADMIN_TOKEN_TEST_PATH, "admin");
+    let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
+    let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
+    assert_eq!(get_auth_token(&conf, true), Some("admin".to_owned()));
+}
+
+#[test]
+#[serial]
+fn test_user_token_returned_for_root_if_no_admin_token() {
+    let conf = get_config("server-address=http://localhost\nuser-token-path=/tmp/user-token");
+    let _ = std::fs::remove_file(ADMIN_TOKEN_TEST_PATH);
+    let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
+    let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
+    assert_eq!(get_auth_token(&conf, true), Some("user".to_owned()));
 }

@@ -26,7 +26,8 @@ test_context("NssConfig Tests")
 {
    test_that("Valid configuration")
    {
-      const auto config = "server-address=http://localhost";
+      const auto config = "server-address=http://localhost\nadmin-token-path=/"
+                          "tmp/admin-token\nuser-token-path=/tmp/user-token";
       expect_false(validateConfig(config));
    }
 
