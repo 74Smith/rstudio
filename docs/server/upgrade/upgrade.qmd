@@ -27,9 +27,7 @@ Your environment must be running RStudio Server Pro or Posit Workbench version 1
 
 ## Before you begin
 
-These upgrade procedures are not incremental, however you must review each section to verify that you do not have to perform an incremental upgrade and satisfy requirements prior to upgrading to your desired version.
-
-Since these procedures are not necessarily incremental, you may only need to complete the section for the version that you wish to upgrade to. For example, if you wish to upgrade to versions 2023.06.1+, then you *do not* need to complete any additional upgrade procedures prior performing the upgrade.
+These upgrade procedures are not incremental, however, you must review each section to verify that you are not using any deprecated configurations.
 
 Additionally:
 
