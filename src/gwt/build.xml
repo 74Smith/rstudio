@@ -180,6 +180,8 @@
               value="js/databricks"/>
          <arg value="run"/>
          <arg value="build"/>
+         <arg value="--"/>
+         <arg value="--emptyOutDir"/>
       </exec>
    </target>
 

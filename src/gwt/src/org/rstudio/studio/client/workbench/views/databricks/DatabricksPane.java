@@ -115,7 +115,7 @@ public class DatabricksPane extends WorkbenchPane
       // Debug.log("DatabricksPane.onMessage: method = " + method);
       // TODO: clean up handling and separate handling for each method
       switch (method) {
-         case DatabricksMessageMethod.INIT:
+         case DatabricksMessageMethod.THEME:
             // TODO: get theme from user prefs and send theme info (uncomment code below)
             // For now, we explicitly set the theme with sample values
             DatabricksThemeResponseParams themeParams = DatabricksThemeResponseParams.create();
@@ -124,8 +124,7 @@ public class DatabricksPane extends WorkbenchPane
             postMessage(
                frame_.getWindow(),
                origin,
-               DatabricksUiRpcMessage.create(
-                  DatabricksMessageMethod.THEME,
+               DatabricksUiRpcMessage.createResponse(
                   themeParams.getTheme(),
                   id
                )
@@ -147,8 +146,7 @@ public class DatabricksPane extends WorkbenchPane
                      postMessage(
                         frame_.getWindow(),
                         origin,
-                        DatabricksUiRpcMessage.create(
-                           DatabricksMessageMethod.DIALOG,
+                        DatabricksUiRpcMessage.createResponse(
                            responseParams,
                            id
                         )
@@ -181,8 +179,7 @@ public class DatabricksPane extends WorkbenchPane
             postMessage(
                frame_.getWindow(),
                origin,
-               DatabricksUiRpcMessage.create(
-                  DatabricksMessageMethod.LIST_CLUSTERS,
+               DatabricksUiRpcMessage.createResponse(
                   DatabricksClusterListResponseParams.create(),
                   id
                )

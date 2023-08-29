@@ -23,14 +23,28 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
     /**
      * Create a DatabricksMessageData object
      * @param method The request or response method. See DatabricksMessageMethod.java
-     * @param params The data to send as part of the request or response
+     * @param params The data to send as part of the request
      * @param id The ID of the request or response
      * @return
      */
-    public static DatabricksUiRpcMessage create(String method, JavaScriptObject params, String id) {
+    public static DatabricksUiRpcMessage createRequest(String method, JavaScriptObject params, String id) {
         DatabricksUiRpcMessage data = create();
         data.setMethod(method);
         data.setParams(params);
+        data.setId(id);
+        data.setJsonrpc("2.0"); // Should always be "2.0"
+        return data;
+    }
+
+    public static DatabricksUiRpcMessage createResponse(JavaScriptObject result, String id) {
+    /**
+     * Create a DatabricksMessageData object
+     * @param result The data to send as part of the response
+     * @param id The ID of the request or response
+     * @return
+     */
+        DatabricksUiRpcMessage data = create();
+        data.setResult(result);
         data.setId(id);
         data.setJsonrpc("2.0"); // Should always be "2.0"
         return data;
@@ -46,6 +60,14 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
 
     public final native String getMethod() /*-{
         return this.method;
+    }-*/;
+
+    public final native void setResult(JavaScriptObject result) /*-{
+        this.result = result;
+    }-*/;
+
+    public final native JavaScriptObject getResult() /*-{
+        return this.result;
     }-*/;
 
     public final native void setParams(JavaScriptObject params) /*-{

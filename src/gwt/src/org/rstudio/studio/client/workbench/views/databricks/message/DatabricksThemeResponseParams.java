@@ -42,7 +42,7 @@ public class DatabricksThemeResponseParams extends JavaScriptObject {
          'header-fg': '#3C474D',
          'header-border': '#D6DADC',
          'header-bottom-border': 'var(--header-border)',
-         'row-bottom-border': 'var(--header-border)',
+         'row-bottom-border': 'var(--white)',
          'button-bg': '#000000',
          'button-fg': '#000000',
          'button-hover-bg': '#D6E9F8',
