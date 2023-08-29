@@ -6,4 +6,13 @@ aliases:
 
 By default, Workbench uses port 8787 for HTTP and port 443 for HTTPS.
 
+## Custom ports
+
 To configure custom network ports, see the [Network Ports and Address](../access_and_security/network_port_and_address.html) section.
+
+## Outbound access
+
+For online license activation, you need to allow outbound access to wyday.com.
+
+Please see the [Outbound access > Licensing](https://docs.posit.co/networking/#licensing) section for granting access.
+
