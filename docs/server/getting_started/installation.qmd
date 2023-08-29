@@ -168,14 +168,3 @@ We offer the following integration options:
   - [Multiple Python Versions](https://docs.rstudio.com/rsw/integration/jupyter-multiple-python-versions/)
   
 See the Job Launcher Administration documentation [here](../job_launcher/job_launcher.html).
-
-### Previous versions
-
-We understand that older configurations may be incompatible with newer versions of our products. If you require a previous version, we have several supported versions available on our [Previous Versions](https://docs.posit.co/previous-versions/rstudio/) page.
-
-Please consider:
-
-- Posit is limited on the support that we can provide for older versions
-- If you are using an older version and run into any issues, you may be asked to upgrade to receive support
-
-Please review our [Support Agreement](https://www.posit.co/about/support-agreement/) for more detail on our product support policy.
