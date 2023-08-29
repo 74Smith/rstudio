@@ -33,7 +33,7 @@ website:
       - text: "Guides"
         menu:
           - text: "Workbench Install Guide"
-            url: 'https://docs.posit.co/rsw/installation/'
+            url: 'https://docs.posit.co/ide/server-pro/getting_started/installation/'
           - text: "Workbench User Guide"
             url: 'https://docs.posit.co/ide/server-pro/user/'
           - text: "RStudio Open Source User Guide"
