@@ -6,8 +6,6 @@ aliases:
 
 {{< include ../_snippets/default-ports.qmd >}}
 
-For additional information, such as configuring a custom port, see the [Network Port and Address](../access_and_security/network_port_and_address.qmd) section.
-
 ## Configuring a custom HTTP port
 
 To configure Workbench to listen on a different port, modify the `www-port` option in `rserver.conf` and restart Workbench. For example: 
