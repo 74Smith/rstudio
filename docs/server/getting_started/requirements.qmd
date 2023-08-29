@@ -61,7 +61,13 @@ For additional information, such as configuring a custom port, see the [Network 
 - Safari
 - Firefox
 
-## Python & R
+## R & Python
+
+### R
+
+- Workbench requires an installation of R version 3.3.0, or higher. 
+- We recommend installing multiple versions of R:
+  - Review the [Installing R](../r/installing_r.qmd) for information about installing R and why we recommend installing multiple versions of R.
 
 ### Python
 
@@ -73,13 +79,6 @@ For additional information, such as configuring a custom port, see the [Network 
 :::{.callout-note}
 RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice.
 :::
-
-### R
-
-- Workbench requires an installation of R version 3.3.0, or higher. 
-- We recommend installing multiple versions of R:
-  - Review the [Installing R](../r/installing_r.qmd) for information about installing R and why we recommend installing multiple versions of R.
-
 
 ## Database Connectivity
 
