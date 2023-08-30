@@ -33,7 +33,7 @@ The following sections of this guide assume that the reader has a working knowle
 
 ## Planning and preparation
 
-There are several planning and preparation steps that should be performed ahead of the deployment sequence.
+Several planning and preparation steps should be performed ahead of the deployment sequence.
 
 ### Pull the Helm charts used in this guide
 
@@ -52,7 +52,7 @@ helm repo update
 
 ### Shared storage capacity verification
 
-When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of combined storage in our [Recommended system requirements](../requirements.html#recommended-system-requirements).
+When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This is used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of combined storage in our [Recommended system requirements](../requirements.html#recommended-system-requirements).
 
 ### Posit Workbench license validation
 
