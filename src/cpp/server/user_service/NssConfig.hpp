@@ -23,7 +23,8 @@ namespace server {
 namespace user_service {
 namespace nss {
 
-core::Error validateConfig(const std::string& config);
+core::Error validateNsswitchConfig(const std::string& config);
+core::Error validateWorkbenchConfig(const std::string& config);
 
 } // namespace nss
 } // namespace user_service
