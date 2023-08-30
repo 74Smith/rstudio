@@ -64,7 +64,7 @@ To request a separate evaluation license, you can email Customer Success or sale
 
 ### Create a namespace for Posit Workbench
 
-You need a Kubernetes namespace for Posit Workbench. We recommend creating a new one called `posit-workbench` or having a cluster administrator create one on your behalf.
+A Kubernetes namespace is required for Posit Workbench. We recommend creating a new one called `posit-workbench` or having a cluster administrator create one on your behalf.
 
 This can be accomplished with the following commands:
 
@@ -78,7 +78,7 @@ kubectl config set-context --current --namespace=posit-workbench
 
 ### Create a `StorageClass` with `ReadWriteMany` access
 
-Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/storage/storage-classes/) backed by POSIX-compliant `PersistentVolume` (`PV`) storage that supports symlinks and `ReadWriteMany` access. This storage class is used by `PersistentVolumeClaim` (`PVC`) objects to either dynamically provision `PV` objects or use static `PV` objects for user home directory storage and Workbench shared storage.
+Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/storage/storage-classes/) backed by POSIX-compliant `PersistentVolume` (`PV`) storage that supports symlinks and `ReadWriteMany` access. This storage class is used by `PersistentVolumeClaim` (`PVC`) objects to either dynamically provision `PV` objects or use static `PV` objects for user home directory storage, and Workbench shared storage.
 
 ## Configure Helm chart values
 
@@ -86,7 +86,7 @@ Posit maintains a [Helm chart](https://github.com/rstudio/helm/tree/main/charts/
 
 The `values.yaml` file is used to override defaults specified within the Helm chart. The steps below will help you set the values for the initial deployment.
 
-The `config` section of your `values.yaml` allows for setting application configuration options in one section where they are converted to the correct format and mounted to the right location. To see a full list of how certain configuration values are translated into specific files and mounts see the [Configuration files](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#configuration-files) section of the Helm chart README.
+The `config` section of your `values.yaml` allows for setting application configuration options in one section which are converted to the correct format and mounted to the right location. To see a full list of how certain configuration values are translated into specific files and mounts, see the [Configuration files](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#configuration-files) section of the Helm chart README.
 
 ### Create your initial values.yaml file
 
@@ -170,6 +170,7 @@ config:
 ```
 
 ::: {.callout-warning}
+## Caution
 For initial deployment and testing the sample `values.yaml` file includes the setting `userCreate: true`. This creates a test user `rstudio` with a password of `rstudio`. This should only be used for initial install verification and not used in production. See the [user provisioning](#setup-user-provisioning) section for more information about user provisioning setup considerations. When setting up user provisioning, `userCreate` should then be set to `false`.
 :::
 
@@ -189,7 +190,7 @@ helm show values rstudio/rstudio-workbench
 To complete your installation of Posit Workbench within Kubernetes, run the following commands:
 
 ::: {.callout-note}
-The following variables can be defined in the `values.yaml`, but for security reasons, we recommend passing them as a part of the `helm install` command instead.
+The following variables can be defined in the `values.yaml`, but for security reasons, we recommend passing them as a part of the `helm install` command instead:
 
 - Posit Workbench license key (`license.key`), license file (`license.file.contents`), or license server (`license.server`)
 - PostgreSQL database password (`config.secret.database.conf.password`)
@@ -251,7 +252,11 @@ helm upgrade --install rstudio-workbench-prod \
 
 To ensure a stable production deployment please:
 
-- Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag. *IMPORTANT: This protects you from breaking changes*, for example to pin the release to version 0.6.2 add the `--version=0.6.2` flag to your `helm upgrade --install` command.
+- Ensure you "pin" the version of the Helm chart that you are using. You can do this using the `helm dependency` command and the associated "Chart.lock" files or the `--version` flag. 
+  
+  :::{.callout-important}
+  Pinning the version protects you from breaking changes. For example, to pin the release to version 0.6.2 add the `--version=0.6.2` flag to your `helm upgrade --install` command.
+  :::
 - Use `helm diff upgrade` before upgrading, to avoid breaking changes. This requires the [helm-diff](https://github.com/databus23/helm-diff) plugin.
 - Pay close attention to the Helm chart [`NEWS.md`](https://github.com/rstudio/helm/blob/main/charts/rstudio-workbench/NEWS.md) for updates on changes.
 
@@ -276,30 +281,30 @@ If your Workbench pod is failing to start, see the [Debugging workbench in Kuber
 
 ## Access Workbench and validate your installation {#validate-install}
 
-At this point, Posit Workbench should be running. To confirm the successful completion of this phase, log in to the application and validate the correct functionality as described below. 
+Now, Posit Workbench should be running. To confirm the successful completion of this phase, log into the application and validate the correct functionality as described below. 
 
 ::: {.callout-warning}
 Manual port-forwarding is appropriate for local testing and validation of the
-installation. Once you have validated the installation, you need to configure
+installation. Once you have validated the installation, configure
 an `Ingress` and DNS records for Workbench. See the [configure external access](#configure-external-access) section for more details.
 :::
 
-To interact with your new Workbench installation, you need to temporarily
+To interact with your new Workbench installation, temporarily
 enable port-forwarding. For example, to use local port 8787:
 
 ```bash
 kubectl port-forward svc/rstudio-workbench-prod 8787:80
 ```
 
-You can now point your browser to <http://localhost:8787/> and log into Workbench using the test user created with the `userCreate: true` setting in the `values.yaml` (username: rstudio, password: rstudio).
+From your browser, navigate to <http://localhost:8787/> and log into Workbench using the test user created with the `userCreate: true` setting in the `values.yaml` (username: rstudio, password: rstudio).
 
 To verify the correct functionality of your Workbench server:
 
-* Log in successfully
-* Start and join an RStudio Pro session
-* Start and join a JupyterLab session
-* Start and join a Jupyter Notebook session
-* Start and join a VS Code session
+- Log in successfully
+- Start and join an RStudio Pro session
+- Start and join a JupyterLab session
+- Start and join a Jupyter Notebook session
+- Start and join a VS Code session
 
 ::: {.callout-note}
 Sessions may be slow to start initially as container images must be pulled and certain extensions installed.
