@@ -411,7 +411,7 @@ config:
 ```
 
 ::: {.callout-warning}
-##Caution
+## Caution
 For initial deployment and testing the sample `values.yaml` file included the setting `userCreate: true`. This creates a test user `rstudio` with a password of `rstudio`. This should only be used for initial install verification and not used in production. When setting up user provisioning with `sssd`, `userCreate` should then be set to `false`.
 :::
 
