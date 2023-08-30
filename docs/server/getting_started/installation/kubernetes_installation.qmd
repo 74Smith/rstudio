@@ -21,9 +21,9 @@ The following sections of this guide assume that the reader has a working knowle
 
 ## Feature requirements
 
-- [Supported version](https://posit.co/support/#supported-pro-versions) of Posit Workbench
-- Valid Posit Workbench license
-- Kubernetes
+- A [supported version](https://posit.co/support/#supported-pro-versions) of Posit Workbench
+- A valid Posit Workbench license
+- Kubernetes:
   - A working [Kubernetes](https://kubernetes.io/) cluster
   - API access to the [Kubernetes](https://kubernetes.io/) cluster
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
