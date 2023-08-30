@@ -933,31 +933,6 @@ void ensureServerUserIsLauncherAdmin()
    exponentialBackoff->next();
 }
 
-void initializeClusterCache(const std::string& username)
-{
-   auto onError = [](const Error& error)
-   {
-      // Intentionally do nothing
-   };
-   auto onComplete = [=](const json::Object& info)
-   {
-      json::Array clusters;
-      json::Object version;
-
-      Error error = json::readObject(info,
-                                     "clusters", clusters,
-                                     "version", version);
-      if (error)
-      {
-         return;
-      }
-
-      rpc::populateClusterCache(clusters);
-   };
-
-   launcherClient()->getInfo(username, onComplete, onError);
-}
-
 void transformMount(
       const std::string& user,
       rstudio::job_launcher::impls::Mount* pMount)
@@ -2109,6 +2084,31 @@ std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
       return "rstudio-pro";
 
    return "";
+}
+
+void initializeClusterCache(const std::string& username)
+{
+   auto onError = [](const Error& error)
+   {
+      // Intentionally do nothing
+   };
+   auto onComplete = [=](const json::Object& info)
+   {
+      json::Array clusters;
+      json::Object version;
+
+      Error error = json::readObject(info,
+                                     "clusters", clusters,
+                                     "version", version);
+      if (error)
+      {
+         return;
+      }
+
+      rpc::populateClusterCache(clusters);
+   };
+
+   launcherClient()->getInfo(username, onComplete, onError);
 }
 
 Error sendJobSessionRequest(const http::Request& request,
