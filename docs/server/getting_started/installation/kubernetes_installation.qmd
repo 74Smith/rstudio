@@ -465,7 +465,7 @@ It is also possible to use external certificate management tools
 not to manage local certificates, but the configurations for these varies depending on
 which Ingress Controller and certificate manager is used.
 
-### Step 1: Install the Traefik Ingress Controller
+### Step 1: Install the Traefik Ingress Controller {#install-traefik-ingress-controller}
 
 The [Traefik documentation](https://doc.traefik.io/traefik/getting-started/install-traefik/#use-the-helm-chart)
 contains detailed installation instructions, but the simplest installation steps are:
@@ -476,7 +476,7 @@ helm repo update
 helm install traefik traefik/traefik
 ```
 
-### Step 2: Create TLS Secrets
+### Step 2: Create TLS Secrets {#create-tls-secrets}
 
 Replace `workbench.crt` and `workbench.key` with the local path to your TLS certificate files.
 
@@ -486,7 +486,7 @@ kubectl create secret tls workbench-tls \
     --key workbench.key
 ```
 
-### Step 3: Configure the Ingress in your Helm chart values
+### Step 3: Configure the Ingress in your Helm chart values {#configure-ingress-in-helm-chart-values}
 
 ```yaml
 service:
@@ -518,12 +518,12 @@ ingress:
         - workbench.posit.co
 ```
 
-### Step 4: Apply the changes to your installation
+### Step 4: Apply the changes to your installation {#apply-changes}
 
 See the [updating and changing the deployment](#updating-and-changing-the-deployment) section
 to see how to apply these changes to an existing installation.
 
-### Step 5: Create DNS records for your installation
+### Step 5: Create DNS records for your installation {#create-dns-records}
 
 In order for you to access your Posit Workbench installation via an `Ingress`,
 you must create a DNS record. There are many different DNS service
@@ -566,7 +566,7 @@ Output:
 Connection to workbench.posit.co port 443 [tcp/https] succeeded!
 ```
 
-### Step 6: Connect to the Workbench homepage
+### Step 6: Connect to the Workbench homepage {connect-to-workbench-homepage}
 
 You should now be able to visit Workbench's homepage through your web browser.
 
