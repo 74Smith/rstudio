@@ -28,7 +28,7 @@ The following sections of this guide assume that the reader has a working knowle
   - API access to the [Kubernetes](https://kubernetes.io/) cluster
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
-- [PostgreSQL](https://docs.posit.co/ide/server-pro/database/configuration.html#postgresql) database
+- [PostgreSQL](../../database/configuration.html#postgresql) database
 - [StorageClass](#create-a-storage-class-with-readwritemany-access) backed by POSIX-compliant `PersistentVolume` storage that supports symlinks and `ReadWriteMany` access
 
 ## Planning and preparation
@@ -52,7 +52,7 @@ helm repo update
 
 ### Shared storage capacity verification
 
-When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of combined storage in our [Recommended system requirements](https://docs.posit.co/rsw/requirements/#recommended-system-requirements).
+When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This will be used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of combined storage in our [Recommended system requirements](../requirements.html#recommended-system-requirements).
 
 ### Posit Workbench license validation
 
