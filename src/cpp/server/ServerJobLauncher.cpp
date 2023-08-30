@@ -933,6 +933,31 @@ void ensureServerUserIsLauncherAdmin()
    exponentialBackoff->next();
 }
 
+void initializeClusterCache(const std::string& username)
+{
+   auto onError = [](const Error& error)
+   {
+      // Intentionally do nothing
+   };
+   auto onComplete = [=](const json::Object& info)
+   {
+      json::Array clusters;
+      json::Object version;
+
+      Error error = json::readObject(info,
+                                     "clusters", clusters,
+                                     "version", version);
+      if (error)
+      {
+         return;
+      }
+
+      rpc::populateClusterCache(clusters);
+   };
+
+   launcherClient()->getInfo(username, onComplete, onError);
+}
+
 void transformMount(
       const std::string& user,
       rstudio::job_launcher::impls::Mount* pMount)
@@ -2408,6 +2433,8 @@ Error initialize()
       // and without it, various launcher features will not work correctly
       ensureServerUserIsLauncherAdmin();
    }
+
+   initializeClusterCache(options().serverUser());
 
    return Success();
 }
