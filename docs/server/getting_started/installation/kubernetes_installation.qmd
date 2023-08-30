@@ -417,11 +417,11 @@ For initial deployment and testing the sample `values.yaml` file included the se
 
 ### Setup user and group profiles
 
-User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints and more. For a full list of options see the [user and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Admin Guide.
+User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints, and more. For a full list of options see the [user and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Administration Guide.
 
 These options can be set globally across all users, per group or per user in the `values.yaml` under `config.profiles.launcher.kubernetes.profiles.conf`. See the [`/etc/rstudio/launcher.kubernetes.profiles.conf`](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf) section of the Helm chart README for more details on the required format.
 
-In the example `values.yaml` provided in an earlier section there are some default values set which can be customized to suit your user and infrastructure needs.
+In the example `values.yaml` provided in an earlier section, there are some default values set which can be customized to suit your user and infrastructure needs.
 
 ```yaml
 config:
@@ -436,9 +436,9 @@ config:
 
 ### Setup resource profiles
 
-Resource profiles can be set up to simply the task of assigning CPU, memory or GPU resources. Instead of setting resources by group or user, you create resource profiles with user-friendly names with certain resources and users choose from a list of profiles available to them.
+Resource profiles can be set up to simplify the task of assigning CPU, memory, or GPU resources. Instead of setting resources by group or user, you create resource profiles with user-friendly names with certain resources and users choose from a list of profiles available to them.
 
-An example set of resource profiles is provided below which can be specified in your `values.yaml`:
+Here is an example of resource profiles that can be specified in your `values.yaml`:
 
 ```yaml
 config:
@@ -455,9 +455,9 @@ config:
         mem-mb: "8192"
 ```
 
-By default, all profiles are available to all users, however the `resource-profiles` option in `/etc/rstudio/launcher.kubernetes.profiles.conf` can be used to control which resource profiles groups and users have access to.
+By default, all profiles are available to all users, however the `resource-profiles` option in `/etc/rstudio/launcher.kubernetes.profiles.conf` can be used to control which resource profiles groups, and users have access to.
 
-For a full list of options see the [Resource profiles](../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section of the Workbench Admin Guide.
+For a full list of options see the [Resource profiles](../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section of the Workbench Administration Guide.
 
 ## Configure external access
 
@@ -478,8 +478,8 @@ which Ingress Controller and certificate manager is used.
 
 ### Step 1: Install the Traefik Ingress Controller {#install-traefik-ingress-controller}
 
-The [Traefik documentation](https://doc.traefik.io/traefik/getting-started/install-traefik/#use-the-helm-chart)
-contains detailed installation instructions, but the simplest installation steps are:
+Although the [Traefik documentation](https://doc.traefik.io/traefik/getting-started/install-traefik/#use-the-helm-chart)
+provides detailed installation instructions, the simplest installation steps are:
 
 ```bash
 helm repo add traefik https://helm.traefik.io/traefik
@@ -550,7 +550,7 @@ records by using a tool like
 
 For this guide, the `EXTERNAL-IP` of the Traefik Ingress Controller `Service`
 must resolve to `workbench.posit.co`. To obtain the `EXTERNAL-IP` of the Ingress Controller,
-inspect the `Service` that was created by the Traefik Helm chart.
+inspect the `Service` that was created by the Traefik Helm chart:
 
 ```bash
 kubectl get svc traefik
@@ -563,7 +563,7 @@ NAME      TYPE           CLUSTER-IP      EXTERNAL-IP       PORT(S)              
 traefik   LoadBalancer   10.110.77.164   <xx.xx.xx.xx>     80:31869/TCP,443:31047/TCP   20s
 ```
 
-Once your DNS records are in place, you can use `netcat` to make sure
+Once your DNS records are in place, you can use `netcat` to verify that
 your new DNS records resolve to the correct host. In the example below,
 update your host path for `workbench.posit.co`:
 
@@ -577,10 +577,9 @@ Output:
 Connection to workbench.posit.co port 443 [tcp/https] succeeded!
 ```
 
-### Step 6: Connect to the Workbench homepage {connect-to-workbench-homepage}
+### Step 6: Connect to the Workbench homepage {#connect-to-workbench-homepage}
 
 You should now be able to visit Workbench's homepage through your web browser.
-
 
 ## Debugging Workbench in Kubernetes
 
