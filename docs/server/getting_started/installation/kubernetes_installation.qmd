@@ -307,12 +307,12 @@ To verify the correct functionality of your Workbench server:
 - Start and join a VS Code session
 
 ::: {.callout-note}
-Sessions may be slow to start initially as container images must be pulled and certain extensions installed.
+Initially, sessions may be slow to start as container images must be pulled and certain extensions installed.
 :::
 
 ## Post-deployment considerations
 
-This section will guide you through the post-deployment steps for your Kubernetes installation of Posit Workbench.
+This section guides you through the post-deployment steps for your Kubernetes installation of Posit Workbench.
 
 ### Updating and changing the deployment
 
@@ -320,18 +320,21 @@ If you have made changes to your values file and wish to _update_ an existing in
 
 ### Custom container image preparation
 
-Some organizations want control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider, `rstudio-workbench` which is used for the actual Workbench pods and `r-session-complete` which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
+Some organizations want control over the Docker images used rather than using the public images which Posit makes available. There are two different images to consider:
+
+- `rstudio-workbench`: which is used for the actual Workbench pods.
+- `r-session-complete`: which is used for the IDE sessions and jobs. Both can be extended and used in the Helm chart.
 
 #### rstudio-workbench images
 
-The Helm chart uses `ubuntu2204` images from the `rstudio/rstudio-workbench` repository by default for Workbench containers, which are controlled by the `image.` settings in the `values.yaml` file.
+By default, the Helm chart uses `ubuntu2204` images from the `rstudio/rstudio-workbench` repository for Workbench containers, which are controlled by the `image.` settings in the `values.yaml` file.
 
 Docker Hub: [https://hub.docker.com/r/rstudio/rstudio-workbench](https://hub.docker.com/r/rstudio/rstudio-workbench)  
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench](https://github.com/rstudio/rstudio-docker-products/tree/dev/workbench)
 
 #### r-session-complete images
 
-The Helm chart uses `ubuntu2204` images from the `rstudio/r-session-complete` repository by default for session containers, which are controlled by the `session.image.` settings in the `values.yaml` file.
+By default, the Helm chart uses `ubuntu2204` images from the `rstudio/r-session-complete` repository for session containers, which are controlled by the `session.image.` settings in the `values.yaml` file.
 
 Docker Hub: [https://hub.docker.com/r/rstudio/r-session-complete](https://hub.docker.com/r/rstudio/r-session-complete)  
 GitHub: [https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete](https://github.com/rstudio/rstudio-docker-products/tree/dev/r-session-complete)
@@ -355,7 +358,9 @@ session:
       tag: "ubuntu2204-2023.03.1-custom"
 ```
 
-Setting the session image in the `values.yaml` as shown above will set the default image for all users when they go to launch a session. The selection of images presented to each user and group can be customized further by setting `default-container-image` and `container-images` in `launcher.kubernetes.profiles.conf`. See the [setup user and group profiles](#setup-user-and-group-profiles) section for more details on how settings apply globally, per group and user. For example to setup three custom images for all users to choose from:
+As shown above, Setting the session image in the `values.yaml` sets the default image for all users when they go to launch a session. The selection of images presented to each user and group can be customized further by setting `default-container-image` and `container-images` in `launcher.kubernetes.profiles.conf`.
+
+See the [setup user and group profiles](#setup-user-and-group-profiles) section for more details on how settings apply globally, per group and user. For example to setup three custom images for all users to choose from:
 
 ```yaml
 config:
@@ -375,7 +380,7 @@ With the Helm Chart `values.yaml` file created earlier, the deployment
 of Workbench was configured with one `replica` so that traffic for a single 
 connection is always routed to the same Workbench pod.
 
-To implement multiple replicas of the Workbench pod, you need to update
+To implement multiple replicas of the Workbench pod, update
 the replicas count in your `values.yaml` file and then run `helm upgrade`. For example,
 the following change would enable three running replicas:
 
@@ -386,7 +391,7 @@ replicas: 3
 
 ### Setup user provisioning
 
-Workbench supports a variety of authentication methods including Local Accounts, LDAP/Active Directory and Single Sign-On (SSO). For a full list review the [Authenticating users](../authenticating_users/authenticating_users.qmd) page. Regardless of the method used for authentication, users must be created in the Workbench containers.
+Workbench supports a variety of authentication methods including Local Accounts, LDAP/Active Directory, and Single Sign-On (SSO). For a full list review the [Authenticating users](../authenticating_users/authenticating_users.qmd) page. Regardless of the method used for authentication, users must be created in the Workbench containers.
 
 The most common way to provision users is via `sssd`. The latest [Posit Workbench container](https://github.com/rstudio/rstudio-docker-products/tree/main/workbench#user-provisioning) has `sssd` included and running by default.
 
@@ -406,6 +411,7 @@ config:
 ```
 
 ::: {.callout-warning}
+##Caution
 For initial deployment and testing the sample `values.yaml` file included the setting `userCreate: true`. This creates a test user `rstudio` with a password of `rstudio`. This should only be used for initial install verification and not used in production. When setting up user provisioning with `sssd`, `userCreate` should then be set to `false`.
 :::
 
