@@ -2,7 +2,12 @@
 title: "Kubernetes Installation"
 ---
 
-## Overview
+
+These instructions describe how to install Workbench on Kubernetes cluster.
+
+{{< include ../../_snippets/install-paths.qmd >}}
+
+{{< include ../../_snippets/eula.qmd >}}
 
 Posit Workbench can be run in a Kubernetes cluster where Workbench runs in a pod (or multiple in the case of replicas), and each IDE session/job runs in its own separate pod. This architecture is distinctly different than installing Posit Workbench on a server where IDE sessions/jobs run on the same machine as Workbench. The choice to leverage a container-based Kubernetes infrastructure can ease the management of resource constraints, maximize process isolation, improve reproducibility, and simplify the maintenance of R and Python environments and system dependencies.
 

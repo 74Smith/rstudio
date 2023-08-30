@@ -1,0 +1,10 @@
+---
+title: Multi-Server Installation
+---
+
+These instructions describe how to install Workbench on multiple Linux servers (high availability [HA] and load balancing).
+
+{{< include ../../_snippets/install-paths.qmd >}}
+
+{{< include ../../_snippets/eula.qmd >}}
+

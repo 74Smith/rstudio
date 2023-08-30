@@ -4,7 +4,7 @@ aliases:
   - /index.html#networking
 ---
 
-By default, Workbench uses port 8787 for HTTP and port 443 for HTTPS.
+{{< include ../_snippets/default-ports.qmd >}}
 
 ## Custom ports
 

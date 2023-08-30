@@ -1,0 +1,16 @@
+ ---
+title: "Overview"
+format:
+    html:
+      toc-depth: 4
+      toc-expand: 4
+---
+
+Workbench can be installed on a single Linux server, multiple Linux servers (high availability and load balancing), or on a cluster.
+
+Please select one of the following installation paths that is appropriate for your environment:
+
+- Linux server:
+  - [Single Linux server](installation.qmd)
+  - [Multiple Linux servers - High availability and load balancing](multi-server_installation.qmd)
+- [Kubernetes cluster](kubernetes_installation.qmd)
