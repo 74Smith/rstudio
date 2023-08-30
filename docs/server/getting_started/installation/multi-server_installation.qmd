@@ -2,9 +2,18 @@
 title: Multi-Server Installation
 ---
 
-These instructions describe how to install Workbench on multiple Linux servers (high availability [HA] and load balancing).
+These instructions describe how to install Workbench on multiple Linux servers using load balancing.
 
 {{< include ../../_snippets/install-paths.qmd >}}
 
 {{< include ../../_snippets/eula.qmd >}}
 
+## Step 1: Install Workbench on each server {#install-workbench-on-each-server}
+
+If you wish to install Workbench on multiple Linux servers (load balancing), you must install Workbench on each individual Linux server.
+
+If you haven't already, follow our [single server installation instructions](installation.qmd) to install Workbench on each server and then return to this page and continue to Step 2.
+
+## Step 2: Configure load balancing {#configure-load-balancing}
+
+Now that you have installed Workbench on each of your Linux servers, you can now continue to the [load balancing configuration](../../load_balancing/configuration.html) section of this guide to complete the installation.
