@@ -4,6 +4,339 @@ aliases:
   - /authenticating-users.html#user-provisioning
 ---
 
+### Workbench User Provisioning
+
+Workbench can be configured to automatically manage local accounts for users that authenticate via an external identity provider (IdP) that supports the [SCIM](https://en.wikipedia.org/wiki/System_for_Cross-domain_Identity_Management) protocol.
+
+::: {.callout-note}
+The only Identify Provider that Workbench currently supports for this feature is [Okta](https://www.okta.com/). Support for other IdPs may be added in the future.
+:::
+
+#### Pre-requisites
+
+- Single Sign-On (SSO) must be configured in Workbench. See [Configuring Single Sign-On](/admin/single-sign-on.html) for more information.
+- Pam sessions must be enabled in Workbench. See [Pam Sessions](../access_and_security/pam_sessions.qmd) for more information.
+- The [PAM](https://en.wikipedia.org/wiki/Pluggable_authentication_module) module `pam_mkhomedir` must be installed and configured in the system. This module is used to create user home directories on the fly when a user logs in for the first time.
+- Workbench, or an external proxy in front of Workbench, must be configured to use HTTPS with a Certificate Authority (CA) signed certificate. See [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) for more information on how to configure Workbench to use a proxy, and [Configuring HTTPS](../hardening/set_up_ssl.qmd) for more information on how to configure Workbench to use HTTPS.
+
+#### How it works
+
+##### Provisioning
+
+When a user is assigned to the Workbench application in the IdP, the IdP will send a request to Workbench to create a new user. Workbench will then assign a unique user ID (UID), home directory, and posix username to the user. The posix username is the username that will be used to authenticate the user via PAM. The posix username is also the username that will be used to create the user's home directory.
+
+Workbench stores the following information for each user derived from the IdP:
+
+- `uid`: The user ID (UID) of the user. This is the UID that will be used to create the user's home directory.
+- `posix_name`: The posix username of the user. This is the username that will be used to authenticate the user via PAM. By default this is the same as the user's `user_name` with any domain suffix removed.
+- `homedir`: The user's home directory.
+- `is_admin`: A boolean value indicating whether the user is an administrator or not.
+- `shadow`: The user's shadow password. This is the password that will be used to authenticate the user via PAM.
+- `user_name`: The user's username as provided by the IdP.
+
+This information is stored in the `licensed_users` table in the Workbench database. See the [Data Dictionary](../reference/data_dictionary.qmd) for more information.
+
+##### SCIM API
+
+When user provisioning is enabled, Workbench will host an endpoint that implements the [SCIM](https://en.wikipedia.org/wiki/System_for_Cross-domain_Identity_Management) protocol. This endpoint is used by the IdP to create, update, and delete users in Workbench. This endpoint is also used by Workbench to retrieve user information.
+
+The endpoint is hosted at the following URL:
+
+```
+https://<workbench-hostname>/scim/v2
+```
+
+##### NSS Module
+
+Workbench provides a [Name Service Switch (NSS)](https://en.wikipedia.org/wiki/Name_Service_Switch) module that surfaces users from a Posit Workbench instance to a local Linux system by querying Workbench's SCIM API. This module is used by the system to retrieve user information. The NSS module is installed in the system when Workbench is installed. This module surfaces user information to the system. The module provides functionality for the following NSS databases:
+
+- `passwd`
+- `group`
+- `shadow`
+
+This NSS module is a required component for Workbench user provisioning, as it is used by Workbench, sessions, and other components to retrieve user information.
+
+##### First-time Login
+
+When a user logs in for the first time, a pam session is created for the user. This session triggers the creation of the user's home directory via the `pam_mkhomedir` module.
+
+#### Configuration
+
+##### rserver.conf
+
+To enable user provisioning, set the configuration option `user-auto-provisioning-enabled` to `1` in the file `/etc/rstudio/rserver.conf`:
+
+```{.ini filename="rserver.conf"}
+user-auto-provisioning-enabled=1
+```
+
+After enabling this option, Workbench should be restarted:
+
+``` {.bash filename="terminal"}
+$ sudo rstudio-server restart
+```
+
+###### Root home directory
+
+For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories will be created. This option is only used when the configuration option `user-auto-provisioning-enabled` is enabled.
+
+```{.ini filename="rserver.conf"}
+user-homedir-path=/mnt/home
+```
+
+##### workbench_nss.conf
+
+The NSS module requires a configuration file to be created at `/etc/rstudio/workbench_nss.conf`. This file must contain the following configuration option:
+
+```{.ini filename="workbench_nss.conf"}
+server-address=https://<workbench-hostname>
+```
+
+This configuration option specifies the URL of the Workbench server. This URL is used by the NSS module to query the Workbench SCIM API. This file must be created on all nodes that require the use of the NSS library for accessing user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception to this is session running in containerized environments, as these sessions should be making use of the `launcher-sessions-create-container-user` option.
+
+::: {.callout-note}
+The Workbench NSS module does not adhere to environment variables such as `XDG_CONFIG_DIRS` and `RSTUDIO_CONFIG_DIR`. This means that the configuration file must be created at `/etc/rstudio/workbench_nss.conf` and cannot be created anywhere else on the system.
+
+One strategy for using Workbench configuration files in a separate location, such as when configuration files are in a shared location, is to set `XDG_CONFIG_DIRS` as such:
+
+```
+XDG_CONFIG_DIRS=/etc:/shared/etc
+```
+
+That way shared configuration files can be placed in `/shared/etc/rstudio` and `workbench_nss.conf`can be placed in `/etc/rstudio`.
+:::
+
+##### pam_mkhomedir
+
+The [PAM](https://en.wikipedia.org/wiki/Pluggable_authentication_module) module `pam_mkhomedir` must be installed and configured in the system. This module is used to create user home directories on the fly when a user logs in for the first time.
+
+The following configuration must be added to the PAM profile that is used by Workbench users:
+
+```{.ini}
+session required pam_mkhomedir.so skel=/etc/skel umask=0022
+```
+
+##### nsswitch.conf
+
+On most Linux distributions, the NSS module will be installed by default and will be configured to be used by the system. However, on some Linux distributions, such as RHEL 8 and RHEL 9, the NSS module must be configured to be used by the system. This can be done by creating a custom authselect profile and enabling the `pwb` module. First, create a custom authselect profile:
+
+```{.bash filename="terminal"}
+$ sudo authselect create-profile pwb --base-on=minimal
+```
+
+If you are currently using `sssd` for user provisioning, you can base the new profile on the `sssd` profile:
+
+```{.bash filename="terminal"} 
+$ sudo authselect create-profile pwb --base-on=sssd
+```
+
+Next, enable the `pwb` module in the new profile by editing the file `/etc/authselect/custom/pwb/nsswitch.conf` and adding the `pwb` entry to the end of the `passwd`, `group`, and `shadow` databases. This may look something like:
+
+```{.ini filename="nsswitch.conf"}
+passwd:     files {if "with-altfiles":altfiles }systemd pwb {exclude if "with-custom-passwd"}
+group:      files {if "with-altfiles":altfiles }systemd pwb {exclude if "with-custom-group"}
+shadow:     files pwb                                       {exclude if "with-custom-shadow"}
+```
+
+Finally, enable the new profile:
+
+```{.bash filename="terminal"}
+$ sudo authselect select pwb --with-mkhomedir
+```
+
+You may also wish to make sure the pam_oddjob_mkhomedir module is present and oddjobd service is enabled and active:
+
+```{.bash filename="terminal"}
+$ systemctl enable --now oddjobd.service
+```
+
+##### Okta
+
+To configure Okta to work with Workbench, Single Sign-On (SSO) must be configured in Workbench, either via SAML or OIDC. See [SAML Single Sign-On Authentication](../authenticating_users/saml_sso.qmd) and [OIDC Single Sign-On Authentication](../authenticating_users/openid_connect_authentication.qmd) for more information. See [Configuring Authentication in Posit Workbench](https://docs.posit.co/rsw/configuration/authentication/) for more general information on configuring authentication in Workbench.
+
+Below is an example of how to configure Okta to use Workbench's user provisioning SCIM API. This example assumes that Workbench is configured to use SAML for authentication. Please reference [Okta's documentation](https://help.okta.com/en-us/content/topics/provisioning/lcm/con-okta-prov.htm) on getting started with provisioning for more information on how to configure Okta to use SCIM for your application.
+
+Once your authentication application is configured in Okta, you can configure Okta to use Workbench's SCIM API to provision users. To do this, navigate to the "Provisioning" tab of your authentication application in Okta, and select the "Integration" tab.
+
+![](../images/OktaProvisioningTab.png){fig-align="center"}
+
+Edit the "SCIM Connection" section and enter the following information.
+
+SCIM connector Base URL: `https://<workbench-hostname>/scim/v2`
+
+Check the following "Supported provisioning actions":
+
+- Import New Users and Profile Updates
+- Push New Users
+- Push Profile Updates
+
+::: {.callout-note}
+The "Push Groups" option is not supported by Workbench at this time.
+:::
+
+The Authentication Mode should be set to "HTTP Header". Workbench uses a bearer token to authenticate requests to the SCIM API. This token must be added to the "Authorization Header" field. To generate a token, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service generate-token "Okta"
+```
+
+This will generate a token that can be used to authenticate requests to the SCIM API. Copy the token and paste it into the "Authorization Header" field in Okta. See [Managing Tokens](#managing-tokens) for more information on managing Workbench user service tokens.
+
+Save the configuration changes, which will trigger a test of the connection to Workbench. If the connection is successful, you should see a message like the following:
+
+![](../images/OktaProvisioningTestSuccess.png){fig-align="center"}
+
+With provisioning configured successfully, any users that are assigned to the Workbench application in Okta will be automatically created in Workbench.
+
+###### Custom Fields
+
+Workbench supports the following custom fields in Okta:
+
+- `posixUsername`: The posix username of the user. This is the username that will be used to authenticate the user via PAM. By default this is the same as the user's `user_name` with any domain suffix removed.
+- `homeDirectory`: The user's home directory. By default this will use the value of the `user-homedir-path` configuration option in Workbench.
+- `admin`: A boolean value indicating whether the user is an administrator or not. By default this is `false`.
+
+These fields can be added to the Okta user profile and set to the desired values when assigning users to the Workbench application in Okta. See [Okta's documentation](https://help.okta.com/en-us/content/topics/users-groups-profiles/usgp-add-custom-user-attributes.htm) for more information on adding custom user attributes in Okta.
+
+##### NSS Tokens
+
+The NSS module requires two tokens to be generated and installed on the system. These tokens are used by the NSS module to authenticate requests to the Workbench SCIM API. To generate these tokens, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service generate-nss-tokens
+```
+
+This will generate two tokens and install them in `/etc/rstudio/admin_token` and `/etc/rstudio/user_token`. These tokens are used by the NSS module to authenticate requests to the Workbench SCIM API. See [Managing Tokens](#managing-tokens) for more information on managing Workbench user service tokens.
+
+The admin token is used by the NSS module when the process that loaded the module is running effectively as the root user. The user token is used by the NSS module when the process that loaded the module is not running effectively as the root user. This controls access to the user's shadow entry.
+
+After generating these tokens, Workbench, and, if Posit Job Launcher is being used, launcher, should be restarted:
+
+``` {.bash filename="terminal"}
+$ sudo rstudio-server restart
+$ sudo rstudio-launcher restart
+```
+
+###### Custom Token Paths
+
+By default, the NSS module will look for the admin and user tokens in `/etc/rstudio/admin_token` and `/etc/rstudio/user_token`. If you wish to use a different location for these tokens, for instance to share them across multiple nodes, you can specify the token paths in the file `/etc/rstudio/workbench_nss.conf`:
+
+```{.ini filename="workbench_nss.conf"}
+server-address=https://<workbench-hostname>
+admin-token-path=/mnt/shared/admin_token
+user-token-path=/mnt/shared/user_token
+```
+
+Generate these tokens by running the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service generate-nss-tokens --directory=/mnt/shared
+```
+
+##### Workbench session components for Slurm compute nodes
+
+If you are using Slurm compute nodes with Workbench, in addition to installing [Workbench session components](https://docs.posit.co/rsw/integration/launcher-slurm/#8-install-rstudio-server-pro-session-components-on-slurm-compute-nodes) on the compute nodes, you must also install and configure the User Service NSS module on compute nodes. This is required so that the NSS module can be used by the session components to retrieve user information.
+
+First, make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems.
+
+```{.bash filename="terminal"}
+$ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
+```
+
+Next, configure `pwb` as a NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:
+
+```{.ini filename="nsswitch.conf"}
+passwd:         files systemd pwb
+group:          files systemd pwb
+shadow:         files pwb
+```
+
+On RHEL systems, see [nsswitch.conf](#nsswitch.conf) for more information on how to configure the NSS module.
+
+Lastly, create the file `/etc/rstudio/workbench_nss.conf`. See [workbench_nss.conf](#workbench_nss.conf) for more information on how to configure this file.4
+
+#### Managing Tokens
+
+Workbench provides a CLI tool for managing tokens. This tool can be used to generate, list, and revoke tokens. This tool is installed with Workbench and can be accessed via the `rstudio-server` command.
+
+##### Generating Tokens
+
+To generate a token, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service generate-token "My Token"
+```
+
+This will generate a token with the name "My Token" and print the token to the terminal. This token can be used to authenticate requests to the Workbench SCIM API. By default, tokens are valid for 365 days.
+
+The following options are available for this command:
+
+- `--duration`: The duration of the token to generate (in days). By default, tokens are valid for 365 days.
+- `--no-expiry`: Generate a token that does not expire.
+
+##### Listing Tokens
+
+To list all tokens, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service list-tokens
+```
+
+This will print a table of all tokens to the terminal, including the token name, scrubbed token key, creation date, expiration date, and last used date.
+
+##### Revoking Tokens
+
+To revoke a token, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service revoke-token "My Token"
+```
+
+The following options are available for this command:
+
+- `--all`: Revoke all tokens.
+
+::: {.callout-note}
+Revoking all tokens will also revoke the admin and user tokens used by the NSS module. This will cause the NSS module to stop working until new tokens are generated.
+:::
+
+##### NSS Tokens
+
+To generate the NSS tokens, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service generate-nss-tokens
+```
+
+The following options are available for this command:
+
+- `--directory`: The directory where the tokens should be generated. By default, the tokens will be generated in `/etc/rstudio`.
+- `--prefix`: The prefix to use for the token names. By default, the tokens are named `nss-admin` and `nss-user`.
+- `--exclude-install`: Do not install the tokens to files. This will print the tokens to the terminal instead.
+
+::: {.callout-note}
+When using the `--exclude-install` option, the tokens will be printed to the terminal. These tokens should be copied and installed to the desired location.
+
+It is important to set the file permissions of the tokens to `0600` for the admin token and `0644` for the user token so that the NSS module can read them with the correct permissions.
+:::
+
+<!-- TODO
+#### Managing Users
+
+- Must happen through Okta, rstudio-server commands for adding or locking users won't work.
+
+##### De-provisioning
+
+#### Migration
+
+##### Migrating from `sssd`
+
+##### Migrating from local users
+
+-->
+
+### User Provisioning with `sssd`
+
 It is a common practice in Linux environments to configure [`sssd`](https://sssd.io/) to fetch users and groups from an LDAP or Active Directory server to automate the creation (provisioning) of local system accounts.
 
 In addition to user creation, `sssd` can also be configured to authenticate or authorize users via PAM using the `pam_sss` module.
