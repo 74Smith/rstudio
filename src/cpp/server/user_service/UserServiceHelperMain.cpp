@@ -79,7 +79,7 @@ int generateTokenCommand(std::vector<std::string>& opts, bool help)
       std::cout << std::endl;
       std::cout << "Options:" << std::endl;
       std::cout << "  --duration=DURATION The duration of the token to "
-                   "generate (in days) (default: 365, -1 for no expiry)"
+                   "generate (in days) (default: 365)"
                 << std::endl;
       std::cout << "  --no-expiry         Generate a token that never expires"
                 << std::endl;
