@@ -28,8 +28,8 @@ The following sections of this guide assume that the reader has a working knowle
   - API access to the [Kubernetes](https://kubernetes.io/) cluster
   - [kubectl](https://kubernetes.io/docs/tasks/tools/#kubectl): The Kubernetes command-line tool
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
-- [PostgreSQL](../../database/configuration.html#postgresql) database
-- [StorageClass](#create-a-storage-class-with-readwritemany-access) backed by POSIX-compliant `PersistentVolume` storage that supports symlinks and `ReadWriteMany` access
+- [PostgreSQL](../../database/configuration.qmd#postgresql) database
+- [StorageClass](#create-a-storageclass-with-readwritemany-access) backed by POSIX-compliant `PersistentVolume` storage that supports symlinks and `ReadWriteMany` access
 
 ## Planning and preparation
 
@@ -52,11 +52,11 @@ helm repo update
 
 ### Shared storage capacity verification
 
-When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This is used for user home directories and [server-shared-storage-path](../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of combined storage in our [Recommended system requirements](../requirements.html#recommended-system-requirements).
+When running Workbench in Kubernetes, shared storage is required to persist data. Your shared storage must be POSIX-compliant and be accessible to your cluster. Before beginning the installation, ensure you have enough space in your shared storage. This is used for user home directories and [server-shared-storage-path](../../reference/rserver_conf.qmd#server-shared-storage-path) (shared storage directory for Workbench). We recommend 100+ GB of combined storage in our [Recommended system requirements](../requirements.qmd#recommended-system-requirements).
 
 ### Posit Workbench license validation
 
-A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you use an existing Posit Workbench license, you must also confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../license_management/license_activation_and_details.qmd). If you have questions, reach out to your Posit Customer Success representative before proceeding.
+A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you use an existing Posit Workbench license, you must also confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../../license_management/license_activation_and_details.qmd). If you have questions, reach out to your Posit Customer Success representative before proceeding.
 
 To request a separate evaluation license, you can email Customer Success or sales@posit.co and specify that you are trialing this feature.
 
@@ -391,7 +391,7 @@ replicas: 3
 
 ### Setup user provisioning
 
-Workbench supports a variety of authentication methods including Local Accounts, LDAP/Active Directory, and Single Sign-On (SSO). For a full list review the [Authenticating users](../authenticating_users/authenticating_users.qmd) page. Regardless of the method used for authentication, users must be created in the Workbench containers.
+Workbench supports a variety of authentication methods including Local Accounts, LDAP/Active Directory, and Single Sign-On (SSO). For a full list review the [Authenticating users](../../authenticating_users/authenticating_users.qmd) page. Regardless of the method used for authentication, users must be created in the Workbench containers.
 
 The most common way to provision users is via `sssd`. The latest [Posit Workbench container](https://github.com/rstudio/rstudio-docker-products/tree/main/workbench#user-provisioning) has `sssd` included and running by default.
 
@@ -417,7 +417,7 @@ For initial deployment and testing the sample `values.yaml` file included the se
 
 ### Setup user and group profiles
 
-User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints, and more. For a full list of options see the [user and group profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Administration Guide.
+User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints, and more. For a full list of options see the [user and group profiles](../../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Administration Guide.
 
 These options can be set globally across all users, per group or per user in the `values.yaml` under `config.profiles.launcher.kubernetes.profiles.conf`. See the [`/etc/rstudio/launcher.kubernetes.profiles.conf`](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf) section of the Helm chart README for more details on the required format.
 
@@ -457,7 +457,7 @@ config:
 
 By default, all profiles are available to all users, however the `resource-profiles` option in `/etc/rstudio/launcher.kubernetes.profiles.conf` can be used to control which resource profiles groups, and users have access to.
 
-For a full list of options see the [Resource profiles](../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section of the Workbench Administration Guide.
+For a full list of options see the [Resource profiles](../../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section of the Workbench Administration Guide.
 
 ## Configure external access
 

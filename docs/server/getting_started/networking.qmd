@@ -8,7 +8,7 @@ aliases:
 
 ## Custom ports
 
-To configure custom network ports, see the [Network Ports and Address](../access_and_security/network_port_and_address.html) section.
+To configure custom network ports, see the [Network Ports and Address](../access_and_security/network_port_and_address.qmd) section.
 
 ## Outbound access
 
