@@ -2090,7 +2090,7 @@ void initializeClusterCache(const std::string& username)
 {
    auto onError = [](const Error& error)
    {
-      // Intentionally do nothing
+      LOG_DEBUG_MESSAGE("Error occurred getting cluster info: " + error.asString(), ERROR_LOCATION);
    };
    auto onComplete = [=](const json::Object& info)
    {
@@ -2102,6 +2102,7 @@ void initializeClusterCache(const std::string& username)
                                      "version", version);
       if (error)
       {
+         onError(error);
          return;
       }
 

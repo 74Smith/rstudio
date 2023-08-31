@@ -585,8 +585,7 @@ void launchSession(const std::string& username,
    r_util::SessionContext context(username, scope);
 
    // Get cluster type for load balancing optimization
-   // Can largely ignore errors, and default to attempting to load balance if
-   // anything goes wrong
+   // Revert to attempting to load balance if anything goes wrong
    bool shouldBalance = true;
    LaunchParameters launchParams;
    auto paramIter = jsonRequest.kwparams.find("launch_parameters");
@@ -598,7 +597,12 @@ void launchSession(const std::string& username,
       {
          std::string clusterType;
          error = getTypeForClusterName(launchParams.cluster(), clusterType);
-         if (!error && (clusterType != "Local"))
+         if (error)
+         {
+            LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
+                              ". " + error.asString(), ERROR_LOCATION);
+         }
+         else if (clusterType != "Local")
          {
             shouldBalance = false;
             LOG_DEBUG_MESSAGE("Sending job launcher request directly to cluster: " + launchParams.cluster());
@@ -2478,11 +2482,13 @@ void populateClusterCache(core::json::Array& clusters)
                                  "type", type);
       if (err)
       {
-         return;
+         LOG_DEBUG_MESSAGE("Failed to read cluster info for cache: " + err.toString(), ERROR_LOCATION);
       }
-
-      s_clusterCache.insert({name, type});
-      LOG_DEBUG_MESSAGE("Inserting cluster " + name + " of type " + type + " into cache");
+      else
+      {
+         s_clusterCache.insert({name, type});
+         LOG_DEBUG_MESSAGE("Inserting cluster " + name + " of type " + type + " into cache");
+      }
    }
 
    s_clusterCacheMutex.unlock();
