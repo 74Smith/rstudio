@@ -13,4 +13,5 @@ Please select one of the following installation paths that is appropriate for yo
 - Linux server:
   - [Single Linux server](installation.qmd)
   - [Multiple Linux servers - Load balancing](multi-server_installation.qmd)
-- [Kubernetes cluster](kubernetes_installation.qmd)
+- Clusters:
+  - [Kubernetes cluster](kubernetes_installation.qmd)
