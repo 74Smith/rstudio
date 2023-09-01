@@ -16,4 +16,4 @@ If you haven't already, follow our [single server installation instructions](ins
 
 ## Step 2: Configure load balancing {#configure-load-balancing}
 
-Now that you have installed Workbench on each of your Linux servers, you can now continue to the [load balancing configuration](../../load_balancing/configuration.html) section of this guide to complete the installation.
+Now that you have installed Workbench on each of your Linux servers, you can now continue to the [load balancing configuration](../../load_balancing/configuration.html) section of this guide to complete the configuration.

@@ -1,5 +1,5 @@
 ---
-title: "Installation"
+title: "Install Posit Workbench"
 aliases:
   - /index.html#installation
 format:
