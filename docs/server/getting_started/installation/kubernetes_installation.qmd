@@ -2,8 +2,11 @@
 title: "Kubernetes Installation"
 ---
 
-
 These instructions describe how to install Workbench on a Kubernetes cluster.
+
+::: {.callout-important}
+The following sections of this guide assume that the reader has a working knowledge of Kubernetes and Helm.
+:::
 
 {{< include ../../_snippets/install-paths.qmd >}}
 
@@ -15,9 +18,6 @@ Posit recommends using the [Workbench Helm chart](https://github.com/rstudio/hel
 
 For help with any other topology or deployment options, please contact your Posit Customer Success Representative and request an architecture review session with Posit Solutions Engineering.
 
-::: {.callout-important}
-The following sections of this guide assume that the reader has a working knowledge of Kubernetes and Helm.
-:::
 
 ## Feature requirements
 
@@ -31,11 +31,13 @@ The following sections of this guide assume that the reader has a working knowle
 - [PostgreSQL](../../database/configuration.qmd#postgresql) database
 - [StorageClass](#create-a-storageclass-with-readwritemany-access) backed by POSIX-compliant `PersistentVolume` storage that supports symlinks and `ReadWriteMany` access
 
-## Planning and preparation
+## Planning
 
 Several planning and preparation steps should be performed ahead of the deployment sequence.
 
-### Pull the Helm charts used in this guide
+### Pull the Helm charts
+
+To pull the Helm charts used in this guide:
 
 ```bash
 # Posit Workbench
