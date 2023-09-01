@@ -254,11 +254,14 @@ CREATE TABLE user_service_tokens(
    /* The last time the token was used */
    last_used TEXT NOT NULL,
 
-   /* The permission of the token */
-   permission integer NOT NULL DEFAULT 0,
+   /* DEPRECATED */
+   scope integer NOT NULL DEFAULT 0,
 
    /* The access level of the token */
    access_level integer NOT NULL DEFAULT 0,
+
+   /* The permission of the token */
+   permission integer NOT NULL DEFAULT 0,
 
    PRIMARY KEY (key)
 );
