@@ -495,11 +495,18 @@ private:
          // Only start one fulfillment at a time.
          std::lock_guard<std::mutex> guard(mutex_);
          if (flushInProgress_ || pendingRequests_.empty() || !requestsInProcess_.empty())
+         {
+            // When there's a request in progress, or the homepage has no open poll request,
+            // there's no guarantee it's picked up whenever change that's caused this request
+            // so we need to schedule another immediate one
+            needsImmediateRefresh_ = true;
             return;
+         }
 
          // Move pendingRequests to requestsInProcess and clear out pendingRequests
          requestsInProcess_.swap(pendingRequests_);
          flushInProgress_ = true;
+         needsImmediateRefresh_ = false;
       }
 
       // We can safely assume that there is at least one pending request at this
@@ -714,8 +721,11 @@ private:
       flushInProgress_ = false;
 
       // Schedule any pendingRequests that arrived after this refresh started
-      bool needsFulfill = false;
-      int delay = 30;
+      // or account for any sessionEvents().onChanged handlers that might have fired
+      // while this refresh was in progress.
+      bool needsFulfill = needsImmediateRefresh_;
+      needsImmediateRefresh_ = false;
+      int delay = needsFulfill ? 0 : 30;
       for (const auto& conn : pendingRequests_) {
          needsFulfill = true;
          int nextDelay = getDelayForResponse(conn);
@@ -965,6 +975,7 @@ private:
    std::vector<boost::shared_ptr<http::AsyncConnection> > requestsInProcess_;
    std::mutex mutex_;
    bool flushInProgress_;
+   bool needsImmediateRefresh_;
    boost::asio::deadline_timer timer_;
 };
 

@@ -134,6 +134,8 @@ export default class HomepageClient extends EventTarget {
 
   protected haltPolling = false;
 
+  protected statusChangePending = false;
+
   // store last-loaded job id list as a string for comparison between loads
   protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
   
@@ -1287,20 +1289,16 @@ export default class HomepageClient extends EventTarget {
       this.csrfToken,
       (update: IJobStatusUpdate) => {
         if (update && this.displayModel) {
+          let sessionJobFound = false;
           for (const session of this.displayModel.model.sessions) {
             if (!session.jobs || !session.jobs.length) {
-              if (update.status === 'Running' || update.status === 'Pending') {
-                this.statusChangePending = true;
-                this.poll(0);
-                break;
-              }
-              else
-                continue;
+              continue;
             }
 
             const existingJob = session.jobs.find(job => job.id === update.jobId);
             if (!existingJob) { continue; }
 
+            sessionJobFound = true;
             if (existingJob.status !== update.status) {
               // add the session id to the newSessions list if the job transitions to running
               if (update.status === 'Running' && !this.newSessions.includes(session.id)) {
@@ -1314,12 +1312,18 @@ export default class HomepageClient extends EventTarget {
               this.statusChangePending = true;
               this.poll(0);
               break;
-            } 
-
+            }
+          }
+          // This may cause extra refreshes due to status events from workbench jobs but there's no way
+          // to ensure the current model has any reference to a new session job.
+          if (!sessionJobFound && update.status === 'Running') {
+            this.statusChangePending = true;
+            this.poll(0);
           }
         }
       },
       (error: string) => {
+        console.log('status stream error: ' + error);
         this.onError(error);
         this.dispatchEvent(new ErrorEvent(new Error(error)));
       }
