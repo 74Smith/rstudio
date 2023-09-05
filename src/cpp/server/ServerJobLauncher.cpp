@@ -77,6 +77,7 @@
 #include "ServerPyVersions.hpp"
 #include "openid_auth/TokenStore.hpp"
 #include "ServerMetrics.hpp"
+#include "server-config.h"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -1480,6 +1481,17 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.args = args;
+
+      // Identify to Databricks that requests are coming from Jupyter on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT",
+                           "posit-workbench-jupyter/" RSTUDIO_VERSION));
+      }
+
       return Success();
    }
 
@@ -1581,6 +1593,16 @@ Error setProfile(const std::string& sessionUrl,
          boost::algorithm::to_lower(hashedPassword);
          LOG_DEBUG_MESSAGE("Providing vscode hashed password: " + hashedPassword + " for password: " + password);
          pProfile->config.environment.push_back({"HASHED_PASSWORD", hashedPassword});
+      }
+
+      // Identify to Databricks that requests are coming from VSCode on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT",
+                           "posit-workbench-vscode/" RSTUDIO_VERSION));
       }
 
       return Success();
