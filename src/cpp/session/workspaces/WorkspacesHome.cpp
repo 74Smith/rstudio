@@ -383,9 +383,7 @@ private:
       api::sessionEvents().onSessionChanged.connect(boost::bind(&ModelRequestManager::invalidateModel, this));
    }
 
-public:
-
-   void handleRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
+   int getDelayForResponse(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
       // get the timestamp sent from the client
       double timestamp = pConnection->request()
@@ -395,11 +393,33 @@ public:
       if (delay < 0 || delay > 30)
          delay = 30;
 
-      // check for whether we need to fulfill this request right away
+      // Note - timestamp is based on the client's clock and so may not be reliable
+      // when compared against lastUpdate so assuming 30s from now unless delay
+      // is provided.
       if (timestamp == 0           || // client's first request
           lastUpdate_ == 0         || // server's first request
-          delay == 0               ||
           timestamp < lastUpdate_)    // client behind server
+         delay = 0;
+
+      return delay;
+   }
+
+   boost::posix_time::ptime getFulfillTime(int delay)
+   {
+      if (delay == 0)
+         return boost::posix_time::min_date_time;
+      return
+         boost::posix_time::microsec_clock::universal_time() +
+         boost::posix_time::seconds(delay);
+   }
+
+public:
+
+   void handleRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      int delay = getDelayForResponse(pConnection);
+
+      if (delay == 0)
       {
          queueRequest(pConnection);
          return;
@@ -408,9 +428,7 @@ public:
       // otherwise establish a time to fulfill requests if one isn't already
       // established (fulfill requests in 30 seconds if no changes in the
       // filesystem occur in the meantime -- this is our "long poll" time)
-      const boost::posix_time::ptime after =
-         boost::posix_time::microsec_clock::universal_time() +
-         boost::posix_time::seconds(delay);
+      const boost::posix_time::ptime after = getFulfillTime(delay);
 
       queueRequest(pConnection, after);
    }
@@ -476,17 +494,26 @@ private:
       {
          // Only start one fulfillment at a time.
          std::lock_guard<std::mutex> guard(mutex_);
-         if (flushInProgress_ || pendingRequests_.empty())
+         if (flushInProgress_ || pendingRequests_.empty() || !requestsInProcess_.empty())
+         {
+            // When there's a request in progress, or the homepage has no open poll request,
+            // there's no guarantee it picked up the change that caused this request.
+            // Setting this flag causes another immediate poll when the current one completes.
+            needsImmediateRefresh_ = true;
             return;
+         }
 
+         // Move pendingRequests to requestsInProcess and clear out pendingRequests
+         requestsInProcess_.swap(pendingRequests_);
          flushInProgress_ = true;
+         needsImmediateRefresh_ = false;
       }
 
       // We can safely assume that there is at least one pending request at this
       // point.
 
       // get username and hostPageUrl
-      const http::Request& request = pendingRequests_[0]->request();
+      const http::Request& request = requestsInProcess_[0]->request();
       // Use the system username here, not the display username since that's what's returned in the job metadata
       std::string username = core::system::username();
       std::string hostPageUrl = request.headerValue("referer");
@@ -508,14 +535,14 @@ private:
             // result into each response.
             json::Object enriched = amendModelJson(username, modelJson,
                                                    hostPageUrl, response);
-            flushPendingRequests(enriched);
+            flushRequestsInProcess(enriched);
          };
          auto onError = [=](Error error) {
             // Affix the Launcher error to the model and write the result into
             // each response.
             json::Object enriched = modelJson;
             enriched["jobs_error"] = error.getSummary();
-            flushPendingRequests(enriched);
+            flushRequestsInProcess(enriched);
          };
 
          json::Object params;
@@ -534,7 +561,7 @@ private:
          params["fields"] = json::toJsonArray(fields);
 
          server_core::sessions::sendMethodToLocalServer(
-            pendingRequests_[0]->ioService(),
+            requestsInProcess_[0]->ioService(),
             "job_launcher_rpc/get_jobs",
             params,
             options().rpcSharedSecret(),
@@ -544,7 +571,7 @@ private:
       else
       {
          // when not using the launcher, use the model as-is
-         flushPendingRequests(modelJson);
+         flushRequestsInProcess(modelJson);
       }
    }
 
@@ -669,7 +696,7 @@ private:
       scheduleRequestsAfter(guard, after);
    }
 
-   void flushPendingRequests(json::Object modelJson)
+   void flushRequestsInProcess(json::Object modelJson)
    {
       logModelJsonDebug(modelJson);
 
@@ -682,15 +709,35 @@ private:
 
       const std::string str = modelJson.write();
 
+      // Respond to any requests received when this operation started
       std::lock_guard<std::mutex> guard(mutex_);
-      for (const auto& conn : pendingRequests_) {
+      for (const auto& conn : requestsInProcess_) {
          conn->response().setNoCacheHeaders();
          conn->response().setContentType("application/json");
          conn->response().setBody(str);
          conn->writeResponse();
       }
-      pendingRequests_.clear();
+      requestsInProcess_.clear();
       flushInProgress_ = false;
+
+      // Schedule any pendingRequests that arrived after this refresh started
+      // or account for any sessionEvents().onChanged handlers that might have fired
+      // while this refresh was in progress.
+      bool needsFulfill = needsImmediateRefresh_;
+      needsImmediateRefresh_ = false;
+      int delay = needsFulfill ? 0 : 30;
+      for (const auto& conn : pendingRequests_) {
+         needsFulfill = true;
+         int nextDelay = getDelayForResponse(conn);
+         if (nextDelay < delay)
+            delay = nextDelay;
+      }
+      if (needsFulfill)
+      {
+         LOG_DEBUG_MESSAGE("Scheduling another model update in: " + std::to_string(delay) + "s");
+         boost::posix_time::ptime scheduleTime = getFulfillTime(delay);
+         scheduleRequestsAfter(guard, scheduleTime);
+      }
    }
 
    json::Object amendModelJson(const std::string& username,
@@ -925,8 +972,10 @@ private:
 private:
    std::atomic<double> lastUpdate_;
    std::vector<boost::shared_ptr<http::AsyncConnection> > pendingRequests_;
+   std::vector<boost::shared_ptr<http::AsyncConnection> > requestsInProcess_;
    std::mutex mutex_;
    bool flushInProgress_;
+   bool needsImmediateRefresh_;
    boost::asio::deadline_timer timer_;
 };
 
