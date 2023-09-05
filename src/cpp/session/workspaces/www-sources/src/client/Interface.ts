@@ -94,6 +94,7 @@ export interface IRecentProject extends Formatted<IRecentProject> {
   url: string;
   canonical_path: string;
   workbenches: string[];
+  not_found?: boolean;
 }
 
 export interface IRecentNotebook {

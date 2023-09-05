@@ -60,6 +60,14 @@ export default class Project extends React.Component <IProjectProps> {
               </div>
               : null
             }
+            { project.not_found ?
+              <div className="itemInfo">
+                <span className="chunk">
+                  <span className="label">May Have Been Moved or Deleted</span>
+                </span>
+              </div>
+              : null
+            }
           </div>
 
         </div>
