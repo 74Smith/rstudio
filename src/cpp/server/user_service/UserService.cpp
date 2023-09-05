@@ -43,7 +43,6 @@
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "NssConfig.hpp"
-#include "NssToken.hpp"
 #include "UserServiceProcessOptions.hpp"
 #include "UserServiceRpc.hpp"
 #include "IAuthTokenStore.hpp"
@@ -60,6 +59,8 @@ namespace {
 
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench_nss.conf";
+static constexpr const char* kNsswitchConfigPath =
+    "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
 static constexpr const char* kUserServiceGenerateTokenEndpoint =
@@ -139,10 +140,11 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 bool validateConfig()
 {
+   auto valid = true;
+
    // validate the user service nss config
    const FilePath nssConfigPath(kWorkbenchNssConfigPath);
    std::string nssConfigContents;
-   auto valid = true;
    Error error = readStringFromFile(nssConfigPath, &nssConfigContents);
    if (error)
    {
@@ -153,13 +155,34 @@ bool validateConfig()
    // Only attempt to validate the config if we didn't already get an error
    if(!error)
    {
-      error = nss::validateConfig(nssConfigContents);
+      error = nss::validateWorkbenchConfig(nssConfigContents);
       if (error)
       {
          LOG_ERROR(error);
          valid = false;
       }
    }
+
+   // validate the nsswitch config
+   const FilePath nsswitchConfigPath(kNsswitchConfigPath);
+   std::string nsswitchConfigContents;
+   error = readStringFromFile(nsswitchConfigPath, &nsswitchConfigContents);
+   if (error)
+   {
+      LOG_ERROR(error);
+      valid = false;
+   }
+
+   if (!error)
+   {
+      error = nss::validateNsswitchConfig(nsswitchConfigContents);
+      if (error)
+      {
+         LOG_ERROR(error);
+         valid = false;
+      }
+   }
+   
 
    if(!getServerBoolOption(kAuthPamSessionsEnabled))
    {
@@ -199,12 +222,6 @@ Error initialize()
       if (error)
          return error;
 
-      tokenStore().addValidToken(nss::kNssToken,
-                                 "NSS Token",
-                                 Scope::READ,
-                                 boost::posix_time::not_a_date_time,
-                                 false,
-                                 true);
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
       session_rpc::addHandler(
           kUserServiceGenerateTokenEndpoint,

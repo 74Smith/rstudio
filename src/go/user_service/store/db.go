@@ -353,6 +353,14 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	if version != current.Version {
 		return fmt.Errorf("%w: user update conflict", spec.ErrConflict)
 	}
+
+	if update.POSIXName == "" {
+		update.POSIXName = current.POSIXName
+	}
+	if update.HomeDirectory == "" {
+		update.HomeDirectory = current.HomeDirectory
+	}
+
 	_, err = tx.ExecContext(ctx, `
 UPDATE licensed_users
 SET

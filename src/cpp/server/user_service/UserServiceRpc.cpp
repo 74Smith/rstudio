@@ -64,8 +64,8 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
 
    json::Object requestObject = requestValue.getObject();
 
-   if (!requestObject.hasMember("name") || !requestObject.hasMember("scope") ||
-       !requestObject.hasMember("duration"))
+   if (!requestObject.hasMember("name") || !requestObject.hasMember("permission") || 
+       !requestObject.hasMember("access_level") || !requestObject.hasMember("duration"))
    {
       return boost::none;
    }
@@ -77,13 +77,20 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
    }
    std::string tokenName = tokenValue.getString();
 
-   json::Value scopeValue = requestObject["scope"];
-   if (!scopeValue.isString())
+   json::Value permissionValue = requestObject["permission"];
+   if (!permissionValue.isString())
    {
       return boost::none;
    }
-   std::string scopeString = scopeValue.getString();
+   std::string permissionString = permissionValue.getString();
 
+   json::Value accessLevelValue = requestObject["access_level"];
+   if (!accessLevelValue.isString())
+   {
+      return boost::none;
+   }
+   std::string accessLevelString = accessLevelValue.getString();
+   
    json::Value durationValue = requestObject["duration"];
    if (!durationValue.isInt())
    {
@@ -92,10 +99,19 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
    int durationInDays = durationValue.getInt();
 
    Scope scope;
-   if (scopeString == "WRITE")
-      scope = Scope::WRITE;
-   else if (scopeString == "READ")
-      scope = Scope::READ;
+   if (permissionString == "WRITE")
+      scope.permission = Permission::WRITE;
+   else if (permissionString == "READ")
+      scope.permission = Permission::READ;
+   else
+   {
+      return boost::none;
+   }
+
+   if (accessLevelString == "USER")
+      scope.accessLevel = AccessLevel::USER;
+   else if (accessLevelString == "ADMIN")
+      scope.accessLevel = AccessLevel::ADMIN;
    else
    {
       return boost::none;
@@ -222,7 +238,8 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
       tokenObject["created"] = date_time::format(token.created, date_time::kIso8601Format);
       tokenObject["expires"] = date_time::format(token.expiry, date_time::kIso8601Format);
       tokenObject["last_used"] = date_time::format(token.lastUsed, date_time::kIso8601Format);
-      tokenObject["scope"] = token.scope == Scope::READ ? "READ" : "WRITE";
+      tokenObject["permission"] = token.scope.permission == Permission::READ ? "READ" : "WRITE";
+      tokenObject["access_level"] = token.scope.accessLevel == AccessLevel::USER ? "USER" : "ADMIN";
       tokenArray.push_back(tokenObject);
    }
    response.setResult(true);

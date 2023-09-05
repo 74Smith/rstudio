@@ -230,7 +230,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.session = null;
   }
 
-  public resumeSession(session: ISession): void {
+  public async resumeSession(session: ISession) {
     // By default, we resume the session...
     let verb = 'Resume';
     if (session.running || [ 'cancelled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
@@ -251,12 +251,16 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     this.session = session;
 
+    const awsRoles = await this.props.remote.fetchAwsRoles();
+
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: [ this.session.display_name ],
       launch_spec: this.session.launch_parameters,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: [ RStudio ] // only R sessions may be resumed
+      workbenches: [ RStudio ], // only R sessions may be resumed
+      aws_roles: awsRoles,
+      default_aws_role: this.session.launch_parameters.aws_role ?? 'None'
     });
 
     resetSize(this.plugin.parentElement);

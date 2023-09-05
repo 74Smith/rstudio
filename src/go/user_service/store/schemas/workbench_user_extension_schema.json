@@ -52,16 +52,9 @@
       "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory",
       "name": "homeDirectory",
       "type": "string",
-      "mutability": "readOnly",
       "uniqueness": "global",
       "_index": 5,
-      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory",
-      "_annotations": {
-        "@ReadOnly": {
-          "reset": false,
-          "copy": true
-        }
-      }
+      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory"
     }
   ]
 }
