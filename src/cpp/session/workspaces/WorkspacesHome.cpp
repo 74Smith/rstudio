@@ -497,8 +497,8 @@ private:
          if (flushInProgress_ || pendingRequests_.empty() || !requestsInProcess_.empty())
          {
             // When there's a request in progress, or the homepage has no open poll request,
-            // there's no guarantee it's picked up whenever change that's caused this request
-            // so we need to schedule another immediate one
+            // there's no guarantee it picked up the change that caused this request.
+            // Setting this flag causes another immediate poll when the current one completes.
             needsImmediateRefresh_ = true;
             return;
          }
