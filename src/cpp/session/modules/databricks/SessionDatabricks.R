@@ -16,8 +16,10 @@
 .rs.addFunction("performDatabricksRequest", function(apiPath, apiType = "GET", params = "{}")
 {
    require(curl, quietly = FALSE)
-   token <- "" #TODO: set an auth token
-   cluster <- "https://rstudio-partner-posit-default.cloud.databricks.com/" #TODO: get the cluster URL
+   token <- Sys.getenv("DATABRICKS_AUTH_TOKEN")
+   cluster <- Sys.getenv("DATABRICKS_CLUSTER_URL")
+   if (startsWith(apiPath, "/")) apiPath <- substr(apiPath, 2, nchar(apiPath))
+   if (!endsWith(cluster, "/")) cluster <- paste(cluster, "/", sep = "")
    h <- curl::new_handle()
    curl::handle_setheaders(h,
      "User-Agent" = "RStudio-Workbench",
