@@ -148,6 +148,7 @@
 #include "modules/SessionFiles.hpp"
 #include "modules/SessionFind.hpp"
 #include "modules/SessionGraphics.hpp"
+#include "modules/databricks/SessionDatabricks.hpp"
 #include "modules/SessionDependencies.hpp"
 #include "modules/SessionDependencyList.hpp"
 #include "modules/SessionDirty.hpp"
@@ -578,6 +579,7 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 #ifdef RSTUDIO_SERVER
       (modules::crypto::initialize)
 #endif
+      (modules::databricks::initialize)
       (modules::code_search::initialize)
       (modules::clipboard::initialize)
       (modules::clang::initialize)

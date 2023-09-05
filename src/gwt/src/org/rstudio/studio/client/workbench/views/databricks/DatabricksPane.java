@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.google.gwt.core.client.JsonUtils;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HtmlMessageListener;
@@ -31,11 +32,10 @@ import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
-import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksClusterListResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponseParams;
-import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksMessageMethod;
+import org.rstudio.studio.client.workbench.views.databricks.model.*;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
@@ -47,12 +47,14 @@ public class DatabricksPane extends WorkbenchPane
 
 {
    @Inject
-   public DatabricksPane(GlobalDisplay globalDisplay,
+   public DatabricksPane(DatabricksServerOperations server,
+                         GlobalDisplay globalDisplay,
                          Commands commands,
                          UserPrefs userPrefs)
    {
       super(constants_.databricksTitle());
 
+      server_ = server;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
       userPrefs_ = userPrefs;
@@ -174,27 +176,31 @@ public class DatabricksPane extends WorkbenchPane
             );
             return;
          case DatabricksMessageMethod.LIST_CLUSTERS:
-            // TODO: call server operation to retrieve list of clusters and postMessage the
-            // list of clusters to databricks ui
-            postMessage(
-               frame_.getWindow(),
-               origin,
-               DatabricksUiRpcMessage.createResponse(
-                  DatabricksClusterListResponseParams.create(),
-                  id
-               )
-            );
+            DatabricksRequest req = DatabricksRequest.create("api/2.0/clusters/list", "GET", "{}");
+            server_.performDatabricksRequest(req,
+                    new DatabricksRequestCallback(frame_.getWindow(), origin, id));
+            return;
+         case DatabricksMessageMethod.START_CLUSTER:
+            req = DatabricksRequest.create("api/2.0/clusters/start", "POST", JsonUtils.stringify(message.getParams()));
+            server_.performDatabricksRequest(req,
+                    new DatabricksRequestCallback(frame_.getWindow(), origin, id));
+            return;
+         case DatabricksMessageMethod.STOP_CLUSTER:
+            req = DatabricksRequest.create("api/2.0/clusters/delete", "POST", JsonUtils.stringify(message.getParams()));
+            server_.performDatabricksRequest(req,
+                    new DatabricksRequestCallback(frame_.getWindow(), origin, id));
             return;
          default:
             break;
-      }         
+      }
    }
 
-   private native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
+   public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
       console.log("[ide] postMessage: " + JSON.stringify(params));
       requestSource.postMessage(params, origin);
    }-*/;
 
+   private DatabricksServerOperations server_;
    private GlobalDisplay globalDisplay_;
    private final Commands commands_;
    private UserPrefs userPrefs_;

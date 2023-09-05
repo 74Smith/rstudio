@@ -772,6 +772,21 @@ public class DependencyManager implements InstallShinyEvent.Handler,
             command);
    }
 
+   public void withDatabricks(final Command command)
+   {
+      withDependencies(
+            "Databricks",
+            constants_.withDatabricks(),
+            getFeatureDescription("databricks"),
+            getFeatureDependencies("databricks"),
+            true,
+            (Boolean succeeded) ->
+            {
+               if (succeeded)
+                  command.execute();
+            });
+   }
+
    private ArrayList<Dependency> connectionPackageDependencies(
               String packageName,
               String packageVersion)
