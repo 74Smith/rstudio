@@ -383,8 +383,8 @@ private:
       api::sessionEvents().onSessionChanged.connect(boost::bind(&ModelRequestManager::invalidateModel, this));
    }
 
-  int getDelayForResponse(boost::shared_ptr<http::AsyncConnection> pConnection)
-  {
+   int getDelayForResponse(boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
       // get the timestamp sent from the client
       double timestamp = pConnection->request()
                               .queryParamValue<double>("timestamp", 0);
