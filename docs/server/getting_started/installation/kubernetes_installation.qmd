@@ -419,7 +419,7 @@ For initial deployment and testing the sample `values.yaml` file included the se
 
 ### Setup user and group profiles
 
-User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints, and more. For a full list of options see the [user and group profiles](../../job_launcher/kubernetes_plugin.qmd#kube-profiles) section of the Workbench Administration Guide.
+User and group profiles can be used to customize various aspects of the sessions created by each user. These settings include default CPU/memory, max CPU/memory, default image, available images, placement constraints, and more. For a full list of options, see the [User and group profiles](../../job_launcher/kubernetes_plugin.qmd#kube-profiles).
 
 These options can be set globally across all users, per group or per user in the `values.yaml` under `config.profiles.launcher.kubernetes.profiles.conf`. See the [`/etc/rstudio/launcher.kubernetes.profiles.conf`](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench#etcrstudiolauncherkubernetesprofilesconf) section of the Helm chart README for more details on the required format.
 
