@@ -16,8 +16,8 @@
 .rs.addFunction("performDatabricksRequest", function(apiPath, apiType = "GET", params = "{}")
 {
    require(curl, quietly = FALSE)
-   token <- Sys.getenv("DATABRICKS_AUTH_TOKEN")
-   cluster <- Sys.getenv("DATABRICKS_CLUSTER_URL")
+   token <- Sys.getenv("DATABRICKS_TOKEN")
+   cluster <- Sys.getenv("DATABRICKS_HOST")
    if (startsWith(apiPath, "/")) apiPath <- substr(apiPath, 2, nchar(apiPath))
    if (!endsWith(cluster, "/")) cluster <- paste(cluster, "/", sep = "")
    h <- curl::new_handle()

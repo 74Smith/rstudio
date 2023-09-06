@@ -20,6 +20,13 @@ pnpm watch
 
 In this repo, build and run the IDE as usual. Upon opening the IDE, you should see the Databricks pane in the top-right quadrant. If you don't see the Databricks pane, you may need to go to Tools > Global Options > Pane Layout and ensure the Databricks checkbox is selected in your pane layout.
 
+## Environment Variables
+These environment variables configure the Databricks host and personal authentication token when making requests to the Databricks API.
+
+`DATABRICKS_HOST` - e.g. https://rstudio-partner-posit-default.cloud.databricks.com
+
+`DATABRICKS_TOKEN` - Your personal access token generated from your Databricks account under Developer.
+
 ## Experimental Builds
 Commit `Set up test build for Linux` modifies the Linux build to not publish the build artifact to the dailies site.
 
