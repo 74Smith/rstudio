@@ -459,7 +459,7 @@ config:
 
 By default, all profiles are available to all users, however the `resource-profiles` option in `/etc/rstudio/launcher.kubernetes.profiles.conf` can be used to control which resource profiles groups, and users have access to.
 
-For a full list of options see the [Resource profiles](../../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section of the Workbench Administration Guide.
+For a full list of options see [Resource profiles](../../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles).
 
 ## Configure external access
 
