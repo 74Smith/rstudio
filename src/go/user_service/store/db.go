@@ -28,8 +28,22 @@ import (
 	"github.com/imulab/go-scim/pkg/v2/facade"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/spec"
+	"github.com/jackc/pgx/v5/pgconn"
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"github.com/mattn/go-sqlite3"
 	_ "github.com/mattn/go-sqlite3"
+)
+
+type RetryError struct {
+	Err error
+}
+
+func (e *RetryError) Error() string {
+	return fmt.Sprintf("retry: %s", e.Err.Error())
+}
+
+const (
+	errCodeNotSerializable = "40001"
 )
 
 // TODO: Do we need to store password, locale, externalId, groups?
@@ -68,6 +82,19 @@ func newUserFromResource(r *prop.Resource) (*sqlUser, error) {
 		return nil, fmt.Errorf("facade: %w", err)
 	}
 	return &u, nil
+}
+
+func translateInsertError(err error) error {
+	// An error with code 40001 indicates a serialization failure, which
+	// means another transaction was already in progress. We should retry
+	// the operation. We also need to check for SQLITE_BUSY_SNAPSHOT, which
+	// is the sqlite3 equivalent.
+	if pgerr, ok := err.(*pgconn.PgError); ok && pgerr.Code == errCodeNotSerializable {
+		return &RetryError{Err: err}
+	} else if sqliteErr, ok := err.(sqlite3.Error); ok && sqliteErr.ExtendedCode == sqlite3.ErrBusySnapshot {
+		return &RetryError{Err: err}
+	}
+	return err
 }
 
 func (u *sqlUser) MustResource() *prop.Resource {
@@ -188,9 +215,31 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 		return err
 	}
 	var id string
+	txOptions := sql.TxOptions{}
+	// if we're using postgres, we need to set the isolation level to serializable
+	if s.provider == "postgresql" {
+		txOptions = sql.TxOptions{Isolation: sql.LevelSerializable}
+	}
+	tx, err := s.db.BeginTx(ctx, &txOptions)
+	if err != nil {
+		return translateInsertError(err)
+	}
+	defer tx.Rollback()
+
+	// check for duplicate user_id
+	var count int
+	err = tx.QueryRowContext(ctx, `
+	SELECT count(*) FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&count)
+	if err != nil {
+		return translateInsertError(err)
+	}
+	if count > 0 {
+		return &RetryError{Err: fmt.Errorf("duplicate user_id")}
+	}
+
 	// pgx does not support LastInsertId() so we scan the RETURNING clause
 	// with QueryRowContext instead.
-	err = s.db.QueryRowContext(ctx, `
+	err = tx.QueryRowContext(ctx, `
 INSERT INTO licensed_users
   (user_name,
   locked,
@@ -209,8 +258,14 @@ RETURNING id`,
 		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
 		u.Password, u.HomeDirectory).Scan(&id)
 	if err != nil {
-		return err
+		return translateInsertError(err)
 	}
+
+	err = tx.Commit()
+	if err != nil {
+		return translateInsertError(err)
+	}
+
 	// Update the contents of the resource pointer to reflect the current
 	// state of the database. We need a separate query here because the
 	// RETURNING clause does not account for updates made by the triggers we
