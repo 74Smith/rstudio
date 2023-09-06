@@ -20,6 +20,7 @@
 #if defined(_WIN32)
 #include <windows.h>
 typedef DWORD PidType;
+typedef DWORD UidType;
 #else  // UNIX
 #include <sys/types.h>
 #include <sys/resource.h>

@@ -1944,7 +1944,7 @@ Error processInfo(const std::string& process, std::vector<ProcessInfo>* pInfo, b
       }
 
       ProcessInfo procInfo;
-      procInfo.username_ = lineInfo[0];
+      procInfo.username = lineInfo[0];
       //procInfo.uid_ = only used to get the username and not available here
       procInfo.uidSet_ = false;
       procInfo.pid = safe_convert::stringTo<pid_t>(lineInfo[1], 0);
