@@ -1,0 +1,1 @@
+For alternative installation instructions, see our [recommended installation paths](/getting_started/installation/index.qmd).

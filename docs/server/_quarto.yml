@@ -61,7 +61,11 @@ website:
       - section: "Getting Started"
         contents:
           - getting_started/requirements.qmd
-          - getting_started/installation.qmd
+          - section: "Installation"
+            contents:
+              - getting_started/installation/index.qmd
+              - getting_started/installation/installation.qmd
+              - getting_started/installation/kubernetes_installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
       - text: "Networking"
