@@ -98,5 +98,6 @@ The publish script performs the following steps:
 - Opens a PR against the release branch in the open source repo to update the release notes. This inserts the contents of the versioned NEWS file (i.e., `version/news/NEWS-{release_version}-{flower_name}.md`) into the release notes file at `docs/news/index.qmd` and updates the headers with the release version and flower name.
 - Opens a PR in the [rstudio/docs.rstudio.com](https://github.com/rstudio/docs.rstudio.com) repo to bump to docs version, update the version in the installation code snippets, adds a listing to the Previous Versions page, and to the Upgrade Procedures page.
 - Opens a PR in [rstudio/rstudio-com](https://github.com/rstudio/rstudio-com) to bump the IDE version used when generating the `downloads.json` file (used by the public web site).
-- Waits for the three PRs to be merged.
+- Opens a PR in [rstudio/aws-main](https://github.com/rstudio/aws-main) to add the release version to the `download2_redirects.json` file used to redirect the install URLs. 
+- Waits for the PRs to be merged.
 - Triggers the `deploy-downloads` [Jenkins pipeline](https://build.posit.it/job/sites/job/rstudio.com/job/deploy-downloads.json/). This causes the `downloads.json` to be rebuilt, updating the download pages on the public site. This step triggers a dry run of the pipeline first, to validate the new `downloads.json` file. If successful, it re-runs to deploy the new file.
