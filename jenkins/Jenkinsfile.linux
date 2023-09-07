@@ -416,7 +416,7 @@ pipeline {
                     steps {
                       dir("${PACKAGE_DIR}") {
                         script {
-                          echo "Skipping publishing https://rstudio-ide-build.s3.amazonaws.com/server/jammy/${ARCH}/${PACKAGE_FILE} to dailies site"
+                          echo "Skipping publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
                           // publish build to dailies page
                           // utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
                         }
