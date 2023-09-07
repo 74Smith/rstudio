@@ -600,7 +600,7 @@ void launchSession(const std::string& username,
          if (error)
          {
             LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
-                              ". " + error.asString(), ERROR_LOCATION);
+                              ". " + error.asString());
          }
          else if (clusterType != "Local")
          {
@@ -2482,7 +2482,7 @@ void populateClusterCache(core::json::Array& clusters)
                                  "type", type);
       if (err)
       {
-         LOG_DEBUG_MESSAGE("Failed to read cluster info for cache: " + err.toString(), ERROR_LOCATION);
+         LOG_DEBUG_MESSAGE("Failed to read cluster info for cache: " + err.asString());
       }
       else
       {
