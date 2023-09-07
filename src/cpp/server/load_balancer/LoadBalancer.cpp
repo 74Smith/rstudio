@@ -860,6 +860,12 @@ bool reloadConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
 
+   if (!isLoadBalanced())
+   {
+      LOG_INFO_MESSAGE("Load balancing disabled");
+      return true;
+   }
+
    // Using reloadConfig=true to avoid doubling-up initialization
    Error error = config().read(true);
    if (error)

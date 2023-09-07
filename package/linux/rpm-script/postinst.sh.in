@@ -237,9 +237,14 @@ $RSERVER_ADMIN_SCRIPT install-vs-code-ext
 # Install symlink to libnss_pwb
 ln -sf ${CMAKE_INSTALL_PREFIX}/bin/libnss_pwb.so ${USER_SERVICE_NSS_SYMLINK_INSTALL}/libnss_pwb.so.2
 
-# Insert pwb into nsswitch.conf
-# See: https://git.launchpad.net/ubuntu/+source/sssd/tree/debian/libnss-sss.postinst?id=4fa1de848080c10b7d43caebbc4b6d33a52877d6
-sed -i --regexp-extended '/^(passwd|group|shadow):/ { /\bpwb\b/! s/$/ pwb/ }' /etc/nsswitch.conf
+# On newer RHEL systems, authselect is used to generate the nsswitch.conf file
+# so we shouldn't modify it directly
+if ! command -v authselect &> /dev/null
+then
+   # Insert pwb into nsswitch.conf
+   # See: https://git.launchpad.net/ubuntu/+source/sssd/tree/debian/libnss-sss.postinst?id=4fa1de848080c10b7d43caebbc4b6d33a52877d6
+   sed -i --regexp-extended '/^(passwd|group|shadow):/ { /\bpwb\b/! s/$/ pwb/ }' /etc/nsswitch.conf
+fi
 
 # clear env variable
 POST_INSTALL_SCRIPT=""

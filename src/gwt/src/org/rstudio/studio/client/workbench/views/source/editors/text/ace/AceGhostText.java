@@ -1,7 +1,7 @@
 /*
- * NssToken.hpp
+ * AceGhostText.java
  *
- * Copyright (C) 2023 by Posit Software, PBC
+ * Copyright (C) 2022 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -12,21 +12,15 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+package org.rstudio.studio.client.workbench.views.source.editors.text.ace;
 
-#ifndef NSS_TOKEN
-#define NSS_TOKEN
+import jsinterop.annotations.JsPackage;
+import jsinterop.annotations.JsType;
 
-namespace rstudio {
-namespace server {
-namespace user_service {
-namespace nss {
+@JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
+public class AceGhostText
+{
+   public String text;
+   public Position position;
 
- /* TODO: remove this when https://github.com/rstudio/rstudio-pro/issues/4935 is implemented */
-static constexpr const char* kNssToken = "rItizT82bNsqimUm7nVW0Q1hgeLjLirrKL99mgfxk0";
-
-} // namespace nss
-} // namespace user_service
-} // namespace server
-} // namespace rstudio
-
-#endif // NSS_TOKEN
+}

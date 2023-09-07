@@ -129,6 +129,7 @@ cp ./install/bin/rsession ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rpostback ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/filebase ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rserver-url ${OUTPUT_FOLDER}/bin/
+cp ./install/bin/libnss_pwb.so ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
 

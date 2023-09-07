@@ -38,6 +38,7 @@
 
 #include "Config.hpp"
 #include "Common.hpp"
+#include "LoadBalancer.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -205,7 +206,7 @@ private:
             continue;
          }
 
-         core::system::ProcessInfo pi;
+         NodeSessionInfo pi;
          const json::Object& sessionJson = valueJson.getObject();
          Error error = json::readObject(sessionJson,
                                         "pid", pi.pid,
@@ -215,6 +216,9 @@ private:
             LOG_ERROR(error);
             continue;
          }
+
+         // optional
+         json::readObject(sessionJson, "type", pi.type);
 
          pStatus->sessions.push_back(pi);
       }
@@ -230,36 +234,7 @@ private:
    NodeStatusHandler handler_;
 };
 
-void handleStatus(std::vector<NodeStatus> nodes,
-                  boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
-{
-   http::Response& response = ptrConnection->response();
-   response.setStatusCode(http::status::Ok);
-   response.setNoCacheHeaders();
-   response.setContentType("text/plain");
-
-   std::ostringstream ostr;
-   BOOST_FOREACH(const NodeStatus& node, nodes)
-   {
-      ostr << node << std::endl;
-   }
-
-   Error error = response.setBody(ostr.str());
-   if (error)
-      LOG_ERROR(error);
-
-   ptrConnection->writeResponse();
-}
-
 const static std::string SESSION_SUFFIX = "-session-run";
-
-} // anonymous namespace
-
-
-void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn)
-{
-   NodeStatusCollector::start(ioService, handler, excludeMissedCheckIn);
-}
 
 bool endsWith(const std::string& str, const std::string& suffix)
 {
@@ -292,6 +267,80 @@ std::string sessionProcessName(const core::system::ProcessInfo& pinfo)
    return std::string();
 }
 
+void handleStatus(std::vector<NodeStatus> nodes,
+                  boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   http::Response& response = ptrConnection->response();
+   response.setStatusCode(http::status::Ok);
+   response.setNoCacheHeaders();
+   response.setContentType("text/plain");
+
+   std::ostringstream ostr;
+   BOOST_FOREACH(const NodeStatus& node, nodes)
+   {
+      ostr << node << std::endl;
+   }
+
+   Error error = response.setBody(ostr.str());
+   if (error)
+      LOG_ERROR(error);
+
+   ptrConnection->writeResponse();
+}
+
+void handleJsonStatus(std::vector<NodeStatus> nodeStatusList,
+                      boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   json::JsonRpcResponse response;
+
+   json::Array nodeListJson;
+   for (const NodeStatus& nodeStatus : nodeStatusList)
+   {
+      const Node& node = nodeStatus.node;
+      json::Object nodeJson;
+      json::Array sessionListJson;
+      for (const NodeSessionInfo& session : nodeStatus.sessions)
+      {
+         json::Object sessionJson;
+         sessionJson["type"] = session.type;
+         sessionJson["username"] = session.username;
+         sessionJson["pid"] = session.pid;
+         sessionListJson.push_back(sessionJson);
+      }
+      nodeJson["id"] = node.id;
+      nodeJson["clusterId"] = node.clusterId;
+      nodeJson["host"] = node.host;
+      nodeJson["ipv4"] = node.ipv4;
+      nodeJson["port"] = node.port;
+      nodeJson["lastSeen"] = node.lastSeen;
+      nodeJson["reachable"] = nodeStatus.reachable;
+      nodeJson["online"] = nodeStatus.online;
+      nodeJson["cores"] = nodeStatus.cores;
+      nodeJson["load1"] = nodeStatus.load1;
+      nodeJson["load5"] = nodeStatus.load5;
+      nodeJson["load15"] = nodeStatus.load15;
+      nodeJson["sessions"] = sessionListJson;
+      nodeListJson.push_back(nodeJson);
+   }
+
+   json::Object result;
+   result["message"] = "Load balancing enabled - local node: " + config().localNode().toString();
+   result["balancer"] = config().balancerName();
+   result["nodes"] = nodeListJson;
+
+   response.setResult(result);
+
+   json::setJsonRpcResponse(response, &ptrConnection->response());
+   ptrConnection->writeResponse();
+}
+
+} // anonymous namespace
+
+
+void nodeStatus(boost::asio::io_service& ioService, NodeStatusHandler handler, bool excludeMissedCheckIn)
+{
+   NodeStatusCollector::start(ioService, handler, excludeMissedCheckIn);
+}
 
 bool sessionProcessFilter(const core::system::ProcessInfo& pinfo)
 {
@@ -312,7 +361,7 @@ void handleNodeStatusRequest(const http::Request& request,
 
    // get active sessions
    std::vector<core::system::ProcessInfo> sessions;
-   error = core::system::processInfo(std::string(), &sessions, true, sessionProcessFilter);
+   error = core::system::processInfo(std::string(), &sessions, true, sessionProcessFilter, false);
    if (error)
    {
       pResponse->setError(error);
@@ -321,11 +370,11 @@ void handleNodeStatusRequest(const http::Request& request,
 
    // create array for process info
    json::Array sessionsJson;
-   BOOST_FOREACH(const core::system::ProcessInfo& session, sessions)
+   BOOST_FOREACH(core::system::ProcessInfo& session, sessions)
    {
       json::Object sessionJson;
       sessionJson["pid"] = session.pid;
-      sessionJson["username"] = session.username;
+      sessionJson["username"] = session.getUsername();
       sessionJson["type"] = sessionProcessName(session);
       sessionsJson.push_back(sessionJson);
    }
@@ -349,6 +398,27 @@ void handleStatusRequest(
 {
    nodeStatus(ptrConnection->ioService(),
               boost::bind(handleStatus, _1, ptrConnection));
+}
+
+void handleStatusJsonRequest(
+         boost::shared_ptr<core::http::AsyncConnection> ptrConnection)
+{
+   if (!isLoadBalanced())
+   {
+      json::JsonRpcResponse response;
+      json::Object result;
+      result["message"] = "Load balancing is disabled";
+      response.setResult(result);
+
+      json::setJsonRpcResponse(response, &ptrConnection->response());
+      ptrConnection->writeResponse();
+
+   }
+   else
+   {
+      nodeStatus(ptrConnection->ioService(),
+                 boost::bind(handleJsonStatus, _1, ptrConnection));
+   }
 }
 
 

@@ -1,4 +1,6 @@
-Here's how to work with the docs in this folder:
+# Working with these docs
+
+## <a id="preview-local"></a>Preview the docs locally
 
 1. [Install Quarto](https://quarto.org/docs/getting-started/installation.html). 
     * Download the CLI [here](https://github.com/quarto-dev/quarto-cli/releases/latest)
@@ -17,19 +19,22 @@ Note that you **do not** need to stop the server while doing this.
 
 After making your changes, it is recommended that you [test the build locally](#test-local) and visually inspect the results (either in the `_site` directory or the resulting `rstudio-server-pro*zip` folder) to make sure that your changes will show up in the final site. Additionally, if you've made changes that could impact the build process, it is also recommended you [test against the build server](#test-build-server).
 
-## <a id="test-local"></a>Testing the build locally
+## <a id="test-local"></a>Testing the CI build process locally
 
 In order to test that the Jenkinsfile build works properly, do the following.
 
 ### <a id="generate"></a> Generate \_quarto.yml and \_variables.yml
 
-```
-cd docs/server
+```shell
+cd docs
 docker build --tag rstudio/docs .
+cd server
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash
 
-RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2022 RSTUDIO_VERSION_MINOR=02 RSTUDIO_VERSION_PATCH=0 RSTUDIO_VERSION_SUFFIX=-dev+999.pro1 cmake .
+cd /app
+RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2023 RSTUDIO_VERSION_MINOR=09 RSTUDIO_VERSION_PATCH=0 RSTUDIO_VERSION_SUFFIX=-dev+999.pro1 cmake .
 ```
+
 Note that the `cmake` command needs to be run in the `docs/server` folder.
 
 This command populates the version number that appears in the final docs. 
@@ -40,7 +45,7 @@ The final version number will be made from these variables and will show up in `
 
 Afterwards, exit the container, reenter the container from the project root directory, and `cd` back to the Quarto docs directory before running `make` to mimic the build pipeline on Jenkins: 
 
-```
+```shell
 ## Exit container & cd to root directory in order to test build in proper directory
 cd ../..
 docker run -it --mount type=bind,source="$(pwd)",target=/app rstudio/docs bash

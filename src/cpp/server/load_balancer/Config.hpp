@@ -25,6 +25,7 @@
 
 #include <core/Thread.hpp>
 #include <shared_core/FilePath.hpp>
+#include <server_core/SecureDictionary.hpp>
 #include <server_core/ServerDatabase.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 
@@ -94,6 +95,8 @@ public:
 
    Balancer balancer() const;
 
+   std::string balancerName() const;
+
    core::FilePath balancerScript() const;
 
    Diagnostics diagnostics() const;
@@ -119,12 +122,25 @@ public:
    bool findNodeForHost(const std::string& host, Node* pNode);
 
 private:
+   core::Error updateInvalidCookieKey(boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error validateSecureCookieKey(boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error loadLauncherKeys(std::string* pPublicKeyString,
+                                std::string* pPrivateKeyString,
+                                boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error loadLauncherKeys(std::string* pPublicKeyString,
+                                std::string* pPrivateKeyString,
+                                std::string* pPublicKeyPath,
+                                std::string* pPrivateKeyPath,
+                                boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error validateLauncherKeys(boost::shared_ptr<database::IConnection> dbConnection);
    core::Error initCluster(boost::shared_ptr<database::IConnection> dbConnection);
    bool clusterInitialized(boost::shared_ptr<database::IConnection> dbConnection);
    core::Error updateCluster(const Cluster& cluster, boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error upgradeCluster(const Cluster& cluster, boost::shared_ptr<database::IConnection> dbConnection);
 
-   core::Error initLocalNode(const std::string& wwwHostName,
-                             boost::shared_ptr<database::IConnection> dbConnection);
+   core::Error
+   initLocalNode(const std::string& wwwHostName,
+                 boost::shared_ptr<database::IConnection> dbConnection);
    bool localNodeInitialized(const std::string& wwwHostName, boost::shared_ptr<database::IConnection> dbConnection);
    core::Error updateNodeStatus(const DbNodeStatus& status,
                                 boost::shared_ptr<database::IConnection> dbConnection);

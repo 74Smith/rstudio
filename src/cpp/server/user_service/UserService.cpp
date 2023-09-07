@@ -27,7 +27,6 @@
 #include <shared_core/FilePath.hpp>
 #include <shared_core/system/Crypto.hpp>
 
-#include <core/LogOptions.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
@@ -44,7 +43,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "NssConfig.hpp"
-#include "NssToken.hpp"
+#include "UserServiceProcessOptions.hpp"
 #include "UserServiceRpc.hpp"
 #include "IAuthTokenStore.hpp"
 #include "AuthTokenStore.hpp"
@@ -58,13 +57,10 @@ namespace user_service {
 
 namespace {
 
-static constexpr const char* kUserServiceSocketPathEnvVar =
-    "WORKBENCH_USER_SERVICE_SOCKET_PATH";
-static constexpr const char* kUserServiceHomeDirRootEnvVar =
-    "WORKBENCH_USER_SERVICE_HOME_DIR_ROOT";
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench_nss.conf";
-static constexpr const char* kUserServiceSocket = "user-service.socket";
+static constexpr const char* kNsswitchConfigPath =
+    "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
 static constexpr const char* kUserServiceGenerateTokenEndpoint =
@@ -83,39 +79,29 @@ IAuthTokenStore& tokenStore()
    return store;
 }
 
-void registerUserServiceProcess()
+Error registerUserServiceProcess()
 {
-   // pass user service args
-   std::vector<std::string> args;
-   args.push_back("serve");
-
-   // user-service requires database.conf in order to locate the database
-   // properly
-   const std::string databaseConfigFile = options().databaseConfigFile();
-   if (!databaseConfigFile.empty())
+   const auto databaseOptionsOptional =
+       server_core::database::getConnectionOptions();
+   if (!databaseOptionsOptional)
    {
-      // I don't like this approach, since it means the user-service
-      // also keeps track of a default value for this file, instead of us
-      // just always passing in a truth for it
-      args.push_back("--db-config-file");
-      args.push_back(databaseConfigFile);
+      return systemError(
+          boost::system::errc::not_supported,
+          "Unable to initialize user service, missing database configuration.",
+          ERROR_LOCATION);
    }
-
-   core::system::Options environment;
-   core::system::xdg::forwardXdgEnvVars(&environment);
-   log::forwardLogOptionsEnvVars(&environment);
-
-   environment.push_back(std::make_pair(
-       kUserServiceSocketPathEnvVar,
-       serverTmpDir().completeChildPath(kUserServiceSocket).getAbsolutePath()));
-   
-   const auto homeDirRoot = getServerStringOption(kUserProvisioningHomeDirRoot);
-   environment.push_back(
-       std::make_pair(kUserServiceHomeDirRootEnvVar, homeDirRoot));
+   const database::ConnectionOptions databaseOptions =
+       databaseOptionsOptional.get();
+   UserServiceProcessOptions options;
+   Error error = options.configure(databaseOptions);
+   if (error)
+      return error;
 
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);
-   processMonitor().registerProcess(userServicePath, args, environment, false);
+   processMonitor().registerProcess(userServicePath, options.args(), options.environment(), false);
+
+   return Success();
 }
 
 void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
@@ -154,10 +140,11 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 bool validateConfig()
 {
+   auto valid = true;
+
    // validate the user service nss config
    const FilePath nssConfigPath(kWorkbenchNssConfigPath);
    std::string nssConfigContents;
-   auto valid = true;
    Error error = readStringFromFile(nssConfigPath, &nssConfigContents);
    if (error)
    {
@@ -168,13 +155,34 @@ bool validateConfig()
    // Only attempt to validate the config if we didn't already get an error
    if(!error)
    {
-      error = nss::validateConfig(nssConfigContents);
+      error = nss::validateWorkbenchConfig(nssConfigContents);
       if (error)
       {
          LOG_ERROR(error);
          valid = false;
       }
    }
+
+   // validate the nsswitch config
+   const FilePath nsswitchConfigPath(kNsswitchConfigPath);
+   std::string nsswitchConfigContents;
+   error = readStringFromFile(nsswitchConfigPath, &nsswitchConfigContents);
+   if (error)
+   {
+      LOG_ERROR(error);
+      valid = false;
+   }
+
+   if (!error)
+   {
+      error = nss::validateNsswitchConfig(nsswitchConfigContents);
+      if (error)
+      {
+         LOG_ERROR(error);
+         valid = false;
+      }
+   }
+   
 
    if(!getServerBoolOption(kAuthPamSessionsEnabled))
    {
@@ -210,8 +218,10 @@ Error initialize()
 
       // register the user service process
       LOG_INFO_MESSAGE("Enabling user provisioning");
-      tokenStore().addValidToken(nss::kNssToken, "NSS Token", Scope::READ, boost::posix_time::not_a_date_time, false, true);
-      registerUserServiceProcess();
+      Error error = registerUserServiceProcess();
+      if (error)
+         return error;
+
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
       session_rpc::addHandler(
           kUserServiceGenerateTokenEndpoint,

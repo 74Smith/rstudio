@@ -17,11 +17,14 @@ package api
 
 import (
 	"context"
+	"database/sql"
+
 	"fmt"
 	"os"
 	"os/user"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/service/filter"
@@ -35,20 +38,39 @@ const (
 	maxUserId = 60000
 )
 
-var homeDirRoot = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
+var (
+	homeDirRoot = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
+	uidMu       sync.Mutex
+)
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
 // enforces their uniqueness on the local system.
-func WorkbenchFilter() filter.ByResource {
-	return &workbenchFilter{minUserId}
+func WorkbenchFilter(db *sql.DB) filter.ByResource {
+	// find the highest uid in the database
+	nextId := minUserId
+	max := func(a, b int) int {
+		if a > b {
+			return a
+		}
+		return b
+	}
+	if db != nil {
+		var maxDbId int
+		err := db.QueryRow("SELECT MAX(user_id) FROM licensed_users").Scan(&maxDbId)
+		if err == nil {
+			nextId = max(minUserId, maxDbId+1)
+		}
+	}
+	return &workbenchFilter{nextId, db}
 }
 
 type workbenchFilter struct {
 	nextUserId int
+	database   *sql.DB
 }
 
-func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) error {
+func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) error {
 	var username string
 	var id int
 	var password string
@@ -108,7 +130,7 @@ func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) err
 		username = strings.Split(username, "@")[0]
 	}
 	nav.Retract()
-	id, err := f.uidForUser(username, id)
+	id, err := f.uidForUser(username, id, ctx)
 	if err != nil {
 		return err
 	}
@@ -182,7 +204,9 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	return nil
 }
 
-func (f *workbenchFilter) uidForUser(username string, id int) (int, error) {
+func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Context) (int, error) {
+	uidMu.Lock()
+	defer uidMu.Unlock()
 	var u *user.User
 	if id != 0 {
 		u, _ = user.LookupId(strconv.Itoa(id))
@@ -215,8 +239,22 @@ func (f *workbenchFilter) uidForUser(username string, id int) (int, error) {
 		u, _ = user.LookupId(strconv.Itoa(id))
 		g, _ := user.LookupGroupId(strconv.Itoa(id))
 		if u == nil && g == nil {
-			f.nextUserId = id + 1
-			return id, nil
+			useUid := func(id int) (int, error) {
+				f.nextUserId = id + 1
+				return id, nil
+			}
+			// first let's check the database to see if this uid is already taken,
+			// in case the pwb nss module is not configured
+			if f.database != nil {
+				err := f.database.QueryRowContext(ctx, "SELECT user_id FROM licensed_users WHERE user_id = $1", id).Scan(&id)
+				if err != nil {
+					if err == sql.ErrNoRows {
+						return useUid(id)
+					}
+				}
+			} else {
+				return useUid(id)
+			}
 		}
 		id++
 	}

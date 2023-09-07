@@ -30,21 +30,47 @@ namespace server {
 namespace user_service {
 
 /**
- * @brief The scope of a token
- * A token with a READ scope will be able to
+ * @brief The permission of a token
+ * A token with a READ permission will be able to
  * make http requests with the following methods:
  * GET, HEAD, OPTIONS
  * 
- * A token with a WRITE scope has the same permissions
- * as a token with a READ scope, but can also make
+ * A token with a WRITE permission has the same permissions
+ * as a token with a READ permission, but can also make
  * http requests with the following methods:
  * POST, PUT, PATCH
  * 
 */
-enum class Scope
+enum class Permission
 {
    READ,
    WRITE
+};
+
+/**
+ * @brief The access level of a token
+ * A token with a USER access level will be able to
+ * access all user information except for the user's
+ * shadow password.
+ * 
+ * A token with an ADMIN access level will be able to
+ * access all user information including the user's
+ * shadow password.
+*/
+enum class AccessLevel
+{
+   USER,
+   ADMIN
+};
+
+/**
+ * @brief A struct representing the scope of a token
+ * 
+*/
+struct Scope
+{
+   Permission permission;
+   AccessLevel accessLevel;
 };
 
 /**
@@ -60,7 +86,9 @@ enum TokenColumn
    CREATED,
    EXPIRES,
    LAST_USED,
-   SCOPE
+   SCOPE,
+   ACCESS_LEVEL,
+   PERMISSION,
 };
 
 /**

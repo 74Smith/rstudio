@@ -104,7 +104,7 @@ export default class Formatter {
      // convert fractional seconds to ms
      return ms => {
        // return early if the input is nothing
-       if (typeof ms === 'undefined') {
+       if (typeof ms === 'undefined' || ms === null) {
          return '';
        } else if (typeof ms === 'string' && !ms) {
          return '';

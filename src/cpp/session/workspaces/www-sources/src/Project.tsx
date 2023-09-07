@@ -45,15 +45,29 @@ export default class Project extends React.Component <IProjectProps> {
           <div className="itemMeta">
             <div className="itemInfo">
               <span className="chunk">{ getTruncatedString(project.formatted.get('path') as string) }</span>
-              <span className="chunk">
-                <span className="label">Owner: { project.owner }</span>
-              </span>
+              { project.is_shared ?
+                <span className="chunk">
+                  <span className="label">Owner: { project.owner }</span>
+                </span>
+                : null
+              }
             </div>
-            <div className="itemInfo">
-              <span className="chunk">
-                <span className="label">Last Used: { project.formatted.get('last_used') }</span>
-              </span>
-            </div>
+            { project.formatted.get('last_used') !== '' ?
+              <div className="itemInfo">
+                <span className="chunk">
+                  <span className="label">Last Used: { project.formatted.get('last_used') }</span>
+                </span>
+              </div>
+              : null
+            }
+            { project.not_found ?
+              <div className="itemInfo">
+                <span className="chunk">
+                  <span className="label">May Have Been Moved or Deleted</span>
+                </span>
+              </div>
+              : null
+            }
           </div>
 
         </div>

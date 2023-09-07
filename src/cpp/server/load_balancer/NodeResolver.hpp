@@ -26,7 +26,9 @@ namespace rstudio {
 namespace server {
 namespace load_balancer {
 
-Cluster resolveCluster(bool sslEnabled, bool verifySslCerts);
+Cluster resolveCluster(const std::string& launcherPub, const std::string& launcherPem,
+                       bool sslEnabled, bool verifySslCerts);
+core::Error resolveLauncherKeys(Cluster* pCluster);
 
 int getNextId(const std::vector<Node>& nodes);
 

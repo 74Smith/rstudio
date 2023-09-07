@@ -18,7 +18,7 @@ import { promises as fsp } from 'fs';
 import path from 'path';
 import DisplayModel from '../client/DisplayModel';
 import HomepageClient, { OfflineModel } from '../client/HomepageClient';
-import { IModel } from '../client/Interface';
+import { IModel, ISession } from '../client/Interface';
 import loadTestModels from '../client/TestModelLoader';
 import React from 'react';
 import { act, render } from '@testing-library/react';
@@ -50,10 +50,14 @@ type RenderModalParams = {
   remote: HomepageClient
 } & Partial<ILaunchModalProps>
 
-async function testModal(defaultParams: Partial<RenderModalParams>) {
+async function testModal(defaultParams: Partial<RenderModalParams>, resuming: ISession | null = null) {
   const params: RenderModalParams = {
     remote: new OfflineModel('', modelData[0]),
     action: ref => {
+      if (resuming !== null) {
+        ref.current?.resumeSession(resuming);
+        return;
+      }
       ref.current?.launchProjectSession(null, DEFAULT_NAMES, WORKBENCHES);
     },
     ...defaultParams
@@ -657,7 +661,7 @@ test('test that using resource profiles with placement constraints changes the b
 // create a test client class that returns something for "fetchAwsRoles" when invoked
 class AwsHomepageClient extends OfflineModel {
   public async fetchAwsRoles(): Promise<string[]> {
-    return [ 'aws:role' ];
+    return [ 'aws:role', 'None' ];
   }
 }
 
@@ -692,4 +696,73 @@ test('test that aws profiles are hidden when non RStudio Pro editor is selected'
       }
     } 
   });
+});
+
+test('test that AWS roles are available when resuming', done => {
+  // @ts-expect-error: TS2740
+  const session: ISession = {
+    // Only fill in what is actually required for rendering the modal.
+    display_name: 'RStudio Pro Session',
+    running: false,
+    activity_state: 'suspended',
+    launch_parameters: {
+      cluster: 'Kubernetes',
+      container_image: 'rstudio-image',
+      default_image: 'rstudio-image',
+      container_images: [ 'rstudio-image' ],
+      placement_constraints: [],
+      queues: [],
+      name: 'session',
+      resource_limits: [],
+      aws_role: 'aws:role'
+    }
+  };
+  testModal({
+    remote: new AwsHomepageClient('', modelData[0]),
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
+        expect(awsSelect.value).toBe('aws:role');
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  }, session);
+});
+
+test('test that AWS roles are available when resuming, but default to None for sessions without one', done => {
+  // @ts-expect-error: TS2740
+  const session: ISession = {
+    // Only fill in what is actually required for rendering the modal.
+    display_name: 'RStudio Pro Session',
+    running: false,
+    activity_state: 'suspended',
+    launch_parameters: {
+      cluster: 'Kubernetes',
+      container_image: 'rstudio-image',
+      default_image: 'rstudio-image',
+      container_images: [ 'rstudio-image' ],
+      placement_constraints: [],
+      queues: [],
+      name: 'session',
+      resource_limits: [],
+      // No AWS role.
+      aws_role: undefined
+    }
+  };
+  testModal({
+    remote: new AwsHomepageClient('', modelData[0]),
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
+        expect(awsSelect.value).toBe('None');
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  }, session);
 });

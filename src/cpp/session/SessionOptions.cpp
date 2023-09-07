@@ -92,7 +92,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    Error error = core::system::installPath("..", argv[0], &resourcePath_);
    if (error)
    {
-      LOG_ERROR_MESSAGE("Unable to determine install path: "+error.getSummary());
+      LOG_ERROR_MESSAGE("Unable to determine install path: " + error.getSummary());
       return ProgramStatus::exitFailure();
    }
 
@@ -197,6 +197,12 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    {
       program_options::reportError(errMsg, ERROR_LOCATION);
       return ProgramStatus::exitFailure();
+   }
+   
+   // allow copilot to be enabled by default in RStudio Desktop
+   if (programMode_ == kSessionProgramModeDesktop)
+   {
+      copilotEnabled_ = true;
    }
 
    // compute program identity

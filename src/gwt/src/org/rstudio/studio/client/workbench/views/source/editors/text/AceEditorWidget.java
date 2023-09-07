@@ -54,12 +54,14 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.events.Brea
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.CursorChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.DocumentChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorLoadedEvent;
+import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorThemeChangedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.FoldChangeEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.FoldChangeEvent.Handler;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.HasFoldChangeHandlers;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.PasteEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.RenderFinishedEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.events.UndoRedoEvent;
+import org.rstudio.studio.client.workbench.views.source.editors.text.themes.AceThemes;
 import org.rstudio.studio.client.workbench.views.source.events.ScrollYEvent;
 
 import com.google.gwt.core.client.JavaScriptObject;
@@ -144,6 +146,7 @@ public class AceEditorWidget extends Composite
       editor_.setHighlightGutterLine(false);
       editor_.setFixedWidthGutter(true);
       editor_.setIndentedSoftWrap(false);
+      editor_.setTheme(themes_.getCurrentTheme());
       editor_.delegateEventsTo(AceEditorWidget.this);
       editor_.onChange(new CommandWithArg<AceDocumentChangeEventNative>()
       {
@@ -366,6 +369,15 @@ public class AceEditorWidget extends Composite
                   clearKeyBuffers(editor_);
                }
             });
+      
+      events_.addHandler(EditorThemeChangedEvent.TYPE, new EditorThemeChangedEvent.Handler()
+      {
+         @Override
+         public void onEditorThemeChanged(EditorThemeChangedEvent event)
+         {
+            editor_.setTheme(event.getTheme());
+         }
+      });
    }
 
    // When the 'keyBinding' field is initialized (the field holding all keyboard
@@ -455,10 +467,13 @@ public class AceEditorWidget extends Composite
    }-*/;
 
    @Inject
-   private void initialize(EventBus events, UserPrefs uiPrefs)
+   private void initialize(EventBus events,
+                           UserPrefs uiPrefs,
+                           AceThemes themes)
    {
       events_ = events;
       uiPrefs_ = uiPrefs;
+      themes_ = themes;
    }
 
    public HandlerRegistration addCursorChangedHandler(CursorChangedEvent.Handler handler)
@@ -1311,4 +1326,5 @@ public class AceEditorWidget extends Composite
    // injected
    private EventBus events_;
    private UserPrefs uiPrefs_;
+   private AceThemes themes_;
 }

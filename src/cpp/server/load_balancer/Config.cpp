@@ -36,6 +36,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerScheduler.hpp>
 
+#include <server_core/SecureKeyFile.hpp>
 #include <server_core/http/SecureCookie.hpp>
 
 #include <shared_core/Error.hpp>
@@ -48,6 +49,7 @@
 #include "LoadBalancerDb.hpp"
 #include "NodeResolver.hpp"
 #include "../ServerDistributedEvents.hpp"
+#include "../ServerJobLauncher.hpp"
 
 using namespace rstudio::core;
 using namespace rstudio::core::database;
@@ -74,8 +76,8 @@ const std::string& lbCategory()
 namespace {
 
 const std::string kConfigErrorDescription =
-   "Load balancing requires nodes to be able to accurately update the database; "
-   "load balancing has not been configured.";
+   "Load balancing requires nodes to be able to accurately update the database. "
+   "Load balancing has not been configured.";
 
 Error invalidLineError(const std::string& line, const ErrorLocation& location)
 {
@@ -128,36 +130,19 @@ Error Config::read(bool reloadingConfig)
 
       if (dbConnection->driver() != database::Driver::Postgresql)
       {
-         if (configFile.exists())
-         {
-            return systemError(
-              boost::system::errc::not_supported,
-              "Load balancer configuration error: You must connect to a PostgreSQL "
-              "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
-              "for more information.",
-              ERROR_LOCATION);
-         }
-         else
-         {
-            return Success();
-         }
+         return systemError(
+           boost::system::errc::not_supported,
+           "Load balancer configuration error: You must connect to a PostgreSQL "
+           "database when load balancing is enabled. See https://www.rstudio.org/links/rsp_upgrade_database "
+           "for more information.",
+           ERROR_LOCATION);
       }
 
       bool clusterExistsPriorToNode = clusterInitialized(dbConnection);
-      if (!configFile.exists())
-      {
-         if (clusterExistsPriorToNode)
-         {
-            LOG_WARNING_MESSAGE("A load balancing cluster exists in the database, but a "
-                                "load balancing config file was not found at " +
-                                configFile.getAbsolutePath() + ". Load balancing is not "
-                                "configured for this node, but other nodes may be accessing "
-                                "and modifying its data and filesystem, leading to unexpected "
-                                "behavior."
-                                "A minimum of an empty config file is required on each node.");
-         }
-         return Success();
-      }
+      bool clusterExistsPriorToNodeWithKeys = clusterExistsPriorToNode &&
+                                              (!cluster_.secureCookieKey.empty() &&
+                                               !cluster_.launcherPub.empty() &&
+                                               !cluster_.launcherPem.empty());
 
       // Querying for and updating the cluster is all performed in a single transaction with a lock
       // to prevent multiple nodes trying to update the cluster at the same time.
@@ -184,7 +169,10 @@ Error Config::read(bool reloadingConfig)
                                 { return value.dbStatus == DbNodeStatus::Online; });
          if (it == nodes_.end())
          {
-            Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+            std::string launcherPub, launcherPem;
+            loadLauncherKeys(&launcherPub, &launcherPem, dbConnection);
+            Cluster cluster = resolveCluster(launcherPub, launcherPem,
+               getServerBoolOption(kSslEnabled), verifySslCerts_);
             updateCluster(cluster, dbConnection);
          }
       }
@@ -358,7 +346,19 @@ Error Config::read(bool reloadingConfig)
                return error;
             }
          }
+
          // do additional validation
+         if (clusterExistsPriorToNodeWithKeys)
+         {
+            // validate our keys match
+            error = validateSecureCookieKey(dbConnection);
+            if (error)
+               return error;  
+            error = validateLauncherKeys(dbConnection);
+            if (error)
+               return error;
+         }
+
          if (!balancer.empty())
          {
             if (balancer == "sessions")
@@ -445,74 +445,6 @@ Error Config::read(bool reloadingConfig)
             launcherLocalProxy_ = launcherBalancingEnabled_;
          else
             launcherLocalProxy_ = (launcherLocalProxy != "0");
-      }
-
-      // validate that there is a secure-cookie-key and that it
-      // has the correct permissions
-      // sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
-      // sudo chmod 0600 /etc/rstudio/secure-cookie-key
-      FilePath cookieKeyOverride = server::options().secureCookieKeyFile();
-      FilePath cookieKey = cookieKeyOverride.isEmpty() ?
-                              core::system::xdg::findSystemConfigFile(
-                                    "secure cookie key", 
-                                    "secure-cookie-key") :
-                              cookieKeyOverride;
-      if (cookieKey.exists())
-      {
-         using namespace core::system;
-         FileMode fileMode = FileMode::USER_READ_WRITE_ALL_READ;
-         Error error = cookieKey.getFileMode(fileMode);
-         if (error && (error.getCode() != boost::system::errc::not_supported))
-            return error;
-
-         if (fileMode != FileMode::USER_READ_WRITE)
-         {
-            error = updateNodeStatus(CookieInvalidPermissions, dbConnection);
-            if (error)
-               LOG_ERROR(error);
-            return systemError(
-                boost::system::errc::permission_denied,
-                "The config file " + cookieKey.getAbsolutePath() +
-                    " must have "
-                    "user read/write permissions (to protect its contents). "
-                    "Please change it's permissions to user read/write as "
-                    "follows: sudo chmod 0600 " +
-                    cookieKey.getAbsolutePath(),
-                ERROR_LOCATION);
-         }
-         // If we did not insert the cluster, validate our key against the cluster's
-         if (clusterExistsPriorToNode)
-         {
-            uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
-                                     http::secure_cookie::getKey().length());
-            if (std::to_string(hash) != cluster_.keyHash)
-            {
-               error = updateNodeStatus(CookieInvalidHash, dbConnection);
-               if (error)
-                  LOG_ERROR(error);
-               return Error(boost::system::errc::protocol_error,
-                            "Node's secure cookie key differs from the other nodes in the cluster. "
-                               "To reset the key for all nodes, run 'rstudio-server reset-cluster'.",
-                            ERROR_LOCATION);
-            }
-         }
-      }
-      else
-      {
-         error = updateNodeStatus(CookieMissing, dbConnection);
-         if (error)
-            LOG_ERROR(error);
-         return systemError(
-             boost::system::errc::no_such_file_or_directory,
-             "The config file " + cookieKey.getAbsolutePath() +
-                 " must be "
-                 "provided for all servers defined as load-balancer nodes. "
-                 "Create this file, write a unique key (e.g. a uuid) into "
-                 "it "
-                 "and change it's file permissions to user read/write "
-                 "as follows: sudo chmod 0600 " +
-                 cookieKey.getAbsolutePath(),
-             ERROR_LOCATION);
       }
 
       if (localNode_.dbStatus == DbNodeStatus::Starting)
@@ -715,7 +647,10 @@ void Config::stopLocalNode()
       {
          LOG_ERROR(error);
       }
-      else
+      // only set status to offline if we are online,
+      // otherwise we want error message to remain in the status
+      else if (localNode_.dbStatus == DbNodeStatus::Starting ||
+               localNode_.dbStatus == DbNodeStatus::Online)
          config().updateNodeStatus(DbNodeStatus::Offline, dbConnection);
    }
    END_LOCK_MUTEX
@@ -761,6 +696,26 @@ Balancer Config::balancer() const
    END_LOCK_MUTEX
 
    return balancer;
+}
+
+std::string Config::balancerName() const
+{
+   switch(balancer())
+   {
+      case BalancerSessions:
+         return "sessions";
+
+      case BalancerLoad:
+         return "system-load";
+         break;
+
+      case BalancerHashed:
+         return "user-hash";
+
+      case BalancerCustom:
+         return "custom";
+   }
+   return "unknown";
 }
 
 FilePath Config::balancerScript() const
@@ -853,12 +808,105 @@ bool Config::launcherLocalProxy() const
    return launcherLocalProxy;
 }
 
+Error Config::updateInvalidCookieKey(boost::shared_ptr<IConnection> dbConnection)
+{
+   Error error = updateNodeStatus(CookieInvalidHash, dbConnection);
+   if (error)
+      LOG_ERROR(error);
+   return Error(boost::system::errc::protocol_error,
+                "Node's secure cookie key differs from the other nodes in the cluster. "
+                   "Manually remove the key from " + http::secure_cookie::getKeyFileUsed() +
+                   " or remove the keys from the database to reset the keys for all nodes.",
+                ERROR_LOCATION);
+}
+
+Error Config::validateSecureCookieKey(boost::shared_ptr<IConnection> dbConnection)
+{
+   uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
+                            http::secure_cookie::getKey().length());
+   if (std::to_string(hash) != cluster_.keyHash)
+   {
+      return updateInvalidCookieKey(dbConnection);
+   }
+   return Success();
+}
+
+Error Config::loadLauncherKeys(std::string* pPublicKeyString, std::string* pPrivateKeyString,
+                               boost::shared_ptr<IConnection> dbConnection)
+{
+   std::string publicKeyPath, privateKeyPath;
+   return loadLauncherKeys(pPublicKeyString, pPrivateKeyString, &publicKeyPath, &privateKeyPath, dbConnection);
+}
+
+Error Config::loadLauncherKeys(std::string* pPublicKeyString, std::string* pPrivateKeyString,
+   std::string* pPublicKeyPath, std::string* pPrivateKeyPath,
+   boost::shared_ptr<IConnection> dbConnection)
+{
+   if (!job_launcher::launcherSessionsEnabled(false))
+      return Success();
+
+   // creation and validation of these keys occurred in the launcher's initialization
+   FilePath privateKey = core::system::xdg::findSystemConfigFile(
+      "launcher private key", "launcher.pem");
+   FilePath publicKey = core::system::xdg::findSystemConfigFile(
+      "launcher public key", "launcher.pub");
+   
+   Error error = key_file::readSecureKeyFile(publicKey, pPublicKeyString);
+   if (error)
+   {
+      updateNodeStatus(LauncherKeyReadError, dbConnection);
+      return error;
+   }
+
+   error = key_file::readSecureKeyFile(privateKey, pPrivateKeyString);
+   if (error)
+   {
+      updateNodeStatus(LauncherKeyReadError, dbConnection);
+      return error;
+   }
+
+   *pPublicKeyPath = publicKey.getAbsolutePath();
+   *pPrivateKeyPath = privateKey.getAbsolutePath();
+
+   return Success();
+}
+
+Error Config::validateLauncherKeys(boost::shared_ptr<IConnection> dbConnection)
+{
+   if (!job_launcher::launcherSessionsEnabled(false))
+      return Success();
+
+   std::string publicKeyString, privateKeyString;
+   std::string publicKeyPath, privateKeyPath;
+   Error error = loadLauncherKeys(&publicKeyString, &privateKeyString,
+                                  &publicKeyPath, &privateKeyPath, dbConnection);
+   if (error)
+      return error;
+
+   if (publicKeyString != cluster_.launcherPub || privateKeyString != cluster_.launcherPem)
+   {
+      error = updateNodeStatus(LauncherKeyInvalid, dbConnection);
+      if (error)
+         LOG_ERROR(error);
+      return systemError(
+         boost::system::errc::protocol_error,
+         "The launcher's public and private keys do not match the keys in the database. "
+            "Manually remove the keys from " + publicKeyPath + " and " + privateKeyPath +
+            " or remove the keys from the database to reset the keys for all nodes.",
+         ERROR_LOCATION);
+   }
+   return Success();
+}
+
 Error Config::initCluster(boost::shared_ptr<IConnection> dbConnection)
 {
+   std::string launcherPub, launcherPem;
+   loadLauncherKeys(&launcherPub, &launcherPem, dbConnection);
    if (!clusterInitialized(dbConnection))
    {
       cluster_ =
-          resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+          resolveCluster(launcherPub, launcherPem, getServerBoolOption(kSslEnabled),
+             verifySslCerts_);
 
       Error error = execAndProcessQuery(dbConnection, insertClusterSQL(cluster_));
       if (error)
@@ -867,10 +915,32 @@ Error Config::initCluster(boost::shared_ptr<IConnection> dbConnection)
          return error;
       }
    }
+   // if the cluster is defined, but not configured assume we are doing a reset
    else if (cluster_.keyHash.empty() || cluster_.protocol == ClusterProtocol::Undefined)
    {
-      Cluster cluster = resolveCluster(getServerBoolOption(kSslEnabled), verifySslCerts_);
+      Cluster cluster = resolveCluster(launcherPub, launcherPem, getServerBoolOption(kSslEnabled),
+         verifySslCerts_);
       updateCluster(cluster, dbConnection);
+   }
+   // if the cluster is defined but missing a key, assume we're doing an upgrade
+   // and insert the missing keys
+   else
+   {
+      bool launcherKeyRequired = job_launcher::launcherSessionsEnabled(false);
+      if (cluster_.secureCookieKey.empty() || (launcherKeyRequired && cluster_.launcherPem.empty()))
+      {
+         Cluster cluster = resolveCluster(launcherPub, launcherPem,
+            getServerBoolOption(kSslEnabled), verifySslCerts_);
+         loadLauncherKeys(&cluster.launcherPub, &cluster.launcherPem, dbConnection);
+         if (cluster.keyHash == cluster_.keyHash)
+         {
+            upgradeCluster(cluster, dbConnection);
+         }
+         else
+         {
+            return updateInvalidCookieKey(dbConnection);
+         }
+      }
    }
 
    return Success();
@@ -897,8 +967,11 @@ Error Config::updateCluster(const Cluster& cluster, boost::shared_ptr<database::
    if (clusterInitialized(dbConnection))
    {
       if (cluster_.keyHash != cluster.keyHash ||
-          (cluster_.protocol != cluster.protocol ||
-           cluster_.protocol == ClusterProtocol::Undefined))
+          cluster_.secureCookieKey != cluster.secureCookieKey ||
+          cluster_.launcherPem != cluster.launcherPem ||
+          cluster_.launcherPub != cluster.launcherPub ||
+          cluster_.protocol != cluster.protocol ||
+          cluster_.protocol == ClusterProtocol::Undefined)
       {
          cluster_ = cluster;
          Error error = updateClusterDb(cluster_, dbConnection);
@@ -907,6 +980,22 @@ Error Config::updateCluster(const Cluster& cluster, boost::shared_ptr<database::
       }
    }
    return Success();
+}
+
+// on upgrade from versions prior to 2023.09.0, we need to insert the keys into the cluster table
+Error Config::upgradeCluster(const Cluster& cluster, boost::shared_ptr<database::IConnection> dbConnection)
+{
+   if (clusterInitialized(dbConnection))
+   {
+      Error error = upgradeClusterDb(cluster, dbConnection);
+      if (error)
+         return error;
+      return Success();
+   }
+   return systemError(
+      boost::system::errc::invalid_argument,
+      "Attempted to upgrade cluster, but cluster does not exist.",
+      ERROR_LOCATION);
 }
 
 Error Config::initLocalNode(const std::string& wwwHostName, boost::shared_ptr<IConnection> dbConnection)
@@ -1026,7 +1115,7 @@ bool Config::startNodesRefresh()
             return true;
          }
       }
-      else if (now - lastRefreshTime_ > std::chrono::milliseconds(5000))
+      else if (now - lastRefreshTime_ > std::chrono::milliseconds(1000))
       {
          pendingStartTime_ = now;
          pendingRefresh_ = true;
@@ -1186,7 +1275,7 @@ bool Config::findNodeForJobEndpoint(const session_proxy::overlay::SessionJobInfo
    {
       for(const Node& node : nodes_)
       {
-         for (job_launcher::client::SessionEndpoint endpoint : jobInfo.endpoints)
+         for (rstudio::job_launcher::client::SessionEndpoint endpoint : jobInfo.endpoints)
          {
             if (node.host == endpoint.host || node.ipv4 == endpoint.host)
             {

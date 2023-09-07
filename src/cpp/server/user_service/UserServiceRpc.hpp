@@ -36,10 +36,11 @@ namespace user_service {
  * 
  * The request should be of the form:
  * {
- *    "method":"/generate-user-service-token",
+ *    "method":"/",
  *    "params":[{
  *                "name"    : string,
- *                "scope"   : "WRITE"|"READ",
+ *                "permission"   : "WRITE"|"READ",
+ *                "access_level": "USER"|"ADMIN",
  *                "duration": int (days)
  *             }]
  * }
@@ -65,7 +66,7 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *
  * The request should be of the form:
  * {
- *   "method":"/list-user-service-tokens",
+ *   "method":"/user_service/list_tokens",
  *   "params":[]
  * }
  *
@@ -76,7 +77,8 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *    {
  *       "name": string,
  *       "token": string,
- *       "scope": "WRITE"|"READ",
+ *       "permission": "WRITE"|"READ",
+ *       "access_level": "USER"|"ADMIN",
  *       "created": string (ISO 8601 date),
  *       "expires": string (ISO 8601 date),
  *       "last_used": string (ISO 8601 date)
@@ -100,7 +102,7 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
  * 
  * The request should be of the form:
  * {
- *    "method":"/revoke-user-service-token",
+ *    "method":"/user_service/revoke_token",
  *    "params":[{
  *               "name" : string
  *              }]
@@ -108,7 +110,7 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
  * 
  * Or, to revoke all tokens, simply pass an empty array as the params:
  * {
- *   "method":"/revoke-user-service-token",
+ *   "method":"/user_service/revoke_token",
  *   "params":[]
  * }
  * 

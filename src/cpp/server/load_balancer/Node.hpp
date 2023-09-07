@@ -25,6 +25,8 @@
 #include <core/StringUtils.hpp>
 #include <core/system/PosixSystem.hpp>
 
+#include <server_core/SecureDictionary.hpp>
+
 #define kLoadBalancerPath "/load-balancer"
 
 using namespace rstudio::core;
@@ -52,7 +54,9 @@ enum DbNodeStatus
    FailedToResolve,
    CookieInvalidHash,
    CookieInvalidPermissions,
-   CookieMissing,
+   LauncherKeyInvalidPermissions,
+   LauncherKeyInvalid,
+   LauncherKeyReadError,
    Online
 };
 
@@ -71,6 +75,9 @@ struct Cluster
    std::string id;
    std::string keyHash;
    ClusterProtocol protocol;
+   std::string secureCookieKey;
+   std::string launcherPem;
+   std::string launcherPub;
 
    bool empty() const { return id.empty(); }
 
@@ -205,12 +212,14 @@ struct Node
             return "Invalid secure cookie key";
          case DbNodeStatus::CookieInvalidPermissions:
             return "Invalid permissions on secure cookie key";
-         case DbNodeStatus::CookieMissing:
-            return "Missing secure cookie key";
          case DbNodeStatus::Online:
             return "Online";
          case DbNodeStatus::Deleting:
             return "Deleting";
+         case DbNodeStatus::LauncherKeyInvalid:
+            return "Invalid launcher key";
+         case DbNodeStatus::LauncherKeyReadError:
+            return "Error reading launcher key";
    
          default:
             return "Offline";
@@ -227,15 +236,25 @@ struct Node
          dbStatus = DbNodeStatus::CookieInvalidHash;
       else if (boost::iequals(status, "invalid permissions on secure cookie key"))
          dbStatus = DbNodeStatus::CookieInvalidPermissions;
-      else if (boost::iequals(status, "missing secure cookie key"))
-         dbStatus = DbNodeStatus::CookieMissing;
       else if (boost::iequals(status, "starting"))
          dbStatus = DbNodeStatus::Starting;
       else if (boost::iequals(status, "deleting"))
          dbStatus = DbNodeStatus::Deleting;
+      else if (boost::iequals(status, "invalid launcher key"))
+         dbStatus = DbNodeStatus::LauncherKeyInvalid;
+      else if (boost::iequals(status, "error reading launcher key"))
+         dbStatus = DbNodeStatus::LauncherKeyReadError;
       else
          dbStatus = DbNodeStatus::Offline;
    }
+};
+
+struct NodeSessionInfo
+{
+   NodeSessionInfo() : pid(0) {}
+   PidType pid;
+   std::string username;
+   std::string type;
 };
 
 struct NodeStatus
@@ -274,7 +293,7 @@ struct NodeStatus
    double load1;
    double load5;
    double load15;
-   std::vector<core::system::ProcessInfo> sessions;
+   std::vector<NodeSessionInfo> sessions;
 
    bool empty() const { return node.empty(); }
 
@@ -295,9 +314,9 @@ inline std::ostream& operator<<(std::ostream& os, const NodeStatus& status)
       << "  Load: " << status.load1 << ", " << status.load5 << ", "
       << status.load15 << std::endl;
 
-   BOOST_FOREACH(const core::system::ProcessInfo& session, status.sessions)
+   BOOST_FOREACH(const NodeSessionInfo& session, status.sessions)
    {
-      os << "   " << session << std::endl;
+      os << "   " << session.pid << " - " << session.username << " " << session.type << std::endl;
    }
 
    return os;
