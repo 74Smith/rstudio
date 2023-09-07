@@ -179,6 +179,8 @@ core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob
 
 std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob);
 
+void initializeClusterCache(const std::string& username);
+
 // creates a new launcher client
 // in most cases, you should simply use the existing static launcher client
 // which can be retrieved by invoking launcherClient()

@@ -24,6 +24,8 @@ namespace server {
 namespace job_launcher {
 namespace rpc {
 
+void populateClusterCache(core::json::Array& clusters);
+
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                         core::json::JsonRpcRequest* pOutRequest = nullptr);
 

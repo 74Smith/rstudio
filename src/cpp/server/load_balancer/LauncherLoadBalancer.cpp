@@ -175,6 +175,9 @@ void syncLauncherLoadBalancerNodeState(const boost::function<void()>& onSuccess,
                                                                       nodes,
                                                                       onComplete,
                                                                       errHandler);
+   
+   // Since we're re-syncing with the Launcher, refresh our cluster cache
+   job_launcher::initializeClusterCache(options().serverUser());
 }
 
 } // namespace load_balancer

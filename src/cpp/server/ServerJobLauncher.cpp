@@ -2167,6 +2167,32 @@ std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
    return "";
 }
 
+void initializeClusterCache(const std::string& username)
+{
+   auto onError = [](const Error& error)
+   {
+      LOG_DEBUG_MESSAGE("Error occurred getting cluster info: " + error.asString(), ERROR_LOCATION);
+   };
+   auto onComplete = [=](const json::Object& info)
+   {
+      json::Array clusters;
+      json::Object version;
+
+      Error error = json::readObject(info,
+                                     "clusters", clusters,
+                                     "version", version);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      rpc::populateClusterCache(clusters);
+   };
+
+   launcherClient()->getInfo(username, onComplete, onError);
+}
+
 Error sendJobSessionRequest(const http::Request& request,
                             const rstudio::job_launcher::impls::JobPtr& pJob,
                             const http::ResponseHandler& onResponse,
@@ -2489,6 +2515,8 @@ Error initialize()
       // and without it, various launcher features will not work correctly
       ensureServerUserIsLauncherAdmin();
    }
+
+   initializeClusterCache(options().serverUser());
 
    return Success();
 }
