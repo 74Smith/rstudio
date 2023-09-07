@@ -23,4 +23,7 @@ public class DatabricksMessageMethod {
     public static final String LIST_CLUSTERS = DATABRICKS_RPC_PREFIX + "list-clusters";
     public static final String START_CLUSTER = DATABRICKS_RPC_PREFIX + "start-cluster";
     public static final String STOP_CLUSTER = DATABRICKS_RPC_PREFIX + "stop-cluster";
+    public static final String GET_POLICY = DATABRICKS_RPC_PREFIX + "get-policy";
+    public static final String LIST_POLICIES = DATABRICKS_RPC_PREFIX + "list-policies";
+    public static final String LIST_SPARK_VERSIONS = DATABRICKS_RPC_PREFIX + "list-spark-versions";
 }
