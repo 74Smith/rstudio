@@ -176,17 +176,38 @@ public class DatabricksPane extends WorkbenchPane
             );
             return;
          case DatabricksMessageMethod.LIST_CLUSTERS:
+            // https://docs.databricks.com/api/workspace/clusters/list
             DatabricksRequest req = DatabricksRequest.create("api/2.0/clusters/list", "GET", "{}");
             server_.performDatabricksRequest(req,
                     new DatabricksRequestCallback(frame_.getWindow(), origin, id));
             return;
          case DatabricksMessageMethod.START_CLUSTER:
+            // https://docs.databricks.com/api/workspace/clusters/start
             req = DatabricksRequest.create("api/2.0/clusters/start", "POST", JsonUtils.stringify(message.getParams()));
             server_.performDatabricksRequest(req,
                     new DatabricksRequestCallback(frame_.getWindow(), origin, id));
             return;
          case DatabricksMessageMethod.STOP_CLUSTER:
+            // https://docs.databricks.com/api/workspace/clusters/delete (delete means stop)
             req = DatabricksRequest.create("api/2.0/clusters/delete", "POST", JsonUtils.stringify(message.getParams()));
+            server_.performDatabricksRequest(req,
+                    new DatabricksRequestCallback(frame_.getWindow(), origin, id));
+            return;
+         case DatabricksMessageMethod.GET_POLICY:
+            // https://docs.databricks.com/api/workspace/clusterpolicies/get
+            req = DatabricksRequest.create("api/2.0/policies/clusters/get", "GET", JsonUtils.stringify(message.getParams()));
+            server_.performDatabricksRequest(req,
+                    new DatabricksRequestCallback(frame_.getWindow(), origin, id));
+            return;
+         case DatabricksMessageMethod.LIST_POLICIES:
+            // https://docs.databricks.com/api/workspace/clusterpolicies/list
+            req = DatabricksRequest.create("api/2.0/policies/clusters/list", "GET", "{}");
+            server_.performDatabricksRequest(req,
+                    new DatabricksRequestCallback(frame_.getWindow(), origin, id));
+            return;
+         case DatabricksMessageMethod.LIST_SPARK_VERSIONS:
+            // https://docs.databricks.com/api/workspace/clusters/sparkversions
+            req = DatabricksRequest.create("api/2.0/clusters/spark-versions", "GET", "{}");
             server_.performDatabricksRequest(req,
                     new DatabricksRequestCallback(frame_.getWindow(), origin, id));
             return;
