@@ -608,9 +608,10 @@ Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
    std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                date_time::kIso8601Format);
    Query updateSignin =
-         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE user_id = :uid")
+         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE user_id = :uid OR posix_name = :pn")
             .withInput(currentTime)
-            .withInput(user.getUserId());
+            .withInput(user.getUserId())
+            .withInput(user.getUsername());
 
    LOG_DEBUG_MESSAGE("End update last signIn time");
 
