@@ -54,13 +54,13 @@ Most users will want to configure Posit Workbench to use one of the first two ap
 If `www-host-name` is provided without a port, but a port has been set with `www-port` in `rserver.conf`, `www-host-name` will be used with the custom `www-port` as the load balancing address.
 :::
 
-For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running RStudio Pro Sessions you could use the following configuration:
+For example, to use the `www-host-name` option to define a cluster with two nodes that load balances based on the number of actively running sessions you could use the following configuration:
 
 On the first node, which can be reached at `server1.example.com`:
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-balancer=system-load
+balancer=sessions
 www-host-name=server1.example.com
 ```
 
@@ -68,7 +68,7 @@ On the second node, which can be reached at `server2.example.com`:
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-balancer=system-load
+balancer=sessions
 www-host-name=server2.example.com
 ```
 
@@ -91,7 +91,7 @@ The following table lists the various configuration options that are available t
 +============================+===================================================================================================================================================================================================================================================================================================================================================================================================+====================+==============================================================================+
 | www-host-name              | The hostname or IP address that other nodes in the cluster should use to communicate with this node.                                                                                                                                                                                                                                                                                              |                    | If not provided, the node defines its hostname by following steps 2-4 above. |
 +----------------------------+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------+--------------------+------------------------------------------------------------------------------+
-| balancer                   | The balancing method used by the cluster.                                                                                                                                                                                                                                                                                                                                                         | `sessions`         | `system-load`                                                                |
+| balancer                   | The balancing method used by the cluster.                                                                                                                                                                                                                                                                                                                                                         | `sessions`         | `sessions`                                                                   |
 |                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
 |                            | See [Balancing Methods](./balancing_methods.qmd#balancing-methods) for details.                                                                                                                                                                                                                                                                                                                   | `system-load`      |                                                                              |
 |                            |                                                                                                                                                                                                                                                                                                                                                                                                   |                    |                                                                              |
@@ -394,9 +394,8 @@ Some scenarios may causes Workbench to wait a long time for a node to respond du
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-[config]
 
-balancer=system-load
+balancer=sessions
 timeout=5
 ...
 ```
@@ -407,9 +406,8 @@ If one of the nodes is temporarily using a self-signed or otherwise functional b
 
 ``` {.bash}
 # /etc/rstudio/load-balancer
-[config]
 
-balancer=system-load
+balancer=sessions
 verify-ssl-certs=0
 ...
 ```
@@ -445,7 +443,6 @@ Shared user storage (e.g. NFS) must support file locking so that Workbench can s
 To troubleshoot more complicated load balancing issues, Workbench can output detailed diagnostic information about internal load balancing traffic and state. You can enable this by using the `diagnostics` setting as follows:
 
 ``` {.ini}
-[config]
 diagnostics=tmp
 ```
 
