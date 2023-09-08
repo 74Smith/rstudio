@@ -1216,9 +1216,9 @@ Error Config::rereadNodes(std::vector<Node>* pNodes)
    std::string nodeStr;
    for (const Node& node : newNodes)
    {
-      if (!first) nodeStr += ",";
+      if (!first) nodeStr += ", ";
       first = false;
-      nodeStr += node.host;
+      nodeStr += node.toDebugString();
    }
    *pNodes = newNodes;
    LOG_DEBUG_MESSAGE("Result load balanced nodes: " + nodeStr);
@@ -1226,7 +1226,15 @@ Error Config::rereadNodes(std::vector<Node>* pNodes)
    return Success();
 }
 
-bool Config::isValidNode(const std::string hostAndPort) const
+/*
+ * Determine whether to use a node specified in the session-route-cookie, host_node query param and
+ * whether to send the node distributed events.
+ * Since the main downside of trusting a node is an error in the logs, return 'true' with some grace time
+ * in case the database is temporarily down. But if a node has not checked in for a while, it's gone no matter what
+ * it's status in the db. It might refer to a k8s pod that has been stopped and so that node will never
+ * return and might refer to an invalid ip-address.
+ */
+bool Config::isValidNode(const std::string& hostAndPort, const std::string& opName) const
 {
    std::size_t cpos = hostAndPort.find(':');
    std::string hostName;
@@ -1242,10 +1250,47 @@ bool Config::isValidNode(const std::string hostAndPort) const
       BOOST_FOREACH(const Node& node, nodes_)
       {
          if (node.host == hostName)
-            return true;
+         {
+            if (node == localNode_)
+               return true;
+
+            using namespace boost::posix_time;
+
+            ptime lastSeenTime = node.getLastSeenTime();
+            if (lastSeenTime == not_a_date_time)
+            {
+               LOG_ERROR_MESSAGE("Load balanced node with missing last seen time: " + node.toDebugString() + " for: " + opName);
+            }
+            else
+            {
+               time_duration timeSinceSeen(second_clock::universal_time() - lastSeenTime);
+               // The node should have checked in within 20m and so probably has crashed or stopped - doesn't matter what state
+               if (timeSinceSeen > minutes(4 * server_core::database::getNodeCheckinMinutes()))
+               {
+                  LOG_DEBUG_MESSAGE("Ignoring stale load balanced node: " + node.toDebugString() + " for: " + opName);
+                  return false;
+               }
+
+               // node recently shutdown so try it just in case rworkspaces/rsession is still running
+               if (node.dbStatus == DbNodeStatus::Offline && timeSinceSeen < minutes(server_core::database::getNodeCheckinMinutes()))
+               {
+                  LOG_DEBUG_MESSAGE("Trying recently offline node: " + node.toDebugString() + " for: " + opName);
+                  return true;
+               }
+            }
+
+            if (node.dbStatus == DbNodeStatus::Online)
+               return true;
+
+            LOG_DEBUG_MESSAGE("Ignoring invalid route-cookie for node: " + node.toDebugString() + " for: " + opName);
+
+            return false;
+         }
       }
    }
    END_LOCK_MUTEX
+
+   LOG_DEBUG_MESSAGE("Ignoring invalid route-cookie for node not in the cluster: " + hostAndPort + " for: " + opName);
 
    return false;
 }
@@ -1260,7 +1305,7 @@ const std::string Config::debugNodeList() const
       {
          if (!first) result += ", ";
          first = false;
-         result += node.host;
+         result += node.toDebugString();
       }
    }
    END_LOCK_MUTEX

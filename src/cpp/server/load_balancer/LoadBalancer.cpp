@@ -374,9 +374,9 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
    // check to see if the host node has been specified already
    if (!hostNode.empty())
    {
-      if (!config().isValidNode(hostNode))
+      if (!config().isValidNode(hostNode, "host_node query param"))
       {
-         LOG_WARNING_MESSAGE("Warning host_node query param: " + hostNode + " not in load-balancer nodes list: " + config().debugNodeList());
+         LOG_WARNING_MESSAGE("Warning host_node query param: " + hostNode + " not a valid load-balancer node: " + config().debugNodeList());
 
          // Ignoring invalid host_node parameters
          hostNode = std::string();

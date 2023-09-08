@@ -113,7 +113,7 @@ public:
 
    bool launcherLocalProxy() const;
 
-   bool isValidNode(const std::string hostName) const;
+   bool isValidNode(const std::string& hostName, const std::string& opName) const;
 
    const std::string debugNodeList() const;
 
