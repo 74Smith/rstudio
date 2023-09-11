@@ -4,11 +4,13 @@ aliases:
   - /load-balancing.html#balancing-methods
 ---
 
-There are four methods available for balancing Workbench Sessions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
+Balancing methods apply to Workbench Sessions only when they are run on the Workbench node itself. In that case, they define how the system distributes Workbench sessions amongst the Workbench nodes. If using the Job Launcher with Kubernetes or Slurm, the balancing method is used only for the rworkspaces program that supports the home page.
+
+There are four methods available for balancing Workbench Sessions and rworkspaces across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
 
 ### Sessions
 
-The default balancing method is `sessions`, which evenly distributes all sessions across the nodes of the cluster:
+The default balancing method is `sessions`, which evenly distributes the number of sessions across the nodes of the cluster:
 
 ```ini
 balancer = sessions

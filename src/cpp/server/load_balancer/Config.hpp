@@ -113,6 +113,8 @@ public:
 
    bool launcherLocalProxy() const;
 
+   bool deleteNodeOnExit() const;
+
    bool isValidNode(const std::string& hostName, const std::string& opName) const;
 
    const std::string debugNodeList() const;
@@ -163,6 +165,7 @@ private:
    bool launcherBalancingEnabled_;
    std::string launcherBalancingCluster_;
    bool launcherLocalProxy_;
+   bool deleteNodeOnExit_ = false;
 };
 
 std::ostream& operator<<(std::ostream& os, const Config& config);
