@@ -16,7 +16,7 @@ balancer = sessions
 
 ### System load
 
-The `system-load balancing method distributes sessions based on the active workload of available nodes:
+The `system-load` balancing method distributes sessions based on the active workload of available nodes:
 
 ```ini
 balancer = system-load
