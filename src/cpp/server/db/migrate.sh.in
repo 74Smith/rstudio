@@ -67,13 +67,15 @@ fi
 # Third sed: PRAGMAs are specific to SQLite3.
 # Fourth & Fifth sed: postgres has booleans but the default is FALSE not zero.
 # Sixth sed: Let CreateTables.postgresql insert the schema version
+# Seventh sed: Remove any statements that create triggers
 sqlite3 $SQLITE_DB_PATH .dump | \
     sed "s/CREATE TABLE/CREATE TABLE IF NOT EXISTS/ig" | \
     sed "s/CREATE INDEX/CREATE INDEX IF NOT EXISTS/ig" | \
     sed '/PRAGMA/d' | \
     sed -E "s/(boolean\s+.*?DEFAULT\s+)([01])/\1'\2'/ig" | \
     sed -E "s/(INSERT\s+INTO\s+licensed_users\s+[^,]+,\s*)([01])(([^,]*,){2}\s*)([01])/\1'\2'\3'\5'/ig" | \
-    sed '/INSERT INTO schema_version/d' \
+    sed '/INSERT INTO schema_version/d' | \
+    sed '/CREATE TRIGGER/,/END;/d' \
     > $SQLITE_DUMP_FILE
 
 if [[ $? -ne 0 ]]; then
