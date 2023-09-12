@@ -34,7 +34,7 @@ RStudio Pro sessions communicate with the Workbench server on a random port chos
 session-port-range=59000-59999
 ```
 
-A typical use case for the above setting is a firewall between the Workbench server and the server running the actual session. 
+A typical use case for the above setting is a firewall between the Workbench server and the server running the actual session. This may be useful when running Workbench in a load-balanced configure, or when running sessions inside a Slurm cluster.
 
 Note that this setting cannot be used whe launching sessions on Kubernetes, and sessions will fail to start when it is present.
 
