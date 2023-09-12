@@ -28,7 +28,7 @@ restrict-directory-view=1
 
 ### Limit the port range available to sessions
 
-RStudio Pro sessions communicate with the Workbench server on a random port chosen from `/proc/sys/net/ipv4/ip_local_port_range`. In cases where this range is too wide and a customisation of this kernel setting is not desirable (impact on other applications)  -- you can limit the port range specifically for RStudio IDE sessions:
+RStudio Pro sessions communicate with the Workbench server on a random port chosen from `/proc/sys/net/ipv4/ip_local_port_range`. In cases where this range is too wide, usually because there is a firewall between session and server nodes, and a customisation of this kernel setting is not desirable because it can have an impact on other applications, the port range can be limited as follows:
 
 ```{.ini filename="/etc/rstudio/rsession.conf"}
 session-port-range=59000-59999
