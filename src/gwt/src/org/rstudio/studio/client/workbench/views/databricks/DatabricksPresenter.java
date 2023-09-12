@@ -17,9 +17,11 @@ package org.rstudio.studio.client.workbench.views.databricks;
 
 import com.google.gwt.core.client.GWT;
 import org.rstudio.core.client.command.CommandBinder;
+import org.rstudio.core.client.command.Handler;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.WorkbenchView;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.ui.PaneManager;
 import org.rstudio.studio.client.workbench.views.BasePresenter;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksEvent;
 
@@ -34,26 +36,36 @@ public class DatabricksPresenter extends BasePresenter
    }
 
    @Inject
-   public DatabricksPresenter(Display display, 
+   public DatabricksPresenter(Display display,
                               Binder binder,
                               Commands commands,
-                              GlobalDisplay globalDisplay)
+                              GlobalDisplay globalDisplay,
+                              PaneManager paneManager)
    {
       super(display);
       
       display_ = display;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
+      paneManager_ = paneManager;
       binder.bind(commands, this);
    }
 
    void onDatabricksUi(DatabricksEvent event) {
-      // TODO
+      this.onActivateDatabricks();
+   }
+
+   @Handler
+   public void onActivateDatabricks()
+   {
+      paneManager_.activateTab(PaneManager.Tab.Databricks);
+      this.display_.bringToFront();
    }
 
    // injected
    private final Display display_;
    private final GlobalDisplay globalDisplay_;
    private final Commands commands_;
+   private final PaneManager paneManager_;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }

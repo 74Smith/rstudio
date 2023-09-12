@@ -18,6 +18,7 @@ import com.google.gwt.core.client.GWT;
 import com.google.inject.Inject;
 
 import org.rstudio.core.client.command.CommandBinder;
+import org.rstudio.core.client.command.Handler;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.DelayLoadTabShim;
@@ -30,8 +31,7 @@ public class DatabricksTab extends DelayLoadWorkbenchTab<DatabricksPresenter>
         extends DelayLoadTabShim<DatabricksPresenter, DatabricksTab>
         implements DatabricksEvent.Handler
    {
-      // TODO
-      // @Handler public abstract void on<someAction>();
+      @Handler public abstract void onActivateDatabricks();
    }
    
    public interface Binder extends CommandBinder<Commands, DatabricksTab.Shim> {}
@@ -42,11 +42,13 @@ public class DatabricksTab extends DelayLoadWorkbenchTab<DatabricksPresenter>
                         Commands commands,
                         EventBus events)
    {
-      super(constants_.databricksTitle(), shim);     
-      binder.bind(commands, shim);
-      events.addHandler(DatabricksEvent.TYPE, shim);      
+      super(constants_.databricksTitle(), shim);
+      shim_ = shim;
+
+      binder.bind(commands, shim_);
+      events.addHandler(DatabricksEvent.TYPE, shim_);
    }
 
-   
+   private final Shim shim_;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }

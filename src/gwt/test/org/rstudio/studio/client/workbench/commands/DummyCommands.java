@@ -1651,6 +1651,11 @@ public class DummyCommands extends Commands {
     }
 
     @Override
+    public AppCommand activateDatabricks() {
+        return null;
+    }
+
+    @Override
     public AppCommand historySendToSource() {
         return null;
     }
