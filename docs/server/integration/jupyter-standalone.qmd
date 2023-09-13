@@ -1,6 +1,5 @@
 ---
-title: Integrating Posit Workbench with Jupyter Notebooks on a Single Server
-description: How to integrate Posit Workbench with Jupyter Notebooks on a single server.
+title: Integrate Workbench with Jupyter Notebooks on a Single Server
 ---
 
 ## Overview
@@ -12,19 +11,9 @@ This integration makes use of the Launcher in Workbench to spawn
 Jupyter Notebook and JupyterLab sessions on a single node without the use of an
 external resource manager.
 
-:::{.callout-note}
-Launcher is a new feature of RStudio Workbench 1.2 that is only available
-under named user licensing. RStudio Workbench 1.2 without Launcher is
-available under existing server-based licensing. For questions about using
-Launcher with Workbench, please contact <sales@posit.co>.
-:::
-
 ## Prerequisites
 
 This integration is intended to be performed on top of a base installation of Workbench.
-
-- [x] [Installation of RStudio Workbench 1.2.5+ or Posit Workbench](../getting_started/installation/installation.qmd)
-
 
 Before you begin:
 
@@ -83,7 +72,7 @@ launcher-sessions-callback-address=http://127.0.0.1:8787
 
 ## Step 3. Install Python {#3-install-python}
 
-- Use the [Install Python](/resources/install-python) steps to install the
+- Use the [Install Python](../python/installing_python.qmd) steps to install the
   following on the server:
     - Python, `pip`
 
@@ -96,13 +85,13 @@ of Python when updating system packages.
 ## Step 4. Install Jupyter Notebooks, JupyterLab, and Python packages {#4-install-jupyter-notebooks-jupyterlab-and-python-packages}
 
 - From the previous step, you should still have the `PYTHON_VERSION` environment
-variable defined with the version of Python that you installed. If not, then do
+variable defined with the version of Python that you installed. If not,
 then you can define this environment variable before proceed by running the following command
-and replacing `{{ vars.global.python.version }}` with the version of Python that
+and replacing `{{< var pythonversion >}}` with the version of Python that
 you are using:
 
     ```{.bash filename="Terminal"}
-    $ export PYTHON_VERSION={{ vars.global.python.version }}
+    $ export PYTHON_VERSION={{< var pythonversion >}}
     ```
 
 - Install Jupyter Notebooks, JupyterLab, and the notebook extensions for
@@ -127,14 +116,13 @@ Workbench and Connect:
 - Add the following lines to the Launcher Jupyter configuration file:
 
     ```{.ini filename="/etc/rstudio/jupyter.conf"}
-    jupyter-exe=/opt/python/{{ vars.global.python.version }}/bin/jupyter
+    jupyter-exe=/opt/python/{{< var pythonversion >}}/bin/jupyter
     notebooks-enabled=1
     labs-enabled=1
     default-session-cluster=Local
     ```
 
-    - If you installed a version other than Python {{ vars.global.python.version
-      }}, then you can replace `{{ vars.global.python.version }}` in the above
+    - If you installed a version other than Python {{< var pythonversion >}}, then you can replace `{{< var pythonversion >}}` in the above
       `jupyter-exe` setting with the the version of Python that you installed.
 
 ## Step 6. Restart Workbench and Launcher Services {#6-restart-rstudio-server-pro-and-launcher-services}
