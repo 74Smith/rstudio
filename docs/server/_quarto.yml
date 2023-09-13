@@ -235,6 +235,10 @@ website:
         contents:
           - text: "Reticulate"
             href: integration/reticulate.qmd
+          - section: "Jupyter Notebooks"
+            contents:
+            - text: "High Availability Cluster"
+              href: integration/jupyter-ha.qmd
       - text: "---"
       - section: "Tutorial API"
         contents:
