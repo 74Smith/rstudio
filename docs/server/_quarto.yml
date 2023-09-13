@@ -231,6 +231,11 @@ website:
           - hardening/other.qmd
           - hardening/example_secure_configuration.qmd
       - text: "---"
+      - section: "Integrations"
+        contents:
+          - text: "Reticulate"
+            href: integration/reticulate.qmd
+      - text: "---"
       - section: "Tutorial API"
         contents:
           - tutorial_api/tutorial_api.qmd
@@ -285,7 +290,7 @@ format:
     format-links: false
 
   pdf:
-    toc: true
+    toc: false
 
   docx:
-    toc: true
+    toc: false
