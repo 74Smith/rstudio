@@ -1,0 +1,20 @@
+---
+title: "Integrate Workbench with Spark and sparklyr"
+---
+
+[sparklyr](https://spark.rstudio.com) is an R interface for Apache Spark that
+allows you to install and connect to Spark, filter and aggregate datasets using
+dplyr syntax against Spark, then bring them into R for analysis and
+visualization.
+
+You can install Workbench within a Spark/Hadoop cluster and use
+sparklyr from R sessions.
+
+The following articles describe how to integrate Workbench with a Spark
+cluster in different configurations:
+
+- [Using sparklyr with Cloudera CDH](https://spark.rstudio.com/examples/cloudera-aws/)
+- [Using sparklyr with Amazon EMR](https://spark.rstudio.com/examples/yarn-cluster-emr/)
+- [Deployment and configuration options](https://spark.rstudio.com/deployment/)
+
+Visit [spark.rstudio.com](https://spark.rstudio.com/) for more information.

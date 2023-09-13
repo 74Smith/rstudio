@@ -235,6 +235,12 @@ website:
         contents:
           - text: "Reticulate"
             href: integration/reticulate.qmd
+          - section: "Spark"
+            contents:
+              - text: "Sparklyr" 
+                href: integration/sparklyr.qmd
+              - text: "PySpark"
+                href: integration/pyspark.qmd
       - text: "---"
       - section: "Tutorial API"
         contents:
