@@ -12,25 +12,27 @@ you'll create interactive Python sessions that use PySpark.
 
 ## Prerequisites
 
-- [x] [Workbench configured with Jupyter Notebooks on a Single Server](/rsw/integration/jupyter-standalone/)
-- [x] Hadoop cluster configured with Spark and YARN
-- [x] Access from Workbench to the Spark cluster
+- [Workbench configured with Jupyter Notebooks on a Single Server](/rsw/integration/jupyter-standalone/)
+- Hadoop cluster configured with Spark and YARN
+- Access from Workbench to the Spark cluster
 
-!!! note
-    The Workbench server must have access to the Spark cluster and the
-    underlying configuration files for YARN and the Hadoop Distributed File System (HDFS). This typically requires
-    you to install Workbench on an edge node (i.e., gateway node) of
-    the Spark cluster using a Hadoop administration tool such as Cloudera
-    Manager or Apache Ambari. You can also achieve this by copying configuration
-    files from the Spark cluster to the Workbench server.
+:::{.callout-note}
+The Workbench server must have access to the Spark cluster and the
+underlying configuration files for YARN and the Hadoop Distributed File System (HDFS). This typically requires
+you to install Workbench on an edge node (i.e., gateway node) of
+the Spark cluster using a Hadoop administration tool such as Cloudera
+Manager or Apache Ambari. You can also achieve this by copying configuration
+files from the Spark cluster to the Workbench server.
+:::
 
 ## Add Workbench as an edge/gateway node
 
-!!! info "For Administrators"
-    This section describes the process to add a single node as a Spark client to
-    a Hadoop cluster. This step is typically performed by a Hadoop
-    administrator. In this example, we use Cloudera Manager, but these steps can
-    also be adapted to other Spark clusters such as Amazon EMR.
+:::{.callout-note title="For Administrators"}
+This section describes the process to add a single node as a Spark client to
+a Hadoop cluster. This step is typically performed by a Hadoop
+administrator. In this example, we use Cloudera Manager, but these steps can
+also be adapted to other Spark clusters such as Amazon EMR.
+:::
 
 This process may vary depending on different versions of Cloudera Distribution
 Hadoop (CDH),
@@ -69,24 +71,22 @@ click **Continue**.
 
 - Continue with the installation wizard until it asks for the login credentials
 for the Workbench node.
+    - In this example, we are using an Amazon EC2 instance with the username `centos`
+    and authentication via a private key. You might be using a different authentication/credential mechanism depending on how you access the Workbench node.
 
-In this example, we are using an Amazon EC2 instance with the username `centos`
-and authentication via a private key. You might be using a different
-authentication/credential mechanism depending on how you access the Workbench node.
-
-![Login to all hosts as: another user: centos and Authentication method](images/spark/cdh-4.png)
+    ![Login to all hosts as: another user: centos and Authentication method](images/spark/cdh-4.png)
 
 ### Step 4: Wait for the Cloudera Manager agent and parcels to be installed
 
-If the hostname and credentials are correct, Cloudera Manager installs the
+- If the hostname and credentials are correct, Cloudera Manager installs the
 Cloudera Manager Agent on the Workbench node.
 
-![Installation completed successfully](images/spark/cdh-5.png)
+    ![Installation completed successfully](images/spark/cdh-5.png)
 
-The Cloudera CDH parcels will then be installed on the node (this might take a
+- The Cloudera CDH parcels will then be installed on the node (this might take a
 couple of minutes).
 
-![Install Parcels installation status UI screenshot example](images/spark/cdh-6.png)
+    ![Install Parcels installation status UI screenshot example](images/spark/cdh-6.png)
 
 ### Step 5: Verify that the new host with Workbench has been added
 
@@ -120,60 +120,55 @@ you want to add and click **Add Role Instances**.
     ![Add Role Instances option](images/spark/cdh-8.png)
 
 - Under the **Gateway** option, click **Select hosts**.
-
-    <img class="border" src="/images/rsw/integrations/spark/cdh-9.png" alt="Select Hosts option
-    selected UI screenshot example" />
+    
+    ![Select Hosts option selected](images/spark/cdh-9.png)
 
 - Select the Workbench node from the list of nodes.
-
-    <img class="border" src="/images/rsw/integrations/spark/cdh-10.png" alt="List of nodes
-    dashboard UI screenshot example" />
+    
+    ![List of nodes dashboard](images/spark/cdh-10.png)
 
 You should now see the Workbench node selected under the **Gateway**
 option.
 
 - Be sure to verify the hostname of the Workbench node.
 
-    <img class="border" src="/images/rsw/integrations/spark/cdh-11.png" alt="Verify the hostname UI
-    screenshot example" />
+    ![Verify the hostname](images/spark/cdh-11.png)
 
 - Follow the steps in the wizard and then re-deploy the client configuration by
 clicking the **Deploy** button.
 
-    <img class="border" src="/images/rsw/integrations/spark/cdh-12.png" height="200px" alt="A
-    screenshot of the deploy button with tooltip text displaying that you have a
-    stale configuration and that you need to redeploy your client configuration. " />
+    ![Deploy button with tooltip text displaying that you have a stale configuration and that you need to redeploy your client configuration](images/spark/cdh-12.png)
 
 - You can then repeat this process to add all of the necessary roles that are
 listed above.
 
 After you've added all of the necessary roles, the cluster roles for the Workbench node should look similar to the following figure.
 
-<img class="border" src="/images/rsw/integrations/spark/cdh-13.png" alt="A UI screenshot
-example diplaying a few hosts and their associated roles that were configured" />
+![An example diplaying a few hosts and their associated roles that were configured](images/spark/cdh-13.png)
 
-### Step 7: Verify that users exist on the Hadoop cluster and HDFS {: #7-verify-that-users-exist-on-the-hadoop-cluster-and-hdfs}
+### Step 7: Verify that users exist on the Hadoop cluster and HDFS
 
 It's important that the same users that log into Workbench also
 exist within the Hadoop cluster. This is because the RStudio/Jupyter sessions
 will run as that user, and any Spark contexts will inherit the YARN and HDFS
 permissions of that user.
 
-!!! info
-    Synchronizing users across your Workbench instance and your Hadoop
-    cluster can be accomplished using multiple approaches. For example, both
-    systems might be configured to the same identity provider via LDAP/AD. For
-    more information, you can discuss this more with your Hadoop administrator.
+:::{.callout-note}
+Synchronizing users across your Workbench instance and your Hadoop
+cluster can be accomplished using multiple approaches. For example, both
+systems might be configured to the same identity provider via LDAP/AD. For
+more information, you can discuss this more with your Hadoop administrator.
+:::
 
 - To manually create a user in HDFS, you can run the following command (replace
 `<rstudio>` with the actual username):
 
-    ``` bash title="Terminal"
+    ```{.bash}
     $ hdfs dfs -mkdir /user/<rstudio>
     $ hdfs dfs -chown rstudio:rstudio /user/rstudio/
     ```
 
-### Step 8: Verify network connectivity between Workbench and the Hadoop cluster {: #8-verify-network-connectivity-between-rstudio-server-pro-and-the-hadoop-cluster}
+### Step 8: Verify network connectivity between Workbench and the Hadoop cluster
 
 - Ensure that the Workbench node has network access to the Cloudera CDH
 cluster. In Amazon AWS, we recommend allowing all communication between the
@@ -184,40 +179,42 @@ Cloudera CDH security group and the Workbench security group.
 Now that Workbench is a member of the Hadoop/Spark cluster, you can
 install and configure PySpark to work on Workbench Jupyter sessions.
 
-!!! info "For Users"
-    This section describes the process for a user to work with Workbench and Jupyter Notebooks to connect to the Spark cluster via PySpark.
+:::{.callout-note title="For Users"}
+This section describes the process for a user to work with Workbench and Jupyter Notebooks to connect to the Spark cluster via PySpark.
+:::
 
-### Step 1: Install PySpark in the Python environment {: #1-install-pyspark-in-the-python-environment}
+### Step 1: Install PySpark in the Python environment
 
 - Install PySpark in the environments that are configured as Python kernels, for
 example:
 
-    ``` bash title="Terminal"
+    ```{.bash}
     sudo /opt/python/2.7.16/bin/pip install pyspark
     ```
 
-    !!! note "Python versions"
-        PySpark cannot run with different minor versions of Python installed, be
-        sure to use the same version of Python in Workbench and the Spark
-        cluster.
+:::{.callout-note title="Python versions"}
+PySpark cannot run with different minor versions of Python installed, be
+sure to use the same version of Python in Workbench and the Spark
+cluster.
+:::
 
-### Step 2: Configure environment variables for Spark {: #2-configure-environment-variables-for-spark}
+### Step 2: Configure environment variables for Spark
 
 - To configure the Spark environment variables for all Jupyter sessions, create a
 file under `/etc/profile.d/` that exports the required configuration variables,
 for example:
 
-    ``` ini title="File: /etc/profile.d/spark.sh"
+    ```{.ini filename="File: /etc/profile.d/spark.sh"}
     export JAVA_HOME=/usr/lib/jvm/java-1.8.0-openjdk-1.8.0.222.b10-1.el7_7.x86_64/jre
     export HADOOP_CONF_DIR=/etc/hadoop/conf
     ```
 
-    !!! note "Java versions and the JAVA_HOME variable"
-        Ensure that you export a `JAVA_HOME` variable that matches the Java version
-        that PySpark was compiled with. In this example, we are using Java Version
-        8.
+:::{.callout-note title="Java versions and the JAVA_HOME variable"}
+Ensure that you export a `JAVA_HOME` variable that matches the Java version
+that PySpark was compiled with. In this example, we are using Java Version 8.
+:::
 
-### Step 3: Create a Spark session via PySpark {: #3-create-a-spark-session-via-pyspark}
+### Step 3: Create a Spark session via PySpark
 
 Now you are ready to create a Spark session and connect to Spark.
 
@@ -227,7 +224,7 @@ JupyterLab session.
 - Then, import `pyspark` and create a new Spark session that uses YARN by running
 the following Python code in the notebook:
 
-    ``` py title="Python Code"
+    ```{.python}
     from pyspark import SparkConf
     from pyspark import SparkContext
 
@@ -243,14 +240,14 @@ the following Python code in the notebook:
 At this point, you should be able to see that the Spark application is running
 in the YARN resource manager.
 
-<img class="border" src="/images/rsw/integrations/spark/yarn-pyspark.png" alt="A UI screenshot example of the YARN resource manager" />
+![A UI screenshot example of the YARN resource manager](images/spark/yarn-pyspark.png)
 
-### Step 5: Run a sample computation {: #5-run-a-sample-computation}
+### Step 5: Run a sample computation
 
 - You can run the following sample code in the notebook to verify that the Spark
 connectivity is working as expected:
 
-    ``` py title="Python Code"
+    ```{.python}
     data = [1, 2, 3, 4, 5]
     distData = sc.parallelize(data)
     distData.mean()
@@ -261,7 +258,7 @@ connectivity is working as expected:
 - You can run the following sample code in the notebook to verify that writes to
 HDFS are working as expected:
 
-    ``` py title="Python Code"
+    ```{.python}
     # Save a file to HDFS
     rdd = sc.parallelize(range(1, 4)).map(lambda x: (x, "a" * x))
     rdd.saveAsSequenceFile("saved_file")
@@ -270,7 +267,7 @@ HDFS are working as expected:
 - You can run the following sample code in the notebook to verify that reads from
 HDFS are working as expected:
 
-    ``` py title="Python Code"
+    ```{.python}
     # Read the same file from HDFS
     sorted(sc.sequenceFile("saved_file").collect())
     ```
