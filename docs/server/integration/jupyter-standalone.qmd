@@ -140,5 +140,4 @@ Workbench and Connect:
 
 ## Additional Documentation
 
-For more information on Workbench and Jupyter Notebooks, reference the [Jupyter section](../jupyter_sessions/jupyter_sessions.qmd) in the Workbench Administration
-Guide.
+For more information on Workbench and Jupyter Notebooks, reference the [Jupyter](../jupyter_sessions/jupyter_sessions.qmd) section.
