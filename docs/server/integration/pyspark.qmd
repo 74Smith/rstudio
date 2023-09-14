@@ -165,7 +165,7 @@ more information, you can discuss this more with your Hadoop administrator.
 
     ```{.bash}
     $ hdfs dfs -mkdir /user/<rstudio>
-    $ hdfs dfs -chown rstudio:rstudio /user/rstudio/
+    $ hdfs dfs -chown rstudio:rstudio /user/<rstudio>/
     ```
 
 ### Step 8: Verify network connectivity between Workbench and the Hadoop cluster
