@@ -4,7 +4,7 @@ title: Integrate Workbench with Jupyter Notebooks on a Single Server
 
 ## Overview
 
-These steps describe how to integrate Posit Workbench with Jupyter Notebooks
+These steps describe how to integrate Jupyter Notebooks with Posit Workbench
 running on a single server.
 
 This integration makes use of the Launcher in Workbench to spawn
