@@ -3,4 +3,4 @@ buildType: ${RSTUDIO_BUILD_TYPE}
 revision: ${CPACK_DOCS_REVISION}
 pythonversion: 3.11.5
 rversion: 4.3.1
-jlabExtVersion: 1.1.1
+jlabExtVersion: 1.1.315
