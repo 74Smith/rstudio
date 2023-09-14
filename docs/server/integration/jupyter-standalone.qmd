@@ -123,7 +123,7 @@ Workbench and Connect:
     ```
 
     - If you installed a version other than Python {{< var pythonversion >}}, then you can replace `{{< var pythonversion >}}` in the above
-      `jupyter-exe` setting with the the version of Python that you installed.
+      `jupyter-exe` setting with the version of Python that you installed.
 
 ## Step 6. Restart Workbench and Launcher Services {#6-restart-rstudio-server-pro-and-launcher-services}
 
