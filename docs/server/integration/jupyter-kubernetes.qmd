@@ -1,0 +1,54 @@
+---
+title: Integrating Posit Workbench with Jupyter Notebooks, Launcher, and Kubernetes
+description: How to integrate Posit Workbench with Jupyter Notebooks on a load-balanced cluster
+---
+
+## Overview
+
+These steps describe how to set up Posit Workbench installed outside a Kubernetes cluster to launch Jupyter Notebook and JupyterLab sessions into a Kubernetes cluster.
+
+:::{.callout-note}
+The architecture described on this page is not our recommended way of integrating Workbench and Kubernetes. We recommend using our [Workbench helm charts](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) to run both Workbench and the associated Jupyter Notebook and JupyterLab sessions entirely in a Kubernetes cluster.
+:::
+
+## Prerequisites
+
+This integration is intended to be performed on top of an installation of Workbench that has already been configured with Launcher and
+Kubernetes.
+
+- [x] [Workbench configured with Launcher and Kubernetes](./launcher-kubernetes.qmd) 
+
+## Step 1. Configure Launcher with Jupyter Notebooks {#1-configure-launcher-with-jupyter-notebooks}
+
+- Add the following lines to the Launcher Jupyter configuration file:
+
+    ```{.ini filename="/etc/rstudio/jupyter.conf"}
+    jupyter-exe=/opt/python/{{< var rSessionCompletePythonVersion >}}/bin/jupyter
+    notebooks-enabled=1
+    labs-enabled=1
+    default-session-cluster=Kubernetes
+    default-session-container-image=rstudio/r-session-complete:jammy-{{< var version >}}
+    ```
+The specification of `default-session-container-image` is optional as it allows for a particular image to be used by Jupyter sessions, otherwise the `default-container-image` setting in `/etc/rstudio/launcher.kubernetes.profiles.conf` will be used.
+
+## Step 2. Restart Workbench and Launcher Services {#2-restart-rstudio-server-pro-and-launcher-services}
+
+- Restart the services:
+
+    ```{.bash filename="Terminal"}
+    $ sudo rstudio-server restart
+    $ sudo rstudio-launcher restart
+    ```
+
+## Step 3. Test Workbench with Launcher and Jupyter Notebooks {#3-test-rstudio-server-pro-with-launcher-and-jupyter-notebooks}
+
+<!-- {{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}} -->
+
+## Additional Documentation
+
+For more information on Workbench and Launcher, refer to the following
+reference documentation:
+
+- [Job Launcher](../job_launcher/job_launcher.qmd)
+- [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd)
+- [Launcher Administration](../job_launcher/launcher_administration.qmd)
