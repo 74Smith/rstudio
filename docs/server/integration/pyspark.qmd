@@ -21,7 +21,7 @@ files from the Spark cluster to the Workbench server.
 :::
 
 :::{.callout-important title="Disclaimer"}
-Posit does not support or maintain Cloudera Manager. Therefore, the examples (including UI menus and configuration options) may differ from Cloudera Manager's UI.
+Posit does not support or maintain Cloudera Manager. Therefore, the examples (including UI menus and configuration options) may differ the Cloudera Manager dashboard.
 Please defer to Cloudera's documentation for additional help.
 :::
 
