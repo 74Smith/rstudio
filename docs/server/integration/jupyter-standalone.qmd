@@ -17,7 +17,7 @@ This integration is intended to be performed on top of a base installation of Wo
 
 Before you begin:
 
-- Starting with Posit Workbench version `2022.12.0-353.pro20`, Launcher is installed by default when you perform a fresh installation. If this is the case, you can skip ahead to [Step 3. Install Python](#3-install-python) since steps 1 and 2 are automatically installed with the product. 
+- Starting with Posit Workbench version `2022.12.0-353.pro20`, Launcher is installed by default when you perform a fresh installation. If this is the case, you can skip ahead to [Step 3. Install Python](#3-install-python).
 
 - If you do not have Launcher configured and upgrade to version `2022.12.0`, you must complete all of the steps listed below.
 
