@@ -13,8 +13,8 @@ sparklyr from R sessions.
 The following articles describe how to integrate Workbench with a Spark
 cluster in different configurations:
 
-- [Using sparklyr with Cloudera CDH](https://spark.rstudio.com/examples/cloudera-aws/)
+- [Using sparklyr with Cloudera CDH](https://spark.rstudio.com/deployment/cloudera-aws.html)
 - [Using sparklyr with Amazon EMR](https://spark.rstudio.com/examples/yarn-cluster-emr/)
-- [Deployment and configuration options](https://spark.rstudio.com/deployment/)
+- [Deployment and configuration options](https://spark.rstudio.com/deployment/cloudera-aws.html)
 
 Visit [spark.rstudio.com](https://spark.rstudio.com/) for more information.
