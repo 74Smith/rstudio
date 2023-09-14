@@ -8,7 +8,7 @@
     <li>Click <strong>Start Session</strong>.</li>
   </ol>
 
-    ![](../images/jupyter-notebook-local.png){width=600 fig-alt="A screenshot of the Jupyter Notebook Local Plugin UI that displays the New Session configuration panel and the new session's Editor configured using the Jupyter Notebook option."}
+    ![](../images/jupyter-notebook-local.png){width=600 fig-alt="A screenshot of the New Session dialog on the Workbench homepage, configured to launch a new Jupyter Notebook session locally."}
 
 
 Now, you can use the Jupyter Notebooks or JupyterLab interfaces.
