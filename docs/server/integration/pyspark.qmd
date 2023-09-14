@@ -8,7 +8,7 @@ Spark cluster using Jupyter Notebooks and PySpark.
 In this example, Apache Hadoop YARN is used as a resource manager on the Spark cluster, and
 you'll create interactive Python sessions that use PySpark.
 
-![Spark cluster diagram](images/spark/arch-diagram.svg)
+![Spark cluster diagram](images/spark/arch-diagram.png)
 
 ## Prerequisites
 
@@ -189,7 +189,7 @@ This section describes the process for a user to work with Workbench and Jupyter
 example:
 
     ```{.bash}
-    sudo /opt/python/2.7.16/bin/pip install pyspark
+    sudo /opt/python/{{< var pythonversion >}}/bin/pip3 install pyspark
     ```
 
 :::{.callout-note title="Python versions"}
