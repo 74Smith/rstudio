@@ -4,7 +4,20 @@ aliases:
   - /authenticating-users.html#saml-single-sign-on-authentication
 ---
 
-Posit Workbench can be configured to authenticate users via SAML. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their Identity Provider (IdP) account.
+The SAML protocol is an industry standard for single-sign-on (SSO), multi-factor authentication, and authorization. Posit Workbench supports SAML 2.0 for authentication. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their Identity Provider (IdP) account.
+
+## Prerequisites
+
+To get started with SAML for Workbench, you will need:
+
+- Workbench version 1.4 or later installed
+- Information about your SAML Identity Provider
+- The URL where users will access Workbench
+- Local system accounts
+
+::: {.callout-important}
+SAML authentication still requires [PAM Sessions](../access_and_security/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+:::
 
 ### Enabling SAML SSO
 
@@ -18,11 +31,6 @@ auth-saml=1
 **Once you enable authentication with SAML that becomes the exclusive means of authentication** - you can't concurrently use both PAM and SAML authentication.
 :::
 
-::: {.callout-important}
-SAML authentication still requires [PAM Sessions](../access_and_security/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
-:::
-
-
 ### Configuring SAML
 
 The easiest way to setup SAML authentication is to:
@@ -31,8 +39,7 @@ The easiest way to setup SAML authentication is to:
 2. Configure the IdP to point to the Workbench's URL
 3. Configure additional settings
 
-The identity providers Okta, OneLogin, and Azure have preconfigured entries in their setup UIs for Workbench to make the second step of the configuration easier. For more information on configuring Okta, [OneLogin](https://docs.posit.co/rsw/configuration/authentication/integrated_providers/onelogin_saml/), [Azure](https://docs.posit.co/rsw/configuration/authentication/integrated_providers/azure_ad_saml/), please see [Configuring SAML in Workbench
-](https://docs.posit.co/rsw/configuration/authentication/saml/).
+The identity providers Okta, OneLogin, Azure, and JumpCloud have preconfigured entries in their setup UIs for Workbench to make the second step of the configuration easier.
 
 For other IdPs that require more than basic interoperable SAML, see the [Advanced options] section to be sure your IdP is supported.
 
@@ -112,9 +119,9 @@ The metadata URL and file path options have precedence over the individually con
 
 Once Workbench knows about your IdP, use the administration UI of your IdP to add the URL of your Workbench server and other information it requires.
 
-#### Preconfigured setups
+#### Integrated Providers
 
-Workbench has preconfigured entries in Okta, OneLogin and Azure. In some cases, all you need to provide is the URL to your server. Please refer to the documentation on these vendors for more information.
+Workbench has preconfigured entries in [OneLogin](./integrated_providers/onelogin_saml.qmd), OneLogin, [Azure Active Directory](./integrated_providers/azure_ad_saml.qmd), and JumpCloud. In some cases, all you need to provide is the URL to your server.
 
 #### Service provider metadata setup
 
