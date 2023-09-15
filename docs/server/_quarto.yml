@@ -235,6 +235,10 @@ website:
         contents:
           - text: "Reticulate"
             href: integration/reticulate.qmd
+          - section: "Jupyter Notebooks"
+            contents:
+              - text: "Single Server"
+                href: integration/jupyter-standalone.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr" 
