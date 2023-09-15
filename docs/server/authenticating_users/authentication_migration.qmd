@@ -16,9 +16,7 @@ to change only one, two, or all three of these attributes to migrate authenticat
 
 ### Migration from local Linux accounts to LDAP/AD
 
-If you are migrating to LDAP/AD from local Linux accounts, users
-are automatically created and they authenticate 
-into Workbench with their LDAP/AD credentials.
+If you are migrating to LDAP/AD from local Linux accounts, local user accounts are created by PAM when a user logs in to Workbench with their LDAP/AD credentials.
 
 Ensure that:
 
@@ -116,10 +114,6 @@ User sessions will be persisted, but old home directory locations may be cached 
     $ mv /home/suzy_local/ /home/suzy/
     # Note: no chown needed because no changes to UID
     ```
-
-### Migrating to PAM
-
-Since all other authentication methods already leverage PAM in some degree, there's no actual migration to PAM. You should only make sure PAM is configured for authenticating the existing users and configure Workbench to use PAM.
 
 ### Migration to local Linux accounts
 
