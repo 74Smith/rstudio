@@ -11,66 +11,7 @@ This integration makes use of the Launcher in Workbench to spawn
 Jupyter Notebook and JupyterLab sessions on a single node without the use of an
 external resource manager.
 
-## Prerequisites
-
-This integration is intended to be performed on top of a base installation of Workbench.
-
-Before you begin:
-
-- Starting with Posit Workbench version `2022.12.0-353.pro20`, Launcher is installed by default when you perform a fresh installation. If this is the case, you can skip ahead to [Step 3. Install Python](#3-install-python).
-
-- If you do not have Launcher configured and upgrade to version `2022.12.0`, you must complete all of the steps listed below.
-
-
-## Step 1. Configure Workbench with Launcher {#1-configure-rstudio-server-pro-with-launcher}
-
-- Add the following lines to the Workbench configuration file:
-
-```{.ini filename="/etc/rstudio/rserver.conf"}
-# Launcher Config
-launcher-address=127.0.0.1
-launcher-port=5559
-launcher-sessions-enabled=1
-launcher-default-cluster=Local
-launcher-sessions-callback-address=http://127.0.0.1:8787
-```
-
-- In the `launcher-sessions-callback-address` setting, you should change the
-  protocol and port if you are using HTTPS or a different port for Workbench.
-
-## Step 2. Configure Launcher settings and plugins {#2-configure-launcher-settings-and-plugins}
-
-- Add the following lines to the Launcher configuration file:
-
-    ```{.ini filename="/etc/rstudio/launcher.conf"}
-    [server]
-    address=127.0.0.1
-    port=5559
-    server-user=rstudio-server
-    admin-group=rstudio-server
-    authorization-enabled=1
-    thread-pool-size=4
-    enable-debug-logging=1
-
-    [cluster]
-    name=Local
-    type=Local
-    ```
-
-- Now that you have updated the file, you must restart the RStudio Server service:
-
-    ```{.bash filename="Terminal"}
-    $ sudo rstudio-server restart
-    ```
-
-- Once you have restarted RStudio Server, run the following command to restart
-  the Launcher service:
-
-    ```{.bash filename="Terminal"}
-    $ sudo rstudio-launcher restart
-    ```
-
-## Step 3. Install Python {#3-install-python}
+## Step 1. Install Python {#1-install-python}
 
 - Use the [Install Python](../python/installing_python.qmd) steps to install the
   following on the server:
@@ -82,11 +23,10 @@ multiple versions of Python available and avoid replacing existing versions
 of Python when updating system packages.
 :::
 
-## Step 4. Install Jupyter Notebooks, JupyterLab, and Python packages {#4-install-jupyter-notebooks-jupyterlab-and-python-packages}
+## Step 2. Install Jupyter Notebook, JupyterLab, and Python packages {#2-install-jupyter-notebook-jupyterlab-and-python-packages}
 
-- From the previous step, you should still have the `PYTHON_VERSION` environment
-variable defined with the version of Python that you installed. If not,
-then you can define this environment variable before proceeding by running the following command
+- From the previous step, you should have the `PYTHON_VERSION` environment
+variable defined with the version of Python that you installed. If not, define this environment variable before proceeding by running the following command
 and replacing `{{< var pythonversion >}}` with the version of Python that
 you are using:
 
@@ -94,7 +34,7 @@ you are using:
     $ export PYTHON_VERSION={{< var pythonversion >}}
     ```
 
-- Install Jupyter Notebooks, JupyterLab, and the notebook extensions for
+- Install Jupyter Notebook, JupyterLab, and the notebook extensions for
 Workbench and Connect:
 
     ```{.bash filename="Terminal"}
@@ -111,7 +51,7 @@ Workbench and Connect:
     $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-serverextension enable --sys-prefix --py rsconnect_jupyter
     ```
 
-## Step 5. Configure Launcher with Jupyter Notebooks {#5-configure-launcher-with-jupyter-notebooks}
+## Step 3. Configure Launcher with Jupyter Notebook {#3-configure-launcher-with-jupyter-notebook}
 
 - Add the following lines to the Launcher Jupyter configuration file:
 
@@ -125,7 +65,7 @@ Workbench and Connect:
     - If you installed a version other than Python {{< var pythonversion >}}, then you can replace `{{< var pythonversion >}}` in the above
       `jupyter-exe` setting with the version of Python that you installed.
 
-## Step 6. Restart Workbench and Launcher Services {#6-restart-rstudio-server-pro-and-launcher-services}
+## Step 4. Restart Workbench and Launcher Services {#4-restart-rstudio-server-pro-and-launcher-services}
 
 - Run the following to restart services:
 
@@ -134,10 +74,10 @@ Workbench and Connect:
     $ sudo rstudio-launcher restart
     ```
 
-## Step 7. Test Workbench with Launcher and Jupyter Notebooks {#7-test-rstudio-server-pro-with-launcher-and-jupyter-notebooks}
+## Step 5. Test Workbench with Launcher and Jupyter Notebook {#5-test-rstudio-server-pro-with-launcher-and-jupyter-notebook}
 
 {{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}}
 
 ## Additional Documentation
 
-For more information on Workbench and Jupyter Notebooks, reference the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section.
+For more information on Workbench and Jupyter Notebook, reference the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section.
