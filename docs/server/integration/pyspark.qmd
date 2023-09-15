@@ -7,7 +7,7 @@ Spark cluster using Jupyter Notebooks and PySpark.
 
 ## Prerequisites
 
-- [Workbench configured with Jupyter Notebooks on a Single Server](/rsw/integration/jupyter-standalone/)
+- [Workbench configured with Jupyter Notebooks on a Single Server](./jupyter-standalone.qmd)
 - Hadoop cluster configured with Spark and YARN
 - Access from Workbench to the Spark cluster
 
