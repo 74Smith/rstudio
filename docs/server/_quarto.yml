@@ -43,7 +43,7 @@ website:
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/"      
+        url: "https://docs.posit.co/ide/news/"
       - icon: house
         url: https://docs.posit.co/
         aria-label: Posit Documentation website
@@ -53,7 +53,7 @@ website:
       - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
         url: "https://posit.co"
 
-  
+
   sidebar:
     style: "docked"
     collapse-level: 1
@@ -86,9 +86,9 @@ website:
       - section: "Upgrade"
         contents:
           - text: "Upgrade Workbench"
-            href: upgrade/upgrade.qmd   
+            href: upgrade/upgrade.qmd
           - text: "Upgrade RStudio Server to Workbench"
-            href: upgrade/upgrade-from-open-source.qmd   
+            href: upgrade/upgrade-from-open-source.qmd
       - text: "---"
       - section: "Server Management"
         contents:
@@ -241,6 +241,8 @@ website:
                 href: integration/sparklyr.qmd
               - text: "PySpark"
                 href: integration/pyspark.qmd
+          - text: "Amazon EFS"
+            href: integration/amazon-efs.qmd
       - text: "---"
       - section: "Tutorial API"
         contents:
