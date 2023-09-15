@@ -15,6 +15,8 @@
 
 package org.rstudio.studio.client.workbench.views.databricks.message;
 
+import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksTheme;
+
 import com.google.gwt.core.client.JavaScriptObject;
 
 public class DatabricksThemeResponseParams extends JavaScriptObject {
@@ -24,30 +26,40 @@ public class DatabricksThemeResponseParams extends JavaScriptObject {
       return {};
    }-*/;
 
-   // TODO: missing options from posit-databricks-ui
-   //   - font-family = Lucida Grande, serif
-   //   - header font size = 11px (currently there is only one font-size css variable)
-   //   - row font size = 12px (currently there is only one font-size css variable)
-
-   // TODO: dark mode vs light mode
-   // NOTE: Currently, the below colours are specific to this theme configuration (which is a light mode theme):
-   //   - RStudio theme: Modern
-   //   - Editor theme: Textmate (default)
-   public final native void setTheme() /*-{
+   public final native void setTheme(DatabricksTheme databricksTheme) /*-{
       this.theme = {
-         'padding': '2px',
-         'font-size': '11px',
-         'icon-scale': '0.75',
-         'header-bg': '#F4F8F9',
-         'header-fg': '#3C474D',
-         'header-border': '#D6DADC',
-         'header-bottom-border': 'var(--header-border)',
-         'row-bottom-border': 'var(--white)',
-         'button-bg': '#000000',
-         'button-fg': '#000000',
-         'button-hover-bg': '#D6E9F8',
-         'button-hover-fg': '#000000',
-         'button-padding': '2px'
+         'padding': databricksTheme.padding,
+         'font-size': databricksTheme.fontSize,
+         'font-family-body': databricksTheme.fontFamilyBody,
+         'icon-scale': databricksTheme.iconScale,
+         'copy-icon-fg': databricksTheme.copyIconForeground,
+         'primary-bg': databricksTheme.primaryBackground,
+         'primary-fg': databricksTheme.primaryForeground,
+         'black': databricksTheme.black,
+         'white': databricksTheme.white,
+         'header-font-size': databricksTheme.headerFontSize,
+         'header-font-weight': databricksTheme.headerFontWeight,
+         'header-bg': databricksTheme.headerBackground,
+         'header-fg': databricksTheme.headerForeground,
+         'header-border': databricksTheme.headerBorder,
+         'header-bottom-border': databricksTheme.headerBottomBorder,
+         'row-bottom-border': databricksTheme.rowBottomBorder,
+         'button-bg': databricksTheme.buttonBackground,
+         'button-fg': databricksTheme.buttonForeground,
+         'button-border': databricksTheme.buttonBorder,
+         'button-hover-bg': databricksTheme.buttonHoverBackground,
+         'button-hover-fg': databricksTheme.buttonHoverForeground,
+         'button-padding': databricksTheme.buttonPadding,
+         'header-button-bg': databricksTheme.headerButtonBackground,
+         'header-button-fg': databricksTheme.headerButtonForeground,
+         'header-button-border': databricksTheme.headerButtonBorder,
+         'button-icon-fill': databricksTheme.buttonIconFill,
+         'button-hover-icon-fill': databricksTheme.buttonHoverIconFill,
+         'header-button-icon-fill': databricksTheme.headerButtonIconFill,
+         'header-button-hover-icon-fill': databricksTheme.headerButtonHoverIconFill,
+         'summary-bg': databricksTheme.summaryBackground,
+         'summary-fg': databricksTheme.summaryForeground,
+         'summary-border': databricksTheme.summaryBorder
       };
    }-*/;
 

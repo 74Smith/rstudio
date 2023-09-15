@@ -22,20 +22,25 @@ import java.util.List;
 import com.google.gwt.core.client.JsonUtils;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
+import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.RStudioThemedFrame;
+import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.AutoGlassPanel;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.model.*;
+import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksTheme;
+import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksThemeCreator;
+import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksUIPrefs;
+import org.rstudio.studio.client.workbench.views.source.editors.text.events.EditorThemeChangedEvent;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
@@ -48,16 +53,17 @@ public class DatabricksPane extends WorkbenchPane
 {
    @Inject
    public DatabricksPane(DatabricksServerOperations server,
+                         EventBus eventBus,
                          GlobalDisplay globalDisplay,
-                         Commands commands,
-                         UserPrefs userPrefs)
+                         Commands commands)
    {
       super(constants_.databricksTitle());
 
       server_ = server;
+      eventBus_ = eventBus;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
-      userPrefs_ = userPrefs;
+      uiPrefs_ = new DatabricksUIPrefs();
 
       ensureWidget();
       initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
@@ -79,6 +85,33 @@ public class DatabricksPane extends WorkbenchPane
       ElementIds.assignElementId(frame_.getElement(), ElementIds.DATABRICKS_FRAME);
       frame_.setUrl("js/databricks/index.html");
       return new AutoGlassPanel(frame_);
+   }
+
+   private void setThemeChangedHandler() {
+      if (!themeHandlerInitialized_) {
+         themeHandlerInitialized_ = true;
+         registrations_.add(eventBus_.addHandler(EditorThemeChangedEvent.TYPE, 
+            (EditorThemeChangedEvent event) -> syncTheme("")
+         ));
+      }
+   }
+
+   private void syncTheme(String id)
+   {
+      DatabricksThemeResponseParams themeParams = DatabricksThemeResponseParams.create();
+      DatabricksTheme databricksTheme = DatabricksThemeCreator.create(uiPrefs_);
+      themeParams.setTheme(databricksTheme);
+      JavaScriptObject theme = themeParams.getTheme();
+
+      DatabricksUiRpcMessage themeMessage = id.equals("")
+         ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.THEME, theme, "")
+         : DatabricksUiRpcMessage.createResponse(theme, id);
+
+      postMessage(
+         frame_.getWindow(),
+         GWT.getHostPageBaseURL(),
+         themeMessage
+      );
    }
 
    private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
@@ -114,23 +147,10 @@ public class DatabricksPane extends WorkbenchPane
       String id = message.getId();
       String origin = GWT.getHostPageBaseURL();
 
-      // Debug.log("DatabricksPane.onMessage: method = " + method);
-      // TODO: clean up handling and separate handling for each method
       switch (method) {
          case DatabricksMessageMethod.THEME:
-            // TODO: get theme from user prefs and send theme info (uncomment code below)
-            // For now, we explicitly set the theme with sample values
-            DatabricksThemeResponseParams themeParams = DatabricksThemeResponseParams.create();
-            themeParams.setTheme();
-
-            postMessage(
-               frame_.getWindow(),
-               origin,
-               DatabricksUiRpcMessage.createResponse(
-                  themeParams.getTheme(),
-                  id
-               )
-            );            
+            syncTheme(id);
+            setThemeChangedHandler();
             return;
          case DatabricksMessageMethod.DIALOG:
             DatabricksDialogRequestParams params = message.getParams().cast();
@@ -222,9 +242,12 @@ public class DatabricksPane extends WorkbenchPane
    }-*/;
 
    private DatabricksServerOperations server_;
+   private DatabricksUIPrefs uiPrefs_;
+   private final HandlerRegistrations registrations_ = new HandlerRegistrations();
+   private boolean themeHandlerInitialized_ = false;
+   private EventBus eventBus_ = null;
    private GlobalDisplay globalDisplay_;
    private final Commands commands_;
-   private UserPrefs userPrefs_;
    private RStudioThemedFrame frame_;
    private HtmlMessageListener htmlMessageListener_;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);

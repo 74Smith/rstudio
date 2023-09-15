@@ -36,13 +36,13 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
         return data;
     }
 
-    public static DatabricksUiRpcMessage createResponse(JavaScriptObject result, String id) {
     /**
      * Create a DatabricksMessageData object
      * @param result The data to send as part of the response
      * @param id The ID of the request or response
      * @return
      */
+    public static DatabricksUiRpcMessage createResponse(JavaScriptObject result, String id) {
         DatabricksUiRpcMessage data = create();
         data.setResult(result);
         data.setId(id);
