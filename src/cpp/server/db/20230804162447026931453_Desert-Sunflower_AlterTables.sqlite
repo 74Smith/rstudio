@@ -1,5 +1,5 @@
 /* Stores auth tokens for the user service */
-CREATE TABLE user_service_tokens(
+CREATE TABLE IF NOT EXISTS user_service_tokens(
    /* The hashed token key */
    key TEXT NOT NULL,
 

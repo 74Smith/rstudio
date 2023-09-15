@@ -1,4 +1,4 @@
-FROM ubuntu:bionic
+FROM ubuntu:jammy
 
 ENV TZ="Etc/UTC"
 
@@ -6,7 +6,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends gnupg wget soft
 # set up for installation of R
 RUN set -x \
     && export DEBIAN_FRONTEND=noninteractive \
-    && apt-key adv --keyserver hkp://keyserver.ubuntu.com:80 --recv-keys 0x51716619e084dab9 \
     && apt-get update \
     && apt-get install -y --fix-missing \
     cmake \
@@ -22,15 +21,14 @@ RUN set -x \
 
 # install R
 RUN wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | tee -a /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc \
-    && echo 'deb https://cloud.r-project.org/bin/linux/ubuntu bionic-cran40/' >> /etc/apt/sources.list \
+    && echo 'deb https://cloud.r-project.org/bin/linux/ubuntu jammy-cran40/' >> /etc/apt/sources.list \
     && apt-get update \
     && apt-get install -y r-base
 
-
 # install pandoc manually to a known good version
 RUN cd /tmp \
-    && wget https://github.com/jgm/pandoc/releases/download/2.5/pandoc-2.5-1-amd64.deb \
-    && dpkg -i pandoc-2.5-1-amd64.deb
+    && wget https://github.com/jgm/pandoc/releases/download/3.1.8/pandoc-3.1.8-1-amd64.deb \
+    && dpkg -i pandoc-3.1.8-1-amd64.deb
 
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
