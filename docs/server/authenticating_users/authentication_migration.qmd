@@ -6,23 +6,142 @@ aliases:
 
 It is possible to migrate between the supported authentication mechanisms.
 
-### Migrating from PAM
+Posit Workbench can be configured to authenticate using local Linux
+accounts, LDAP/Active Directory, SAML, or OpenID Connect (OIDC). See [authenticating users](./authenticating_users.qmd) for a full list of the authentication mechanisms supported by Workbench.
 
-Your local system accounts currently used with PAM can be used for Single Sign-On (SSO) authentication with SAML or OpenID. Ensure that:
+Each user on Workbench requires a Linux account (username and UID) - and home directory. You may need
+to change only one, two, or all three of these attributes to migrate authentication.
 
-- The existing PAM configuration is configured for [PAM and provisioning](../authenticating_users/pam_authentication.qmd#pam-provisioning).
-- Posit Workbench is configured with [PAM Sessions](../access_and_security/pam_sessions.qmd) if your local system accounts are maintained by `sssd`.
-- Workbench is configured with the appropriate SSO authentication mechanism.
-- The configured SAML attribute or OpenID claim for username from your Identity Management system matches the names of your **existing** local system accounts.
+<img src="../images/rsp_auth_migrations.drawio.svg"  style="background-color: #fff; margin: auto; display: block" alt="Authentication Migrations for Workbench">
+
+### Migration from local Linux accounts to LDAP/AD
+
+If you are migrating to LDAP/AD from local Linux accounts, users
+are automatically created and they authenticate 
+into Workbench with their LDAP/AD credentials.
+
+Ensure that:
+
+- The existing PAM configuration is configured for [PAM and provisioning](./pam_authentication.qmd#pam-and-provisioning)
+- Workbench is configured with [PAM Sessions](../access_and_security/pam_sessions.qmd)
+
+The steps are as follows:
+
+1. Stop Workbench.
+1. Configure LDAP/AD authentication with Workbench.
+    * See [configuring active directory](./active_directory.qmd) for instructions on configuring LDAP/AD with Workbench.
+1. Move all files from old home directories to new ones.
+1. Use the `chown` utility to change owners of home directories.
+1. Start Workbench.
+1. Users log in with LDAP/AD credentials.
+
+::: {.callout-note}
+User sessions will be persisted, but old home directory locations may be cached in the environment variable `$HOME`. Restarting R sessions should resolve the issue.
+:::
+
+#### Example Configuration
+
+- Suppose Suzy has an AD account with username `suzy_ad` and the local Linux username `suzy_local`.
+- After configuring AD, Suzy's account will be fetched from AD and the following will be the case:
+
+    ```{.bash filename="Terminal"}
+    $ echo ~suzy_local
+    /home/suzy_local
+    $ echo ~suzy_ad
+    /home/suzy_ad
+    ```
+
+- You'll need to migrate Suzy's home directory and `chown` the contents:
+
+    ```{.bash filename="Terminal"}
+    # Move user directory contents
+    $ rm -r /home/suzy_ad/ && mv /home/suzy_local /home/suzy_ad
+    # Note: colon following username changes user and group
+    $ chown -R suzy_ad: /home/suzy_ad/
+    ```
+
+For users whose usernames will not change, you do not need to move user home
+directories, but you may still need to `chown` home directories to account for
+UID changes.
+
+::: {.callout-warning}
+If you have a cluster of multiple Workbench nodes, 
+UIDs must match across the nodes and should be determined by LDAP/AD as opposed to determined automatically at user creation time.
+:::
+
+### Migration to SSO with LDAP/AD
+
+To migrate to SSO with LDAP/AD, follow the steps above to configure LDAP/AD authentication if not already configured.
+Then, configure [SAML](./saml_sso.qmd) or [OIDC](./openid_connect_authentication.qmd).
+
+Workbench matches SSO identities to system users and home directories via username, so the SSO identity must match the LDAP/AD username.
+
+The SSO attribute used as the identity is configurable. It defaults to [`Username` for SAML](./saml_sso.qmd#step-1.-configure-workbench-with-idp-metadata) and to [`preferred_username` for OIDC](./openid_connect_authentication.qmd#openid-claims).
 
 ::: {.callout-important}
  If PAM was used with Kerberos, please note that the credential forwarding functionality offered by Kerberos is only possible with PAM and it cannot be leveraged directly by Workbench when using SSO.
 :::
 
+### Migration from local Linux accounts to SSO without LDAP/AD
+
+Your local system accounts currently used with PAM can be used for Single Sign-On (SSO) authentication with SAML or OpenID without configuring LDAP/AD for user provisioning. In this scenario, it is easiest to leave UIDs the same and change usernames to match SSO identities (if necessary) and (optionally) home directories.
+
+The SSO attribute used as the identity is configurable. It defaults to [`Username` for SAML](./saml_sso.qmd#step-1.-configure-workbench-with-idp-metadata) and to [`preferred_username` for OIDC](./openid_connect_authentication.qmd#openid-claims).
+
+The steps for this migration would be as follows:
+
+1. Stop Workbench.
+1. Configure workbench with the appropriate SSO authentication mechanism.
+1. Update existing local Linux usernames to match the SAML attribute or OpenID claim for username from your Identify Management system if required.
+1. (Optional) Change home directories in definitions in `/etc/passwd` and move home directories to the new location.
+1. Configure Workbench with SSO.
+1. Start Workbench.
+1. Users can log in with SSO.
+
+::: {.callout-note}
+User sessions will be persisted, but old home directory locations may be cached in the environment variable `$HOME`. Restarting the R session should solve the issue.
+:::
+
+#### Example Configuration
+
+- If Suzy has the SSO identity `suzy` and already has a local account named `suzy` and the home directory `/home/suzy`, no changes would be needed before configuring SSO.
+- If Suzy instead had the local account `suzy_local` and the home directory `/home/suzy_local`, you would need to:
+    - Change her local username to `suzy`.
+    - (Optionally) her home directory to `/home/suzy` as below:
+
+    ```{.bash filename="Terminal"}
+    # Change username
+    $ usermod -l suzy suzy_local
+    # Move user directory contents
+    $ mv /home/suzy_local/ /home/suzy/
+    # Note: no chown needed because no changes to UID
+    ```
 
 ### Migrating to PAM
 
 Since all other authentication methods already leverage PAM in some degree, there's no actual migration to PAM. You should only make sure PAM is configured for authenticating the existing users and configure Workbench to use PAM.
+
+### Migration to local Linux accounts
+
+To migrate from any other authentication configuration to local Linux accounts,
+you will need to:
+
+1. Disable the integration with the outside system.
+1. Create a local password for the user.
+
+No other changes are necessary for existing accounts.
+
+New accounts need to be manually created on the server.
+
+#### Example Configuration
+
+- To create a password for Suzy with account `suzy`:
+
+    ```{.bash filename="Terminal"}
+    $ sudo passwd suzy
+    ```
+
+This prompts you to enter a password so it doesn't display on the command line in plain text.
 
 ### Migrating from proxied authentication
 
@@ -38,11 +157,11 @@ Your local system accounts currently used with Proxied authentication can be use
 This migration is not recommended unless none of the other existing authentication mechanisms are sufficient for your organization's needs.
 :::
 
-If [Migrating from PAM], you can follow the same recommendations listed above for SSO, noting that the HTTP header for username must match existing accounts. If migrating from SAML or OpenID, the same observation on the HTTP header for username applies.
+If migrating from PAM, you can follow the same recommendations listed above for [SSO](#migration-to-sso-with-ldapad), noting that the HTTP header for username must match existing accounts. If migrating from SAML or OpenID, the same observation on the HTTP header for username applies.
 
 ### Migrating from Google accounts
 
-Migrating from Google accounts is similar to [Migrating from PAM] to SSO, or [Migrating to PAM].
+Migrating from Google accounts is similar to migrating from PAM to [SSO](#migration-to-sso-with-ldapad), or [Migrating to PAM].
 
 ::: {.callout-important}
 **Google accounts have been deprecated** and we strongly recommend against migrating to this authentication.

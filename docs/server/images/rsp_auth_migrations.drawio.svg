@@ -1,0 +1,420 @@
+<svg host="65bd71144e" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" version="1.1" width="492px" height="524px" viewBox="-0.5 -0.5 492 524" content="&lt;mxfile&gt;&lt;diagram id=&quot;D5VEbzpLiAMI8NZpm6cT&quot; name=&quot;Page-1&quot;&gt;7Vzpj+I2FP9rkHYrDUrIAXzkbKvOaFdF7XY/msSEdJM4dcwO9K9f27FzOZkJLOcMMxIkz2fe8XvvxTYdYxJuf8UgXj8hFwadnuZuO8a00+vpmtanX4yySyl230gJHvZdUSknLPz/oWwpqBvfhUmpIkEoIH5cJjooiqBDSjSAMXouV1uhoDxqDDyoEBYOCFTqF98l65Q6sLSc/hv0vbUcmT5xWhICWVkQkjVw0XOBZMw6xgQjRNKrcDuBAWOe5Evabt5Qmk0Mw4i0aWALSSRkJx8OuvRZxS3CZI08FIFgllPHGG0iF7IeNHqX13lEKKZEnRL/hYTshODAhiBKWpMwEKVw65N/WPOuJe6+FkqmW9Ezv9nJm4jgXaERu/1aLMub8TvZboUiMgehHzDCAm2wA+nzLkCU0K/PGIkqosSYrgmhWtSzjBH9oHxjH6xC0vUQ8gIIYj/pOijkBU7Cq85X6QD0MhvC6o3TQehFOkxCACYjpn50GCcASeI7kjz3A8mcVCBMCo0yFaREzpneWtIOAPagqGbbmUZRU4QohJQxtA6GASD+93L/QNiEl9XL1YZeCM2p16K+eUkt0gs6lGtUvRa9Y22wrDNpgxz8Owg2oldFPcrCf177BC5iwKf/TH1GWdAJwegbnKAAYd7a0PgfkxVlVIE+s9l/xrXvEBO4fZlvKj9Eg57EbOGjMsh+zhFfNwRtXUR7W/t5Huq6wrIrxeWSRf0NsQsiIK0oHUcf7KHHjfIwKvJ4kc2il8/Ip53nXdhWWaR6pYvUhESrotfct6PU7pSOuNSzR2unCIMaY7IDIlhcUhH7vw2SBQ8JZz6FLW0Yb+knl4EW+BF8kNrKC+nMrbwpD5qkPeVEaXEFku2Jbz6XZBNL0i+SRh+tQB5FTJjJLiEwZMi0BmzyDojYw0YEehgQyM2LWhfF4tETm3SPzWixWNDZaB9g1+vS7z8gXkKMko+sJcNt4DgwJmAZQFb8OB19pkOPprJ4yQZeAcxHZUOEKOFjozBEUVdOd4mrD9VJsT4nVyySggspG1ARjyIUMaMEge9F9DaAK1aZYZJPI8mRIIe+63LjrcPAskEHYAmDMXC+eZxeGaetZxM2aZ/T01Xg+5gw3S+jgjVUUdoc1qB07xggPVRsc7ShKhYxCRMfMdV+8pli0+ukVs9AyOQcLZOYy4Pp6J8LsnF9RK++IPxtCSNn3ULzykyWOtGsjg6dJcTXo5A9/XwKeQS1yzy/9Ea6qndG/0R6J/PMZp+wAk7ZJdTxvwj6LiDgIfUb2Cm1TMXAhDDvNAmAsz9jfs56wfhxZbQyyi6rhLZ+TeeOrdrtE4g2IGiE8IysDKvif+uJaHUTkb34kvBXApl9TzAU4JDNxX/V87RzSLl56gdE1fZwOJiYalQ9NWfa3DpWVF2JnOyaqLpXYzfWMeymd7ebRrt5RM51mg1zqVdnKyNzYg+GNbZizQZT8zS2YtRloCezFVONbXgFoSc/k8/vGaoO9ghvbieCOPj9gnkM6Vo1SHhzr2jMi76isey35E3qIDSJeXZ+oENR/FQhMX8h41YcDHuNwCei+IdDXcw9EGO2c8lArP+WTOceiL3xQKxqK+cNxNQXwCIQy+H0HoxdKpI4SjCmvkZ8A8GYWfNG7HTBmP2mXomdOvDaI8y6vxW7QDBmWmd0MHbdcv3Nms4Z8pjF4tOlM5h7KCbX++q8zKkspW8pHLvYpoxsH8Zem+X0zsub5VpuSrqeXVSpQPbdHmWLAOsi26Pk4AW8LW5ZkFsePt3D+svFpMcI6/tqFH+lmyJztChiRQE63vfWWtuoQYvhudDCeAvJYXWx48zJobqWdcMR7pFfN973S1xzZlhdAz5vZli3Sni3GyULvCajebeZYdVSzpoZ2upasFjGucfzJ9wzcd54/jaPZNxgei7PPBQD7pR2jrNsdds6KnJP1iBml6sAbkXWQVMjV01ADjDg0wulAsLz6Xhmjutge2qPdGO+hxhV8RQM03oBe1tLsf48ThUX9MGBB3us6rbuakfHO9jTV9d1Jyha+d4Gc8XgZ17m/BhM+ZSAGkp84UdmXqvVvF7MBPvI9vKXNbb9UQEMaZzCzt8IAIoZfzjHrHHHmrbT/vQ0AcIuxM06WOM+xCFvMXwnW7otame/4SSs6OlB62q67G9X6v1QzZRV0GqVwJ/WlRYrxHdMui5Mqp4QUU5+tMWkakdW/2SYJNGuHpNeA5jag0vHwS4ePmsfFqOnR/oMn36fTj6+RxRreOl4Iyg2OPa5cBck6ywnvU4sEylWo9gPPuiomyLdfe2goykr7hEU09v8J0hSSec/5GLMfgA=&lt;/diagram&gt;&lt;/mxfile&gt;">
+    <defs>
+        <style type="text/css">
+            /* cyrillic-ext */&#xa;@font-face {&#xa;  font-family: 'Source Sans Pro';&#xa;  font-style: normal;&#xa;  font-weight: 400;&#xa;  src: url("https://fonts.gstatic.com/s/sourcesanspro/v14/6xK3dSBYKcSV-LCoeQqfX1RYOo3qNa7lujVj9_mf.woff2") format('woff2');&#xa;  unicode-range: U+0460-052F, U+1C80-1C88, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;&#xa;}&#xa;/* cyrillic */&#xa;@font-face {&#xa;  font-family: 'Source Sans Pro';&#xa;  font-style: normal;&#xa;  font-weight: 400;&#xa;  src: url("https://fonts.gstatic.com/s/sourcesanspro/v14/6xK3dSBYKcSV-LCoeQqfX1RYOo3qPK7lujVj9_mf.woff2") format('woff2');&#xa;  unicode-range: U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;&#xa;}&#xa;/* greek-ext */&#xa;@font-face {&#xa;  font-family: 'Source Sans Pro';&#xa;  font-style: normal;&#xa;  font-weight: 400;&#xa;  src: url("https://fonts.gstatic.com/s/sourcesanspro/v14/6xK3dSBYKcSV-LCoeQqfX1RYOo3qNK7lujVj9_mf.woff2") format('woff2');&#xa;  unicode-range: U+1F00-1FFF;&#xa;}&#xa;/* greek */&#xa;@font-face {&#xa;  font-family: 'Source Sans Pro';&#xa;  font-style: normal;&#xa;  font-weight: 400;&#xa;  src: url("https://fonts.gstatic.com/s/sourcesanspro/v14/6xK3dSBYKcSV-LCoeQqfX1RYOo3qO67lujVj9_mf.woff2") format('woff2');&#xa;  unicode-range: U+0370-03FF;&#xa;}&#xa;/* vietnamese */&#xa;@font-face {&#xa;  font-family: 'Source Sans Pro';&#xa;  font-style: normal;&#xa;  font-weight: 400;&#xa;  src: url("https://fonts.gstatic.com/s/sourcesanspro/v14/6xK3dSBYKcSV-LCoeQqfX1RYOo3qN67lujVj9_mf.woff2") format('woff2');&#xa;  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+1EA0-1EF9, U+20AB;&#xa;}&#xa;/* latin-ext */&#xa;@font-face {&#xa;  font-family: 'Source Sans Pro';&#xa;  font-style: normal;&#xa;  font-weight: 400;&#xa;  src: url("https://fonts.gstatic.com/s/sourcesanspro/v14/6xK3dSBYKcSV-LCoeQqfX1RYOo3qNq7lujVj9_mf.woff2") format('woff2');&#xa;  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20CF, U+2113, U+2C60-2C7F, U+A720-A7FF;&#xa;}&#xa;/* latin */&#xa;@font-face {&#xa;  font-family: 'Source Sans Pro';&#xa;  font-style: normal;&#xa;  font-weight: 400;&#xa;  src: url("https://fonts.gstatic.com/s/sourcesanspro/v14/6xK3dSBYKcSV-LCoeQqfX1RYOo3qOK7lujVj9w.woff2") format('woff2');&#xa;  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;&#xa;}&#xa;
+        </style>
+    </defs>
+    <g>
+        <path d="M 195 291.37 L 195 308.63" fill="none" stroke="#000000" stroke-miterlimit="10" pointer-events="stroke"/>
+        <path d="M 195 286.12 L 198.5 293.12 L 195 291.37 L 191.5 293.12 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <path d="M 195 313.88 L 191.5 306.88 L 195 308.63 L 198.5 306.88 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <path d="M 266.37 205 L 323.63 205" fill="none" stroke="#000000" stroke-miterlimit="10" pointer-events="stroke"/>
+        <path d="M 261.12 205 L 268.12 201.5 L 266.37 205 L 268.12 208.5 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <path d="M 328.88 205 L 321.88 208.5 L 323.63 205 L 321.88 201.5 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <rect x="130" y="125" width="130" height="160" fill="#e6e6e6" stroke="#000000" pointer-events="all"/>
+        <rect x="0" y="495" width="490" height="20" fill="none" stroke="#e6e6e6" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe flex-start; width: 488px; height: 1px; padding-top: 505px; margin-left: 2px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: left; ">
+                            <div style="display: inline-block; font-size: 16px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font style="font-size: 10px ; line-height: 100%" color="#000000">
+                                    <sup>
+                                        *
+                                    </sup>
+                                    Any system that can integrate with PAM + SSSD (e.g., Kerberos) is acceptable. LDAP/AD is by far the most common.
+                                    <br/>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="2" y="510" fill="#000000" font-family="Source Sans Pro" font-size="16px">
+                    *Any system that can integrate with PAM + SSSD (e.g., Kerberos...
+                </text>
+            </switch>
+        </g>
+        <rect x="60" y="15" width="370" height="20" fill="none" stroke="none" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 368px; height: 1px; padding-top: 25px; margin-left: 61px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 21px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                Authentication Migrations
+                                <br/>
+                                for Workbench
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="245" y="31" fill="#000000" font-family="Source Sans Pro" font-size="21px" text-anchor="middle">
+                    Authentication Migrations...
+                </text>
+            </switch>
+        </g>
+        <rect x="135" y="165" width="120" height="50" rx="7.5" ry="7.5" fill="#d4e0f5" stroke="#6998c4" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 190px; margin-left: 136px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <b>
+                                        <font style="font-size: 19px">
+                                            Manual
+                                        </font>
+                                    </b>
+                                    <br/>
+                                    <font style="font-size: 10px">
+                                        <i>
+                                            User Creation
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="195" y="194" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    Manual...
+                </text>
+            </switch>
+        </g>
+        <rect x="135" y="225" width="120" height="50" rx="7.5" ry="7.5" fill="#d5e8d4" stroke="#a4c689" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 250px; margin-left: 136px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <b>
+                                        <font style="font-size: 19px">
+                                            Local
+                                        </font>
+                                    </b>
+                                    <br/>
+                                    <font style="font-size: 10px">
+                                        <i>
+                                            Auth
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="195" y="254" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    Local...
+                </text>
+            </switch>
+        </g>
+        <rect x="130" y="125" width="130" height="40" fill="none" stroke="none" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 128px; height: 1px; padding-top: 145px; margin-left: 131px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 18px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                All Local
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="195" y="150" fill="#000000" font-family="Source Sans Pro" font-size="18px" text-anchor="middle">
+                    All Local
+                </text>
+            </switch>
+        </g>
+        <rect x="330" y="125" width="130" height="160" fill="#e6e6e6" stroke="#000000" pointer-events="all"/>
+        <rect x="335" y="165" width="120" height="50" rx="7.5" ry="7.5" fill="#d4e0f5" stroke="#6998c4" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 190px; margin-left: 336px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <font>
+                                        <span style="font-size: 19px">
+                                            <b>
+                                                LDAP/AD
+                                                <br/>
+                                            </b>
+                                        </span>
+                                        <i style="font-size: 10px">
+                                            User Creation
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="395" y="194" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    LDAP/AD...
+                </text>
+            </switch>
+        </g>
+        <rect x="335" y="225" width="120" height="50" rx="7.5" ry="7.5" fill="#d5e8d4" stroke="#a4c689" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 250px; margin-left: 336px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <b>
+                                        <font style="font-size: 19px">
+                                            Local
+                                        </font>
+                                    </b>
+                                    <br/>
+                                    <font style="font-size: 10px">
+                                        <i>
+                                            Auth
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="395" y="254" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    Local...
+                </text>
+            </switch>
+        </g>
+        <rect x="330" y="125" width="130" height="40" fill="none" stroke="none" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 128px; height: 1px; padding-top: 145px; margin-left: 331px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 18px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                All LDAP/AD
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="395" y="150" fill="#000000" font-family="Source Sans Pro" font-size="18px" text-anchor="middle">
+                    All LDAP/AD
+                </text>
+            </switch>
+        </g>
+        <rect x="330" y="315" width="130" height="160" fill="#e6e6e6" stroke="#000000" pointer-events="all"/>
+        <rect x="335" y="355" width="120" height="50" rx="7.5" ry="7.5" fill="#d4e0f5" stroke="#6998c4" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 380px; margin-left: 336px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <span style="font-size: 19px">
+                                        <b>
+                                            LDAP/AD
+                                        </b>
+                                    </span>
+                                    <br/>
+                                    <font style="font-size: 10px">
+                                        <i>
+                                            User Creation
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="395" y="384" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    LDAP/AD...
+                </text>
+            </switch>
+        </g>
+        <rect x="335" y="415" width="120" height="50" rx="7.5" ry="7.5" fill="#d5e8d4" stroke="#a4c689" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 440px; margin-left: 336px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <font>
+                                        <span style="font-size: 19px">
+                                            <b>
+                                                SSO
+                                                <br/>
+                                            </b>
+                                        </span>
+                                        <i style="font-size: 10px">
+                                            Auth
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="395" y="444" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    SSO...
+                </text>
+            </switch>
+        </g>
+        <path d="M 395 308.63 L 395 291.37" fill="none" stroke="#000000" stroke-miterlimit="10" pointer-events="stroke"/>
+        <path d="M 395 313.88 L 391.5 306.88 L 395 308.63 L 398.5 306.88 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <path d="M 395 286.12 L 398.5 293.12 L 395 291.37 L 391.5 293.12 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <rect x="330" y="315" width="130" height="40" fill="none" stroke="none" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 128px; height: 1px; padding-top: 335px; margin-left: 331px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 18px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                LDAP/AD + SSO
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="395" y="340" fill="#000000" font-family="Source Sans Pro" font-size="18px" text-anchor="middle">
+                    LDAP/AD + SSO
+                </text>
+            </switch>
+        </g>
+        <path d="M 266.37 395 L 323.63 395" fill="none" stroke="#000000" stroke-miterlimit="10" pointer-events="stroke"/>
+        <path d="M 261.12 395 L 268.12 391.5 L 266.37 395 L 268.12 398.5 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <path d="M 328.88 395 L 321.88 398.5 L 323.63 395 L 321.88 391.5 Z" fill="#000000" stroke="#000000" stroke-miterlimit="10" pointer-events="all"/>
+        <rect x="130" y="315" width="130" height="160" fill="#e6e6e6" stroke="#000000" pointer-events="all"/>
+        <rect x="135" y="355" width="120" height="50" rx="7.5" ry="7.5" fill="#d4e0f5" stroke="#6998c4" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 380px; margin-left: 136px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <b>
+                                        <font style="font-size: 19px">
+                                            Manual
+                                        </font>
+                                    </b>
+                                    <br/>
+                                    <font style="font-size: 10px">
+                                        <i>
+                                            User Creation
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="195" y="384" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    Manual...
+                </text>
+            </switch>
+        </g>
+        <rect x="135" y="415" width="120" height="50" rx="7.5" ry="7.5" fill="#d5e8d4" stroke="#a4c689" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 118px; height: 1px; padding-top: 440px; margin-left: 136px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 12px; font-family: Helvetica; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                <font face="Source Sans Pro" data-font-src="https://fonts.googleapis.com/css?family=Source+Sans+Pro">
+                                    <b>
+                                        <font style="font-size: 19px">
+                                            SSO
+                                        </font>
+                                    </b>
+                                    <br/>
+                                    <font style="font-size: 10px">
+                                        <i>
+                                            Auth
+                                        </i>
+                                    </font>
+                                </font>
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="195" y="444" fill="#000000" font-family="Helvetica" font-size="12px" text-anchor="middle">
+                    SSO...
+                </text>
+            </switch>
+        </g>
+        <rect x="130" y="315" width="130" height="40" fill="none" stroke="none" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 128px; height: 1px; padding-top: 335px; margin-left: 131px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 18px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; white-space: normal; word-wrap: normal; ">
+                                Local + SSO
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="195" y="340" fill="#000000" font-family="Source Sans Pro" font-size="18px" text-anchor="middle">
+                    Local + SSO
+                </text>
+            </switch>
+        </g>
+        <path d="M 130.5 90 L 130.5 80 L 440.5 80 L 440.5 69.5 L 459.5 85 L 440.5 100.5 L 440.5 90 Z" fill="#fdbe4b" stroke="#d6a13f" stroke-linejoin="round" stroke-miterlimit="10" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 84px; margin-left: 294px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 11px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; background-color: #ffffff; border: 1px solid #D6A13F; white-space: nowrap; ">
+                                Configure SSSD/PAM
+                                <br/>
+                                With
+                                <br/>
+                                LDAP/AD
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="294" y="88" fill="#000000" font-family="Source Sans Pro" font-size="11px" text-anchor="middle">
+                    Configure SSSD/PAM...
+                </text>
+            </switch>
+        </g>
+        <path d="M 55 125.5 L 65 125.5 L 65 455.5 L 75.5 455.5 L 60 474.5 L 44.5 455.5 L 55 455.5 Z" fill="#fdbe4b" stroke="#d6a13f" stroke-linejoin="round" stroke-miterlimit="10" pointer-events="all"/>
+        <g transform="translate(-0.5 -0.5)">
+            <switch>
+                <foreignObject style="overflow: visible; text-align: left;" pointer-events="none" width="100%" height="100%" requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility">
+                    <div xmlns="http://www.w3.org/1999/xhtml" style="display: flex; align-items: unsafe center; justify-content: unsafe center; width: 1px; height: 1px; padding-top: 298px; margin-left: 61px;">
+                        <div style="box-sizing: border-box; font-size: 0; text-align: center; ">
+                            <div style="display: inline-block; font-size: 11px; font-family: Source Sans Pro; color: #000000; line-height: 1.2; pointer-events: all; background-color: #ffffff; border: 1px solid #D6A13F; white-space: nowrap; ">
+                                Configure
+                                <br/>
+                                Workbench
+                                <br/>
+                                With
+                                <br/>
+                                SSO (SAML/OIDC)
+                            </div>
+                        </div>
+                    </div>
+                </foreignObject>
+                <text x="61" y="301" fill="#000000" font-family="Source Sans Pro" font-size="11px" text-anchor="middle">
+                    Configure...
+                </text>
+            </switch>
+        </g>
+        <rect x="0" y="50" width="490" height="445" fill="none" stroke="#000000" stroke-dasharray="3 3" pointer-events="all"/>
+    </g>
+    <switch>
+        <g requiredFeatures="http://www.w3.org/TR/SVG11/feature#Extensibility"/>
+        <a transform="translate(0,-5)" xlink:href="https://www.diagrams.net/doc/faq/svg-export-text-problems" target="_blank">
+            <text text-anchor="middle" font-size="10px" x="50%" y="100%">
+                Viewer does not support full SVG 1.1
+            </text>
+        </a>
+    </switch>
+</svg>
