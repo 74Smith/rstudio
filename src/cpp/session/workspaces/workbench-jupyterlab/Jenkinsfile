@@ -23,7 +23,7 @@ pipeline {
   }
 
   environment {
-    PYTHON_VERSION = '3.7.7'
+    PYTHON_VERSION = '3.11.5'
   }
 
   agent {
@@ -70,7 +70,6 @@ pipeline {
       steps {
         dir(extDir) {
           sh 'jlpm --version'
-          sh 'npm ci'
           sh 'jlpm install'
           sh 'jlpm build'
           sh '/opt/python/${PYTHON_VERSION}/bin/python -m build'
