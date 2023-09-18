@@ -2,49 +2,40 @@
 title: Configuring Azure AD for SAML in Posit Workbench
 ---
 
-Posit Workbench is a registered app with Azure.
+Posit Workbench is a registered application with Azure.
 
 ## Configure Application in Azure AD
 
-1. Navigate to the [Azure portal](https://portal.azure.com/#allservices), go to **Azure
+1. Navigate to the [Azure portal](https://portal.azure.com/#allservices) and then to **Azure
 Active Directory**.
-
-1. In the left-hand menu, click **App registration** >
-   **Enterprise Applications** and then select **All Applications**.
-
+1. In the left-hand menu, select **App registration** >
+   **Enterprise Applications** and then click **All Applications**.
 1. To add new application, click **New application**.
-
 1. In the **Add from the gallery** section, type "RStudio Server Pro SAML Authentication" in the search box.
-
 1. From the results panel, select **RStudio Server Pro SAML Authentication** and then add the app. *You may have to wait several seconds while the app is added to your tenant.*
-
 1. In the Azure portal, on the **RStudio Server Pro SAML
    Authentication** application integration page, navigate to the **Manage**
    section and select **single sign-on**.
-
 1. On the **Select a single sign-on method** page, select **SAML**.
-
 1. On the **Set up single sign-on with SAML** page, click the edit/pen
    icon for **Basic SAML Configuration** to edit the settings.
-
 1. On the **Basic SAML Configuration** section, if you wish to configure
    the application in **IDP** initiated mode, enter the values for the
    following fields:
 
-    a. In the **Identifier** text box, type a URL using the following pattern:<br>
+    - In the **Identifier** text box, type a URL using the following pattern:<br>
     `https://<RSW-SERVER>/<PATH>/saml/metadata`
-
-    b. In the **Reply URL** text box, type a URL using the following pattern:<br>
+    - In the **Reply URL** text box, type a URL using the following pattern:<br>
     `https://<RSW-SERVER>/<PATH>/saml/acs`
 
 1. Click **Set additional URLs** and perform the following step if you wish to configure the application in **SP** initiated mode:
 
-    In the **Sign-on URL** text box, type a URL using the following pattern:<br>
+    - In the **Sign-on URL** text box, type a URL using the following pattern:<br>
     `https://<RSW-SERVER>/<PATH>`
 
 1. On the **Set up single sign-on with SAML** page, in the **SAML Signing Certificate** section, click copy button to copy **App Federation Metadata Url** and save it on your computer.
 
-Additionally, we recommend referencing the [Azure documentation](https://docs.microsoft.com/en-us/azure/active-directory/saas-apps/rstudio-server-pro-tutorial).
+Additionally, we recommend reviewing the [Azure documentation](https://docs.microsoft.com/en-us/azure/active-directory/saas-apps/rstudio-server-pro-tutorial).
 
 ## Configure Workbench
 
