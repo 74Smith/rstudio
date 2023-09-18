@@ -39,6 +39,9 @@ ADD install-quarto /install-quarto
 # _download.json = latest stable
 ADD https://quarto.org/docs/download/_prerelease.json quarto_releases
 RUN /install-quarto
+# chromium is needed for quarto diagram support, such as 'mermaid' diagrams
+# see https://quarto.org/docs/authoring/diagrams.html#chrome-install
+RUN quarto tools install chromium
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Add root directory to path so that Quarto can see it at render time
