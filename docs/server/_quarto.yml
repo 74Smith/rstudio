@@ -68,7 +68,9 @@ website:
           - section: "Installation"
             contents:
               - getting_started/installation/index.qmd
-              - getting_started/installation/installation.qmd
+              - text: "Install Workbench"
+                href: getting_started/installation/installation.qmd
+              - getting_started/installation/multi_server_installation.qmd
               - getting_started/installation/kubernetes_installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
