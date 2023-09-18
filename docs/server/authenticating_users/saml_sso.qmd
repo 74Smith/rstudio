@@ -4,7 +4,7 @@ aliases:
   - /authenticating-users.html#saml-single-sign-on-authentication
 ---
 
-The SAML protocol is an industry standard for single-sign-on (SSO), multi-factor authentication, and authorization. Posit Workbench supports SAML 2.0 for authentication. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their Identity Provider (IdP) account.
+The SAML protocol is an industry standard for single-sign-on (SSO), multi-factor authentication, and authorization. Workbench supports SAML 2.0 for authentication. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their Identity Provider (IdP) account.
 
 ## Prerequisites
 
