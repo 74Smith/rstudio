@@ -8,15 +8,14 @@ The SAML protocol is an industry standard for single-sign-on (SSO), multi-factor
 
 ## Prerequisites
 
-To get started with SAML for Workbench, you will need:
+To get started with SAML for Workbench, you need:
 
-- Workbench version 1.4 or later installed
 - Information about your SAML Identity Provider
-- The URL where users will access Workbench
+- The URL where users access Workbench
 - Local system accounts
 
 ::: {.callout-important}
-SAML authentication still requires [PAM Sessions](../access_and_security/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually one-by-one.
+SAML authentication requires [PAM Sessions](../access_and_security/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually, one-by-one.
 :::
 
 ### Enabling SAML SSO
@@ -39,7 +38,7 @@ The easiest way to setup SAML authentication is to:
 2. Configure the IdP to point to the Workbench's URL
 3. Configure additional settings
 
-The identity providers Okta, OneLogin, Azure, and JumpCloud have preconfigured entries in their setup UIs for Workbench to make the second step of the configuration easier.
+The identity providers Okta, OneLogin, Azure, and JumpCloud have preconfigured entries in their setup UIs for Workbench to simplify the second step of the configuration.
 
 For other IdPs that require more than basic interoperable SAML, see the [Advanced options] section to be sure your IdP is supported.
 
