@@ -247,6 +247,12 @@ website:
                 href: integration/sparklyr.qmd
               - text: "PySpark"
                 href: integration/pyspark.qmd
+          - section: "SageMaker"
+            contents:
+              - text: "Enable RStudio on SageMaker"
+                href: integration/aws-sagemaker.qmd
+              - text: "Configure RStudio on SageMaker"
+                href: integration/configure-sagemaker.qmd
           - text: "Amazon EFS"
             href: integration/amazon-efs.qmd
       - text: "---"
