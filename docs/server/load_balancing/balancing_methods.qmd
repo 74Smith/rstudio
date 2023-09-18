@@ -60,7 +60,7 @@ The script should return the node to start the new session on using its standard
 
 #### Node host format
 
-In earlier versions of RStudio, the custom load balancing script would always be passed a list of raw IP addresses in `RSTUDIO_NODES`; now, `RSTUDIO_NODES` will contain the hosts as specified in the `load-balancer` file.  If you want to specify host names in your `load-balancer` file but work with raw IPs in your custom load balancing script, you can set the following option:
+By default, the `RSTUDIO_NODES` list contains the hostnames as determined by the process described in [Defining nodes](./configuration.qmd) for each node in the cluster. Alternatively, you can set the following option to configure `RSTUDIO_NODES` with list of raw IP addresses:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 resolve-load-balancer-nodes=1
