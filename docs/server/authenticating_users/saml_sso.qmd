@@ -18,7 +18,7 @@ To get started with SAML for Workbench, you need:
 SAML authentication requires [PAM Sessions](../access_and_security/pam_sessions.qmd) and `sssd` to automatically create local system accounts. Without them, local system accounts have to be provisioned manually, one-by-one.
 :::
 
-### Enabling SAML SSO
+## Enabling SAML SSO
 
 To enable authentication with SAML you add the `auth-saml` option to the Workbench configuration file `/etc/rstudio/rserver.conf`:
 
@@ -30,7 +30,7 @@ auth-saml=1
 **Once you enable authentication with SAML that becomes the exclusive means of authentication** - you can't concurrently use both PAM and SAML authentication.
 :::
 
-### Configuring SAML
+## Configuring SAML
 
 The easiest way to setup SAML authentication is to:
 
@@ -49,7 +49,7 @@ See these sections for additional setup if they apply:
 * [Proxy considerations]
 * [SAML with load balancing]
 
-### Step 1. Configure Workbench with IdP metadata
+## Step 1. Configure Workbench with IdP metadata
 
 There are three ways to provide Workbench with the metadata from your IdP:
 
@@ -73,7 +73,7 @@ auth-saml-sp-attribute-username=NameID
 Workbench expects the IdP metadata to contain the service name (`EntityID`), the Single Sign-On (SSO) URL and the signing certificate.
 :::
 
-##### Option 1. Online - IdP metadata URL
+### Option 1. Online - IdP metadata URL
 
 The easiest way to configure Workbench is directly with the IdP metadata URL. This can be done by adding the option `auth-saml-metadata-url`. This option has the advantage of automatically renewing the metadata when it expires but to use it, you'll need to allow Workbench to access the IdP URL directly.
 
@@ -81,7 +81,7 @@ The easiest way to configure Workbench is directly with the IdP metadata URL. Th
 auth-saml-metadata-url=https://idp.example.com/saml/metadata
 ```
 
-##### Option 2. Offline - IdP metadata file
+### Option 2. Offline - IdP metadata file
 
 To avoid direct connectivity between your Workbench server and the IdP use an offline setup. First download the metadata from your IdP and upload it to your server. Then, add the option `auth-saml-metadata-path` pointing to the file location within your server. This option requires manual intervention if users can no longer login because the metadata or the signing certificate expired.
 
@@ -114,15 +114,21 @@ auth-saml-idp-sign-cert-path=/path/to/saml.cert
 The metadata URL and file path options have precedence over the individually configured options. You must remove the metadata options first before using individual settings.
 :::
 
-### Step 2. Configure your identity provider with Workbench
+## Step 2. Configure your identity provider with Workbench
 
 Once Workbench knows about your IdP, use the administration UI of your IdP to add the URL of your Workbench server and other information it requires.
 
-#### Integrated Providers
+### Integrated Providers
 
-Workbench has preconfigured entries in [OneLogin](./integrated_providers/onelogin_saml.qmd), OneLogin, [Azure Active Directory](./integrated_providers/azure_ad_saml.qmd), and JumpCloud. In some cases, all you need to provide is the URL to your server.
+Workbench has preconfigured entries in:
 
-#### Service provider metadata setup
+- [OneLogin](./integrated_providers/onelogin_saml.qmd)
+- [Azure Active Directory](./integrated_providers/azure_ad_saml.qmd)
+- JumpCloud. 
+
+In some cases, you only need to provide the URL to your server.
+
+### Service provider metadata setup
 
 When your IdP requires a Service Provider (SP) metadata URL, add `/saml/metadata` onto your Workbench server's address like this: `https://server.example.com/saml/metadata`.
 
@@ -134,7 +140,7 @@ For a manual configuration, look in the text file that is returned for the requi
 The SAML metadata primarily contains information about the service name (`EntityID`) and the assertion consumer service (ACS) URL.
 :::
 
-#### Configuring IdP metadata first
+### Configuring IdP metadata first
 
 Some IdPs must be configured with Workbench's metadata before they will allow Workbench to access their metadata. Workbench itself won't start when it's configured to point to an invalid IdP metadata URL. In these situations, you can manually enter the information into the IdP as follows:
 
@@ -145,7 +151,7 @@ Some IdPs must be configured with Workbench's metadata before they will allow Wo
 - [SAML attributes] as mentioned above.
 - Also, information requested about [Unsupported SAML options] in Workbench should be left blank.
 
-### Advanced options
+## Advanced options
 
 Depending on your IdP capabilities you may need to add a few more options to your server:
 
@@ -173,7 +179,7 @@ auth-saml-idp-sso-url=https://idp.example.com/login
 auth-saml-sp-name-id-format=persistent
 ```
 
-### SAML encryption
+## SAML encryption
 
 To enable support for encrypted SAML assertions, you will need a key pair in the form of a public certificate file and a private RSA key, both in PEM format.
 
@@ -199,7 +205,7 @@ This example allows the creation of a simple self-signed public certificate and 
 openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
 ```
 
-### SAML request signing
+## SAML request signing
 
 ::: {.callout-note}
 In most situations, SAML authentication request signing is not required or even supported. Be sure your IdP requires signing before using this functionality.
@@ -246,7 +252,7 @@ This example allows the creation of a simple self-signed public certificate and 
 openssl req -x509 -newkey rsa:2048 -keyout saml.key -out saml.cert -days 365 -nodes -subj "/CN=localhost"
 ```
 
-### Unsupported SAML options
+## Unsupported SAML options
 
 Workbench supports at least a subset of SAML called [Interoperable SAML](http://saml2int.org/).
 Notably, certain functionalities are currently absent:
@@ -261,7 +267,7 @@ Because Workbench stores SAML authentication context in server memory during the
 
 For this reason, you **must enable sticky sessions** in your external load balancer when using SAML authentication. This feature is sometimes called "sticky cookies" or "session affinity". Consult the documentation for your load balancing software for details; for example if you're using the Amazon Web Services Application Load Balancer (AWS ALB), more information can be found in [Sticky Sessions for your Application Load Balancer](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/sticky-sessions.html).
 
-### Proxy considerations
+## Proxy considerations
 
 If you are running Workbench behind a proxy, you will need to configure your proxy in a way that Workbench can tell the SAML IdP to redirect back to the correct location. There are number of options to choose from as described in [Running with a Proxy](../access_and_security/running_with_a_proxy.html).
 
@@ -288,7 +294,7 @@ auth-saml-sp-base-uri=https://testdomain.com/rstudio/
 
 In general, you can use this setting to specify the external base URL to be used in the `/saml/metadata` for when the `www-root-path` and `ssl-enabled` settings, along with the request headers, do not match your proxy server's configuration.
 
-### Outgoing proxies
+## Outgoing proxies
 
 Some SAML authentication features require Workbench to make a call to an external service over HTTP or HTTPS; for example, to perform provider metadata discovery. If your environment requires an HTTP or HTTPS proxy for outbound requests, you must set the appropriate proxy environment variables for Workbench's server process so that it uses the proxy when making the request. 
 
@@ -299,7 +305,7 @@ HTTP_PROXY=http://192.168.1.1:8080
 HTTPS_PROXY=http://192.168.1.1:8080
 NO_PROXY=localhost,192.168.1.10
 ```
-### Troubleshooting
+## Troubleshooting
 
 Additional information about the SAML flow and the received assertion may be written to the logs.
 Be sure to configure `rserver` logs to output `debug` level messages in `/etc/rstudio/logging.conf` to see these entries.
