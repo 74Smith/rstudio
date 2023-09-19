@@ -21,6 +21,8 @@ import org.rstudio.core.client.command.CommandBinder;
 import org.rstudio.core.client.command.Handler;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.workbench.commands.Commands;
+import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.ui.DelayLoadTabShim;
 import org.rstudio.studio.client.workbench.ui.DelayLoadWorkbenchTab;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksEvent;
@@ -40,15 +42,31 @@ public class DatabricksTab extends DelayLoadWorkbenchTab<DatabricksPresenter>
    public DatabricksTab(final Shim shim, 
                         Binder binder,
                         Commands commands,
-                        EventBus events)
+                        UserPrefs prefs,
+                        EventBus events,
+                        Session session)
    {
       super(constants_.databricksTitle(), shim);
       shim_ = shim;
+      session_ = session;
+      prefs_ = prefs;
 
       binder.bind(commands, shim_);
       events.addHandler(DatabricksEvent.TYPE, shim_);
+      if (isSuppressed())
+      {
+         commands.activateDatabricks().remove();
+      }
+   }
+
+   @Override
+   public boolean isSuppressed()
+   {
+      return !session_.getSessionInfo().getDatabricksEnabled() || !prefs_.databricksPaneEnabled().getValue();
    }
 
    private final Shim shim_;
+   private final Session session_;
+   private final UserPrefs prefs_;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }

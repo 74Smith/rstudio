@@ -34,6 +34,8 @@ namespace session {
 namespace modules {
 namespace databricks {
 
+bool s_databricksEnabled = false;
+
 core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse)
 {
    core::json::Object jsonResult;
@@ -70,8 +72,15 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
    return core::Success();
 }
 
+bool databricksEnabled()
+{
+   return s_databricksEnabled;
+}
+
 core::Error initialize()
 {
+   s_databricksEnabled = session::options().databricksEnabled();
+
    // register rpc functions
    core::ExecBlock initBlock;
    initBlock.addFunctions()

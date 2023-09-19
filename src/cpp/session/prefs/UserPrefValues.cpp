@@ -3273,6 +3273,14 @@ core::Error UserPrefValues::setCopilotIndexingEnabled(bool val)
    return writePref("copilot_indexing_enabled", val);
 }
 
+/**
+ * When enabled, RStudio will enable the Databricks pane
+ */
+bool UserPrefValues::databricksPaneEnabled()
+{
+   return readPref<bool>("databricks_pane_enabled");
+}
+
 std::vector<std::string> UserPrefValues::allKeys()
 {
    return std::vector<std::string>({
@@ -3526,6 +3534,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kCopilotCompletionsDelay,
       kCopilotTabKeyBehavior,
       kCopilotIndexingEnabled,
+      kDatabricksPaneEnabled,
    });
 }
    

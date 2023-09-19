@@ -29,6 +29,9 @@ namespace session {
 namespace modules {
 namespace databricks {
 
+// Databricks enablement as set by the administrator
+bool databricksEnabled();
+
 core::Error initialize();
 
 } // namespace databricks
