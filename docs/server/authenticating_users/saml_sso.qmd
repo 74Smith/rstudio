@@ -38,7 +38,7 @@ The easiest way to setup SAML authentication is to:
 2. Configure the IdP to point to the Workbench's URL
 3. Configure additional settings
 
-The identity providers Okta, OneLogin, Azure, and JumpCloud have preconfigured entries in their setup UIs for Workbench to simplify the second step of the configuration.
+The identity providers Okta, OneLogin, Microsoft Entra ID (Azure), and JumpCloud have preconfigured entries in their setup UIs for Workbench to simplify the second step of the configuration.
 
 For other IdPs that require more than basic interoperable SAML, see the [Advanced options] section to be sure your IdP is supported.
 
@@ -123,7 +123,7 @@ Once Workbench knows about your IdP, use the administration UI of your IdP to ad
 Workbench has preconfigured entries in:
 
 - [OneLogin](./integrated_providers/onelogin_saml.qmd)
-- [Azure Active Directory](./integrated_providers/azure_ad_saml.qmd)
+- [Microsoft Entra ID, formerly Azure Active Directory](./integrated_providers/azure_ad_saml.qmd)
 - JumpCloud. 
 
 In some cases, you only need to provide the URL to your server.
