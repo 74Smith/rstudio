@@ -1,0 +1,83 @@
+---
+title: Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server
+---
+
+## Overview
+
+These steps describe how to integrate Jupyter Notebook and Jupyterlab with Posit Workbench
+running on a single server.
+
+This integration makes use of the Launcher in Workbench to spawn
+Jupyter Notebook and JupyterLab sessions on a single node without the use of an
+external resource manager.
+
+## Step 1. Install Python {#1-install-python}
+
+- Use the [Install Python](../python/installing_python.qmd) steps to install the
+  following on the server:
+    - Python, `pip`
+
+:::{.callout-note}
+Our recommended installation instructions for Python allow you to make
+multiple versions of Python available and avoid replacing existing versions
+of Python when updating system packages.
+:::
+
+## Step 2. Install Jupyter Notebook, JupyterLab, and Python packages {#2-install-jupyter-notebook-jupyterlab-and-python-packages}
+
+- From the previous step, you should have the `PYTHON_VERSION` environment
+variable defined with the version of Python that you installed. If not, define this environment variable before proceeding by running the following command
+and replacing `{{< var pythonversion >}}` with the version of Python that
+you are using:
+
+    ```{.bash filename="Terminal"}
+    $ export PYTHON_VERSION={{< var pythonversion >}}
+    ```
+
+- Install Jupyter Notebook, JupyterLab, and the notebook extensions for
+Workbench and Connect:
+
+    ```{.bash filename="Terminal"}
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyter jupyterlab rsp_jupyter rsconnect_jupyter workbench_jupyterlab=={{< var jlabExtVersion >}}
+    ```
+
+- Install and enable the Jupyter Notebook extensions:
+
+    ```{.bash filename="Terminal"}
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsp_jupyter
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsp_jupyter
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsconnect_jupyter
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsconnect_jupyter
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-serverextension enable --sys-prefix --py rsconnect_jupyter
+    ```
+
+## Step 3. Configure Launcher with Jupyter Notebook {#3-configure-launcher-with-jupyter-notebook}
+
+- Add the following lines to the Launcher Jupyter configuration file:
+
+    ```{.ini filename="/etc/rstudio/jupyter.conf"}
+    jupyter-exe=/opt/python/{{< var pythonversion >}}/bin/jupyter
+    notebooks-enabled=1
+    labs-enabled=1
+    default-session-cluster=Local
+    ```
+
+    - If you installed a version other than Python {{< var pythonversion >}}, then you can replace `{{< var pythonversion >}}` in the above
+      `jupyter-exe` setting with the version of Python that you installed.
+
+## Step 4. Restart Workbench and Launcher Services {#4-restart-rstudio-server-pro-and-launcher-services}
+
+- Run the following to restart services:
+
+    ```{.bash filename="Terminal"}
+    $ sudo rstudio-server restart
+    $ sudo rstudio-launcher restart
+    ```
+
+## Step 5. Test Workbench with Launcher and Jupyter Notebook {#5-test-rstudio-server-pro-with-launcher-and-jupyter-notebook}
+
+{{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}}
+
+## Additional Documentation
+
+For more information on Workbench and Jupyter Notebook, reference the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section.

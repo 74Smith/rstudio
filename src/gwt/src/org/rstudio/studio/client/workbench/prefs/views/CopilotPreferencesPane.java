@@ -56,6 +56,7 @@ import com.google.gwt.resources.client.CssResource;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.Window;
 import com.google.gwt.user.client.ui.CheckBox;
+import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.HorizontalPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.VerticalPanel;
@@ -68,7 +69,12 @@ public class CopilotPreferencesPane extends PreferencesPane
    public RestartRequirement onApply(UserPrefs prefs)
    {
       prefs.copilotTabKeyBehavior().setGlobalValue(selCopilotTabKeyBehavior_.getValue());
-      return super.onApply(prefs);
+      
+      RestartRequirement requirement = super.onApply(prefs);
+      if (initialCopilotIndexingEnabled_ != prefs.copilotIndexingEnabled().getGlobalValue())
+         requirement.setSessionRestartRequired(true);
+      
+      return requirement;
    }
    
    @Inject
@@ -134,13 +140,19 @@ public class CopilotPreferencesPane extends PreferencesPane
       
       selCopilotTabKeyBehavior_.setValue(prefs_.copilotTabKeyBehavior().getGlobalValue());
       
+      previewBlurb_ = new HTML(
+            "<p>This feature is in preview. If you'd like to provide feedback or report an issue, please " +
+            "<a target=\"_blank\" href=\"https://github.com/rstudio/rstudio/issues\">file an issue</a> " +
+            "on the RStudio GitHub repository.</p>");
+      previewBlurb_.addStyleName(RES.styles().copilotPreviewBlurb());
+      
       linkCopilotTos_ = new HelpLink(
             "GitHub Copilot: Terms of Service",
             "github-copilot-terms-of-service",
             false);
       
       lblCopilotTos_ = new Label(
-            "By using GitHub Copilot, you agree to abide by its terms of service.");
+            "By using GitHub Copilot, you agree to abide by their terms of service.");
       lblCopilotTos_.addStyleName(RES.styles().copilotTosLabel());
    }
    
@@ -174,6 +186,7 @@ public class CopilotPreferencesPane extends PreferencesPane
       VerticalPanel bottomPanel = new VerticalPanel();
       bottomPanel.getElement().getStyle().setBottom(0, Unit.PX);
       bottomPanel.getElement().getStyle().setPosition(Position.ABSOLUTE);
+      bottomPanel.add(spaced(previewBlurb_));
       bottomPanel.add(spaced(lblCopilotTos_));
       bottomPanel.add(spaced(linkCopilotTos_));
       add(bottomPanel);
@@ -284,7 +297,7 @@ public class CopilotPreferencesPane extends PreferencesPane
             
             if (response == null)
             {
-               if (projectOptions_ != null && projectOptions_.getConfig().getCopilotEnabled() == RProjectConfig.NO_VALUE)
+               if (projectOptions_ != null && projectOptions_.getCopilotOptions().copilot_enabled == RProjectConfig.NO_VALUE)
                {
                   lblCopilotStatus_.setText("GitHub Copilot has been disabled in this project.");
                   showButtons(btnProjectOptions_);
@@ -354,6 +367,8 @@ public class CopilotPreferencesPane extends PreferencesPane
    @Override
    protected void initialize(UserPrefs prefs)
    {
+      initialCopilotIndexingEnabled_ = prefs.copilotIndexingEnabled().getGlobalValue();
+      
       projectServer_.readProjectOptions(new ServerRequestCallback<RProjectOptions>()
       {
          @Override
@@ -401,6 +416,7 @@ public class CopilotPreferencesPane extends PreferencesPane
    {
       String button();
       String copilotTosLabel();
+      String copilotPreviewBlurb();
    }
 
    public interface Resources extends ClientBundle
@@ -423,6 +439,7 @@ public class CopilotPreferencesPane extends PreferencesPane
    }
    
    // State
+   private boolean initialCopilotIndexingEnabled_;
    private RProjectOptions projectOptions_;
  
    // UI
@@ -438,6 +455,7 @@ public class CopilotPreferencesPane extends PreferencesPane
    private final SelectWidget selCopilotTabKeyBehavior_;
    private final HelpLink linkCopilotTos_;
    private final Label lblCopilotTos_;
+   private final HTML previewBlurb_;
    
    // Injected
    private final EventBus events_;

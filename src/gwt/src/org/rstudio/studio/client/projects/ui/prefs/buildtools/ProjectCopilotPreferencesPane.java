@@ -29,7 +29,7 @@ import org.rstudio.studio.client.application.AriaLiveService;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.HelpLink;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
-import org.rstudio.studio.client.projects.model.RProjectConfig;
+import org.rstudio.studio.client.projects.model.RProjectCopilotOptions;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.ui.prefs.ProjectPreferencesPane;
 import org.rstudio.studio.client.projects.ui.prefs.YesNoAskDefault;
@@ -56,6 +56,7 @@ import com.google.gwt.event.dom.client.ClickEvent;
 import com.google.gwt.event.dom.client.ClickHandler;
 import com.google.gwt.resources.client.ImageResource;
 import com.google.gwt.user.client.Window;
+import com.google.gwt.user.client.ui.HTML;
 import com.google.gwt.user.client.ui.HorizontalPanel;
 import com.google.gwt.user.client.ui.Label;
 import com.google.gwt.user.client.ui.VerticalPanel;
@@ -66,10 +67,14 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
    @Override
    public RestartRequirement onApply(RProjectOptions options)
    {
-      RProjectConfig config = options.getConfig();
-      config.setCopilotEnabled(copilotEnabled_.getValue());
-      config.setCopilotIndexingEnabled(copilotIndexingEnabled_.getValue());
-      return new RestartRequirement();
+      RProjectCopilotOptions copilotOptions = options.getCopilotOptions();
+      copilotOptions.copilot_enabled = copilotEnabled_.getValue();
+      copilotOptions.copilot_indexing_enabled = copilotIndexingEnabled_.getValue();
+      
+      RestartRequirement requirement = new RestartRequirement();
+      if (options_.getCopilotOptions().copilot_indexing_enabled != copilotIndexingEnabled_.getValue())
+         requirement.setSessionRestartRequired(true);
+      return requirement;
    }
    
    @Inject
@@ -121,13 +126,19 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
       grid.setWidget(1, 0, new FormLabel(constants.copilotIndexingEnabledTitle(), copilotIndexingEnabled_));
       grid.setWidget(1, 1, copilotIndexingEnabled_);
       
+      previewBlurb_ = new HTML(
+            "<p>This feature is in preview. If you'd like to provide feedback or report an issue, please " +
+            "<a target=\"_blank\" href=\"https://github.com/rstudio/rstudio/issues\">file an issue</a> " +
+            "on the RStudio GitHub repository.</p>");
+      previewBlurb_.addStyleName(RES.styles().copilotPreviewBlurb());
+      
       linkCopilotTos_ = new HelpLink(
             "GitHub Copilot: Terms of Service",
             "github-copilot-terms-of-service",
             false);
       
       lblCopilotTos_ = new Label(
-            "By using GitHub Copilot, you agree to abide by its terms of service.");
+            "By using GitHub Copilot, you agree to abide by their terms of service.");
       lblCopilotTos_.addStyleName(RES.styles().copilotTosLabel());
    }
    
@@ -145,11 +156,11 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
          
          LayoutGrid grid = new LayoutGrid(2, 2);
     
-         copilotEnabled_.setValue(options.getConfig().getCopilotEnabled());
+         copilotEnabled_.setValue(options.getCopilotOptions().copilot_enabled);
          grid.setWidget(0, 0, new FormLabel(constants.copilotEnabledTitle(), copilotEnabled_));
          grid.setWidget(0, 1, copilotEnabled_);
          
-         copilotIndexingEnabled_.setValue(options.getConfig().getCopilotIndexingEnabled());
+         copilotIndexingEnabled_.setValue(options.getCopilotOptions().copilot_indexing_enabled);
          grid.setWidget(1, 0, new FormLabel(constants.copilotIndexingEnabledTitle(), copilotIndexingEnabled_));
          grid.setWidget(1, 1, copilotIndexingEnabled_);
          
@@ -163,6 +174,7 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
       VerticalPanel bottomPanel = new VerticalPanel();
       bottomPanel.getElement().getStyle().setBottom(0, Unit.PX);
       bottomPanel.getElement().getStyle().setPosition(Position.ABSOLUTE);
+      bottomPanel.add(spaced(previewBlurb_));
       bottomPanel.add(spaced(lblCopilotTos_));
       bottomPanel.add(spaced(linkCopilotTos_));
       add(bottomPanel);
@@ -186,8 +198,8 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
                   {
                      if (isInstalled)
                      {
-                        options_.getConfig().setCopilotEnabled(copilotEnabled);
-                        projectServer_.writeProjectConfig(options_.getConfig(), new ServerRequestCallback<Void>()
+                        options_.getCopilotOptions().copilot_enabled = copilotEnabled;
+                        projectServer_.writeProjectOptions(options_, new ServerRequestCallback<Void>()
                         {
                            @Override
                            public void onResponseReceived(Void response)
@@ -213,8 +225,8 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
             }
             else
             {
-               options_.getConfig().setCopilotEnabled(copilotEnabled);
-               projectServer_.writeProjectConfig(options_.getConfig(), new ServerRequestCallback<Void>()
+               options_.getCopilotOptions().copilot_enabled = copilotEnabled;
+               projectServer_.writeProjectOptions(options_, new ServerRequestCallback<Void>()
                {
                   @Override
                   public void onResponseReceived(Void response)
@@ -361,6 +373,7 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
       }
    }
    
+   // State
    private RProjectOptions options_;
    
    // UI
@@ -374,6 +387,7 @@ public class ProjectCopilotPreferencesPane extends ProjectPreferencesPane
    private final SmallButton btnRefresh_;
    private final HelpLink linkCopilotTos_;
    private final Label lblCopilotTos_;
+   private final HTML previewBlurb_;
    
    // Injected
    private final EventBus events_;
