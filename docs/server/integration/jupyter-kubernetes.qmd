@@ -1,11 +1,10 @@
 ---
-title: Integrating Posit Workbench with Jupyter Notebooks, Launcher, and Kubernetes
-description: How to integrate Posit Workbench with Jupyter Notebooks on a load-balanced cluster
+title: Integrate Workbench with Jupyter Notebook, Launcher, and Kubernetes
 ---
 
 ## Overview
 
-These steps describe how to set up Posit Workbench installed outside a Kubernetes cluster to launch Jupyter Notebook and JupyterLab sessions into a Kubernetes cluster.
+These steps describe how to set up Workbench installed outside a Kubernetes cluster to launch Jupyter Notebook and JupyterLab sessions into a Kubernetes cluster.
 
 :::{.callout-note}
 The architecture described on this page is not our recommended way of integrating Workbench and Kubernetes. We recommend using our [Workbench helm charts](https://github.com/rstudio/helm/tree/main/charts/rstudio-workbench) to run both Workbench and the associated Jupyter Notebook and JupyterLab sessions entirely in a Kubernetes cluster.
@@ -14,11 +13,11 @@ The architecture described on this page is not our recommended way of integratin
 ## Prerequisites
 
 This integration is intended to be performed on top of an installation of Workbench that has already been configured with Launcher and
-Kubernetes.
+Kubernetes:
 
-- [x] [Workbench configured with Launcher and Kubernetes](./launcher-kubernetes.qmd) 
+- [Workbench configured with Launcher and Kubernetes](./launcher-kubernetes.qmd) 
 
-## Step 1. Configure Launcher with Jupyter Notebooks {#1-configure-launcher-with-jupyter-notebooks}
+## Step 1. Configure Launcher with Jupyter Notebook {configure-launcher-with-jupyter-notebook}
 
 - Add the following lines to the Launcher Jupyter configuration file:
 
@@ -31,7 +30,7 @@ Kubernetes.
     ```
 The specification of `default-session-container-image` is optional as it allows for a particular image to be used by Jupyter sessions, otherwise the `default-container-image` setting in `/etc/rstudio/launcher.kubernetes.profiles.conf` will be used.
 
-## Step 2. Restart Workbench and Launcher Services {#2-restart-rstudio-server-pro-and-launcher-services}
+## Step 2. Restart Workbench and Launcher Services {restart-rstudio-server-pro-and-launcher-services}
 
 - Restart the services:
 
@@ -40,9 +39,9 @@ The specification of `default-session-container-image` is optional as it allows 
     $ sudo rstudio-launcher restart
     ```
 
-## Step 3. Test Workbench with Launcher and Jupyter Notebooks {#3-test-rstudio-server-pro-with-launcher-and-jupyter-notebooks}
+## Step 3. Test Workbench with Launcher and Jupyter Notebook {test-rstudio-server-pro-with-launcher-and-jupyter-notebooks}
 
-<!-- {{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}} -->
+{{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}}
 
 ## Additional Documentation
 

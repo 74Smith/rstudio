@@ -11,7 +11,7 @@
     ![](../images/jupyter-notebook-local.png){width=600 fig-alt="A screenshot of the New Session dialog on the Workbench homepage, configured to launch a new Jupyter Notebook session locally."}
 
 
-Now, you can use the Jupyter Notebooks or JupyterLab interfaces.
+Now, you can use the Jupyter Notebook or JupyterLab interfaces.
 
 :::{.callout-warning}
 Some local Jupyter configurations may prevent the JupyterLab session from correctly launching in Workbench. For example, setting a password in the files `~/.jupyter/jupyter-server-config.json` or `~/jupyter/jupyter-server-config.py`, will cause the JupyterLab session to start but not load through the Workbench interface. Commenting out the configuration in question is sufficient to restore expected functionality.
@@ -20,12 +20,12 @@ Some local Jupyter configurations may prevent the JupyterLab session from correc
 ## (Optional) Configure multiple Python versions or environments
 
 The Python integration steps described above result in a single Python
-environment that contains both core packages for Jupyter Notebooks as well as
+environment that contains both core packages for Jupyter Notebook, as well as
 Python packages for end users.
 
 While this is a simple approach, this setup can result in issues if end users
 want to use different versions of the same package or if some packages conflict
-with core packages for Jupyter Notebooks.
+with core packages for Jupyter Notebook.
 
 If you would like to use multiple versions of Python or different Python
 environments, or if you want to install Jupyter Notebook in a separate
