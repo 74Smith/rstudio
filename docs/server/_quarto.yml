@@ -239,10 +239,10 @@ website:
             href: integration/reticulate.qmd
           - section: "Jupyter Notebooks"
             contents:
-            - text: "High Availability Cluster"
-              href: integration/jupyter-ha.qmd
               - text: "Single Server"
                 href: integration/jupyter-standalone.qmd
+              - text: "High Availability Cluster"
+                href: integration/jupyter-ha.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr" 
