@@ -63,8 +63,8 @@ You should specify a full Jupyter 3-part version number like so:
 
 ``` ini
 # /etc/rstudio/jupyter.conf
-lab-version=3.0.6
-notebook-version=6.2.0
+lab-version={{< var jupyterlabVersion >}}
+notebook-version={{< var jupyterNotebookVersion >}}
 ```
 
 ### Launcher Configuration
@@ -86,7 +86,7 @@ Only a user's home folder is visible within Jupyter sessions. To access other fo
 When running Jupyter sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch Jupyter sessions contain, at minimum, the following:
 
 1)  Python 2.7 or Python 3.x
-2)  JupyterLab and/or Jupyter Notebook installation
+2)  JupyterLab 3.x and/or Jupyter Notebook 6.x installation
 3)  Workbench session binaries
 4)  If creating container users (see [Server Configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
 
