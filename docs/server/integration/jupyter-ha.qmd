@@ -1,9 +1,6 @@
 ---
 title: Integrate Posit Workbench with Jupyter Notebooks on a Load-balanced Cluster
-description: How to integrate Posit Workbench with Jupyter Notebooks on a load-balanced cluster.
 ---
-
-## Overview
 
 These steps describe how to integrate Posit Workbench with Jupyter Notebooks running on a load-balanced cluster using local launcher.
 
@@ -19,4 +16,4 @@ For each node in the cluster, complete all the instructions mentioned in the gui
 
 Next, complete all of the instructions mentioned in the guide below to load balance the Workbench cluster:
 
-[Configuring Local Launcher Load Balancing in Workbench](../getting_started/installation/multi_server_installation.qmd)
+[Configuring Local Launcher Load Balancing in Workbench](../../getting_started/installation/multi_server_installation.qmd)
