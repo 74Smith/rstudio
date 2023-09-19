@@ -9,20 +9,31 @@ page-navigation: false
 
 Posit Workbench runs a fully managed Nginx HTTP server that can be customized for SSL, security and more. It is configured from settings in rserver.conf (e.g. ssl-enabled, www-address) and can be customized with additional Nginx directives. See [Customizing default proxy] for more info on customizing the built-in proxy server. 
 
-Even with a built-in Nginx server, it's common for customers to also use an external proxy server that runs in front of Workbench for security, to bridge firewalls, or to leverage an existing IT proxy server. This section describes how to configure an external proxy server to proxy traffic to and from Workbench.
+Even with a built-in Nginx server, it's common for customers to also use an external proxy server that runs in front of Posit Workbench for security, to bridge firewalls, to leverage an existing IT proxy server, or as a front-end load balancer when using load balancing. This section describes how to configure an external proxy server to proxy traffic to and from RStudio or Posit Workbench.
 
-If you are installing a new [Apache](http://httpd.apache.org/) or [Nginx](http://nginx.org/en/) proxy server, see the complete examples for [Nginx Configuration] and [Apache Configuration] for a quicker start. These step-by-step instructions allow you to customize those examples or update an existing proxy server's configuration.
+If you are installing a new [Apache](http://httpd.apache.org/) or [Nginx](http://nginx.org/en/) proxy server, see the complete examples for [Nginx configuration] and [Apache configuration] for a quicker start. These step-by-step instructions allow you to customize those examples or update an existing proxy server's configuration.
 
-1. [Add a Proxy Pass Directive]
-2. [Set HTTP Headers]
-3. [Forwarding Websockets]
-4. [Check the Connection Timeout]
+1. [Determine server addresses]
+2. [Add a proxy pass directive]
+3. [Set HTTP Headers]
+4. [Forwarding websockets]
+5. [Check the connection timeout]
+
+#### Determine server addresses
+
+Each Posit Workbench server instance must listening on an ip-address that the proxy server can reach (see `www-address` in rserver.conf). The default `www-port` is 8787 unless `ssl-enabled=1` in which case it is 443, and the protocol the proxy should use for each server address will be https.
+
+If not load balancing, the proxy server may be running on the same node as Posit Workbench. In this case, use localhost as the server hostname, e.g.: `http://localhost:8787`.
+
+If load balancing, the proxy configuration requires a list of Posit Workbench server addresses, e.g. `http://node1:8787`, `http://node2:8787`, etc.
 
 #### Add a proxy pass directive
 
 The proxy pass directive controls which URLs are forwarded to Workbench. If the proxy server is shared with other applications, choose a path prefix that identifies Workbench requests, e.g., `/rstudio`. Otherwise, for a dedicated proxy server, send all requests to Workbench by specifying a location of `/`. The proxy pass directive requires the host name or ip address of Workbench. In the examples below, replace localhost with Workbench's host name or ip address when the proxy server is not local. The proxy pass directive also requires a protocol in the target URL. Use https when Workbench itself has SSL enabled (with the setting ssl-enabled=1 in rserver.conf), otherwise use http.
 
-Here's the proxy_pass directive for Nginx with the /rstudio prefix and ssl-enabled=0:
+When load balancing, the proxy pass refers to a cluster address used when defining the cluster of Posit Workbench servers.
+
+Here's the proxy_pass directive for Nginx with the /rstudio prefix, ssl-enabled=0, and no load balancing:
 
 ```tcl
 location /rstudio {
@@ -110,7 +121,7 @@ When not using a custom path prefix, the hostname used by Workbench will always 
 
 Beyond the normal reverse proxy configuration you'd apply for any HTTP server application, you also need to ensure that websockets are forwarded correctly between the proxy server and Workbench to ensure that all Workbench functions work correctly. In particular, they're needed for Shiny applications and VS Code sessions. 
 
-The configuration to forward websockets varies for each proxy server. There are examples for enabling websockets in [Nginx Configuration] and [Apache Configuration].
+The configuration to forward websockets varies for each proxy server. There are examples for enabling websockets in [Nginx configuration] and [Apache configuration].
 
 ### Check the connection timeout
 
@@ -250,6 +261,78 @@ http {
 }
 ```
 
+For a load balanced server with SSL enabled and where rserver.conf has `ssl-enabled=1` as well:
+```r
+events {}
+
+http {
+   # Log format to include the proxy server address and request processing time
+   log_format proxy_info '$remote_addr - $remote_user [$time_local] '
+                         '"$request" $status $body_bytes_sent '
+                         '$request_time $upstream_addr '
+                         '"$http_referer" "$http_user_agent"';
+
+   # Upgrade websockets
+   map $http_upgrade $connection_upgrade {
+      default upgrade;
+      ''      close;
+   }
+
+   # Define Posit Workbench cluster - change node1/node2 to your server's ip address or hostname
+   upstream rservercluster {
+      # other options: hash <var> consistent or omit any mechanism for round-robin
+      ip_hash;
+      # Using 443 here because of rserver.conf when `ssl-enabled=1` otherwise 8787 or `www-port`
+      server node1:443;
+      server node2:443;
+   }
+   server {
+      access_log /var/log/rstudio/rstudio-server/nginx-proxy-access.log proxy_info;
+      error_log /var/log/rstudio/rstudio-server/nginx-proxy-error.log warn;
+      listen       443 ssl http2 default_server;
+      listen       [::]:443 ssl http2 default_server;
+      server_name  example.com
+      root         /usr/share/nginx/html;
+
+      # change to paths to your cert/key
+      ssl_certificate "/etc/rstudio/rserver.crt";
+      ssl_certificate_key "/etc/rstudio/rserver.key";
+      ssl_session_cache shared:SSL:1m;
+      ssl_session_timeout  10m;
+      ssl_prefer_server_ciphers on;
+
+      # Load configuration files for the default server block.
+      include /etc/nginx/default.d/*.conf;
+      rewrite ^$ $scheme://$http_host/ permanent;
+
+      location / {
+         rewrite ^/(.*)$ /$1 break;
+         proxy_pass https://rservercluster;
+         proxy_http_version 1.1;
+         proxy_set_header Upgrade $http_upgrade;
+         proxy_set_header Connection $connection_upgrade;
+
+         # When not using the default port, include :$server_port below to match what you want
+         # users to see for the hostname in the browser.
+         proxy_set_header Host $host;
+
+         proxy_read_timeout 20d;
+         # Older, more coomplicated ways to configure forwarding of headers
+         #proxy_set_header X-RStudio-Request $scheme://$host:$server_port$request_uri;
+         #proxy_set_header X-RStudio-Root-Path /rstudio;
+         # OR let the proxy rewrite the root path
+         #proxy_redirect http://localhost:8787/ $scheme://$host/rstudio/;
+         #proxy_cookie_path / /rstudio;
+         # OR existing X-Forwarded headers
+         #proxy_set_header X-Forwarded-Host $host;
+         #proxy_set_header X-Forwarded-Proto $scheme;
+         # OR alternatively the Forwarded header (just an example)
+         #proxy_set_header Forwarded "host=$host:$server_port;proto=$scheme;";
+      }
+   }
+}
+```
+
 After adding these entries you'll then need to restart Nginx so that the proxy settings take effect:
 
 ```bash
@@ -271,7 +354,17 @@ server {
 
 ### Apache configuration
 
-To enable an instance of Apache running on the same server to act as a front-end proxy to Workbench you need to use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details. Apache as reverse proxy already includes `X-Forwarded-Host` (with port) and `X-Forwarded-Proto` by default.
+The steps to configure an apache proxy configuration are as follows:
+
+1. [Enable the proxy module]
+2. [Handle the Host header]
+3. [Increase max connections]
+4. [Define load balanced cluster] (when using Posit Workbench with load balancing)
+5. [Proxy to RStudio/Posit Workbench]
+
+#### Enable the proxy module
+
+To enable an instance of Apache running on the same server to act as a front-end proxy to Workbench use the `mod_proxy` and `mod_proxy_wstunnel` modules. The steps for enabling this module vary across operating systems so you should consult your distribution's Apache documentation for details. Apache as reverse proxy already includes `X-Forwarded-Host` (with port) and `X-Forwarded-Proto` by default.
 
 On Debian and Ubuntu systems Apache can be installed with `mod_proxy` using the following commands:
 
@@ -281,12 +374,18 @@ sudo apt-get install libapache2-mod-proxy-html
 sudo apt-get install libxml2-dev
 ```
 
-Then, to update the Apache configuration files to activate `mod_proxy` you execute the following commands:
-
+On Ubuntu/Debian environments, update the Apache configuration files to activate `mod_proxy` by running these commands:
 ```bash
 sudo a2enmod proxy
 sudo a2enmod proxy_http
 sudo a2enmod proxy_wstunnel
+sudo a2enmod headers
+sudo a2enmod rewrite
+```
+
+To enable support for SSL run:
+```bash
+sudo a2enmod ssl
 ```
 
 On CentOS and RedHat systems Apache can be installed with `mod_proxy` and `mod_proxy_wstunnel` by following the instructions here:
@@ -302,7 +401,9 @@ LoadModule proxy_wstunnel_module modules/mod_proxy_wstunnel.so
 
 Once you have enabled `mod_proxy` and `mod_proxy_wstunnel` in your Apache installation you need to add the required proxy commands to your `VirtualHost` definition. Note that you will also need to include code to correctly proxy websockets in order to correctly proxy Shiny apps and R Markdown documents within Workbench. Also note that if you are proxying to a server on a different machine you need to replace references to `localhost` with the correct address of the server where you are hosting Workbench.
 
-For Apache, if you are setting the Host header, you must enable the option: 
+#### Handle the Host header
+
+For Apache, if you are not setting the Host header with the `RequestHeader set` directive, enable the option:
 
 ```apache
 ProxyPreserveHost On
@@ -310,11 +411,83 @@ ProxyPreserveHost On
 
 Workbench relies on the Host header matching what the browser sees. If ProxyPreserveHost is Off, the server and port are changed in the Host header and URLs will point to the wrong server and port.
 
-In the examples below, change `example.com:80` to the `hostname:port` users will use to access your site and change `localhost:8787` to the `hostname:port` of your RSW server.
+#### Increase max connections
 
-Here's an example where the proxy server is not configured with SSL or a path prefix, and where SSL is also not enabled (i.e. `ssl-enabled=0` in `rserver.conf`) for RSW. 
+Increase the number of allowed proxy connections by adding the following settings:
+```apache
+<IfModule mpm_event_module>
+    ServerLimit              50
+    StartServers             10
+    MinSpareThreads          75
+    MaxSpareThreads          250
+    ThreadLimit              64
+    ThreadsPerChild          64
+    MaxRequestWorkers        3200
+    MaxConnectionsPerChild   10000
+</IfModule>
+```
+
+#### Define load balanced cluster {.pro-header}
+
+When using load balancing with Apache, Posit Workbench requires two <Proxy> tag definitions, one for http and the other for websockets. Each Proxy tag contains a BalancerMember directive for each node in the cluster. The http Proxy tag also defines a strategy for balancing http requests across the cluster. Posit Workbench performs best with sticky session load balancing, where the example adds a cookie `PWB_ROUTEID` set to the value of the `route` attribute (`node1` or `node2`). After the first request, the cookie is set. The second request will try that node first. 
+
+Here's an example of the <Proxy> definitions for a cluster with two nodes:
+```apache
+
+Header add Set-Cookie "PWB_ROUTEID=.%{BALANCER_WORKER_ROUTE}e; path=/" env=BALANCER_ROUTE_CHANGED
+
+<Proxy balancer://rserver-http>
+   BalancerMember http://node1:8787 route=node1
+   BalancerMember http://node2:8787 route=node2
+   ProxySet stickysession=PWB_ROUTEID
+</Proxy>
+
+<Proxy balancer://rserver-ws>
+   BalancerMember ws://node1:8787 route=node1
+   BalancerMember ws://node2:8787 route=node2
+   ProxySet stickysession=PWB_ROUTEID
+</Proxy>
+```
+This replaces the <Proxy> tag in the basic examples to enable load balancing.
+
+#### Proxy to RStudio/Posit Workbench
+
+To configure Apache to proxy requests to RStudio/Workbench:
+
+1. Define a VirtualHost that's listening on 80 or 443.
+2. Add a <Proxy> definition (that includes a cluster definition if load balancing)
+3. Add Rewrite rules for websockets,
+4. Add ProxyPass and ProxyPassReverse directives to point to either an individual Posit Workbench node or a load balanced cluster.
+5. Increase request timeout for long-lived connections that stream data.
+
+### Config examples
+
+In the examples below, change `example.com:80` to the `hostname:port` users will use to access your site.
+
+If not load balancing:
+1. Change `localhost:8787` to the hostname and port of Posit Workbench as defined in `rserver.conf`.
+2. Change `http` to `https` and `ws` to `wss` if `ssl-enabled=1` is set in rserver.conf
+
+If load balancing, follow these steps and see [SSL and load balancing]:
+1. Update the BalancerMember directives to use a protocol that matches Posit Workbench config in `rserver.conf`: http/ws by default or https if `ssl-enabled=1`.
+2. Change `ws://localhost:8787` to `balancer://rserver-ws` and `http://localhost:8787` to `balancer://rserver-http`.
+3. Change the <Proxy> tag as described in [Define load balanced cluster].
+
+#### Basic example
+
+Here's a basic example proxy configuration without SSL, without path prefix and without load balancing:
 ```apache
 ProxyPreserveHost On
+<IfModule mpm_event_module>
+    ServerLimit              50
+    StartServers             10
+    MinSpareThreads          75
+    MaxSpareThreads          250
+    ThreadLimit              64
+    ThreadsPerChild          64
+    MaxRequestWorkers        3200
+    MaxConnectionsPerChild   10000
+</IfModule>
 
 <VirtualHost *:80>
 
@@ -322,52 +495,118 @@ ProxyPreserveHost On
     Allow from localhost
   </Proxy>
 
+  RewriteEngine on
+  RewriteCond %{HTTP:Upgrade} websocket [NC]
+  RewriteCond %{HTTP:Connection} upgrade [NC]
+  RewriteRule ^/?(.*) "ws://localhost:8787/$1" [P,L]
+
   ProxyPass / http://localhost:8787/
   ProxyPassReverse / http://localhost:8787/
-  RequestHeader set Host example.com:80
   ProxyRequests Off
+
+  # Optional - workbench uses the Host header by default in redirects. With 'ProxyPreserveHost On' above, by default will use
+  # the Host as set by the browser but this it may be slightly more secure to set it explicitly here. The host provided here
+  # will be used for redirect URLs.
+  # RequestHeader set Host example.com:80
+
+  # For websocket/long polling connections to avoid timeouts
+  Timeout 86400
 
 </VirtualHost>
 ```
+
+#### Basic config using prefix
 
 If you want to serve Workbench from a custom path (e.g. /rstudio) use this example. Replace all occurrences of /rstudio with your chosen custom path prefix.
 
 ```apache
 ProxyPreserveHost On
+<IfModule mpm_event_module>
+    ServerLimit              50
+    StartServers             10
+    MinSpareThreads          75
+    MaxSpareThreads          250
+    ThreadLimit              64
+    ThreadsPerChild          64
+    MaxRequestWorkers        3200
+    MaxConnectionsPerChild   10000
+</IfModule>
 
 <VirtualHost *:80>
    <Proxy *>
      Allow from localhost
    </Proxy>
    ProxyPass /rstudio/ http://localhost:8787/
-   RequestHeader set Host "example.com:80"
+   # RequestHeader set Host "example.com:80"
    RequestHeader set X-RStudio-Root-Path "/rstudio"
    ProxyRequests Off
 </VirtualHost>
 ```
 
-Use this example for a proxy server that supports SSL, also using a custom path prefix.
-For this example, you need to install the mod_ssl module for Apache.
+#### SSL and load balancing
 
+This example configures Apache to use SSL but where rserver.conf does not have ssl-enabled=1 so it's using http, not https.
+
+For Apache to serve SSL, it requires enabling the mod_ssl module.
 ```apache
-  ProxyPreserveHost On
+ProxyPreserveHost On
+<IfModule mpm_event_module>
+    ServerLimit              50
+    StartServers             10
+    MinSpareThreads          75
+    MaxSpareThreads          250
+    ThreadLimit              64
+    ThreadsPerChild          64
+    MaxRequestWorkers        3200
+    MaxConnectionsPerChild   10000
+</IfModule>
 
-   <Proxy *>
-     Allow from localhost
+<VirtualHost *:443>
+   ServerName example.com
+
+   SSLProxyEngine on
+   SSLEngine on
+   SSLCertificateFile /etc/rstudio/rserver.crt
+   SSLCertificateKeyFile /etc/rstudio/rserver.key
+
+   #SSLCertificateChainFile /path/to/DigiCertCA.crt
+
+   # Need this if Apache is using https and rserver is using http as the protocol is not in Host header
+   RequestHeader add X-Forwarded-Proto "https"
+
+   # Cookie used by Apache to do sticky session balancing
+   Header add Set-Cookie "PWB_ROUTEID=.%{BALANCER_WORKER_ROUTE}e; path=/" env=BALANCER_ROUTE_CHANGED
+
+   <Proxy balancer://rserver-http>
+      BalancerMember http://node1:8787 route=node1
+      BalancerMember http://node2:8787 route=node2
+      ProxySet stickysession=PWB_ROUTEID
    </Proxy>
-   
-   ProxyPass /rstudio/ http://localhost:8787/
-   RequestHeader set Host "example.com:443"
-   RequestHeader set X-RStudio-Root-Path "/rstudio"
-   RequestHeader set X-Forwarded-Proto https
+
+   <Proxy balancer://rserver-ws>
+      BalancerMember ws://node1:8787 route=node1
+      BalancerMember ws://node2:8787 route=node2
+      ProxySet stickysession=PWB_ROUTEID
+   </Proxy>
+
+   # For websockets - for update/connection requests rewrite the address to do ws specific processing
+   # for load balanced setups, we map it to the ws balancer
+   RewriteEngine on
+   RewriteCond %{HTTP:Upgrade} websocket [NC]
+   RewriteCond %{HTTP:Connection} upgrade [NC]
+   RewriteRule ^/?(.*) "balancer://rserver-ws/$1" [P,L]
+
+   ProxyPass / balancer://rserver-http/
+   ProxyPassReverse / balancer://rserver-http/
    ProxyRequests Off
+   # 1d in seconds (also sets default for ProxyTimeout)
+   Timeout 86400
+</VirtualHost>
 ```
 
-```{.ini filename="/etc/rstudio/rserver.conf"}
-www-root-path=/rstudio
-```
+#### Restarting Apache
 
-Finally, after you've completed all of the above steps you'll then need to restart Apache so that the proxy settings take effect:
+After you've completed all of the above steps you'll then need to restart Apache so that the proxy settings take effect:
 
 ```bash
 sudo /etc/init.d/apache2 restart
@@ -379,7 +618,7 @@ sudo systemctl restart httpd
 
 ### Workbench configuration {.pro-header}
 
-If your Workbench and proxy server are running on the same machine you can also change the port Workbench listens on from 0.0.0.0 (all remote clients) to 127.0.0.1 (only the localhost). This ensures that the only way to connect to Workbench is through the proxy server. You can do this by adding the `www-address` entry to the **`/etc/rstudio/rserver.conf`** file as follows:
+For improved security when not load balancing, if your Workbench and proxy server are running on the same machine you can also change the port Workbench listens on from 0.0.0.0 (all remote clients) to 127.0.0.1 (only the localhost). This ensures that the only way to connect to Workbench is through the proxy server. You can do this by adding the `www-address` entry to the **`/etc/rstudio/rserver.conf`** file as follows:
 
 ```ini
 www-address=127.0.0.1
