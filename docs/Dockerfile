@@ -41,7 +41,17 @@ ADD https://quarto.org/docs/download/_prerelease.json quarto_releases
 RUN /install-quarto
 # chromium is needed for quarto diagram support, such as 'mermaid' diagrams
 # see https://quarto.org/docs/authoring/diagrams.html#chrome-install
-RUN quarto tools install chromium
+RUN quarto tools install chromium --quiet
+# additional chromium dependencies needed for quarto's use of puppeteer for diagrams
+# see https://github.com/puppeteer/puppeteer/blob/main/docs/troubleshooting.md#running-puppeteer-in-docker
+RUN apt-get update \
+    && wget -q -O - https://dl-ssl.google.com/linux/linux_signing_key.pub | apt-key add - \
+    && sh -c 'echo "deb [arch=amd64] http://dl.google.com/linux/chrome/deb/ stable main" >> /etc/apt/sources.list.d/google.list' \
+    && apt-get update \
+    && apt-get install -y google-chrome-stable fonts-ipafont-gothic fonts-wqy-zenhei fonts-thai-tlwg fonts-kacst fonts-freefont-ttf libxss1 \
+      --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
+
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Add root directory to path so that Quarto can see it at render time
