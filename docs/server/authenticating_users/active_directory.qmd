@@ -49,7 +49,7 @@ You should also have Workbench installed with the default configuration that use
 ::: {.callout-note}
 ## Supported Linux operating systems
 
-The steps outlined below are examples of how to join an Active Directory domain in RHEL/CentOS 7 and Ubuntu 18.04 operating systems. The steps should be similar for other versions of RHEL/CentOS and Ubuntu but may not be identical.
+The steps outlined below are examples of how to join an Active Directory domain in RHEL/CentOS and Ubuntu operating systems. The steps should be similar for other versions of RHEL/CentOS and Ubuntu but may not be identical.
 
 Posit Workbench supports more than the operating systems shown in the examples below. For a full list visit the [Posit Platform Support page](https://posit.co/about/platform-support/).
 :::
@@ -63,7 +63,7 @@ Posit Workbench supports more than the operating systems shown in the examples b
     $ sudo yum install realmd oddjob oddjob-mkhomedir sssd adcli samba-common \
       samba-common-tools krb5-workstation openldap-clients policycoreutils-python
     ```
-    
+
     ## RHEL/CentOS 8
 
     ``` bash
