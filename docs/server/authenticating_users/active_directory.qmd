@@ -2,19 +2,19 @@
 title: "Active Directory"
 ---
 
-::: callout-warning
+This document describes the process of integrating Workbench with AD using `realmd` and `sssd`. For alternative methods of configuration, refer to the [Red Hat](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/windows_integration_guide/introduction) and [Ubuntu](https://ubuntu.com/server/docs/service-sssd) documentation.
+
+::: {.callout-warning}
 ## Caution
 
+Workbench can be configured to use Active Directory (AD) as the user authentication service, which allows users to authenticate to Workbench via their AD credentials.
+This document describes the process of integrating Workbench with AD using `realmd` and `sssd`. For alternative methods of configuration, refer to the [Red Hat](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/windows_integration_guide/introduction) and [Ubuntu](https://ubuntu.com/server/docs/service-sssd) documentation.
 This section is a suggested set of steps that may not be appropriate for your configuration. Therefore, you may have to make changes to the steps below for your specific configuration. This content **is not** meant to be a step-by-step guide that works across all configurations.
 :::
 
-Posit Workbench can be configured to use Active Directory (AD) as the user authentication service, which allows users to authenticate to Workbench via their AD credentials.
+This setup requires the machine with Workbench to be joined to a Windows domain and it requires configuring PAM to use AD as its identity provider. This configuration allows AD accounts to be used along with local system accounts. Workbench requires the use of local system accounts regardless of the authentication method that is used.
 
-This setup requires the machine with Workbench to be joined to a Windows domain, and it requires configuring PAM to use AD as its identity provider. This configuration allows AD accounts to be used along with local system accounts. Workbench requires the use of local system accounts regardless of the authentication method that is used.
-
-*This setup can be configured in many different ways and is typically governed by the systems and services that your organization already has in place.*
-
-This document describes the process of integrating Workbench with AD using `realmd` and `sssd`. For alternative methods of configuration, refer to the [Red Hat](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/windows_integration_guide/introduction) and [Ubuntu](https://ubuntu.com/server/docs/service-sssd) documentation.
+This setup can be configured in many different ways and is typically governed by the systems and services that your organization already has in place.
 
 For more information on how Workbench works with PAM sessions, refer to the [PAM Sessions section](../access_and_security/pam_sessions.qmd).
 
@@ -22,7 +22,7 @@ For more information on how Workbench works with PAM sessions, refer to the [PAM
 
 This article assumes that you have an Active Directory server. In this example, the Windows server is configured with a hostname of `winserver.demo.rstudioservices.com`:
 
-::: callout-important
+::: {.callout-important}
 ## Active Directory configurations outside of Posit products is *not* supported
 
 Posit does not provide support for Active Directory configurations outside of Posit products.
@@ -30,7 +30,7 @@ Posit does not provide support for Active Directory configurations outside of Po
 
 ![](/images/ad-winserver.png){fig-align="center"}
 
-The hostname of the AD server should be resolvable by all of the servers that you want to join to the Windows domain. For this example, the Linux machine where Workbench is installed should be able to resolve the AD hostname.
+The hostname of the AD server should be resolvable by all of the servers that you want to join to the Windows domain. For this example, the Linux machine where Workbench is installed should be able to resolve the AD hostname:
 
 ``` {.bash filename="Terminal"}
 $ nslookup winserver.demo.rstudioservices.com 
@@ -46,7 +46,7 @@ You should also have Workbench installed with the default configuration that use
 
 ## Join AD domain
 
-::: callout-note
+::: {.callout-note}
 ## Supported Linux operating systems
 
 The steps outlined below are examples of how to join an Active Directory domain in RHEL/CentOS 7 and Ubuntu 18.04 operating systems. The steps should be similar for other versions of RHEL/CentOS and Ubuntu but may not be identical.
@@ -121,7 +121,7 @@ Posit Workbench supports more than the operating systems shown in the examples b
     Administrator:/home/administrator@demo.rstudioservices.com:/bin/bash
     ```
 
-::: callout-note
+::: {.callout-note collapse="true"}
 ## Information on joining an AD domain with realmd
 
 The process of joining the AD domain with `realmd` resulted in the following changes to the system:
@@ -134,7 +134,7 @@ The process of joining the AD domain with `realmd` resulted in the following cha
 If you want to configure these items manually, then refer to the documentation described in the [PAM Sessions section](../access_and_security/pam_sessions.qmd).
 :::
 
-::: callout-note
+::: {.callout-note}
 ## UID and GID
 
 The default configuration created by `realm` uses LDAP ID mapping. For more details on using POSIX attributes such as UIDs and GIDs, refer to the [sssd.conf(5) man page](https://linux.die.net/man/5/sssd.conf) or [external SSSD documentation](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/windows_integration_guide/sssd-integration-intro#sssd-posix).
@@ -161,7 +161,7 @@ By default, users from the AD domain will not have a home directory on the Linux
     $ ssh -l testuser@demo.rstudioservices.com linux-client
     ```
 
-    ::: callout-note
+    ::: {.callout-note collapse="true"}
     ## Customizing the location of home directories for AD users
 
     By default, home directories will be created in `/home`.
@@ -202,7 +202,7 @@ By default, users from the AD domain will not have a home directory on the Linux
     pamtester: session has successfully been closed
     ```
 
-    ::: callout-note
+    ::: {.callout-note collapse="true"}
     ## If a pam_acct_mgmt error is observed with the following output
 
     ```         
