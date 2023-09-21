@@ -241,6 +241,8 @@ website:
             contents:
               - text: "Single Server"
                 href: integration/jupyter-standalone.qmd
+              - text: "High Availability Cluster"
+                href: integration/jupyter-ha.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr" 
