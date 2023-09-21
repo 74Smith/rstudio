@@ -227,7 +227,7 @@ You should now be able to log into Workbench using Active Directory users.
 
 -   To log in, use the format `username@domain` for the username and the corresponding password.
 
-![](/images/ad-login.png){fig-alt="Workbench - Sign into window" fig-align="center" width="450"}
+![](/images/ad-login.png){fig-alt="Workbench - Sign-in window" fig-align="center" width="450"}
 
 ## Generating Kerberos tickets
 
