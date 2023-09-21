@@ -89,10 +89,9 @@ The SSO attribute used as the identity is configurable. It defaults to [`Usernam
 The steps for this migration would be as follows:
 
 1. Stop Workbench.
-1. Configure workbench with the appropriate SSO authentication mechanism.
 1. Update existing local Linux usernames to match the SAML attribute or OpenID claim for username from your Identify Management system if required.
 1. (Optional) Change home directories in definitions in `/etc/passwd` and move home directories to the new location.
-1. Configure Workbench with SSO.
+1. Configure Workbench with the appropriate SSO authentication mechanism.
 1. Start Workbench.
 1. Users can log in with SSO.
 
@@ -121,21 +120,42 @@ To migrate from any other authentication configuration to local Linux accounts,
 you will need to:
 
 1. Disable the integration with the outside system.
-1. Create a local password for the user.
-
-No other changes are necessary for existing accounts.
+1. Create local accounts for existing users.
 
 New accounts need to be manually created on the server.
 
+::: {.callout-note}
+When creating local accounts for existing users, ownership of existing files and directories for that user may need to be transferred to the new account.
+:::
+
 #### Example Configuration
 
-- To create a password for Suzy with account `suzy`:
+- Suppose Suzy has an AD account with username `suzy`
+- After disabling LDAP/AD, a local account should be created for Suzy.
 
     ```{.bash filename="Terminal"}
-    $ sudo passwd suzy
+    $ useradd suzy
+    $ passwd suzy
     ```
 
-This prompts you to enter a password so it doesn't display on the command line in plain text.
+- The new local account for `suzy` will have a different UID than the previous AD account, so you will need to change ownership of the home directory:
+
+    ```{.bash filename="Terminal"}
+    $ chown -R suzy: /home/suzy
+    ```
+
+- There may be other files and directories owned by `suzy` that need to be changed as well. You can find them with:
+
+    ```{.bash filename="Terminal"}
+    $ find / -user suzy
+    ```
+
+- It may be desirable instead to use the same uid as the previous account so that ownership of files and directories does not need to be transferred.
+
+    ```{.bash filename="Terminal"}
+    $ useradd -u <uid> suzy
+    $ passwd suzy
+    ```
 
 ### Migrating from proxied authentication
 
@@ -147,11 +167,15 @@ Your local system accounts currently used with Proxied authentication can be use
 
 ### Migrating to proxied authentication
 
-::: {.callout-note}
+::: {.callout-warning}
 This migration is not recommended unless none of the other existing authentication mechanisms are sufficient for your organization's needs.
 :::
 
 If migrating from PAM, you can follow the same recommendations listed above for [SSO](#migration-to-sso-with-ldapad), noting that the HTTP header for username must match existing accounts. If migrating from SAML or OpenID, the same observation on the HTTP header for username applies.
+
+::: {.callout-note}
+When using proxied authentication, usernames can be rewritten to match existing accounts on the system. See [Rewriting usernames](./proxied_authentication.qmd#rewriting-usernames) for more information.
+:::
 
 ### Migrating from Google accounts
 
