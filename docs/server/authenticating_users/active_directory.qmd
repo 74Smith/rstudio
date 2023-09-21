@@ -20,7 +20,7 @@ For more information on how Workbench works with PAM sessions, refer to the [PAM
 
 ## Prerequisites
 
-This article assumes that you have an Active Directory server. In this example, the Windows server is configured with a hostname of `winserver.demo.rstudioservices.com`:
+This article assumes that you have an Active Directory server. In this example, the Windows server is configured with a hostname of `winserver.demo.positservices.com`:
 
 ::: {.callout-important}
 ## Active Directory configurations outside of Posit products is *not* supported
@@ -33,12 +33,12 @@ Posit does not provide support for Active Directory configurations outside of Po
 The hostname of the AD server should be resolvable by all of the servers that you want to join to the Windows domain. For this example, the Linux machine where Workbench is installed should be able to resolve the AD hostname:
 
 ``` {.bash filename="Terminal"}
-$ nslookup winserver.demo.rstudioservices.com 
+$ nslookup winserver.demo.positservices.com 
 Server: 127.0.0.53 
 Address: 127.0.0.53#53
 
 Non-authoritative answer: 
-Name: winserver.demo.rstudioservices.com 
+Name: winserver.demo.positservices.com 
 Address: 172.31.31.231 
 ```
 
@@ -63,19 +63,33 @@ Posit Workbench supports more than the operating systems shown in the examples b
     $ sudo yum install realmd oddjob oddjob-mkhomedir sssd adcli samba-common \
       samba-common-tools krb5-workstation openldap-clients policycoreutils-python
     ```
-
-    ## Ubuntu 18.04
+    
+    ## RHEL/CentOS 8
 
     ``` bash
-    $ sudo apt-get install realmd sssd sssd-tools samba-common krb5-user \
-      packagekit samba-common-bin samba-libs adcli ntp
+    $ sudo yum install samba-common-tools realmd oddjob oddjob-mkhomedir \
+      sssd adcli krb5-workstation
+    ```
+
+    ## RHEL 9
+
+    ``` bash
+    $ sudo dnf install samba-common-tools realmd oddjob oddjob-mkhomedir \
+      sssd adcli krb5-workstation
+    ```
+
+    ## Ubuntu 22.04
+
+    ``` bash
+    $ sudo apt install realmd sssd sssd-tools libnss-sss libpam-sss adcli \
+      samba-common-bin oddjob oddjob-mkhomedir packagekit
     ```
     :::
 
 -   Use the following `realm join` command to join the AD domain. In this example, we are using the `Administrator` user on AD (you will be prompted for the password):
 
     ``` {.bash filename="Terminal"}
-    $ sudo realm join -v -U Administrator winserver.demo.rstudioservices.com
+    $ sudo realm join -v -U Administrator winserver.demo.positservices.com
 
     [... truncated output ...]
     Successfully enrolled machine in realm
@@ -86,10 +100,10 @@ Posit Workbench supports more than the operating systems shown in the examples b
     ``` {.bash filename="Terminal"}
     $ realm list
 
-    demo.rstudioservices.com 
+    demo.positservices.com 
       type: kerberos 
-      realm-name: DEMO.RSTUDIOSERVICES.COM 
-      domain-name: demo.rstudioservices.com 
+      realm-name: DEMO.POSITSERVICES.COM 
+      domain-name: demo.positservices.com 
       configured: kerberos-member 
       server-software: active-directory 
       client-software: sssd 
@@ -99,26 +113,26 @@ Posit Workbench supports more than the operating systems shown in the examples b
       required-package: libpam-sss 
       required-package: adcli 
       required-package: samba-common-bin 
-      login-formats: %U@demo.rstudioservices.com 
+      login-formats: %U@demo.positservices.com 
       login-policy: allow-realm-logins 
     ```
 
 -   You can use the `id` and `getent` commands to verify that the users on the AD domain can be used on the machine with Workbench, for example:
 
     ``` {.bash filename="Terminal"}
-    $ id administrator@demo.rstudioservices.com 
-    uid=1684800500(administrator@demo.rstudioservices.com) 
-    gid=1684800513(domain users@demo.rstudioservices.com) 
-    groups=1684800513(domain users@demo.rstudioservices.com), 
-    1684800520(group policy creator owners@demo.rstudioservices.com), 
-    1684800518(schema admins@demo.rstudioservices.com), 
-    1684800512(domain admins@demo.rstudioservices.com), 
-    1684800572(denied rodc password replication group@demo.rstudioservices.com),
-    1684800519(enterprise admins@demo.rstudioservices.com)
+    $ id administrator@demo.positservices.com 
+    uid=1684800500(administrator@demo.positservices.com) 
+    gid=1684800513(domain users@demo.positservices.com) 
+    groups=1684800513(domain users@demo.positservices.com), 
+    1684800520(group policy creator owners@demo.positservices.com), 
+    1684800518(schema admins@demo.positservices.com), 
+    1684800512(domain admins@demo.positservices.com), 
+    1684800572(denied rodc password replication group@demo.positservices.com),
+    1684800519(enterprise admins@demo.positservices.com)
 
-    $ getent passwd administrator@demo.rstudioservices.com 
-    administrator@demo.rstudioservices.com:*:1684800500:1684800513: 
-    Administrator:/home/administrator@demo.rstudioservices.com:/bin/bash
+    $ getent passwd administrator@demo.positservices.com 
+    administrator@demo.positservices.com:*:1684800500:1684800513: 
+    Administrator:/home/administrator@demo.positservices.com:/bin/bash
     ```
 
 ::: {.callout-note collapse="true"}
@@ -154,11 +168,11 @@ By default, users from the AD domain will not have a home directory on the Linux
 -   You can test the automatic creation of home directories by switching to an AD user using the `su` or `ssh` commands:
 
     ``` {.bash filename="Terminal"}
-    $ su administrator@demo.rstudioservices.com 
+    $ su administrator@demo.positservices.com 
     Password: 
-    Creating directory '/home/administrator@demo.rstudioservices.com'.
+    Creating directory '/home/administrator@demo.positservices.com'.
 
-    $ ssh -l testuser@demo.rstudioservices.com linux-client
+    $ ssh -l testuser@demo.positservices.com linux-client
     ```
 
     ::: {.callout-note collapse="true"}
@@ -171,7 +185,7 @@ By default, users from the AD domain will not have a home directory on the Linux
     For example, the following configuration can be used in `/etc/sssd/sssd.conf` to specify a home directory location of `/usr/home/{ domain_name }/{ user_name }`:
 
     ``` {.ini filename="/etc/sssd/sssd.conf"}
-    [domain/demo.rstudioservices.com]  
+    [domain/demo.positservices.com]  
     [... file truncated ...]  
     override_homedir = /usr/home/%d/%u
     ```
@@ -191,9 +205,9 @@ By default, users from the AD domain will not have a home directory on the Linux
 
     ``` {.bash filename="Terminal"}
     $ sudo /usr/lib/rstudio-server/bin/pamtester --verbose   
-    rstudio testuser@demo.rstudioservices.com    
+    rstudio testuser@demo.positservices.com    
     authenticate acct_mgmt setcred open_session close_session   
-    pamtester: invoking pam_start(rstudio, testuser@demo.rstudioservices.com, ...)   
+    pamtester: invoking pam_start(rstudio, testuser@demo.positservices.com, ...)   
     pamtester: performing operation - authenticate   
     Password:   
     [... truncated output ...]   
@@ -236,7 +250,7 @@ If you installed all of the required dependencies, and a Kerberos Key Distributi
 -   In a terminal, for example, run:
 
     ``` {.bash filename="Terminal}
-    $ kinit testuser@DEMO.RSTUDIOSERVICES.COM
+    $ kinit testuser@DEMO.POSITSERVICES.COM
     ```
 
 -   You can also run this command from within the Terminal pane in Workbench:
