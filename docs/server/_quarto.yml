@@ -235,6 +235,8 @@ website:
       - text: "---"
       - section: "Integrations"
         contents:
+          - text: "Overview"
+            href: "integration/index.qmd"
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Jupyter Notebooks"
