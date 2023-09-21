@@ -28,13 +28,13 @@ restrict-directory-view=1
 
 ### Limit the port range available to sessions
 
-RStudio Pro sessions communicate with the Workbench server on a random port chosen from `/proc/sys/net/ipv4/ip_local_port_range`. In cases where this range is too wide, usually because there is a firewall between session and server nodes, and a customisation of this kernel setting is not desirable because it can have an impact on other applications, the port range can be limited as follows:
+RStudio Pro sessions communicate with the Workbench server on a random port chosen from `/proc/sys/net/ipv4/ip_local_port_range`. In cases where this range does not align with a firewall but modifying the kernel parameter itself is undesirable because of the impact on other applications, the port range used by RStudio Pro sessions can be limited directly:
 
 ```{.ini filename="/etc/rstudio/rsession.conf"}
 session-port-range=59000-59999
 ```
 
-A typical use case for the above setting is a firewall between the Workbench server and the server running the actual session. This may be useful when running Workbench in a load-balanced configure, or when running sessions inside a Slurm cluster.
+A typical use case is to accommodate a firewall between the Workbench server and sessions running on another node. This may be useful when running Workbench in a load-balanced configuration, or when running sessions on compute nodes in a Slurm cluster.
 
 Note that this setting cannot be used whe launching sessions on Kubernetes, and sessions will fail to start when it is present.
 
