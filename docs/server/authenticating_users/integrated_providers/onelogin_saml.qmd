@@ -1,6 +1,5 @@
 ---
 title: Configuring OneLogin for SAML in Posit Workbench
-description: Configure OneLogin for SAML in Posit Workbench.
 ---
 
 Posit Workbench is a registered app with OneLogin, so Workbench configuration is very simple if you use OneLogin for single sign on (SSO).
