@@ -235,12 +235,16 @@ website:
       - text: "---"
       - section: "Integrations"
         contents:
+          - text: "Overview"
+            href: "integration/index.qmd"
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Jupyter Notebooks"
             contents:
               - text: "Single Server"
                 href: integration/jupyter-standalone.qmd
+              - text: "High Availability Cluster"
+                href: integration/jupyter-ha.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr" 
