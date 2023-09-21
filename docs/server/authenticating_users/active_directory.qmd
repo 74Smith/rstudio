@@ -219,7 +219,7 @@ By default, users from the AD domain will not have a home directory on the Linux
     ```
     :::
 
-For more information on the `pamtester` utility, refer to the [Testing and Troubleshooting](../access_and_security/pam_sessions.qmd#testing-and-troubleshooting) section of the Workbench Administration Guide.
+For more information on the `pamtester` utility, refer to [Testing and Troubleshooting](../access_and_security/pam_sessions.qmd#testing-and-troubleshooting).
 
 ## Log in to Workbench
 
