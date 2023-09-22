@@ -53,9 +53,9 @@ User sessions will be persisted, but old home directory locations may be cached 
 
     ```{.bash filename="Terminal"}
     # Move user directory contents
-    $ rm -r /home/suzy_ad/ && mv /home/suzy_local /home/suzy_ad
+    $ sudo rm -r /home/suzy_ad/ && sudo mv /home/suzy_local /home/suzy_ad
     # Note: colon following username changes user and group
-    $ chown -R suzy_ad: /home/suzy_ad/
+    $ sudo chown -R suzy_ad: /home/suzy_ad/
     ```
 
 For users whose usernames will not change, you do not need to move user home
@@ -108,9 +108,9 @@ User sessions will be persisted, but old home directory locations may be cached 
 
     ```{.bash filename="Terminal"}
     # Change username
-    $ usermod -l suzy suzy_local
+    $ sudo usermod -l suzy suzy_local
     # Move user directory contents
-    $ mv /home/suzy_local/ /home/suzy/
+    $ sudo mv /home/suzy_local/ /home/suzy/
     # Note: no chown needed because no changes to UID
     ```
 
@@ -134,27 +134,27 @@ When creating local accounts for existing users, ownership of existing files and
 - After disabling LDAP/AD, a local account should be created for Suzy.
 
     ```{.bash filename="Terminal"}
-    $ useradd suzy
-    $ passwd suzy
+    $ sudo useradd suzy
+    $ sudo passwd suzy
     ```
 
 - The new local account for `suzy` will have a different UID than the previous AD account, so you will need to change ownership of the home directory:
 
     ```{.bash filename="Terminal"}
-    $ chown -R suzy: /home/suzy
+    $ sudo chown -R suzy: /home/suzy
     ```
 
 - There may be other files and directories owned by `suzy` that need to be changed as well. You can find them with:
 
     ```{.bash filename="Terminal"}
-    $ find / -user suzy
+    $ sudo find / -user suzy
     ```
 
 - It may be desirable instead to use the same uid as the previous account so that ownership of files and directories does not need to be transferred.
 
     ```{.bash filename="Terminal"}
-    $ useradd -u <uid> suzy
-    $ passwd suzy
+    $ sudo useradd -u <uid> suzy
+    $ sudo passwd suzy
     ```
 
 ### Migrating from proxied authentication
