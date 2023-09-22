@@ -1,0 +1,38 @@
+---
+title: Configuring OneLogin for SAML in Posit Workbench
+---
+
+Posit Workbench is a registered app with OneLogin, so Workbench configuration is very simple if you use OneLogin for single sign on (SSO).
+
+## Configuration Steps
+
+1. Navigate to your OneLogin administrator portal.
+1. Under the **Applications** tab, in the upper right corner, click **New App**.
+1. Search for and select on **RStudio Server Pro** (*not* Connect).
+1. Add the required configuration details (Display Name, Description, etc.) and click **Save**.
+1. Under the **Configuration** tab, add the address of your RSP server
+   excluding:
+    - `http`/`https`
+    - no trailing slash
+
+    *For example, if the server URL is `https://rstudio.example.com/`, then you would use
+    `rstudio.example.com`.*
+    
+1. Under the **SSO** tab, copy the **Issuer URL**.
+1. Under the **Access** tab, add any users you wish to have access to RSP.
+1. Update the Workbench configuration file with the following:
+
+    ```{.ini filename="/etc/rstudio/rserver.conf"}
+    auth-saml=1
+    auth-saml-metadata-url=<Issuer URL from step 6>
+    ```
+
+1. Restart RSP by running the following:
+
+    ```{.bash filename="Terminal"}
+    sudo systemctl restart rstudio-server
+    ```
+
+Any user who has been given access via OneLogin and has been provisioned on the Workbench server, should now be able to login.
+
+[Return to main SAML documentation](../saml_sso.qmd)

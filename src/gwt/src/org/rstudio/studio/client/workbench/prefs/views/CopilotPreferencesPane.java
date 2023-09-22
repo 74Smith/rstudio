@@ -69,7 +69,12 @@ public class CopilotPreferencesPane extends PreferencesPane
    public RestartRequirement onApply(UserPrefs prefs)
    {
       prefs.copilotTabKeyBehavior().setGlobalValue(selCopilotTabKeyBehavior_.getValue());
-      return super.onApply(prefs);
+      
+      RestartRequirement requirement = super.onApply(prefs);
+      if (initialCopilotIndexingEnabled_ != prefs.copilotIndexingEnabled().getGlobalValue())
+         requirement.setSessionRestartRequired(true);
+      
+      return requirement;
    }
    
    @Inject
@@ -292,7 +297,7 @@ public class CopilotPreferencesPane extends PreferencesPane
             
             if (response == null)
             {
-               if (projectOptions_ != null && projectOptions_.getConfig().getCopilotEnabled() == RProjectConfig.NO_VALUE)
+               if (projectOptions_ != null && projectOptions_.getCopilotOptions().copilot_enabled == RProjectConfig.NO_VALUE)
                {
                   lblCopilotStatus_.setText("GitHub Copilot has been disabled in this project.");
                   showButtons(btnProjectOptions_);
@@ -362,6 +367,8 @@ public class CopilotPreferencesPane extends PreferencesPane
    @Override
    protected void initialize(UserPrefs prefs)
    {
+      initialCopilotIndexingEnabled_ = prefs.copilotIndexingEnabled().getGlobalValue();
+      
       projectServer_.readProjectOptions(new ServerRequestCallback<RProjectOptions>()
       {
          @Override
@@ -432,6 +439,7 @@ public class CopilotPreferencesPane extends PreferencesPane
    }
    
    // State
+   private boolean initialCopilotIndexingEnabled_;
    private RProjectOptions projectOptions_;
  
    // UI
