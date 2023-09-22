@@ -27,7 +27,7 @@ The steps are as follows:
 
 1. Stop Workbench.
 1. Configure LDAP/AD authentication with Workbench.
-    * See [configuring active directory](./active_directory.qmd) for instructions on configuring LDAP/AD with Workbench.
+    * See the [Active Directory](./active_directory.qmd) section for instructions on configuring LDAP/AD with Workbench.
 1. Move all files from old home directories to new ones.
 1. Use the `chown` utility to change owners of home directories.
 1. Start Workbench.
