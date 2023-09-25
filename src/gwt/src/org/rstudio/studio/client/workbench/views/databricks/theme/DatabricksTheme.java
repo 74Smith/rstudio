@@ -57,4 +57,11 @@ public class DatabricksTheme {
     public String summaryBackground;
     public String summaryForeground;
     public String summaryBorder;
+
+    public String searchInputBackground;
+    public String searchInputForeground;
+    public String searchInputBorder;
+    public String searchInputPlaceholderOpacity;
+    public String searchInputIconFill;
+    public String searchInputIconOpacity;
 }

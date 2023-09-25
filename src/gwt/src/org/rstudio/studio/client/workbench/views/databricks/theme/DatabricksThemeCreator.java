@@ -17,6 +17,7 @@ package org.rstudio.studio.client.workbench.views.databricks.theme;
 
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.dom.DomUtils;
+import org.rstudio.core.client.theme.ThemeColors;
 import org.rstudio.core.client.theme.ThemeFonts;
 
 import com.google.gwt.dom.client.Style;
@@ -67,6 +68,13 @@ public class DatabricksThemeCreator {
         theme.summaryBackground = "var(--primary-bg)";
         theme.summaryForeground = "var(--primary-fg)";
         theme.summaryBorder = isDarkMode ? "var(--header-bg)" : "var(--header-border)";
+
+        theme.searchInputBackground = isDarkMode ? ThemeColors.darkControlBackground : ThemeColors.lightControlBackground;
+        theme.searchInputForeground = "var(--header-fg)";
+        theme.searchInputBorder = isDarkMode ? ThemeColors.darkControlBorder : ThemeColors.lightControlBorder;
+        theme.searchInputPlaceholderOpacity = "80%";
+        theme.searchInputIconFill = "var(--header-fg)";
+        theme.searchInputIconOpacity = isDarkMode ? "50%" : "30%";
 
         return theme;
     }

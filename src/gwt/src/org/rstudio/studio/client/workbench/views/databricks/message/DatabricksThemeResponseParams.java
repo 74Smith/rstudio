@@ -59,7 +59,13 @@ public class DatabricksThemeResponseParams extends JavaScriptObject {
          'header-button-hover-icon-fill': databricksTheme.headerButtonHoverIconFill,
          'summary-bg': databricksTheme.summaryBackground,
          'summary-fg': databricksTheme.summaryForeground,
-         'summary-border': databricksTheme.summaryBorder
+         'summary-border': databricksTheme.summaryBorder,
+         'search-input-bg': databricksTheme.searchInputBackground,
+         'search-input-fg': databricksTheme.searchInputForeground,
+         'search-input-border': databricksTheme.searchInputBorder,
+         'search-input-placeholder-opacity': databricksTheme.searchInputPlaceholderOpacity,
+         'search-input-icon-fill': databricksTheme.searchInputIconFill,
+         'search-input-icon-opacity': databricksTheme.searchInputIconOpacity
       };
    }-*/;
 
