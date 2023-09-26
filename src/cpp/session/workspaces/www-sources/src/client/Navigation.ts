@@ -13,6 +13,8 @@
  *
  */
 
+import { IJob } from './Interface';
+
 const NEW_TAB_ALLOWED = false;
 
 export function navigate(url: string, newTab = false): Window | undefined  {
@@ -20,5 +22,16 @@ export function navigate(url: string, newTab = false): Window | undefined  {
     window.location.assign(url);
   } else {
     return window.open(url, '_blank') || undefined;
+  }
+}
+
+
+export function openJobDetails(job: IJob) {
+  const href = window.location.pathname + '?job=' + encodeURIComponent(job.id);
+
+  if (window.JOB_WINDOW_HANDLE == null || window.JOB_WINDOW_HANDLE?.closed) {
+    window.JOB_WINDOW_HANDLE = window.open(href, '_blank');
+  } else {
+    window.JOB_WINDOW_HANDLE.location.assign(href);
   }
 }
