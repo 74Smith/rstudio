@@ -113,6 +113,33 @@ There are no additional requirements to upgrade to version 2023.06.0+. Continue 
 
 There are no additional requirements to upgrade to version 2023.06.1+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
+## Upgrading to Version 2023.09.0+ {#upgrading-to-version-2023.09.0}
+
+There are no additional requirements to upgrade to version 2023.09.0+, but there are some recommended configuration changes.
+
+### Launcher Session Clusters
+
+The following configuration settings have been deprecated from the `vscode.conf` and `jupyter.conf` configuration files:
+
+ - `session-clusters`
+ - `default-session-clusters`
+
+In previous versions of Posit Workbench, the following settings in `rserver.conf` exclusively applied to RStudio Pro Sessions, but will now apply to all sessions:
+
+ - `launcher-sessions-clusters`
+ - `launcher-adhoc-clusters`
+ - `launcher-default-clusters`
+
+When set, the VS Code and Jupyter session specific cluster configurations will continue to apply to those sessions, but we recommend updating your configuration to use the global settings instead.
+
+### Load Balancing
+
+A new configuration option, `load-balancing-enabled`, was added to `rserver.conf`. When set to `0`, this option disables load-balancing. When set to `1`, load-balancing is enabled even without the presence of the `load-balancer` configuration file. If the option is not set, and the `load-balancer` configuration file is present, Workbench will enable load-balancing as in previous releases.
+
+The option `delete-node-on-exit` was added to the `load-balancer` configuration file. If you are deploying a load-balanced configuration of Workbench in Kubernetes, we recommend setting this option to `1`. This removes the Workbench server's database entry on shutdown so that stale node entries are not left in the database.
+
+Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+
 ## Upgrade Procedures
 
 :::{.callout-important}
