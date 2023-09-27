@@ -24,6 +24,7 @@ import com.google.inject.Inject;
 import org.rstudio.core.client.prefs.RestartRequirement;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.prefs.PrefsConstants;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 
 public class DatabricksPreferencesPane extends PreferencesPane
@@ -68,11 +69,11 @@ public class DatabricksPreferencesPane extends PreferencesPane
 
     private void initDisplay()
     {
-        add(headerLabel("Databricks Integration"));
+        add(headerLabel(constants_.databricksPreferencesTitle()));
 
         if (!session_.getSessionInfo().getDatabricksEnabled())
         {
-            add(new Label("Databricks integration has been disabled by the administrator."));
+            add(new Label(constants_.databricksAdminDisabledLabel()));
         }
         else
         {
@@ -97,5 +98,6 @@ public class DatabricksPreferencesPane extends PreferencesPane
     private boolean initialDatabricksEnabled_;
     private final Session session_;
     private final UserPrefs prefs_;
+    private final static PrefsConstants constants_ = GWT.create(PrefsConstants.class);
     private final CheckBox cbDatabricksEnabled_;
 }
