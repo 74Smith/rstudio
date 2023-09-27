@@ -90,6 +90,7 @@ pipeline {
           dir(testDir) {
             sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
             sh 'sudo chmod -R 777 /ms-playwright'
+            sh 'jlpm install'
             sh 'npx playwright install'
             run_tests()
           }
