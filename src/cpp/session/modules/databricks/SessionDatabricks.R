@@ -18,11 +18,12 @@
    require(curl, quietly = FALSE)
    token <- Sys.getenv("DATABRICKS_TOKEN")
    cluster <- Sys.getenv("DATABRICKS_HOST")
+   sparkUA <- Sys.getenv("SPARK_CONNECT_USER_AGENT")
    if (startsWith(apiPath, "/")) apiPath <- substr(apiPath, 2, nchar(apiPath))
    if (!endsWith(cluster, "/")) cluster <- paste(cluster, "/", sep = "")
    h <- curl::new_handle()
    curl::handle_setheaders(h,
-     "User-Agent" = "RStudio-Workbench",
+     "User-Agent" = sparkUA,
      "Authorization" = paste("Bearer", token)
    )
    curl::handle_setopt(h, customrequest = apiType)

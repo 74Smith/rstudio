@@ -26,6 +26,8 @@
 #include <r/RSexp.hpp>
 #include <r/RJson.hpp>
 
+#include "session-config.h"
+
 using namespace rstudio::core;
 namespace rstudio {
 namespace session {
@@ -46,6 +48,14 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
    {
       return error;
    }
+
+   // Identify to Databricks that requests are coming from Workbench.
+   // Set the user agent env var if it is not already set.
+   if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+   {
+      system::setenv("SPARK_CONNECT_USER_AGENT", "posit-workbench-rstudio/" RSTUDIO_VERSION);
+   }
+
    SEXP result;
    r::sexp::Protect protect;
    error = r::exec::RFunction(".rs.performDatabricksRequest")
@@ -54,7 +64,7 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
             .addParam(params)
             .call(&result, &protect);
    std::string databricksResult = r::sexp::asString(result);
-   LOG_ERROR_MESSAGE(databricksResult);
+   LOG_DEBUG_MESSAGE(databricksResult);
    jsonResult["response"] = databricksResult;
    pResponse->setResult(jsonResult);
    return core::Success();
