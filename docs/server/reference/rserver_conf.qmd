@@ -209,18 +209,6 @@ Specifies the path to modules sh init binary. This is necessary if you intend to
 Type: string  
 Default: `<empty string>  `
   
-#### **user-provisioning-enabled** {.pro-header}  
-Enables or disables the auto user provisioning feature of Workbench.  
-  
-Type: string  
-Default: `0  `
-  
-#### **user-homedir-path** {.pro-header}  
-When user provisioning is enabled, this path will serve as the parent for user home directories.  
-  
-Type: string  
-Default: `/home  `
-  
 #### **admin-enabled** {.pro-header}  
 Indicates whether or not to allow access to the administration dashboard.  
   
@@ -372,7 +360,7 @@ Type: bool
 Default: `1  `
   
 #### **load-balancing-enabled** {.pro-header}  
-Set to 1 to enable server load balancing, 0 to disable  
+Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).  
   
 Type: string  
 Default: `<empty string>  `

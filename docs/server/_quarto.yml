@@ -14,8 +14,12 @@ website:
     right:
       - text: Version
         menu:
+          - text: 2023.06.2+561.pro5
+            url: https://docs.posit.co/ide/server-pro/2023.06.2/
+          - text: 2023.06.1+524.pro1
+            url: https://docs.posit.co/ide/server-pro/2023.06.1/
           - text: 2023.03.1+446.pro1
-            url: https://docs.posit.co/ide/server-pro/2023.03.1/1352/
+            url: https://docs.posit.co/ide/server-pro/2023.03.1/
           - text: 2023.03.0+386.pro1
             url: https://docs.rstudio.com/ide/server-pro/2023.03.0%2B386.pro1/
           - text: 2022.12.0+353.pro20
@@ -39,7 +43,7 @@ website:
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/"      
+        url: "https://docs.posit.co/ide/news/"
       - icon: house
         url: https://docs.posit.co/
         aria-label: Posit Documentation website
@@ -49,7 +53,7 @@ website:
       - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
         url: "https://posit.co"
 
-  
+
   sidebar:
     style: "docked"
     collapse-level: 1
@@ -61,7 +65,13 @@ website:
       - section: "Getting Started"
         contents:
           - getting_started/requirements.qmd
-          - getting_started/installation.qmd
+          - section: "Installation"
+            contents:
+              - getting_started/installation/index.qmd
+              - text: "Install Workbench"
+                href: getting_started/installation/installation.qmd
+              - getting_started/installation/multi_server_installation.qmd
+              - getting_started/installation/kubernetes_installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
       - text: "Networking"
@@ -78,9 +88,9 @@ website:
       - section: "Upgrade"
         contents:
           - text: "Upgrade Workbench"
-            href: upgrade/upgrade.qmd   
+            href: upgrade/upgrade.qmd
           - text: "Upgrade RStudio Server to Workbench"
-            href: upgrade/upgrade-from-open-source.qmd   
+            href: upgrade/upgrade-from-open-source.qmd
       - text: "---"
       - section: "Server Management"
         contents:
@@ -108,6 +118,7 @@ website:
             href: authenticating_users/proxied_authentication.qmd
           - text: "Google Accounts (deprecated)"
             href: authenticating_users/google_accounts.qmd
+          - authenticating_users/active_directory.qmd
           - authenticating_users/authentication_migration.qmd
           - text: "AWS Credentials"
             href: authenticating_users/aws_credentials.qmd
@@ -223,6 +234,33 @@ website:
           - hardening/other.qmd
           - hardening/example_secure_configuration.qmd
       - text: "---"
+      - section: "Integrations"
+        contents:
+          - text: "Overview"
+            href: "integration/index.qmd"
+          - text: "Reticulate"
+            href: integration/reticulate.qmd
+          - section: "Jupyter Notebooks"
+            contents:
+              - text: "Single Server"
+                href: integration/jupyter-standalone.qmd
+              - text: "High Availability Cluster"
+                href: integration/jupyter-ha.qmd
+          - section: "Spark"
+            contents:
+              - text: "Sparklyr" 
+                href: integration/sparklyr.qmd
+              - text: "PySpark"
+                href: integration/pyspark.qmd
+          - section: "SageMaker"
+            contents:
+              - text: "Enable RStudio on SageMaker"
+                href: integration/aws-sagemaker.qmd
+              - text: "Configure RStudio on SageMaker"
+                href: integration/configure-sagemaker.qmd
+          - text: "Amazon EFS"
+            href: integration/amazon-efs.qmd
+      - text: "---"
       - section: "Tutorial API"
         contents:
           - tutorial_api/tutorial_api.qmd
@@ -277,7 +315,7 @@ format:
     format-links: false
 
   pdf:
-    toc: true
+    toc: false
 
   docx:
-    toc: true
+    toc: false

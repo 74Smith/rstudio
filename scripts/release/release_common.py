@@ -361,6 +361,24 @@ def short_version(release):
     return parts[0]
 
 
+def version_build_number(release):
+    """Return the build number for a release.
+    
+    This is the number following the plus sign and short version and preceding the pro suffix.
+    """
+    match = re.search(r'\+(\d+)\.pro', release)
+    return match.group(1)
+
+
+def version_pro_number(release):
+    """Return the pro suffix for a release.
+
+    This is the number following the word 'pro'.
+    """
+    match = re.search(r'\.pro(\d+)', release)
+    return match.group(1)
+
+
 def file_version(release):
     """Return the fileversion for a release.
 

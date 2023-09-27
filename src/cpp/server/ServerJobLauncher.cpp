@@ -1718,7 +1718,6 @@ void constructJob(const std::string& sessionUrl,
          std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = jupyter::options().jupyterExe();
       if (execCommand != "") {
@@ -1730,7 +1729,6 @@ void constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = vscode::options().exe();
       if (execCommand != "") {
@@ -1966,6 +1964,18 @@ void constructJob(const std::string& sessionUrl,
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
 
+   // Ensure that the RS_PORT_TOKEN environment variable (if set) is also
+   // written into the job's environment variables as we rely on looking it up
+   // when proxying Jupyter and VS Code content.
+   for (const auto& it : profile.config.environment)
+   {
+      if (it.first == kPortTokenEnvVar)
+      {
+         pJob->environment.push_back(std::make_pair(it.first, it.second));
+         break;
+      }
+   }
+
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);
@@ -2165,6 +2175,32 @@ std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
       return "rstudio-pro";
 
    return "";
+}
+
+void initializeClusterCache(const std::string& username)
+{
+   auto onError = [](const Error& error)
+   {
+      LOG_DEBUG_MESSAGE("Error occurred getting cluster info: " + error.asString());
+   };
+   auto onComplete = [=](const json::Object& info)
+   {
+      json::Array clusters;
+      json::Object version;
+
+      Error error = json::readObject(info,
+                                     "clusters", clusters,
+                                     "version", version);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      rpc::populateClusterCache(clusters);
+   };
+
+   launcherClient()->getInfo(username, onComplete, onError);
 }
 
 Error sendJobSessionRequest(const http::Request& request,
@@ -2489,6 +2525,8 @@ Error initialize()
       // and without it, various launcher features will not work correctly
       ensureServerUserIsLauncherAdmin();
    }
+
+   initializeClusterCache(options().serverUser());
 
    return Success();
 }

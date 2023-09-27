@@ -36,9 +36,9 @@ When run on server, Posit's professional products typically install and run as `
 | Location | Permission requirements |
 | ------- | ----------------------------------------------- |
 | [Server](https://solutions.posit.co/architecting/architectures/pwb/) | Installation requires `root`, Workbench runs as `root`. Kubernetes Launcher must meet requirements[^1]. |
-| [Docker](https://github.com/rstudio/rstudio-docker-products) | Requires `root` in the container. The Local Launcher can run in [unprivileged mode](../job_launcher/local_plugin.html#configuration)<br/>Session containers (i.e., pods) run with Kubernetes Launcher do not require running in privileged mode.[^1] |
+| [Docker](https://github.com/rstudio/rstudio-docker-products) | Requires `root` in the container. The Local Launcher can run in [unprivileged mode](../job_launcher/local_plugin.qmd#configuration)<br/>Session containers (i.e., pods) run with Kubernetes Launcher do not require running in privileged mode.[^1] |
 
-[^1]: See [Kubernetes cluster requirements](../job_launcher/kubernetes_plugin.html#kubernetes-cluster-requirements) for the Kubernetes service account access requirements.
+[^1]: See [Kubernetes cluster requirements](../job_launcher/kubernetes_plugin.qmd#kubernetes-cluster-requirements) for the Kubernetes service account access requirements.
 
 ## Recommended system requirements
 

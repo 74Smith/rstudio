@@ -367,6 +367,7 @@ fn test_passwd_get_all_entries_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_all_entries_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {

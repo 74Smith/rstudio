@@ -101,6 +101,14 @@ function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: IS
     result = result || previousState?.label !== currentState.label;
   }
 
+  if (!result && previousState && currentState) {
+    // jupyter and vscode sessions don't have 'executing'
+    if (typeof currentState.executing !== 'undefined' &&
+        typeof previousState.executing !== 'undefined') {
+      result = previousState.executing !== currentState.executing;
+    }
+  }
+
   return result;
 }
 
@@ -1036,7 +1044,7 @@ export default class HomepageClient extends EventTarget {
 
     if (this.inProgressOp || this.haltPolling) {
       window.clearTimeout(this.retryTimer);
-      // console.log('Cancelling model return because of in progress op');
+      // console.log(new Date().toUTCString() + '- Cancelling model return because of in progress op');
       return;
     }
 

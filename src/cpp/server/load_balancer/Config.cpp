@@ -179,122 +179,125 @@ Error Config::read(bool reloadingConfig)
       transaction.commit();
 
       std::string wwwHostName;
-      if (configFile.exists())
-      {
-         // determine the port we are listening on
-         bool sslEnabled = getServerBoolOption(kSslEnabled);
-         std::string wwwPort = server::options().wwwPort(sslEnabled);
+      bool hasConfig = configFile.exists();
 
-         // read file
-         std::vector<std::string> lines;
+      // determine the port we are listening on
+      bool sslEnabled = getServerBoolOption(kSslEnabled);
+      std::string wwwPort = server::options().wwwPort(sslEnabled);
+
+      // read file
+      std::vector<std::string> lines;
+      if (hasConfig)
+      {
          error = core::readStringVectorFromFile(configFile, &lines);
          if (error)
             return error;
+      }
 
-         // parse config settings
-         std::string section;
-         std::string balancer;
-         std::string diagnostics;
-         std::string connectionTimeout;
-         std::string verifySslCerts;
-         std::string launcherBalancingEnabled;
-         std::string launcherBalancingCluster;
-         std::string launcherLocalProxy;
-         std::vector<Node> legacyNodes;
-         for (const std::string& line: lines)
+      // parse config settings
+      std::string section;
+      std::string balancer;
+      std::string diagnostics;
+      std::string connectionTimeout;
+      std::string verifySslCerts;
+      std::string launcherBalancingEnabled;
+      std::string launcherBalancingCluster;
+      std::string launcherLocalProxy;
+      std::string deleteNodeOnExit;
+      std::vector<Node> legacyNodes;
+      for (const std::string& line: lines)
+      {
+         // skip comments
+         if (boost::algorithm::starts_with(line, "#"))
+            continue;
+
+         // check for a section
+         boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
+         boost::smatch matches;
+         if (boost::regex_match(line, matches, re))
          {
-            // skip comments
-            if (boost::algorithm::starts_with(line, "#"))
-               continue;
+            std::string name = string_utils::toLower(matches[1]);
+            if (name == "config" || name == "nodes")
+            {
+               section = name;
 
-            // check for a section
-            boost::regex re("\\[\\s*([\\d\\w\\-]+)\\s*\\]");
-            boost::smatch matches;
-            if (boost::regex_match(line, matches, re))
-            {
-               std::string name = string_utils::toLower(matches[1]);
-               if (name == "config" || name == "nodes")
+               if (section == "config")
                {
-                  section = name;
-
-                  if (section == "config")
-                  {
-                     LOG_INFO_MESSAGE(
-                         "[config] section title is no longer required in " +
-                         configFile.getAbsolutePath());
-                  }
-                  else
-                  {
-                     LOG_WARNING_MESSAGE("The current Load-Balancing configuration "
-                                         "is no longer used. "
-                                         "Please reference the Admin guide to update "
-                                         "your configuration to avoid "
-                                         "future errors.");
-                  }
-               }
-            }
-            else if (section == "nodes")
-            {
-               // We will temporarily attempt to parse this in case it helps us
-               // determine the node's hostname to prevent clients from having
-               // lots of upgrade errors
-               Node node = resolveNode(-1, cluster_, line);
-               if (!node.empty())
-               {
-                  legacyNodes.push_back(node);
-               }
-            }
-            else if (section == "config" || section.empty())
-            {
-               boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.\\:]+)");
-               boost::smatch matches;
-               if (boost::regex_match(line, matches, re))
-               {
-                  std::string name = matches[1];
-                  if (name == "balancer")
-                  {
-                     balancer = matches[2];
-                  }
-                  else if (name == "diagnostics")
-                  {
-                     diagnostics = matches[2];
-                  }
-                  else if (name == kLauncherBalancingEnabled)
-                  {
-                     launcherBalancingEnabled = matches[2];
-                  }
-                  else if (name == kLauncherBalancingCluster)
-                  {
-                     launcherBalancingCluster = matches[2];
-                  }
-                  else if (name == kLauncherLocalProxy)
-                  {
-                     launcherLocalProxy = matches[2];
-                  }
-                  else if (name == "timeout")
-                  {
-                     connectionTimeout = matches[2];
-                  }
-                  else if (name == "verify-ssl-certs")
-                  {
-                     verifySslCerts = matches[2];
-                  }
-                  else if (name == "www-host-name")
-                  {
-                     wwwHostName = matches[2];
-                  }
-                  else
-                  {
-                     return systemError(
-                         boost::system::errc::protocol_error,
-                         "Unrecognized field: " + name + " in load_balancer file: " +
-                            configFile.getAbsolutePath(),
-                         ERROR_LOCATION);
-                  }
+                  LOG_INFO_MESSAGE(
+                      "[config] section title is no longer required in " +
+                      configFile.getAbsolutePath());
                }
                else
                {
-                  return invalidLineError(line, ERROR_LOCATION);
+                  LOG_WARNING_MESSAGE("The current Load-Balancing configuration "
+                                      "is no longer used. "
+                                      "Please reference the Admin guide to update "
+                                      "your configuration to avoid "
+                                      "future errors.");
+               }
+            }
+         }
+         else if (section == "nodes")
+         {
+            // We will temporarily attempt to parse this in case it helps us
+            // determine the node's hostname to prevent clients from having
+            // lots of upgrade errors
+            Node node = resolveNode(-1, cluster_, line);
+            if (!node.empty())
+            {
+               legacyNodes.push_back(node);
+            }
+         }
+         else if (section == "config" || section.empty())
+         {
+            boost::regex re("\\s*([\\w\\d\\-]+)\\s*=\\s*([\\w\\d\\-\\.\\:]+)");
+            boost::smatch matches;
+            if (boost::regex_match(line, matches, re))
+            {
+               std::string name = matches[1];
+               if (name == "balancer")
+               {
+                  balancer = matches[2];
+               }
+               else if (name == "diagnostics")
+               {
+                  diagnostics = matches[2];
+               }
+               else if (name == kLauncherBalancingEnabled)
+               {
+                  launcherBalancingEnabled = matches[2];
+               }
+               else if (name == kLauncherBalancingCluster)
+               {
+                  launcherBalancingCluster = matches[2];
+               }
+               else if (name == kLauncherLocalProxy)
+               {
+                  launcherLocalProxy = matches[2];
+               }
+               else if (name == "timeout")
+               {
+                  connectionTimeout = matches[2];
+               }
+               else if (name == "verify-ssl-certs")
+               {
+                  verifySslCerts = matches[2];
+               }
+               else if (name == "www-host-name")
+               {
+                  wwwHostName = matches[2];
+               }
+               else if (name == "delete-node-on-exit")
+               {
+                  deleteNodeOnExit = matches[2];
+               }
+               else
+               {
+                  return systemError(
+                      boost::system::errc::protocol_error,
+                      "Unrecognized field: " + name + " in load_balancer file: " +
+                         configFile.getAbsolutePath(),
+                      ERROR_LOCATION);
                }
             }
             else
@@ -302,150 +305,159 @@ Error Config::read(bool reloadingConfig)
                return invalidLineError(line, ERROR_LOCATION);
             }
          }
-
-         // If legacy [nodes] section exists in config file, attempt to parse
-         // hostname from that. This code should eventually be removed.
-         if (wwwHostName.empty() && !legacyNodes.empty())
-         {
-            // determine the local ip
-            std::vector<core::system::posix::IpAddress> addresses;
-            error = core::system::ipAddresses(&addresses);
-            if (error)
-               return error;
-            BOOST_FOREACH (const core::system::posix::IpAddress address,
-                           addresses)
-            {
-               // create a temporary "node" that represents this host
-               Node localNode(address.Name, address.Address, wwwPort);
-
-               // find the node in the cluster that corresponds to it, if we can
-               auto clusterNode =
-                   std::find(legacyNodes.begin(), legacyNodes.end(), localNode);
-               if (clusterNode != legacyNodes.end())
-               {
-                  // note that we need to use the node we found in the cluster
-                  // (not the temporary node) since it will have the external
-                  // hostname
-                  wwwHostName = clusterNode->host + ":" + clusterNode->port;
-                  LOG_INFO_MESSAGE("Load balanced node name configured from legacy nodes list: " + wwwHostName);
-                  break;
-               }
-            }
-         }
-         else if (!wwwHostName.empty())
-         {
-            LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
-         }
-
-         if (!reloadingConfig)
-         {
-            error = initLocalNode(wwwHostName, dbConnection);
-            if (error)
-            {
-               error.addProperty("description", kConfigErrorDescription);
-               return error;
-            }
-         }
-
-         // do additional validation
-         if (clusterExistsPriorToNodeWithKeys)
-         {
-            // validate our keys match
-            error = validateSecureCookieKey(dbConnection);
-            if (error)
-               return error;  
-            error = validateLauncherKeys(dbConnection);
-            if (error)
-               return error;
-         }
-
-         if (!balancer.empty())
-         {
-            if (balancer == "sessions")
-               balancer_ = BalancerSessions;
-            else if (balancer == "system-load")
-               balancer_ = BalancerLoad;
-            else if (balancer == "user-hash")
-               balancer_ = BalancerHashed;
-            else if (balancer == "custom")
-            {
-               balancer_ = BalancerCustom;
-               balancerScript_ = getServerPathOption(kServerBalancerPath);
-               if (!balancerScript_.exists())
-               {
-                  return systemError(
-                      boost::system::errc::no_such_file_or_directory,
-                      "The load balancer type is 'custom' however the balancer "
-                      "script  (" +
-                          balancerScript_.getAbsolutePath() +
-                          ") is "
-                          "missing.",
-                      ERROR_LOCATION);
-               }
-            }
-            else
-            {
-               return systemError(
-                   boost::system::errc::invalid_argument,
-                   "Invalid value (" + balancer +
-                       ") for balancer in " kLoadBalancerConfig
-                       " (valid values are 'sessions', "
-                       "'system-load', 'user-hash', or 'custom')",
-                   ERROR_LOCATION);
-            }
-         }
-
-         if (!diagnostics.empty())
-         {
-            if (diagnostics == "stderr")
-            {
-               diagnostics_ = DiagnosticsStderr;
-            }
-            else if (diagnostics == "tmp")
-            {
-               diagnostics_ = DiagnosticsTmp;
-            }
-            else
-            {
-               return systemError(
-                   boost::system::errc::invalid_argument,
-                   "Invalid value (" + diagnostics +
-                       ") for diagnostics in " kLoadBalancerConfig
-                       " (valid values are 'stderr' and 'tmp')",
-                   ERROR_LOCATION);
-            }
-         }
          else
          {
-            diagnostics_ = DiagnosticsNone;
+            return invalidLineError(line, ERROR_LOCATION);
          }
-
-         if (!connectionTimeout.empty())
-         {
-            int timeout = safe_convert::stringTo<int>(connectionTimeout, 10);
-            if (timeout > 0)
-               connectionTimeout_ = boost::posix_time::seconds(timeout);
-            else
-               connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
-         }
-         else
-         {
-            connectionTimeout_ = boost::posix_time::seconds(10);
-         }
-
-         if (verifySslCerts.empty())
-            verifySslCerts_ = true;
-         else
-            verifySslCerts_ = (verifySslCerts != "0");
-
-         launcherBalancingEnabled_ = (launcherBalancingEnabled != "0");
-         launcherBalancingCluster_ = launcherBalancingCluster;
-
-         if (launcherLocalProxy.empty())
-            launcherLocalProxy_ = launcherBalancingEnabled_;
-         else
-            launcherLocalProxy_ = (launcherLocalProxy != "0");
       }
+
+      // If legacy [nodes] section exists in config file, attempt to parse
+      // hostname from that. This code should eventually be removed.
+      if (wwwHostName.empty() && !legacyNodes.empty())
+      {
+         // determine the local ip
+         std::vector<core::system::posix::IpAddress> addresses;
+         error = core::system::ipAddresses(&addresses);
+         if (error)
+            return error;
+         BOOST_FOREACH (const core::system::posix::IpAddress address,
+                        addresses)
+         {
+            // create a temporary "node" that represents this host
+            Node localNode(address.Name, address.Address, wwwPort);
+
+            // find the node in the cluster that corresponds to it, if we can
+            auto clusterNode =
+                std::find(legacyNodes.begin(), legacyNodes.end(), localNode);
+            if (clusterNode != legacyNodes.end())
+            {
+               // note that we need to use the node we found in the cluster
+               // (not the temporary node) since it will have the external
+               // hostname
+               wwwHostName = clusterNode->host + ":" + clusterNode->port;
+               LOG_INFO_MESSAGE("Load balanced node name configured from legacy nodes list: " + wwwHostName);
+               break;
+            }
+         }
+      }
+      else if (!wwwHostName.empty())
+      {
+         LOG_INFO_MESSAGE("Load balanced node name configured from wwwHostName: " + wwwHostName);
+      }
+
+      if (!reloadingConfig)
+      {
+         error = initLocalNode(wwwHostName, dbConnection);
+         if (error)
+         {
+            error.addProperty("description", kConfigErrorDescription);
+            return error;
+         }
+      }
+
+      // do additional validation
+      if (clusterExistsPriorToNodeWithKeys)
+      {
+         // validate our keys match
+         error = validateSecureCookieKey(dbConnection);
+         if (error)
+            return error;  
+         error = validateLauncherKeys(dbConnection);
+         if (error)
+            return error;
+      }
+
+      if (!balancer.empty())
+      {
+         if (balancer == "sessions")
+            balancer_ = BalancerSessions;
+         else if (balancer == "system-load")
+            balancer_ = BalancerLoad;
+         else if (balancer == "user-hash")
+            balancer_ = BalancerHashed;
+         else if (balancer == "custom")
+         {
+            balancer_ = BalancerCustom;
+            balancerScript_ = getServerPathOption(kServerBalancerPath);
+            if (!balancerScript_.exists())
+            {
+               return systemError(
+                   boost::system::errc::no_such_file_or_directory,
+                   "The load balancer type is 'custom' however the balancer "
+                   "script  (" +
+                       balancerScript_.getAbsolutePath() +
+                       ") is "
+                       "missing.",
+                   ERROR_LOCATION);
+            }
+         }
+         else
+         {
+            return systemError(
+                boost::system::errc::invalid_argument,
+                "Invalid value (" + balancer +
+                    ") for balancer in " kLoadBalancerConfig
+                    " (valid values are 'sessions', "
+                    "'system-load', 'user-hash', or 'custom')",
+                ERROR_LOCATION);
+         }
+      }
+
+      if (!diagnostics.empty())
+      {
+         if (diagnostics == "stderr")
+         {
+            diagnostics_ = DiagnosticsStderr;
+         }
+         else if (diagnostics == "tmp")
+         {
+            diagnostics_ = DiagnosticsTmp;
+         }
+         else
+         {
+            return systemError(
+                boost::system::errc::invalid_argument,
+                "Invalid value (" + diagnostics +
+                    ") for diagnostics in " kLoadBalancerConfig
+                    " (valid values are 'stderr' and 'tmp')",
+                ERROR_LOCATION);
+         }
+      }
+      else
+      {
+         diagnostics_ = DiagnosticsNone;
+      }
+
+      if (!connectionTimeout.empty())
+      {
+         int timeout = safe_convert::stringTo<int>(connectionTimeout, 10);
+         if (timeout > 0)
+            connectionTimeout_ = boost::posix_time::seconds(timeout);
+         else
+            connectionTimeout_ = boost::posix_time::time_duration(boost::posix_time::pos_infin);
+      }
+      else
+      {
+         connectionTimeout_ = boost::posix_time::seconds(10);
+      }
+
+      if (verifySslCerts.empty())
+         verifySslCerts_ = true;
+      else
+         verifySslCerts_ = (verifySslCerts != "0");
+
+      launcherBalancingEnabled_ = (launcherBalancingEnabled != "0");
+      launcherBalancingCluster_ = launcherBalancingCluster;
+
+      if (launcherLocalProxy.empty())
+         launcherLocalProxy_ = launcherBalancingEnabled_;
+      else
+         launcherLocalProxy_ = (launcherLocalProxy != "0");
+
+      if (deleteNodeOnExit.empty())
+         deleteNodeOnExit_ = false;
+      else
+         deleteNodeOnExit_ = (deleteNodeOnExit != "0");
 
       if (localNode_.dbStatus == DbNodeStatus::Starting)
       {
@@ -638,22 +650,37 @@ Error Config::deleteNode(const std::string& id, Node* pNode)
 // public wrapper function for safely updating the node's status to offline
 void Config::stopLocalNode()
 {
-   LOCK_MUTEX(mutex_)
+   // Declare dbConnection in a new block so it's freed before updateNodeStatus gets another one
+   boost::shared_ptr<IConnection> dbConnection;
+
+   Node localNode = config().localNode();
+   Error error = verifyConnection(&dbConnection, "Failed to stop local node in database");
+   if (error)
    {
-      // Declare dbConnection in a new block so it's freed before updateNodeStatus gets another one
-      boost::shared_ptr<IConnection> dbConnection;
-      Error error = verifyConnection(&dbConnection, "Failed to stop local node in database");
-      if (error)
-      {
-         LOG_ERROR(error);
-      }
-      // only set status to offline if we are online,
-      // otherwise we want error message to remain in the status
-      else if (localNode_.dbStatus == DbNodeStatus::Starting ||
-               localNode_.dbStatus == DbNodeStatus::Online)
-         config().updateNodeStatus(DbNodeStatus::Offline, dbConnection);
+      LOG_ERROR(error);
    }
-   END_LOCK_MUTEX
+   // only set status to offline if we are online,
+   // otherwise we want error message to remain in the status
+   else
+   {
+      if (deleteNodeOnExit_)
+      {
+         if (!localNode.empty())
+         {
+            Error delError = deleteNodeDb(localNode.id, dbConnection);
+            if (delError) 
+            {
+               error.addProperty("op","delete-node-on-exit");
+               LOG_ERROR(delError);
+            }
+            else
+               LOG_DEBUG_MESSAGE("Deleted node: " + localNode.id + " on server exit");
+         }
+      }
+      else if (localNode.dbStatus == DbNodeStatus::Starting ||
+               localNode.dbStatus == DbNodeStatus::Online)
+         updateNodeStatus(DbNodeStatus::Offline, dbConnection);
+   }
 }
 
 std::set<std::string> Config::ipAddresses() const
@@ -1216,9 +1243,9 @@ Error Config::rereadNodes(std::vector<Node>* pNodes)
    std::string nodeStr;
    for (const Node& node : newNodes)
    {
-      if (!first) nodeStr += ",";
+      if (!first) nodeStr += ", ";
       first = false;
-      nodeStr += node.host;
+      nodeStr += node.toDebugString();
    }
    *pNodes = newNodes;
    LOG_DEBUG_MESSAGE("Result load balanced nodes: " + nodeStr);
@@ -1226,7 +1253,15 @@ Error Config::rereadNodes(std::vector<Node>* pNodes)
    return Success();
 }
 
-bool Config::isValidNode(const std::string hostAndPort) const
+/*
+ * Determine whether to use a node specified in the session-route-cookie, host_node query param and
+ * whether to send the node distributed events.
+ * Since the main downside of trusting a node is an error in the logs, return 'true' with some grace time
+ * in case the database is temporarily down. But if a node has not checked in for a while, it's gone no matter what
+ * it's status in the db. It might refer to a k8s pod that has been stopped and so that node will never
+ * return and might refer to an invalid ip-address.
+ */
+bool Config::isValidNode(const std::string& hostAndPort, const std::string& opName) const
 {
    std::size_t cpos = hostAndPort.find(':');
    std::string hostName;
@@ -1242,10 +1277,47 @@ bool Config::isValidNode(const std::string hostAndPort) const
       BOOST_FOREACH(const Node& node, nodes_)
       {
          if (node.host == hostName)
-            return true;
+         {
+            if (node == localNode_)
+               return true;
+
+            using namespace boost::posix_time;
+
+            ptime lastSeenTime = node.getLastSeenTime();
+            if (lastSeenTime == not_a_date_time)
+            {
+               LOG_ERROR_MESSAGE("Load balanced node with missing last seen time: " + node.toDebugString() + " for: " + opName);
+            }
+            else
+            {
+               time_duration timeSinceSeen(second_clock::universal_time() - lastSeenTime);
+               // The node should have checked in within 20m and so probably has crashed or stopped - doesn't matter what state
+               if (timeSinceSeen > minutes(4 * server_core::database::getNodeCheckinMinutes()))
+               {
+                  LOG_DEBUG_MESSAGE("Ignoring stale load balanced node: " + node.toDebugString() + " for: " + opName);
+                  return false;
+               }
+
+               // node recently shutdown so try it just in case rworkspaces/rsession is still running
+               if (node.dbStatus == DbNodeStatus::Offline && timeSinceSeen < minutes(server_core::database::getNodeCheckinMinutes()))
+               {
+                  LOG_DEBUG_MESSAGE("Trying recently offline node: " + node.toDebugString() + " for: " + opName);
+                  return true;
+               }
+            }
+
+            if (node.dbStatus == DbNodeStatus::Online)
+               return true;
+
+            LOG_DEBUG_MESSAGE("Ignoring invalid route-cookie for node: " + node.toDebugString() + " for: " + opName);
+
+            return false;
+         }
       }
    }
    END_LOCK_MUTEX
+
+   LOG_DEBUG_MESSAGE("Ignoring invalid route-cookie for node not in the cluster: " + hostAndPort + " for: " + opName);
 
    return false;
 }
@@ -1260,7 +1332,7 @@ const std::string Config::debugNodeList() const
       {
          if (!first) result += ", ";
          first = false;
-         result += node.host;
+         result += node.toDebugString();
       }
    }
    END_LOCK_MUTEX
