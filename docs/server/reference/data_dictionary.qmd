@@ -66,11 +66,14 @@ The `cluster` and `node` tables are only available in PostgreSQL, since SQLite c
 
 The `cluster` table stores information about a cluster in a load-balanced configuration.
 
-| Column Name | Type | Can be Null | Description                                                                                                         |
-|-------------|------|:-----------:|---------------------------------------------------------------------------------------------------------------------|
-| id^⁕^       | Text |    No       | A unique ID representing the cluster.                                                                               |
-| key_hash    | Text |   Yes       | A hash of the cluster's `secure-cookie-key` value. Used to ensure that all nodes in the cluster have matching keys. |
-| protocol    | Text |   Yes       | The protocol used to communicate among nodes in the cluster. Must be one of `http`, `https`, or `https no verify`.  |
+| Column Name       | Type | Can be Null | Description                                                                                                         |
+|-------------------|------|:-----------:|---------------------------------------------------------------------------------------------------------------------|
+| id^⁕^             | Text |    No       | A unique ID representing the cluster.                                                                               |
+| key_hash          | Text |   Yes       | A hash of the cluster's `secure-cookie-key` value. Used to ensure that all nodes in the cluster have matching keys. |
+| protocol          | Text |   Yes       | The protocol used to communicate among nodes in the cluster. Must be one of `http`, `https`, or `https no verify`.  |
+| secure_cookie_key | Text |   Yes       | The cluster's secure cookie key used for secure communication.                                                      |
+| launcher_pem      | Text |   Yes       | The cluster's private launcher key. Used to securely communicate across launcher sessions.                          |
+| launcher_pub      | Text |   Yes       | The cluster's public launcher key. Used to securely communicate across launcher sessions.                           |
 
 ^⁕^ Primary Key
 
