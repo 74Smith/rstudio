@@ -38,7 +38,8 @@ namespace user_service {
 namespace {
 
 static constexpr const char* kSelectFromKeyQuery =
-    "SELECT * FROM user_service_tokens WHERE key = :val";
+    "SELECT key, name, created, expires, last_used, access_level, permission "
+    "FROM user_service_tokens WHERE key = :val";
 
 boost::shared_ptr<IConnection> getDatabaseConnection()
 {
