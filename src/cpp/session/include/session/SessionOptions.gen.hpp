@@ -57,6 +57,7 @@ protected:
                 boost::program_options::options_description* pGit,
                 boost::program_options::options_description* pUser,
                 boost::program_options::options_description* pCopilot,
+                boost::program_options::options_description* pDatabricks,
                 boost::program_options::options_description* pMisc,
                 std::string* pSaveActionDefault,
                 int* wwwSameSite,
@@ -421,6 +422,11 @@ protected:
       value<bool>(&copilotEnabled_)->default_value(false),
       "Indicates whether or not GitHub Copilot integration can be enabled.");
 
+   pDatabricks->add_options()
+      ("databricks-enabled",
+      value<bool>(&databricksEnabled_)->default_value(false),
+      "Indicates whether or not Databricks integration can be enabled.");
+
    pMisc->add_options();
 
    FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile("rsession configuration", "rsession.conf");
@@ -536,6 +542,7 @@ public:
    bool showUserIdentity() const { return showUserIdentity_; }
    std::string launcherToken() const { return launcherToken_; }
    bool copilotEnabled() const { return copilotEnabled_; }
+   bool databricksEnabled() const { return databricksEnabled_; }
 
 
 protected:
@@ -647,6 +654,7 @@ protected:
    std::string scopeId_;
    std::string launcherToken_;
    bool copilotEnabled_;
+   bool databricksEnabled_;
    virtual bool allowOverlay() const { return false; };
 };
 

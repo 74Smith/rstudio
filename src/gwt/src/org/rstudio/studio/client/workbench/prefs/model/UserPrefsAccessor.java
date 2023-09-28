@@ -3576,6 +3576,18 @@ public class UserPrefsAccessor extends Prefs
          false);
    }
 
+   /**
+    * When enabled, RStudio will enable Databricks.
+    */
+   public PrefValue<Boolean> databricksPaneEnabled()
+   {
+      return bool(
+             "databricks_pane_enabled",
+             _constants.databricksPaneEnabledTitle(),
+             _constants.databricksPaneEnabledDescription(),
+             false);
+   }
+
    public void syncPrefs(String layer, JsObject source)
    {
       if (source.hasKey("run_rprofile_on_resume"))
@@ -4078,6 +4090,8 @@ public class UserPrefsAccessor extends Prefs
          copilotTabKeyBehavior().setValue(layer, source.getString("copilot_tab_key_behavior"));
       if (source.hasKey("copilot_indexing_enabled"))
          copilotIndexingEnabled().setValue(layer, source.getBool("copilot_indexing_enabled"));
+      if (source.hasKey("databricks_pane_enabled"))
+         databricksPaneEnabled().setValue(layer, source.getBool("databricks_pane_enabled"));
    }
    public List<PrefValue<?>> allPrefs()
    {
@@ -4332,6 +4346,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(copilotCompletionsDelay());
       prefs.add(copilotTabKeyBehavior());
       prefs.add(copilotIndexingEnabled());
+      prefs.add(databricksPaneEnabled());
       return prefs;
    }
    

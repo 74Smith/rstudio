@@ -65,6 +65,7 @@ public class PreferencesDialog extends PreferencesDialogBase<UserPrefs>
                             AccessibilityPreferencesPane accessibility,
                             PythonPreferencesPane python,
                             CopilotPreferencesPane copilot,
+                            DatabricksPreferencesPane databricks,
                             ApplicationQuit quit,
                             GlobalDisplay globalDisplay,
                             UserPrefs userPrefs,
@@ -90,7 +91,8 @@ public class PreferencesDialog extends PreferencesDialogBase<UserPrefs>
                   publishing,
                   terminal,
                   accessibility,
-                  copilot));
+                  copilot,
+                  databricks));
       
       session_ = session;
       server_ = server;
