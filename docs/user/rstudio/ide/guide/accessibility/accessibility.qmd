@@ -9,7 +9,7 @@ Some features discussed are specific to RStudio Desktop or RStudio Server: if RS
 
 For the purposes of this discussion, "RStudio Server" encompasses both RStudio Server Open Source and Posit Workbench (previously RStudio Workbench or RStudio Server Pro).
 
-Email accessibility-related questions and comments to [accessibility\@rstudio.com](mailto:accessibility@rstudio.com).
+Email accessibility-related questions and comments to [accessibility\@posit.co](mailto:accessibility@posit.co).
 
 ## Zoom level
 
