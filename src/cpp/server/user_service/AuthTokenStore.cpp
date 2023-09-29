@@ -324,7 +324,9 @@ Error AuthTokenStore::loadTokensFromConnection()
                          "Failed to get database connection",
                          ERROR_LOCATION);
 
-   Query query = connection->query("SELECT * FROM user_service_tokens");
+   Query query =
+       connection->query("SELECT key, name, created, expires, last_used, "
+                         "access_level, permission FROM user_service_tokens");
    Rowset rows;
    Error error = connection->execute(query, rows);
    if (error)
