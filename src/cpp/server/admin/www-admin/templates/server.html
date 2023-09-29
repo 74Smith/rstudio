@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+   <meta charset="utf-8">
+   <title>Posit Workbench - #host#</title>
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <base target="_blank"/>
+
+   <link href="/images/Posit-Product_workbench-favicon.svg" rel="shortcut icon">
+   <link href="external/bootstrap-2.3.2/css/bootstrap.min.css" rel="stylesheet">
+   <link href="external/datatables-1.9.4/css/DT_bootstrap.css" rel="stylesheet">
+   <link href="external/font-awesome-3.2.0/css/font-awesome.min.css" rel="stylesheet">
+   <link href="css/admin.css" rel="stylesheet">
+
+   <script src="external/jquery-3.5.1/jquery-3.5.1.min.js"></script>
+   <script src="external/bootstrap-2.3.2/js/bootstrap.min.js"></script>
+   <script src="external/bootbox-3.3.0/bootbox.min.js"></script>
+   <script src="external/datatables-1.9.4/js/jquery.dataTables.min.js"></script>
+   <script src="external/datatables-1.9.4/js/DT_bootstrap.js"></script>
+   <script src="external/datatables-1.9.4/js/dataTables.fnSetFilteringDelay.js"></script>
+   <script src="external/datatables-1.9.4/js/dataTables.fnStandingRedraw.js"></script>
+   <script src="external/jquery-cookie-1.3.1/jquery.cookie.js"></script>  
+   <script src="js/admin.js"></script>
+</head>
+
+<body>
+   <!-- Top navigation bar -->
+   <div class="navbar navbar-fixed-top">
+   <div class="navbar-inner">
+      <form id="sign-out" method="post" action="../auth-sign-out" target="_self">
+      <input type="hidden" id="csrf-token" name="#csrf_token_meta#" value="#csrf_token#" />
+      <div class="container">
+         <a class="brand pull-left" target="_self" href="dashboard">&nbsp;Posit Workbench</a>
+         <ul id="main-nav" class="nav">
+            <li><a target="_self" href="dashboard"><i class="icon-fixed-width icon-dashboard"></i>Dashboard</a></li>
+            <li><a target="_self" href="sessions"><i class="icon-fixed-width icon-cogs"></i>Sessions</a></li>
+            <li><a target="_self" href="users"><i class="icon-fixed-width icon-user"></i>Users</a></li>
+            <li><a target="_self" href="stats"><i class="icon-fixed-width icon-bar-chart"></i>Stats</a></li>
+            <li><a target="_self" href="logs"><i class="icon-fixed-width icon-file-text-alt"></i>Logs</a></li>
+            <li class="active"><a target="_self" href="server"><i class="icon-fixed-width icon-file-text-alt"></i>Server</a></li>
+         </ul>
+         <span class="navbar-text pull-right">
+             #username# | <a href="#" target="_self" onclick="document.forms['sign-out'].submit();">Sign out</a>
+         </span>
+      </div>
+   </form>
+   </div>
+   </div>
+
+   <!-- Page contents -->
+   <div class="container-fluid">
+   <div class="row-fluid">
+   <div class="span10 offset1 tab-content">
+      <div class="admin-section-header">Server Requests</div>
+      <div class="admin-sub-header">
+        This interval
+      </div>
+      <div class="dataTables_info">
+         #!request_info#
+      </div>
+      <div class="admin-sub-header">
+         Requests inflight
+      </div>
+      <div class="dataTables_info">
+         #!current_request_table#
+      </div>
+      <div class="dataTables_info">
+         Total requests since process start: #total_requests#
+      </div>
+      <form action="server" target="_self">
+        <input class="admin-button" type="submit" value="Refresh">
+      </form>
+      <div class="admin-section-header">Server Logging</div>
+      <div class="admin-form-status">
+         #server_form_status#
+      </div>
+      <div class="admin-section-desc">
+         Temporarily change log-level for running rserver process only. Update logging.conf for other programs and to save changes.
+      </div>
+      <form action="server" method="GET" target="_self">
+        <span class="admin-form-label">File log level</span>
+        <select name="fileLogLevel">
+           <option value="error" #file_log_error_sel#>Error</option>
+           <option value="warning" #file_log_warning_sel#>Warning</option>
+           <option value="info" #file_log_info_sel#>Info</option>
+           <option value="debug" #file_log_debug_sel#>Debug</option>
+           <option value="off" #file_log_off_sel#>Off</option>
+        </select>
+        <br/>
+        <span class="admin-form-label">Stderr log level</span>
+        <select name="stderrLogLevel">
+           <option value="error" #stderr_log_error_sel#>Error</option>
+           <option value="warning" #stderr_log_warning_sel#>Warning</option>
+           <option value="info" #stderr_log_info_sel#>Info</option>
+           <option value="debug" #stderr_log_debug_sel#>Debug</option>
+           <option value="off" #stderr_log_off_sel#>Off</option>
+        </select>
+        <br/>
+        <input class="admin-button" type="submit" value="Update log levels">
+      </form>
+   </div>
+   </div>
+   </div>
+
+</body>
+
+</html>

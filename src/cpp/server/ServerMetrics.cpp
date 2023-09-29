@@ -91,7 +91,7 @@ public:
       {
          boost::posix_time::time_duration handlerDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
          if (handlerDuration.total_milliseconds() > 100)
-            LOG_DEBUG_MESSAGE("Slow request handler for: " + request.debugInfo() + " spent: " + std::to_string(handlerDuration.total_milliseconds()) + " on thread");
+            LOG_DEBUG_MESSAGE("Slow request handler for: " + request.debugInfo() + " spent: " + std::to_string(handlerDuration.total_milliseconds()) + "ms on thread");
       }
    }
 

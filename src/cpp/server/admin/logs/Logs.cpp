@@ -41,16 +41,9 @@ namespace logs {
 
 namespace {
 
-const char * const kUserQueryParam = "user";
-
-FilePath currentLogFilePath()
+FilePath monitorLogFilePath()
 {
    return options().logPath().completeChildPath(kMonitorLogFileStem ".log");
-}
-
-FilePath rotatedLogFilePath()
-{
-   return options().logPath().completeChildPath(kMonitorLogFileStem ".rotated.log");
 }
 
 Error readLogFile(const FilePath& logFilePath, std::vector<std::string>* pLines)
@@ -61,22 +54,35 @@ Error readLogFile(const FilePath& logFilePath, std::vector<std::string>* pLines)
       return Success();
 }
 
-void readLogFiles(std::vector<std::string>* pLogEntries)
+// is there a common util for this?
+std::string removeExtension(const std::string& fileName)
+{
+   std::string::size_type pos = fileName.find_last_of('.');
+   if (pos != std::string::npos)
+      return fileName.substr(0, pos);
+    return fileName;
+}
+
+void readLogFiles(core::FilePath logFilePath, const int rotateNum, std::vector<std::string>* pLogEntries)
 {
    // read the logs
    std::vector<std::string> entries;
-   Error error = readLogFile(currentLogFilePath(), &entries);
-   if (error)
-      LOG_ERROR(error);
-   error = readLogFile(rotatedLogFilePath(), pLogEntries);
+   Error error = readLogFile(logFilePath, &entries);
    if (error)
       LOG_ERROR(error);
 
-   // combine the vectors together then reverse them
-   pLogEntries->insert(pLogEntries->end(), entries.begin(), entries.end());
+   for (int i = 1; i <= rotateNum; i++)
+   {
+      core::FilePath rotatedPath(removeExtension(logFilePath.getAbsolutePath()) + "." + std::to_string(i) + ".log");
+      error = readLogFile(rotatedPath, pLogEntries);
+      if (error)
+         LOG_ERROR(error);
+
+      // combine the vectors together then reverse them
+      pLogEntries->insert(pLogEntries->end(), entries.begin(), entries.end());
+   }
    std::reverse(pLogEntries->begin(), pLogEntries->end());
 }
-
 
 bool isProSourceLocation(const std::string& loc)
 {
@@ -289,11 +295,6 @@ std::string htmlForEntry(const LogEntry& logEntry)
 
 }
 
-bool doesNotContain(const std::string& input, const std::string& term)
-{
-   return !boost::algorithm::contains(input, term);
-}
-
 void adjustTimeStrings(std::vector<std::string>& entries)
 {
    boost::posix_time::time_duration tzOffset = date_time::getUtcOffset();
@@ -319,21 +320,48 @@ void adjustTimeStrings(std::vector<std::string>& entries)
    }
 }
 
+bool userLogInvisibleFilter(const std::string& logLine, const std::string& username)
+{
+   if (username.empty())
+      return false;
+
+   // eliminate most of the log lines from the rest of the tests
+   if (!boost::algorithm::contains(logLine, username))
+      return true;
+
+   // just in case the username is like 'bug' and picks up weird stuff?  Maybe not necessary?
+   if (boost::algorithm::contains(logLine, "rsession-" + username))
+      return false;
+   if (boost::algorithm::contains(logLine, "(" + username + ":"))
+      return false;
+   if (boost::algorithm::contains(logLine, "rworkspaces-" + username))
+      return false;
+   if (boost::algorithm::contains(logLine, "user: " + username))
+      return false;
+
+   return true;
+}
+
 void logDataSourceHandler(const http::Request& request,
                           http::Response* pResponse)
 {
    // read the log files
    std::vector<std::string> entries;
-   readLogFiles(&entries);
+   std::string logFileName = request.queryParamValue("logFileName");
+   core::FilePath logFilePathName = getLogFilePath(logFileName);
+   int fileCount = request.queryParamValue<int>("fileCount", 1);
+   // We could look at the log file sizes and base it on that?
+   if (fileCount > 5)
+      fileCount = 5;
+   readLogFiles(logFilePathName, fileCount, &entries);
 
    // perform username filter if a user query param is specified
    std::string username = request.queryParamValue(kUserQueryParam);
    if (!username.empty())
    {
-      std::string term = "rsession-" + username;
       entries.erase(std::remove_if(entries.begin(),
                                    entries.end(),
-                                   boost::bind(doesNotContain, _1, term)),
+                                   boost::bind(userLogInvisibleFilter, _1, username)),
                     entries.end());
    }
 
@@ -347,15 +375,22 @@ void logDataSourceHandler(const http::Request& request,
    }
 
    // forward request to log data source
-   LogsDataTable().handleRequest(request, entries, pResponse);
+   LogsDataTable(username, true, logFileName).handleRequest(request, entries, pResponse);
 }
 
 } // anonymous namespace
 
+core::FilePath getLogFilePath(const std::string& logFileName)
+{
+   // monitor shows errors/warnings across all processes so it a good default
+   if (logFileName.empty() || logFileName == "monitor")
+      return monitorLogFilePath();
 
+   // use the log dir for this process to find the others
+   return core::FilePath(options().serverLogDir()).completePath(logFileName + ".log");
+}
 
-
-LogsDataTable::LogsDataTable(const std::string& username, bool includeHeader)
+LogsDataTable::LogsDataTable(const std::string& username, bool includeHeader, const std::string& logFileName)
    : DataTable<std::string>(
         "logs",
         "Log Messages (most recent entries first)",
@@ -366,7 +401,8 @@ LogsDataTable::LogsDataTable(const std::string& username, bool includeHeader)
         SortSpec(),
         includeHeader,
         -1), //  no auto-refresh
-     username_(username)
+     username_(username),
+     logFileName_(logFileName)
 {
 }
 
@@ -386,16 +422,22 @@ json::Object LogsDataTable::rowAsJson(const std::string& row) const
 
 std::string LogsDataTable::dataSourceQueryString() const
 {
+   if (username_.empty() && logFileName_.empty())
+      return std::string();
+
+   std::string res = "?";
+
    if (!username_.empty())
    {
-      boost::format fmt("?%1%=%2%");
-      return boost::str(fmt % kUserQueryParam
-                            % http::util::urlEncode(username_));
+      res += kUserQueryParam;
+      res += "=" + http::util::urlEncode(username_);
    }
-   else
+   if (!logFileName_.empty())
    {
-      return std::string();
+      if (res != "?") res += "&";
+      res += "logFileName=" + http::util::urlEncode(logFileName_);
    }
+   return res;
 }
 
 std::vector<LogsDataTable::Column> LogsDataTable::columns()

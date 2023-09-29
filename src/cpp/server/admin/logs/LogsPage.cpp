@@ -26,11 +26,38 @@ namespace logs {
 
 namespace  {
 
-Error renderLogs(const core::http::Request&, std::ostream& ostr)
+std::string s_logFileNames[] = {"monitor", "rserver", "rserver-launcher", "rserver-http-access", "rserver-acls", "rserver-pam",
+                                "rserver-saml", "rserver-openid", "rserver-admin", "rserver-session-reaper"};
+
+}
+
+void initLogFileVars(std::map<std::string,std::string>& vars, const std::string& logFileName)
+{
+   vars["logFileName"] = logFileName;
+  // Compute #logFileName_atts# for each log file based on if it's current and exists - used in templates/logs.html
+   for (const std::string& logFile : s_logFileNames)
+   {
+      std::string atts;
+      if (logFile == logFileName || (logFile == "monitor" && logFileName.empty()))
+         atts = "selected ";
+      if (!getLogFilePath(logFile).exists())
+         atts += "disabled";
+      vars[ logFile + "_atts" ] = atts;
+   }
+}
+
+namespace  {
+
+Error renderLogs(const core::http::Request& request, std::ostream& ostr)
 {
    // render template
    std::map<std::string,std::string> vars;
-   vars["datatable"] = LogsDataTable().tableHTML();
+   std::string logFileName = request.queryParamValue(kLogFileNameQueryParam);
+   std::string username = request.queryParamValue(kUserQueryParam);
+   vars["datatable"] = LogsDataTable(username, true, logFileName).tableHTML();
+
+   initLogFileVars(vars, logFileName);
+
    FilePath logsTemplate = rstudio::admin::options().wwwPath().completeChildPath("templates/logs.html");
    return core::text::renderTemplate(logsTemplate, vars, ostr);
 }

@@ -42,7 +42,7 @@ Error renderView(const std::string& name,
    return core::text::renderTemplate(userTemplate, vars, ostr);
 }
 
-Error renderStatsView(const std::string& username, std::ostream& ostr)
+Error renderStatsView(const std::string& username, const std::string& logFileName, std::ostream& ostr)
 {
    // render template
    using namespace admin::utils;
@@ -52,10 +52,13 @@ Error renderStatsView(const std::string& username, std::ostream& ostr)
    return renderView("stats", vars, ostr);
 }
 
-Error renderLogsView(const std::string& username, std::ostream& ostr)
+Error renderLogsView(const std::string& username, const std::string& logFileName, std::ostream& ostr)
 {
    std::map<std::string,std::string> vars;
-   vars["datatable"] = admin::logs::LogsDataTable(username, false).tableHTML();
+   vars["username"] = username;
+   vars["datatable"] = admin::logs::LogsDataTable(username, false, logFileName).tableHTML();
+   logs::initLogFileVars(vars, logFileName);
+
    return renderView("logs", vars, ostr);
 }
 
@@ -167,9 +170,11 @@ Error getUsernameFromRequest(const core::http::Request& request,
 Error renderUser(const core::http::Request& request, std::ostream& ostr)
 {
    // determine the user
-   std::string username = request.queryParamValue("user");
+   std::string username = request.queryParamValue(logs::kUserQueryParam);
    if (username.empty())
       return pathNotFoundError(ERROR_LOCATION);
+
+   std::string logFileName = request.queryParamValue(logs::kLogFileNameQueryParam);
 
    // build the impersonate button (if we have the right privs)
    std::string impersonateButton;
@@ -178,7 +183,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 
    // determine the view render function
    std::string view = request.queryParamValue("view");
-   boost::function<Error(const std::string&, std::ostream&)> viewRenderFn;
+   boost::function<Error(const std::string&, const std::string&, std::ostream&)> viewRenderFn;
    if (view == "stats")
       viewRenderFn = renderStatsView;
    else if (view == "logs")
@@ -188,7 +193,7 @@ Error renderUser(const core::http::Request& request, std::ostream& ostr)
 
    // render the view
    std::ostringstream viewOstr;
-   Error error = viewRenderFn(username, viewOstr);
+   Error error = viewRenderFn(username, logFileName, viewOstr);
    if (error)
       return error;
 
