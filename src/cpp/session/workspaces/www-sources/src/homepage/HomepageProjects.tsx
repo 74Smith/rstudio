@@ -18,13 +18,19 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
     return <Project project={ p } key={ p.id } onNavigate={ navigateProject } />;
   });
 
-  if (projects.length < 1 && !model.launcher_sessions) {
-    const newProjectLambda = () => { navigate(model.new_project_url); };
-    projects.push(
-      <a key="new-project" href="#" onClick={ newProjectLambda }>
-        <ProjectTutorial />
-      </a>
-    );
+  if (projects.length < 1) {
+    if (!model.launcher_sessions) {
+      const newProjectLambda = () => { navigate(model.new_project_url); };
+      projects.push(
+        <a key="new-project" href="#" onClick={ newProjectLambda }>
+          <ProjectTutorial />
+        </a>
+      );
+    } else {
+      projects.push(
+        <div className="visuallyHidden" role="listitem">No projects</div>
+      );
+    }
   }
 
 
