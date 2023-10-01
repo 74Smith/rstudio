@@ -18,9 +18,11 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
     return <Project project={ p } key={ p.id } onNavigate={ navigateProject } />;
   });
 
+  const newProjectLambda = () => { navigate(model.new_project_url); };
+  const openProjectLambda = () => { navigate(model.open_project_url); };
+
   if (projects.length < 1) {
     if (!model.launcher_sessions) {
-      const newProjectLambda = () => { navigate(model.new_project_url); };
       projects.push(
         <div role="listitem">
           <a key="new-project" href="#" onClick={ newProjectLambda }>
@@ -35,7 +37,6 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
     }
   }
 
-
   return (
     <div id="projectsList" className="section extraMarginBottom ">
       <div className="sectionTitle flex">
@@ -44,15 +45,13 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
         </div>
         { !model.launcher_sessions && enabled ? (
           <div className="actionBar inline showTitles">
-            <button id="newProjectBtn" className="action newProject emphasize" type="button">
-              <a className="actionTitle" href={ model.new_project_url }>
-                New Project
-              </a>
+            <button id="newProjectBtn" className="action newProject emphasize" type="button"
+              onClick={ newProjectLambda }>
+              New Project
             </button>
-            <button id="openProjectBtn" className="action openProject" type="button">
-              <a className="actionTitle" href={ model.open_project_url }>
+            <button id="openProjectBtn" className="action openProject" type="button"
+              onClick={ openProjectLambda }>
                 Open Project
-              </a>
             </button>
           </div>
         ) : null }
