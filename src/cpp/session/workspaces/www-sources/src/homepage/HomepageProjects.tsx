@@ -24,7 +24,7 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
   if (projects.length < 1) {
     if (!model.launcher_sessions) {
       projects.push(
-        <div role="listitem">
+        <div key="new-project-li" role="listitem">
           <a key="new-project" href="#" onClick={ newProjectLambda }>
             <ProjectTutorial />
           </a>
@@ -32,7 +32,7 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
       );
     } else {
       projects.push(
-        <div className="visuallyHidden" role="listitem">No projects</div>
+        <div key="no-projects" className="visuallyHidden" role="listitem">No projects</div>
       );
     }
   }
