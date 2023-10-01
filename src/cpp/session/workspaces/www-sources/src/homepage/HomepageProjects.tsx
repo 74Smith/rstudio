@@ -22,9 +22,11 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
     if (!model.launcher_sessions) {
       const newProjectLambda = () => { navigate(model.new_project_url); };
       projects.push(
-        <a key="new-project" href="#" onClick={ newProjectLambda }>
-          <ProjectTutorial />
-        </a>
+        <div role="listitem">
+          <a key="new-project" href="#" onClick={ newProjectLambda }>
+            <ProjectTutorial />
+          </a>
+        </div>
       );
     } else {
       projects.push(
