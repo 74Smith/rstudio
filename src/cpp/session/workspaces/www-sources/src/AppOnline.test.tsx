@@ -29,6 +29,9 @@ import { AUTO_JOIN_TRAN_DELAY } from './client/Timing';
 
 import { navigate } from './client/Navigation';
 import { RStudio } from './client/Workbenches';
+
+import './client/Notification.mock';
+
 jest.mock('./client/Navigation');
 jest.setTimeout(5000);
 
