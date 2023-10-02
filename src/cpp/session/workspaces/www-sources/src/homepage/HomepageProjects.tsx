@@ -24,8 +24,8 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
   if (projects.length < 1) {
     if (!model.launcher_sessions) {
       projects.push(
-        <div key="new-project-li" role="listitem">
-          <a key="new-project" href="#" onClick={ newProjectLambda }>
+        <div key="new-project" role="listitem">
+          <a href="#" onClick={ newProjectLambda }>
             <ProjectTutorial />
           </a>
         </div>
