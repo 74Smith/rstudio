@@ -383,13 +383,13 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
               <input 
                 type="checkbox" 
                 role="checkbox" 
-                aria-label="enable auto-join"
+                id="autoJoinCheckbox"
                 aria-disabled={ disableDismiss }
                 checked={ this.state.autoJoin }
                 onChange={ this.onAutoJoinInputChanged }
                 disabled={ disableDismiss }
               />
-              <span style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
+              <label htmlFor="autoJoinCheckbox" style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</label>
             </div>
             { !disableNotifications && <div
               id="modal-notification-button"
