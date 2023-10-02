@@ -883,6 +883,7 @@ export default class HomepageClient extends EventTarget {
 
       if (!this.pendingAutoJoin) { continue; }
       if (session.id !== this.pendingAutoJoin.id) { continue; }
+      if (failed) { this.setPendingAutoJoin(); continue; }
 
       this.pendingAutoJoin.activity_state = session.activity_state;
       this.pendingAutoJoin.status_detail = session.status_detail ?? '';

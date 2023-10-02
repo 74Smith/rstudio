@@ -29,9 +29,6 @@ import { AUTO_JOIN_TRAN_DELAY } from './client/Timing';
 
 import { navigate } from './client/Navigation';
 import { RStudio } from './client/Workbenches';
-
-import './client/Notification.mock';
-
 jest.mock('./client/Navigation');
 jest.setTimeout(5000);
 
@@ -82,6 +79,84 @@ test('render full app with launcher model online (smoke test)', async () => {
     const output = render(<App client={ client } page="home" resumeSession="" projectId=""/>);
     output;
   });
+});
+
+test('hide auto-join indicator on session start failure', async () => {
+  const mockServer = newServer({ launchDelay: 0.5, operationDelay: 0.5 });
+  mockServer.onLaunchSession = () => {
+    return false;
+  };
+
+  const port = PORT++;
+  const prefix = `http://localhost:${port}`;
+  await mockServer.setPort(port, true);
+
+  const client = newClient(prefix, undefined, prefix);
+  const output = render(<App client={ client } page="home" resumeSession="" projectId=""/>);
+
+  const newSession = await client.newSessionUrl({
+    launch_parameters: createLaunchSpec(),
+    project_id: '',
+    workbench: '',
+    working_directory: '~'
+  }, () => { /* do nothing */ });
+
+  // launchSession with auto-join
+  await act(async () => {
+    await client.launchSession({
+      ...newSession
+    }, createLaunchSpec(), 'k8s', RStudio, false);
+  });
+
+  await act(async () => {
+
+    client.reloadModelNow();
+
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('load-model', evt => {
+        const { model } = evt as LoadModelEvent;
+        try {
+          expect(model.sessions.length).toBe(1);
+          expect(model.sessions[0].activity_state).toBe('pending');
+          resolve();
+        } catch (e) {
+          reject(e);
+        }
+      }, { once: true });
+    });
+  });
+
+  expect(client.getAutoJoin()).toBe(true);
+  expect(client.isSessionPendingAutoJoin(mockServer.model.sessions[0].id)).toBe(true);
+  expect(output.container.querySelector('.auto-join-indicator.visible')).not.toBeNull();
+
+  await act(async () => {
+    // now fail the session out of pending
+    const session = mockServer.model.sessions[0];
+    session.activity_state = 'failed';
+
+    const job = session.jobs[0];
+    job.status = 'Finished';
+    job.exitCode = 1;
+
+    client.reloadModelNow();
+
+    return new Promise<void>((resolve, reject) => {
+      client.addEventListener('load-model', evt => {
+        const { model } = evt as LoadModelEvent;
+        try {
+          expect(model.sessions.length).toBe(1);
+          resolve();
+        } catch (e) {
+          reject(e);
+        }
+      }, { once: true });
+    });
+  });
+
+  expect(client.isSessionPendingAutoJoin(mockServer.model.sessions[0].id)).toBe(false);
+  expect(output.container.querySelector('.auto-join-indicator.visible')).toBeNull();
+
 });
 
 test('start status stream on session launch', async () => {

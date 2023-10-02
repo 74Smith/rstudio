@@ -133,7 +133,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       return;
     }
     if (permission === undefined) {
-      permission = Notification?.permission;
+      permission = Notification.permission;
     }
     if (value && permission == 'denied') {
       if (this.state.notify) {
@@ -361,7 +361,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
   public render() {
     const disableDismiss = !this.state.activeWorkbench || !this.state.canStartSession;
-    const disableNotifications = typeof Notification === 'undefined' || Notification?.permission === 'denied';
+    const disableNotifications = typeof Notification === 'undefined' || Notification.permission === 'denied';
     return (
       <Modal
         title={ this.state.title }
