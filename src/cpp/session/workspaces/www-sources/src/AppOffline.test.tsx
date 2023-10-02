@@ -332,7 +332,7 @@ test('test the alerts for pending auto join', done => {
 
     try {
       expect(alert).not.toBeNull();
-      expect(alert?.textContent?.toLowerCase()).toContain(`"${RStudio.toLowerCase()} pro session" will be auto-joined when ready.`);
+      expect(alert?.textContent?.toLowerCase()).toContain(`“${RStudio.toLowerCase()} pro session” will open when ready.`);
     } catch (err) {
       done(err);
       return;
@@ -352,8 +352,8 @@ test('test the alerts for pending auto join', done => {
 
     try {
       expect(alert).not.toBeNull();
-      expect(alert?.textContent?.toLowerCase()).toContain('session is taking slightly longer than usual');
-      expect(alert?.textContent).toContain('(11 s)');
+      expect(alert?.textContent?.toLowerCase()).toContain('will open when ready. waiting on session to start');
+      expect(alert?.textContent).toContain('(11 s)');
     } catch (err) {
       done(err);
       return;
@@ -374,8 +374,8 @@ test('test the alerts for pending auto join', done => {
 
     try {
       expect(alert).not.toBeNull();
-      expect(alert?.textContent?.toLowerCase()).toContain('session is taking much longer than usual');
-      expect(alert?.textContent).toContain('(2 m)');
+      expect(alert?.textContent?.toLowerCase()).toContain('will open when ready. waiting on session to start');
+      expect(alert?.textContent).toContain('(121 s)');
       done();
     } catch (err) {
       done(err);

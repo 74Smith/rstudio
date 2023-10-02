@@ -858,7 +858,7 @@ export default class HomepageClient extends EventTarget {
       }
 
       if ((session.activity_state === 'running' || failed) &&
-          Notification.permission === 'granted' &&
+          typeof Notification !== 'undefined' && Notification.permission === 'granted' &&
           this.sessionsNeedingNotifications.delete(session.id)) {
         // Use the Workbench logo as the icon on the notification (this may not
         // work on all operating systems or browsers, but it's nice when it does).
