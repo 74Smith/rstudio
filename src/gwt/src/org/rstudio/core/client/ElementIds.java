@@ -712,6 +712,7 @@ public class ElementIds
 
    // Databricks pane
    public final static String DATABRICKS_FRAME = "databricks_frame";
+   public final static String DATABRICKS_DEPENDENCIES_WARNING_BAR = "databricks_dependencies_warning_bar";
 
    // OpenProjectDialog
    public final static String OP_NEW_SESSION = "op_new_session";

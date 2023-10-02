@@ -24,12 +24,14 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
+import org.rstudio.core.client.widget.InfoBar;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.RStudioThemedFrame;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.AutoGlassPanel;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.common.dependencies.DependencyManager;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
@@ -55,6 +57,7 @@ public class DatabricksPane extends WorkbenchPane
    public DatabricksPane(DatabricksServerOperations server,
                          EventBus eventBus,
                          GlobalDisplay globalDisplay,
+                         DependencyManager dependencies,
                          Commands commands)
    {
       super(constants_.databricksTitle());
@@ -64,9 +67,39 @@ public class DatabricksPane extends WorkbenchPane
       globalDisplay_ = globalDisplay;
       commands_ = commands;
       uiPrefs_ = new DatabricksUIPrefs();
+      dependencies_ = dependencies;
 
-      ensureWidget();
-      initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
+      // Set up missing dependencies warning bar, which will be shown if the
+      // user declines to install the dependencies
+      infoBar_ = new InfoBar(InfoBar.WARNING);
+      infoBar_.setTextWithAction(
+         constants_.databricksPaneDependenciesNotInstalled(),
+         constants_.databricksPaneInstallDependencies(),
+         () -> initDatabricksPane());
+      infoBar_.getElement().setId(ElementIds.DATABRICKS_DEPENDENCIES_WARNING_BAR);
+      infoBar_.setVisible(false);
+      add(infoBar_);
+
+      initDatabricksPane();
+   }
+
+   /**
+    * Initialize the Databricks pane and ensure that the dependencies are installed.
+    * The user will be prompted to install the dependencies if they are not installed.
+    * If the user declines to install the dependencies, an info bar will be displayed
+    * and the Databricks pane will not be initialized.
+    */
+   protected void initDatabricksPane() {
+      dependencies_.withDatabricks(
+         () -> {
+            remove(infoBar_);
+            ensureWidget();
+            initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
+         },
+         () -> {
+            infoBar_.setVisible(true);
+         }
+      );
    }
 
    @Override
@@ -81,8 +114,7 @@ public class DatabricksPane extends WorkbenchPane
          true);
       
       frame_.setSize("100%", "100%");
-      frame_.setStylePrimaryName("rstudio-HelpFrame"); // maybe create rstudio-DatabricksFrame?
-      ElementIds.assignElementId(frame_.getElement(), ElementIds.DATABRICKS_FRAME);
+      frame_.getElement().setId(ElementIds.DATABRICKS_FRAME);
       frame_.setUrl("js/databricks/index.html");
       return new AutoGlassPanel(frame_);
    }
@@ -241,13 +273,15 @@ public class DatabricksPane extends WorkbenchPane
       requestSource.postMessage(params, origin);
    }-*/;
 
-   private DatabricksServerOperations server_;
-   private DatabricksUIPrefs uiPrefs_;
+   private final DatabricksServerOperations server_;
+   private final DatabricksUIPrefs uiPrefs_;
    private final HandlerRegistrations registrations_ = new HandlerRegistrations();
    private boolean themeHandlerInitialized_ = false;
-   private EventBus eventBus_ = null;
-   private GlobalDisplay globalDisplay_;
+   private final EventBus eventBus_;
+   private final GlobalDisplay globalDisplay_;
+   private final InfoBar infoBar_;
    private final Commands commands_;
+   private final DependencyManager dependencies_;
    private RStudioThemedFrame frame_;
    private HtmlMessageListener htmlMessageListener_;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);

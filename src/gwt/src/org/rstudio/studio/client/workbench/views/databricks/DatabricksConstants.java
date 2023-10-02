@@ -25,4 +25,21 @@ public interface DatabricksConstants extends com.google.gwt.i18n.client.Messages
     @Key("databricksTitle")
     String databricksTitle();
 
+    /**
+     * Translated "Required Databricks Pane dependencies are not installed.".
+     *
+     * @return translated "Required Databricks Pane dependencies are not installed."
+     */
+    @DefaultMessage("Required Databricks Pane dependencies are not installed.")
+    @Key("databricksPaneDependenciesNotInstalled")
+    String databricksPaneDependenciesNotInstalled();
+
+    /**
+     * Translated "Install Dependencies".
+     * 
+     * @return translated "Install Dependencies"
+     */
+    @DefaultMessage("Install Dependencies")
+    @Key("databricksPaneInstallDependencies")
+    String databricksPaneInstallDependencies();
 }

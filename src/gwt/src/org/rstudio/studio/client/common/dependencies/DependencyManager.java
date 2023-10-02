@@ -795,7 +795,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
             command);
    }
 
-   public void withDatabricks(final Command command)
+   public void withDatabricks(final Command installed, final Command dismissed)
    {
       withDependencies(
             "Databricks",
@@ -805,8 +805,11 @@ public class DependencyManager implements InstallShinyEvent.Handler,
             true,
             (Boolean succeeded) ->
             {
-               if (succeeded)
-                  command.execute();
+               if (succeeded) {
+                  installed.execute();
+               } else {
+                  dismissed.execute();
+               }
             });
    }
 
