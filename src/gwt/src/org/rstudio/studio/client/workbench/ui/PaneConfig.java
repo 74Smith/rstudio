@@ -203,6 +203,7 @@ public class PaneConfig extends UserPrefsAccessor.Panes
 
       JsArrayString ts1 = getTabSet1();
       JsArrayString ts2 = getTabSet2();
+      JsArrayString hidden = getHiddenTabSet();
 
       // Replace any obsoleted tabs in the config
       replaceObsoleteTabs(ts1);
@@ -231,11 +232,16 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       }
       
       // if we don't have Presentation2 then provide it 
-      if (!hasPresentation2(ts1) && !hasPresentation2(ts2))
+      if (!hasTab(ts1, PaneManager.PRESENTATIONS_PANE) && !hasTab(ts2, PaneManager.PRESENTATIONS_PANE))
       {
          ts2.set(ts2.length(), PaneManager.PRESENTATIONS_PANE);
       }
 
+      // if we don't have Databricks then provide it
+      if (!hasTab(ts1, PaneManager.DATABRICKS_PANE) && !hasTab(hidden, PaneManager.DATABRICKS_PANE))
+      {
+         ts1.set(ts1.length(), PaneManager.DATABRICKS_PANE);
+      }
 
       // Check for any unknown tabs
       Set<String> allTabs = makeSet(getAllTabs());
@@ -246,11 +252,11 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       return true;
    }
    
-   private final boolean hasPresentation2(JsArrayString tabs)
+   private final boolean hasTab(JsArrayString tabs, String tab)
    {
       for (int idx = 0; idx < tabs.length(); idx++)
       {
-         if (tabs.get(idx).equals(PaneManager.PRESENTATIONS_PANE))
+         if (tabs.get(idx).equals(tab))
             return true;
       }
       return false;

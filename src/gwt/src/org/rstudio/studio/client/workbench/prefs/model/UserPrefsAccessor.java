@@ -395,7 +395,7 @@ public class UserPrefsAccessor extends Prefs
       }-*/;
 
       public final native JsArrayString getTabSet1() /*-{
-         return this && this.tabSet1 || ["Environment","History","Connections","Build","VCS","Tutorial","Presentation"];
+         return this && this.tabSet1 || ["Environment","History","Connections","Build","VCS","Tutorial","Databricks","Presentation"];
       }-*/;
 
       public final native JsArrayString getTabSet2() /*-{
@@ -3585,7 +3585,7 @@ public class UserPrefsAccessor extends Prefs
              "databricks_pane_enabled",
              _constants.databricksPaneEnabledTitle(),
              _constants.databricksPaneEnabledDescription(),
-             false);
+             true);
    }
 
    public void syncPrefs(String layer, JsObject source)

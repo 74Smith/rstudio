@@ -97,9 +97,8 @@ public class PaneManager
    public interface Binder extends CommandBinder<Commands, PaneManager> {}
 
    public enum Tab {
-      History, Files, Plots, Packages, Help, VCS, Tutorial, Build, Connections,
-      Presentation, Presentations, Environment, Viewer, Source, Console, SourceColumn,
-      Databricks
+      History, Files, Plots, Packages, Help, VCS, Tutorial, Build, Connections, Databricks,
+      Presentation, Presentations, Environment, Viewer, Source, Console, SourceColumn
    }
 
    public static final String LEFT_COLUMN = "left";
@@ -1358,7 +1357,8 @@ public class PaneManager
    {
       return new WorkbenchTab[] { historyTab_, filesTab_,
                                   plotsTab_, packagesTab_, helpTab_,
-                                  vcsTab_, tutorialTab_, buildTab_, 
+                                  vcsTab_, tutorialTab_, buildTab_,
+                                  databricksTab_,
                                   presentationTab_, presentation2Tab_,
                                   environmentTab_, viewerTab_,
                                   connectionsTab_, jobsTab_, launcherJobsTab_ };
