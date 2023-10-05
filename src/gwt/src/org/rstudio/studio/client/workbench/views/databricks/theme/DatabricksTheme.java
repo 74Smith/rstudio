@@ -64,4 +64,10 @@ public class DatabricksTheme {
     public String searchInputPlaceholderOpacity;
     public String searchInputIconFill;
     public String searchInputIconOpacity;
+    public String searchHighlightBorder;
+    public String searchInputClearForeground;
+    public String searchInputClearBackground;
+    public String searchInputClearHoverForeground;
+    public String searchInputClearHoverBackground;
+    public String searchInputClearScale;
 }

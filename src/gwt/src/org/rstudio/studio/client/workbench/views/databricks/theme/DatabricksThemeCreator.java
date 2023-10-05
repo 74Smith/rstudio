@@ -75,6 +75,12 @@ public class DatabricksThemeCreator {
         theme.searchInputPlaceholderOpacity = "80%";
         theme.searchInputIconFill = "var(--header-fg)";
         theme.searchInputIconOpacity = isDarkMode ? "50%" : "30%";
+        theme.searchHighlightBorder = "#8AA9DB"; // focus-visible outline color
+        theme.searchInputClearForeground = "white";
+        theme.searchInputClearBackground = "#AEB5B9"; // sampled background color of search input clear button
+        theme.searchInputClearHoverForeground = "var(--search-input-clear-fg)";
+        theme.searchInputClearHoverBackground = isDarkMode ? "var(--button-hover-bg)" : "var(--button-icon-fill)";
+        theme.searchInputClearScale = "0.6";
 
         return theme;
     }
