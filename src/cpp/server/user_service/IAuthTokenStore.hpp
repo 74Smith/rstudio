@@ -86,7 +86,6 @@ enum TokenColumn
    CREATED,
    EXPIRES,
    LAST_USED,
-   SCOPE,
    ACCESS_LEVEL,
    PERMISSION,
 };

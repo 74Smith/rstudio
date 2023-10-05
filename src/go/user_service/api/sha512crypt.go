@@ -153,7 +153,7 @@ func sha512crypt(password []byte, salt []byte, rounds int) (string, error) {
 	copy(p[i:], dp)
 	// 17-19. Compute digest DS.
 	hash = sha512.New()
-	times := int(16 + uint8(a[0]))
+	times := 16 + int(a[0])
 	for i := 0; i < times; i++ {
 		hash.Write(salt)
 	}

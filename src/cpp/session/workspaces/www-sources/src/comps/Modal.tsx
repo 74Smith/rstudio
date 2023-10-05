@@ -268,13 +268,14 @@ export default function Modal({
               <p>{ contents }</p>
               { prompt && prompt.length > 0 && (
                 <div className="form-group">
-                  <div>{ prompt }</div>
+                  <div id="modalInputLabel">{ prompt }</div>
                   <div className="input-group">
                     <input
                       className="form-control"
                       type="text"
                       ref={ inputRef }
                       name="prompt"
+                      aria-labelledby="modalInputLabel"
                       size={ 48 }
                       defaultValue={ input }
                       onChange={ updatePrompt }
