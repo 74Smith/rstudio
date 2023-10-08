@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { useEffect, useState } from 'react';
 import { JupyterLab, JupyterNotebook, VSCode } from '../client/Workbenches';
 import { 
@@ -29,10 +29,17 @@ export default function WorkbenchSelection({
 
   const [ activeWorkbench, setActiveWorkbench ] = useState(propActiveWorkbench);
   const [ selectedIndex, setSelectedIndex ] = useState(workbenches.findIndex(workbench => workbench === propActiveWorkbench));
+  const tabListRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<HTMLButtonElement[]>([]);
 
   useEffect(() => {
     setActiveWorkbench(propActiveWorkbench);
-    setSelectedIndex(workbenches.findIndex(workbench => workbench === propActiveWorkbench));
+    const index = workbenches.findIndex(workbench => workbench === propActiveWorkbench);
+    setSelectedIndex(index);
+    const tab = tabRefs.current[index];
+    if (tab) {
+      tab.focus();
+    }
   }, [ propActiveWorkbench, workbenches ]);
 
   // create new visuals for availableEditors
@@ -46,7 +53,7 @@ export default function WorkbenchSelection({
         </div> 
       ];
     } else {
-      items = workbenches.map(workbench => {
+      items = workbenches.map( (workbench, index) => {
         if (!workbench) { return null; }
 
         const active = activeWorkbench === workbench;
@@ -55,7 +62,7 @@ export default function WorkbenchSelection({
           role: 'tab',
           onClick: () => { setActiveWorkbench(workbench); onSelectActiveWorkbench(workbench); },
           text: true,
-          ...active && { className: 'selected', focus: true }
+          ...active && { className: 'selected' }
         };
 
         let comp = RStudioLogo;
@@ -73,8 +80,9 @@ export default function WorkbenchSelection({
 
         // automatically focus the first element in the list of items
         return React.createElement(comp, { 
-          key: workbench, 
-          tabIndex: -1,
+          key: workbench,
+          ref: (ele: HTMLButtonElement) => (tabRefs.current[index] = ele),
+          tabIndex: active ? 0 : -1,
           'data-active': active,
           'aria-controls': 'launcher-ui',
           'aria-selected': active,
@@ -86,21 +94,19 @@ export default function WorkbenchSelection({
     return items;
   }, [ workbenches, activeWorkbench, onSelectActiveWorkbench ]);
 
-  const onRef = useCallback((el: HTMLElement | null) => {
-    el?.focus();
-  }, []);
+  useEffect(() => {
+    if (!propActiveWorkbench) {
+      tabListRef.current?.focus();
+    }
+  }, [ propActiveWorkbench ]);
 
   return (
     <div 
       className="workbench-selection" 
       data-active-workbench={ activeWorkbench }
-      tabIndex={ 0 }
+      tabIndex={ selectedIndex === -1 ? 0 : undefined }
       role="tablist"
-      ref={ onRef }
-      onFocus={ evt => {
-        if (selectedIndex === -1) { return; }
-        (evt.target.querySelector('[data-active="true"]') as HTMLElement)?.focus();
-      } }
+      ref={ tabListRef }
       onKeyUp={ evt => {
         let index = selectedIndex;
         switch (evt.code) {
