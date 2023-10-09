@@ -171,7 +171,7 @@ The server's license can be managed through the **license-manager** command, whi
 ## DATABASE
 
 **encrypt-password**
-: Encrypts a password. Doesn't take any arguments; will prompt you for the password to encrypt and then emit the encrypted password. This utility is useful to encrypt the password used to access the database.
+: Encrypts a password. Doesn't take any arguments; will prompt you for the password to encrypt and then emit the encrypted password. This utility should **not** be used to encrypt the database password for Workbench 2023.09 and newer.
 
 **migrate-db**
 : Migrates the internal database from a SQLite database to a PostgreSQL database. Useful when transitioning from a single-server to a multiple-server configuration.
