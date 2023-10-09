@@ -80,7 +80,7 @@ export default function WorkbenchSelection({
 
         // automatically focus the first element in the list of items
         return React.createElement(comp, { 
-          key: workbench,
+          key: workbench, 
           ref: (ele: HTMLButtonElement) => (tabRefs.current[index] = ele),
           tabIndex: active ? 0 : -1,
           'data-active': active,

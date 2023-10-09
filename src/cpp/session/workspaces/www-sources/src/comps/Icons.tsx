@@ -68,12 +68,12 @@ const RStudioLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
-  return <Icon
+  return <Icon 
     ref={ ref }
-    { ...props }
-    text={ text ? `${RStudio} Pro` : '' }
-    title={ newSessionTitle(`${RStudio} Pro`) }
-    href={ rstudioLogo }
+    { ...props } 
+    text={ text ? `${RStudio} Pro` : '' } 
+    title={ newSessionTitle(`${RStudio} Pro`) } 
+    href={ rstudioLogo } 
   />;
 });
 
@@ -84,12 +84,12 @@ const JupyterLabLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
-  return <Icon
+  return <Icon 
     ref={ ref }
-    { ...props }
-    text={ text ? JupyterLab : '' }
+    { ...props } 
+    text={ text ? JupyterLab : '' } 
     title={ newSessionTitle(JupyterLab) }
-    href={ jupyterLabLogo }
+    href={ jupyterLabLogo } 
   />;
 });
 
@@ -100,12 +100,12 @@ const JupyterNotebookLogo = React.forwardRef<HTMLButtonElement, LogoProps>(funct
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
-  return <Icon
+  return <Icon 
     ref={ ref }
-    { ...props }
-    text={ text ? JupyterNotebook : '' }
+    { ...props } 
+    text={ text ? JupyterNotebook : '' } 
     title={ newSessionTitle(JupyterNotebook) }
-    href={ jupyterNotebookLogo }
+    href={ jupyterNotebookLogo } 
   />;
 });
 
@@ -116,12 +116,12 @@ const VSCodeLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
-  return <Icon
+  return <Icon 
     ref={ ref }
-    { ...props }
-    text={ text ? VSCode : '' }
+    { ...props } 
+    text={ text ? VSCode : '' } 
     title={ newSessionTitle(VSCode) }
-    href={ vsCodeLogo }
+    href={ vsCodeLogo } 
   />;
 });
 
