@@ -11,7 +11,7 @@ These instructions describe the configuration requirements and how to upgrade Po
 
 If you are running *RStudio Server Pro versions prior to 1.4*, then additional steps are required before continuing; the procedures below will not work for your environment.
 
-Please copy the text below into an email to <a href="support@posit.co">support\@posit.co</a>. We will route your email appropriately once it has been received.
+Please copy the text below into an email to <a href="support@posit.co">support@posit.co</a>. We will route your email appropriately once it has been received.
 
 ```         
 This message is copy/pasted from the Posit Workbench Upgrade guide: docs.posit.co/ide/server-pro/upgrade/upgrade/. 
@@ -130,9 +130,10 @@ Using an encrypted password in `database.conf` for PostgreSQL has been deprecate
 If your PostgreSQL database password in `database.conf` is encrypted, you will either need to:
 
 1.  Set an unencrypted password in `database.conf` (available for 2023.09.0+)
+    1.  If using an unencrypted password, be sure to safeguard it by setting the file permissions for `database.conf` to `600` .
 2.  Configure your PostgreSQL to authenticate with SSL certificates (available for 2023.09.1+)
 
-Workbench will fail to start until you do one of the above options. In Workbench 2023.09.1+, you will also receive a warning log about the encrypted password. For more information see [the Database Configuration section of the Admin Guide](../database/configuration.html#postgresql).
+Workbench will fail to start until you do one of the above options. In Workbench 2023.09.1+, you will also receive a warning log about the encrypted password. For more information see [Database Configuration](../database/configuration.html#postgresql).
 
 ### Recommended Configuration Changes
 
