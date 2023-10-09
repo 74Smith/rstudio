@@ -25,7 +25,7 @@ directory=/var/lib/rstudio-server
 
 If you wish to use PostgreSQL, you must create an empty database for Posit Workbench to connect to. You must not share this database with other products or services. If running an HA setup, it is strongly recommended to run the database on a separate server than the Posit Workbench services to ensure maximum availability. The minimum supported version is PostgreSQL 11. It requires a 1Ghz processor with 2GB of RAM, and 4GB of disk space.
 
-Posit Workbench requires PostgreSQL to be configured either for password-based authentication, or SSL certificate-based authentication. For more details on this and other PostgreSQL fundamentals, see the support article [Install and Configure PostgreSQL for Posit Workbench / RStudio Server Pro](https://support.rstudio.com/hc/en-us/articles/1500005822102-Install-and-Configure-PostgreSQL-for-RStudio-Server-Pro).
+Posit Workbench requires PostgreSQL to be configured either for password-based authentication, or SSL certificate-based authentication. For more details on this and other PostgreSQL fundamentals, see the support article [Install and Configure PostgreSQL for Posit Workbench / RStudio Server Pro](https://support.rstudio.com/hc/en-us/articles/1500005822102-Install-and-Configure-PostgreSQL-for-RStudio-Server-Pro) and the [PostgreSQL Certificate Authentication documentation](https://www.postgresql.org/docs/current/auth-cert.html).
 
 ::: callout-note
 ## Password encryption has been deprecated
@@ -86,26 +86,26 @@ The password in `connection-uri` may contain characters that may need to be URL-
 
 #### SSL Certificate Authorization
 
-SSL certificate authorization for the PostgreSQL database can be used with Posit Workbench, and is the recommended auth method to use. To use certificate authorization you must configure your postgres server for SSL connections and authorization. See the [official PostgreSQL Certificate Authorization documentation](https://www.postgresql.org/docs/current/auth-cert.html) for more information.
+SSL certificate authorization for the PostgreSQL database can be used with Posit Workbench, and is the recommended auth method to use. To use certificate authorization you must configure your PostgresSQL server for SSL connections and authorization. See the [official PostgreSQL Certificate Authorization documentation](https://www.postgresql.org/docs/current/auth-cert.html) for more information.
 
-Once your certificates are set up with postgres, the `connection-uri` parameter in `database.conf` will need to include `sslcert` and `sslkey` parameters.
+Once your certificates are set up with postgres, the `connection-uri` parameter in `database.conf` will need to include `sslcert`, `sslkey`, and `sslrootcert` parameters.
 
 For example:
 
 ``` {.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
-connection-uri=postgresql://postgres@dev1.rstudio.internal:5432/rstudio?sslcert=/etc/ssl/certs/postgresql/postgresql.crt&sslkey=/etc/ssl/certs/cacert/postgresql/postgresql.key&sslrootcert=/etc/ssl/certs/cacert/postgresql/root.crt
+connection-uri=postgresql://postgres@your.server.address:5432/rstudio?sslcert=/etc/ssl/certs/postgresql/postgresql.crt&sslkey=/etc/ssl/certs/cacert/postgresql/postgresql.key&sslrootcert=/etc/ssl/certs/cacert/postgresql/root.crt
 ```
 
 ::: callout-important
-## Common Name in the certificate must match the postgres username
+## Common Name in the certificate must match the database username
 
 The `cn` (Common Name) attribute of the certificate will be compared to the requested database user name in `database.conf`, and if they match the login will be allowed.
 
 If they don't match, you can specify a `map` in `pg_ident.conf` to map `cn`s and usernames, for example:
 
 ``` {filename="pg_ident.conf"}
-posit-workbench dev1.rstudio.internal   postgres
+posit-workbench your-common-name   postgres-username
 ```
 
 You can then update `pg_hba.conf` to reference the map created above:
