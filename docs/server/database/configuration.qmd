@@ -53,7 +53,7 @@ username=rstudio
 
 # Specifies the database connection password. To safeguard this password, you should
 # restrict file permissions to 0600. Encrypting this password is deprecated. 
-# Posit recommends authenticating with an SSL Certificate instead
+# Posit recommends authenticating with an SSL certificate instead
 # of using a password.
 password=test
 
@@ -86,7 +86,7 @@ The password in `connection-uri` may contain characters that may need to be URL-
 
 #### SSL Certificate Authorization
 
-SSL Certificate authorization for the PostgreSQL database can be used with Posit Workbench, and is the recommended auth method to use. To use Certificate authorization you must configure your postgres server for SSL connections and authorization. See the [official PostgreSQL Certificate Authorization documentation](https://www.postgresql.org/docs/current/auth-cert.html) for more information.
+SSL certificate authorization for the PostgreSQL database can be used with Posit Workbench, and is the recommended auth method to use. To use certificate authorization you must configure your postgres server for SSL connections and authorization. See the [official PostgreSQL Certificate Authorization documentation](https://www.postgresql.org/docs/current/auth-cert.html) for more information.
 
 Once your certificates are set up with postgres, the `connection-uri` parameter in `database.conf` will need to include `sslcert` and `sslkey` parameters.
 
