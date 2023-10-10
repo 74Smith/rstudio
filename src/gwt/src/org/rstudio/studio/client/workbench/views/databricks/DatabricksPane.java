@@ -128,6 +128,17 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
+   private void initConnections(String id) {
+      DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
+      initParams.setStateControls("enabled");
+      initParams.setConnections("enabled");
+      postMessage(
+         frame_.getWindow(),
+         GWT.getHostPageBaseURL(),
+         DatabricksUiRpcMessage.createResponse(initParams, id)
+      );
+   }
+
    private void syncTheme(String id)
    {
       DatabricksThemeResponseParams themeParams = DatabricksThemeResponseParams.create();
@@ -180,6 +191,9 @@ public class DatabricksPane extends WorkbenchPane
       String origin = GWT.getHostPageBaseURL();
 
       switch (method) {
+         case DatabricksMessageMethod.INIT:
+            initConnections(id);
+            return;
          case DatabricksMessageMethod.THEME:
             syncTheme(id);
             setThemeChangedHandler();
