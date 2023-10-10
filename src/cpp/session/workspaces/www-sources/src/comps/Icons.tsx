@@ -30,7 +30,7 @@ export interface IconProps extends React.HTMLAttributes<HTMLButtonElement> {
   'data-active'?: boolean;
 }
 
-const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function({
+const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function Icon({
   width = 40,
   height = width,
   className = '',
@@ -54,7 +54,6 @@ const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function({
   </button>;
 });
 
-Icon.displayName = 'Icon';
 export default Icon;
 
 export type LogoProps = Omit<IconProps, 'href' | 'text'> & { text?: boolean }
@@ -64,7 +63,7 @@ const newSessionTitle = (text?: string) => {
   return `New ${text} session`;
 };
 
-const RStudioLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
+export const RStudioLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function RStudioLogo({
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
@@ -77,10 +76,7 @@ const RStudioLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
   />;
 });
 
-RStudioLogo.displayName = 'RStudioLogo';
-export { RStudioLogo };
-
-const JupyterLabLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
+export const JupyterLabLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function JupyterLabLogo({
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
@@ -93,10 +89,7 @@ const JupyterLabLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
   />;
 });
 
-JupyterLabLogo.displayName = 'JupyterLabLogo';
-export { JupyterLabLogo };
-
-const JupyterNotebookLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
+export const JupyterNotebookLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function JupyterNotebookLogo({
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
@@ -109,10 +102,7 @@ const JupyterNotebookLogo = React.forwardRef<HTMLButtonElement, LogoProps>(funct
   />;
 });
 
-JupyterNotebookLogo.displayName = 'JupyterNotebookLogo';
-export { JupyterNotebookLogo };
-
-const VSCodeLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
+export const VSCodeLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function VSCodeLogo({
   text,
   ...props
 }: LogoProps, ref): JSX.Element {
@@ -124,6 +114,3 @@ const VSCodeLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function({
     href={ vsCodeLogo } 
   />;
 });
-
-VSCodeLogo.displayName = 'VSCodeLogo';
-export { VSCodeLogo };
