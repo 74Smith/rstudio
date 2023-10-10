@@ -262,6 +262,9 @@ export default function Session({
       </span>
     </a>;
 
+
+  const showLauncherSummaryLabel=`${summaryExpanded ? 'Hide' : 'Show'} launcher summary for ${nameFormatted}`;
+
   return (
     <div 
       role="listitem" 
@@ -339,7 +342,8 @@ export default function Session({
               }
               { session.jobs?.length ? 
                 <button 
-                  title={ `${summaryExpanded ? 'Hide' : 'Show'} launcher summary for ${nameFormatted}` }
+                  aria-label={ showLauncherSummaryLabel }
+                  title={ showLauncherSummaryLabel }
                   aria-controls={ `job-summary-${session.id}` }
                   className={ `dropdown bi ${ summaryExpanded ? 'bi-chevron-up' : 'bi-chevron-down'}` }
                   style={ { position: 'absolute', bottom: 0, right: 0 } }
