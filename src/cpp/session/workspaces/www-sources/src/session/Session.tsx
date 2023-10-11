@@ -485,6 +485,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
     >
       <div 
         id={ `job-summary-${session.id}` }
+        role="group"
         className="job-summary"
         aria-hidden={ expanded ? undefined : 'true' }
         aria-label={ `Launcher summary for ${session.formatted.get('display_name') as string}` }
@@ -500,7 +501,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
               onClick={ noProp(handleOnSelect('running')) }
               onKeyUp={ keyboardConfirm(handleOnSelect('running')) }
               role="button"
-              aria-label={ activeJobTitle }
+              aria-label={ activeJobTitle + ': More Info' }
             >
               <div 
                 className="status-tag plain" 
@@ -537,7 +538,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
             onClick={ noProp(handleOnSelect(key)) }
             onKeyUp={ keyboardConfirm(handleOnSelect(key)) }
             role="button"
-            aria-label={ text }
+            aria-label={ text + ': More Info' }
           >
             <div 
               className="status-tag plain" 
