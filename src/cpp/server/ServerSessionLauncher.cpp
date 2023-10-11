@@ -44,6 +44,7 @@
 #include <monitor/MonitorConstants.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>

@@ -15,6 +15,7 @@
 
 
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include "../load_balancer/LoadBalancer.hpp"
 #include "../ServerDistributedEvents.hpp"
@@ -226,8 +227,8 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       {
          std::string lastSignin = date_time::format(user.lastSignin, date_time::kIso8601Format);
          Query query = connection->query(
-            "INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow) "
-            "VALUES (:un, :locked, :lsi, :ia, '', :pn, :dn, '')")
+            "INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
+            "VALUES (:un, :locked, :lsi, :ia, '', :pn, :dn, '', '')")
                .withInput(user.username)
                .withInput(static_cast<int>(user.locked))
                .withInput(lastSignin)
@@ -295,8 +296,8 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    {
       // no data was returned, indicating that the database hasn't been used yet
       // (and no previous data was imported from the user file)
-      // populate initial data
-      if (namedUsersFile().exists())
+      // populate initial data, but only port to databse if user provisioning is not enabled
+      if (namedUsersFile().exists() && !getServerBoolOption(kUserProvisioningEnabled))
       {
          // previous named users file exists - attempt to port it to the database
          Error error = writeUserLicenseFileToDatabase(lock, connection);
@@ -412,6 +413,22 @@ Error initializeNamedUsers()
 
 namespace overlay {
 
+Error userProvisioningEnabledError(const std::string& msg,
+                                   const std::string& username,
+                                   const ErrorLocation& location)
+{
+   Error error =  systemError(boost::system::errc::operation_not_permitted,
+                              msg + " - user management operations must be performed through the Identity Provider when user provisioning is enabled",
+                              ERROR_LOCATION);
+   error.addProperty("user", username);
+   return error;
+}
+
+bool isUserProvisioningEnabled()
+{
+   return getServerBoolOption(kUserProvisioningEnabled);
+}
+
 json::Array getLicensedUsers()
 {
    if (activation::users() == 0)
@@ -420,9 +437,20 @@ json::Array getLicensedUsers()
    return getAllUsers();
 }
 
+std::string getUsernameDbColumnName()
+{
+   return "posix_name";
+}
+
 Error lockUser(boost::asio::io_service& ioService,
                const std::string& username)
 {
+   // if user provisioning is enabled, we do not allow users to be locked via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return userProvisioningEnabledError("Cannot lock user", username, ERROR_LOCATION);
+   }
+
    if (activation::users() == 0)
       return Success();
 
@@ -436,7 +464,7 @@ Error lockUser(boost::asio::io_service& ioService,
 
    Transaction transaction(connection);
 
-   std::string queryStr = "UPDATE licensed_users SET locked = true WHERE user_name = :user";
+   std::string queryStr = "UPDATE licensed_users SET locked = true WHERE posix_name = :user";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "true", "1");
 
@@ -468,6 +496,12 @@ Error lockUser(boost::asio::io_service& ioService,
 Error unlockUser(boost::asio::io_service& ioService,
                  const std::string& username)
 {
+   // if user provisioning is enabled, we do not allow users to be unlocked via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return userProvisioningEnabledError("Cannot unlock user", username, ERROR_LOCATION);
+   }
+
    if (activation::users() == 0)
       return Success();
 
@@ -481,7 +515,7 @@ Error unlockUser(boost::asio::io_service& ioService,
 
    Transaction transaction(connection);
 
-   std::string queryStr = "UPDATE licensed_users SET locked = false WHERE user_name = :user";
+   std::string queryStr = "UPDATE licensed_users SET locked = false WHERE posix_name = :user";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "false", "0");
 
@@ -525,7 +559,7 @@ Error userExists(const boost::shared_ptr<IConnection>& connection,
                  bool* pExists)
 {
    int userCount = 0;
-   Query userQuery = connection->query("SELECT count(*) FROM licensed_users WHERE user_name = :user")
+   Query userQuery = connection->query("SELECT count(*) FROM licensed_users WHERE posix_name = :user")
          .withInput(username)
          .withOutput(userCount);
 
@@ -547,7 +581,7 @@ bool isUserAdmin(const std::string& username)
    }
 
    int isAdmin = 0;
-   Query userQuery = connection->query("SELECT is_admin FROM licensed_users WHERE user_name = :user")
+   Query userQuery = connection->query("SELECT is_admin FROM licensed_users WHERE posix_name = :user")
          .withInput(username)
          .withOutput(isAdmin);
 
@@ -570,6 +604,12 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,
                bool isAdmin)
 {
+   // if user provisioning is enabled, we do not allow admin status to be set via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return userProvisioningEnabledError("Cannot set admin", username, ERROR_LOCATION);
+   }
+
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
@@ -594,7 +634,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    else
       isAdminStr = connection->driver() == Driver::Sqlite ? "0" : "false";
 
-   std::string queryStr = "UPDATE licensed_users SET is_admin = " + isAdminStr + " WHERE user_name = :user";
+   std::string queryStr = "UPDATE licensed_users SET is_admin = " + isAdminStr + " WHERE posix_name = :user";
 
    Query query = connection->query(queryStr)
          .withInput(username);
@@ -608,18 +648,108 @@ Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
    std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                date_time::kIso8601Format);
    Query updateSignin =
-         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE user_name = :user")
+         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE posix_name = :user")
             .withInput(currentTime)
             .withInput(username);
 
    return connection->execute(updateSignin);
 }
 
+OverlayResult addUser(boost::asio::io_service& ioService,
+                      const std::string& username,
+                      bool isAdmin)
+{
+   // if user provisioning is enabled, we do not allow users to be added via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return std::make_tuple(
+               userProvisioningEnabledError("Cannot add user", username, ERROR_LOCATION),
+               true);
+   }
+
+   return std::make_tuple(Success(), false);
+}
+
+OverlayResult addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
+                                const system::User& user,
+                                bool isAdmin)
+{
+   // if user provisioning is enabled, we do not allow users to be added via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return std::make_tuple(
+               userProvisioningEnabledError("Cannot add user", user.getUsername(), ERROR_LOCATION),
+               true);
+   }
+
+   std::string currentTime = core::date_time::format(boost::posix_time::microsec_clock::universal_time(),
+                             core::date_time::kIso8601Format);
+   int locked = 0;
+   Query insertQuery = connection->query(
+      "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
+      "VALUES (:un, :ui, :lk, :ls, :ia, '', :pn, :dn, '', '')")
+         .withInput(user.getUsername())
+         .withInput(user.getUserId())
+         .withInput(locked)
+         .withInput(currentTime)
+         .withInput(static_cast<int>(isAdmin))
+         .withInput(user.getUsername())
+         .withInput(user.getUsername());
+
+   Error error = connection->execute(insertQuery);
+
+   if (error)
+      return std::make_tuple(error, true);
+   return std::make_tuple(Success(), true);
+}
+
+Error updateUser(const boost::shared_ptr<IConnection>& connection,
+                 const system::User& user)
+{
+   LOG_DEBUG_MESSAGE("Updating user in database: " + user.getUsername());
+
+   const std::string& username = user.getUsername();
+   Query updateQuery = connection->query("UPDATE licensed_users SET posix_name = :pn, display_name = :dn WHERE user_id = :uid")
+         .withInput(username)
+         .withInput(username)
+         .withInput(user.getUserId());
+
+   Error error = connection->execute(updateQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not update user in database: " + user.getUsername());
+      return error;
+   }
+
+   return Success();
+}
+
+Error checkForUninitializedUsername(const boost::shared_ptr<IConnection>& connection,
+                                    Row& row,
+                                    const system::User& user,
+                                    std::string* pUsername)
+{
+   if (row.get_indicator(0) == soci::i_null)
+   {
+      Error error = updateUser(connection, user);
+      if (error)
+         return error;
+
+      *pUsername = user.getUsername();
+   }
+   else
+   {
+      *pUsername = row.get<std::string>(0);
+   }
+
+   return Success();
+}
+
 bool canStaySignedIn()
 {
    return getServerBoolOption(kAuthStaySignedIn);
 }
-
 
 bool shouldShowUserLicenseWarning()
 {
@@ -759,6 +889,4 @@ core::Error initialize()
 } // namespace auth
 } // namespace server
 } // namespace rstudio
-
-
 

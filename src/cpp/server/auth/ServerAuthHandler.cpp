@@ -17,6 +17,7 @@
 #define SERVER_AUTH_HANDLER_CPP
 
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include <boost/algorithm/string.hpp>
 
@@ -373,28 +374,6 @@ void removeExpiredCookies()
    }
 }
 
-Error updateUser(const boost::shared_ptr<IConnection>& connection,
-                 const system::User& user)
-{
-   LOG_DEBUG_MESSAGE("Updating user in database: " + user.getUsername());
-
-   const std::string& username = user.getUsername();
-   Query updateQuery = connection->query("UPDATE licensed_users SET posix_name = :pn, display_name = :dn WHERE user_id = :uid")
-         .withInput(username)
-         .withInput(username)
-         .withInput(user.getUserId());
-
-   Error error = connection->execute(updateQuery);
-   if (error)
-   {
-      error.addProperty("description",
-                        "Could not update user in database: " + user.getUsername());
-      return error;
-   }
-
-   return Success();
-}
-
 } // anonymous namespace
 
 bool isCookieRevoked(const std::string& cookie)
@@ -457,14 +436,18 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
    
    *pLocked = true;
 
-   Rowset rows;
-   Query userQuery = connection->query("SELECT posix_name, user_id, last_sign_in, locked FROM licensed_users WHERE user_id = :uid OR posix_name = :pn")
+   const auto usernameColName = overlay::getUsernameDbColumnName();
+   Query userQuery = connection->query("SELECT " + usernameColName + ", user_id, last_sign_in, locked FROM licensed_users WHERE user_id = :uid OR " + usernameColName + " = :un")
          .withInput(user.getUserId())
          .withInput(user.getUsername());
 
+   Rowset rows;
    Error error = connection->execute(userQuery, rows);
    if (error)
+   {
+      error.addProperty("description", "Could not get user from database due to database error");
       return error;
+   }
 
    // Old versions of RSW didn't set the posix User ID. If we don't have the ID, update it  now.
    bool foundUser = false;
@@ -474,16 +457,9 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
 
       // Check for null in the username, could happen if the user was added by an older version of RSW
       std::string username;
-      if (row.get_indicator(0) == soci::i_null)
-      {
-         error = updateUser(connection, user);
-         if (error)
-            return error;
-
-         username = user.getUsername();
-      }
-      else 
-         username = row.get<std::string>(0);
+      error = overlay::checkForUninitializedUsername(connection, row, user, &username);
+      if (error)
+         return error;
 
       int uid = row.get<int>(1);
       bool locked = row.get<int>(3) == 1;
@@ -539,6 +515,19 @@ Error addUser(boost::asio::io_service& ioService,
               const std::string& username,
               bool isAdmin)
 {
+   const auto result = overlay::addUser(ioService, username, isAdmin);
+   Error overlayError;
+   bool wasHandled;
+   std::tie(overlayError, wasHandled) = result;
+   if (overlayError)
+   {
+      return overlayError;
+   }
+   if (wasHandled)
+   {
+      return Success();
+   }
+
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
@@ -598,8 +587,10 @@ json::Array getAllUsers()
       return json::Array();
    }
 
+   const auto usernameColName = overlay::getUsernameDbColumnName();
+   Query query = connection->query("SELECT " + usernameColName + ", locked, last_sign_in, is_admin FROM licensed_users");
+
    Rowset rows;
-   Query query = connection->query("SELECT user_name, locked, last_sign_in, is_admin FROM licensed_users");
    Error error = connection->execute(query, rows);
    if (error)
    {
@@ -655,24 +646,14 @@ Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
 Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
                         const system::User& user,
                         bool isAdmin)
-{   
+{
    LOG_DEBUG_MESSAGE("Adding user to database: " + user.getUsername());
 
-   std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                                                date_time::kIso8601Format);
-   int locked = 0;
-   Query insertQuery = connection->query(
-      "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow) "
-      "VALUES (:un, :ui, :lk, :ls, :ia, '', :pn, :dn, '')")
-         .withInput(user.getUsername())
-         .withInput(user.getUserId())
-         .withInput(locked)
-         .withInput(currentTime)
-         .withInput(static_cast<int>(isAdmin))
-         .withInput(user.getUsername())
-         .withInput(user.getUsername());
-
-   Error error = connection->execute(insertQuery);
+   const auto result = overlay::addUserToDatabase(connection, user, isAdmin);
+   Error error;
+   bool wasHandled;
+   std::tie(error, wasHandled) = result;
+   
    if (error)
    {
       // if we cannot insert the user into the database, we count this as a hard failure
@@ -794,7 +775,7 @@ Error isUserLicensed(const system::User& user,
          }
       }
    }
-   else if (options().getOverlayOption("user-provisioning-enabled") == "1")
+   else if (overlay::isUserProvisioningEnabled())
    {
       // When users are provisioned from an external identity provider, only
       // existing users can be considered licensed.
@@ -963,7 +944,7 @@ boost::shared_ptr<UserSession> UserSession::createUserSession(const std::string&
 
    // Make sure there's a database record for the user when creating the session
    // *unless* users can be provisioned only by an external identity provider.
-   if (options().getOverlayOption("user-provisioning-enabled") != "1")
+   if (!overlay::isUserProvisioningEnabled())
    {
       ensureDatabaseUser(username);
    }
