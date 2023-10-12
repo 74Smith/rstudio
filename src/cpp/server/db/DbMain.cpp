@@ -113,13 +113,14 @@ Error addUser(const std::string& user, bool isAdmin)
    return Success();
 }
 
-Error lockUser(const std::string& user)
+Error lockUser(const std::string& user, bool force)
 {
    // note - we do not check for existence of user here
    // this allows admins to lock users that no longer exist
 
    json::Array params;
    params.push_back(user);
+   params.push_back(force);
 
    json::JsonRpcResponse response;
    Error error = server_core::runRpcSend(s_executablePath, "/lock-user", &response, params);
@@ -143,7 +144,7 @@ Error lockUser(const std::string& user)
    return Success();
 }
 
-Error unlockUser(const std::string& user)
+Error unlockUser(const std::string& user, bool force)
 {
    Error error = userExists(user);
    if (error)
@@ -151,6 +152,7 @@ Error unlockUser(const std::string& user)
 
    json::Array params;
    params.push_back(user);
+   params.push_back(force);
 
    json::JsonRpcResponse response;
    error = server_core::runRpcSend(s_executablePath, "/unlock-user", &response, params);
@@ -650,7 +652,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "lock-user")
       {
-         Error error = lockUser(options.user());
+         Error error = lockUser(options.user(), options.force());
          if (error)
          {
             LOG_ERROR(error);
@@ -659,7 +661,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "unlock-user")
       {
-         Error error = unlockUser(options.user());
+         Error error = unlockUser(options.user(), options.force());
          if (error)
          {
             LOG_ERROR(error);

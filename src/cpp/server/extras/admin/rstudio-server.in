@@ -43,11 +43,19 @@ setAdmin() {
 }
 
 lockUser() {
-  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db lock-user $1
+  force="0"
+  if [ -n $2  ] && [ "$2" == "--force" ]; then
+    force="1"
+  fi
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db lock-user $1 --force=$force
 }
 
 unlockUser() {
-  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
+  force="0"
+  if [ -n $2  ] && [ "$2" == "--force" ]; then
+    force="1"
+  fi
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1 --force=$force
 }
 
 getAwsRoleArns() {
@@ -413,11 +421,11 @@ case "$1" in
         ;;
 
     lock-user)
-        lockUser $2
+        lockUser $2 $3
         ;;
 
     unlock-user)
-        unlockUser $2
+        unlockUser $2 $3
         ;;
 
     get-aws-role-arns)

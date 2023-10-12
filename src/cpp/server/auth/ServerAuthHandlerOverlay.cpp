@@ -443,10 +443,11 @@ std::string getUsernameDbColumnName()
 }
 
 Error lockUser(boost::asio::io_service& ioService,
-               const std::string& username)
+               const std::string& username,
+               bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be locked via rserver
-   if (getServerBoolOption(kUserProvisioningEnabled))
+   // if user provisioning is enabled, we do not allow users to be locked via rserver unless forced
+   if (getServerBoolOption(kUserProvisioningEnabled) && !force)
    {
       return userProvisioningEnabledError("Cannot lock user", username, ERROR_LOCATION);
    }
@@ -494,10 +495,11 @@ Error lockUser(boost::asio::io_service& ioService,
 }
 
 Error unlockUser(boost::asio::io_service& ioService,
-                 const std::string& username)
+                 const std::string& username,
+                 bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be unlocked via rserver
-   if (getServerBoolOption(kUserProvisioningEnabled))
+   // if user provisioning is enabled, we do not allow users to be unlocked via rserver unless forced
+   if (getServerBoolOption(kUserProvisioningEnabled) && !force)
    {
       return userProvisioningEnabledError("Cannot unlock user", username, ERROR_LOCATION);
    }
