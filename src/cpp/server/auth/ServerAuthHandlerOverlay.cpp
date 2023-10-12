@@ -670,16 +670,14 @@ OverlayResult addUser(boost::asio::io_service& ioService,
    return std::make_tuple(Success(), false);
 }
 
-OverlayResult addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
-                                const system::User& user,
-                                bool isAdmin)
+Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
+                        const system::User& user,
+                        bool isAdmin)
 {
    // if user provisioning is enabled, we do not allow users to be added via rserver
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      return std::make_tuple(
-               userProvisioningEnabledError("Cannot add user", user.getUsername(), ERROR_LOCATION),
-               true);
+      return userProvisioningEnabledError("Cannot add user", user.getUsername(), ERROR_LOCATION);
    }
 
    std::string currentTime = core::date_time::format(boost::posix_time::microsec_clock::universal_time(),
@@ -696,11 +694,7 @@ OverlayResult addUserToDatabase(const boost::shared_ptr<IConnection>& connection
          .withInput(user.getUsername())
          .withInput(user.getUsername());
 
-   Error error = connection->execute(insertQuery);
-
-   if (error)
-      return std::make_tuple(error, true);
-   return std::make_tuple(Success(), true);
+   return connection->execute(insertQuery);
 }
 
 Error updateUser(const boost::shared_ptr<IConnection>& connection,

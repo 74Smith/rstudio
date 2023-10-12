@@ -870,10 +870,6 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
    return Success();
 }
 
-void onCookieRevoked(const std::string& cookie)
-{
-}
-
 // uri constants
 const char * const kSignIn = "/auth-sign-in";
 const char * const kSignOut = "/auth-sign-out";
