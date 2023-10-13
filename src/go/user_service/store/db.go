@@ -254,7 +254,7 @@ INSERT INTO licensed_users
 VALUES
   ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING id`,
-		u.UserName, !u.Active, time.Unix(0, 0).Format(time.RFC3339),
+		u.UserName, !u.Active, "",
 		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
 		u.Password, u.HomeDirectory).Scan(&id)
 	if err != nil {

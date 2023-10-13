@@ -376,26 +376,25 @@ Error initializeNamedUsers()
 
    // ensure that there are not too many active users defined in the list
    // if so, we need to forcefully lock some of the users
+   const unsigned int userLimit = overlay::getNamedUserLimit();
    for (int i = 0; i < 3; ++i)
    {
-      uint32_t users = activation::users();
-      if (users > 0)
+      if (userLimit > 0)
       {
          Transaction transaction(connection);
-
          size_t numActiveUsers = 0;
          error = getNumActiveUsers(connection, &numActiveUsers);
          if (error)
             return error;
 
-         if (numActiveUsers > users * 2)
+         if (numActiveUsers > userLimit)
          {
             LOG_ERROR_MESSAGE("Found " + safe_convert::numberToString(numActiveUsers) + " users "
                               "in named users database table, but license only supports a maximum of " +
-                              safe_convert::numberToString(users) + " - forcefully locking some "
+                              safe_convert::numberToString(userLimit) + " - forcefully locking some "
                               "users to get to the limit");
 
-            uint32_t numUsersToLock = numActiveUsers - (users * 2);
+            uint32_t numUsersToLock = numActiveUsers - (userLimit);
             error = lockOldestUsers(lock, connection, numUsersToLock);
             if (error)
                continue;
@@ -536,7 +535,7 @@ Error unlockUser(boost::asio::io_service& ioService,
    if (error)
       return error;
 
-   if (numActiveUsers > getNamedUserLimit())
+   if (numActiveUsers >= getNamedUserLimit())
    {
       return systemError(boost::system::errc::operation_not_permitted,
                          "The maximum amount of users for the license has been reached. "
@@ -682,16 +681,13 @@ Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
       return userProvisioningEnabledError("Cannot add user", user.getUsername(), ERROR_LOCATION);
    }
 
-   std::string currentTime = core::date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                             core::date_time::kIso8601Format);
    int locked = 0;
    Query insertQuery = connection->query(
       "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
-      "VALUES (:un, :ui, :lk, :ls, :ia, '', :pn, :dn, '', '')")
+      "VALUES (:un, :ui, :lk, '', :ia, '', :pn, :dn, '', '')")
          .withInput(user.getUsername())
          .withInput(user.getUserId())
          .withInput(locked)
-         .withInput(currentTime)
          .withInput(static_cast<int>(isAdmin))
          .withInput(user.getUsername())
          .withInput(user.getUsername());

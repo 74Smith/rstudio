@@ -213,8 +213,9 @@ core::Error getUserFromDatabase(const boost::shared_ptr<core::database::IConnect
                                 const core::system::User& user,
                                 bool* pLocked,
                                 boost::posix_time::ptime* pLastSignin,
+                                boost::posix_time::ptime* created,
                                 bool* pExists);
-bool isUserActive(const boost::posix_time::ptime& lastSignin);
+bool isUserActive(const boost::posix_time::ptime& lastSignin, const boost::posix_time::ptime& created);
 core::Error updateLastSignin(const boost::shared_ptr<core::database::IConnection>& connection,
                              const core::system::User& user);
 
@@ -227,7 +228,8 @@ core::Error isUserLicensed(const std::string& username,
                            bool* pLicensed);
 core::Error isUserLicensed(const core::system::User& user,
                            bool isAdmin,
-                           bool* pLicensed);
+                           bool* pLicensed,
+                           bool isSigningIn=true);
 unsigned int getActiveUserCount();
 std::string getExpiredDateStr();
 core::Error getNumActiveUsers(const boost::shared_ptr<core::database::IConnection>& connection,
@@ -239,5 +241,3 @@ core::Error getNumActiveUsers(const boost::shared_ptr<core::database::IConnectio
 } // namespace rstudio
 
 #endif // SERVER_AUTH_HANDLER_HPP
-
-
