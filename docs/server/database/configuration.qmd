@@ -4,7 +4,7 @@ aliases:
   - /database.html#configuration-4
 ---
 
-In order to set up a database connection, modify the file */etc/rstudio/database.conf*. The file contains documentation about how to use it, and you can simply uncomment any lines that are relevant to your configuration. Note that because the file can contain password data, this file must be user read/write **only** (file mask 600).
+In order to set up a database connection, modify the file */etc/rstudio/database.conf*. The file contains documentation about how to use it, and you can simply uncomment any lines that are relevant to your configuration. Note that because the file can contain sensitive information, such as a password or access token, this file must be user read/write **only** (file mask `600`) and should be owned by `root`. On start up, Posit Workbench will attempt to set the permissions of the *database.conf* file to `root:root 600`.
 
 ### SQLite
 
@@ -25,68 +25,28 @@ directory=/var/lib/rstudio-server
 
 If you wish to use PostgreSQL, you must create an empty database for Posit Workbench to connect to. You must not share this database with other products or services. If running an HA setup, it is strongly recommended to run the database on a separate server than the Posit Workbench services to ensure maximum availability. The minimum supported version is PostgreSQL 11. It requires a 1Ghz processor with 2GB of RAM, and 4GB of disk space.
 
-Posit Workbench requires PostgreSQL to be configured either for password-based authentication, or SSL certificate-based authentication. For more details on this and other PostgreSQL fundamentals, see the support article [Install and Configure PostgreSQL for Posit Workbench / RStudio Server Pro](https://support.rstudio.com/hc/en-us/articles/1500005822102-Install-and-Configure-PostgreSQL-for-RStudio-Server-Pro) and the [PostgreSQL Certificate Authentication documentation](https://www.postgresql.org/docs/current/auth-cert.html).
+Posit Workbench must be configured to connect to your PostgreSQL instance with a valid authentication method, such as SSL (TLS) certificate-based authentication. For more details on this and other PostgreSQL fundamentals, see the support article [Install and Configure PostgreSQL for Posit Workbench / RStudio Server Pro](https://support.rstudio.com/hc/en-us/articles/1500005822102-Install-and-Configure-PostgreSQL-for-RStudio-Server-Pro) and the [PostgreSQL Certificate Authentication documentation](https://www.postgresql.org/docs/current/auth-cert.html).
+
+Because the internal database can contain sensitive information, it is strongly recommended to configure your PostgreSQL instance to use SSL (TLS) encrypted connections. More information can be found in the [Secure TCP/IP Connections with SSL section of the PostgreSQL documentation](https://www.postgresql.org/docs/current/ssl-tcp.html).
 
 ::: callout-note
-## Password encryption has been deprecated
+## Password encryption is no longer supported
 
-Beginning with Posit Workbench 2023.09 database password encryption has been deprecated in favor of SSL certificate authorization. If the password in `database.conf` is encrypted, you will receive a warning log and Posit Workbench will not start.
+We have removed support for decrypting or providing encrypted database passwords for the internal PostgreSQL database used in Posit Workbench. Instead, we now strongly recommend a more robust authentication mechanism, such as [SSL certificate-based authentication](https://www.postgresql.org/docs/current/auth-cert.html). When a password appears to be encrypted, Workbench will log a warning, and attempt to use it as an unencrypted password.
 :::
 
 Sample configuration:
-
-``` {.ini filename="/etc/rstudio/database.conf"}
-# Note: when connecting to a PostgreSQL database, a default empty rstudio database must first be created!
-provider=postgresql
-
-# Specifies the host (hostname or IP address) of the database host
-host=localhost
-
-# Specifies the database to connect to
-database=rstudio
-
-# Specifies the TCP port where the database is listening for connections
-port=5432
-
-# Specifies the database connection username
-username=rstudio
-
-# Specifies the database connection password. To safeguard this password, you should
-# restrict file permissions to 0600. Encrypting this password is deprecated. 
-# Posit recommends authenticating with an SSL certificate instead
-# of using a password.
-password=test
-
-# Specifies the maximum amount of seconds allowed before a database connection attempt
-# is considered failed. The default if not specified is 10 seconds. Corresponds to the
-# PostgreSQL "connect_timeout=" connection string parameter. 
-connection-timeout-seconds=12
-```
-
-PostgreSQL connection URIs are also supported if preferred. If specifying additional options other than the ones provided above, such as `sslmode`, the use of a URI is required.
-
-For example:
-
 ``` {.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
 
-# Specifies the connection URL in the form of a postgresql:// connection URL. This can be used if you need
-# to set special database settings that are not available with the other parameters. If set, this parameter will
-# override any other postgresql parameters that have been set, with the exception of the password. A password in 
-# the URI is supported as a convenience but we strongly recommend using the separate password field, which will
-# always replace any password specified in the URI.
-connection-uri=postgresql://rstudio@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=public
+connection-uri=postgresql://rstudio@localhost:5432/rstudio?sslmode=verify-full&options=-csearch_path=public
 ```
 
 Available PostgreSQL connection string parameters are documented in the [official PostgreSQL documentation](https://www.postgresql.org/docs/10/libpq-connect.html#LIBPQ-PARAMKEYWORDS).
 
-::: callout-note
-The password in `connection-uri` may contain characters that may need to be URL-encoded to work properly. Avoid encoding the password by using the separate `password` field in the configuration.
-:::
+#### SSL Certificate Authentication
 
-#### SSL Certificate Authorization
-
-SSL certificate authorization for the PostgreSQL database can be used with Posit Workbench, and is the recommended auth method to use. To use certificate authorization you must configure your PostgresSQL server for SSL connections and authorization. See the [official PostgreSQL Certificate Authorization documentation](https://www.postgresql.org/docs/current/auth-cert.html) for more information.
+SSL certificate authentication for the PostgreSQL database can be used with Posit Workbench, and is the recommended auth method to use. To use certificate authentication you must configure your PostgresSQL server for SSL connections and authentication. See the [official PostgreSQL Certificate Authentication documentation](https://www.postgresql.org/docs/current/auth-cert.html) for more information.
 
 Once your certificates are set up with postgres, the `connection-uri` parameter in `database.conf` will need to include `sslcert`, `sslkey`, and `sslrootcert` parameters.
 
@@ -94,7 +54,7 @@ For example:
 
 ``` {.ini filename="/etc/rstudio/database.conf"}
 provider=postgresql
-connection-uri=postgresql://postgres@your.server.address:5432/rstudio?sslcert=/etc/ssl/certs/postgresql/postgresql.crt&sslkey=/etc/ssl/certs/cacert/postgresql/postgresql.key&sslrootcert=/etc/ssl/certs/cacert/postgresql/root.crt
+connection-uri=postgresql://postgres-username@your.server.address:5432/rstudio?sslcert=/etc/ssl/certs/postgresql/postgresql.crt&sslkey=/etc/ssl/certs/cacert/postgresql/postgresql.key&sslrootcert=/etc/ssl/certs/cacert/postgresql/root.crt
 ```
 
 ::: callout-important
@@ -114,6 +74,8 @@ You can then update `pg_hba.conf` to reference the map created above:
 hostssl all            all            0.0.0.0/0                cert  map=posit-workbench
 ```
 :::
+
+For more information, see the [PostgreSQL User Name Maps documentation](https://www.postgresql.org/docs/current/auth-username-maps.html).
 
 #### Schemas
 
