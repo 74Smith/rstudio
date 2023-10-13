@@ -85,7 +85,7 @@ For example:
 
 ``` ini
 provider=postgresql
-connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=allow&options=-csearch_path=rstudio_schema
+connection-uri=postgresql://postgres@localhost:5432/rstudio?sslmode=verify-full&options=-csearch_path=rstudio_schema
 ```
 
 Posit Workbench will refuse to start when given a schema that does not already exist. The schema must be owned by the connecting user or by a group that contains the connecting user.
