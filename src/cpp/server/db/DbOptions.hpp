@@ -68,6 +68,11 @@ public:
       return awsRoleArnString_;
    }
 
+   bool force() const
+   {
+      return force_;
+   }
+
 private:
    std::string command_;
    std::string user_;
@@ -76,6 +81,7 @@ private:
    std::string awsRoleArnString_;
 
    bool isAdmin_;
+   bool force_;
 };
 
 } // namespace db
