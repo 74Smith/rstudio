@@ -21,6 +21,7 @@
          {"constant": "kServerLicenseRetrySeconds", "value": "license-retry-seconds"},
          {"constant": "kLicenseTypeLocal", "value": "local"},
          {"constant": "kLicenseTypeRemote", "value": "remote"},
+         {"constant": "kLicenseTypeAdvanced", "value": "3"},
          {"constant": "kDefaultOptionValue", "value": "DEFAULT"},
          {"constant": "kWwwFrameOrigin", "value": "www-frame-origin"}
       ]
@@ -114,6 +115,12 @@
             "type": "string",
             "defaultValue": {"code": "kLicenseTypeLocal", "description": "local"},
             "description": "Specifies whether to use remote (floating) or local (activation) licensing."
+         },
+         {
+            "name": {"constant": "kServerLicenseEdition", "value": "server-license-edition"},
+            "type": "string",
+            "defaultValue": {"code": "kLicenseTypeAdvanced", "description": "3"},
+            "description": "THIS OPTION IS FOR TEST PURPOSES ONLY AND SHOULD NEVER BE RELEASED"
          },
          {
             "name": {"constant": "kServerLicenseRetrySeconds", "value": "license-retry-seconds"},

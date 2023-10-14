@@ -24,6 +24,7 @@
 #include <boost/algorithm/string/join.hpp>
 
 #include <shared_core/Error.hpp>
+#include <core/activation/Activation.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/DistributedEvents.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -798,7 +799,14 @@ std::vector<Node> nodes()
 bool isLoadBalanced()
 {
    if (s_loadBalancingEnabledSet)
+   {
+      // s_loadBalancingEnabled is set before load balancing or license activation is initialized,
+      // so we must verify the license again here
+      if (s_loadBalancingEnabled)
+         s_loadBalancingEnabled =
+            activation::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
       return s_loadBalancingEnabled;
+   }
 
    std::string optionStr = server::options().getOverlayOption(kLoadBalancingEnabled);
    optionStr = boost::algorithm::trim_copy(optionStr);
@@ -825,6 +833,10 @@ bool isLoadBalanced()
          LOG_ERROR_MESSAGE("Invalid value for rserver.conf option: " kLoadBalancingEnabled "=" + optionStr + " - must be either 1 to enable or 0 to disable");
       }
    }
+
+   if (s_loadBalancingEnabled)
+      s_loadBalancingEnabled =
+         activation::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
 
    s_loadBalancingEnabledSet = true;
    return s_loadBalancingEnabled;

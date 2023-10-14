@@ -81,6 +81,18 @@ uint32_t sessions();
 // Returns whether or not usage of the Job Launcher is allowed
 bool launcherEnabled(int gracePeriodDays);
 
+// Temporary function for setting the license edition until we have test files
+void setLicenseEdition(const std::string& licenseEdition);
+
+// Returns the license edition
+void getLicenseEdition(LicenseEdition* pLicenseEdition);
+
+// Return warning message about invalid license edition
+std::string getLicenseEditionWarning(std::string featureName, LicenseEdition minimumRequiredEdition);
+
+// Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
+bool isFeatureAllowed(EditionFeature feature);
+
 // Returns the date of license expiry.
 boost::posix_time::ptime expiration();
 

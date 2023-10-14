@@ -76,6 +76,9 @@ void Options::addOverlayOptions(
       (kServerLicenseType,
       value<std::string>(&overlayOptions_[kServerLicenseType])->default_value(kLicenseTypeLocal),
       "Specifies whether to use remote (floating) or local (activation) licensing.")
+      (kServerLicenseEdition,
+      value<std::string>(&overlayOptions_[kServerLicenseEdition])->default_value(kLicenseTypeAdvanced),
+      "THIS OPTION IS FOR TEST PURPOSES ONLY AND SHOULD NEVER BE RELEASED")
       (kServerLicenseRetrySeconds,
       value<std::string>(&overlayOptions_[kServerLicenseRetrySeconds])->default_value(""),
       "Specifies the number of seconds to wait between floating license retries.")

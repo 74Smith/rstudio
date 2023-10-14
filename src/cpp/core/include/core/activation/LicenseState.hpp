@@ -32,6 +32,19 @@ enum LicenseStatus
    LicenseExpired
 };
 
+enum LicenseEdition
+{
+   RSPLegacy, // 0
+   Basic, // 1
+   Standard, // 2
+   Advanced // 3
+};
+
+enum EditionFeature
+{
+   LoadBalancing
+};
+
 struct LicenseState
 {
    // default state is unactivated
@@ -42,7 +55,8 @@ struct LicenseState
         leaseResponse(false),
         users(0),
         sessions(0),
-        launcherEnabled(false)
+        launcherEnabled(false),
+        edition(Advanced)
    {
    }
 
@@ -63,6 +77,7 @@ struct LicenseState
       state.sessions = concurrentSessions;
       state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
+      state.edition = Advanced;
       return state;
    }
 
@@ -72,7 +87,8 @@ struct LicenseState
          uint32_t concurrentUsers,
          uint32_t concurrentSessions,
          bool launcherEnabled,
-         LicError code)
+         LicError code,
+         LicenseEdition edition)
    {
       LicenseState state;
       state.status = LicenseActivated;
@@ -82,6 +98,7 @@ struct LicenseState
       state.sessions = concurrentSessions;
       state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
+      state.edition = edition;
       return state;
    }
 
@@ -131,6 +148,9 @@ struct LicenseState
 
    // whether or not the launcher is enabled
    bool launcherEnabled;
+
+   // the license edition, introduced in 2023.12.0
+   LicenseEdition edition = LicenseEdition::Advanced;
 };
 
 } // namespace activation
