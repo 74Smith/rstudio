@@ -24,6 +24,7 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.InfoBar;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
@@ -35,8 +36,12 @@ import org.rstudio.studio.client.common.dependencies.DependencyManager;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
+import org.rstudio.studio.client.workbench.views.connections.events.ConnectionListChangedEvent;
+import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogResponseParams;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksInitResponseParams;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksNewConnectionRequestParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.model.*;
 import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksTheme;
@@ -119,7 +124,29 @@ public class DatabricksPane extends WorkbenchPane
       return new AutoGlassPanel(frame_);
    }
 
-   private void setThemeChangedHandler() {
+   private void setConnectionsChangedHandler()
+   {
+      registrations_.add(eventBus_.addHandler(ConnectionListChangedEvent.TYPE,
+         (ConnectionListChangedEvent event) -> {
+            // TODO: postMessage to Databricks UI the updated list of connections
+            //  - Get list of connections
+            //  - Filter out connections that are not Databricks connections
+            //  - Send list of connections to Databricks UI
+            
+            // Placeholder here to print list of connections to console:
+            ArrayList<Connection> connectionList = JsArrayUtil.toArrayList(event.getConnectionList());
+            for (int i = 0; i < connectionList.size(); i++) {
+               Debug.log("[ide] Connection " + i + ": " + connectionList.get(i));
+            }
+
+            // pass in filtered list of connections instead of `null`
+            syncConnections("", null);
+         }
+      ));
+   }
+
+   private void setThemeChangedHandler()
+   {
       if (!themeHandlerInitialized_) {
          themeHandlerInitialized_ = true;
          registrations_.add(eventBus_.addHandler(EditorThemeChangedEvent.TYPE, 
@@ -128,7 +155,8 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
-   private void initConnections(String id) {
+   private void initConnections(String id)
+   {
       DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
       initParams.setStateControls("enabled");
       initParams.setConnections("enabled");
@@ -136,6 +164,25 @@ public class DatabricksPane extends WorkbenchPane
          frame_.getWindow(),
          GWT.getHostPageBaseURL(),
          DatabricksUiRpcMessage.createResponse(initParams, id)
+      );
+      setConnectionsChangedHandler();
+   }
+
+   private void syncConnections(String id, JavaScriptObject connectionsList)
+   {
+      // TODO:
+      // construct javascript object to send based on connectionsList
+      // for now, send an empty object
+      JavaScriptObject connections = DatabricksUiRpcMessage.create();
+
+      DatabricksUiRpcMessage connectionsMessage = id.equals("")
+         ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.CURRENT_CONNECTIONS, connections, "")
+         : DatabricksUiRpcMessage.createResponse(connections, id);
+
+      postMessage(
+         frame_.getWindow(),
+         GWT.getHostPageBaseURL(),
+         connectionsMessage
       );
    }
 
@@ -160,7 +207,7 @@ public class DatabricksPane extends WorkbenchPane
    private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
       var self = this;
       var callback = $entry(function(event) {
-         console.log("[ide] message received: " + JSON.stringify(event.data));
+         // console.log("[ide] message received: " + JSON.stringify(event.data));
 
          var eventMethod = event.data.method;
          if (eventMethod && !eventMethod.startsWith(rpcPrefix)) {
@@ -208,7 +255,6 @@ public class DatabricksPane extends WorkbenchPane
                buttonOperations.add(new Operation() {
                   @Override
                   public void execute() {
-                     Debug.log("operation: " + buttonAction);
                      DatabricksDialogResponseParams responseParams = DatabricksDialogResponseParams.create();
                      responseParams.setAction(buttonAction);
                      postMessage(
@@ -241,6 +287,23 @@ public class DatabricksPane extends WorkbenchPane
                0
             );
             return;
+         case DatabricksMessageMethod.NEW_CONNECTION:
+            DatabricksNewConnectionRequestParams connectionParams = message.getParams().cast();
+            Debug.log(
+               "[ide] new connection: " + message.getMethod() +
+               "\n" + connectionParams.getClusterId() + 
+               "\n" + connectionParams.getClusterName()
+            );
+            // TODO: Send event to Connections Pane (request contains ClusterDetails)
+            // new NewConnectionSnippetDialog(null, null, null)
+            return;
+         case DatabricksMessageMethod.CURRENT_CONNECTIONS:
+            // get connections and pass them to Databricks UI in place of `null`
+            syncConnections(id, null);
+            return;
+         /**
+          * Databricks API Proxy Requests below
+          */
          case DatabricksMessageMethod.LIST_CLUSTERS:
             // https://docs.databricks.com/api/workspace/clusters/list
             DatabricksRequest req = DatabricksRequest.create("api/2.0/clusters/list", "GET", "{}");
@@ -283,7 +346,7 @@ public class DatabricksPane extends WorkbenchPane
    }
 
    public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
-      console.log("[ide] postMessage: " + JSON.stringify(params));
+      // console.log("[ide] postMessage: " + JSON.stringify(params));
       requestSource.postMessage(params, origin);
    }-*/;
 
