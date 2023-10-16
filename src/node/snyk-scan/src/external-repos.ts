@@ -30,4 +30,10 @@ export const EXTERNAL_REPOS: ExternalRepo[] = [
     name: 'https://github.com/rstudio/launcher',
     path: './dependencies/common/overlay/launcher/rstudio-launcher'
   },
+  {
+    type: 'application',
+    version: '4.14.1',
+    name: 'https://github.com/coder/code-server',
+    path: '/usr/lib/rstudio-server/bin/code-server'
+  },
 ];
