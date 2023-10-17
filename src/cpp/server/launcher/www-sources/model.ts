@@ -125,6 +125,7 @@ interface LaunchSpec {
    resource_limits: Array<ResourceLimit>;
    resource_profile?: string;
    aws_role?: string;
+   databricks_instance?: string;
 }
 
 interface LauncherUIOptions {
