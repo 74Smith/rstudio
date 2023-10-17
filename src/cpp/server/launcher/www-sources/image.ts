@@ -87,28 +87,76 @@ class ImageControl extends LauncherControl {
          this.images.push(image);
       }
 
-      // Add each specific container image to the selectbox
+      // Sort images and organise them into optgroup sections based on their
+      // registry & path. This makes it easier to navigate image names, which
+      // can otherwise be very long.
+
+      const imageGroups: Record<string, string[]> = {};
+      const addImageToGroup = (prefix: string, image: string) => {
+         if (imageGroups[prefix] !== undefined) {
+            imageGroups[prefix].push(image);
+            return;
+         }
+         imageGroups[prefix] = [ image ];
+      };
+
       for (const val of this.images) {
-         const option = <HTMLOptionElement> document.createElement('option');
-         option.value = val.image;
-         option.text = val.image;
-         if (val.image === this.lastUsedImage) {
-            option.selected = true;
+         const lastSlash = val.image.lastIndexOf("/");
+         if (lastSlash === -1) {
+            addImageToGroup("", val.image);
+            continue;
          }
-         if (val.image === this.defaultImage) {
-            option.text += " (default)";   // Indicate the default
-            this.select.insertBefore(option, this.select.firstElementChild);
-         } else {
-            this.select.appendChild(option);
+         const prefix = val.image.slice(0, lastSlash);
+         addImageToGroup(prefix, val.image);
+      }
+
+      // Order the sections alphabetically but put the empty section (i.e. the
+      // global namespace) last.
+      const groups = Object.keys(imageGroups).sort((a:string, b:string) => {
+         return a === "" ? 1 : a.localeCompare(b);
+      });
+
+      // If we only have the global namespace -- most likely because we're using
+      // Singularity images, rather than OCI ones -- use a friendlier group
+      // name.
+      const emptyGroupTitle = groups.length === 1 ? "Available images" : "Other";
+
+      for (const group of groups) {
+         const optgroup = <HTMLOptGroupElement> document.createElement('optgroup');
+         optgroup.label = group === "" ? emptyGroupTitle : group;
+
+         // Sort images alphabetically.
+         imageGroups[group].sort((a:string, b:string) => a.localeCompare(b));
+
+         for (const image of imageGroups[group]) {
+            const option = <HTMLOptionElement> document.createElement('option');
+            option.value = image;
+            // Strip the group prefix from the image's label.
+            option.text = group === "" ? image : image.replace(group + "/", "");
+            if (image === this.lastUsedImage) {
+               option.selected = true;
+            }
+            if (image === this.defaultImage) {
+               option.selected = this.lastUsedImage === undefined;
+               option.text += " (default)";   // Indicate the default
+               optgroup.insertBefore(option, optgroup.firstElementChild);
+            } else {
+               optgroup.appendChild(option);
+            }
          }
+
+         this.select.appendChild(optgroup);
       }
 
       // If unknown images are allowed, add an option for freeform entry
       if (this.allowUnknown) {
+         const optgroup = <HTMLOptGroupElement> document.createElement('optgroup');
+         optgroup.label = "Custom image";
          const other = <HTMLOptionElement> document.createElement('option');   
          other.value = "other";
-         other.text = "Other...";
-         this.select.appendChild(other);
+         other.text = "Enter custom image";
+         optgroup.appendChild(other);
+         this.select.appendChild(optgroup);
          this.select.addEventListener('change', () => {
             // When the last option is selected, show the UI for freeform entry
             if (this.select.selectedIndex === this.select.options.length - 1) {
