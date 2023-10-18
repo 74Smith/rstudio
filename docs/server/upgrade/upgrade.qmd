@@ -40,9 +40,9 @@ Additionally:
 
 {{< include ../upgrade/includes/upgrade-behavior.qmd >}}
 
-## Upgrading to Version 2022.02.0+ {#upgrading-to-version-2022.02.0}
+## Upgrading to Version 2022.02.4 {#upgrading-to-version-2022.02.4}
 
-If you would like to upgrade to Workbench version 2022.02.0 or greater, there may be additional configuration updates required for your upgrade:
+If you would like to upgrade to Workbench version 2022.02.4, there may be additional configuration updates required for your upgrade:
 
 -   Some systems with project sharing enabled may have Posit Workbench configured to manage shared files in the session rather than in RStudio Server or Posit Workbench.
     -   This configuration is no longer supported and related options have been removed. Project Sharing is now coordinated by Posit Workbench rather than sessions.
@@ -65,11 +65,11 @@ In `rsession.conf`:
 
 Once you have made any required updates, please continue to the next section.
 
-## Upgrading to Version 2022.07.0+ {#upgrading-to-version-2022.07.0}
+## Upgrading to Version 2022.07.2 {#upgrading-to-version-2022.07.2}
 
-There are no additional requirements to upgrade to version 2022.07.0+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+There are no additional requirements to upgrade to version 2022.07.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
-## Upgrading to Version 2022.12.0+
+## Upgrading to Version 2022.12.0 {#upgrading-to-version-2022.12.0}
 
 ### VS Code
 
@@ -99,39 +99,31 @@ This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bun
 
 See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
 
-## Upgrading to Version 2023.03.0+ {#upgrading-to-version-2023.03.0}
+## Upgrading to Version 2023.03.2 {#upgrading-to-version-2023.03.2}
 
-There are no additional requirements to upgrade to version 2023.03.0+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+There are no additional requirements to upgrade to version 2023.03.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
-## Upgrading to Version 2023.03.1+ {#upgrading-to-version-2023.03.1}
+## Upgrading to Version 2023.06.2 {#upgrading-to-version-2023.06.2}
 
-There are no additional requirements to upgrade to version 2023.03.1+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+There are no additional requirements to upgrade to version 2023.06.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
-## Upgrading to Version 2023.06.0+ {#upgrading-to-version-2023.06.0}
-
-There are no additional requirements to upgrade to version 2023.06.0+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrading to Version 2023.06.1+ {#upgrading-to-version-2023.06.1}
-
-There are no additional requirements to upgrade to version 2023.06.1+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrading to Version 2023.09.0+ {#upgrading-to-version-2023.09.0}
+## Upgrading to Version 2023.09.1 {#upgrading-to-version-2023.09.1}
 
 ### Breaking Changes
 
 ::: callout-warning
 ## Breaking Change
 
-Using an encrypted password in `database.conf` for PostgreSQL has been deprecated in favor of SSL certificate authentication.
+Starting with Workbench 2023.09.0, Using an encrypted password in `database.conf` for PostgreSQL has been deprecated in favor of SSL certificate authentication.
 :::
 
 #### PostgreSQL Database Password
 
 If your PostgreSQL database password in `database.conf` is encrypted, you will either need to:
 
-1.  Set an unencrypted password in `database.conf` (available for 2023.09.0+)
+1.  Configure your PostgreSQL to authenticate with SSL certificates (available for 2023.09.1+)
+2.  Set an unencrypted password in `database.conf` (available for 2023.09.0+)
     1.  If using an unencrypted password, be sure to safeguard it by setting the file permissions for `database.conf` to `600` .
-2.  Configure your PostgreSQL to authenticate with SSL certificates (available for 2023.09.1+)
 
 Workbench will fail to start until you do one of the above options. In Workbench 2023.09.1+, you will also receive a warning log about the encrypted password. For more information see [Database Configuration](../database/configuration.html#postgresql).
 
