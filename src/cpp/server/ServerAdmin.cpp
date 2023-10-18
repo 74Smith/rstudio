@@ -16,6 +16,7 @@
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/CSRFToken.hpp>
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/LogOptions.hpp>
@@ -366,33 +367,47 @@ void handleServer(const std::string& username,
       return;
    }
 
-   //bool updateLogLevels = request.queryParamValue<bool>("updateLogLevels", false);
    std::string logFormStatus;
-   std::string fileLevelStr = request.queryParamValue("fileLogLevel");
-   std::string stderrLevelStr = request.queryParamValue("stderrLogLevel");
-   if (!fileLevelStr.empty() && !stderrLevelStr.empty())
+
+   if (request.method() != "GET")
    {
-      LOG_DEBUG_MESSAGE("Updating log levels: " + fileLevelStr + " " + stderrLevelStr);
-      log::LogLevel oldFileLevel = log::getFileLogLevel();
-      log::LogLevel oldStderrLevel = log::getStderrLogLevel();
-      log::LogLevel newFileLevel = log::logLevelFromStr(string_utils::toUpper(fileLevelStr));
-      log::LogLevel newStderrLevel = log::logLevelFromStr(string_utils::toUpper(stderrLevelStr));
-      logFormStatus = "";
-      if (newFileLevel != oldFileLevel)
+      // a csrf token should always be present on the sign in form
+      if (!core::http::validateCSRFForm(request, pResponse))
       {
-         std::string oldFileStr = log::logLevelName(oldFileLevel);
-         log::setFileLogLevel(newFileLevel);
-         logFormStatus = "Changed file log level from: " + oldFileStr + " to: " + log::logLevelName(newFileLevel);
+         LOG_ERROR_MESSAGE("Failed to validate update log-levels with invalid CSRF form");
+         return;
       }
-      if (newStderrLevel != oldStderrLevel)
+      http::Fields fields;
+      http::util::parseForm(request.body(), &fields);
+
+      std::string fileLevelStr = http::util::urlDecode(
+            http::util::fieldValue<std::string>(fields, "fileLogLevel", ""));
+      std::string stderrLevelStr = http::util::urlDecode(
+            http::util::fieldValue<std::string>(fields, "stderrLogLevel", ""));
+      if (!fileLevelStr.empty() && !stderrLevelStr.empty())
       {
-         std::string oldStderrStr = log::logLevelName(oldStderrLevel);
-         log::setStderrLogLevel(newStderrLevel);
-         if (!logFormStatus.empty()) logFormStatus += "\n<br/>\n";
-         logFormStatus += "Changed stderr log level from: " + oldStderrStr + " to: " + log::logLevelName(newStderrLevel);
+         LOG_INFO_MESSAGE("Admin updating log levels: " + fileLevelStr + " " + stderrLevelStr);
+         log::LogLevel oldFileLevel = log::getFileLogLevel();
+         log::LogLevel oldStderrLevel = log::getStderrLogLevel();
+         log::LogLevel newFileLevel = log::logLevelFromStr(string_utils::toUpper(fileLevelStr));
+         log::LogLevel newStderrLevel = log::logLevelFromStr(string_utils::toUpper(stderrLevelStr));
+         logFormStatus = "";
+         if (newFileLevel != oldFileLevel)
+         {
+            std::string oldFileStr = log::logLevelName(oldFileLevel);
+            log::setFileLogLevel(newFileLevel);
+            logFormStatus = "Changed file log level from: " + oldFileStr + " to: " + log::logLevelName(newFileLevel);
+         }
+         if (newStderrLevel != oldStderrLevel)
+         {
+            std::string oldStderrStr = log::logLevelName(oldStderrLevel);
+            log::setStderrLogLevel(newStderrLevel);
+            if (!logFormStatus.empty()) logFormStatus += "\n<br/>\n";
+            logFormStatus += "Changed stderr log level from: " + oldStderrStr + " to: " + log::logLevelName(newStderrLevel);
+         }
+         if (logFormStatus.empty())
+            logFormStatus = "No changes to log levels";
       }
-      if (logFormStatus.empty())
-         logFormStatus = "No changes to log levels";
    }
 
    std::vector<core::http::ConnectionInfo> connInfoList;

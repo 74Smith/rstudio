@@ -77,8 +77,9 @@
       <div class="admin-section-desc">
          Temporarily change log-level for running rserver process only. Update logging.conf for other programs and to save changes.
       </div>
-      <form action="server" method="GET" target="_self">
+      <form action="server" method="POST" target="_self">
         <span class="admin-form-label">File log level</span>
+        <input type="hidden" id="csrf-token" name="#csrf_token_meta#" value="#csrf_token#" />
         <select name="fileLogLevel">
            <option value="error" #file_log_error_sel#>Error</option>
            <option value="warning" #file_log_warning_sel#>Warning</option>
