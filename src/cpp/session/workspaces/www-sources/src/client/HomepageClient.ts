@@ -15,6 +15,7 @@
 
 import {
   IAwsRolesResult,
+  IDatabricksInstancesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -742,20 +743,68 @@ export default class HomepageClient extends EventTarget {
    * Populates available Databricks instances.
    */
   public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
-    // TODO: Query the Workbench server for available Databricks instances.
-    const instances: DatabricksInstance[] = [];
+    if (!this.csrfToken || this.csrfToken === '') {
+      return [];
+    }
 
-    // Create an OAuth client for instances that we aren't already signed in to.
+    // Query the Workbench server for available Databricks instances.
+    const response = await fetch(`${this.rpcUrlPrefix}databricks_instances`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'databricks_instances'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch Databricks instances. Request failed with status ${response.statusText}`);
+    }
+
+    let result: IDatabricksInstancesResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch Databricks instances: ${result.error?.message}`);
+    }
+
+    if (!result.result || !result.instances) {
+      // No Databricks instances configured.
+      return [];
+    }
+
+    // The UI won't handle duplicate URLs well, so we deduplicate and sort here.
+    const knownUrls = new Set();
+    result.instances = result.instances.filter(item => {
+      const dup = knownUrls.has(item.url);
+      knownUrls.add(item.url);
+      return !dup;
+    });
+    result.instances.sort((a, b) => a.url.localeCompare(b.url));
+
     class DummyOAuthClient {
       async startAuthCodeFlow() {
         throw Error('Sign-in is not yet supported');
       }
     }
-    for (let i = 0; i < instances.length; i++) {
-      if (instances[i].authenticated) {
-        continue;
+
+    const instances: DatabricksInstance[] = [];
+    for (const entry of result.instances) {
+      const instance: DatabricksInstance = {
+        url: entry.url, authenticated: entry.authenticated
+      };
+      if (!instance.authenticated) {
+        // Create an OAuth client for instances that we aren't already signed in
+        // to.
+        instance.oauth_client = new DummyOAuthClient();
       }
-      instances[i].oauth_client = new DummyOAuthClient();
+      instances.push(instance);
     }
     return instances;
   }

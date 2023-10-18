@@ -67,6 +67,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerAcls.cpp
    ServerActivation.cpp
    ServerAdmin.cpp
+   ServerDatabricksAuth.cpp
    ServerDistributedEvents.cpp
    ServerHealthCheck.cpp
    ServerMetricsOverlay.cpp
