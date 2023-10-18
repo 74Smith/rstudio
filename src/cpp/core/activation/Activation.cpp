@@ -534,6 +534,7 @@ void setLicenseEdition(const std::string& licenseEdition)
    LicenseState state = s_licenseState.get();
    state.edition = readLicenseEdition(licenseEdition);
    s_licenseState.set(state);
+   LOG_INFO_MESSAGE("Using license edition: " + getLicenseEditionString(state.edition));
 }
 
 void getLicenseEdition(LicenseEdition* pLicenseEdition)
@@ -561,7 +562,7 @@ bool isFeatureAllowed(EditionFeature feature)
    switch (feature)
    {
       case LoadBalancing:
-         if (edition != LicenseEdition::Basic)
+         if (edition == LicenseEdition::Basic)
          {
             minimumRequiredEdition = LicenseEdition::Standard;
             allowed = false;
