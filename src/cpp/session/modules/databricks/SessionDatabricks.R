@@ -22,6 +22,8 @@
    if (startsWith(apiPath, "/")) apiPath <- substr(apiPath, 2, nchar(apiPath))
    if (!endsWith(cluster, "/")) cluster <- paste(cluster, "/", sep = "")
    h <- curl::new_handle()
+   # set HTTP 1.1, 2 is the enum for 1.1
+   curl::handle_setopt(h, http_version = 2)
    curl::handle_setheaders(h,
      "User-Agent" = sparkUA,
      "Authorization" = paste("Bearer", token)
