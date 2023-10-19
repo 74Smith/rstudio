@@ -30,8 +30,8 @@ core::Error discoverTokenEndpoint(const std::string& issuer,
                                   std::string* pOutEndpoint);
 
 // requestUpdatedToken executes the OAuth refresh token flow, which should
-// exchange a refresh token for a newly-minted OIDC token (and potentially a new
-// refresh token, as well).
+// exchange a refresh token for a newly-minted access token (and potentially new
+// OIDC and refresh tokens, as well).
 core::Error requestUpdatedToken(const std::string& endpoint,
                                 const std::string& clientId,
                                 const std::string& clientSecret,

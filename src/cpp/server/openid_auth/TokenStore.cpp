@@ -106,6 +106,19 @@ void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
    Error error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
                                      clientSecret().secret, refreshToken,
                                      &result);
+
+   // It might be a valid response but have no expiry or updated ID token, in
+   // which case it's useless to us and must be a configuration error on the
+   // provider side.
+   if (!error && (!result.hasMember("id_token") || !result.hasMember("expires_in")))
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Cannot refresh token: received no \"id_token\" or "
+                          "\"expires_in\" field in the response from the "
+                          "OAuth server",
+                          ERROR_LOCATION);
+   }
+
    if (error)
    {
       LOG_ERROR(error);
@@ -118,10 +131,16 @@ void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
    else
    {
       json::readObject(result, "id_token", idToken);
-      json::readObject(result, "refresh_token", refreshToken);
       int exp = 0;
       json::readObject(result, "expires_in", exp);
       expiry = now + boost::posix_time::seconds(exp);
+
+      // Some OIDC providers (e.g. AWS Cognito) don't return a new refresh code.
+      // In that case, we'll assume we can keep using the existing one.
+      if (result.hasMember("refresh_token"))
+      {
+         json::readObject(result, "refresh_token", refreshToken);
+      }
    }
 
    error = updateStoredToken(username, idToken, expiry, refreshToken);
