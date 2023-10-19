@@ -126,6 +126,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("aws-role-session-name",
        value<std::string>(&awsRoleSessionName_)->default_value(""),
        "The AWS role session name to assume for the session, if any.")
+      ("databricks-instance",
+       value<std::string>(&databricksInstance_)->default_value(""),
+       "The Databricks Workspace URL to use for the session, if any.")
       ("runtime-dir",
        value<std::string>(&runtimeDir_)->default_value(""),
        "A path to a runtime directory for session data.");
