@@ -254,6 +254,15 @@ Error initialize()
       return systemError(boost::system::errc::invalid_argument, ERROR_LOCATION);
    }
 
+   // WARNING!!! THIS CODE IS FOR TEST PURPOSES ONLY AND SHOULD NOT BE RELEASED!!!
+   std::string licenseEdition(options().getOverlayOption(kServerLicenseEdition));
+   if (!licenseEdition.empty())
+   {
+      // set license tier
+      core::activation::setLicenseEdition(licenseEdition);
+   }
+   // END WARNING!!!
+
    return Success();
 }
 

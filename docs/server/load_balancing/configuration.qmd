@@ -143,8 +143,6 @@ The following are the requirements for the secure cookie key file:
 
 If a secure cookie key file does not exist on a node, one will be created by Posit Workbench. Workbench looks for the secure cookie key in the default configuration file location and `/var/lib/rstudio-server/secure-cookie-key`. If a secure cookie key file does not match the key stored in the cluster, the node will not come online.
 
-This secure cookie key will also be used for encrypting and decrypting the PostgreSQL database password, if applicable. See [PostgreSQL Password Encryption](../database/configuration.qmd#postgresql-password-encryption) for more details.
-
 #### Key file location
 
 You may optionally change the path of the secure-cookie-key by changing the `secure-cookie-key-file` setting in `rserver.conf`, though it is not necessary. Changing the path in this manner is only recommended in very specific circumstances when running the launcher with both Posit Workbench and Package Manager simultaneously. For example:

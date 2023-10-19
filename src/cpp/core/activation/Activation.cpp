@@ -129,6 +129,46 @@ core::Error validateMessage(const std::string& message, json::Object* pJsonObjec
    return Success();
 }
 
+std::string getLicenseEditionString(LicenseEdition edition)
+{
+   switch(edition)
+   {
+      case RSPLegacy:
+         return "RSP Legacy";
+      case Basic:
+         return "Basic";
+      case Standard:
+         return "Standard";
+
+      default:
+         return "Advanced";
+   }
+}
+
+std::string getLicenseEditionFeatureString(EditionFeature feature)
+{
+   switch(feature)
+   {
+      case LoadBalancing:
+         return "load-balancing";
+
+      default:
+         return "Unknown";
+   }
+}
+
+LicenseEdition readLicenseEdition(const std::string& editionStr)
+{
+   if (editionStr == "0")
+      return RSPLegacy;
+   else if (editionStr == "1")
+      return Basic;
+   else if (editionStr == "2")
+      return Standard;
+   else
+      return Advanced;
+}
+
 core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                      const std::string& command,
                                      const std::vector<std::string>& args,
@@ -276,6 +316,28 @@ LicenseState parseLicenseState(const std::string& output)
       }
       bool launcherEnabled = launcherEnabledStr == "1";
 
+      // When launcher is disabled, we know the license is a legacy license.
+      // Otherwise, we read the edition from the license. When no edition is specified, we assume
+      // the license is Advanced.
+      LicenseEdition edition;
+      if (!launcherEnabled)
+      {
+         edition = LicenseEdition::RSPLegacy;
+      }
+      else
+      {
+         // read optional license edition
+         std::string editionStr;
+         error = json::getOptionalParam(statusJson, "edition", std::string(), &editionStr);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+
+         edition = editionStr.empty() ? LicenseEdition::Advanced : readLicenseEdition(editionStr);
+      }
+      LOG_INFO_MESSAGE("Using license edition " + getLicenseEditionString(edition));
+
       // enforce expiration field
       if (expiration.is_not_a_date_time())
       {
@@ -283,7 +345,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code);
+      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, edition);
    }
    else if (status == "expired")
    {
@@ -458,6 +520,60 @@ bool launcherEnabled(int gracePeriodDays)
    {
       return state.launcherEnabled;
    }
+}
+
+std::string getLicenseEditionString()
+{
+   LicenseState state = s_licenseState.get();
+   return getLicenseEditionString(state.edition);
+}
+
+// WARNING!!! This is a temporary function that must be removed before release
+void setLicenseEdition(const std::string& licenseEdition)
+{
+   LicenseState state = s_licenseState.get();
+   state.edition = readLicenseEdition(licenseEdition);
+   s_licenseState.set(state);
+   LOG_INFO_MESSAGE("Using license edition: " + getLicenseEditionString(state.edition));
+}
+
+void getLicenseEdition(LicenseEdition* pLicenseEdition)
+{
+   LicenseState state = s_licenseState.get();
+   *pLicenseEdition = state.edition;
+}
+
+std::string getLicenseEditionWarning(
+   EditionFeature feature, LicenseEdition minimumRequiredEdition)
+{
+   return "The " + getLicenseEditionFeatureString(feature) + " feature requires a " +
+          getLicenseEditionString(minimumRequiredEdition) + " license," + " and you are currently" +
+          " using a " + getLicenseEditionString() + " license. This feature has been disabled. " +
+          "Please contact Posit Support to upgrade your license.";
+}
+
+bool isFeatureAllowed(EditionFeature feature)
+{
+   LicenseEdition edition;
+   getLicenseEdition(&edition);
+
+   bool allowed = true;
+   LicenseEdition minimumRequiredEdition;
+   switch (feature)
+   {
+      case LoadBalancing:
+         if (edition == LicenseEdition::Basic)
+         {
+            minimumRequiredEdition = LicenseEdition::Standard;
+            allowed = false;
+         }
+         break;
+      default:
+         return true;
+   }
+   if (!allowed)
+      LOG_WARNING_MESSAGE(getLicenseEditionWarning(feature, minimumRequiredEdition));
+   return allowed;
 }
 
 boost::posix_time::ptime expiration()
