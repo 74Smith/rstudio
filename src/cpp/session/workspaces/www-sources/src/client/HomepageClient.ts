@@ -85,6 +85,7 @@ const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
 const DEFAULT_AWS_ROLE = 'default-aws-role';
+const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
@@ -162,6 +163,9 @@ export default class HomepageClient extends EventTarget {
   // improve the experience when a user has several roles but we have no other
   // way to detect what might be a sensible default between them.
   protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
+
+  // Store the last Databricks instance select, if any, as the default.
+  protected defaultDatabricksInstance: string | null = window.localStorage.getItem(DEFAULT_DATABRICKS_INSTANCE);
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -723,6 +727,23 @@ export default class HomepageClient extends EventTarget {
     roles.sort((a:string, b:string) => a.localeCompare(b));
     roles.push('None'); // Always give users a way to opt out.
     return roles;
+  }
+
+  public getDefaultDatabricksInstance() {
+    return this.defaultDatabricksInstance;
+  }
+
+  public setDefaultDatabricksInstance(url: string) {
+    this.defaultDatabricksInstance = url;
+    window.localStorage.setItem(DEFAULT_DATABRICKS_INSTANCE, url);
+  }
+
+  /**
+   * Populates available Databricks instances.
+   */
+  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
+    // TODO: Query the Workbench server for available Databricks instances.
+    return [];
   }
 
   /**
@@ -1396,6 +1417,8 @@ export class OfflineModel extends HomepageClient {
   }
 
   public async fetchAwsRoles(): Promise<string[]> { return []; }
+
+  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 

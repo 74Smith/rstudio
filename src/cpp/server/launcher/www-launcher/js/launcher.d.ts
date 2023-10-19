@@ -98,6 +98,9 @@ interface ServerError {
 interface ErrorResult {
     error: ServerError;
 }
+interface DatabricksInstance {
+    url: string;
+}
 declare enum ShowClusterType {
     All = "all",
     Interactive = "interactive",
@@ -111,6 +114,8 @@ interface LaunchInput {
     show_workbenches: Boolean;
     aws_roles?: Array<string>;
     default_aws_role?: string | null;
+    databricks_instances?: Array<DatabricksInstance>;
+    default_databricks_instance?: string | null;
 }
 interface LaunchSpec {
     cluster: string;
@@ -214,6 +219,15 @@ declare class ResourceProfileControl extends LauncherControl {
     set(value: string): void;
     select: HTMLSelectElement;
 }
+declare class DatabricksInstanceControl {
+    readonly instances: DatabricksInstance[];
+    readonly defaultInstance: string | null;
+    constructor(instances: DatabricksInstance[], defaultInstance: string | null);
+    make(options: LauncherUIOptions): HTMLElement;
+    isNone(): boolean;
+    url(): string | null;
+    private select;
+}
 declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string | (() => Promise<string>);
@@ -239,6 +253,7 @@ declare class LauncherUI {
     workbench: HTMLSelectElement;
     cluster: HTMLSelectElement;
     awsRole: HTMLSelectElement;
+    databricksInstance: DatabricksInstanceControl;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;
     constraints: Array<PlacementControl>;

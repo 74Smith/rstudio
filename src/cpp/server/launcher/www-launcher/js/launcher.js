@@ -720,6 +720,49 @@ var ResourceProfileControl = (function (_super) {
     };
     return ResourceProfileControl;
 }(LauncherControl));
+var DatabricksInstanceControl = (function () {
+    function DatabricksInstanceControl(instances, defaultInstance) {
+        this.instances = instances;
+        this.defaultInstance = defaultInstance;
+        this.select = null;
+    }
+    DatabricksInstanceControl.prototype.make = function (options) {
+        var control = new LabeledFormControl(options, 'Databricks Workspace');
+        var select = document.createElement('select');
+        select.className = options.select_class;
+        select.id = control.controlId;
+        var urls = this.instances.map(function (i) { return i.url; });
+        urls.push('None');
+        for (var _i = 0, urls_1 = urls; _i < urls_1.length; _i++) {
+            var url = urls_1[_i];
+            var option = document.createElement('option');
+            option.value = url;
+            option.text = url;
+            if (this.defaultInstance === url) {
+                option.selected = true;
+            }
+            select.add(option);
+        }
+        this.select = select;
+        var host = document.createElement('div');
+        host.className = "col-sm-6 input-group";
+        host.appendChild(this.select);
+        control.addControl(host);
+        return control.host;
+    };
+    DatabricksInstanceControl.prototype.isNone = function () {
+        var _a, _b;
+        return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value) === 'None') !== null && _b !== void 0 ? _b : false;
+    };
+    DatabricksInstanceControl.prototype.url = function () {
+        var _a;
+        if (this.isNone()) {
+            return null;
+        }
+        return (_a = this.select) === null || _a === void 0 ? void 0 : _a.value;
+    };
+    return DatabricksInstanceControl;
+}());
 var LauncherUI = (function () {
     function LauncherUI(host, rpcUrlPrefix, input, uiOptions) {
         this.host = host;
@@ -946,6 +989,10 @@ var LauncherUI = (function () {
                 awsRoleControl_1.host.ariaHidden = "".concat(hide);
             };
             this.workbench.addEventListener("change", controlVisibility);
+        }
+        if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
+            this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
+            form.appendChild(this.databricksInstance.make(this.uiOptions));
         }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
@@ -1296,6 +1343,9 @@ var LauncherUI = (function () {
         }
         if (this.awsRole && this.awsRole.value !== "None") {
             spec.aws_role = this.awsRole.value;
+        }
+        if (this.databricksInstance && !this.databricksInstance.isNone()) {
+            spec.databricks_instance = this.databricksInstance.url();
         }
         if (this.resourceProfile) {
             spec.resource_profile = this.resourceProfile.profile();
