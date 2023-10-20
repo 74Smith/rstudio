@@ -1024,3 +1024,35 @@ options(
       warning = connectionsWarning
    )
 })
+
+###########
+# PRO-ONLY
+###########
+
+.rs.addJsonRpcHandler("get_new_databricks_connection_context", function() {
+   # TODO: replace with actual values
+   # package <- "pysparklyr"
+   # name <- "Databricks"
+   # the below two lines are for dev purposes only
+   package <- "sparklyr"
+   name <- "Spark"
+
+   connectionsList <- Filter(
+      function(e)
+        identical(as.character(e$package), as.character(package)) &
+        identical(as.character(e$name), as.character(name)),
+      .rs.rpc.get_new_connection_context()$connectionsList
+   )
+
+   if (length(connectionsList) != 1) {
+      return(.rs.error(
+         "Connection for package ", package, " and name ", name, " is not registered"
+      ))
+   }
+
+   context <- list(
+      connectionsList = unname(connectionsList)
+   )
+
+   context
+})

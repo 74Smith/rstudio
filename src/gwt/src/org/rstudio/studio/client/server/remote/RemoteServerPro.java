@@ -27,6 +27,7 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
+import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksRequest;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksResponse;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksServerOperations;
@@ -233,5 +234,9 @@ public class RemoteServerPro extends RemoteServer
       params.set(1, new JSONString(dro.getApiType()));
       params.set(2, new JSONString(dro.getParams()));
       sendRequest(RPC_SCOPE, "databricks_request", params, callback);
+   }
+
+   public void getNewDatabricksConnectionContext(ServerRequestCallback<NewConnectionContext> callback) {
+      sendRequest(RPC_SCOPE, "get_new_databricks_connection_context", callback);
    }
 }

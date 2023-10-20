@@ -28,16 +28,25 @@ import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.InfoBar;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
+import org.rstudio.core.client.widget.ProgressIndicator;
+import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.core.client.widget.RStudioThemedFrame;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.AutoGlassPanel;
+import org.rstudio.studio.client.common.DelayedProgressRequestCallback;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.dependencies.DependencyManager;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
+import org.rstudio.studio.client.workbench.views.connections.events.ActiveConnectionsChangedEvent;
 import org.rstudio.studio.client.workbench.views.connections.events.ConnectionListChangedEvent;
+import org.rstudio.studio.client.workbench.views.connections.events.ConnectionUpdatedEvent;
+import org.rstudio.studio.client.workbench.views.connections.events.PerformConnectionEvent;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
+import org.rstudio.studio.client.workbench.views.connections.model.ConnectionId;
+import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
+import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogResponseParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksInitResponseParams;
@@ -126,23 +135,48 @@ public class DatabricksPane extends WorkbenchPane
 
    private void setConnectionsChangedHandler()
    {
-      registrations_.add(eventBus_.addHandler(ConnectionListChangedEvent.TYPE,
-         (ConnectionListChangedEvent event) -> {
-            // TODO: postMessage to Databricks UI the updated list of connections
-            //  - Get list of connections
-            //  - Filter out connections that are not Databricks connections
-            //  - Send list of connections to Databricks UI
-            
-            // Placeholder here to print list of connections to console:
-            ArrayList<Connection> connectionList = JsArrayUtil.toArrayList(event.getConnectionList());
-            for (int i = 0; i < connectionList.size(); i++) {
-               Debug.log("[ide] Connection " + i + ": " + connectionList.get(i));
-            }
+      if (!connectionsHandlerInitialized_) {
+         connectionsHandlerInitialized_ = true;
+         registrations_.add(eventBus_.addHandler(ConnectionListChangedEvent.TYPE,
+            (ConnectionListChangedEvent event) -> {
+               // TODO: postMessage to Databricks UI the updated list of connections
+               //  - Get list of connections
+               //  - Filter out connections that are not Databricks connections
+               //  - Send list of connections to Databricks UI
+               // Alternatively, send list of cluster IDs to UI and UI can filter out
+               // connections that are not Databricks connections
 
-            // pass in filtered list of connections instead of `null`
-            syncConnections("", null);
-         }
-      ));
+               // Placeholder here to print list of connections to console:
+               ArrayList<Connection> connectionList = JsArrayUtil.toArrayList(event.getConnectionList());
+               for (int i = 0; i < connectionList.size(); i++) {
+                  Connection c = connectionList.get(i);
+                  Debug.log("[ide] ConnectionListChangedEvent * Connection [" + i + "] " + c.getDisplayName() + ": " + c.getId());
+               }
+
+               // pass in filtered list of connections instead of `null`
+               syncConnections("", null);
+            }
+         ));
+
+         registrations_.add(eventBus_.addHandler(ActiveConnectionsChangedEvent.TYPE,
+            (ActiveConnectionsChangedEvent event) -> {
+               ArrayList<ConnectionId> connectionList = JsArrayUtil.toArrayList(event.getActiveConnections());
+               for (int i = 0; i < connectionList.size(); i++) {
+                  ConnectionId c = connectionList.get(i);
+                  Debug.log("[ide] ActiveConnectionsChangedEvent * Connection [" + i + "] " + c.asString());
+               }
+            }
+         ));
+
+         // This event doesn't seem to fire when a connection is updated / removed
+         // registrations_.add(eventBus_.addHandler(ConnectionUpdatedEvent.TYPE,
+         //    (ConnectionUpdatedEvent event) -> {
+         //       ConnectionId cid = event.getConnectionId();
+         //       String chint = event.getHint();
+         //       Debug.log("[ide] ConnectionUpdatedEvent * Connection [" + cid.asString() + "] " + chint);
+         //    }
+         // ));
+      }
    }
 
    private void setThemeChangedHandler()
@@ -153,6 +187,37 @@ public class DatabricksPane extends WorkbenchPane
             (EditorThemeChangedEvent event) -> syncTheme("")
          ));
       }
+   }
+
+   private void createConnection(DatabricksNewConnectionRequestParams params)
+   {
+      server_.getNewDatabricksConnectionContext(
+         new DelayedProgressRequestCallback<NewConnectionContext>("Preparing Databricks Connection Info...") {
+            @Override
+            protected void onSuccess(final NewConnectionContext context)
+            {
+               DatabricksConnectionDialog dialog = new DatabricksConnectionDialog(
+                  params,
+                  context,
+                  new ProgressOperationWithInput<ConnectionOptions>() {
+                     @Override
+                     public void execute(ConnectionOptions result,
+                                       ProgressIndicator indicator)
+                     {
+                        // TODO: test if the connection is made successfully
+                        indicator.onCompleted();
+
+                        eventBus_.fireEvent(new PerformConnectionEvent(
+                           result.getConnectVia(),
+                           result.getConnectCode())
+                        );
+                     }
+                  }
+               );
+               dialog.showModal();
+            }
+         }
+      );
    }
 
    private void initConnections(String id)
@@ -288,14 +353,7 @@ public class DatabricksPane extends WorkbenchPane
             );
             return;
          case DatabricksMessageMethod.NEW_CONNECTION:
-            DatabricksNewConnectionRequestParams connectionParams = message.getParams().cast();
-            Debug.log(
-               "[ide] new connection: " + message.getMethod() +
-               "\n" + connectionParams.getClusterId() + 
-               "\n" + connectionParams.getClusterName()
-            );
-            // TODO: Send event to Connections Pane (request contains ClusterDetails)
-            // new NewConnectionSnippetDialog(null, null, null)
+            createConnection(message.getParams().cast());
             return;
          case DatabricksMessageMethod.CURRENT_CONNECTIONS:
             // get connections and pass them to Databricks UI in place of `null`
@@ -354,6 +412,7 @@ public class DatabricksPane extends WorkbenchPane
    private final DatabricksUIPrefs uiPrefs_;
    private final HandlerRegistrations registrations_ = new HandlerRegistrations();
    private boolean themeHandlerInitialized_ = false;
+   private boolean connectionsHandlerInitialized_ = false;
    private final EventBus eventBus_;
    private final GlobalDisplay globalDisplay_;
    private final InfoBar infoBar_;
