@@ -16,8 +16,9 @@
 /// <reference path="model.ts" />
 
 class DatabricksInstanceControl {
-   constructor(readonly instances: DatabricksInstance[],
+   constructor(instances: DatabricksInstance[],
                readonly defaultInstance: string | null) {
+      this.instances = instances;
    }
 
    make(options: LauncherUIOptions): HTMLElement {
@@ -39,11 +40,42 @@ class DatabricksInstanceControl {
          select.add(option);
       }
 
+      let button = <HTMLButtonElement> document.createElement('button');
+      button.className = 'btn btn-primary';
+      button.textContent = 'Sign In';
+      button.onclick = (e: MouseEvent) => {
+         e.preventDefault();
+         button.disabled = true;
+         button.textContent = 'Signing In...';
+         this.onTriggerSignIn().catch((e) => {
+             button.disabled = false;
+             button.textContent = 'Retry';
+             // TODO: Is there a better way to surface errors to the user?
+             console.error(e);
+         });
+      };
+      this.button = button;
+
+      let span = <HTMLSpanElement> document.createElement('span');
+      span.className = 'input-group-text';
+      span.textContent = 'Signed In';
+      this.span = span;
+
+      select.addEventListener('change', () => {
+         this.restyleForUrl(this.url());
+      });
       this.select = select;
+      this.restyleForUrl(this.url());
+
+      let append = document.createElement('div');
+      append.className = "input-group-append";
+      append.appendChild(this.span);
+      append.appendChild(this.button);
 
       let host = document.createElement('div');
       host.className = "col-sm-6 input-group";
       host.appendChild(this.select);
+      host.appendChild(append);
 
       control.addControl(host);
       return control.host;
@@ -60,5 +92,55 @@ class DatabricksInstanceControl {
       return this.select?.value
    }
 
+   private async onTriggerSignIn() {
+      let url = this.url();
+      if (!url) {
+         return;
+      }
+      let instance = this.instances.find(x => x.url === url);
+      if (instance === undefined || !instance.oauth_client) {
+         // This should never happen.
+         return;
+      }
+
+      // Trigger the OAuth-based sign-in flow.
+      await instance.oauth_client.startAuthCodeFlow();
+
+      // If sign-in is successful, mark the corresponding instance as
+      // authenticated now.
+      for (let i = 0; i < this.instances.length; i++) {
+         if (this.instances[i].url !== url) {
+            continue;
+         }
+         this.instances[i].authenticated = true;
+         break;
+      }
+      this.restyleForUrl(url);
+   }
+
+   private restyleForUrl(url: string | null): void {
+      if (url === null) {
+         this.button.style.display = 'none';
+         this.button.ariaHidden = 'true';
+         this.span.style.display = 'none';
+         this.span.ariaHidden = 'true';
+         return;
+      }
+      for (const instance of this.instances) {
+         if (instance.url !== url) {
+            continue;
+         }
+         this.button.disabled = instance.authenticated || !instance.oauth_client;
+         this.button.textContent = 'Sign In';
+         this.button.style.display = instance.authenticated ? 'none' : '';
+         this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
+         this.span.style.display = instance.authenticated ? '' : 'none';
+         this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
+      }
+   }
+
+   private instances: DatabricksInstance[];
    private select: HTMLSelectElement = null;
+   private button: HTMLButtonElement = null;
+   private span: HTMLElement = null;
 }
