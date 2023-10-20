@@ -149,16 +149,15 @@ public class DatabricksPane extends WorkbenchPane
    private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
       var self = this;
       var callback = $entry(function(event) {
-         console.log("[ide] message received: " + JSON.stringify(event.data));
 
          var eventMethod = event.data.method;
          if (eventMethod && !eventMethod.startsWith(rpcPrefix)) {
-            console.log("[ide] databricks prefix missing: " + event.data.method + " does not start with " + rpcPrefix);
+            console.error("[ide] databricks prefix missing: " + event.data.method + " does not start with " + rpcPrefix);
             return;
          }
 
          if (event.data.jsonrpc == null || event.data.jsonrpc !== "2.0") {
-            console.log("[ide] jsonrpc = " + event.data.jsonrpc + " is not supported");
+            console.error("[ide] jsonrpc = " + event.data.jsonrpc + " is not supported");
             return;
          }
 
@@ -194,7 +193,6 @@ public class DatabricksPane extends WorkbenchPane
                buttonOperations.add(new Operation() {
                   @Override
                   public void execute() {
-                     Debug.log("operation: " + buttonAction);
                      DatabricksDialogResponseParams responseParams = DatabricksDialogResponseParams.create();
                      responseParams.setAction(buttonAction);
                      postMessage(
@@ -268,8 +266,7 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
-   public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
-      console.log("[ide] postMessage: " + JSON.stringify(params));
+   public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{'
       requestSource.postMessage(params, origin);
    }-*/;
 
