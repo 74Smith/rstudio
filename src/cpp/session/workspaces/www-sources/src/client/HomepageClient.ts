@@ -1381,8 +1381,7 @@ export default class HomepageClient extends EventTarget {
         for (let j = 0; j < jobs.length; j++) {
           const job = jobs[j];
           if (typeof job.exitCode === 'number' && 
-              job.exitCode !== 0 &&
-              ![ 100, 101, 102 ].includes(job.exitCode) &&
+              ![ 0, 100, 101, 102, 143 ].includes(job.exitCode) &&
               job.status.toLowerCase() === 'finished') {
             result.push(job);
           }
