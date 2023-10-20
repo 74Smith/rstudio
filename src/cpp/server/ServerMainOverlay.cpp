@@ -41,6 +41,7 @@
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
+#include "ServerDatabricksAuth.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
@@ -250,6 +251,7 @@ Error initialize()
       (server::external_api::initialize)
       (server::vscode::initialize)
       (metrics::initialize)
+      (databricks::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }
