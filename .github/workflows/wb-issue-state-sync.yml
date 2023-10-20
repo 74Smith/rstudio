@@ -2,7 +2,7 @@
 # Using https://github.com/dasmerlon/project-issue-state-sync
 # Also see https://github.com/orgs/community/discussions/7537
 
-name: Project Issue State Sync
+name: Workbench Project Issue State Sync
 
 on: 
   schedule:
