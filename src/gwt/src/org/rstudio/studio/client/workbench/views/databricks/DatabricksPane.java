@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.google.gwt.core.client.JsonUtils;
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
@@ -266,7 +265,7 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
-   public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{'
+   public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
       requestSource.postMessage(params, origin);
    }-*/;
 
