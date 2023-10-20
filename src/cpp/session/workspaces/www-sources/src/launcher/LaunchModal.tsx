@@ -325,7 +325,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       aws_roles: awsRoles,
       default_aws_role: this.props.remote.getDefaultAwsRole(),
       databricks_instances: dbInstances,
-      default_databricks_instance: this.props.remote.getDefaultDatabricksInstance()
+      default_databricks_instance: this.props.remote.getDefaultDatabricksInstance(),
+      last_used_container_images: this.props.remote.getLastUsedImages()
     });
 
     this.homepageLauncher = homepageLauncher;
@@ -375,6 +376,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         // use the current selection as a heuristic for future defaults
         this.props.remote.setDefaultAwsRole(spec.aws_role ?? '');
         this.props.remote.setDefaultDatabricksInstance(spec.databricks_instance ?? '');
+        this.props.remote.setLastUsedImage(spec.cluster, spec.container_image);
       });
     });
 

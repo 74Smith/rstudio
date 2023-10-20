@@ -43,7 +43,8 @@
 class ImageControl extends LauncherControl {
    constructor(readonly images: Array<Image>, 
                readonly defaultImage: string, 
-               readonly allowUnknown: boolean) {
+               readonly allowUnknown: boolean,
+               readonly lastUsedImage: string | undefined) {
       super();
    }
 
@@ -79,13 +80,22 @@ class ImageControl extends LauncherControl {
          this.select.add(def);
       }
 
+      // If the last-used image was a custom one, we add it to the list.
+      if (this.lastUsedImage !== undefined && this.allowUnknown &&
+          !this.images.find(i => i.image === this.lastUsedImage)) {
+         const image: Image = { image: this.lastUsedImage, workbenches: new Map() };
+         this.images.push(image);
+      }
+
       // Add each specific container image to the selectbox
       for (const val of this.images) {
          const option = <HTMLOptionElement> document.createElement('option');
          option.value = val.image;
          option.text = val.image;
-         if (val.image === this.defaultImage) {
+         if (val.image === this.lastUsedImage) {
             option.selected = true;
+         }
+         if (val.image === this.defaultImage) {
             option.text += " (default)";   // Indicate the default
             this.select.insertBefore(option, this.select.firstElementChild);
          } else {

@@ -11,7 +11,8 @@ declare class ImageControl extends LauncherControl {
     readonly images: Array<Image>;
     readonly defaultImage: string;
     readonly allowUnknown: boolean;
-    constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean);
+    readonly lastUsedImage: string | undefined;
+    constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean, lastUsedImage: string | undefined);
     create(column: HTMLElement, group: HTMLElement): void;
     buildSelect(): void;
     showImageList(): void;
@@ -123,6 +124,7 @@ interface LaunchInput {
     default_aws_role?: string | null;
     databricks_instances?: Array<DatabricksInstance>;
     default_databricks_instance?: string | null;
+    last_used_container_images?: Record<string, string>;
 }
 interface LaunchSpec {
     cluster: string;
