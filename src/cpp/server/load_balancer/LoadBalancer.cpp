@@ -23,10 +23,10 @@
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/join.hpp>
 
-#include <shared_core/Error.hpp>
-#include <core/activation/Activation.hpp>
-#include <core/FileSerializer.hpp>
 #include <core/DistributedEvents.hpp>
+#include <core/FileSerializer.hpp>
+#include <core/gatekeeper/FeatureGating.hpp>
+#include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -804,7 +804,7 @@ bool isLoadBalanced()
       // so we must verify the license again here
       if (s_loadBalancingEnabled)
          s_loadBalancingEnabled =
-            activation::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
+            gatekeeper::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
       return s_loadBalancingEnabled;
    }
 
@@ -836,7 +836,7 @@ bool isLoadBalanced()
 
    if (s_loadBalancingEnabled)
       s_loadBalancingEnabled =
-         activation::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
+         gatekeeper::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
 
    s_loadBalancingEnabledSet = true;
    return s_loadBalancingEnabled;

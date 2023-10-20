@@ -46,6 +46,7 @@
 #include "ServerNginx.hpp"
 #include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
+#include "ServerMetrics.hpp"
 #include "user_service/UserService.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerSessionExec.hpp"
@@ -177,11 +178,6 @@ void getDesktopSessionLaunchInfo(const http::Request& request,
 }
 
 } // anonymous namespace
-
-// forward-declare for Workbench-specific metrics initialization
-namespace metrics {
-Error initialize();
-} // metrics
 
 Error initialize()
 {

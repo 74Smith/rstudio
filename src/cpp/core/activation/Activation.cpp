@@ -145,18 +145,6 @@ std::string getLicenseEditionString(LicenseEdition edition)
    }
 }
 
-std::string getLicenseEditionFeatureString(EditionFeature feature)
-{
-   switch(feature)
-   {
-      case LoadBalancing:
-         return "load-balancing";
-
-      default:
-         return "Unknown";
-   }
-}
-
 LicenseEdition readLicenseEdition(const std::string& editionStr)
 {
    if (editionStr == "0")
@@ -541,39 +529,6 @@ void getLicenseEdition(LicenseEdition* pLicenseEdition)
 {
    LicenseState state = s_licenseState.get();
    *pLicenseEdition = state.edition;
-}
-
-std::string getLicenseEditionWarning(
-   EditionFeature feature, LicenseEdition minimumRequiredEdition)
-{
-   return "The " + getLicenseEditionFeatureString(feature) + " feature requires a " +
-          getLicenseEditionString(minimumRequiredEdition) + " license," + " and you are currently" +
-          " using a " + getLicenseEditionString() + " license. This feature has been disabled. " +
-          "Please contact Posit Support to upgrade your license.";
-}
-
-bool isFeatureAllowed(EditionFeature feature)
-{
-   LicenseEdition edition;
-   getLicenseEdition(&edition);
-
-   bool allowed = true;
-   LicenseEdition minimumRequiredEdition;
-   switch (feature)
-   {
-      case LoadBalancing:
-         if (edition == LicenseEdition::Basic)
-         {
-            minimumRequiredEdition = LicenseEdition::Standard;
-            allowed = false;
-         }
-         break;
-      default:
-         return true;
-   }
-   if (!allowed)
-      LOG_WARNING_MESSAGE(getLicenseEditionWarning(feature, minimumRequiredEdition));
-   return allowed;
 }
 
 boost::posix_time::ptime expiration()

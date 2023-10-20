@@ -32,6 +32,10 @@ enum LicenseStatus
    LicenseExpired
 };
 
+/**
+ * @warning Don't change the order of these enums without careful consideration,
+ * because we use basic greater than/less than comparison when gating a feature
+ */
 enum LicenseEdition
 {
    RSPLegacy, // 0
@@ -42,7 +46,12 @@ enum LicenseEdition
 
 enum EditionFeature
 {
-   LoadBalancing
+   Auditing,
+   Auditing_RConsole,
+   Auditing_RSessions,
+   Graphite,
+   LoadBalancing,
+   Monitoring
 };
 
 struct LicenseState

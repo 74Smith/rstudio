@@ -423,7 +423,7 @@ void Options::addOverlayOptions(
       value<std::string>(&overlayOptions_[kMonitorStderrEnabled])->default_value("0"),
       "Indicates whether or not to log metrics to stderr.")
       (kMonitorRrdEnabled,
-      value<std::string>(&overlayOptions_[kMonitorRrdEnabled])->default_value("1"),
+      value<std::string>(&overlayOptions_[kMonitorRrdEnabled])->default_value(kMonitorOptionEnabled),
       "Indicates whether or not to enable logging of metrics to RRD.")
       (kMonitorDataPath,
       value<std::string>(&overlayOptions_[kMonitorDataPath])->default_value(kMonitorDefaultDataPath),
@@ -435,7 +435,7 @@ void Options::addOverlayOptions(
       value<std::string>(&overlayOptions_[kMonitorRrdRrdtoolBinary])->default_value(kMonitorDefaultRrdBinaryPath),
       "Specifies the path to the rrdtool binary.")
       (kMonitorGraphiteEnabled,
-      value<std::string>(&overlayOptions_[kMonitorGraphiteEnabled])->default_value("0"),
+      value<std::string>(&overlayOptions_[kMonitorGraphiteEnabled])->default_value(kMonitorOptionDisabled),
       "Enables/disables logging of metrics to graphite.")
       (kMonitorGraphiteHost,
       value<std::string>(&overlayOptions_[kMonitorGraphiteHost])->default_value("127.0.0.1"),

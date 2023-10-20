@@ -24,8 +24,11 @@
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/AsyncServer.hpp>
+#include <core/gatekeeper/FeatureGating.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/Log.hpp>
+
+#include <server/ServerUriHandlers.hpp>
 
 #include "server-config.h"
 
@@ -292,8 +295,15 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
    LOG_DEBUG_MESSAGE("Handled metrics request: " + request.debugInfoFinal());
 }
 
-void initialize()
+using namespace core;
+
+Error initialize()
 {
+   if (!gatekeeper::isFeatureAllowed(activation::EditionFeature::Monitoring, false))
+   {
+      return Success();
+   }
+
    // Expose a metric with build information.
    prometheus::BuildGauge()
       .Name(prefix() + "build_info")
@@ -333,6 +343,10 @@ void initialize()
       .Help("Number of active user login sessions from this server.")
       .Register(*registry())
       .Add({}));
+
+   uri_handlers::addBlocking("/metrics", metrics::handle);
+
+   return overlay::initialize();
 }
 
 } // namespace metrics
