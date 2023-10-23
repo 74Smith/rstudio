@@ -88,6 +88,11 @@ public class NewConnectionSnippetHost extends Composite
    {
       initialize(operation, info);
    }
+
+   public void onBeforeActivate(Operation operation, NewConnectionInfo info, HashMap<String, String> initialKeyValues)
+   {
+      initialize(operation, info, initialKeyValues);
+   }
    
    public void onActivate(ProgressIndicator indicator)
    {
@@ -105,9 +110,21 @@ public class NewConnectionSnippetHost extends Composite
       
       initWidget(createWidget());
    }
-   
+
    private void initialize(final Operation operation, final NewConnectionInfo info)
    {
+      initialize(operation, info, null);
+   }
+
+   /**
+    * Initializes the snippet UI
+    * @param operation The operation to execute when the initialization is complete
+    * @param info The connection info
+    * @param initialKeyValues An optional HashMap of key/value pairs to initialize the snippet UI with
+    */
+   private void initialize(final Operation operation, final NewConnectionInfo info,
+      HashMap<String, String> initialKeyValues
+   ){
       info_ = info;
       
       parametersPanel_.clear();
@@ -136,7 +153,7 @@ public class NewConnectionSnippetHost extends Composite
          parametersPanel_.setCellWidth(warningPanel,"100%");
       }
       
-      parametersPanel_.add(createParameterizedUI(info, maxRows));
+      parametersPanel_.add(createParameterizedUI(info, maxRows, initialKeyValues));
 
       snippetParts_ = parseSnippet(info.getSnippet());
       updateCodePanel();
@@ -230,8 +247,11 @@ public class NewConnectionSnippetHost extends Composite
       dlg.showModal();
    }
    
-   private LayoutGrid createParameterizedUI(final NewConnectionInfo info, int maxRows)
-   {
+   private LayoutGrid createParameterizedUI(
+      final NewConnectionInfo info,
+      int maxRows,
+      HashMap<String, String> initialKeyValues
+   ){
       final ArrayList<NewConnectionSnippetParts> snippetParts = parseSnippet(info.getSnippet());
       int visibleRows = snippetParts.size();
       int visibleParams = Math.min(visibleRows, maxRows);
@@ -283,21 +303,33 @@ public class NewConnectionSnippetHost extends Composite
          
          final TextBoxBase textboxBase;
 
+         // trim() is needed when working with the initialKeyValues HashMap as it may not be aware of
+         // extra leading or trailing whitespace used in the snippet
+         boolean useInitialKeyValues = initialKeyValues != null && initialKeyValues.get(key.trim()) != null;
+
+         String paramSnippetText = useInitialKeyValues
+            ? initialKeyValues.get(key.trim())
+            : snippetParts.get(idxParams).getValue();
+
          if (visibleRows == 1) {
             TextArea textarea = new TextArea();
             textarea.setVisibleLines(maxRows + 2);
             textarea.addStyleName(RES.styles().textarea());
-            textarea.setText(snippetParts.get(idxParams).getValue());
+            textarea.setText(paramSnippetText);
             connGrid.setWidget(idxRow, 1, textarea);
             textboxBase = textarea;
          }
          else {
             TextBox textbox = new TextBox();
-            textbox.setText(snippetParts.get(idxParams).getValue());
+            textbox.setText(paramSnippetText);
             textbox.addStyleName(textboxStyle);
             textboxBase = textbox;
          }
          label.setFor(textboxBase);
+
+         if (useInitialKeyValues) {
+            partsKeyValues_.put(key, paramSnippetText);
+         }
          
          connGrid.setWidget(idxRow, 1, textboxBase);
          
@@ -442,7 +474,7 @@ public class NewConnectionSnippetHost extends Composite
             }
 
             builder.append(input.substring(inputIndex, matcher.getIndex()));
-            
+
             if (partsKeyValues_.containsKey(key)) {
                value = partsKeyValues_.get(key);
             }
