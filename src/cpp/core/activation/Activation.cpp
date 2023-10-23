@@ -491,6 +491,20 @@ uint32_t sessions()
    return state.sessions;
 }
 
+int nodes()
+{
+   LicenseState state = s_licenseState.get();
+   switch(state.edition)
+   {
+      case Basic:
+         return 1;
+      case Standard:
+         return 2;
+      default:
+         return INT_MAX; 
+   }
+}
+
 bool launcherEnabled(int gracePeriodDays)
 {
    LicenseState state = s_licenseState.get();

@@ -78,6 +78,9 @@ uint32_t users();
 // Get number of allowed concurrent active sessions for this license
 uint32_t sessions();
 
+// Get number of nodes allowed in cluster for this license
+int nodes(); 
+
 // Returns whether or not usage of the Job Launcher is allowed
 bool launcherEnabled(int gracePeriodDays);
 
