@@ -27,7 +27,7 @@ jobs:
         with:
           token: ${{ steps.generate_token.outputs.token }}
           owner: rstudio
-          project_number: 92
+          number: 92
           iteration-field: Sprint
           iteration: last
           new-iteration: current
