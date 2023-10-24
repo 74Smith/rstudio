@@ -154,7 +154,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
                       &session, &allow, &r, &limits, &external, &git, &user, &copilot, &databricks, &misc,
                       &saveActionDefault, &sameSite, &sessionPortRange);
 
-   addOverlayOptions(&misc, &www);
+   addOverlayOptions(&misc, &www, &databricks);
 
    optionsDesc.commandLine.add(verify);
    optionsDesc.commandLine.add(version);

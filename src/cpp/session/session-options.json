@@ -839,15 +839,6 @@
             "description": "Indicates whether or not GitHub Copilot integration can be enabled."
          }
       ],
-      "databricks": [
-         {
-            "name": "databricks-enabled",
-            "type": "bool",
-            "memberName": "databricksEnabled_",
-            "defaultValue": false,
-            "description": "Indicates whether or not to allow Databricks integration by the administrator."
-         }
-      ],
       "misc": [
          
       ]

@@ -422,11 +422,6 @@ protected:
       value<bool>(&copilotEnabled_)->default_value(false),
       "Indicates whether or not GitHub Copilot integration can be enabled.");
 
-   pDatabricks->add_options()
-      ("databricks-enabled",
-      value<bool>(&databricksEnabled_)->default_value(false),
-      "Indicates whether or not Databricks integration can be enabled.");
-
    pMisc->add_options();
 
    FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile("rsession configuration", "rsession.conf");
