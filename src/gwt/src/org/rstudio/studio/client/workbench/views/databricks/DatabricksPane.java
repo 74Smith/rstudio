@@ -61,6 +61,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.events.Edit
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
@@ -112,6 +113,8 @@ public class DatabricksPane extends WorkbenchPane
             remove(infoBar_);
             ensureWidget();
             initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
+            setConnectionsChangedHandler();
+            setThemeChangedHandler();
          },
          () -> {
             infoBar_.setVisible(true);
@@ -142,7 +145,6 @@ public class DatabricksPane extends WorkbenchPane
          connectionsHandlerInitialized_ = true;
          registrations_.add(eventBus_.addHandler(ActiveConnectionsChangedEvent.TYPE,
             (ActiveConnectionsChangedEvent event) -> {
-               // TODO: is it necessary to pass the active connections list?
                syncConnections("", event.getActiveConnections());
             }
          ));
@@ -159,17 +161,21 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
-   private String[] getConnectedClusterIds(JsArray<ConnectionId> activeConnections) {
-      JsArray<ConnectionId> connectionArray = activeConnections != null && activeConnections.length() > 0
+   private JsArrayString getConnectedClusterIds(JsArray<ConnectionId> activeConnections) {
+      JsArrayString clusterIds = JsArrayString.createArray().cast();
+      JsArray<ConnectionId> connectionJsArray = activeConnections != null && activeConnections.length() > 0
          ? activeConnections
          : session_.getSessionInfo().getActiveConnections();
-      ArrayList<ConnectionId> connectionList = JsArrayUtil.toArrayList(connectionArray);
-      String[] clusterIds = new String[connectionList.size()];
-      for (int i = 0; i < connectionList.size(); i++) {
-         // TODO: how to extract cluster ID from the host part of connection id?
-         // how is the host string constructed? Can the cluster ID be extracted from it?
-         clusterIds[i] = connectionList.get(i).getHost();
+
+      if (connectionJsArray.length() > 0) {
+         ArrayList<ConnectionId> connectionList = JsArrayUtil.toArrayList(connectionJsArray);
+         connectionList.forEach((connectionId) -> {
+            // TODO: how to extract cluster ID from the host part of connection id?
+            // how is the host string constructed? Can the cluster ID be extracted from it?
+            clusterIds.push(connectionId.getHost());
+         });
       }
+
       return clusterIds;
    }
 
@@ -221,17 +227,13 @@ public class DatabricksPane extends WorkbenchPane
          GWT.getHostPageBaseURL(),
          DatabricksUiRpcMessage.createResponse(initParams, id)
       );
-      setConnectionsChangedHandler();
    }
 
    private void syncConnections(String id, JsArray<ConnectionId> activeConnections)
    {
-      String[] clusterIds = getConnectedClusterIds(activeConnections);
+      JsArrayString clusterIds = getConnectedClusterIds(activeConnections);
       DatabricksCurrentConnectionsParams connections = DatabricksCurrentConnectionsParams.create();
       connections.setClusterIds(clusterIds);
-      for (int i = 0; i < clusterIds.length; i++) {
-         Debug.log("[syncConnections] connection " + i + ": " + clusterIds[i]);
-      }
 
       DatabricksUiRpcMessage connectionsMessage = id.equals("")
          ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.CURRENT_CONNECTIONS, connections, "")
@@ -301,7 +303,6 @@ public class DatabricksPane extends WorkbenchPane
             return;
          case DatabricksMessageMethod.THEME:
             syncTheme(id);
-            setThemeChangedHandler();
             return;
          case DatabricksMessageMethod.DIALOG:
             DatabricksDialogRequestParams params = message.getParams().cast();

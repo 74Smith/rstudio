@@ -16,6 +16,7 @@
 package org.rstudio.studio.client.workbench.views.databricks.message;
 
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArrayString;
 
 public class DatabricksCurrentConnectionsParams extends JavaScriptObject {
    protected DatabricksCurrentConnectionsParams() {}
@@ -24,7 +25,7 @@ public class DatabricksCurrentConnectionsParams extends JavaScriptObject {
       return {};
    }-*/;
 
-   public final native void setClusterIds(String[] clusterIds) /*-{
+   public final native void setClusterIds(JsArrayString clusterIds) /*-{
       this.clusterIds = clusterIds;
    }-*/;
 }
