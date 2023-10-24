@@ -23,10 +23,9 @@
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/join.hpp>
 
-#include <shared_core/Error.hpp>
-#include <core/activation/Activation.hpp>
-#include <core/FileSerializer.hpp>
 #include <core/DistributedEvents.hpp>
+#include <core/FileSerializer.hpp>
+#include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -54,6 +53,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/feature_gating/FeatureGating.hpp>
 
 
 #include <session/SessionConstants.hpp>
@@ -804,7 +804,7 @@ bool isLoadBalanced()
       // so we must verify the license again here
       if (s_loadBalancingEnabled)
          s_loadBalancingEnabled =
-            activation::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
+                 gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::LoadBalancing);
       return s_loadBalancingEnabled;
    }
 
@@ -836,7 +836,7 @@ bool isLoadBalanced()
 
    if (s_loadBalancingEnabled)
       s_loadBalancingEnabled =
-         activation::isFeatureAllowed(activation::EditionFeature::LoadBalancing);
+              gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::LoadBalancing);
 
    s_loadBalancingEnabledSet = true;
    return s_loadBalancingEnabled;

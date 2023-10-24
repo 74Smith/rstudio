@@ -30,6 +30,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/PeriodicCommand.hpp>
+#include <core/activation/Activation.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/Xdg.hpp>
 
@@ -351,6 +352,42 @@ Error Config::read(bool reloadingConfig)
          if (error)
          {
             error.addProperty("description", kConfigErrorDescription);
+            return error;
+         }
+      }
+
+      // validate we are not exceeding the number of nodes allowed by our license
+      if (clusterExistsPriorToNode &&
+          !server::options().serverOffline() &&
+          activation::nodes() < INT_MAX)
+      {
+         std::string localNodeId = localNode_.id;
+         int nodesInCluster = std::count_if(nodes_.begin(), nodes_.end(),
+            [localNodeId](const Node& node)
+            {
+               // A node is considered active is it has a status of Online and has checked in within
+               // the last (4 x getNodeCheckinMinutes()) minutes
+               if (node.id != localNodeId && node.dbStatus == DbNodeStatus::Online)
+               {
+                  using namespace boost::posix_time;
+                  ptime lastSeen = node.getLastSeenTime();
+                  time_duration duration(second_clock::universal_time() - lastSeen);
+                  if (duration < minutes(4 * server_core::database::getNodeCheckinMinutes()))
+                     return true;
+               }
+               return false;
+            });
+
+         if (nodesInCluster >= activation::nodes())
+         {
+            updateNodeStatus(DbNodeStatus::InvalidLicense, dbConnection);
+            error = systemError(
+               boost::system::errc::operation_not_permitted,
+               "The number of nodes in the database (" + safe_convert::numberToString(nodes_.size()) +
+               ") exceeds the maximum number of nodes allowed per license (" +
+               safe_convert::numberToString(activation::nodes()) + ")." 
+               " Please contact Posit Support to upgrade your license.",
+               ERROR_LOCATION);
             return error;
          }
       }

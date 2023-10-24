@@ -1976,6 +1976,13 @@ void constructJob(const std::string& sessionUrl,
       }
    }
 
+   // Support for setting the Databricks instance for a given session.
+   if (!launchParams.databricksInstance().empty())
+   {
+      pJob->args.push_back("--databricks-instance");
+      pJob->args.push_back(launchParams.databricksInstance());
+   }
+
    // forward any XDG environment variables
    core::system::xdg::forwardXdgEnvVars(&pJob->environment);
    log::forwardLogOptionsEnvVars(&pJob->environment);

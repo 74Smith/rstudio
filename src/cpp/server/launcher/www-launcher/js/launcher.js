@@ -13,17 +13,6 @@ var __extends = (this && this.__extends) || (function () {
         d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
     };
 })();
-var __assign = (this && this.__assign) || function () {
-    __assign = Object.assign || function(t) {
-        for (var s, i = 1, n = arguments.length; i < n; i++) {
-            s = arguments[i];
-            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
-                t[p] = s[p];
-        }
-        return t;
-    };
-    return __assign.apply(this, arguments);
-};
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -59,6 +48,17 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
+};
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
 };
 var LauncherControl = (function () {
     function LauncherControl() {
@@ -720,6 +720,130 @@ var ResourceProfileControl = (function (_super) {
     };
     return ResourceProfileControl;
 }(LauncherControl));
+var DatabricksInstanceControl = (function () {
+    function DatabricksInstanceControl(instances, defaultInstance) {
+        this.defaultInstance = defaultInstance;
+        this.select = null;
+        this.button = null;
+        this.span = null;
+        this.instances = instances;
+    }
+    DatabricksInstanceControl.prototype.make = function (options) {
+        var _this = this;
+        var control = new LabeledFormControl(options, 'Databricks Workspace');
+        var select = document.createElement('select');
+        select.className = options.select_class;
+        select.id = control.controlId;
+        var urls = this.instances.map(function (i) { return i.url; });
+        urls.push('None');
+        for (var _i = 0, urls_1 = urls; _i < urls_1.length; _i++) {
+            var url = urls_1[_i];
+            var option = document.createElement('option');
+            option.value = url;
+            option.text = url;
+            if (this.defaultInstance === url) {
+                option.selected = true;
+            }
+            select.add(option);
+        }
+        var button = document.createElement('button');
+        button.className = 'btn btn-primary';
+        button.textContent = 'Sign In';
+        button.onclick = function (e) {
+            e.preventDefault();
+            button.disabled = true;
+            button.textContent = 'Signing In...';
+            _this.onTriggerSignIn().catch(function (e) {
+                button.disabled = false;
+                button.textContent = 'Retry';
+                console.error(e);
+            });
+        };
+        this.button = button;
+        var span = document.createElement('span');
+        span.className = 'input-group-text';
+        span.textContent = 'Signed In';
+        this.span = span;
+        select.addEventListener('change', function () {
+            _this.restyleForUrl(_this.url());
+        });
+        this.select = select;
+        this.restyleForUrl(this.url());
+        var append = document.createElement('div');
+        append.className = "input-group-append";
+        append.appendChild(this.span);
+        append.appendChild(this.button);
+        var host = document.createElement('div');
+        host.className = "col-sm-6 input-group";
+        host.appendChild(this.select);
+        host.appendChild(append);
+        control.addControl(host);
+        return control.host;
+    };
+    DatabricksInstanceControl.prototype.isNone = function () {
+        var _a, _b;
+        return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value) === 'None') !== null && _b !== void 0 ? _b : false;
+    };
+    DatabricksInstanceControl.prototype.url = function () {
+        var _a;
+        if (this.isNone()) {
+            return null;
+        }
+        return (_a = this.select) === null || _a === void 0 ? void 0 : _a.value;
+    };
+    DatabricksInstanceControl.prototype.onTriggerSignIn = function () {
+        return __awaiter(this, void 0, void 0, function () {
+            var url, instance, i;
+            return __generator(this, function (_a) {
+                switch (_a.label) {
+                    case 0:
+                        url = this.url();
+                        if (!url) {
+                            return [2];
+                        }
+                        instance = this.instances.find(function (x) { return x.url === url; });
+                        if (instance === undefined || !instance.oauth_client) {
+                            return [2];
+                        }
+                        return [4, instance.oauth_client.startAuthCodeFlow()];
+                    case 1:
+                        _a.sent();
+                        for (i = 0; i < this.instances.length; i++) {
+                            if (this.instances[i].url !== url) {
+                                continue;
+                            }
+                            this.instances[i].authenticated = true;
+                            break;
+                        }
+                        this.restyleForUrl(url);
+                        return [2];
+                }
+            });
+        });
+    };
+    DatabricksInstanceControl.prototype.restyleForUrl = function (url) {
+        if (url === null) {
+            this.button.style.display = 'none';
+            this.button.ariaHidden = 'true';
+            this.span.style.display = 'none';
+            this.span.ariaHidden = 'true';
+            return;
+        }
+        for (var _i = 0, _a = this.instances; _i < _a.length; _i++) {
+            var instance = _a[_i];
+            if (instance.url !== url) {
+                continue;
+            }
+            this.button.disabled = instance.authenticated || !instance.oauth_client;
+            this.button.textContent = 'Sign In';
+            this.button.style.display = instance.authenticated ? 'none' : '';
+            this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
+            this.span.style.display = instance.authenticated ? '' : 'none';
+            this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
+        }
+    };
+    return DatabricksInstanceControl;
+}());
 var LauncherUI = (function () {
     function LauncherUI(host, rpcUrlPrefix, input, uiOptions) {
         this.host = host;
@@ -946,6 +1070,10 @@ var LauncherUI = (function () {
                 awsRoleControl_1.host.ariaHidden = "".concat(hide);
             };
             this.workbench.addEventListener("change", controlVisibility);
+        }
+        if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
+            this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
+            form.appendChild(this.databricksInstance.make(this.uiOptions));
         }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
@@ -1296,6 +1424,9 @@ var LauncherUI = (function () {
         }
         if (this.awsRole && this.awsRole.value !== "None") {
             spec.aws_role = this.awsRole.value;
+        }
+        if (this.databricksInstance && !this.databricksInstance.isNone()) {
+            spec.databricks_instance = this.databricksInstance.url();
         }
         if (this.resourceProfile) {
             spec.resource_profile = this.resourceProfile.profile();

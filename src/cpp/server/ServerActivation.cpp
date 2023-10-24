@@ -255,11 +255,11 @@ Error initialize()
    }
 
    // WARNING!!! THIS CODE IS FOR TEST PURPOSES ONLY AND SHOULD NOT BE RELEASED!!!
-   std::string licenseEdition(options().getOverlayOption(kServerLicenseEdition));
-   if (!licenseEdition.empty())
+   std::string licenseTier(options().getOverlayOption(kServerLicenseTier));
+   if (!licenseTier.empty())
    {
       // set license tier
-      core::activation::setLicenseEdition(licenseEdition);
+       core::activation::setLicenseTier(licenseTier);
    }
    // END WARNING!!!
 

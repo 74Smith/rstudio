@@ -27,6 +27,9 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/Log.hpp>
 
+#include <server/feature_gating//FeatureGating.hpp>
+#include <server/ServerUriHandlers.hpp>
+
 #include "server-config.h"
 
 namespace rstudio {
@@ -292,8 +295,13 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
    LOG_DEBUG_MESSAGE("Handled metrics request: " + request.debugInfoFinal());
 }
 
-void initialize()
+core::Error initialize()
 {
+   if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
+   {
+      return core::Success();
+   }
+
    // Expose a metric with build information.
    prometheus::BuildGauge()
       .Name(prefix() + "build_info")
@@ -333,6 +341,10 @@ void initialize()
       .Help("Number of active user login sessions from this server.")
       .Register(*registry())
       .Add({}));
+
+   uri_handlers::addBlocking("/metrics", metrics::handle);
+
+   return overlay::initialize();
 }
 
 } // namespace metrics
