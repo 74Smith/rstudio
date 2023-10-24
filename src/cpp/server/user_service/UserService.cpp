@@ -71,6 +71,8 @@ static constexpr const char* kUserServiceListTokensEndpoint =
 static constexpr const char* kUserServiceRevokeTokenEndpoint =
     "/user_service/revoke_token";
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
+static constexpr const char* kUserServiceEnableProfilingEnvVar =
+    "USER_SERVICE_ENABLE_PROFILING";
     
 IAuthTokenStore& tokenStore()
 {
@@ -101,6 +103,11 @@ Error registerUserServiceProcess()
    auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
    auto env = options.environment();
    env.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
+
+   auto env = options.environment();
+   if(getServerBoolOption(kUserServiceProfiling)) {
+      env.push_back({kUserServiceEnableProfilingEnvVar, "1"});
+   }
 
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);

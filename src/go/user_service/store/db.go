@@ -22,6 +22,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strconv"
 	"time"
 
 	"github.com/imulab/go-scim/pkg/v2/crud"
@@ -97,6 +98,17 @@ func translateInsertError(err error) error {
 	return err
 }
 
+func getQueryCacheKey(filter string, pgn *crud.Pagination, sort *crud.Sort) string {
+	cacheKey := filter
+	if pgn != nil {
+		cacheKey += strconv.Itoa(pgn.StartIndex) + strconv.Itoa(pgn.Count)
+	}
+	if sort != nil {
+		cacheKey += sort.By + string(sort.Order)
+	}
+	return cacheKey
+}
+
 func (u *sqlUser) MustResource() *prop.Resource {
 	resource, err := u.Resource()
 	if err != nil {
@@ -124,9 +136,10 @@ func (u *sqlUser) Resource() (*prop.Resource, error) {
 }
 
 type UserStore struct {
-	db       *sql.DB
-	provider string
-	username string
+	db                 *sql.DB
+	provider           string
+	username           string
+	queryResourceCache *ResourceCache
 }
 
 func NewUserDB(o *DBOptions) (*UserStore, error) {
@@ -155,7 +168,7 @@ func NewUserDB(o *DBOptions) (*UserStore, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &UserStore{conn, o.Provider, o.Username}, nil
+	return &UserStore{conn, o.Provider, o.Username, NewResourceCache()}, nil
 }
 
 // Raw returns a pointer to the underlying SQL database.
@@ -205,11 +218,13 @@ func (s *UserStore) Bootstrap() error {
 
 // Clear drops all user records from the database.
 func (s *UserStore) Clear(ctx context.Context) error {
+	s.queryResourceCache.Clear()
 	_, err := s.db.ExecContext(ctx, `DELETE FROM licensed_users`)
 	return err
 }
 
 func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
+	s.queryResourceCache.Clear()
 	u, err := newUserFromResource(resource)
 	if err != nil {
 		return err
@@ -315,6 +330,11 @@ WHERE id = $1`, id).
 }
 
 func (s *UserStore) Count(ctx context.Context, filter string) (int, error) {
+
+	if count, ok := s.queryResourceCache.GetCount(filter); ok {
+		return count, nil
+	}
+
 	// Unfortunately, go-scim likes to count up the total results in a
 	// separate database query. This seems pretty silly but I guess we have
 	// to implement it.
@@ -322,24 +342,36 @@ func (s *UserStore) Count(ctx context.Context, filter string) (int, error) {
 	if len(filter) == 0 { // Fast path.
 		err := s.db.QueryRowContext(ctx,
 			`SELECT count(*) FROM licensed_users`).Scan(&count)
+		if err == nil {
+			s.queryResourceCache.SetCount(filter, count)
+		}
 		return count, err
 	}
-	rows, err := s.db.QueryContext(ctx, `
+
+	queryString := `
 SELECT
-  id,
-  created,
-  last_modified,
-  version,
-  user_name,
-  display_name,
-  locked = '0',
-  is_admin,
-  user_id,
-  shadow,
-  posix_name,
-  email
+	id,
+	created,
+	last_modified,
+	version,
+	user_name,
+	display_name,
+	locked = '0',
+	is_admin,
+	user_id,
+	shadow,
+	posix_name,
+	email
 FROM
-  licensed_users`)
+	licensed_users`
+
+	// See if we can optimize
+	queryClause, ok := OptimizeQuery(filter)
+	if ok {
+		queryString += " WHERE " + queryClause
+	}
+
+	rows, err := s.db.QueryContext(ctx, queryString)
 	if err != nil {
 		return 0, err
 	}
@@ -373,10 +405,14 @@ FROM
 			return count, err
 		}
 	}
+	if rows.Err() == nil {
+		s.queryResourceCache.SetCount(filter, count)
+	}
 	return count, rows.Err()
 }
 
 func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement *prop.Resource) error {
+	s.queryResourceCache.Clear()
 	current, err := newUserFromResource(ref)
 	if err != nil {
 		return err
@@ -461,30 +497,49 @@ func (s *UserStore) Query(ctx context.Context, filter string, sort *crud.Sort, p
 		start = pagination.StartIndex
 		limit = pagination.Count
 	}
+
+	cacheKey := getQueryCacheKey(filter, pagination, sort)
+	if resources, ok := s.queryResourceCache.GetResources(cacheKey); ok {
+		if sort != nil {
+			if err := sort.Sort(resources); err != nil {
+				return nil, err
+			}
+		}
+		return resources, nil
+	}
+
 	// This uses window functions for basic pagination in pure SQL.
-	rows, err := s.db.QueryContext(ctx, `
+	queryString := `
 SELECT * FROM (
-  SELECT
-    row_number() OVER ( ORDER BY id ) row_num,
-    id,
-    created,
-    last_modified,
-    version,
-    user_name,
-    display_name,
-    locked = '0',
-    is_admin,
-    user_id,
-    shadow,
-    posix_name,
-    email,
+	SELECT
+		row_number() OVER ( ORDER BY id ) row_num,
+		id,
+		created,
+		last_modified,
+		version,
+		user_name,
+		display_name,
+		locked = '0',
+		is_admin,
+		user_id,
+		shadow,
+		posix_name,
+		email,
 		homedir
-  FROM
-    licensed_users
+	FROM
+		licensed_users
 ) t
 WHERE
-  row_num >= $1
-LIMIT $2`, start, limit)
+	row_num >= $1`
+
+	// See if we can optimize
+	queryClause, ok := OptimizeQuery(filter)
+	if ok {
+		queryString += " AND " + queryClause
+	}
+	queryString += `
+LIMIT $2`
+	rows, err := s.db.QueryContext(ctx, queryString, start, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -526,14 +581,12 @@ LIMIT $2`, start, limit)
 	if err = rows.Err(); err != nil {
 		return nil, err
 	}
-	if len(candidates) == 0 {
-		return candidates, nil
-	}
-	if sort != nil {
+	if len(candidates) > 1 && sort != nil {
 		if err := sort.Sort(candidates); err != nil {
 			return nil, err
 		}
 	}
+	s.queryResourceCache.SetResources(cacheKey, candidates)
 	return candidates, nil
 }
 
