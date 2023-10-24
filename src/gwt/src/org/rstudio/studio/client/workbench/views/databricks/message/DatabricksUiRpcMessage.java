@@ -21,7 +21,7 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
     protected DatabricksUiRpcMessage() {}
 
     /**
-     * Create a DatabricksMessageData object
+     * Create a DatabricksUiRpcMessage request object
      * @param method The request or response method. See DatabricksMessageMethod.java
      * @param params The data to send as part of the request
      * @param id The ID of the request or response
@@ -37,7 +37,7 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
     }
 
     /**
-     * Create a DatabricksMessageData object
+     * Create a DatabricksUiRpcMessage response object
      * @param result The data to send as part of the response
      * @param id The ID of the request or response
      * @return
