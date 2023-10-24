@@ -244,8 +244,6 @@ if (UNIX)
        activation/Activation.cpp
        activation/ActivationLocal.cpp
        activation/ActivationRemote.cpp
-       gatekeeper/Gatekeeper.cpp
-       gatekeeper/FeatureGating.cpp
        DistributedEvents.cpp
        py_util/PyVersionsPosix.cpp
        SocketRpc.cpp
@@ -309,8 +307,6 @@ else()
        activation/Activation.cpp
        activation/ActivationLocal.cpp
        activation/ActivationRemote.cpp
-       gatekeeper/Gatekeeper.cpp
-       gatekeeper/FeatureGating.cpp
        DistributedEvents.cpp
        SocketRpc.cpp
    )

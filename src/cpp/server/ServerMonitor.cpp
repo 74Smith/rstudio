@@ -20,7 +20,6 @@
 
 #include <core/LogOptions.hpp>
 #include <core/activation/Activation.hpp>
-#include <core/gatekeeper/FeatureGating.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Environment.hpp>
@@ -29,6 +28,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
+#include <server/feature_gating/FeatureGating.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 #include <monitor/audit/AuditConstants.hpp>
@@ -151,10 +151,10 @@ void registerMonitorProcess()
    forwardOption(kMonitorStderrEnabled, &args);
    forwardOption(kMonitorIntervalSeconds, &args, monitorInterval());
 
-   // Auditing R Console and Sessions are a license edition-gated feature.
-   // Override any user options here that conflict with the license edition
+   // Auditing R Console and Sessions are a license tier-gated feature.
+   // Override any user options here that conflict with the license tier
    bool shouldLogWarning = server::options().getOverlayOption(kAuditRConsole) != kAuditRConsoleNone;
-   if (core::gatekeeper::isFeatureAllowed(core::activation::EditionFeature::Auditing_RConsole, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Auditing_RConsole, shouldLogWarning))
    {
       forwardOption(kAuditRConsole, &args);
    }
@@ -169,7 +169,7 @@ void registerMonitorProcess()
    forwardOption(kAuditRConsoleFormat, &args);
 
    shouldLogWarning = server::options().getOverlayOption(kAuditRSessions) != "0";
-   if (core::gatekeeper::isFeatureAllowed(core::activation::EditionFeature::Auditing_RSessions, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Auditing_RSessions, shouldLogWarning))
    {
       // if we are using named user licensing, we want to turn on
       // r session auditing by default, but only if the option has
@@ -193,10 +193,10 @@ void registerMonitorProcess()
    forwardOption(kAuditRSessionsFormat, &args);
 
 
-   // Monitor and Graphite metrics are a license edition-gated feature.
-   // Override any user options here that conflict with the license edition
+   // Monitor and Graphite metrics are a license tier-gated feature.
+   // Override any user options here that conflict with the license tier
    shouldLogWarning = server::options().getOverlayOption(kMonitorRrdEnabled) == kMonitorOptionEnabled;
-   if (core::gatekeeper::isFeatureAllowed(core::activation::EditionFeature::Monitoring, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, shouldLogWarning))
    {
       forwardOption(kMonitorRrdEnabled, &args);
 
@@ -212,7 +212,7 @@ void registerMonitorProcess()
    }
 
    shouldLogWarning = server::options().getOverlayOption(kMonitorGraphiteEnabled) == kMonitorOptionEnabled;
-   if (core::gatekeeper::isFeatureAllowed(core::activation::EditionFeature::Graphite, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Graphite, shouldLogWarning))
    {
       forwardOption(kMonitorGraphiteEnabled, &args);
       if (server::getServerBoolOption(kMonitorGraphiteEnabled))
@@ -247,7 +247,7 @@ void registerMonitorProcess()
 
 Error initialize()
 {
-   // Monitoring is a license edition gated feature, but only metrics reporting.
+   // Monitoring is a license tier gated feature, but only metrics reporting.
    // See inside registerMonitorProcess() for gating checks
 
    // ensure data directories exist and have the right permissions

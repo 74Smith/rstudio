@@ -13,28 +13,34 @@
  *
  */
 
-#ifndef CORE_FEATURE_GATING_HPP
-#define CORE_FEATURE_GATING_HPP
+#ifndef SERVER_FEATURE_GATING_HPP
+#define SERVER_FEATURE_GATING_HPP
+
+#include "TierFeatures.hpp"
 
 #include <core/activation/LicenseState.hpp>
 
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
-namespace core {
+namespace server {
 namespace gatekeeper {
 
 namespace temporary {
-// Temporary function for setting the license edition until we have test files
-void setLicenseEdition(const activation::LicenseEdition& licenseEdition);
+// Temporary function for setting the license tier until we have test files
+void setLicenseTier(const core::activation::LicenseTier& licenseTier);
 }
 
-// Return warning message about invalid license edition
-std::string getLicenseEditionWarning(activation::EditionFeature featureName, activation::LicenseEdition minimumRequiredEdition);
+// Return warning message about invalid license tier
+std::string getLicenseTierWarning(TierFeature featureName, core::activation::LicenseTier minimumRequiredTier);
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
-bool isFeatureAllowed(activation::EditionFeature feature, bool logWarning = true);
+bool isFeatureAllowed(TierFeature feature, bool logWarning = true);
+
+core::Error initialize();
 
 } // namespace gatekeeper
-} // namespace core
+} // namespace server
 } // namespace rstudio
 
-#endif // CORE_FEATURE_GATING_HPP
+#endif // SERVER_FEATURE_GATING_HPP

@@ -62,6 +62,7 @@
 #include "workspaces/Workspaces.hpp"
 #include "workbench-api/ExternalAPI.hpp"
 
+#include <server/feature_gating/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerUriHandlers.hpp>
@@ -224,6 +225,7 @@ Error initialize()
    ExecBlock exec;
    exec.addFunctions()
       (server::activation::initialize)
+      (server::gatekeeper::initialize)
       (server::multi_session::initialize)
       (server::workspaces::initialize)
       (server::job_launcher::initialize)

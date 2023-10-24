@@ -13,13 +13,15 @@
  *
  */
 
-#ifndef CORE_GATEKEEPER_HPP
-#define CORE_GATEKEEPER_HPP
+#ifndef SERVER_GATEKEEPER_HPP
+#define SERVER_GATEKEEPER_HPP
+
+#include "TierFeatures.hpp"
 
 #include <core/activation/LicenseState.hpp>
 
 namespace rstudio {
-namespace core {
+namespace server {
 namespace gatekeeper {
 
 class LicenseInterface
@@ -27,7 +29,7 @@ class LicenseInterface
  public:
    virtual ~LicenseInterface() {}
 
-   virtual activation::LicenseEdition getLicenseEdition() = 0;
+    virtual core::activation::LicenseTier getLicenseTier() = 0;
 };
 
 class Gatekeeper
@@ -36,17 +38,16 @@ class Gatekeeper
    Gatekeeper();
    virtual ~Gatekeeper();
 
-   std::string getLicenseEditionFeatureString(activation::EditionFeature feature);
-   bool isFeatureAllowed(activation::EditionFeature feature, bool logWarning);
-   std::string getFeatureRestrictedWarning(
-       activation::EditionFeature feature, activation::LicenseEdition minimumRequiredEdition);
+   std::string getLicenseTierFeatureString(TierFeature feature);
+   bool isFeatureAllowed(TierFeature feature, bool logWarning);
+   std::string getFeatureRestrictedWarning(TierFeature feature, core::activation::LicenseTier minimumRequiredTier);
 
  protected:
    std::unique_ptr<LicenseInterface> m_license;
 };
 
 } // namespace gatekeeper
-} // namespace core
+} // namespace server
 } // namespace rstudio
 
-#endif // CORE_GATEKEEPER_HPP
+#endif // SERVER_GATEKEEPER_HPP

@@ -24,10 +24,10 @@
 #include <core/http/Response.hpp>
 #include <core/http/AsyncConnection.hpp>
 #include <core/http/AsyncServer.hpp>
-#include <core/gatekeeper/FeatureGating.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/Log.hpp>
 
+#include <server/feature_gating//FeatureGating.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "server-config.h"
@@ -295,13 +295,11 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
    LOG_DEBUG_MESSAGE("Handled metrics request: " + request.debugInfoFinal());
 }
 
-using namespace core;
-
-Error initialize()
+core::Error initialize()
 {
-   if (!gatekeeper::isFeatureAllowed(activation::EditionFeature::Monitoring, false))
+   if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
    {
-      return Success();
+      return core::Success();
    }
 
    // Expose a metric with build information.

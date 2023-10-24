@@ -36,22 +36,12 @@ enum LicenseStatus
  * @warning Don't change the order of these enums without careful consideration,
  * because we use basic greater than/less than comparison when gating a feature
  */
-enum LicenseEdition
+enum LicenseTier
 {
    RSPLegacy, // 0
    Basic, // 1
-   Standard, // 2
+   Enhanced, // 2
    Advanced // 3
-};
-
-enum EditionFeature
-{
-   Auditing,
-   Auditing_RConsole,
-   Auditing_RSessions,
-   Graphite,
-   LoadBalancing,
-   Monitoring
 };
 
 struct LicenseState
@@ -65,7 +55,7 @@ struct LicenseState
         users(0),
         sessions(0),
         launcherEnabled(false),
-        edition(Advanced)
+        tier(Advanced)
    {
    }
 
@@ -86,7 +76,7 @@ struct LicenseState
       state.sessions = concurrentSessions;
       state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
-      state.edition = Advanced;
+      state.tier = Advanced;
       return state;
    }
 
@@ -97,7 +87,7 @@ struct LicenseState
          uint32_t concurrentSessions,
          bool launcherEnabled,
          LicError code,
-         LicenseEdition edition)
+         LicenseTier tier)
    {
       LicenseState state;
       state.status = LicenseActivated;
@@ -107,7 +97,7 @@ struct LicenseState
       state.sessions = concurrentSessions;
       state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
-      state.edition = edition;
+      state.tier = tier;
       return state;
    }
 
@@ -158,8 +148,8 @@ struct LicenseState
    // whether or not the launcher is enabled
    bool launcherEnabled;
 
-   // the license edition, introduced in 2023.12.0
-   LicenseEdition edition = LicenseEdition::Advanced;
+   // the license tier, introduced in 2023.12.0
+   LicenseTier tier = LicenseTier::Advanced;
 };
 
 } // namespace activation

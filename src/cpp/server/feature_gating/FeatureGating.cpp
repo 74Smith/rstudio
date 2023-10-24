@@ -14,11 +14,12 @@
  */
 
 #include <core/activation/Activation.hpp>
-#include <core/gatekeeper/FeatureGating.hpp>
-#include <core/gatekeeper/Gatekeeper.hpp>
+
+#include <server/feature_gating/Gatekeeper.hpp>
+#include <server/session/ServerSessionRpc.hpp>
 
 namespace rstudio {
-namespace core {
+namespace server {
 namespace gatekeeper {
 
 namespace {
@@ -26,25 +27,31 @@ Gatekeeper s_gatekeeper;
 }
 
 namespace temporary {
-// Temporary function for setting the license edition until we have test files
-void setLicenseEdition(const activation::LicenseEdition& licenseEdition)
+// Temporary function for setting the license tier until we have test files
+void setLicenseTier(const core::activation::LicenseTier& licenseTier)
 {
-   core::activation::setLicenseEdition(std::to_string(licenseEdition));
+   core::activation::setLicenseTier(std::to_string(licenseTier));
 }
 }
 
-// Return warning message about invalid license edition
-std::string getLicenseEditionWarning(activation::EditionFeature featureName, activation::LicenseEdition minimumRequiredEdition)
+// Return warning message about invalid license tier
+std::string getLicenseTierWarning(TierFeature featureName, core::activation::LicenseTier minimumRequiredTier)
 {
-   return s_gatekeeper.getFeatureRestrictedWarning(featureName, minimumRequiredEdition);
+   return s_gatekeeper.getFeatureRestrictedWarning(featureName, minimumRequiredTier);
 }
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
-bool isFeatureAllowed(activation::EditionFeature feature, bool logWarning)
+bool isFeatureAllowed(TierFeature feature, bool logWarning)
 {
    return s_gatekeeper.isFeatureAllowed(feature, logWarning);
 }
 
+core::Error initialize()
+{
+   // empty for now. Will populate as feature gates are added
+   return core::Success();
+}
+
 } // namespace gatekeeper
-} // namespace core
+} // namespace server
 } // namespace rstudio

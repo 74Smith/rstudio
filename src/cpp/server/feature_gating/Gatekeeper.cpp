@@ -14,13 +14,14 @@
  */
 
 #include <core/activation/Activation.hpp>
-#include <core/gatekeeper/Gatekeeper.hpp>
+
+#include <server/feature_gating/Gatekeeper.hpp>
 
 namespace rstudio {
-namespace core {
+namespace server {
 namespace gatekeeper {
 
-using namespace activation;
+using namespace core::activation;
 
 class LicenseImpl : public LicenseInterface
 {
@@ -28,11 +29,11 @@ class LicenseImpl : public LicenseInterface
    LicenseImpl() {};
    ~LicenseImpl() override {};
 
-   LicenseEdition getLicenseEdition() override {
-      LicenseEdition edition;
-      activation::getLicenseEdition(&edition);
+   LicenseTier getLicenseTier() override {
+      LicenseTier tier;
+      core::activation::getLicenseTier(&tier);
 
-      return edition;
+      return tier;
    }
 };
 
@@ -47,7 +48,7 @@ Gatekeeper::~Gatekeeper()
    // empty
 }
 
-std::string Gatekeeper::getLicenseEditionFeatureString(EditionFeature feature)
+std::string Gatekeeper::getLicenseTierFeatureString(TierFeature feature)
 {
    switch(feature)
    {
@@ -69,35 +70,35 @@ std::string Gatekeeper::getLicenseEditionFeatureString(EditionFeature feature)
    }
 }
 
-bool Gatekeeper::isFeatureAllowed(EditionFeature feature, bool logWarning)
+bool Gatekeeper::isFeatureAllowed(TierFeature feature, bool logWarning)
 {
-   LicenseEdition edition = m_license->getLicenseEdition();
+   LicenseTier tier = m_license->getLicenseTier();
 
    bool allowed = true;
-   LicenseEdition minimumRequiredEdition;
+   LicenseTier minimumRequiredTier;
    switch (feature)
    {
       case Auditing:
       case Auditing_RConsole:
       case Auditing_RSessions:
-         if (edition < LicenseEdition::Standard)
+         if (tier < LicenseTier::Enhanced)
          {
-            minimumRequiredEdition = LicenseEdition::Standard;
+            minimumRequiredTier = LicenseTier::Enhanced;
             allowed = false;
          }
          break;
       case LoadBalancing:
-         if (edition == LicenseEdition::Basic)
+         if (tier == LicenseTier::Basic)
          {
-            minimumRequiredEdition = LicenseEdition::Standard;
+            minimumRequiredTier = LicenseTier::Enhanced;
             allowed = false;
          }
          break;
       case Graphite:
       case Monitoring:
-         if (edition < LicenseEdition::Standard)
+         if (tier < LicenseTier::Enhanced)
          {
-            minimumRequiredEdition = LicenseEdition::Standard;
+            minimumRequiredTier = LicenseTier::Enhanced;
             allowed = false;
          }
          break;
@@ -105,19 +106,19 @@ bool Gatekeeper::isFeatureAllowed(EditionFeature feature, bool logWarning)
          return true;
    }
    if (!allowed && logWarning)
-      LOG_WARNING_MESSAGE(getFeatureRestrictedWarning(feature, minimumRequiredEdition));
+      LOG_WARNING_MESSAGE(getFeatureRestrictedWarning(feature, minimumRequiredTier));
    return allowed;
 }
 
 std::string Gatekeeper::getFeatureRestrictedWarning(
-    EditionFeature feature, LicenseEdition minimumRequiredEdition)
+        TierFeature feature, LicenseTier minimumRequiredTier)
 {
-   return "The " + getLicenseEditionFeatureString(feature) + " feature requires a " +
-          getLicenseEditionString(minimumRequiredEdition) + " license," + " and you are currently" +
-          " using a " + getLicenseEditionString(m_license->getLicenseEdition()) + " license. This feature has been disabled. " +
-          "Please contact Posit Support to upgrade your license.";
+   return "The " + getLicenseTierFeatureString(feature) + " feature requires a " +
+         getLicenseTierString(minimumRequiredTier) + " license " + " and Workbench is currently" +
+         " configured with a(n) " + getLicenseTierString(m_license->getLicenseTier()) + " license. This feature has been disabled. " +
+          "Please contact Posit Customer Success to upgrade your license.";
 }
 
 } // namespace gatekeeper
-} // namespace core
+} // namespace server
 } // namespace rstudio

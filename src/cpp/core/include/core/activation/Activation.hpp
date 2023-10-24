@@ -84,14 +84,14 @@ int nodes();
 // Returns whether or not usage of the Job Launcher is allowed
 bool launcherEnabled(int gracePeriodDays);
 
-// Temporary function for setting the license edition until we have test files
-void setLicenseEdition(const std::string& licenseEdition);
+// Temporary function for setting the license tier until we have test files
+void setLicenseTier(const std::string& licenseTier);
 
-// Returns the license edition as a string
-std::string getLicenseEditionString(LicenseEdition edition);
+// Returns the license tier as a string
+std::string getLicenseTierString(LicenseTier tier);
 
-// Returns the license edition
-void getLicenseEdition(LicenseEdition* pLicenseEdition);
+// Returns the license tier
+void getLicenseTier(LicenseTier* pLicenseTier);
 
 // Returns the date of license expiry.
 boost::posix_time::ptime expiration();

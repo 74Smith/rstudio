@@ -129,30 +129,28 @@ core::Error validateMessage(const std::string& message, json::Object* pJsonObjec
    return Success();
 }
 
-std::string getLicenseEditionString(LicenseEdition edition)
+std::string getLicenseTierString(LicenseTier tier)
 {
-   switch(edition)
+   switch(tier)
    {
       case RSPLegacy:
          return "RSP Legacy";
       case Basic:
          return "Basic";
-      case Standard:
-         return "Standard";
+      case Enhanced:
+         return "Enhanced";
 
       default:
          return "Advanced";
    }
 }
 
-LicenseEdition readLicenseEdition(const std::string& editionStr)
+LicenseTier readLicenseTier(const std::string& tierStr)
 {
-   if (editionStr == "0")
-      return RSPLegacy;
-   else if (editionStr == "1")
+   if (tierStr == "basic")
       return Basic;
-   else if (editionStr == "2")
-      return Standard;
+   else if (tierStr == "enhanced")
+      return Enhanced;
    else
       return Advanced;
 }
@@ -305,26 +303,26 @@ LicenseState parseLicenseState(const std::string& output)
       bool launcherEnabled = launcherEnabledStr == "1";
 
       // When launcher is disabled, we know the license is a legacy license.
-      // Otherwise, we read the edition from the license. When no edition is specified, we assume
+      // Otherwise, we read the tier from the license. When no tier is specified, we assume
       // the license is Advanced.
-      LicenseEdition edition;
+      LicenseTier tier;
       if (!launcherEnabled)
       {
-         edition = LicenseEdition::RSPLegacy;
+         tier = LicenseTier::RSPLegacy;
       }
       else
       {
-         // read optional license edition
-         std::string editionStr;
-         error = json::getOptionalParam(statusJson, "edition", std::string(), &editionStr);
+         // read optional license tier
+         std::string tierStr;
+         error = json::getOptionalParam(statusJson, "tier", std::string(), &tierStr);
          if (error)
          {
             LOG_ERROR(error);
          }
 
-         edition = editionStr.empty() ? LicenseEdition::Advanced : readLicenseEdition(editionStr);
+         tier = tierStr.empty() ? LicenseTier::Advanced : readLicenseTier(tierStr);
       }
-      LOG_INFO_MESSAGE("Using license edition " + getLicenseEditionString(edition));
+      LOG_INFO_MESSAGE("Using license tier " + getLicenseTierString(tier));
 
       // enforce expiration field
       if (expiration.is_not_a_date_time())
@@ -333,7 +331,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, edition);
+      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier);
    }
    else if (status == "expired")
    {
@@ -494,11 +492,11 @@ uint32_t sessions()
 int nodes()
 {
    LicenseState state = s_licenseState.get();
-   switch(state.edition)
+   switch(state.tier)
    {
       case Basic:
          return 1;
-      case Standard:
+      case Enhanced:
          return 2;
       default:
          return INT_MAX; 
@@ -524,25 +522,25 @@ bool launcherEnabled(int gracePeriodDays)
    }
 }
 
-std::string getLicenseEditionString()
+std::string getLicenseTierString()
 {
    LicenseState state = s_licenseState.get();
-   return getLicenseEditionString(state.edition);
+   return getLicenseTierString(state.tier);
 }
 
 // WARNING!!! This is a temporary function that must be removed before release
-void setLicenseEdition(const std::string& licenseEdition)
+void setLicenseTier(const std::string& licenseTier)
 {
    LicenseState state = s_licenseState.get();
-   state.edition = readLicenseEdition(licenseEdition);
+   state.tier = readLicenseTier(licenseTier);
    s_licenseState.set(state);
-   LOG_INFO_MESSAGE("Using license edition: " + getLicenseEditionString(state.edition));
+   LOG_INFO_MESSAGE("Using license tier: " + getLicenseTierString(state.tier));
 }
 
-void getLicenseEdition(LicenseEdition* pLicenseEdition)
+void getLicenseTier(LicenseTier* pLicenseTier)
 {
    LicenseState state = s_licenseState.get();
-   *pLicenseEdition = state.edition;
+   *pLicenseTier = state.tier;
 }
 
 boost::posix_time::ptime expiration()
