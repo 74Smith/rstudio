@@ -578,6 +578,12 @@
                 "shiny",
                 "withr"
             ]
+        },
+        "databricks": {
+          "description": "RStudio Databricks Integration",
+          "packages": [
+            "curl"
+          ]
         }
     }
 }

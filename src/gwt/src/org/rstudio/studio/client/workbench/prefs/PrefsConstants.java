@@ -4108,6 +4108,15 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     String presentationTab();
 
     /**
+     * Translated "Databricks".
+     *
+     * @return translated "Databricks"
+     */
+    @DefaultMessage("Databricks")
+    @Key("databricksTab")
+    String databricksTab();
+
+    /**
      * Translated "Confirm Remove".
      *
      * @return translated "Confirm Remove"
@@ -5125,5 +5134,22 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     @Key("geometricPrecision")
     String geometricPrecision();
     
+    /**
+     * Translated "Databricks integration has been disabled by the administrator."
+     * 
+     * @return translated "Databricks integration has been disabled by the administrator."
+     */
+    @DefaultMessage("Databricks integration has been disabled by the administrator.")
+    @Key("databricksAdminDisabledLabel")
+    String databricksAdminDisabledLabel();
+
+    /**
+     * Translated "Databricks Integration"
+     * 
+     * @return translated "Databricks Integration"
+     */
+    @DefaultMessage("Databricks Integration")
+    @Key("databricksPreferencesTitle")
+    String databricksPreferencesTitle();
     
 }

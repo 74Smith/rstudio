@@ -2083,6 +2083,12 @@ public interface UserPrefsAccessorConstants extends Constants {
    @DefaultStringValue("When enabled, RStudio will index project files with GitHub Copilot.")
    String copilotIndexingEnabledDescription();
 
-
+   /**
+    * When enabled, RStudio will enable Databricks.
+    */
+   @DefaultStringValue("Enable Databricks")
+   String databricksPaneEnabledTitle();
+   @DefaultStringValue("When enabled, RStudio will display the Databricks integration.")
+   String databricksPaneEnabledDescription();
 
 }

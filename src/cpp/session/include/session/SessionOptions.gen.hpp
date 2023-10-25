@@ -57,6 +57,7 @@ protected:
                 boost::program_options::options_description* pGit,
                 boost::program_options::options_description* pUser,
                 boost::program_options::options_description* pCopilot,
+                boost::program_options::options_description* pDatabricks,
                 boost::program_options::options_description* pMisc,
                 std::string* pSaveActionDefault,
                 int* wwwSameSite,
@@ -536,6 +537,7 @@ public:
    bool showUserIdentity() const { return showUserIdentity_; }
    std::string launcherToken() const { return launcherToken_; }
    bool copilotEnabled() const { return copilotEnabled_; }
+   bool databricksEnabled() const { return databricksEnabled_; }
 
 
 protected:
@@ -647,6 +649,7 @@ protected:
    std::string scopeId_;
    std::string launcherToken_;
    bool copilotEnabled_;
+   bool databricksEnabled_;
    virtual bool allowOverlay() const { return false; };
 };
 

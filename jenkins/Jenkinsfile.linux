@@ -413,6 +413,7 @@ pipeline {
                       dir("${PACKAGE_DIR}") {
                         script {
                           // publish build to dailies page
+                          echo "Publishing https://rstudio-ide-build.s3.amazonaws.com/${AWS_PATH}/${PACKAGE_FILE} to dailies site"
                           utils.publishToDailiesSite PACKAGE_FILE, DAILIES_PATH, AWS_PATH
                         }
                       }

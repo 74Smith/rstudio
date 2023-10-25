@@ -22,7 +22,8 @@ namespace session {
 
 void Options::addOverlayOptions(
       boost::program_options::options_description* pMisc,
-      boost::program_options::options_description* pWww)
+      boost::program_options::options_description* pWww,
+      boost::program_options::options_description* pDatabricks)
 {
    using namespace boost::program_options;
 
@@ -89,6 +90,11 @@ void Options::addOverlayOptions(
       (kSessionSslCertKeyOption,
       value<std::string>(&overlayOptions_[kSessionSslCertKeyOption])->default_value(std::string()),
       "File name of a session SSL certificate private key. Generally used only with remote sessions.");
+
+   pDatabricks->add_options()
+      ("databricks-enabled",
+      value<bool>(&databricksEnabled_)->default_value(false),
+      "Indicates whether or not Databricks integration can be enabled.");
 }
 
 } // namespace session
