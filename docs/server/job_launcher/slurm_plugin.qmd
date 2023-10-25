@@ -224,7 +224,10 @@ To support launching Workbench Sessions via the Slurm Launcher plugin, the follo
 
 If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-requeue=1`) and Workbench sessions may be preempted by higher priority jobs, it is advisable to set the Slurm preemption mode to `SUSPEND` rather than `REQUEUE` to avoid any loss of data in the Session. For more details, please see the [Slurm Preemption Documentation](https://slurm.schedmd.com/preempt.html).
 
-## Singularity with Posit Workbench Requirements {#slurm-rsp-singularity}
+## Singularity with Posit Workbench Requirements {.preview-header}
+
+{{< include /_preview_text.qmd >}}
+
 To use the Slurm launcher plugin with [singularity](https://apptainer.org/) support the following must be true in addition to the requirements listed in [Using the Slurm launcher plugin with Posit Workbench](#using-the-slurm-launcher-plugin-with-rstudio-workbench):
 
 -   containers images are stored as flat files in the `singularity-image-directory`. These files must exist on a shared storage system that is accessible from the launcher/workbench node and slurm compute-nodes.
