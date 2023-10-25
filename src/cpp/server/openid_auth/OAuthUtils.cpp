@@ -122,6 +122,44 @@ Error requestUpdatedToken(const std::string& endpoint,
    return parseTokenResponse(response, pResult);
 }
 
+Error exchangeCodeForToken(const std::string& endpoint,
+                           const std::string& clientId,
+                           const std::string& clientSecret,
+                           const std::string& redirectUri,
+                           const std::string& code,
+                           const std::string& codeVerifier,
+                           json::Object* pResult)
+{
+   http::URL url(endpoint);
+   http::Request request;
+   request.setHost(url.host());
+   request.setUri(endpoint);
+   request.setMethod("POST");
+   request.setHeader("Accept", "application/json");
+   request.setContentType("application/x-www-form-urlencoded");
+
+   std::string form = "grant_type=authorization_code&code=" + code +
+      "&code_verifier=" + codeVerifier + "&client_id=" + clientId;
+   if (!clientSecret.empty())
+   {
+      form += "&client_secret=" + clientSecret;
+   }
+   if (!redirectUri.empty())
+   {
+      form += "&redirect_uri=" + redirectUri;
+   }
+   request.setBody(form);
+
+   http::Response response;
+   Error error = http::sendSslRequest(url.host(), "443", true, request, &response);
+   if (error)
+   {
+      return error;
+   }
+
+   return parseTokenResponse(response, pResult);
+}
+
 Error parseTokenResponse(const http::Response& response, json::Object* pResult)
 {
    if (response.contentType().find("application/json") == std::string::npos)

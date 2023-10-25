@@ -61,6 +61,7 @@ import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
+import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
 
 interface IErrorProperties {
   [propertyName: string]: string
@@ -788,12 +789,7 @@ export default class HomepageClient extends EventTarget {
     });
     result.instances.sort((a, b) => a.url.localeCompare(b.url));
 
-    class DummyOAuthClient {
-      async startAuthCodeFlow() {
-        throw Error('Sign-in is not yet supported');
-      }
-    }
-
+    const serverUrl = window.location.href.split('/s/')[0];
     const instances: DatabricksInstance[] = [];
     for (const entry of result.instances) {
       const instance: DatabricksInstance = {
@@ -802,7 +798,18 @@ export default class HomepageClient extends EventTarget {
       if (!instance.authenticated) {
         // Create an OAuth client for instances that we aren't already signed in
         // to.
-        instance.oauth_client = new DummyOAuthClient();
+        const scopes = entry.scopes ?? [ 'all-apis', 'offline_access' ];
+        instance.oauth_client = new WorkbenchOAuthClient(
+          entry.client_id ?? '',
+          // Note: in theory we could use OIDC discovery to find these endpoints,
+          // but it seems unlikely that Databricks would change them without
+          // notice and risk breaking client libraries.
+          entry.url + '/oidc/v1/authorize',
+          entry.url + '/oidc/v1/token',
+          entry.url + '/oidc',
+          scopes,
+          serverUrl,
+          this.csrfToken);
       }
       instances.push(instance);
     }

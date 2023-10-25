@@ -23,6 +23,35 @@ namespace rstudio {
 namespace server {
 namespace databricks {
 
+// Data structure for RPC calls.
+struct DatabricksInstance {
+   std::string url;
+   bool authenticated;
+   std::string clientId;
+   std::set<std::string> scopes;
+
+   core::json::Value toJson() const
+   {
+      core::json::Object out;
+      out["url"] = url;
+      out["authenticated"] = authenticated;
+      if (!clientId.empty())
+      {
+         out["client_id"] = clientId;
+      }
+      if (!scopes.empty())
+      {
+         core::json::Array scopeArray;
+         for (const auto& it : scopes)
+         {
+            scopeArray.push_back(it);
+         }
+         out["scopes"] = scopeArray;
+      }
+      return out;
+   }
+};
+
 // RPC handler for querying available Databricks instances, if any, from the
 // homepage.
 void handleListDatabricksInstances(const std::string& username,
