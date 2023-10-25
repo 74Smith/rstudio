@@ -18,7 +18,11 @@
 
 #include "TierFeatures.hpp"
 
+#include <unordered_map>
+
 #include <core/activation/LicenseState.hpp>
+
+#include <server/feature_gating/tiered_features/TieredFeature.hpp>
 
 namespace rstudio {
 namespace server {
@@ -38,12 +42,14 @@ class Gatekeeper
    Gatekeeper();
    virtual ~Gatekeeper();
 
-   std::string getLicenseTierFeatureString(TierFeature feature);
-   bool isFeatureAllowed(TierFeature feature, bool logWarning);
-   std::string getFeatureRestrictedWarning(TierFeature feature, core::activation::LicenseTier minimumRequiredTier);
+   std::string getFeatureRestrictedWarning(const TierFeature& feature) const;
+   std::string getLicenseTierFeatureString(const TierFeature& feature) const;
+   bool isFeatureAllowed(const TierFeature& feature, bool logWarning) const;
 
  protected:
-   std::unique_ptr<LicenseInterface> m_license;
+   std::unique_ptr<LicenseInterface> pLicense_;
+
+   std::unordered_map<TierFeature, std::shared_ptr<TieredFeature>> tieredFeatures_;
 };
 
 } // namespace gatekeeper

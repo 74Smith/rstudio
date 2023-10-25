@@ -16,6 +16,11 @@
 #include <core/activation/Activation.hpp>
 
 #include <server/feature_gating/Gatekeeper.hpp>
+#include <server/feature_gating/tiered_features/TieredAuditRConsole.hpp>
+#include <server/feature_gating/tiered_features/TieredAuditRSessions.hpp>
+#include <server/feature_gating/tiered_features/TieredGraphite.hpp>
+#include <server/feature_gating/tiered_features/TieredLoadBalancing.hpp>
+#include <server/feature_gating/tiered_features/TieredMonitor.hpp>
 
 namespace rstudio {
 namespace server {
@@ -38,9 +43,14 @@ class LicenseImpl : public LicenseInterface
 };
 
 Gatekeeper::Gatekeeper()
-  : m_license(std::unique_ptr<LicenseImpl>(new LicenseImpl()))
+  : pLicense_(std::unique_ptr<LicenseImpl>(new LicenseImpl())),
+    tieredFeatures_()
 {
-   // empty
+   tieredFeatures_[Auditing_RConsole] = std::shared_ptr<TieredFeature>(new TieredAuditRConsole());
+   tieredFeatures_[Auditing_RSessions] = std::shared_ptr<TieredFeature>(new TieredAuditRSessions());
+   tieredFeatures_[Graphite] = std::shared_ptr<TieredFeature>(new TieredGraphite());
+   tieredFeatures_[LoadBalancing] = std::shared_ptr<TieredFeature>(new TieredLoadBalancing());
+   tieredFeatures_[Monitoring] = std::shared_ptr<TieredFeature>(new TieredMonitor());
 }
 
 Gatekeeper::~Gatekeeper()
@@ -48,75 +58,35 @@ Gatekeeper::~Gatekeeper()
    // empty
 }
 
-std::string Gatekeeper::getLicenseTierFeatureString(TierFeature feature)
+std::string Gatekeeper::getFeatureRestrictedWarning(const TierFeature& feature) const
 {
-   switch(feature)
-   {
-      case Auditing:
-         return "auditing";
-      case Auditing_RConsole:
-         return "auditing R console";
-      case Auditing_RSessions:
-         return "auditing R sessions";
-      case Graphite:
-         return "graphite";
-      case LoadBalancing:
-         return "load-balancing";
-      case Monitoring:
-         return "monitoring";
+   LicenseTier tier = pLicense_->getLicenseTier();
 
-      default:
-         return "Unknown";
+   try {
+      return tieredFeatures_.at(feature)->getFeatureRestrictedWarning(tier);
+   } catch (...) {
+      return "Unknown Feature";
    }
 }
 
-bool Gatekeeper::isFeatureAllowed(TierFeature feature, bool logWarning)
+std::string Gatekeeper::getLicenseTierFeatureString(const TierFeature& feature) const
 {
-   LicenseTier tier = m_license->getLicenseTier();
-
-   bool allowed = true;
-   LicenseTier minimumRequiredTier;
-   switch (feature)
-   {
-      case Auditing:
-      case Auditing_RConsole:
-      case Auditing_RSessions:
-         if (tier < LicenseTier::Enhanced)
-         {
-            minimumRequiredTier = LicenseTier::Enhanced;
-            allowed = false;
-         }
-         break;
-      case LoadBalancing:
-         if (tier == LicenseTier::Basic)
-         {
-            minimumRequiredTier = LicenseTier::Enhanced;
-            allowed = false;
-         }
-         break;
-      case Graphite:
-      case Monitoring:
-         if (tier < LicenseTier::Enhanced)
-         {
-            minimumRequiredTier = LicenseTier::Enhanced;
-            allowed = false;
-         }
-         break;
-      default:
-         return true;
+   try {
+      return tieredFeatures_.at(feature)->getName();
+   } catch (...) {
+      return "Unknown Feature";
    }
-   if (!allowed && logWarning)
-      LOG_WARNING_MESSAGE(getFeatureRestrictedWarning(feature, minimumRequiredTier));
-   return allowed;
 }
 
-std::string Gatekeeper::getFeatureRestrictedWarning(
-        TierFeature feature, LicenseTier minimumRequiredTier)
+bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, bool logWarning) const
 {
-   return "The " + getLicenseTierFeatureString(feature) + " feature requires a " +
-         getLicenseTierString(minimumRequiredTier) + " license " + " and Workbench is currently" +
-         " configured with a(n) " + getLicenseTierString(m_license->getLicenseTier()) + " license. This feature has been disabled. " +
-          "Please contact Posit Customer Success to upgrade your license.";
+   LicenseTier tier = pLicense_->getLicenseTier();
+
+   try {
+      return tieredFeatures_.at(feature)->isFeatureAllowed(tier);
+   } catch (...) {
+      return true;
+   }
 }
 
 } // namespace gatekeeper

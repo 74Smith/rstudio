@@ -32,34 +32,31 @@ class MockGatekeeper : public Gatekeeper
    MockGatekeeper(activation::LicenseTier tier)
      : Gatekeeper()
    {
-      m_license = std::unique_ptr<MockLicenseImpl>(new MockLicenseImpl(tier));
+      pLicense_ = std::unique_ptr<MockLicenseImpl>(new MockLicenseImpl(tier));
    }
    ~MockGatekeeper() override {}
 
    void setLicenseTier(activation::LicenseTier tier)
    {
-      m_license = std::unique_ptr<MockLicenseImpl>(new MockLicenseImpl(tier));
+      pLicense_ = std::unique_ptr<MockLicenseImpl>(new MockLicenseImpl(tier));
    }
 
    activation::LicenseTier getLicenseTier()
    {
-       return m_license->getLicenseTier();
+       return pLicense_->getLicenseTier();
    }
 };
 
 struct LicenseFeaturePair
 {
-   LicenseFeaturePair(activation::LicenseTier e, bool isAllowed)
-     : e(e),
+   LicenseFeaturePair(activation::LicenseTier t, bool isAllowed)
+      : t(t),
        isAllowed(isAllowed)
    {}
 
-   activation::LicenseTier e;
+   activation::LicenseTier t;
    bool isAllowed;
 };
-
-// Use a global here to avoid constant re-allocating new instances
-MockGatekeeper gk(activation::Basic);
 
 /**
  * Check feature/license pairs. We throw a message on failure to provide context on
@@ -72,13 +69,13 @@ void check(gatekeeper::TierFeature feature, std::vector<LicenseFeaturePair> pair
 
       REQUIRE_NOTHROW([&]()
       {
-         gk.setLicenseTier(p.e);
+         MockGatekeeper gk(p.t);
          if (gk.isFeatureAllowed(feature, false) == p.isAllowed)
             return;
 
          throw std::runtime_error(
              gk.getLicenseTierFeatureString(feature) + " check mismatch for license " +
-             activation::getLicenseTierString(p.e) +
+                  activation::getLicenseTierString(p.t) +
              ". Expected: " + std::to_string(p.isAllowed) +
              " Got: " + std::to_string(!p.isAllowed));
       }());
@@ -108,20 +105,25 @@ test_context("MockGateKeeper Check")
 
 test_context("Feature Gating")
 {
-   test_that("Auditing is Feature Gated")
+   test_that("License Enums Are Ordered")
    {
-      check(gatekeeper::Auditing, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
-         LicenseFeaturePair(activation::Basic, false),
-         LicenseFeaturePair(activation::Enhanced, true),
-         LicenseFeaturePair(activation::Advanced, true)
-      });
+      expect_true(activation::RSPLegacy < activation::Basic);
+      expect_true(activation::Basic < activation::Enhanced);
+      expect_true(activation::Enhanced < activation::Advanced);
+   }
+
+   test_that("Auditing R Console is Feature Gated")
+   {
       check(gatekeeper::Auditing_RConsole, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)
       });
+   }
+
+   test_that("Auditing R Sessions is Feature Gated")
+   {
       check(gatekeeper::Auditing_RSessions, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),

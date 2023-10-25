@@ -93,6 +93,12 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    auth/ServerLoginStateStore.cpp
    feature_gating/FeatureGating.cpp
    feature_gating/Gatekeeper.cpp
+   feature_gating/tiered_features/TieredFeature.cpp
+   feature_gating/tiered_features/TieredAuditRConsole.cpp
+   feature_gating/tiered_features/TieredAuditRSessions.cpp
+   feature_gating/tiered_features/TieredGraphite.cpp
+   feature_gating/tiered_features/TieredLoadBalancing.cpp
+   feature_gating/tiered_features/TieredMonitor.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    job_launcher/Job.cpp

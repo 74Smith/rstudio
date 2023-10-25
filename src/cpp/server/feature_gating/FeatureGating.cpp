@@ -35,9 +35,9 @@ void setLicenseTier(const core::activation::LicenseTier& licenseTier)
 }
 
 // Return warning message about invalid license tier
-std::string getLicenseTierWarning(TierFeature featureName, core::activation::LicenseTier minimumRequiredTier)
+std::string getLicenseTierWarning(TierFeature featureName)
 {
-   return s_gatekeeper.getFeatureRestrictedWarning(featureName, minimumRequiredTier);
+   return s_gatekeeper.getFeatureRestrictedWarning(featureName);
 }
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed

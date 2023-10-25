@@ -22,7 +22,6 @@ namespace gatekeeper {
 
 enum TierFeature
 {
-   Auditing,
    Auditing_RConsole,
    Auditing_RSessions,
    CredentialForwarding,
