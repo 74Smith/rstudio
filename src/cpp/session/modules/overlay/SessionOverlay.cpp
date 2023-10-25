@@ -31,7 +31,7 @@
 #include "TutorialApi.hpp"
 #include "JobLauncher.hpp"
 #include "AwsCredentials.hpp"
-#include "../databricks/SessionDatabricks.hpp"
+#include "SessionDatabricks.hpp"
 
 #include <monitor/MonitorClient.hpp>
 

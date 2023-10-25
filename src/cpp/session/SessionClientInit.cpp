@@ -45,7 +45,6 @@
 #include "modules/environment/SessionEnvironment.hpp"
 #include "modules/presentation/SessionPresentation.hpp"
 #include "modules/overlay/SessionOverlay.hpp"
-#include "modules/databricks/SessionDatabricks.hpp"
 
 #include <r/session/RSession.hpp>
 #include <r/session/RClientState.hpp>
