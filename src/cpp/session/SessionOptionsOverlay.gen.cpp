@@ -92,9 +92,9 @@ void Options::addOverlayOptions(
       "File name of a session SSL certificate private key. Generally used only with remote sessions.");
 
    pDatabricks->add_options()
-      ("databricks-enabled",
-      value<bool>(&databricksEnabled_)->default_value(false),
-      "Indicates whether or not Databricks integration can be enabled.");
+      (kDatabricksEnabled,
+      value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("0"),
+      "Indicates whether or not to allow Databricks integration by the administrator.");
 }
 
 } // namespace session

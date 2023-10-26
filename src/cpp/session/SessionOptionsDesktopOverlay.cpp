@@ -29,11 +29,6 @@ void Options::addOverlayOptions(
 
 bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)
 {
-  if (databricksEnabled_)
-  {
-    // disable databricks in RStudio Desktop
-    databricksEnabled_ = false;
-  }
    return true;
 }
 

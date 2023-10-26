@@ -151,7 +151,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
 
    program_options::OptionsDescription optionsDesc =
          buildOptions(&runTests, &runScript, &verify, &version, &program, &log, &docs, &www,
-                      &session, &allow, &r, &limits, &external, &git, &user, &copilot, &databricks, &misc,
+                      &session, &allow, &r, &limits, &external, &git, &user, &copilot, &misc,
                       &saveActionDefault, &sameSite, &sessionPortRange);
 
    addOverlayOptions(&misc, &www, &databricks);

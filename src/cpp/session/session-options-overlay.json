@@ -152,7 +152,7 @@
       ],
       "databricks": [
          {
-            "name": "databricks-enabled",
+            "name": {"constant": "kDatabricksEnabled", "value": "databricks-enabled"},
             "type": "bool",
             "memberName": "databricksEnabled_",
             "defaultValue": false,

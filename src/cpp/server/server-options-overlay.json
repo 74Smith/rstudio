@@ -117,7 +117,7 @@
             "description": "Specifies whether to use remote (floating) or local (activation) licensing."
          },
          {
-            "name": {"constant": "kServerLicenseEdition", "value": "server-license-edition"},
+            "name": {"constant": "kServerLicenseTier", "value": "server-license-tier"},
             "type": "string",
             "defaultValue": {"code": "kLicenseTypeAdvanced", "description": "3"},
             "description": "THIS OPTION IS FOR TEST PURPOSES ONLY AND SHOULD NEVER BE RELEASED"

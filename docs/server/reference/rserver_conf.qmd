@@ -143,6 +143,12 @@ Specifies whether to use remote (floating) or local (activation) licensing.
 Type: string  
 Default: `local  `
   
+#### **server-license-tier** {.pro-header}  
+THIS OPTION IS FOR TEST PURPOSES ONLY AND SHOULD NEVER BE RELEASED  
+  
+Type: string  
+Default: `3  `
+  
 #### **license-retry-seconds** {.pro-header}  
 Specifies the number of seconds to wait between floating license retries.  
   

@@ -601,8 +601,6 @@ void handleClientInit(const boost::function<void()>& initFunction,
 
    sessionInfo["workbench_jobs_enabled"] = modules::overlay::workbenchJobsFeatureDisplayed();
 
-   sessionInfo["databricks_enabled"] = options.databricksEnabled();
-
    json::Object packageDependencies;
    error = modules::dependency_list::getDependencyList(&packageDependencies);
    if (error)
