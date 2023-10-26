@@ -187,7 +187,7 @@
 
    <target name="databricks" description="Compile Databricks UI" depends="databricks-init,databricks-install">
       <echo message="posit-databricks-ui location: ${databricks.dir} ${src.dir}"/>
-      <exec executable="npm" dir="${databricks.dir}">
+      <exec executable="${npm.bin}" dir="${databricks.dir}">
          <env key="VITE_OUTDIR"
               value="${www.dir}/js/databricks"/>
          <env key="VITE_BASE"
@@ -200,7 +200,7 @@
    </target>
 
    <target name="databricks-install">
-      <exec executable="npm" dir="${databricks.dir}">
+      <exec executable="${npm.bin}" dir="${databricks.dir}">
          <arg value="ci"/>
       </exec>
    </target>
