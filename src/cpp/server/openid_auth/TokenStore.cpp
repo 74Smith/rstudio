@@ -555,7 +555,7 @@ Error registerOAuthToken(const std::string& username,
       database::Query query = connection->query(
          "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
          "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token) "
-         "ON CONFLICT "
+         "ON CONFLICT (user_name, issuer, token_scope) "
          "DO UPDATE SET "
            "access_token = EXCLUDED.access_token, "
            "token_expiry = EXCLUDED.token_expiry, "
@@ -572,7 +572,7 @@ Error registerOAuthToken(const std::string& username,
    database::Query query = connection->query(
       "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
       "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token) "
-      "ON CONFLICT "
+      "ON CONFLICT (user_name, issuer, token_scope) "
       "DO UPDATE SET "
         "access_token = EXCLUDED.access_token, "
         "token_expiry = EXCLUDED.token_expiry, "
