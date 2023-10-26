@@ -1959,9 +1959,6 @@ void constructJob(const std::string& sessionUrl,
                                 " when launching session");
          }
       }
-
-      pJob->args.push_back("--runtime-dir");
-      pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
 
    // Ensure that the RS_PORT_TOKEN environment variable (if set) is also
@@ -1981,6 +1978,15 @@ void constructJob(const std::string& sessionUrl,
    {
       pJob->args.push_back("--databricks-instance");
       pJob->args.push_back(launchParams.databricksInstance());
+   }
+
+   // Some auth-related features write credential files into a "runtime"
+   // directory.
+   if (!launchParams.awsRoleArn().empty() ||
+       !launchParams.databricksInstance().empty())
+   {
+      pJob->args.push_back("--runtime-dir");
+      pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
 
    // forward any XDG environment variables
