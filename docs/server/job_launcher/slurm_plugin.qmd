@@ -103,7 +103,6 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | allow-custom-resources | Whether jobs can use the `custom` resource profile. See [Resource profiles](#slurm-resource-profiles).                                                                                                              | **N**          | 1                                    |
 | singularity-image-directory    | Path to a directory of containers in the Singularity Image File (SIF) format. When set, the plugin will allow users to launch Apptainer or Singularity containers with these images. This directory should be on shared storage accessible to all Slurm nodes (e.g. /opt/apptainer/containers/). |**N**          | "" |
 | default-singularity-image | Default singularity image name.                                                                                                                                                                                 | **N**          | default.simg                         |
-                      |
 ### Resource profiles {#slurm-resource-profiles}
 
 Resource profiles greatly simplify the task of assigning CPU, memory, or GPU resources for a job (provided that GPUs are available). They are configured in the optional `/etc/rstudio/launcher.slurm.resources.conf` file. For example:
@@ -228,11 +227,11 @@ If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-r
 
 {{< include /_preview_text.qmd >}}
 
-To use the Slurm launcher plugin with [singularity](https://apptainer.org/) support the following must be true in addition to the requirements listed in [Using the Slurm launcher plugin with Posit Workbench] (#using-the-slurm-launcher-plugin-with-rstudio-workbench):
+To use the Slurm launcher plugin with [singularity](https://apptainer.org/) support the following must be true in addition to the requirements listed in [Using the Slurm launcher plugin with Posit Workbench](#using-the-slurm-launcher-plugin-with-rstudio-workbench):
 
--   containers images are stored as flat files in the `singularity-image-directory`. These files must exist on a shared storage system that is accessible from the launcher/workbench node and slurm compute-nodes.
--   The singularity image used to run jobs must have indentical workbench session components as the slurm cluster nodes. See installation instructions [here.](https://docs.posit.co/rsw/integration/launcher-slurm/#8-install-rstudio-server-pro-session-components-on-slurm-compute-nodes)
--   Ensure that `launcher-sessions-create-container-user=0` in Workbench's `rserver.conf`.
+* The `singularity-image-directory` must be on shared storage mounted on both the Workbench server node and all Slurm compute nodes.
+* All Singularity images must have session components that match the Workbench server version. See installation instructions [here](https://docs.posit.co/rsw/integration/launcher-slurm/#8-install-rstudio-server-pro-session-components-on-slurm-compute-nodes).
+* The Workbench server has `launcher-sessions-create-container-user=0` in the `rserver.conf` file.
 
 ### Multiple versions of R and module loading
 
