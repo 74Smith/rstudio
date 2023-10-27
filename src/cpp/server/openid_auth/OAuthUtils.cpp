@@ -226,11 +226,8 @@ Error parseTokenResponse(const http::Response& response, json::Object* pResult)
       return error;
    }
 
-   // These should all be present given that we're refreshing. See
-   // https://openid.net/specs/openid-connect-core-1_0.html#TokenResponse and
-   // https://www.rfc-editor.org/rfc/rfc6749#section-5.1
-   if (!result.hasMember("id_token") || !result.hasMember("refresh_token") ||
-       !result.hasMember("expires_in"))
+   // See https://www.rfc-editor.org/rfc/rfc6749#section-5.1
+   if (!result.hasMember("access_token") || !result.hasMember("token_type"))
    {
       return systemError(boost::system::errc::protocol_error,
                          "Received unexpected access token response format from the OAuth server: " +

@@ -274,6 +274,7 @@ TEST_CASE("OAuth Utils", "[http]")
 
    SECTION("OAuth token responses are parsed correctly")
    {
+      // Okta/Azure-style responses with a new refresh token.
       resp.setStatusCode(200);
       resp.setContentType("application/json");
       resp.setBody(R"__STR_LITERAL({
@@ -287,6 +288,20 @@ TEST_CASE("OAuth Utils", "[http]")
       REQUIRE_FALSE(error);
       CHECK(result["id_token"].getString() == "y");
       CHECK(result["refresh_token"].getString() == "z");
+
+      // Cognito-style responses that don't contain a new refresh token.
+      resp.setStatusCode(200);
+      resp.setContentType("application/json");
+      resp.setBody(R"__STR_LITERAL({
+    "id_token": "y",
+    "access_token": "x",
+    "expires_in": 3600,
+    "token_type": "Bearer"
+})__STR_LITERAL");
+      error = parseTokenResponse(resp, &result);
+      REQUIRE_FALSE(error);
+      CHECK(result["id_token"].getString() == "y");
+      CHECK_FALSE(result.hasMember("refresh_token"));
    }
 
    SECTION("Errorneous OAuth token responses generate errors")
@@ -342,6 +357,16 @@ TEST_CASE("OAuth Utils", "[http]")
       REQUIRE(error);
       CHECK(error.getCode() == boost::system::errc::protocol_error);
       CHECK(error.getProperty("description") == "Received unexpected access token response format from the OAuth server: {}");
+
+      // Missing a required field (access_token, in this case).
+      resp.setStatusCode(200);
+      resp.setContentType("application/json");
+      resp.setBody("{}");
+      resp.setBody("{\"token_type\":\"Bearer\"}");
+      error = parseTokenResponse(resp, &result);
+      REQUIRE(error);
+      CHECK(error.getCode() == boost::system::errc::protocol_error);
+      CHECK(error.getProperty("description") == "Received unexpected access token response format from the OAuth server: {\"token_type\":\"Bearer\"}");
 
       // Not an error body we recognise.
       resp.setStatusCode(401);
