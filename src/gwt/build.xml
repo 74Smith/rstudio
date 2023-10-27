@@ -86,9 +86,9 @@
 
    <!-- ensure version matches RSTUDIO_NODE_VERSION -->
    <property name="node.version" value="16.20.2"/>
-   <property name="node.dir" value="../../dependencies/common/node/${node.version}"/>
+   <property name="node.dir" location="../../dependencies/common/node/${node.version}"/>
 
-   <!-- use npm from system but will prefer yarn from dependencies if available -->
+   <!-- use npm from system but will prefer npm from dependencies if available -->
    <condition property="npm.bin" value="npm">
       <not>
          <os family="windows" />
@@ -200,6 +200,7 @@
    </target>
 
    <target name="databricks-install">
+      <echo message="npm location: ${npm.bin}"/>
       <exec executable="${npm.bin}" dir="${databricks.dir}">
          <arg value="ci"/>
       </exec>
