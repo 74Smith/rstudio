@@ -39,8 +39,7 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    public DatabricksConnectionDialog(
       DatabricksNewConnectionRequestParams params,
       NewConnectionContext context,
-      ProgressOperationWithInput<ConnectionOptions> operation
-      )
+      ProgressOperationWithInput<ConnectionOptions> operation)
    {
       super("New Databricks Connection for \"" + params.getClusterName() + "\"", Roles.getDialogRole(), operation);
 
@@ -48,7 +47,11 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       // If there are more, we'll need to support adding a "page" for each
       // databricks connection option in the dialog.
       info_ = context.getConnectionsItem(0);
-      // temporarily set the snippet to a sparklyr snippet
+
+      // [depends on sparklyr/pysparklyr]
+      // temporarily set the snippet to a sparklyr snippet used to connect to databricks
+      // once sparklyr/pysparklyr are updated to support databricks, we can remove this,
+      // as the snippet will already be set
       info_.setSnippet("library(sparklyr)\n" + //
          "sc <- spark_connect(method = \"databricks_connect\", cluster_id = \"${1: Cluster ID}\")");
 
@@ -56,7 +59,8 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    }
 
    @Override
-   protected Widget createMainWidget() {
+   protected Widget createMainWidget()
+   {
       contents_ = new NewConnectionSnippetHost();
       contents_.onBeforeActivate(null, info_, initialKeyValues_);
       return contents_;
@@ -73,16 +77,16 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    {
       super.onDialogShown();
 
-      // temporarily hardcode help link for dev purposes
-      // if (info_.getHelp() != null) {
+      if (info_.getHelp() != null)
+      {
          HelpLink helpLink = new HelpLink(
             "Databricks Connection Help",
-            "https://support.posit.co/hc/en-us/articles/115010915687", //info_.getHelp(),
+            info_.getHelp(),
             false,
             false);
 
          addLeftWidget(helpLink);
-      // }
+      }
    }
 
    private NewConnectionSnippetHost contents_;

@@ -20,6 +20,8 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.google.gwt.core.client.JsonUtils;
+
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
@@ -38,7 +40,6 @@ import org.rstudio.studio.client.common.dependencies.DependencyManager;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
-import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
 import org.rstudio.studio.client.workbench.views.connections.events.ActiveConnectionsChangedEvent;
@@ -71,7 +72,6 @@ public class DatabricksPane extends WorkbenchPane
 {
    @Inject
    public DatabricksPane(DatabricksServerOperations server,
-                         Session session,
                          EventBus eventBus,
                          GlobalDisplay globalDisplay,
                          DependencyManager dependencies,
@@ -80,7 +80,6 @@ public class DatabricksPane extends WorkbenchPane
       super(constants_.databricksTitle());
 
       server_ = server;
-      session_ = session;
       eventBus_ = eventBus;
       globalDisplay_ = globalDisplay;
       commands_ = commands;
@@ -107,7 +106,12 @@ public class DatabricksPane extends WorkbenchPane
     * If the user declines to install the dependencies, an info bar will be displayed
     * and the Databricks pane will not be initialized.
     */
-   protected void initDatabricksPane() {
+   protected void initDatabricksPane()
+   {
+      // [depends on sparklyr/pysparklyr]
+      // TODO: check if sparklyr and pysparklyr installed (needed for createConnection())
+      //   - add these dependencies to src/cpp/session/resources/dependencies/r-packages.json under Databricks.
+      //   - ensure the minimum version of sparklyr/pysparklyr is where the connection snippet is available
       dependencies_.withDatabricks(
          () -> {
             remove(infoBar_);
@@ -163,19 +167,17 @@ public class DatabricksPane extends WorkbenchPane
 
    private void createConnection(DatabricksNewConnectionRequestParams params)
    {
-      // TODO: check if sparklyr and pysparklyr installed before proceeding
-      // will need to add these dependencies to src/cpp/session/resources/dependencies/r-packages.json
-      // They will be installed when the user initialized the Databricks Pane, so they will already
-      // be installed if we get to this point.
       server_.getNewConnectionContextDatabricks(
-         new DelayedProgressRequestCallback<NewConnectionContext>("Preparing Databricks Connection Info...") {
+         new DelayedProgressRequestCallback<NewConnectionContext>("Preparing Databricks Connection Info...")
+         {
             @Override
             protected void onSuccess(final NewConnectionContext context)
             {
                DatabricksConnectionDialog dialog = new DatabricksConnectionDialog(
                   params,
                   context,
-                  new ProgressOperationWithInput<ConnectionOptions>() {
+                  new ProgressOperationWithInput<ConnectionOptions>()
+                  {
                      @Override
                      public void execute(ConnectionOptions result,
                                        ProgressIndicator indicator)
@@ -231,7 +233,8 @@ public class DatabricksPane extends WorkbenchPane
             // Extract the cluster IDs from the connections
             ArrayList<Connection> connectionsList = JsArrayUtil.toArrayList(response);
             JsArrayString clusterIds = JavaScriptObject.createArray().cast();
-            connectionsList.forEach((connection) -> {
+            connectionsList.forEach((connection) ->
+            {
                String clusterId = connection.getClusterId();
                if (clusterId != null && !clusterId.trim().isEmpty())
                {
@@ -413,7 +416,6 @@ public class DatabricksPane extends WorkbenchPane
    }-*/;
 
    private final DatabricksServerOperations server_;
-   private final Session session_;
    private final DatabricksUIPrefs uiPrefs_;
    private final HandlerRegistrations registrations_ = new HandlerRegistrations();
    private boolean themeHandlerInitialized_ = false;
