@@ -37,13 +37,14 @@ import org.rstudio.studio.client.common.DelayedProgressRequestCallback;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.dependencies.DependencyManager;
 import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
 import org.rstudio.studio.client.workbench.views.connections.events.ActiveConnectionsChangedEvent;
 import org.rstudio.studio.client.workbench.views.connections.events.PerformConnectionEvent;
-import org.rstudio.studio.client.workbench.views.connections.model.ConnectionId;
+import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksCurrentConnectionsParams;
@@ -145,7 +146,7 @@ public class DatabricksPane extends WorkbenchPane
          connectionsHandlerInitialized_ = true;
          registrations_.add(eventBus_.addHandler(ActiveConnectionsChangedEvent.TYPE,
             (ActiveConnectionsChangedEvent event) -> {
-               syncConnections("", event.getActiveConnections());
+               syncConnections("", true);
             }
          ));
       }
@@ -161,28 +162,13 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
-   private JsArrayString getConnectedClusterIds(JsArray<ConnectionId> activeConnections) {
-      JsArrayString clusterIds = JsArrayString.createArray().cast();
-      JsArray<ConnectionId> connectionJsArray = activeConnections != null && activeConnections.length() > 0
-         ? activeConnections
-         : session_.getSessionInfo().getActiveConnections();
-
-      if (connectionJsArray.length() > 0) {
-         ArrayList<ConnectionId> connectionList = JsArrayUtil.toArrayList(connectionJsArray);
-         connectionList.forEach((connectionId) -> {
-            // TODO: how to extract cluster ID from the host part of connection id?
-            // how is the host string constructed? Can the cluster ID be extracted from it?
-            clusterIds.push(connectionId.getHost());
-         });
-      }
-
-      return clusterIds;
-   }
-
    private void createConnection(DatabricksNewConnectionRequestParams params)
    {
       // TODO: check if sparklyr and pysparklyr installed before proceeding
-      server_.getNewDatabricksConnectionContext(
+      // will need to add these dependencies to src/cpp/session/resources/dependencies/r-packages.json
+      // They will be installed when the user initialized the Databricks Pane, so they will already
+      // be installed if we get to this point.
+      server_.getNewConnectionContextDatabricks(
          new DelayedProgressRequestCallback<NewConnectionContext>("Preparing Databricks Connection Info...") {
             @Override
             protected void onSuccess(final NewConnectionContext context)
@@ -229,21 +215,50 @@ public class DatabricksPane extends WorkbenchPane
       );
    }
 
-   private void syncConnections(String id, JsArray<ConnectionId> activeConnections)
+   /**
+    * Retrieve the current connections from the server and send the corresponding
+    * Databricks cluster IDs to the Databricks UI.
+    * @param id the id of the message to send back to the Databricks UI
+    * @param activeConnectionsOnly whether to only retrieve active connections (i.e. the
+    *                              connection is active in the Connections Pane)
+    */
+   private void syncConnections(String id, boolean activeConnectionsOnly)
    {
-      JsArrayString clusterIds = getConnectedClusterIds(activeConnections);
-      DatabricksCurrentConnectionsParams connections = DatabricksCurrentConnectionsParams.create();
-      connections.setClusterIds(clusterIds);
+      server_.getDatabricksConnections(activeConnectionsOnly, new ServerRequestCallback<JsArray<Connection>>()
+      {
+         @Override
+         public void onResponseReceived(JsArray<Connection> response)
+         {
+            // Extract the cluster IDs from the connections
+            ArrayList<Connection> connectionsList = JsArrayUtil.toArrayList(response);
+            JsArrayString clusterIds = JavaScriptObject.createArray().cast();
+            connectionsList.forEach((connection) -> {
+               String clusterId = connection.getClusterId();
+               if (clusterId != null && !clusterId.trim().isEmpty())
+               {
+                  clusterIds.push(clusterId);
+               }
+            });
 
-      DatabricksUiRpcMessage connectionsMessage = id.equals("")
-         ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.CURRENT_CONNECTIONS, connections, "")
-         : DatabricksUiRpcMessage.createResponse(connections, id);
+            DatabricksCurrentConnectionsParams connections = DatabricksCurrentConnectionsParams.create();
+            connections.setClusterIds(clusterIds);
+            DatabricksUiRpcMessage connectionsMessage = id.equals("")
+               ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.CURRENT_CONNECTIONS, connections, "")
+               : DatabricksUiRpcMessage.createResponse(connections, id);
 
-      postMessage(
-         frame_.getWindow(),
-         GWT.getHostPageBaseURL(),
-         connectionsMessage
-      );
+               postMessage(
+               frame_.getWindow(),
+               GWT.getHostPageBaseURL(),
+               connectionsMessage
+            );
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+         }
+      });
    }
 
    private void syncTheme(String id)
@@ -256,7 +271,7 @@ public class DatabricksPane extends WorkbenchPane
       DatabricksUiRpcMessage themeMessage = id.equals("")
          ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.THEME, theme, "")
          : DatabricksUiRpcMessage.createResponse(theme, id);
-
+      
       postMessage(
          frame_.getWindow(),
          GWT.getHostPageBaseURL(),
@@ -350,7 +365,7 @@ public class DatabricksPane extends WorkbenchPane
             createConnection(message.getParams().cast());
             return;
          case DatabricksMessageMethod.CURRENT_CONNECTIONS:
-            syncConnections(id, null);
+            syncConnections(id, true);
             return;
          /**
           * Databricks API Proxy Requests below
@@ -397,7 +412,9 @@ public class DatabricksPane extends WorkbenchPane
    }
 
    public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
-      console.log("[ide] postMessage: " + JSON.stringify(params));
+      if (params.method && params.method.startsWith("databricks-ui-current-connections")) {
+         console.log("[ide] postMessage: " + JSON.stringify(params));
+      }
       requestSource.postMessage(params, origin);
    }-*/;
 

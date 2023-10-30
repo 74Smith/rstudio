@@ -15,6 +15,8 @@
 
 #include "SessionDatabricks.hpp"
 #include <session/SessionModuleContext.hpp>
+#include "../connections/Connection.hpp"
+#include "../connections/SessionConnections.hpp"
 
 #include <shared_core/Error.hpp>
 #include <shared_core/json/Json.hpp>
@@ -29,6 +31,7 @@
 #include "session-config.h"
 
 using namespace rstudio::core;
+using namespace rstudio::session::modules::connections;
 namespace rstudio {
 namespace session {
 namespace modules {
@@ -72,6 +75,92 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
    return core::Success();
 }
 
+core::Error databricksGetConnections(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse) {
+   std::string activeConnectionsOnly;
+   Error error = json::readParams(request.params, &activeConnectionsOnly);
+   if (error)
+   {
+      LOG_ERROR(error);
+      return error;
+   }
+
+   // TODO: Retrieve the list of Databricks cluster ids
+   // For now, insert dummy cluster ids
+   std::set<std::string> clusterIds;
+   clusterIds.insert("9876-543210-654321");
+   clusterIds.insert("1234-567890-123456");
+
+   // Check if we are only returning active connections
+   const bool activeOnly = activeConnectionsOnly == "true";
+   json::Array activeConnectionsJson;
+   if (activeOnly)
+      activeConnectionsJson = activeConnectionsAsJson();
+
+   // Filter out non-databricks connections and connections that are not active (if applicable)
+   json::Array connectionsJson = connectionsAsJson();
+   json::Array connectionsJsonFiltered;
+   for (auto&& connectionJson : connectionsJson)
+   {
+      if (!connectionJson.isObject())
+      {
+         LOG_DEBUG_MESSAGE("Connection is not an object. Skipping.");
+         continue;
+      }
+
+      Connection connection;
+      const json::Object& connectionObj = connectionJson.getObject();
+      error = connectionFromJson(connectionObj, &connection);
+      if (error)
+      {
+         LOG_ERROR(error);
+         continue;
+      }
+
+      // Skip non-databricks connections
+      if (connection.clusterId.empty() || clusterIds.find(connection.clusterId) == clusterIds.end())
+         continue;
+
+      // Skip non-active connections if applicable
+      if (activeOnly)
+      {
+         bool hasActiveConnection = false;
+         for (auto&& activeConnectionIdJson : activeConnectionsJson)
+         {
+            if (!activeConnectionIdJson.isObject())
+            {
+               LOG_DEBUG_MESSAGE("Connection Id is not an object. Skipping.");
+               continue;
+            }
+            ConnectionId connectionId;
+            const json::Object& activeConnectionObj = activeConnectionIdJson.getObject();
+            error = connectionIdFromJson(activeConnectionObj, &connectionId);
+            if (error)
+            {
+               LOG_ERROR(error);
+               continue;
+            }
+            if (hasConnectionId(connectionId, connectionObj))
+            {
+               hasActiveConnection = true;
+               break;
+            }
+         }
+         if (!hasActiveConnection)
+            continue;
+      }
+
+      connectionsJsonFiltered.push_back(connectionObj);
+   }
+
+   if (connectionsJsonFiltered.getSize() == 0)
+   {
+      LOG_DEBUG_MESSAGE("No Databricks connections found.");
+   }
+
+   pResponse->setResult(connectionsJsonFiltered);
+   return Success();
+}
+
 bool databricksEnabled()
 {
    return s_databricksEnabled;
@@ -85,6 +174,7 @@ core::Error initialize()
    core::ExecBlock initBlock;
    initBlock.addFunctions()
      (boost::bind(module_context::registerRpcMethod, "databricks_request", databricksGetRpc))
+     (boost::bind(module_context::registerRpcMethod, "databricks_get_connections", databricksGetConnections))
      (boost::bind(module_context::sourceModuleRFile, "SessionDatabricks.R"))
    ;
    return initBlock.execute();

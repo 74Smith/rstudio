@@ -27,6 +27,7 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
+import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksRequest;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksResponse;
@@ -236,7 +237,21 @@ public class RemoteServerPro extends RemoteServer
       sendRequest(RPC_SCOPE, "databricks_request", params, callback);
    }
 
-   public void getNewDatabricksConnectionContext(ServerRequestCallback<NewConnectionContext> callback) {
-      sendRequest(RPC_SCOPE, "get_new_databricks_connection_context", callback);
+   /**
+    * Retrieves the Connection objects corresponding to Databricks connections.
+    * @param activeConnectionsOnly If "true", only active connections are returned.
+    * @param callback The callback to invoke when the request completes.
+    */
+   public void getDatabricksConnections(boolean activeConnectionsOnly,
+                                        ServerRequestCallback<JsArray<Connection>> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(String.valueOf(activeConnectionsOnly)));
+      sendRequest(RPC_SCOPE, "databricks_get_connections", params, callback);
+   }
+
+   public void getNewConnectionContextDatabricks(ServerRequestCallback<NewConnectionContext> callback)
+   {
+      sendRequest(RPC_SCOPE, "get_new_connection_context_databricks", callback);
    }
 }
