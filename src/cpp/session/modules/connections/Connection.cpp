@@ -137,6 +137,7 @@ json::Object connectionJson(const Connection& connection)
    connectionJson["icon_path"]    = connection.icon;
    connectionJson["icon_data"]    = iconData("drivers", connection.id.type,
          connection.icon);
+   connectionJson["cluster_id"]   = connection.clusterId;
 
    return connectionJson;
 }
@@ -186,7 +187,8 @@ Error connectionFromJson(const json::Object& connectionJson,
             "actions", actions,
             "object_types", objectTypes,
             "icon_path", pConnection->icon,
-            "last_used", pConnection->lastUsed);
+            "last_used", pConnection->lastUsed,
+            "cluster_id", pConnection->clusterId);
 
    // read each action
    for (const json::Value& action : actions)

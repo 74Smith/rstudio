@@ -32,7 +32,7 @@
    .rs.validateParams(connection, 
        c("type", "host", "displayName", "connectCode"),
        "character")
-   .rs.validateParams(connection, "icon", "character", optional = TRUE)
+   .rs.validateParams(connection, c("icon", "clusterId"), "character", optional = TRUE)
    .rs.validateParams(connection, 
        c("disconnect", "listObjects", "listColumns", "previewObject"),
        "function")
@@ -191,6 +191,12 @@ assign(".rs.activeConnections",
       objectTypes <- lapply(names(objectTree), function(name) {
          promote(name, objectTree[[name]])
       })[[1]]
+
+      # extract the cluster id from the connectionObject, if it exists
+      clusterId <- ""
+      if (!is.null(connectionObject) && !is.na(connectionObject$cluster_id)) {
+         clusterId <- connectionObject$cluster_id
+      }
       
       # manufacture and validate object representing this connection
       connection <- list(
@@ -205,6 +211,7 @@ assign(".rs.activeConnections",
          listColumns      = listColumns,     # list columns of a data object
          previewObject    = previewObject,   # preview an object
          actions          = actions,         # list of actions possible on conn
+         clusterId        = clusterId,       # the cluster id for this connection, or empty string
          connectionObject = connectionObject # raw connection object
       )
       class(connection) <- "rstudioConnection"
@@ -1029,7 +1036,7 @@ options(
 # PRO-ONLY
 ###########
 
-.rs.addJsonRpcHandler("get_new_databricks_connection_context", function() {
+.rs.addJsonRpcHandler("get_new_connection_context_databricks", function() {
    # TODO: replace with actual values
    # package <- "pysparklyr"
    # name <- "Databricks"
