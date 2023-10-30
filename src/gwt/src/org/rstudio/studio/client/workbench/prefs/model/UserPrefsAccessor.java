@@ -20,6 +20,7 @@
 package org.rstudio.studio.client.workbench.prefs.model;
 
 import org.rstudio.core.client.js.JsObject;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
 
 import com.google.gwt.core.client.JavaScriptObject;
@@ -4346,7 +4347,11 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(copilotCompletionsDelay());
       prefs.add(copilotTabKeyBehavior());
       prefs.add(copilotIndexingEnabled());
-      prefs.add(databricksPaneEnabled());
+
+      if (!Desktop.isDesktop())
+      {
+         prefs.add(databricksPaneEnabled());
+      }
       return prefs;
    }
    

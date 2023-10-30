@@ -20,6 +20,7 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.js.JsUtil;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 
 import java.util.*;
@@ -66,7 +67,10 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       tabSet1.push(PaneManager.BUILD_PANE);
       tabSet1.push(PaneManager.VCS_PANE);
       tabSet1.push(PaneManager.TUTORIAL_PANE);
-      tabSet1.push(PaneManager.DATABRICKS_PANE);
+      if (!Desktop.isDesktop())
+      {
+         tabSet1.push(PaneManager.DATABRICKS_PANE);
+      }
       tabSet1.push(PaneManager.PRESENTATION_PANE);
       
       JsArrayString tabSet2 = createArray().cast();
@@ -102,16 +106,22 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       };
    }
 
+   //
    public static String[] getAllTabs()
    {
       // A list of all the tabs. Order matters; the Presentation tab must be the
       // last element in this array that's part of the first tabset (ts1)
-      return new String[] {PaneManager.ENVIRONMENT_PANE, PaneManager.HISTORY_PANE, PaneManager.FILES_PANE,
-                           PaneManager.PLOTS_PANE, PaneManager.CONNECTIONS_PANE,
-                           PaneManager.PACKAGES_PANE, PaneManager.HELP_PANE, PaneManager.BUILD_PANE,
-                           PaneManager.VCS_PANE, PaneManager.TUTORIAL_PANE, PaneManager.VIEWER_PANE,
-                           PaneManager.DATABRICKS_PANE, PaneManager.PRESENTATIONS_PANE,
-                           PaneManager.PRESENTATION_PANE};
+      List<String> allTabs = new ArrayList<>(Arrays.asList(PaneManager.ENVIRONMENT_PANE, PaneManager.HISTORY_PANE, PaneManager.FILES_PANE,
+              PaneManager.PLOTS_PANE, PaneManager.CONNECTIONS_PANE,
+              PaneManager.PACKAGES_PANE, PaneManager.HELP_PANE, PaneManager.BUILD_PANE,
+              PaneManager.VCS_PANE, PaneManager.TUTORIAL_PANE, PaneManager.VIEWER_PANE,
+              PaneManager.DATABRICKS_PANE, PaneManager.PRESENTATIONS_PANE,
+              PaneManager.PRESENTATION_PANE));
+      if (Desktop.isDesktop())
+      {
+         allTabs.remove(PaneManager.DATABRICKS_PANE);
+      }
+      return allTabs.toArray(new String[]{});
    }
 
    // Tabs that have been replaced by newer versions/replaceable supersets
