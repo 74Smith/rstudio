@@ -49,6 +49,48 @@ namespace handler {
 boost::mutex s_mutex;
 std::string s_userListUid;
 
+
+namespace {
+
+Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
+                        size_t* pNumActiveUsers)
+{
+   std::string expiration = getExpiredDateStr();
+
+   size_t numActive = 0;
+   bool dataReturned = false;
+
+   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - begin");
+
+   std::string queryStr =
+       "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND "
+       "(last_sign_in > :exp OR (last_sign_in = \"\" AND created > :exp))";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "false", "0");
+
+   Query query =
+       connection->query(queryStr).withInput(expiration).withOutput(numActive);
+
+   Error error = connection->execute(query, &dataReturned);
+   if (error)
+      return error;
+
+   if (!dataReturned)
+   {
+      return systemError(boost::system::errc::io_error,
+                         "Database returned no count of licensed users",
+                         ERROR_LOCATION);
+   }
+
+   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - result: " +
+                     std::to_string(numActive));
+
+   *pNumActiveUsers = numActive;
+   return Success();
+}
+
+} // anonymous namespace
+
 struct User
 {
    std::string username;
@@ -383,7 +425,7 @@ Error initializeNamedUsers()
       {
          Transaction transaction(connection);
          size_t numActiveUsers = 0;
-         error = getNumActiveUsers(connection, &numActiveUsers);
+         std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
          if (error)
             return error;
 
@@ -531,7 +573,7 @@ Error unlockUser(boost::asio::io_service& ioService,
    // so ensure that the count is within the license limit - if not, we need
    // to abort the transaction
    size_t numActiveUsers = 0;
-   error = getNumActiveUsers(connection, &numActiveUsers);
+   std::tie(numActiveUsers, error) = getActiveUserCount(connection);
    if (error)
       return error;
 
@@ -759,7 +801,8 @@ bool shouldShowUserLicenseWarning()
    }
 
    size_t numActiveUsers = 0;
-   Error error = getNumActiveUsers(connection, &numActiveUsers);
+   Error error; 
+   std::tie(numActiveUsers, error) = getActiveUserCount(connection);
    if (error)
    {
       LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - named user "
@@ -809,6 +852,67 @@ std::string getUserListCookieValue()
 {
    boost::unique_lock<boost::mutex> lock(s_mutex);
    return s_userListUid;
+}
+
+bool isUserActive(const boost::posix_time::ptime& lastSignin,
+                  const std::string& username)
+{
+   auto now = boost::posix_time::microsec_clock::universal_time();
+   auto year = boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
+   if (lastSignin == boost::posix_time::not_a_date_time)
+   {
+      // If the user has never signed in, use the creation time instead, which
+      // we need to get from the database
+      boost::shared_ptr<IConnection> connection;
+      if (!server_core::database::getConnection(
+              boost::posix_time::seconds(
+                  server::options().dbConnectionTimeout()),
+              &connection))
+      {
+         LOG_ERROR(dbUnavailableError(
+             "Cannot determine if user is active, database unavailable",
+             username,
+             ERROR_LOCATION));
+         return false;
+      }
+      std::string createdString;
+      Query query = connection->query(
+          "SELECT created FROM licensed_users WHERE posix_name = :user")
+                         .withInput(username)
+                         .withOutput(createdString);
+      Error error = connection->execute(query);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return false;
+      }
+      auto created = parseDateStr(createdString);
+
+      return (now - created < year);
+   }
+   else
+      return (now - lastSignin < year);
+}
+
+ActiveUsersResult getActiveUserCount(boost::shared_ptr<IConnection> connection)
+{
+   if (!connection && !server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+   {
+      Error error = systemError(boost::system::errc::timed_out,
+                            "Could not determine active user count - named user "
+                               "licensing system temporarily unavailable",
+                             ERROR_LOCATION);
+      return std::make_tuple(0, error);
+   }
+
+   size_t numActiveUsers = 0;
+   Error error = getNumActiveUsers(connection, &numActiveUsers);
+   if (error)
+   {
+      error.addProperty("description", "Database error occurred while determining active users");
+   }
+
+   return std::make_tuple(numActiveUsers, error);
 }
 
 unsigned int getNamedUserLimit()

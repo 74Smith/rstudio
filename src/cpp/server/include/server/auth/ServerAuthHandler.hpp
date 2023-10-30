@@ -47,6 +47,9 @@ namespace handler {
 extern const char * const kSignIn;
 extern const char * const kSignOut;
 extern const char * const kRefreshCredentialsAndContinue;
+// This doesn't account for leap years, but that's alright because
+// we just need an approximate year.
+constexpr unsigned int kHoursInOneYear = 365 * 24;
 
 // functions which can be called on the handler directly
 std::string getUserIdentifier(const core::http::Request& request,
@@ -213,9 +216,7 @@ core::Error getUserFromDatabase(const boost::shared_ptr<core::database::IConnect
                                 const core::system::User& user,
                                 bool* pLocked,
                                 boost::posix_time::ptime* pLastSignin,
-                                boost::posix_time::ptime* created,
                                 bool* pExists);
-bool isUserActive(const boost::posix_time::ptime& lastSignin, const boost::posix_time::ptime& created);
 core::Error updateLastSignin(const boost::shared_ptr<core::database::IConnection>& connection,
                              const core::system::User& user);
 
@@ -230,10 +231,8 @@ core::Error isUserLicensed(const core::system::User& user,
                            bool isAdmin,
                            bool* pLicensed,
                            bool isSigningIn=true);
-unsigned int getActiveUserCount();
+boost::posix_time::ptime parseDateStr(const std::string& strTime);
 std::string getExpiredDateStr();
-core::Error getNumActiveUsers(const boost::shared_ptr<core::database::IConnection>& connection,
-                              size_t* pNumActiveUsers);
 
 } // namespace handler
 } // namespace auth

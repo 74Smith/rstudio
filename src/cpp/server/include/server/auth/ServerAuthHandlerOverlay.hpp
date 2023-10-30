@@ -40,6 +40,7 @@ namespace overlay {
 // Allows us to convey the result of an operation to the non-overlay code
 // i.e. whether the operation was handled by the overlay or not
 typedef std::tuple<core::Error, bool> OverlayResult;
+typedef std::tuple<size_t, core::Error> ActiveUsersResult;
 
 core::Error initialize();
 
@@ -54,6 +55,13 @@ bool isUserAdmin(const std::string& username);
 bool isUserLocked(bool lockedColumn);
 
 std::string getUserListCookieValue();
+
+bool isUserActive(const boost::posix_time::ptime& lastSignin,
+                  const std::string& username);
+
+ActiveUsersResult getActiveUserCount(
+    boost::shared_ptr<rstudio::core::database::IConnection> connection =
+       nullptr);
 
 unsigned int getNamedUserLimit();
 

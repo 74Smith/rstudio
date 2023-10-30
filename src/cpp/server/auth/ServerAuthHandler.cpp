@@ -57,10 +57,6 @@ namespace handler {
 
 namespace {
 
-// This doesn't account for leap years, but that's alright because
-// we just need an approximate year.
-static constexpr unsigned int kHoursInOneYear = 365 * 24;
-
 Error dbUnavailableError(const std::string& msg,
                          const std::string& username,
                          const ErrorLocation& location)
@@ -85,13 +81,6 @@ boost::posix_time::ptime cookieExpiration(const std::string& cookie)
       return http::util::parseHttpDate(expirationStr);
    }
    return boost::posix_time::second_clock::universal_time();
-}
-
-boost::posix_time::ptime parseTime(const std::string& strTime)
-{
-   boost::posix_time::ptime time;
-   date_time::parseUtcTimeFromIso8601String(strTime, &time);
-   return time;
 }
 
 // map of last user sign in times to prevent users from creating
@@ -430,7 +419,6 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
                           const system::User& user,
                           bool* pLocked,
                           boost::posix_time::ptime* pLastSignin,
-                          boost::posix_time::ptime* created,
                           bool* pExists)
 {
    LOG_DEBUG_MESSAGE("User db query start: " + user.getUsername());
@@ -438,14 +426,13 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
    *pLocked = true;
 
    const auto usernameColName = overlay::getUsernameDbColumnName();
-   Query userQuery =
-       connection
-           ->query("SELECT " + usernameColName +
-                   ", user_id, last_sign_in, created, locked FROM "
-                   "licensed_users WHERE user_id = :uid OR " +
-                   usernameColName + " = :un")
-           .withInput(user.getUserId())
-           .withInput(user.getUsername());
+   Query userQuery = connection
+                         ->query("SELECT " + usernameColName +
+                                 ", user_id, last_sign_in, locked FROM "
+                                 "licensed_users WHERE user_id = :uid OR " +
+                                 usernameColName + " = :un")
+                         .withInput(user.getUserId())
+                         .withInput(user.getUsername());
 
    Rowset rows;
    Error error = connection->execute(userQuery, rows);
@@ -468,9 +455,7 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
          return error;
 
       int uid = row.get<int>(1);
-      bool locked = row.get<int>(4) == 1;
-      auto createdTime = parseTime(row.get<std::string>(3));
-      *created = createdTime;
+      bool locked = row.get<int>(3) == 1;
 
       // Check the last signin time. If we haven't seen a row for this user yet, update the time. 
       // Otherwise, if there are somehow multiple rows for this user, update
@@ -478,7 +463,7 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
       // Safe static cast, because we already handled uid < 0
       if ((username == user.getUsername()) && ((uid < 0) || (static_cast<UidType>(uid) == user.getUserId())))
       {
-         boost::posix_time::ptime lastSignin = parseTime(row.get<std::string>(2));
+         boost::posix_time::ptime lastSignin = parseDateStr(row.get<std::string>(2));
          if (!foundUser || (lastSignin > *pLastSignin))
             *pLastSignin = lastSignin;
 
@@ -511,17 +496,6 @@ Error getUserFromDatabase(const boost::shared_ptr<IConnection>& connection,
    else
       LOG_DEBUG_MESSAGE("No record found for user in db: " + user.getUsername());
    return Success();
-}
-
-bool isUserActive(const boost::posix_time::ptime& lastSignin,
-                  const boost::posix_time::ptime& created)
-{
-   auto now = boost::posix_time::microsec_clock::universal_time();
-   auto year = boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
-   if (lastSignin == boost::posix_time::not_a_date_time)
-      return (now - created < year);
-   else
-      return (now - lastSignin < year);
 }
 
 Error addUser(boost::asio::io_service& ioService,
@@ -559,8 +533,7 @@ Error addUser(boost::asio::io_service& ioService,
    // check if user already exists - if they do, there's nothing for us to do
    bool exists = false, locked;
    boost::posix_time::ptime lastSignin;
-   boost::posix_time::ptime created;
-   error = getUserFromDatabase(connection, user, &locked, &lastSignin, &created, &exists);
+   error = getUserFromDatabase(connection, user, &locked, &lastSignin, &exists);
    if (error)
       return error;
 
@@ -602,9 +575,7 @@ json::Array getAllUsers()
    }
 
    const auto usernameColName = overlay::getUsernameDbColumnName();
-   Query query = connection->query(
-       "SELECT " + usernameColName +
-       ", locked, last_sign_in, created, is_admin FROM licensed_users");
+   Query query = connection->query("SELECT " + usernameColName + ", locked, last_sign_in, is_admin FROM licensed_users");
 
    Rowset rows;
    Error error = connection->execute(query, rows);
@@ -622,14 +593,13 @@ json::Array getAllUsers()
       std::string username = row.get<std::string>(0);
       bool locked = static_cast<bool>(row.get<int>(1));
       std::string lastSignin = row.get<std::string>(2);
-      std::string created = row.get<std::string>(3);
-      bool isAdmin = static_cast<bool>(row.get<int>(4));
+      bool isAdmin = static_cast<bool>(row.get<int>(3));
 
       std::string status;
       if (locked)
          status = "Locked";
       else
-         status = isUserActive(parseTime(lastSignin), parseTime(created))
+         status = overlay::isUserActive(parseDateStr(lastSignin), username)
                       ? "Active"
                       : "Inactive";
 
@@ -724,9 +694,8 @@ Error isUserLicensed(const system::User& user,
 
    // check to see if the user is in the list of named users
    boost::posix_time::ptime lastSignin;
-   boost::posix_time::ptime created;
    bool exists = false, locked = false;
-   Error error = getUserFromDatabase(connection, user, &locked, &lastSignin, &created, &exists);
+   Error error = getUserFromDatabase(connection, user, &locked, &lastSignin, &exists);
    if (error)
       return error;
 
@@ -739,7 +708,7 @@ Error isUserLicensed(const system::User& user,
          return Success();
       }
 
-      if (isUserActive(lastSignin, created))
+      if (overlay::isUserActive(lastSignin, user.getUsername()))
       {
          *pLicensed = true;
 
@@ -763,7 +732,7 @@ Error isUserLicensed(const system::User& user,
          // then attempt to making them active again by updating their signin time
 
          size_t numActiveUsers = 0;
-         error = getNumActiveUsers(connection, &numActiveUsers);
+         std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
          if (error)
             return error;
 
@@ -806,7 +775,7 @@ Error isUserLicensed(const system::User& user,
       // (by assigning them as an active user), or we've run out of spaces for the
       // license and auth should fail
       size_t numActiveUsers = 0;
-      error = getNumActiveUsers(connection, &numActiveUsers);
+      std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
       if (error)
          return error;
 
@@ -833,32 +802,6 @@ Error isUserLicensed(const system::User& user,
    }
 }
 
-unsigned int getActiveUserCount()
-{
-   if (overlay::getNamedUserLimit() == 0)
-      return 0;
-
-   boost::shared_ptr<IConnection> connection;
-   if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
-   {
-      LOG_ERROR(systemError(boost::system::errc::timed_out,
-                            "Could not determine active user count - named user "
-                               "licensing system temporarily unavailable",
-                             ERROR_LOCATION));
-      return 0;
-   }
-
-   size_t numActiveUsers = 0;
-   Error error = getNumActiveUsers(connection, &numActiveUsers);
-   if (error)
-   {
-      error.addProperty("description", "Database error occurred while determining active users");
-      LOG_ERROR(error);
-   }
-
-   return numActiveUsers;
-}
-
 std::string getExpiredDateStr()
 {
    boost::posix_time::ptime oneYearAgo = boost::posix_time::microsec_clock::universal_time() -
@@ -866,41 +809,11 @@ std::string getExpiredDateStr()
    return date_time::format(oneYearAgo, date_time::kIso8601Format);
 }
 
-Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
-                        size_t* pNumActiveUsers)
+boost::posix_time::ptime parseDateStr(const std::string& strTime)
 {
-   std::string expiration = getExpiredDateStr();
-
-   size_t numActive = 0;
-   bool dataReturned = false;
-
-   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - begin");
-
-   std::string queryStr =
-       "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND "
-       "(last_sign_in > :exp OR (last_sign_in = \"\" AND created > :exp))";
-   if (connection->driver() == Driver::Sqlite)
-      boost::replace_all(queryStr, "false", "0");
-
-   Query query = connection->query(queryStr)
-         .withInput(expiration)
-         .withOutput(numActive);
-
-   Error error = connection->execute(query, &dataReturned);
-   if (error)
-      return error;
-
-   if (!dataReturned)
-   {
-      return systemError(boost::system::errc::io_error,
-                         "Database returned no count of licensed users",
-                         ERROR_LOCATION);
-   }
-
-   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - result: " + std::to_string(numActive));
-
-   *pNumActiveUsers = numActive;
-   return Success();
+   boost::posix_time::ptime time;
+   date_time::parseUtcTimeFromIso8601String(strTime, &time);
+   return time;
 }
 
 // uri constants
@@ -929,9 +842,8 @@ void ensureDatabaseUser(const std::string& username)
 
    bool locked, exists;
    boost::posix_time::ptime lastSignIn;
-   boost::posix_time::ptime created;
    boost::shared_ptr<IConnection> connection = server_core::database::getConnection();
-   error = getUserFromDatabase(connection, user, &locked, &lastSignIn, &created, &exists);
+   error = getUserFromDatabase(connection, user, &locked, &lastSignIn, &exists);
    if (error)
    {
       LOG_ERROR(error);
@@ -1471,5 +1383,3 @@ Error initialize()
 } // namespace rstudio
 
 #endif // SERVER_AUTH_HANDLER_CPP
-
-

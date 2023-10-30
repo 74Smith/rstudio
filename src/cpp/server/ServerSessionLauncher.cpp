@@ -488,7 +488,12 @@ void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConn
        limits["maxUsers"] = maxUsers;
        limits["maxSessions"] = maxSessions;
        limits["currentSessions"] = sessions.size();
-       limits["currentUsers"] = auth::handler::getActiveUserCount();
+       Error error;
+       size_t activeUsers;
+       std::tie(activeUsers, error) = auth::handler::overlay::getActiveUserCount();
+       limits["currentUsers"] = activeUsers;
+       if(error)
+          LOG_ERROR(error);
 
        json::JsonRpcResponse response;
        response.setResult(limits);
