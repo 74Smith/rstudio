@@ -468,7 +468,7 @@ fi
 export RSTUDIO_TOOLS_ROOT
 
 # version of node.js used for building
-export RSTUDIO_NODE_VERSION="16.14.0"
+export RSTUDIO_NODE_VERSION="16.20.2"
 
 # version of go used for building
 export WORKBENCH_GO_VERSION="1.20.5"

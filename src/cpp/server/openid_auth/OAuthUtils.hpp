@@ -30,14 +30,25 @@ core::Error discoverTokenEndpoint(const std::string& issuer,
                                   std::string* pOutEndpoint);
 
 // requestUpdatedToken executes the OAuth refresh token flow, which should
-// exchange a refresh token for a newly-minted OIDC token (and potentially a new
-// refresh token, as well).
+// exchange a refresh token for a newly-minted access token (and potentially new
+// OIDC and refresh tokens, as well).
 core::Error requestUpdatedToken(const std::string& endpoint,
                                 const std::string& clientId,
                                 const std::string& clientSecret,
                                 const std::string& refreshToken,
                                 core::json::Object* pResult,
                                 const std::string& scope = std::string());
+
+// exchangeCodeForToken executes the exchange portion of an OAuth authorization
+// code flow, which should exchange the code (and verifier) for an access token
+// and possibly a refresh token depending on the scope.
+core::Error exchangeCodeForToken(const std::string& endpoint,
+                                 const std::string& clientId,
+                                 const std::string& clientSecret,
+                                 const std::string& redirectUri,
+                                 const std::string& code,
+                                 const std::string& codeVerifier,
+                                 core::json::Object* pResult);
 
 // Extract the token URL from an OIDC discovery metadata response. Exposed
 // primarily for testing.

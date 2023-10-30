@@ -101,7 +101,8 @@ Note that the profiles file is processed from top to bottom (i.e. settings match
 | default-partition      | The default partition for jobs.                                                                                                                                                                                     | **N**          | The cluster-wide default             |
 | resource-profiles      | Available resource profiles. See [Resource profiles](#slurm-resource-profiles).                                                                                                                                     | **N**          |                                      |
 | allow-custom-resources | Whether jobs can use the `custom` resource profile. See [Resource profiles](#slurm-resource-profiles).                                                                                                              | **N**          | 1                                    |
-
+| singularity-image-directory    | Path to a directory of containers in the Singularity Image File (SIF) format. When set, the plugin will allow users to launch Apptainer or Singularity containers with these images. This directory should be on shared storage accessible to all Slurm nodes (e.g. /opt/apptainer/containers/). |**N**          | "" |
+| default-singularity-image | Default singularity image name.                                                                                                                                                                                 | **N**          | default.simg                         |
 ### Resource profiles {#slurm-resource-profiles}
 
 Resource profiles greatly simplify the task of assigning CPU, memory, or GPU resources for a job (provided that GPUs are available). They are configured in the optional `/etc/rstudio/launcher.slurm.resources.conf` file. For example:
@@ -221,6 +222,16 @@ To support launching Workbench Sessions via the Slurm Launcher plugin, the follo
 * To incorporate RStudio Pro Session configurations, `rsession.conf` must be accessible by all Slurm nodes that may run RStudio Pro Sessions. The default expected location can be changed by adding `rsession-config-file=<path/to/rsession.conf>` to `/etc/rstudio/rserver.conf`
 
 If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-requeue=1`) and Workbench sessions may be preempted by higher priority jobs, it is advisable to set the Slurm preemption mode to `SUSPEND` rather than `REQUEUE` to avoid any loss of data in the Session. For more details, please see the [Slurm Preemption Documentation](https://slurm.schedmd.com/preempt.html).
+
+## Singularity with Posit Workbench Requirements {#slurm-rsp-singularity .preview-header} 
+
+{{< include /_preview_text.qmd >}}
+
+To use the Slurm launcher plugin with [singularity](https://apptainer.org/) support the following must be true in addition to the requirements listed in [Using the Slurm launcher plugin with Posit Workbench](#using-the-slurm-launcher-plugin-with-rstudio-workbench):
+
+* The `singularity-image-directory` must be on shared storage mounted on both the Workbench server node and all Slurm compute nodes.
+* All Singularity images must have session components that match the Workbench server version. See installation instructions [here](https://docs.posit.co/rsw/integration/launcher-slurm/#8-install-rstudio-server-pro-session-components-on-slurm-compute-nodes).
+* The Workbench server has `launcher-sessions-create-container-user=0` in the `rserver.conf` file.
 
 ### Multiple versions of R and module loading
 

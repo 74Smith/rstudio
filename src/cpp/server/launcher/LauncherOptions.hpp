@@ -195,6 +195,11 @@ public:
       return core::FilePath(runtimeDir_);
    }
 
+   std::string databricksInstance() const
+   {
+      return databricksInstance_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -223,6 +228,7 @@ private:
    std::string awsRoleArn_;
    std::string awsRoleSessionName_;
    std::string runtimeDir_;
+   std::string databricksInstance_;
 };
 
 } // namespace launcher

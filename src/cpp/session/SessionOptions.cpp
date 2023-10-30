@@ -151,10 +151,10 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
 
    program_options::OptionsDescription optionsDesc =
          buildOptions(&runTests, &runScript, &verify, &version, &program, &log, &docs, &www,
-                      &session, &allow, &r, &limits, &external, &git, &user, &copilot, &databricks, &misc,
+                      &session, &allow, &r, &limits, &external, &git, &user, &copilot, &misc,
                       &saveActionDefault, &sameSite, &sessionPortRange);
 
-   addOverlayOptions(&misc, &www);
+   addOverlayOptions(&misc, &www, &databricks);
 
    optionsDesc.commandLine.add(verify);
    optionsDesc.commandLine.add(version);
@@ -754,7 +754,7 @@ void Options::resolveNodePath(const FilePath& resourcePath,
                               std::string* pPath)
 {
 #if defined(__linux__) && !defined(RSTUDIO_PACKAGE_BUILD)
-   FilePath dependenciesPath = resourcePath.completePath("../../dependencies/common/node/16.14.0");
+   FilePath dependenciesPath = resourcePath.completePath("../../dependencies/common/node/16.20.2");
    resolvePath(dependenciesPath, pPath);
 #else
    resolvePath(resourcePath, pPath);

@@ -32,6 +32,7 @@ A Postgres database is required to run Workbench in a load-balanced configuratio
 
 - You must create an empty database for the `rstudio-server` process to connect to.
 - This database must not be shared with other products or services. 
+- If you'd like to use SSL certificate authorization in place of a password you'll also need to configure Postgres to use SSL with your certificates.
 
 For detailed requirements please refer to [PostgreSQL](../../database/configuration.qmd#postgresql).
 
@@ -282,38 +283,39 @@ See [Launcher Configuration](../../job_launcher/configuration.qmd) for all confi
 
 #### /etc/rstudio/database.conf
 
-Before creating the database configuration file, encrypt the database password. To encrypt the password, run the following commands:
+Before creating the database configuration file, determine whether you'll be authenticating Workbench with the PostgreSQL server via password or SSL certificate authorization.
 
-```bash
-# Replace POSTGRES_PASSWORD_RAW with your password.
-POSTGRES_PASSWORD_PLAIN_TEXT="password"
-
-# Create a temporary file with the plain text password.
-sudo tee dbpass <<EOF
-${POSTGRES_PASSWORD_PLAIN_TEXT}
-EOF
-
-# Make a note of the output
-cat dbpass | sudo rstudio-server encrypt-password 
-# D60CB1F0f9fkApHdOK+DJSckM2M3wGOneDD2DxXtzdfCVZnBzJq7tNQ1eko4J8kMo7SV0gO/D60CB1F0
-
-# Delete the plain text file.
-rm dbpass
-```
-
-Then, copy the same configuration file to each node in the cluster. 
+##### For password authorization
 
 ```bash
 # Replace the variables with the appropriate value for your database
 POSTGRES_HOST="<REPLACE-WITH-YOUR-VALUE>"
 POSTGRES_DB="<REPLACE-WITH-YOUR-VALUE>"
 POSTGRES_USER="<REPLACE-WITH-YOUR-VALUE>"
-POSTGRES_PASSWORD_ENCRYPTED="D60CB1F0f9fkApHdOK+DJSckM2M3wGOneDD2DxXtzdfCVZnBzJq7tNQ1eko4J8kMo7SV0gO/D60CB1F0"
+POSTGRES_PASSWORD="<REPLACE-WITH-YOUR-VALUE>"
 
 sudo tee -a /etc/rstudio/database.conf <<EOF
 provider=postgresql
-password=${POSTGRES_PASSWORD_ENCRYPTED}
+password=${POSTGRES_PASSWORD}
 connection-uri=postgresql://${POSTGRES_USER}@${POSTGRES_HOST}:5432/${POSTGRES_DB}?sslmode=allow
+EOF
+```
+
+##### For SSL certificate authorization
+
+```bash
+# Replace the variables with the appropriate value for your database
+POSTGRES_HOST="<REPLACE-WITH-YOUR-VALUE>"
+POSTGRES_DB="<REPLACE-WITH-YOUR-VALUE>"
+POSTGRES_USER="<REPLACE-WITH-YOUR-VALUE>"
+POSTGRES_SSL_CERT="<REPLACE-WITH-PATH-TO-CERT>"
+POSTGRES_ROOT_CERT="<REPLACE-WITH-PATH-TO-CERT>"
+POSTGRES_SSL_KEY="<REPLACE-WITH-PATH-TO-KEY>"
+
+
+sudo tee -a /etc/rstudio/database.conf <<EOF
+provider=postgresql
+connection-uri=postgresql://${POSTGRES_USER}@${POSTGRES_HOST}:5432/${POSTGRES_DB}?sslcert=${POSTGRES_SSL_CERT}&sslkey=${POSTGRES_SSL_KEY}&sslrootcert=${POSTGRES_ROOT_CERT}
 EOF
 ```
 

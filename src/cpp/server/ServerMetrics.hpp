@@ -20,6 +20,8 @@
 #include <boost/date_time/posix_time/posix_time.hpp>
 #include <prometheus/registry.h>
 
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
 namespace core {
 namespace http {
@@ -48,8 +50,6 @@ void registerCollector(boost::shared_ptr<prometheus::Collectable> collector);
 
 std::string prefix();
 
-void initialize();
-
 boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider();
 
 std::string editorFromSessionContextEditor(const std::string& editor);
@@ -64,6 +64,12 @@ void sessionExit(const std::string& editor, const std::string& state,
                  boost::posix_time::time_duration duration);
 
 void setActiveUserSessionCount(int count);
+
+core::Error initialize();
+
+namespace overlay {
+core::Error initialize();
+} // namespace overlay
 
 } // namespace metrics
 } // namespace server

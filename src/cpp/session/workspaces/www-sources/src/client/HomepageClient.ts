@@ -15,6 +15,7 @@
 
 import {
   IAwsRolesResult,
+  IDatabricksInstancesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -60,6 +61,7 @@ import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
+import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
 
 interface IErrorProperties {
   [propertyName: string]: string
@@ -85,6 +87,7 @@ const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
 const DEFAULT_AWS_ROLE = 'default-aws-role';
+const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
@@ -162,6 +165,9 @@ export default class HomepageClient extends EventTarget {
   // improve the experience when a user has several roles but we have no other
   // way to detect what might be a sensible default between them.
   protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
+
+  // Store the last Databricks instance select, if any, as the default.
+  protected defaultDatabricksInstance: string | null = window.localStorage.getItem(DEFAULT_DATABRICKS_INSTANCE);
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -723,6 +729,91 @@ export default class HomepageClient extends EventTarget {
     roles.sort((a:string, b:string) => a.localeCompare(b));
     roles.push('None'); // Always give users a way to opt out.
     return roles;
+  }
+
+  public getDefaultDatabricksInstance() {
+    return this.defaultDatabricksInstance;
+  }
+
+  public setDefaultDatabricksInstance(url: string) {
+    this.defaultDatabricksInstance = url;
+    window.localStorage.setItem(DEFAULT_DATABRICKS_INSTANCE, url);
+  }
+
+  /**
+   * Populates available Databricks instances.
+   */
+  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
+    if (!this.csrfToken || this.csrfToken === '') {
+      return [];
+    }
+
+    // Query the Workbench server for available Databricks instances.
+    const response = await fetch(`${this.rpcUrlPrefix}databricks_instances`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'databricks_instances'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch Databricks instances. Request failed with status ${response.statusText}`);
+    }
+
+    let result: IDatabricksInstancesResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch Databricks instances: ${result.error?.message}`);
+    }
+
+    if (!result.result || !result.instances) {
+      // No Databricks instances configured.
+      return [];
+    }
+
+    // The UI won't handle duplicate URLs well, so we deduplicate and sort here.
+    const knownUrls = new Set();
+    result.instances = result.instances.filter(item => {
+      const dup = knownUrls.has(item.url);
+      knownUrls.add(item.url);
+      return !dup;
+    });
+    result.instances.sort((a, b) => a.url.localeCompare(b.url));
+
+    const serverUrl = window.location.href.split('/s/')[0];
+    const instances: DatabricksInstance[] = [];
+    for (const entry of result.instances) {
+      const instance: DatabricksInstance = {
+        url: entry.url, authenticated: entry.authenticated
+      };
+      if (!instance.authenticated) {
+        // Create an OAuth client for instances that we aren't already signed in
+        // to.
+        const scopes = entry.scopes ?? [ 'all-apis', 'offline_access' ];
+        instance.oauth_client = new WorkbenchOAuthClient(
+          entry.client_id ?? '',
+          // Note: in theory we could use OIDC discovery to find these endpoints,
+          // but it seems unlikely that Databricks would change them without
+          // notice and risk breaking client libraries.
+          entry.url + '/oidc/v1/authorize',
+          entry.url + '/oidc/v1/token',
+          entry.url + '/oidc',
+          scopes,
+          serverUrl,
+          this.csrfToken);
+      }
+      instances.push(instance);
+    }
+    return instances;
   }
 
   /**
@@ -1396,6 +1487,8 @@ export class OfflineModel extends HomepageClient {
   }
 
   public async fetchAwsRoles(): Promise<string[]> { return []; }
+
+  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 

@@ -21,6 +21,7 @@ import HomepageClient, { OfflineModel } from '../client/HomepageClient';
 import { IModel, ISession } from '../client/Interface';
 import loadTestModels from '../client/TestModelLoader';
 import React from 'react';
+import { within, waitFor } from '@testing-library/dom';
 import { act, render } from '@testing-library/react';
 import LaunchModal, { ILaunchModalProps } from './LaunchModal';
 import userEvent from '@testing-library/user-event';
@@ -765,4 +766,109 @@ test('test that AWS roles are available when resuming, but default to None for s
       }
     }
   }, session);
+});
+
+test('test that the Databricks widget is hidden when no instances are available', done => {
+  testModal({
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).toBeNull();
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
+
+class FailingOAuthClient {
+  async startAuthCodeFlow() {
+    throw Error('Sign-in is not supported');
+  }
+}
+
+class SucceedingOAuthClient {
+  async startAuthCodeFlow() {
+    return;
+  }
+}
+
+// A mock homepage client that returns something realistic for fetchDatabricksInstances().
+class DatabricksHomepageClient extends OfflineModel {
+  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
+    return [
+      {
+        url: 'https://adb-example.azuredatabricks.net',
+        authenticated: true
+      },
+      {
+        url: 'https://example.cloud.databricks.com',
+        authenticated: false,
+        oauth_client: new FailingOAuthClient()
+      },
+      {
+        url: 'https://example2.cloud.databricks.com',
+        authenticated: false,
+        oauth_client: new SucceedingOAuthClient()
+      }
+    ];
+  }
+}
+
+test('test that the Databricks dropdown widget works as expected', done => {
+  testModal({
+    remote: new DatabricksHomepageClient('', modelData[0]),
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: async () => {
+      try {
+        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+
+        const databricksWorkspace = document.querySelector('#rstudio_group_databricks_workspace') as HTMLSelectElement;
+        const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
+        const signIn = within(databricksWorkspace).getByText('Sign In') as HTMLButtonElement;
+        const signedIn = within(databricksWorkspace).getByText('Signed In') as HTMLSpanElement;
+
+        // For an authenticated instance, the "sign in" button is hidden and the
+        // "signed in" element is shown instead.
+        expect(databricksSelect.value).toBe('https://adb-example.azuredatabricks.net');
+        expect(signIn.style.display).toBe('none');
+        expect(signIn.disabled).toBe(true);
+        expect(signedIn.style.display).not.toBe('none');
+        expect(signedIn.ariaHidden).toBe('false');
+
+        // For an unauthenticated instance, the reverse is true.
+        userEvent.selectOptions(databricksSelect, 'https://example.cloud.databricks.com');
+        expect(signIn.style.display).not.toBe('none');
+        expect(signIn.disabled).toBe(false);
+        expect(signedIn.style.display).toBe('none');
+        expect(signedIn.ariaHidden).toBe('true');
+
+        // Failing to sign in should change the button's text.
+        userEvent.click(signIn);
+        expect(within(databricksWorkspace).getByText('Signing In...')).toBeInTheDocument();
+        await within(databricksWorkspace).findByText('Retry');
+
+        // Signing in successfully should hide the sign-in button.
+        userEvent.selectOptions(databricksSelect, 'https://example2.cloud.databricks.com');
+        userEvent.click(signIn);
+        await waitFor(() => {
+          expect(signIn.style.display).toBe('none');
+          expect(signIn.disabled).toBe(true);
+          expect(signedIn.style.display).not.toBe('none');
+          expect(signedIn.ariaHidden).toBe('false');
+        });
+
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
 });

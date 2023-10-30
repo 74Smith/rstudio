@@ -20,7 +20,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.google.gwt.core.client.JsonUtils;
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
@@ -282,16 +281,14 @@ public class DatabricksPane extends WorkbenchPane
    private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
       var self = this;
       var callback = $entry(function(event) {
-         console.log("[posit] message received: " + JSON.stringify(event.data));
-
          var eventMethod = event.data.method;
          if (eventMethod && !eventMethod.startsWith(rpcPrefix)) {
-            console.log("[ide] databricks prefix missing: " + event.data.method + " does not start with " + rpcPrefix);
+            console.error("[ide] databricks prefix missing: " + event.data.method + " does not start with " + rpcPrefix);
             return;
          }
 
          if (event.data.jsonrpc == null || event.data.jsonrpc !== "2.0") {
-            console.log("[ide] jsonrpc = " + event.data.jsonrpc + " is not supported");
+            console.error("[ide] jsonrpc = " + event.data.jsonrpc + " is not supported");
             return;
          }
 
@@ -412,9 +409,6 @@ public class DatabricksPane extends WorkbenchPane
    }
 
    public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
-      if (params.method && params.method.startsWith("databricks-ui-current-connections")) {
-         console.log("[ide] postMessage: " + JSON.stringify(params));
-      }
       requestSource.postMessage(params, origin);
    }-*/;
 

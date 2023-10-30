@@ -16,7 +16,6 @@
 import { ISession } from '../client/Interface';
 import React from 'react';
 import { sessionStatus } from '../client/Status';
-import { RStudioDesktopPro, RStudio } from '../client/Workbenches';
 
 interface ISessionDetailsProps {
    session: ISession;
@@ -29,11 +28,6 @@ export default class Session extends React.Component <ISessionDetailsProps> {
 
     const suspended = !session.running && !session.executing && session.formatted.get('suspended_size');
     const status = sessionStatus(session);
-
-    const renderOpenInRDPLink = session.workbench === RStudio;
-
-    // pass the sessionURL within the query string by encoding it
-    const sessionUrl = encodeURIComponent(session.url);
 
     return (
       <table className="session-details">
@@ -90,25 +84,6 @@ export default class Session extends React.Component <ISessionDetailsProps> {
             <tr>
               <th>Last Used</th>
               <td>{ session.formatted.get('last_used') }</td>
-            </tr>
-            :
-            null
-          }
-          { renderOpenInRDPLink ?
-            <tr>
-              <th>
-                <span className="infoIcon glyphicon bi-window"/>
-                <a 
-                  href={ 'download_session/' + 
-                          (session.formatted.get('display_name') as string) +
-                          '.rdprsp?sessionUrl=' +
-                          sessionUrl } 
-                  download={ (session.formatted.get('display_name') as string) +
-                          '_session.rdprsp' }
-                >
-                       Open session in { RStudioDesktopPro }
-                </a>
-              </th>
             </tr>
             :
             null

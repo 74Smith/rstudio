@@ -36,8 +36,8 @@ using namespace rstudio::server::metrics;
 
 namespace rstudio {
 namespace server {
-namespace overlay {
 namespace metrics {
+namespace overlay {
 
 namespace {
 
@@ -250,7 +250,7 @@ core::Error initialize()
    return core::Success();
 }
 
-} // namespace metrics
 } // namespace overlay
+} // namespace metrics
 } // namespace server
 } // namespace rstudio

@@ -46,6 +46,7 @@
 #define kServerHealthCheckEnabled                    "server-health-check-enabled"
 #define kServerLicenseManagerPath                    "server-license-manager-path"
 #define kServerLicenseType                           "server-license-type"
+#define kServerLicenseTier                           "server-license-tier"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kServerLicenseWarningDays                    "license-warning-days"
 #define kResolveLoadBalancerNodes                    "resolve-load-balancer-nodes"
@@ -160,6 +161,7 @@
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kLicenseTypeLocal                            "local"
 #define kLicenseTypeRemote                           "remote"
+#define kLicenseTypeAdvanced                         "3"
 #define kDefaultOptionValue                          "DEFAULT"
 #define kWwwFrameOrigin                              "www-frame-origin"
 

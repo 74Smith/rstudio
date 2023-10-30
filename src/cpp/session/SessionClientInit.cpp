@@ -45,7 +45,6 @@
 #include "modules/environment/SessionEnvironment.hpp"
 #include "modules/presentation/SessionPresentation.hpp"
 #include "modules/overlay/SessionOverlay.hpp"
-#include "modules/databricks/SessionDatabricks.hpp"
 
 #include <r/session/RSession.hpp>
 #include <r/session/RClientState.hpp>
@@ -601,8 +600,6 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["job_state"] = modules::jobs::jobState();
 
    sessionInfo["workbench_jobs_enabled"] = modules::overlay::workbenchJobsFeatureDisplayed();
-
-   sessionInfo["databricks_enabled"] = options.databricksEnabled();
 
    json::Object packageDependencies;
    error = modules::dependency_list::getDependencyList(&packageDependencies);

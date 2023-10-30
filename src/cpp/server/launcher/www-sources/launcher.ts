@@ -21,6 +21,7 @@
 /// <reference path="resource.ts" />
 /// <reference path="labeled-control.ts" />
 /// <reference path="resourceProfile.ts" />
+/// <reference path="databricks.ts" />
 
 class LauncherUI {
 
@@ -344,6 +345,15 @@ class LauncherUI {
          }
 
          this.workbench.addEventListener("change", controlVisibility)
+      }
+
+      // Create the Databricks Workspace control, if applicable
+      if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
+         this.databricksInstance = new DatabricksInstanceControl(
+            this.input.databricks_instances,
+            this.input.default_databricks_instance);
+
+         form.appendChild(this.databricksInstance.make(this.uiOptions));
       }
 
       // Append the fieldset hosting cluster-specific options; empty for now.
@@ -817,6 +827,11 @@ class LauncherUI {
            spec.aws_role = this.awsRole.value;
        }
 
+      // Populate the Databricks instance URL, if present
+      if (this.databricksInstance && !this.databricksInstance.isNone()) {
+         spec.databricks_instance = this.databricksInstance.url();
+      }
+
       // Handle resource profiles and their interaction with limits.
       if (this.resourceProfile) {
          spec.resource_profile = this.resourceProfile.profile();
@@ -861,6 +876,7 @@ class LauncherUI {
    workbench: HTMLSelectElement;
    cluster: HTMLSelectElement;
    awsRole: HTMLSelectElement;
+   databricksInstance: DatabricksInstanceControl;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;

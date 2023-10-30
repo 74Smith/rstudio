@@ -161,9 +161,6 @@ import org.rstudio.studio.client.workbench.views.console.model.ConsoleServerOper
 import org.rstudio.studio.client.workbench.views.console.shell.Shell;
 import org.rstudio.studio.client.workbench.views.console.shell.ShellPane;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.HelpStrategy;
-import org.rstudio.studio.client.workbench.views.databricks.DatabricksPane;
-import org.rstudio.studio.client.workbench.views.databricks.DatabricksPresenter;
-import org.rstudio.studio.client.workbench.views.databricks.DatabricksTab;
 import org.rstudio.studio.client.workbench.views.edit.Edit;
 import org.rstudio.studio.client.workbench.views.edit.model.EditServerOperations;
 import org.rstudio.studio.client.workbench.views.edit.ui.EditView;
@@ -391,7 +388,6 @@ public class RStudioGinModule extends AbstractGinModule
       bind(JobProgressPresenter.Display.class).to(JobProgress.class);
       bind(LauncherJobsPresenter.Display.class).to(LauncherJobsPane.class);
       bind(DataOutputPresenter.Display.class).to(DataOutputPane.class);
-      bind(DatabricksPresenter.Display.class).to(DatabricksPane.class);
       bindTab(PaneManager.HISTORY_PANE, HistoryTab.class);
       bindTab(PaneManager.FILES_PANE, FilesTab.class);
       bindTab(PaneManager.PLOTS_PANE, PlotsTab.class);
@@ -416,7 +412,6 @@ public class RStudioGinModule extends AbstractGinModule
       bindTab(PaneManager.LAUNCHER_PANE, LauncherJobsTab.class);
       bindTab(PaneManager.DATA_OUTPUT_PANE, DataOutputTab.class);
       bindTab(PaneManager.TUTORIAL_PANE, TutorialTab.class);
-      bindTab(PaneManager.DATABRICKS_PANE, DatabricksTab.class);
 
       bind(Shell.Display.class).to(ShellPane.class);
            
@@ -528,7 +523,7 @@ public class RStudioGinModule extends AbstractGinModule
       bind(FireEvents.class).to(EventBus.class);
    }
 
-   private <T extends WorkbenchTab> void bindTab(String name, Class<T> clazz)
+   protected <T extends WorkbenchTab> void bindTab(String name, Class<T> clazz)
    {
       bind(WorkbenchTab.class).annotatedWith(Names.named(name)).to(clazz);
    }

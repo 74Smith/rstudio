@@ -149,6 +149,15 @@
             "type": "string",
             "description": "File name of a session SSL certificate private key. Generally used only with remote sessions."
          }
+      ],
+      "databricks": [
+         {
+            "name": {"constant": "kDatabricksEnabled", "value": "databricks-enabled"},
+            "type": "bool",
+            "memberName": "databricksEnabled_",
+            "defaultValue": false,
+            "description": "Indicates whether or not to allow Databricks integration by the administrator."
+         }
       ]
    }
 }

@@ -129,6 +129,32 @@ core::Error validateMessage(const std::string& message, json::Object* pJsonObjec
    return Success();
 }
 
+std::string getLicenseTierString(LicenseTier tier)
+{
+   switch(tier)
+   {
+      case RSPLegacy:
+         return "RSP Legacy";
+      case Basic:
+         return "Basic";
+      case Enhanced:
+         return "Enhanced";
+
+      default:
+         return "Advanced";
+   }
+}
+
+LicenseTier readLicenseTier(const std::string& tierStr)
+{
+   if (tierStr == "basic")
+      return Basic;
+   else if (tierStr == "enhanced")
+      return Enhanced;
+   else
+      return Advanced;
+}
+
 core::Error runLicenseManagerCommand(const LicenseManager& licenseManager,
                                      const std::string& command,
                                      const std::vector<std::string>& args,
@@ -276,6 +302,28 @@ LicenseState parseLicenseState(const std::string& output)
       }
       bool launcherEnabled = launcherEnabledStr == "1";
 
+      // When launcher is disabled, we know the license is a legacy license.
+      // Otherwise, we read the tier from the license. When no tier is specified, we assume
+      // the license is Advanced.
+      LicenseTier tier;
+      if (!launcherEnabled)
+      {
+         tier = LicenseTier::RSPLegacy;
+      }
+      else
+      {
+         // read optional license tier
+         std::string tierStr;
+         error = json::getOptionalParam(statusJson, "tier", std::string(), &tierStr);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+
+         tier = tierStr.empty() ? LicenseTier::Advanced : readLicenseTier(tierStr);
+      }
+      LOG_INFO_MESSAGE("Using license tier " + getLicenseTierString(tier));
+
       // enforce expiration field
       if (expiration.is_not_a_date_time())
       {
@@ -283,7 +331,7 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code);
+      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier);
    }
    else if (status == "expired")
    {
@@ -441,6 +489,20 @@ uint32_t sessions()
    return state.sessions;
 }
 
+int nodes()
+{
+   LicenseState state = s_licenseState.get();
+   switch(state.tier)
+   {
+      case Basic:
+         return 1;
+      case Enhanced:
+         return 2;
+      default:
+         return INT_MAX; 
+   }
+}
+
 bool launcherEnabled(int gracePeriodDays)
 {
    LicenseState state = s_licenseState.get();
@@ -458,6 +520,27 @@ bool launcherEnabled(int gracePeriodDays)
    {
       return state.launcherEnabled;
    }
+}
+
+std::string getLicenseTierString()
+{
+   LicenseState state = s_licenseState.get();
+   return getLicenseTierString(state.tier);
+}
+
+// WARNING!!! This is a temporary function that must be removed before release
+void setLicenseTier(const std::string& licenseTier)
+{
+   LicenseState state = s_licenseState.get();
+   state.tier = readLicenseTier(licenseTier);
+   s_licenseState.set(state);
+   LOG_INFO_MESSAGE("Using license tier: " + getLicenseTierString(state.tier));
+}
+
+void getLicenseTier(LicenseTier* pLicenseTier)
+{
+   LicenseState state = s_licenseState.get();
+   *pLicenseTier = state.tier;
 }
 
 boost::posix_time::ptime expiration()

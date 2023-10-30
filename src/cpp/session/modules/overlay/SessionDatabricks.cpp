@@ -14,6 +14,7 @@
  */
 
 #include "SessionDatabricks.hpp"
+#include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
 #include "../connections/Connection.hpp"
 #include "../connections/SessionConnections.hpp"
@@ -38,6 +39,12 @@ namespace modules {
 namespace databricks {
 
 bool s_databricksEnabled = false;
+
+void onSessionInfo(json::Object* pSessionInfo)
+{
+   json::Object& sessionInfo = *pSessionInfo;
+   sessionInfo["databricks_enabled"] = s_databricksEnabled;
+}
 
 core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse)
 {
@@ -204,7 +211,10 @@ bool databricksEnabled()
 
 core::Error initialize()
 {
-   s_databricksEnabled = session::options().databricksEnabled();
+   s_databricksEnabled = session::options().getBoolOverlayOption(kDatabricksEnabled);
+
+   using namespace module_context;
+   events().onSessionInfo.connect(onSessionInfo);
 
    // register rpc functions
    core::ExecBlock initBlock;

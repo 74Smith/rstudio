@@ -94,6 +94,8 @@ int main(int argc, char * const argv[])
       }
 
       // initialize rrdtool
+      // RRD is a license-gated feature. Gating was performed in the server to determine
+      // if this option should be passed to the monitor. We don't need to check again.
       boost::scoped_ptr<rrd::RRDTool> pRRDTool;
       if (options.rrdEnabled())
       {
@@ -126,6 +128,8 @@ int main(int argc, char * const argv[])
       }
 
       // initialize graphite
+      // Grahite is a license-gated feature. Gating was performed in the server to determine
+      // if this option should be passed to the monitor. We don't need to check again.
       boost::scoped_ptr<graphite::GraphiteService> pGraphite;
       if (options.graphiteEnabled())
       {
@@ -144,6 +148,8 @@ int main(int argc, char * const argv[])
       }
 
       // audit options
+      // Auditing R Console and Sessions is a license-gated feature. Gating was performed in the
+      // server to determine if this option should be passed to the monitor. We don't need to check again.
       AuditOptions auditOptions;
       auditOptions.auditRConsole = monitor::options().auditRConsole();
       auditOptions.auditRConsoleUserLimitMonths = monitor::options().auditRConsoleUserLimitMonths();

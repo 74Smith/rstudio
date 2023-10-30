@@ -22,17 +22,13 @@ namespace session {
 
 void Options::addOverlayOptions(
                            boost::program_options::options_description* pMisc,
-                           boost::program_options::options_description* pWww)
+                           boost::program_options::options_description* pWww,
+                           boost::program_options::options_description* pDatabricks)
 {
 }
 
 bool Options::validateOverlayOptions(std::string* pErrMsg, std::ostream& osWarnings)
 {
-  if (databricksEnabled_)
-  {
-    // disable databricks in RStudio Desktop
-    databricksEnabled_ = false;
-  }
    return true;
 }
 

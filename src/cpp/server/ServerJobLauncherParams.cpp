@@ -39,7 +39,8 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
                                    const std::vector<rstudio::job_launcher::impls::ResourceLimit>& limits,
                                    const std::vector<std::string>& queues,
                                    const std::string& resourceProfile,
-                                   const std::string& awsRoleArn) :
+                                   const std::string& awsRoleArn,
+                                   const std::string& databricksInstance) :
    cluster_(cluster),
    containerImage_(containerImage),
    name_(name),
@@ -47,7 +48,8 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
    limits_(limits),
    queues_(queues),
    resourceProfile_(resourceProfile),
-   awsRoleArn_(awsRoleArn)
+   awsRoleArn_(awsRoleArn),
+   databricksInstance_(databricksInstance)
 {
 }
 
@@ -89,6 +91,11 @@ json::Object LaunchParameters::toJson() const
       result["aws_role"] = awsRoleArn_;
    }
 
+   if (!databricksInstance_.empty())
+   {
+      result["databricks_instance"] = databricksInstance_;
+   }
+
    return result;
 }
 
@@ -119,6 +126,11 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
 
    error = json::getOptionalParam(params, "aws_role", std::string(),
                                   &(pOut->awsRoleArn_));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "databricks_instance", std::string(),
+                                  &(pOut->databricksInstance_));
    if (error)
       return error;
 

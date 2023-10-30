@@ -5,15 +5,18 @@
 - Updated Ace to version 1.28. (#13708)
 - Updated Boost to version 1.83.0. (#13577)
 - Updated Electron to version 26.2.4. (#13577)
+- Updated the default version of the GitHub Copilot agent to 1.10.3. (#13729)
 - RStudio now supports highlighting of inline YAML chunk options in R Markdown / Quarto documents. (#11663)
 - Improved support for development documentation when a package has been loaded via `devtools::load_all()`. (#13526)
 - RStudio now supports autocompletion following `@` via `.AtNames`. (#13451)
 - RStudio now supports the execution and display of GraphViz (`dot`) graphs in R Markdown / Quarto chunks. (#13187)
 - RStudio now supports the execution of chunks with the 'file' option set. (#13636)
 - With screen reader support enabled, hitting ESC key allows Tabbing away from editor. [accessibility] (#13593)
+- RStudio now supports `LuaLaTeX` to compile Sweave/Rnw documents. (#13812)
+- Better error message when user preferences fail to save due to folder permissions. (#12974)
 
 #### Posit Workbench
--
+- Removed link for opening sessions in RStudio Desktop Pro from Session Info dialog. (rstudio-pro#5263)
 
 ### Fixed
 #### RStudio
@@ -31,6 +34,9 @@
 - Inline chunk execution now respects YAML style plot options styled with hyphens. (#11708)
 - Fixed a bug where project options updated in the Project Options pane were not properly persisted in RStudio 2023.09.0. (#13757)
 - Improved screen reader support when navigating source files in the editor. [accessibility] (#7337)
+- Fixed viewing or blaming file on GitHub for a newly created branch. (#9798)
+- Fixed an issue on macOS where '-ne' was erroneously printed to the console with certain versions of Bash. (#13809)
+- Fixed an issue where attempts to open files containing non-ASCII characters from the Files pane could fail on Windows. (#13855, #12467)
 
 #### Posit Workbench
 - Fixed opening job details in new windows more than once for Workbench jobs on the homepage. (rstudio/rstudio-pro#5179)
