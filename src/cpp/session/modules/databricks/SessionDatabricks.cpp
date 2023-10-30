@@ -75,20 +75,61 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
    return core::Success();
 }
 
-core::Error databricksGetConnections(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse) {
+Error databricksGetClusterIds(std::set<std::string>* pClusterIds) {
+   json::JsonRpcRequest databricksReq;
+   databricksReq.method = "databricks_request";
+   databricksReq.params.push_back(json::Value("api/2.0/clusters/list"));
+   databricksReq.params.push_back(json::Value("GET"));
+   databricksReq.params.push_back(json::Value("{}"));
+
+   json::JsonRpcResponse databricksRes;
+   Error error = databricksGetRpc(databricksReq, &databricksRes);
+   if (error)
+      return error;
+
+   if (!databricksRes.result().isObject())
+      return Error(json::errc::ParseError, "Databricks response is not an object.", ERROR_LOCATION);
+
+   std::string databricksResString;
+   error = json::readObject(databricksRes.result().getObject(), "response", databricksResString);
+   if (error)
+      return error;
+
+   json::Object databricksObj;
+   error = databricksObj.parse(databricksResString);
+   if (error)
+      return error;
+
+   json::Array clustersArr;
+   error = json::readObject(databricksObj, "clusters", clustersArr);
+   if (error)
+      return error;
+
+   for (auto&& cluster : clustersArr)
+   {
+      if (!cluster.isObject())
+      {
+         LOG_DEBUG_MESSAGE("Cluster is not an object. Skipping.");
+         continue;
+      }
+      std::string clusterId;
+      error = json::readObject(cluster.getObject(), "cluster_id", clusterId);
+      pClusterIds->insert(clusterId);
+   }
+   return Success();
+}
+
+Error databricksGetConnections(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
    std::string activeConnectionsOnly;
    Error error = json::readParams(request.params, &activeConnectionsOnly);
    if (error)
-   {
-      LOG_ERROR(error);
       return error;
-   }
 
-   // TODO: Retrieve the list of Databricks cluster ids
-   // For now, insert dummy cluster ids
+   // Retrieve the list of Databricks cluster ids
    std::set<std::string> clusterIds;
-   clusterIds.insert("9876-543210-654321");
-   clusterIds.insert("1234-567890-123456");
+   error = databricksGetClusterIds(&clusterIds);
+   if (error)
+      return error;
 
    // Check if we are only returning active connections
    const bool activeOnly = activeConnectionsOnly == "true";
@@ -111,10 +152,7 @@ core::Error databricksGetConnections(const core::json::JsonRpcRequest& request, 
       const json::Object& connectionObj = connectionJson.getObject();
       error = connectionFromJson(connectionObj, &connection);
       if (error)
-      {
-         LOG_ERROR(error);
          continue;
-      }
 
       // Skip non-databricks connections
       if (connection.clusterId.empty() || clusterIds.find(connection.clusterId) == clusterIds.end())
@@ -135,10 +173,8 @@ core::Error databricksGetConnections(const core::json::JsonRpcRequest& request, 
             const json::Object& activeConnectionObj = activeConnectionIdJson.getObject();
             error = connectionIdFromJson(activeConnectionObj, &connectionId);
             if (error)
-            {
-               LOG_ERROR(error);
                continue;
-            }
+
             if (hasConnectionId(connectionId, connectionObj))
             {
                hasActiveConnection = true;
