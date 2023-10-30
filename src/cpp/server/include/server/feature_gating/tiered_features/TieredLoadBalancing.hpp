@@ -29,6 +29,8 @@ public:
    virtual ~TieredLoadBalancing();
 
    virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier) override;
+   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
+                                 core::Error* pError) override;
 
    virtual std::string disableFeatureInstructions() const override;
 };

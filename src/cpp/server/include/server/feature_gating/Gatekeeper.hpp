@@ -45,6 +45,7 @@ class Gatekeeper
    std::string getFeatureRestrictedWarning(const TierFeature& feature) const;
    std::string getLicenseTierFeatureString(const TierFeature& feature) const;
    bool isFeatureAllowed(const TierFeature& feature, bool logWarning) const;
+   bool isFeatureAllowed(const TierFeature& feature, core::Error* pError) const;
 
  protected:
    std::unique_ptr<LicenseInterface> pLicense_;

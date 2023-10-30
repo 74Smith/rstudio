@@ -36,6 +36,7 @@ std::string getLicenseTierWarning(TierFeature featureName, core::activation::Lic
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
 bool isFeatureAllowed(TierFeature feature, bool logWarning = true);
+bool isFeatureAllowed(TierFeature feature, core::Error* pError);
 
 core::Error initialize();
 
