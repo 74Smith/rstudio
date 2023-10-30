@@ -1,4 +1,3 @@
 [submodule "dependencies/submodules/posit-databricks-ui"]
 	path = dependencies/submodules/posit-databricks-ui
 	url = git@github.com:rstudio/posit-databricks-ui.git
-	branch = sharon-dev/cluster-connection-ide
