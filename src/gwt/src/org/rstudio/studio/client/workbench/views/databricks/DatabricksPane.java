@@ -108,10 +108,6 @@ public class DatabricksPane extends WorkbenchPane
     */
    protected void initDatabricksPane()
    {
-      // [depends on sparklyr/pysparklyr]
-      // TODO: check if sparklyr and pysparklyr installed (needed for createConnection())
-      //   - add these dependencies to src/cpp/session/resources/dependencies/r-packages.json under Databricks.
-      //   - ensure the minimum version of sparklyr/pysparklyr is where the connection snippet is available
       dependencies_.withDatabricks(
          () -> {
             remove(infoBar_);
@@ -167,8 +163,14 @@ public class DatabricksPane extends WorkbenchPane
 
    private void createConnection(DatabricksNewConnectionRequestParams params)
    {
-      server_.getNewConnectionContextDatabricks(
-         new DelayedProgressRequestCallback<NewConnectionContext>("Preparing Databricks Connection Info...")
+      // [depends on sparklyr/pysparklyr]
+      // TODO: update the mininum version for sparklyr/pysparklyr in src/cpp/session/resources/dependencies/r-packages.json.
+      //   - ensure the minimum version of sparklyr/pysparklyr is where the connection snippet is available
+      boolean dependenciesSatisfied = dependencies_.dependenciesSatisfied("databricks_connect");
+
+      if (dependenciesSatisfied) {
+         server_.getNewConnectionContextDatabricks(
+            new DelayedProgressRequestCallback<NewConnectionContext>(constants_.databricksPreparingConnectionInfo())
          {
             @Override
             protected void onSuccess(final NewConnectionContext context)
@@ -198,10 +200,29 @@ public class DatabricksPane extends WorkbenchPane
             public void onError(ServerError error)
             {
                Debug.logError(error);
-               globalDisplay_.showErrorMessage("Failed to create Databricks Connection dialog", error.getMessage());
+               globalDisplay_.showErrorMessage(constants_.databricksFailedToCreateConnectionDialog(), error.getMessage());
             }
-         }
-      );
+         });
+      } else {
+         dependencies_.withDatabricksConnect(
+            () ->
+            {
+               globalDisplay_.showYesNoMessage(
+                  GlobalDisplay.MSG_QUESTION,
+                  constants_.databricksRestartRSession(),
+                  constants_.databricksRestartRSessionDetail(),
+                  () -> commands_.restartR().execute(),
+                  true);
+            },
+            () ->
+            {
+               globalDisplay_.showErrorMessage(
+                  constants_.databricksConnectDependenciesNotInstalled(),
+                  constants_.databricksConnectDependenciesNotInstalledDetail()
+               );
+            }
+         );
+      }
    }
 
    private void initConnections(String id)

@@ -190,6 +190,11 @@
             "location": "cran",
             "source": false
         },
+        "pysparklyr": {
+            "version": "0.1.0",
+            "location": "cran",
+            "source": false
+        },
         "r2d3": {
             "version": "0.2.2",
             "location": "cran",
@@ -277,6 +282,11 @@
         },
         "sourcetools": {
             "version": "0.1.5",
+            "location": "cran",
+            "source": false
+        },
+        "sparklyr": {
+            "version": "1.8.3",
             "location": "cran",
             "source": false
         },
@@ -583,6 +593,13 @@
           "description": "RStudio Databricks Integration",
           "packages": [
             "curl"
+          ]
+        },
+        "databricks_connect": {
+          "description": "RStudio Databricks Connect Integration",
+          "packages": [
+            "sparklyr",
+            "pysparklyr"
           ]
         }
     }
