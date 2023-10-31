@@ -30,6 +30,13 @@ namespace rstudio {
 namespace server {
 namespace databricks {
 
+namespace {
+
+// TODO: For now, there are no Databricks instances by default.
+std::vector<DatabricksInstance> s_instances;
+
+} // anonymous namespace
+
 void handleListDatabricksInstances(const std::string& username,
                                    const http::Request& request,
                                    http::Response* pResponse,
@@ -49,24 +56,9 @@ void handleListDatabricksInstances(const std::string& username,
       return;
    }
 
-   // TODO: For now, there are no Databricks instances by default.
-   std::vector<DatabricksInstance> instances;
-
-   // Check for a Databricks configuration set for the server itself via the
-   // standard Databricks environment variables.
-   if (!system::getenv("DATABRICKS_HOST").empty())
-   {
-      DatabricksInstance instance = {
-         system::getenv("DATABRICKS_HOST"),
-         false,
-         system::getenv("DATABRICKS_CLIENT_ID"),
-      };
-      instances.push_back(instance);
-   }
-
    // For each instance, check if we are already authenticated by looking for a
    // corresponding OAuth2 token in the database.
-   for (auto& it : instances)
+   for (auto& it : s_instances)
    {
       const std::string issuer = it.url + "/oidc";
       std::set<std::string> scopes = it.scopes;
@@ -101,15 +93,15 @@ void handleListDatabricksInstances(const std::string& username,
    // If there are no Databricks instances available, inform the client via the
    // 'false' result.
    json::JsonRpcResponse response;
-   response.setResult(!instances.empty());
-   if (instances.empty())
+   response.setResult(!s_instances.empty());
+   if (s_instances.empty())
    {
       json::setJsonRpcResponse(response, pResponse);
       return;
    }
 
    json::Array instancesArray;
-   for (const auto& it : instances)
+   for (const auto& it : s_instances)
    {
       instancesArray.push_back(it.toJson());
    }
@@ -127,6 +119,25 @@ Error initialize()
       pConn->writeResponse();
    };
    session_rpc::addHttpProxyHandler("/databricks_instances", listDatabricksInstances);
+
+   // Check for a Databricks configuration set for the server itself via the
+   // standard Databricks environment variables.
+   const std::string url = system::getenv("DATABRICKS_HOST");
+   const std::string clientId = system::getenv("DATABRICKS_CLIENT_ID");
+   const std::string clientSecret = system::getenv("DATABRICKS_CLIENT_SECRET");
+   if (!url.empty() && !clientId.empty())
+   {
+      // Register a corresponding OAuth client for this instance.
+      Error error = registerOAuthClient(url + "/oidc", url + "/oidc/v1/token",
+                                        clientId, clientSecret);
+      if (error)
+      {
+         return error;
+      }
+
+      DatabricksInstance instance = { url, false, clientId };
+      s_instances.push_back(instance);
+   }
 
    return Success();
 }

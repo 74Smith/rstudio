@@ -805,7 +805,6 @@ export default class HomepageClient extends EventTarget {
           // but it seems unlikely that Databricks would change them without
           // notice and risk breaking client libraries.
           entry.url + '/oidc/v1/authorize',
-          entry.url + '/oidc/v1/token',
           entry.url + '/oidc',
           scopes,
           serverUrl,
