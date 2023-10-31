@@ -277,8 +277,10 @@ public class NewConnectionSnippetHost extends Composite
       if (visibleRows > 0) {
          connGrid.getCellFormatter().setWidth(0, 0, "150px");
          connGrid.getCellFormatter().setWidth(0, 1, "180px");
-         connGrid.getCellFormatter().setWidth(0, 2, "60px");
-         connGrid.getCellFormatter().setWidth(0, 3, "74px");
+         if (visibleRows > 1) {
+            connGrid.getCellFormatter().setWidth(0, 2, "60px");
+            connGrid.getCellFormatter().setWidth(0, 3, "74px");
+         }
       }
       else {
          connGrid.getCellFormatter().setWidth(0, 0, "495px");
