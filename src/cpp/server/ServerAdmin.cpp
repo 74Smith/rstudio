@@ -31,6 +31,7 @@
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include <server_core/ServerLicense.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>

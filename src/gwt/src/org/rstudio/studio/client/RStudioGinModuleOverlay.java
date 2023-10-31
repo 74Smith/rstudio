@@ -31,6 +31,11 @@ import org.rstudio.studio.client.workbench.WorkbenchNewSession;
 import org.rstudio.studio.client.workbench.WorkbenchNewSessionPro;
 import org.rstudio.studio.client.workbench.model.SessionOpener;
 import org.rstudio.studio.client.workbench.model.SessionOpenerPro;
+import org.rstudio.studio.client.workbench.ui.PaneManager;
+import org.rstudio.studio.client.workbench.views.databricks.DatabricksPane;
+import org.rstudio.studio.client.workbench.views.databricks.DatabricksPresenter;
+import org.rstudio.studio.client.workbench.views.databricks.DatabricksTab;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksServerOperations;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobLauncherServerOperationsPro;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManager;
 import org.rstudio.studio.client.workbench.views.jobs.model.LauncherJobManagerPro;
@@ -63,6 +68,11 @@ public class RStudioGinModuleOverlay extends RStudioGinModule
       bind(SessionOpener.class).to(SessionOpenerPro.class);
       bind(LauncherJobsPaneWidgets.class).to(LauncherJobsPaneWidgetsPro.class);
       bind(LauncherJobsList.SortOrder.class).to(LauncherJobsSortOrder.class);
+      bind(DatabricksServerOperations.class).to(RemoteServerPro.class);
+      bind(DatabricksPresenter.Display.class).to(DatabricksPane.class);
+
+      bindTab(PaneManager.DATABRICKS_PANE, DatabricksTab.class);
+
       install(new GinFactoryModuleBuilder().build(LauncherJobItemFactory.class));
    }
 }

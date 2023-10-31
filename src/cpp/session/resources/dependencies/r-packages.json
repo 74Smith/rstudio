@@ -395,7 +395,6 @@
                 "jsonlite",
                 "knitr",
                 "magrittr",
-                "markdown",
                 "mime",
                 "rmarkdown",
                 "stringi",
@@ -579,6 +578,12 @@
                 "shiny",
                 "withr"
             ]
+        },
+        "databricks": {
+          "description": "RStudio Databricks Integration",
+          "packages": [
+            "curl"
+          ]
         }
     }
 }

@@ -68,8 +68,7 @@ RSTUDIO_NEWS_FILES = [RSTUDIO_RELEASE_NOTES_PATH]
 
 DOCS_VARS_PATH = "docs_variables/vars/server_pro.yml"
 DOCS_PREVIOUS_VERSIONS_PATH = "docs/previous-versions/rstudio.md"
-DOCS_UPGRADE_PROCEDURES_PATH = "docs/rsw/upgrade/index.md"
-DOCS_FILES = [DOCS_VARS_PATH, DOCS_PREVIOUS_VERSIONS_PATH, DOCS_UPGRADE_PROCEDURES_PATH]
+DOCS_FILES = [DOCS_VARS_PATH, DOCS_PREVIOUS_VERSIONS_PATH]
 
 ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH = "docs/server/upgrade/upgrade.qmd"
 ADMIN_GUIDE_FILES = [ADMIN_GUIDE_UPGRADE_PROCEDURES_PATH]
@@ -425,7 +424,7 @@ def rstudio_pro_update_admin_guide(
             short_release=short_release,
             link=link_text
         )
-        marker = '## Upgrade Procedures\n\n:::{.callout-important}'
+        marker = '## Upgrade Procedures {#upgrade-procedures}\n\n::: callout-important'
         contents = insert_before(contents, marker, to_add)
 
         with open(filename, "w") as f:
@@ -534,27 +533,6 @@ def rstudio_docs_update_previous_versions(
         output_writer.success()
     except Exception as exc:
         output_writer.failure("Error updating rstudio.md", exc)
-
-
-def rstudio_docs_update_upgrade_procedures(
-    output_writer, step_num, rstudio_docs_repo, release, **kw
-):
-    output_writer.begin(step_num, f"Updating {DOCS_UPGRADE_PROCEDURES_PATH}")
-
-    try:
-        filename = rstudio_docs_repo.file_path(DOCS_UPGRADE_PROCEDURES_PATH)
-        with open(filename, "r") as f:
-            contents = f.read()
-
-        marker = '## Upgrade Procedures\n\n--8<-- "rsw/upgrade/snippets/support-warning.md"'
-        to_add = DOCS_UPGRADE_PROCEDURES_TEMPLATE.format(short_release=short_version(release))
-        contents = insert_before(contents, marker, to_add)
-
-        with open(filename, "w") as f:
-            f.write(contents)
-        output_writer.success()
-    except Exception as exc:
-        output_writer.failure("Error updating upgrade/workbench.md", exc)
 
 
 def rstudio_docs_commit(output_writer, step_num, rstudio_docs_repo, release, **kw):
@@ -904,7 +882,6 @@ RSTUDIO_DOCS_STEPS = [
     rstudio_docs_checkout,
     rstudio_docs_update_vars,
     rstudio_docs_update_previous_versions,
-    rstudio_docs_update_upgrade_procedures,
     rstudio_docs_commit,
     rstudio_docs_push,
     rstudio_docs_open_pr,

@@ -689,5 +689,9 @@ public class SessionInfo extends JavaScriptObject
       return this.copilot_project_options;
    }-*/;
 
+   public final native boolean getDatabricksEnabled() /*-{
+      return this.databricks_enabled;
+   }-*/;
+
    private static final ModelConstants constants_ = GWT.create(ModelConstants.class);
 }

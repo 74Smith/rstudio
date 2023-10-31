@@ -78,8 +78,20 @@ uint32_t users();
 // Get number of allowed concurrent active sessions for this license
 uint32_t sessions();
 
+// Get number of nodes allowed in cluster for this license
+int nodes(); 
+
 // Returns whether or not usage of the Job Launcher is allowed
 bool launcherEnabled(int gracePeriodDays);
+
+// Temporary function for setting the license tier until we have test files
+void setLicenseTier(const std::string& licenseTier);
+
+// Returns the license tier as a string
+std::string getLicenseTierString(LicenseTier tier);
+
+// Returns the license tier
+void getLicenseTier(LicenseTier* pLicenseTier);
 
 // Returns the date of license expiry.
 boost::posix_time::ptime expiration();

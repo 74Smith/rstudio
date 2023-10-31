@@ -15,11 +15,11 @@
 
 #include "ServerMonitor.hpp"
 
-#include <core/activation/Activation.hpp>
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 
 #include <core/LogOptions.hpp>
+#include <core/activation/Activation.hpp>
 #include <core/system/PosixSystem.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Environment.hpp>
@@ -28,6 +28,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
+#include <server/feature_gating/FeatureGating.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 #include <monitor/audit/AuditConstants.hpp>
@@ -120,6 +121,12 @@ void forwardOption(const std::string& option, std::vector<std::string>* pArgs)
    pArgs->push_back(server::options().getOverlayOption(option));
 }
 
+void forwardOption(const std::string& option, std::vector<std::string>* pArgs, const std::string& optionValue)
+{
+   pArgs->push_back("--" + option);
+   pArgs->push_back(optionValue);
+}
+
 std::string monitorInterval()
 {
    return safe_convert::numberToString(
@@ -138,50 +145,86 @@ void registerMonitorProcess()
    // pass monitor args
    std::vector<std::string> args;
 
-   args.push_back("--" kMonitorDomainSocket);
-   args.push_back(monitorSocketPath().getAbsolutePath());
+   forwardOption(kMonitorDomainSocket, &args, monitorSocketPath().getAbsolutePath());
    forwardOption(kMonitorDataPath, &args);
    forwardOption(kMonitorRStudioSessionMetrics, &args);
    forwardOption(kMonitorStderrEnabled, &args);
-   forwardOption(kMonitorRrdEnabled, &args);
-   forwardOption(kMonitorGraphiteEnabled, &args);
-   args.push_back("--" kMonitorIntervalSeconds);
-   args.push_back(monitorInterval());
+   forwardOption(kMonitorIntervalSeconds, &args, monitorInterval());
+
+   // Auditing R Console and Sessions are a license tier-gated feature.
+   // Override any user options here that conflict with the license tier
+   bool shouldLogWarning = server::options().getOverlayOption(kAuditRConsole) != kAuditRConsoleNone;
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Auditing_RConsole, shouldLogWarning))
+   {
+      forwardOption(kAuditRConsole, &args);
+   }
+   else
+   {
+      forwardOption(kAuditRConsole, &args, kAuditRConsoleNone);
+   }
    forwardOption(kAuditDataPath, &args);
-   forwardOption(kAuditRConsole, &args);
    forwardOption(kAuditRConsoleUserLimitMonths, &args);
    forwardOption(kAuditRConsoleUserLimitMb, &args);
    forwardOption(kAuditRConsoleCompress, &args);
    forwardOption(kAuditRConsoleFormat, &args);
 
-   // if we are using named user licensing, we want to turn on
-   // r session auditing by default, but only if the option has
-   // not been explicitly disabled
-   if (core::activation::users() > 0 &&
-       isOptionDefault(kAuditRSessions))
+   shouldLogWarning = server::options().getOverlayOption(kAuditRSessions) != "0";
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Auditing_RSessions, shouldLogWarning))
    {
-      args.push_back("--" kAuditRSessions);
-      args.push_back("1");
+      // if we are using named user licensing, we want to turn on
+      // r session auditing by default, but only if the option has
+      // not been explicitly disabled
+      if (core::activation::users() > 0 &&
+          isOptionDefault(kAuditRSessions))
+      {
+         forwardOption(kAuditRSessions, &args, "1");
+      }
+      else
+      {
+         forwardOption(kAuditRSessions, &args);
+      }
    }
    else
    {
-      forwardOption(kAuditRSessions, &args);
+      forwardOption(kAuditRSessions, &args, "0");
    }
-
    forwardOption(kAuditRSessionsLimitMonths, &args);
    forwardOption(kAuditRSessionsLimitMb, &args);
    forwardOption(kAuditRSessionsFormat, &args);
 
-   // pass back-end dependent args
-   if (server::getServerBoolOption(kMonitorRrdEnabled))
+
+   // Monitor and Graphite metrics are a license tier-gated feature.
+   // Override any user options here that conflict with the license tier
+   shouldLogWarning = server::options().getOverlayOption(kMonitorRrdEnabled) == kMonitorOptionEnabled;
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, shouldLogWarning))
    {
-      forwardOption(kMonitorRrdRrdtoolBinary, &args);
+      forwardOption(kMonitorRrdEnabled, &args);
+
+      // pass back-end dependent args
+      if (server::getServerBoolOption(kMonitorRrdEnabled))
+      {
+         forwardOption(kMonitorRrdRrdtoolBinary, &args);
+      }
    }
-   if (server::getServerBoolOption(kMonitorGraphiteEnabled))
+   else
    {
-      forwardOption(kMonitorGraphiteHost, &args);
-      forwardOption(kMonitorGraphitePort, &args);
-      forwardOption(kMonitorGraphiteClientId, &args);
+      forwardOption(kMonitorRrdEnabled, &args, kMonitorOptionDisabled);
+   }
+
+   shouldLogWarning = server::options().getOverlayOption(kMonitorGraphiteEnabled) == kMonitorOptionEnabled;
+   if (gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Graphite, shouldLogWarning))
+   {
+      forwardOption(kMonitorGraphiteEnabled, &args);
+      if (server::getServerBoolOption(kMonitorGraphiteEnabled))
+      {
+         forwardOption(kMonitorGraphiteHost, &args);
+         forwardOption(kMonitorGraphitePort, &args);
+         forwardOption(kMonitorGraphiteClientId, &args);
+      }
+   }
+   else
+   {
+      forwardOption(kMonitorGraphiteEnabled, &args, kMonitorOptionDisabled);
    }
 
    // pass monitor shared secret in environment
@@ -204,6 +247,9 @@ void registerMonitorProcess()
 
 Error initialize()
 {
+   // Monitoring is a license tier gated feature, but only metrics reporting.
+   // See inside registerMonitorProcess() for gating checks
+
    // ensure data directories exist and have the right permissions
    ensureMonitorDataDirectories();
 

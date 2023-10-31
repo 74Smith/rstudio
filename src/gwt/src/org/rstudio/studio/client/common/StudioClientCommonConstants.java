@@ -1616,6 +1616,15 @@ public interface StudioClientCommonConstants extends com.google.gwt.i18n.client.
     String withRagg();
 
     /**
+     * Translated "Using the Databricks integration".
+     *
+     * @return translated "Using the Databricks integration"
+     */
+    @DefaultMessage("Using the Databricks integration")
+    @Key("withDatabricks")
+    String withDatabricks();
+
+    /**
      * Translated " is not available\n".
      *
      * @return translated " is not available\n"

@@ -98,6 +98,14 @@ interface ServerError {
 interface ErrorResult {
     error: ServerError;
 }
+interface OAuthClient {
+    startAuthCodeFlow(): Promise<void>;
+}
+interface DatabricksInstance {
+    url: string;
+    authenticated: boolean;
+    oauth_client?: OAuthClient;
+}
 declare enum ShowClusterType {
     All = "all",
     Interactive = "interactive",
@@ -111,6 +119,8 @@ interface LaunchInput {
     show_workbenches: Boolean;
     aws_roles?: Array<string>;
     default_aws_role?: string | null;
+    databricks_instances?: Array<DatabricksInstance>;
+    default_databricks_instance?: string | null;
 }
 interface LaunchSpec {
     cluster: string;
@@ -123,6 +133,7 @@ interface LaunchSpec {
     resource_limits: Array<ResourceLimit>;
     resource_profile?: string;
     aws_role?: string;
+    databricks_instance?: string;
 }
 interface LauncherUIOptions {
     fieldset_class: string;
@@ -213,6 +224,19 @@ declare class ResourceProfileControl extends LauncherControl {
     set(value: string): void;
     select: HTMLSelectElement;
 }
+declare class DatabricksInstanceControl {
+    readonly defaultInstance: string | null;
+    constructor(instances: DatabricksInstance[], defaultInstance: string | null);
+    make(options: LauncherUIOptions): HTMLElement;
+    isNone(): boolean;
+    url(): string | null;
+    private onTriggerSignIn;
+    private restyleForUrl;
+    private instances;
+    private select;
+    private button;
+    private span;
+}
 declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string | (() => Promise<string>);
@@ -238,6 +262,7 @@ declare class LauncherUI {
     workbench: HTMLSelectElement;
     cluster: HTMLSelectElement;
     awsRole: HTMLSelectElement;
+    databricksInstance: DatabricksInstanceControl;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;
     constraints: Array<PlacementControl>;

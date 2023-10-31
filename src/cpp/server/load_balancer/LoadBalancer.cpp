@@ -23,9 +23,9 @@
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/join.hpp>
 
-#include <shared_core/Error.hpp>
-#include <core/FileSerializer.hpp>
 #include <core/DistributedEvents.hpp>
+#include <core/FileSerializer.hpp>
+#include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -53,6 +53,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/feature_gating/FeatureGating.hpp>
 
 
 #include <session/SessionConstants.hpp>
@@ -797,9 +798,6 @@ std::vector<Node> nodes()
 
 bool isLoadBalanced()
 {
-   if (s_loadBalancingEnabledSet)
-      return s_loadBalancingEnabled;
-
    std::string optionStr = server::options().getOverlayOption(kLoadBalancingEnabled);
    optionStr = boost::algorithm::trim_copy(optionStr);
    if (optionStr.empty())
@@ -999,8 +997,15 @@ Error initialize()
       return Success();
    }
 
+   Error error;
+   s_loadBalancingEnabled =
+      gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::LoadBalancing, &error);
+
+   if (error)
+      return error;
+
    // read the current load balancing configuration, passing reloadConfig=false to initialize the config
-   Error error = config().read(false);
+   error = config().read(false);
    if (error)
       return error;
 

@@ -58,6 +58,7 @@ enum DbNodeStatus
    LauncherKeyInvalidPermissions,
    LauncherKeyInvalid,
    LauncherKeyReadError,
+   InvalidLicense,
    Online
 };
 
@@ -226,6 +227,8 @@ struct Node
             return "Invalid launcher key";
          case DbNodeStatus::LauncherKeyReadError:
             return "Error reading launcher key";
+         case DbNodeStatus::InvalidLicense:
+            return "Invalid license";
    
          default:
             return "Offline";
@@ -250,6 +253,8 @@ struct Node
          dbStatus = DbNodeStatus::LauncherKeyInvalid;
       else if (boost::iequals(status, "error reading launcher key"))
          dbStatus = DbNodeStatus::LauncherKeyReadError;
+      else if (boost::iequals(status, "invalid license"))
+         dbStatus = DbNodeStatus::InvalidLicense;
       else
          dbStatus = DbNodeStatus::Offline;
    }

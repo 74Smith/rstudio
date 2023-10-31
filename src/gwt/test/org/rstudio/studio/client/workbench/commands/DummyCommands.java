@@ -1651,6 +1651,11 @@ public class DummyCommands extends Commands {
     }
 
     @Override
+    public AppCommand activateDatabricks() {
+        return null;
+    }
+
+    @Override
     public AppCommand historySendToSource() {
         return null;
     }
@@ -3151,6 +3156,11 @@ public class DummyCommands extends Commands {
 
     @Override
     public AppCommand copilotRequestCompletions() {
+        return null;
+    }
+
+    @Override
+    public AppCommand layoutZoomDatabricks() {
         return null;
     }
 

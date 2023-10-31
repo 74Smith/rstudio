@@ -262,6 +262,9 @@ export default function Session({
       </span>
     </a>;
 
+
+  const showLauncherSummaryLabel=`${summaryExpanded ? 'Hide' : 'Show'} launcher summary for ${nameFormatted}`;
+
   return (
     <div 
       role="listitem" 
@@ -339,7 +342,8 @@ export default function Session({
               }
               { session.jobs?.length ? 
                 <button 
-                  title={ `${summaryExpanded ? 'Hide' : 'Show'} launcher summary for ${nameFormatted}` }
+                  aria-label={ showLauncherSummaryLabel }
+                  title={ showLauncherSummaryLabel }
                   aria-controls={ `job-summary-${session.id}` }
                   className={ `dropdown bi ${ summaryExpanded ? 'bi-chevron-up' : 'bi-chevron-down'}` }
                   style={ { position: 'absolute', bottom: 0, right: 0 } }
@@ -481,6 +485,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
     >
       <div 
         id={ `job-summary-${session.id}` }
+        role="group"
         className="job-summary"
         aria-hidden={ expanded ? undefined : 'true' }
         aria-label={ `Launcher summary for ${session.formatted.get('display_name') as string}` }
@@ -496,7 +501,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
               onClick={ noProp(handleOnSelect('running')) }
               onKeyUp={ keyboardConfirm(handleOnSelect('running')) }
               role="button"
-              aria-label={ activeJobTitle }
+              aria-label={ activeJobTitle + ': More Info' }
             >
               <div 
                 className="status-tag plain" 
@@ -533,7 +538,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
             onClick={ noProp(handleOnSelect(key)) }
             onKeyUp={ keyboardConfirm(handleOnSelect(key)) }
             role="button"
-            aria-label={ text }
+            aria-label={ text + ': More Info' }
           >
             <div 
               className="status-tag plain" 

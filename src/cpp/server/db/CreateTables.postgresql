@@ -284,6 +284,29 @@ CREATE TABLE user_service_tokens(
    PRIMARY KEY (key)
 );
 
+/* Stores arbitrary OAuth2 tokens on behalf of users */
+CREATE TABLE oauth2_tokens(
+   /* The user this token belongs to */
+   user_name TEXT NOT NULL,
+
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   access_token TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   token_scope TEXT NOT NULL,
+
+   /* The time after which the access token expires */
+   token_expiry TEXT NOT NULL,
+
+   /* An optional refresh token, for offline access */
+   refresh_token TEXT,
+
+   UNIQUE (user_name, issuer, token_scope)
+);
+
 /* Stores information about the load balancing cluster */
 CREATE TABLE cluster(
    /* The id of the Cluster */
@@ -331,4 +354,4 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230823130343129485113', 'Desert Sunflower');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20231020193954028634939', 'Ocean Storm');

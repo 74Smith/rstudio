@@ -252,6 +252,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.session = session;
 
     const awsRoles = await this.props.remote.fetchAwsRoles();
+    const dbInstances = await this.props.remote.fetchDatabricksInstances();
 
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: [ this.session.display_name ],
@@ -260,7 +261,9 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       show_workbenches: false,
       workbenches: [ RStudio ], // only R sessions may be resumed
       aws_roles: awsRoles,
-      default_aws_role: this.session.launch_parameters.aws_role ?? 'None'
+      default_aws_role: this.session.launch_parameters.aws_role ?? 'None',
+      databricks_instances: dbInstances,
+      default_databricks_instance: this.session.launch_parameters.databricks_instance ?? 'None'
     });
 
     resetSize(this.plugin.parentElement);
@@ -294,6 +297,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     });
 
     const awsRoles = await this.props.remote.fetchAwsRoles();
+    const dbInstances = await this.props.remote.fetchDatabricksInstances();
 
     const homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
@@ -302,7 +306,9 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       show_workbenches: false,
       workbenches: allowedWorkbenches,
       aws_roles: awsRoles,
-      default_aws_role: this.props.remote.getDefaultAwsRole()
+      default_aws_role: this.props.remote.getDefaultAwsRole(),
+      databricks_instances: dbInstances,
+      default_databricks_instance: this.props.remote.getDefaultDatabricksInstance()
     });
 
     this.homepageLauncher = homepageLauncher;
@@ -353,6 +359,9 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         if (spec.aws_role) {
           this.props.remote.setDefaultAwsRole(spec.aws_role);
         }
+        if (spec.databricks_instance) {
+          this.props.remote.setDefaultDatabricksInstance(spec.databricks_instance);
+        }
       });
     });
 
@@ -383,13 +392,13 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
               <input 
                 type="checkbox" 
                 role="checkbox" 
-                aria-label="enable auto-join"
+                id="autoJoinCheckbox"
                 aria-disabled={ disableDismiss }
                 checked={ this.state.autoJoin }
                 onChange={ this.onAutoJoinInputChanged }
                 disabled={ disableDismiss }
               />
-              <span style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
+              <label htmlFor="autoJoinCheckbox" style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</label>
             </div>
             { !disableNotifications && <div
               id="modal-notification-button"

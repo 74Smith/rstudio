@@ -8,6 +8,10 @@ aliases:
 
 Posit Workbench can be configured to load balance sessions across two or more nodes within a cluster. This provides both increased capacity as well as higher availability.
 
+::: {.callout-node}
+Use of more than two nodes per cluster requires an Advanced license. Contact Posit Support for more information.
+:::
+
 Load balancing with Posit Workbench **always** operates in an active-active fashion where all nodes are equally equipped to serve users. All nodes have a primary role.
 
 Note that load balancing for Posit Workbench has some particular "stickiness" requirements stemming from the fact that users must always return to the same session where their work resides (i.e. their traffic can't be handled by more than one node). As a result, it's not enough to simply place multiple Posit Workbench servers behind a conventional hardware or software load balancer---additional intelligence and routing is required.

@@ -98,6 +98,16 @@ interface ErrorResult {
    error: ServerError; 
 }
 
+interface OAuthClient {
+   startAuthCodeFlow(): Promise<void>;
+}
+
+interface DatabricksInstance {
+   url: string;
+   authenticated: boolean;
+   oauth_client?: OAuthClient;
+}
+
 enum ShowClusterType {
    All = "all",
    Interactive = "interactive",
@@ -112,6 +122,8 @@ interface LaunchInput {
    show_workbenches: Boolean;
    aws_roles?: Array<string>;
    default_aws_role?: string | null;
+   databricks_instances?: Array<DatabricksInstance>;
+   default_databricks_instance?: string | null;
 }
 
 interface LaunchSpec {
@@ -125,6 +137,7 @@ interface LaunchSpec {
    resource_limits: Array<ResourceLimit>;
    resource_profile?: string;
    aws_role?: string;
+   databricks_instance?: string;
 }
 
 interface LauncherUIOptions {
