@@ -62,6 +62,7 @@
 #define kUserServicePath                             "user-service-path"
 #define kUserProvisioningEnabled                     "user-provisioning-enabled"
 #define kUserProvisioningHomeDirRoot                 "user-homedir-path"
+#define kUserProvisioningAllowInsecure               "user-provisioning-allow-insecure"
 #define kAdminEnabled                                "admin-enabled"
 #define kAdminPath                                   "admin-path"
 #define kAdminGroup                                  "admin-group"

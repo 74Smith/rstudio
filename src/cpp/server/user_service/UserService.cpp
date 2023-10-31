@@ -187,13 +187,32 @@ bool validateConfig()
          valid = false;
       }
    }
-   
 
    if(!getServerBoolOption(kAuthPamSessionsEnabled))
    {
       LOG_ERROR_MESSAGE("auth-pam-sessions should be enabled for the user provisioning to enable creation of user home directories.");
       valid = false;
    }
+
+   if(!getServerBoolOption(kUserProvisioningAllowInsecure))
+   {
+      if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
+      {
+         LOG_ERROR_MESSAGE("Single Sign-on must be enabled and configured when User Provisioning is enabled.");
+         valid = false;
+      }
+
+      if(!getServerBoolOption(kSslEnabled))
+      {
+         LOG_ERROR_MESSAGE("SSL must be enabled when User Provisioning is enabled.");
+         valid = false;
+      }
+   }
+   else
+      LOG_WARNING_MESSAGE(
+          "The user-provisioning-allow-insecure option is enabled, which "
+          "is intended for internal testing only and should not be used in "
+          "production environments.");
 
    return valid;
 }
@@ -211,14 +230,6 @@ Error initialize()
          return systemError(boost::system::errc::not_supported,
                             "Unable to initialize user service, invalid configuration.",
                             ERROR_LOCATION);
-      }
-
-      // We require that the server be configured with either SAML or OpenID for user provisioning to work
-      // however, we only print a warning here so that we can still run Workbench without SSO configured
-      // for automation tests.
-      if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
-      {
-         LOG_WARNING_MESSAGE("User provisioning is enabled but Single Sign-On Authentication is not configured.");
       }
 
       // register the user service process

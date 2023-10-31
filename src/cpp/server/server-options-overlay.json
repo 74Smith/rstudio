@@ -218,6 +218,13 @@
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
          },
          {
+            "name": {"constant": "kUserProvisioningAllowInsecure", "value": "user-provisioning-allow-insecure"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not to allow user provisioning to be enabled without SSL or SSO configured (internal use only)."
+         },
+         {
             "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},
             "type": "bool",
             "defaultValue": false,
