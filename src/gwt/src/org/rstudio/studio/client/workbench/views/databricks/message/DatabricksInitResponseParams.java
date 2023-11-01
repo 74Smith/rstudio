@@ -17,7 +17,8 @@ package org.rstudio.studio.client.workbench.views.databricks.message;
 
 import com.google.gwt.core.client.JavaScriptObject;
 
-public class DatabricksInitResponseParams extends JavaScriptObject {
+public class DatabricksInitResponseParams extends JavaScriptObject
+{
    protected DatabricksInitResponseParams() {}
 
    public static native DatabricksInitResponseParams create() /*-{

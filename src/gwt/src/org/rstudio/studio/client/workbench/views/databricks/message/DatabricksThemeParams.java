@@ -19,7 +19,8 @@ import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksThem
 
 import com.google.gwt.core.client.JavaScriptObject;
 
-public class DatabricksThemeParams extends JavaScriptObject {
+public class DatabricksThemeParams extends JavaScriptObject
+{
    protected DatabricksThemeParams() {}
 
    public static native DatabricksThemeParams create() /*-{

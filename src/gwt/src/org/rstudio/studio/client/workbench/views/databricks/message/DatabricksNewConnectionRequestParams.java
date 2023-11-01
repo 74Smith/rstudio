@@ -21,7 +21,8 @@ import com.google.gwt.core.client.JavaScriptObject;
  * The parameters provided are based on the Databricks ClusterDetails object.
  * See src/client/databricks/model.ts in the posit-databricks-ui repo.
  */
-public class DatabricksNewConnectionRequestParams extends JavaScriptObject {
+public class DatabricksNewConnectionRequestParams extends JavaScriptObject
+{
    protected DatabricksNewConnectionRequestParams() {}
 
    public final native String getProperty(String property) /*-{

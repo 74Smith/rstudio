@@ -21,7 +21,8 @@ import org.rstudio.studio.client.workbench.views.connections.model.NewConnection
 
 import com.google.gwt.core.client.JsArray;
 
-public interface DatabricksServerOperations {
+public interface DatabricksServerOperations
+{
     void performDatabricksRequest(DatabricksRequest dro, ServerRequestCallback<DatabricksResponse> requestCallback);
     void getDatabricksConnections(boolean activeConnectionsOnly, ServerRequestCallback<JsArray<Connection>> callback);
     void getNewConnectionContextDatabricks(ServerRequestCallback<NewConnectionContext> callback);

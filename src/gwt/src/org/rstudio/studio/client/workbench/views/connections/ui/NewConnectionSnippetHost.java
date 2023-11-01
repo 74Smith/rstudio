@@ -122,9 +122,10 @@ public class NewConnectionSnippetHost extends Composite
     * @param info The connection info
     * @param initialKeyValues An optional HashMap of key/value pairs to initialize the snippet UI with
     */
-   private void initialize(final Operation operation, final NewConnectionInfo info,
-      HashMap<String, String> initialKeyValues
-   ){
+   private void initialize(final Operation operation,
+                           final NewConnectionInfo info,
+                           HashMap<String, String> initialKeyValues)
+   {
       info_ = info;
       
       parametersPanel_.clear();
@@ -247,11 +248,10 @@ public class NewConnectionSnippetHost extends Composite
       dlg.showModal();
    }
    
-   private LayoutGrid createParameterizedUI(
-      final NewConnectionInfo info,
-      int maxRows,
-      HashMap<String, String> initialKeyValues
-   ){
+   private LayoutGrid createParameterizedUI(final NewConnectionInfo info,
+                                            int maxRows,
+                                            HashMap<String, String> initialKeyValues)
+   {
       final ArrayList<NewConnectionSnippetParts> snippetParts = parseSnippet(info.getSnippet());
       int visibleRows = snippetParts.size();
       int visibleParams = Math.min(visibleRows, maxRows);

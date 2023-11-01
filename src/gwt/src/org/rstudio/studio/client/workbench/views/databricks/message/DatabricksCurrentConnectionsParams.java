@@ -18,7 +18,8 @@ package org.rstudio.studio.client.workbench.views.databricks.message;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArrayString;
 
-public class DatabricksCurrentConnectionsParams extends JavaScriptObject {
+public class DatabricksCurrentConnectionsParams extends JavaScriptObject
+{
    protected DatabricksCurrentConnectionsParams() {}
 
    public static native DatabricksCurrentConnectionsParams create() /*-{

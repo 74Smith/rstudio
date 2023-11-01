@@ -37,10 +37,9 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    {
    }
 
-   public DatabricksConnectionDialog(
-      DatabricksNewConnectionRequestParams params,
-      NewConnectionContext context,
-      ProgressOperationWithInput<ConnectionOptions> operation)
+   public DatabricksConnectionDialog(DatabricksNewConnectionRequestParams params,
+                                     NewConnectionContext context,
+                                     ProgressOperationWithInput<ConnectionOptions> operation)
    {
       super(constants_.databricksNewConnectionForCluster(params.getClusterName()), Roles.getDialogRole(), operation);
 

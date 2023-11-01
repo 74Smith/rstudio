@@ -823,11 +823,10 @@ public class DependencyManager implements InstallShinyEvent.Handler,
             true,
             (Boolean succeeded) ->
             {
-               if (succeeded) {
+               if (succeeded)
                   installed.execute();
-               } else {
+               else
                   dismissed.execute();
-               }
             });
    }
 
@@ -1186,23 +1185,23 @@ public class DependencyManager implements InstallShinyEvent.Handler,
       return StringUtil.join(deps, ", ");
    }
 
-   public boolean isSatisfiedDependency(final Dependency dependency) {
+   public boolean isSatisfiedDependency(final Dependency dependency)
+   {
       for (Dependency satisfiedDependency: satisfied_)
       {
          if (satisfiedDependency.isEqualTo(dependency))
-         {
             return true;
-         }
       }
       return false;
    }
 
-   public boolean dependenciesSatisfied(String featureName) {
+   public boolean dependenciesSatisfied(String featureName)
+   {
       List<Dependency> dependencies = getFeatureDependencies(featureName);
-      for (Dependency dependency: dependencies) {
-         if (!isSatisfiedDependency(dependency)) {
+      for (Dependency dependency: dependencies)
+      {
+         if (!isSatisfiedDependency(dependency))
             return false;
-         }
       }
       return true;
    }

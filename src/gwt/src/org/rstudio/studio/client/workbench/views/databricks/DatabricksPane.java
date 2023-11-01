@@ -141,19 +141,19 @@ public class DatabricksPane extends WorkbenchPane
 
    private void setConnectionsChangedHandler()
    {
-      if (!connectionsHandlerInitialized_) {
+      if (!connectionsHandlerInitialized_)
+      {
          connectionsHandlerInitialized_ = true;
          registrations_.add(eventBus_.addHandler(ActiveConnectionsChangedEvent.TYPE,
-            (ActiveConnectionsChangedEvent event) -> {
-               syncConnections("", true);
-            }
+            (ActiveConnectionsChangedEvent event) -> syncConnections("", true)
          ));
       }
    }
 
    private void setThemeChangedHandler()
    {
-      if (!themeHandlerInitialized_) {
+      if (!themeHandlerInitialized_)
+      {
          themeHandlerInitialized_ = true;
          registrations_.add(eventBus_.addHandler(EditorThemeChangedEvent.TYPE, 
             (EditorThemeChangedEvent event) -> syncTheme("")
@@ -168,7 +168,8 @@ public class DatabricksPane extends WorkbenchPane
       //   - ensure the minimum version of sparklyr/pysparklyr is where the connection snippet is available
       boolean dependenciesSatisfied = dependencies_.dependenciesSatisfied("databricks_connect");
 
-      if (dependenciesSatisfied) {
+      if (dependenciesSatisfied)
+      {
          server_.getNewConnectionContextDatabricks(
             new DelayedProgressRequestCallback<NewConnectionContext>(constants_.databricksPreparingConnectionInfo())
          {
@@ -203,7 +204,9 @@ public class DatabricksPane extends WorkbenchPane
                globalDisplay_.showErrorMessage(constants_.databricksFailedToCreateConnectionDialog(), error.getMessage());
             }
          });
-      } else {
+      }
+      else
+      {
          dependencies_.withDatabricksConnect(
             () ->
             {
