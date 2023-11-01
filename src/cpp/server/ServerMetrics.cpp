@@ -199,6 +199,9 @@ std::string editorFromSessionContextEditor(const std::string& sessionEditor)
 
 void sessionLaunch(const std::string& sessionEditor)
 {
+   if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
+      return;
+
    if (sessionEditor.empty())
       return;
 
@@ -210,6 +213,9 @@ void sessionLaunch(const std::string& sessionEditor)
 
 void sessionStart(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
+      return;
+
    if (sessionEditor.empty())
    {
       LOG_DEBUG_MESSAGE("Ignoring session start with no editor");
@@ -225,6 +231,9 @@ void sessionStart(const std::string& sessionEditor, const std::string& username,
 
 void sessionStartConnect(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
+      return;
+
    if (sessionEditor.empty())
    {
       LOG_DEBUG_MESSAGE("Ignoring session start connection with no editor");
@@ -241,6 +250,9 @@ void sessionStartConnect(const std::string& sessionEditor, const std::string& us
 void sessionExit(const std::string& editor, const std::string& state,
                  boost::posix_time::time_duration duration)
 {
+   if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
+      return;
+
    // Buckets for my best-guess at realistic session times: 5m, 30m, 1h, 3h, 6h,
    // 24h, 72h, 10d.
    static prometheus::Histogram::BucketBoundaries buckets =
@@ -266,6 +278,9 @@ void sessionExit(const std::string& editor, const std::string& state,
 
 void setActiveUserSessionCount(int count)
 {
+   if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
+      return;
+
    if (s_pActiveUserSessions)
       s_pActiveUserSessions->Set((double) count);
 }
@@ -298,9 +313,7 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
 core::Error initialize()
 {
    if (!gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::Monitoring, false))
-   {
       return core::Success();
-   }
 
    // Expose a metric with build information.
    prometheus::BuildGauge()
