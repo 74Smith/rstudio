@@ -96,4 +96,13 @@ public interface DatabricksConstants extends com.google.gwt.i18n.client.Messages
     @DefaultMessage("Restart R Session")
     @Key("databricksRestartRSessionDetail")
     String databricksRestartRSessionDetail();
+
+    /**
+     * Translated "New Databricks Connection for \"{0}\"".
+     * @param clusterName Name of cluster to connect to
+     * @return translated "New Databricks Connection for \"{0}\""
+     */
+    @DefaultMessage("New Databricks Connection for \"{0}\"")
+    @Key("databricksNewConnectionForCluster")
+    String databricksNewConnectionForCluster(String clusterName);
 }

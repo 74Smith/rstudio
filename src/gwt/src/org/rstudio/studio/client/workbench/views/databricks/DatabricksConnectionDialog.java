@@ -15,6 +15,7 @@
 package org.rstudio.studio.client.workbench.views.databricks;
 
 import com.google.gwt.aria.client.Roles;
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
@@ -41,7 +42,7 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       NewConnectionContext context,
       ProgressOperationWithInput<ConnectionOptions> operation)
    {
-      super("New Databricks Connection for \"" + params.getClusterName() + "\"", Roles.getDialogRole(), operation);
+      super(constants_.databricksNewConnectionForCluster(params.getClusterName()), Roles.getDialogRole(), operation);
 
       // There should only be one connections item in the context at this time.
       // If there are more, we'll need to support adding a "page" for each
@@ -91,5 +92,6 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
 
    private NewConnectionSnippetHost contents_;
    private NewConnectionInfo info_;
-   private HashMap<String, String> initialKeyValues_ = new HashMap<>();;
+   private HashMap<String, String> initialKeyValues_ = new HashMap<>();
+   private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }
