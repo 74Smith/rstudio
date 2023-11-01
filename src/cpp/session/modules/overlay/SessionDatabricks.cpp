@@ -16,6 +16,7 @@
 #include "SessionDatabricks.hpp"
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
+#include <session/SessionServerRpc.hpp>
 #include "../connections/Connection.hpp"
 #include "../connections/SessionConnections.hpp"
 
@@ -23,6 +24,7 @@
 #include <shared_core/json/Json.hpp>
 
 #include <core/Exec.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/json/JsonRpc.hpp>
 
 #include <r/RExec.hpp>
@@ -209,12 +211,179 @@ bool databricksEnabled()
    return s_databricksEnabled;
 }
 
+// Forward-declare this so it can be called recursively.
+void refreshCredentialsAsync();
+
+std::string s_databricksHost;
+FilePath s_databricksConfigFile;
+
+Error responseError(const json::Value& errorValue)
+{
+   if (!errorValue.isObject())
+   {
+      return Success();
+   }
+
+   json::Object err = json::Object(errorValue.getObject());
+   int code = err["code"].getInt();
+   if (code != json::errc::ExecutionError)
+   {
+      return systemError(boost::system::errc::protocol_error,
+                         "JSON RPC error: " + err["message"].getString(),
+                         ERROR_LOCATION);
+   }
+
+   // Execution errors have a nested error object.
+   json::Object subErr = err["error"].getObject();
+
+   // Probably a database error.
+   return systemError(boost::system::errc::protocol_error,
+                      "JSON RPC error: " + subErr["message"].getString(),
+                      ERROR_LOCATION);
+}
+
+void handleOAuthTokenRpcResult(const FilePath& configFile,
+                               const std::string& host,
+                               const json::Value& rpcResult)
+{
+   json::JsonRpcResponse response;
+   if (!json::JsonRpcResponse::parse(rpcResult, &response))
+   {
+      LOG_ERROR_MESSAGE("Malformed JSON RPC response.");
+      return;
+   }
+
+   // Use the existing RPC debugging mechanism.
+   if (!system::getenv("RSTUDIO_SESSION_RPC_DEBUG").empty())
+   {
+      std::cout << "<<<" << std::endl;
+      response.getRawResponse().writeFormatted(std::cout);
+      std::cout << std::endl;
+   }
+
+   Error error = responseError(response.error());
+   if (error)
+   {
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (!response.result().getBool())
+   {
+      // No Databricks access token for this user.
+      return;
+   }
+
+   std::string token;
+   error = response.getField("access_token", &token);
+   if (error)
+   {
+      error.addProperty("description", "Malformed JSON RPC response");
+      LOG_ERROR(error);
+      return;
+   }
+
+   // Write a Databricks configuration file of the form
+   //
+   // [workbench]
+   // host = https://example.cloud.databricks.com
+   // token = <access_token>
+   const std::string config = "[workbench]\nhost = " + host + "\ntoken = " +
+      token + "\n";
+
+   error = writeStringToFile(configFile, config);
+   if (error)
+   {
+      // Probably a unfixable filesystem error. Don't bother trying to refresh.
+      LOG_ERROR(error);
+      return;
+   }
+
+   // Opportunistically try to make the token file 0600.
+   error = configFile.changeFileMode(FileMode::USER_READ_WRITE);
+   if (error)
+   {
+      error.addProperty("path", configFile.getAbsolutePath());
+      error.addProperty("description",
+                        "Failed to change Databricks config file mode");
+      LOG_ERROR(error);
+   }
+
+   // Tokens expire, so we need to refresh them periodically.
+   //
+   // TODO: Use the actual token expiry timestamp to schedule this more
+   // intelligently.
+   module_context::scheduleDelayedWork(boost::posix_time::minutes(5),
+                                       refreshCredentialsAsync);
+}
+
+void refreshCredentialsAsync()
+{
+   if (s_databricksHost.empty() || s_databricksConfigFile.isEmpty())
+   {
+      LOG_DEBUG_MESSAGE("Can't refresh Databricks credentials with an empty "
+                        "DATABRICKS_HOST or DATABRICKS_CONFIG_FILE");
+      return;
+   }
+
+   const std::string method("/oauth_token");
+   json::Array params;
+   params.push_back(s_databricksHost + "/oidc");
+   params.push_back("all-apis offline_access");
+   json::JsonRpcRequest request;
+   request.method = method;
+   request.params = params;
+
+   server_rpc::invokeServerRpcAsync(
+      method, request.toJsonObject(),
+      [=](const json::Value& rpcResult)
+      {
+         handleOAuthTokenRpcResult(s_databricksConfigFile, s_databricksHost,
+                                   rpcResult);
+      },
+      [](const Error& error)
+      {
+         // Note: this handler is for errors in the RPC layer, not error RPC
+         // responses. Not much we can do but log.
+         LOG_ERROR(error);
+      });
+}
+
 core::Error initialize()
 {
    s_databricksEnabled = session::options().getBoolOverlayOption(kDatabricksEnabled);
 
    using namespace module_context;
    events().onSessionInfo.connect(onSessionInfo);
+
+   // Check if there are Workbench-managed Databricks credentials.
+   const std::string databricksEnv = system::getenv("DATABRICKS_CONFIG_FILE");
+   if (databricksEnv.find("posit-workbench") != std::string::npos)
+   {
+      s_databricksHost = system::getenv("DATABRICKS_HOST");
+      s_databricksConfigFile = FilePath(databricksEnv);
+
+      Error error = s_databricksConfigFile.getParent().ensureDirectory();
+      if (error)
+      {
+         return error;
+      }
+
+      LOG_INFO_MESSAGE("Attempting to write Databricks configuration into " +
+                       s_databricksConfigFile.getAbsolutePath());
+
+      // We don't need to stall session startup for this, because the worst that
+      // can happen is that DATABRICKS_CONFIG_FILE is absent for a brief window
+      // when the session starts.
+      refreshCredentialsAsync();
+   }
+   else if (!databricksEnv.empty())
+   {
+      // This might happen if a user has DATABRICKS_CONFIG_HOME set in their
+      // Bash profile or on the underlying Kubernetes/Slurm job.
+      LOG_INFO_MESSAGE("Detected existing Databricks configuration in " +
+                       databricksEnv + ", skipping");
+   }
 
    // register rpc functions
    core::ExecBlock initBlock;

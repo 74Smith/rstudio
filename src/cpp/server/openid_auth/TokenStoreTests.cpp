@@ -35,7 +35,7 @@ namespace {
 void run(boost::shared_ptr<IConnection> connection)
 {
    json::Object identity;
-   std::string token, refreshToken;
+   std::string token, refreshToken, tokenUrl, clientId, clientSecret;
    boost::posix_time::ptime expiryOut;
    bool exists;
    const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
@@ -143,6 +143,45 @@ void run(boost::shared_ptr<IConnection> connection)
                                    connection));
             REQUIRE(exists);
             CHECK(token == "872efb02407248b048718f952d9e9f55");
+         }
+      }
+
+      THEN("Database queries for OAuth2 clients should not error")
+      {
+         CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId, &clientSecret,
+                                 &exists, connection));
+         CHECK_FALSE(exists);
+      }
+
+      WHEN("An OAuth client is registered for a user")
+      {
+         REQUIRE_FALSE(registerOAuthClient("issuer", "token_url",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+
+         THEN("It will be available for that user")
+         {
+            CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId,
+                                    &clientSecret, &exists, connection));
+            REQUIRE(exists);
+            CHECK(tokenUrl == "token_url");
+            CHECK(clientId == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(clientSecret == "d78f7c0635c66b4564d13278e5a38480");
+         }
+
+         THEN("It can be replaced for that user")
+         {
+            REQUIRE_FALSE(registerOAuthClient("issuer", "token_url2",
+                                              "872efb02407248b048718f952d9e9f55",
+                                              "cf9075bca107d70217d97caa344c8db1",
+                                              connection));
+            CHECK_FALSE(oauthClient("issuer", &tokenUrl, &clientId,
+                                    &clientSecret, &exists, connection));
+            REQUIRE(exists);
+            CHECK(tokenUrl == "token_url2");
+            CHECK(clientId == "872efb02407248b048718f952d9e9f55");
+            CHECK(clientSecret == "cf9075bca107d70217d97caa344c8db1");
          }
       }
    }
@@ -414,9 +453,7 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       kwparams["code"] = "";
       kwparams["code_verifier"] = "";
       kwparams["redirect_uri"] = "";
-      kwparams["client_id"] = "";
-      kwparams["issuer"] = "";
-      kwparams["token_url"] = 1; // Not a string.
+      kwparams["issuer"] = 1; // Not a string.
       rpcRequest.params = json::Array();
       rpcRequest.kwparams = kwparams;
       req.setBody(rpcRequest.toJsonObject().write());

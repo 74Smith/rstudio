@@ -78,6 +78,19 @@ core::Error oauthToken(const std::string& username,
                        bool* pExists,
                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
+core::Error registerOAuthClient(const std::string& issuer,
+                                const std::string& tokenUrl,
+                                const std::string& clientId,
+                                const std::string& clientSecret,
+                                boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+core::Error oauthClient(const std::string& issuer,
+                        std::string* tokenUrl,
+                        std::string* clientId,
+                        std::string* clientSecret,
+                        bool* pExists,
+                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
 // RPC handler for querying a user's AWS roles, if any, from the homepage.
 void handleListAwsRoles(const std::string& username,
                         const core::http::Request& request,

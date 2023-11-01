@@ -289,4 +289,21 @@ CREATE TABLE oauth2_tokens(
    UNIQUE (user_name, issuer, token_scope)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20231020193954028634939', 'Ocean Storm');
+/* Stores arbitrary OAuth2 clients */
+CREATE TABLE oauth2_clients(
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The token endpoint for the issuer, which is also a URL */
+   token_url TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   client_id TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   client_secret TEXT NOT NULL,
+
+   UNIQUE (issuer)
+);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20231025191235766243579', 'Ocean Storm');

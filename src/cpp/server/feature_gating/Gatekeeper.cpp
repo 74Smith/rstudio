@@ -63,7 +63,7 @@ std::string Gatekeeper::getFeatureRestrictedWarning(const TierFeature& feature) 
    LicenseTier tier = pLicense_->getLicenseTier();
 
    try {
-      return tieredFeatures_.at(feature)->getFeatureRestrictedWarning(tier);
+      return tieredFeatures_.at(feature)->getFeatureRestrictedText(tier);
    } catch (...) {
       return "Unknown Feature";
    }
@@ -84,6 +84,17 @@ bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, bool logWarning) c
 
    try {
       return tieredFeatures_.at(feature)->isFeatureAllowed(tier);
+   } catch (...) {
+      return true;
+   }
+}
+
+bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, core::Error* pError) const
+{
+   LicenseTier tier = pLicense_->getLicenseTier();
+
+   try {
+      return tieredFeatures_.at(feature)->isFeatureAllowed(tier, pError);
    } catch (...) {
       return true;
    }

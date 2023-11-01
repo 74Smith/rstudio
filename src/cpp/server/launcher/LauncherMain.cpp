@@ -762,6 +762,14 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
    {
       system::setenv(&profile.config.environment, "DATABRICKS_HOST",
                      options().databricksInstance());
+
+      // Use a session-scoped subdirectory to prevent Databricks credentials
+      // from different sessions from clobbering one another.
+      const FilePath databricksCfg = options().runtimeDir()
+        .completePath(profile.context.scope.sessionId())
+        .completePath("databricks.cfg");
+      system::setenv(&profile.config.environment, "DATABRICKS_CONFIG_FILE",
+                     databricksCfg.getAbsolutePath());
    }
 
    // replace this executable with the session itself

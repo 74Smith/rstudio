@@ -46,6 +46,11 @@ bool isFeatureAllowed(TierFeature feature, bool logWarning)
    return s_gatekeeper.isFeatureAllowed(feature, logWarning);
 }
 
+bool isFeatureAllowed(TierFeature feature, core::Error* pError) 
+{
+   return s_gatekeeper.isFeatureAllowed(feature, pError);
+}
+
 core::Error initialize()
 {
    // empty for now. Will populate as feature gates are added

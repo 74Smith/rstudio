@@ -16,7 +16,13 @@
 .rs.addFunction("performDatabricksRequest", function(apiPath, apiType = "GET", params = "{}")
 {
    require(curl, quietly = FALSE)
-   token <- Sys.getenv("DATABRICKS_TOKEN")
+   # First, look for the Databricks token managed by Workbench. If there is
+   # none, fall back to checking DATABRICKS_TOKEN for a PAT.
+   token <- .rs.api.getDatabricksToken()
+   if (length(token) == 0)
+   {
+      token <- Sys.getenv("DATABRICKS_TOKEN")
+   }
    cluster <- Sys.getenv("DATABRICKS_HOST")
    sparkUA <- Sys.getenv("SPARK_CONNECT_USER_AGENT")
    if (startsWith(apiPath, "/")) apiPath <- substr(apiPath, 2, nchar(apiPath))
@@ -32,4 +38,26 @@
    curl::handle_setopt(h, postfields = params)
    req <- curl::curl_fetch_memory(paste(cluster, apiPath, sep = ""), handle = h)
    rawToChar(req$content)
+})
+
+.rs.addApiFunction("getDatabricksToken", function(host = Sys.getenv("DATABRICKS_HOST"))
+{
+   if (nchar(host) == 0)
+   {
+      return(character(0))
+   }
+   # Check for a Workbench-managed Databricks configuration file.
+   if (!grepl("workbench", Sys.getenv("DATABRICKS_CONFIG_FILE"), fixed = TRUE))
+   {
+      return(character(0))
+   }
+   cfg <- readLines(Sys.getenv("DATABRICKS_CONFIG_FILE"))
+   # Check that the configuration actually applies to this host.
+   if (!any(grepl(host, cfg, fixed = TRUE)))
+   {
+      return(character(0))
+   }
+   line <- grepl("token = ", cfg, fixed = TRUE)
+   token <- gsub("token = ", "", cfg[line])
+   token
 })

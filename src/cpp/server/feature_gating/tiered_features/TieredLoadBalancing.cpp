@@ -32,7 +32,7 @@ TieredLoadBalancing::~TieredLoadBalancing()
    // empty
 }
 
-bool TieredLoadBalancing::isFeatureAllowed(const core::activation::LicenseTier& tier)
+bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier)
 {
    // isFeatureAllowed is an optional. Check if we've set it already,
    // otherwise run the full check
@@ -40,11 +40,29 @@ bool TieredLoadBalancing::isFeatureAllowed(const core::activation::LicenseTier& 
       return *isFeatureAllowed_;
 
    if (tier == LicenseTier::Basic)
+   {
       isFeatureAllowed_ = false;
+      logFeatureRestrictedError(tier);
+   }
    else
       isFeatureAllowed_ = true;
 
-   logFeatureRestrictedWarning(tier);
+
+   return isFeatureAllowed_.get();
+}
+
+bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
+{
+   if (isFeatureAllowed_ != boost::none)
+      return *isFeatureAllowed_;
+
+   if (tier == LicenseTier::Basic)
+   {
+      isFeatureAllowed_ = false;
+      *pError = getError(tier);
+   }
+   else
+      isFeatureAllowed_ = true;
 
    return isFeatureAllowed_.get();
 }

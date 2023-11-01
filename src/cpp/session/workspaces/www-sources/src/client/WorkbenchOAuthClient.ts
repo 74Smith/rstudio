@@ -22,7 +22,6 @@
 export class WorkbenchOAuthClient {
   constructor(readonly clientId: string,
               readonly authUrl: string,
-              readonly tokenUrl: string,
               readonly issuer: string,
               readonly scope: string[],
               readonly serverUrl: string,
@@ -109,9 +108,7 @@ export class WorkbenchOAuthClient {
           code: code,
           code_verifier: codeVerifier,
           redirect_uri: this.serverUrl + '/oauth_redirect_callback',
-          client_id: this.clientId,
-          issuer: this.issuer,
-          token_url: this.tokenUrl
+          issuer: this.issuer
         }
       })
     });

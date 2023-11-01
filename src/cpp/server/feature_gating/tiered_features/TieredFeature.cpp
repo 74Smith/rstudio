@@ -15,11 +15,23 @@
 
 #include <server/feature_gating/tiered_features/TieredFeature.hpp>
 
+#include <shared_core/Error.hpp>
+
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
 using namespace core::activation;
+
+namespace errc {
+
+const std::string& invalidLicenseCategory()
+{
+   static const std::string invalidLicenseCategory = "invalid_license";
+   return invalidLicenseCategory;
+}
+
+} // namespace errc
 
 std::string TieredFeature::disableFeatureInstructions(std::string featureFlag,
                                                       std::string disabledValue,
@@ -52,16 +64,34 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier)
       return *isFeatureAllowed_;
 
    if (tier < minimumRequiredTier_)
+   {
       isFeatureAllowed_ = false;
+      logFeatureRestrictedWarning(tier);
+   }
    else
       isFeatureAllowed_ = true;
 
-   logFeatureRestrictedWarning(tier);
 
    return isFeatureAllowed_.get();
 }
 
-std::string TieredFeature::getFeatureRestrictedWarning(const LicenseTier& tier) const
+bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
+{
+   if (isFeatureAllowed_ != boost::none)
+      return *isFeatureAllowed_;
+
+   if (tier < minimumRequiredTier_)
+   {
+      isFeatureAllowed_ = false;
+      *pError = getError(tier);
+   }
+   else
+      isFeatureAllowed_ = true;
+
+   return isFeatureAllowed_.get();
+}
+
+std::string TieredFeature::getFeatureRestrictedText(const LicenseTier& tier) const
 {
    return "The " + name_ + " feature requires a " +
           core::activation::getLicenseTierString(minimumRequiredTier_) +
@@ -75,9 +105,26 @@ void TieredFeature::logFeatureRestrictedWarning(const LicenseTier& tier, bool fo
 {
    if (!warningLogged_ || forceLogging)
    {
-      LOG_WARNING_MESSAGE(getFeatureRestrictedWarning(tier));
+      LOG_WARNING_MESSAGE(getFeatureRestrictedText(tier));
       warningLogged_ = true;
    }
+}
+
+void TieredFeature::logFeatureRestrictedError(const LicenseTier& tier, bool forceLogging)
+{
+   if (!warningLogged_ || forceLogging)
+   {
+      LOG_ERROR_MESSAGE(getFeatureRestrictedText(tier));
+      warningLogged_ = true;
+   }
+}
+
+core::Error TieredFeature::getError(const LicenseTier& tier) const
+{
+   return core::Error(errc::invalidLicenseCategory(),
+                      errc::InvalidLicense,
+                      getFeatureRestrictedText(tier),
+                      ERROR_LOCATION);
 }
 
 } // namespace gatekeeper
