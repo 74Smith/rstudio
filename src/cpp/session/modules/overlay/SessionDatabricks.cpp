@@ -123,6 +123,10 @@ Error databricksGetClusterIds(std::set<std::string>* pClusterIds) {
       }
       std::string clusterId;
       error = json::readObject(cluster.getObject(), "cluster_id", clusterId);
+      if (error) {
+         LOG_DEBUG_MESSAGE("Cluster has a malformed cluster id. Skipping.");
+         continue;
+      }
       pClusterIds->insert(clusterId);
    }
    return Success();
