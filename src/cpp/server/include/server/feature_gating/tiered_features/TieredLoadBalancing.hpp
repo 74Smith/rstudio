@@ -28,7 +28,8 @@ public:
    TieredLoadBalancing();
    virtual ~TieredLoadBalancing();
 
-   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier) override;
+   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
+                                 bool logWarning = true) override;
    virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
                                  core::Error* pError) override;
 

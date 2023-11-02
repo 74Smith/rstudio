@@ -52,7 +52,7 @@ public:
    virtual std::string getName() const;
    virtual LicenseTier getMinimumRequiredTier() const;
 
-   virtual bool isFeatureAllowed(const LicenseTier& tier);
+   virtual bool isFeatureAllowed(const LicenseTier& tier, bool logWarning = true);
    virtual bool isFeatureAllowed(const LicenseTier& tier, core::Error* pError);
 
    virtual std::string getFeatureRestrictedText(const LicenseTier& tier) const;

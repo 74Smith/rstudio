@@ -26,14 +26,6 @@ namespace {
 Gatekeeper s_gatekeeper;
 }
 
-namespace temporary {
-// Temporary function for setting the license tier until we have test files
-void setLicenseTier(const core::activation::LicenseTier& licenseTier)
-{
-   core::activation::setLicenseTier(std::to_string(licenseTier));
-}
-}
-
 // Return warning message about invalid license tier
 std::string getLicenseTierWarning(TierFeature featureName)
 {

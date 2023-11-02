@@ -84,9 +84,6 @@ int nodes();
 // Returns whether or not usage of the Job Launcher is allowed
 bool launcherEnabled(int gracePeriodDays);
 
-// Temporary function for setting the license tier until we have test files
-void setLicenseTier(const std::string& licenseTier);
-
 // Returns the license tier as a string
 std::string getLicenseTierString(LicenseTier tier);
 

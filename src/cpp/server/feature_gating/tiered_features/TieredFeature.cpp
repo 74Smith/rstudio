@@ -56,7 +56,7 @@ LicenseTier TieredFeature::getMinimumRequiredTier() const
    return minimumRequiredTier_;
 }
 
-bool TieredFeature::isFeatureAllowed(const LicenseTier& tier)
+bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
 {
    // isFeatureAllowed is an optional. Check if we've set it already,
    // otherwise run the full check
@@ -66,7 +66,8 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier)
    if (tier < minimumRequiredTier_)
    {
       isFeatureAllowed_ = false;
-      logFeatureRestrictedWarning(tier);
+      if (logWarning)
+         logFeatureRestrictedWarning(tier);
    }
    else
       isFeatureAllowed_ = true;

@@ -528,15 +528,6 @@ std::string getLicenseTierString()
    return getLicenseTierString(state.tier);
 }
 
-// WARNING!!! This is a temporary function that must be removed before release
-void setLicenseTier(const std::string& licenseTier)
-{
-   LicenseState state = s_licenseState.get();
-   state.tier = readLicenseTier(licenseTier);
-   s_licenseState.set(state);
-   LOG_INFO_MESSAGE("Using license tier: " + getLicenseTierString(state.tier));
-}
-
 void getLicenseTier(LicenseTier* pLicenseTier)
 {
    LicenseState state = s_licenseState.get();

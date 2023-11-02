@@ -32,7 +32,7 @@ TieredLoadBalancing::~TieredLoadBalancing()
    // empty
 }
 
-bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier)
+bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
 {
    // isFeatureAllowed is an optional. Check if we've set it already,
    // otherwise run the full check
@@ -42,7 +42,8 @@ bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier)
    if (tier == LicenseTier::Basic)
    {
       isFeatureAllowed_ = false;
-      logFeatureRestrictedError(tier);
+      if (logWarning)
+         logFeatureRestrictedError(tier);
    }
    else
       isFeatureAllowed_ = true;

@@ -70,6 +70,7 @@ if("$ENV{LIMELM_VERSION_GUID}" STREQUAL "")
   if(RSTUDIO_SERVER)
     # RStudio Workbench
     set(LIMELM_VERSION_GUID "2c36f365521e038cd9e659.78188028")
+    set(MODERN_LIMELM_VERSION_GUID "wcggg2vom3vx5xyuppjenmo5fbfoqia")
   else()
     # RStudio Desktop Pro
     set(LIMELM_VERSION_GUID "7a02c7d59b05923defeb1.71432532")

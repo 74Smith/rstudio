@@ -83,7 +83,7 @@ bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, bool logWarning) c
    LicenseTier tier = pLicense_->getLicenseTier();
 
    try {
-      return tieredFeatures_.at(feature)->isFeatureAllowed(tier);
+      return tieredFeatures_.at(feature)->isFeatureAllowed(tier, logWarning);
    } catch (...) {
       return true;
    }
