@@ -62,7 +62,7 @@ struct LicenseFeaturePair
  * Check feature/license pairs. We throw a message on failure to provide context on
  * test mismatch failures.
  */
-void check(gatekeeper::TierFeature feature, std::vector<LicenseFeaturePair> pairs)
+void check(server_core::gatekeeper::TierFeature feature, std::vector<LicenseFeaturePair> pairs)
 {
    for (auto const& p : pairs)
    {
@@ -114,7 +114,7 @@ test_context("Feature Gating")
 
    test_that("Auditing R Console is Feature Gated")
    {
-      check(gatekeeper::Auditing_RConsole, {
+      check(server_core::gatekeeper::Auditing_RConsole, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
@@ -124,7 +124,7 @@ test_context("Feature Gating")
 
    test_that("Auditing R Sessions is Feature Gated")
    {
-      check(gatekeeper::Auditing_RSessions, {
+      check(server_core::gatekeeper::Auditing_RSessions, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
@@ -134,7 +134,7 @@ test_context("Feature Gating")
 
    test_that("Load Balancing is Feature Gated")
    {
-      check(gatekeeper::LoadBalancing, {
+      check(server_core::gatekeeper::LoadBalancing, {
          LicenseFeaturePair(activation::RSPLegacy, true),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
@@ -144,13 +144,13 @@ test_context("Feature Gating")
 
    test_that("Monitoring and Graphite is Feature Gated")
    {
-      check(gatekeeper::Graphite, {
+      check(server_core::gatekeeper::Graphite, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)
       });
-      check(gatekeeper::Monitoring, {
+      check(server_core::gatekeeper::Monitoring, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),

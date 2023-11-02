@@ -999,7 +999,7 @@ Error initialize()
 
    Error error;
    s_loadBalancingEnabled =
-      gatekeeper::isFeatureAllowed(gatekeeper::TierFeature::LoadBalancing, &error);
+      gatekeeper::isFeatureAllowed(server_core::gatekeeper::LoadBalancing, &error);
 
    if (error)
       return error;

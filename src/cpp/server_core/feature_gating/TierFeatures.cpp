@@ -1,5 +1,5 @@
 /*
- * TierFeatures.hpp
+ * TierFeatures.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,26 +13,20 @@
  *
  */
 
-#ifndef SERVER_TIER_FEATURES_HPP
-#define SERVER_TIER_FEATURES_HPP
+#include <server_core/feature_gating/TierFeatures.hpp>
 
 namespace rstudio {
-namespace server {
+namespace server_core {
 namespace gatekeeper {
+namespace errc {
 
-enum TierFeature
+const std::string& invalidLicenseCategory()
 {
-   Auditing_RConsole,
-   Auditing_RSessions,
-   CredentialForwarding,
-   CredentialForwarding_AWS,
-   Graphite,
-   LoadBalancing,
-   Monitoring
-};
+   static const std::string invalidLicenseCategory = "invalid_license";
+   return invalidLicenseCategory;
+}
 
+} // namespace errc
 } // namespace gatekeeper
-} // namespace server
+} // namespace server_core
 } // namespace rstudio
-
-#endif // SERVER_TIER_FEATURES_HPP

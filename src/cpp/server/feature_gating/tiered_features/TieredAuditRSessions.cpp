@@ -22,7 +22,7 @@ namespace gatekeeper {
 using namespace core::activation;
 
 TieredAuditRSessions::TieredAuditRSessions()
-   : TieredFeature(TierFeature::Auditing_RSessions, "Audit R Sessions", LicenseTier::Enhanced)
+   : TieredFeature(server_core::gatekeeper::Auditing_RSessions, "Audit R Sessions", LicenseTier::Enhanced)
 {
    // empty
 }

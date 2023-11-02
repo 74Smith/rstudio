@@ -37,6 +37,7 @@ endif()
 # pro-specific source files
 set (SERVER_CORE_SOURCE_FILES ${SERVER_CORE_SOURCE_FILES}
    ConnectionContext.cpp
+   feature_gating/TierFeatures.cpp
    PyVersionsScanner.cpp
    SecureDictionary.cpp
    sessions/ActiveSessions.cpp

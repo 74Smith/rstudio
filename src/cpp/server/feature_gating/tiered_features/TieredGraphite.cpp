@@ -22,7 +22,7 @@ namespace gatekeeper {
 using namespace core::activation;
 
 TieredGraphite::TieredGraphite()
-   : TieredFeature(TierFeature::Graphite, "Graphite", LicenseTier::Enhanced)
+   : TieredFeature(server_core::gatekeeper::Graphite, "Graphite", LicenseTier::Enhanced)
 {
    // empty
 }

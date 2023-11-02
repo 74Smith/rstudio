@@ -23,16 +23,6 @@ namespace gatekeeper {
 
 using namespace core::activation;
 
-namespace errc {
-
-const std::string& invalidLicenseCategory()
-{
-   static const std::string invalidLicenseCategory = "invalid_license";
-   return invalidLicenseCategory;
-}
-
-} // namespace errc
-
 std::string TieredFeature::disableFeatureInstructions(std::string featureFlag,
                                                       std::string disabledValue,
                                                       std::string configFile) const
@@ -122,8 +112,8 @@ void TieredFeature::logFeatureRestrictedError(const LicenseTier& tier, bool forc
 
 core::Error TieredFeature::getError(const LicenseTier& tier) const
 {
-   return core::Error(errc::invalidLicenseCategory(),
-                      errc::InvalidLicense,
+   return core::Error(server_core::gatekeeper::errc::invalidLicenseCategory(),
+                      server_core::gatekeeper::errc::InvalidLicense,
                       getFeatureRestrictedText(tier),
                       ERROR_LOCATION);
 }

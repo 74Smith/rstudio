@@ -16,11 +16,11 @@
 #ifndef SERVER_FEATURE_GATING_HPP
 #define SERVER_FEATURE_GATING_HPP
 
-#include "TierFeatures.hpp"
-
 #include <core/activation/LicenseState.hpp>
 
 #include <shared_core/Error.hpp>
+
+#include <server_core/feature_gating/TierFeatures.hpp>
 
 namespace rstudio {
 namespace server {
@@ -32,11 +32,11 @@ void setLicenseTier(const core::activation::LicenseTier& licenseTier);
 }
 
 // Return warning message about invalid license tier
-std::string getLicenseTierWarning(TierFeature featureName, core::activation::LicenseTier minimumRequiredTier);
+std::string getLicenseTierWarning(server_core::gatekeeper::TierFeature featureName, core::activation::LicenseTier minimumRequiredTier);
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
-bool isFeatureAllowed(TierFeature feature, bool logWarning = true);
-bool isFeatureAllowed(TierFeature feature, core::Error* pError);
+bool isFeatureAllowed(server_core::gatekeeper::TierFeature feature, bool logWarning = true);
+bool isFeatureAllowed(server_core::gatekeeper::TierFeature feature, core::Error* pError);
 
 core::Error initialize();
 

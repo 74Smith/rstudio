@@ -21,22 +21,11 @@
 
 #include <core/activation/Activation.hpp>
 
-#include <server/feature_gating/TierFeatures.hpp>
-
+#include <server_core/feature_gating/TierFeatures.hpp>
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
-
-namespace errc {
-
-enum errc_t
-{
-   InvalidLicense = 21
-};
-
-const std::string& invalidLicenseCategory();
-} // namespace errc
 
 using namespace core::activation;
 class TieredFeature
@@ -60,7 +49,7 @@ public:
    virtual void logFeatureRestrictedError(const LicenseTier& tier, bool forceLogging = false);
 
 protected:
-   TieredFeature(TierFeature feature, std::string name, LicenseTier minRequiredTier)
+   TieredFeature(server_core::gatekeeper::TierFeature feature, std::string name, LicenseTier minRequiredTier)
       : feature_(feature),
         name_(name),
         minimumRequiredTier_(minRequiredTier),
@@ -70,7 +59,7 @@ protected:
 
    core::Error getError(const LicenseTier& tier) const;
 
-   TierFeature feature_;
+   server_core::gatekeeper::TierFeature feature_;
    std::string name_;
    LicenseTier minimumRequiredTier_;
 

@@ -27,18 +27,18 @@ Gatekeeper s_gatekeeper;
 }
 
 // Return warning message about invalid license tier
-std::string getLicenseTierWarning(TierFeature featureName)
+std::string getLicenseTierWarning(server_core::gatekeeper::TierFeature featureName)
 {
    return s_gatekeeper.getFeatureRestrictedWarning(featureName);
 }
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
-bool isFeatureAllowed(TierFeature feature, bool logWarning)
+bool isFeatureAllowed(server_core::gatekeeper::TierFeature feature, bool logWarning)
 {
    return s_gatekeeper.isFeatureAllowed(feature, logWarning);
 }
 
-bool isFeatureAllowed(TierFeature feature, core::Error* pError) 
+bool isFeatureAllowed(server_core::gatekeeper::TierFeature feature, core::Error* pError)
 {
    return s_gatekeeper.isFeatureAllowed(feature, pError);
 }

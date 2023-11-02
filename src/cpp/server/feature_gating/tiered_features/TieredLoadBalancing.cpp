@@ -22,7 +22,7 @@ namespace gatekeeper {
 using namespace core::activation;
 
 TieredLoadBalancing::TieredLoadBalancing()
-   : TieredFeature(TierFeature::LoadBalancing, "Load Balancing", LicenseTier::Enhanced)
+   : TieredFeature(server_core::gatekeeper::LoadBalancing, "Load Balancing", LicenseTier::Enhanced)
 {
    // empty
 }
