@@ -28,7 +28,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (_) try {
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -726,6 +726,7 @@ var DatabricksInstanceControl = (function () {
         this.select = null;
         this.button = null;
         this.span = null;
+        this.error = null;
         this.instances = instances;
     }
     DatabricksInstanceControl.prototype.make = function (options) {
@@ -751,12 +752,13 @@ var DatabricksInstanceControl = (function () {
         button.textContent = 'Sign In';
         button.onclick = function (e) {
             e.preventDefault();
+            _this.setError(null);
             button.disabled = true;
             button.textContent = 'Signing In...';
             _this.onTriggerSignIn().catch(function (e) {
                 button.disabled = false;
                 button.textContent = 'Retry';
-                console.error(e);
+                _this.setError(e);
             });
         };
         this.button = button;
@@ -764,6 +766,10 @@ var DatabricksInstanceControl = (function () {
         span.className = 'input-group-text';
         span.textContent = 'Signed In';
         this.span = span;
+        var error = document.createElement('small');
+        error.className = 'input-error';
+        this.error = error;
+        this.setError(null);
         select.addEventListener('change', function () {
             _this.restyleForUrl(_this.url());
         });
@@ -773,10 +779,14 @@ var DatabricksInstanceControl = (function () {
         append.className = "input-group-append";
         append.appendChild(this.span);
         append.appendChild(this.button);
+        var errorAppend = document.createElement('div');
+        errorAppend.className = "col-12 error-group-append";
+        errorAppend.appendChild(this.error);
         var host = document.createElement('div');
         host.className = "col-sm-6 input-group";
         host.appendChild(this.select);
         host.appendChild(append);
+        host.appendChild(errorAppend);
         control.addControl(host);
         return control.host;
     };
@@ -841,6 +851,11 @@ var DatabricksInstanceControl = (function () {
             this.span.style.display = instance.authenticated ? '' : 'none';
             this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
         }
+    };
+    DatabricksInstanceControl.prototype.setError = function (err) {
+        this.error.style.display = err ? '' : 'none';
+        this.error.ariaHidden = err ? 'false' : 'true';
+        this.error.textContent = err ? err.message : '';
     };
     return DatabricksInstanceControl;
 }());

@@ -834,6 +834,7 @@ test('test that the Databricks dropdown widget works as expected', done => {
         const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
         const signIn = within(databricksWorkspace).getByText('Sign In') as HTMLButtonElement;
         const signedIn = within(databricksWorkspace).getByText('Signed In') as HTMLSpanElement;
+        const errorMessage = document.querySelector('.input-error') as HTMLParagraphElement;
 
         // For an authenticated instance, the "sign in" button is hidden and the
         // "signed in" element is shown instead.
@@ -842,6 +843,7 @@ test('test that the Databricks dropdown widget works as expected', done => {
         expect(signIn.disabled).toBe(true);
         expect(signedIn.style.display).not.toBe('none');
         expect(signedIn.ariaHidden).toBe('false');
+        expect(errorMessage).not.toBeVisible();
 
         // For an unauthenticated instance, the reverse is true.
         userEvent.selectOptions(databricksSelect, 'https://example.cloud.databricks.com');
@@ -854,6 +856,8 @@ test('test that the Databricks dropdown widget works as expected', done => {
         userEvent.click(signIn);
         expect(within(databricksWorkspace).getByText('Signing In...')).toBeInTheDocument();
         await within(databricksWorkspace).findByText('Retry');
+        expect(errorMessage).toBeVisible();
+        expect(errorMessage.textContent).toBe('Sign-in is not supported');
 
         // Signing in successfully should hide the sign-in button.
         userEvent.selectOptions(databricksSelect, 'https://example2.cloud.databricks.com');
@@ -863,6 +867,7 @@ test('test that the Databricks dropdown widget works as expected', done => {
           expect(signIn.disabled).toBe(true);
           expect(signedIn.style.display).not.toBe('none');
           expect(signedIn.ariaHidden).toBe('false');
+          expect(errorMessage).not.toBeVisible();
         });
 
         done();

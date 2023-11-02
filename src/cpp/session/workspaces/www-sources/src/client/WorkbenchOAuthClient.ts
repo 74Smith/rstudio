@@ -115,10 +115,7 @@ export class WorkbenchOAuthClient {
     if (response.status !== 200) {
       throw Error(`Failed to exchange authorization code: ${response.statusText}`);
     }
-    interface CodeResult {
-      code: string;
-    }
-    let result: any = {};
+    let result: ErrorResult;
     try {
       result = await response.json();
     } catch (err) {

@@ -232,10 +232,12 @@ declare class DatabricksInstanceControl {
     url(): string | null;
     private onTriggerSignIn;
     private restyleForUrl;
+    private setError;
     private instances;
     private select;
     private button;
     private span;
+    private error;
 }
 declare class LauncherUI {
     readonly host: HTMLElement;

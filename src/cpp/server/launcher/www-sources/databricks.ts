@@ -45,13 +45,13 @@ class DatabricksInstanceControl {
       button.textContent = 'Sign In';
       button.onclick = (e: MouseEvent) => {
          e.preventDefault();
+         this.setError(null);
          button.disabled = true;
          button.textContent = 'Signing In...';
          this.onTriggerSignIn().catch((e) => {
              button.disabled = false;
              button.textContent = 'Retry';
-             // TODO: Is there a better way to surface errors to the user?
-             console.error(e);
+             this.setError(e);
          });
       };
       this.button = button;
@@ -60,6 +60,11 @@ class DatabricksInstanceControl {
       span.className = 'input-group-text';
       span.textContent = 'Signed In';
       this.span = span;
+
+      let error = <HTMLParagraphElement> document.createElement('small');
+      error.className = 'input-error';
+      this.error = error;
+      this.setError(null);
 
       select.addEventListener('change', () => {
          this.restyleForUrl(this.url());
@@ -72,10 +77,15 @@ class DatabricksInstanceControl {
       append.appendChild(this.span);
       append.appendChild(this.button);
 
+      let errorAppend = document.createElement('div');
+      errorAppend.className = "col-12 error-group-append";
+      errorAppend.appendChild(this.error);
+
       let host = document.createElement('div');
       host.className = "col-sm-6 input-group";
       host.appendChild(this.select);
       host.appendChild(append);
+      host.appendChild(errorAppend);
 
       control.addControl(host);
       return control.host;
@@ -139,8 +149,15 @@ class DatabricksInstanceControl {
       }
    }
 
+   private setError(err: Error | null): void {
+      this.error.style.display = err ? '' : 'none';
+      this.error.ariaHidden = err ? 'false' : 'true';
+      this.error.textContent = err ? err.message : '';
+   }
+
    private instances: DatabricksInstance[];
    private select: HTMLSelectElement = null;
    private button: HTMLButtonElement = null;
    private span: HTMLElement = null;
+   private error: HTMLElement = null;
 }
