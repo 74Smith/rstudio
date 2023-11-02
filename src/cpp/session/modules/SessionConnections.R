@@ -32,7 +32,7 @@
    .rs.validateParams(connection, 
        c("type", "host", "displayName", "connectCode"),
        "character")
-   .rs.validateParams(connection, "icon", "character", optional = TRUE)
+   .rs.validateParams(connection, c("icon", "clusterId"), "character", optional = TRUE)
    .rs.validateParams(connection, 
        c("disconnect", "listObjects", "listColumns", "previewObject"),
        "function")
@@ -191,6 +191,12 @@ assign(".rs.activeConnections",
       objectTypes <- lapply(names(objectTree), function(name) {
          promote(name, objectTree[[name]])
       })[[1]]
+
+      # extract the cluster id from the connectionObject, if it exists
+      clusterId <- ""
+      if (!is.null(connectionObject) && !is.na(connectionObject$cluster_id)) {
+         clusterId <- connectionObject$cluster_id
+      }
       
       # manufacture and validate object representing this connection
       connection <- list(
@@ -205,6 +211,7 @@ assign(".rs.activeConnections",
          listColumns      = listColumns,     # list columns of a data object
          previewObject    = previewObject,   # preview an object
          actions          = actions,         # list of actions possible on conn
+         clusterId        = clusterId,       # the cluster id for this connection, or empty string
          connectionObject = connectionObject # raw connection object
       )
       class(connection) <- "rstudioConnection"
@@ -1023,4 +1030,39 @@ options(
    list(
       warning = connectionsWarning
    )
+})
+
+###########
+# PRO-ONLY
+###########
+
+.rs.addJsonRpcHandler("get_new_connection_context_databricks", function() {
+   # [depends on sparklyr/pysparklyr]
+   # TODO: replace the below 'package' and 'name' with the actual values
+   # defined by the connections contract (provided by sparklyr/pysparklyr)
+   # it will likely be something like:
+   # package <- "pysparklyr"
+   # name <- "Databricks"
+   # For now, we borrow the values from the sparklyr Spark snippet
+   package <- "sparklyr"
+   name <- "Spark"
+
+   connectionsList <- Filter(
+      function(e)
+        identical(as.character(e$package), as.character(package)) &
+        identical(as.character(e$name), as.character(name)),
+      .rs.rpc.get_new_connection_context()$connectionsList
+   )
+
+   if (length(connectionsList) != 1) {
+      return(.rs.error(
+         "Connection for package ", package, " and name ", name, " is not registered"
+      ))
+   }
+
+   context <- list(
+      connectionsList = unname(connectionsList)
+   )
+
+   context
 })

@@ -35,6 +35,24 @@ public interface DatabricksConstants extends com.google.gwt.i18n.client.Messages
     String databricksPaneDependenciesNotInstalled();
 
     /**
+     * Translated "Required Databricks Connect dependencies are not installed.".
+     *
+     * @return translated "Required Databricks Connect dependencies are not installed."
+     */
+    @DefaultMessage("Required Databricks Connect dependencies are not installed.")
+    @Key("databricksConnectDependenciesNotInstalled")
+    String databricksConnectDependenciesNotInstalled();
+
+    /**
+     * Translated "In order to create a new Databricks connection, the required dependencies must be installed.".
+     *
+     * @return translated "In order to create a new Databricks connection, the required dependencies must be installed."
+     */
+    @DefaultMessage("In order to create a new Databricks connection, the required dependencies must be installed.")
+    @Key("databricksConnectDependenciesNotInstalledDetail")
+    String databricksConnectDependenciesNotInstalledDetail();
+
+    /**
      * Translated "Install Dependencies".
      * 
      * @return translated "Install Dependencies"
@@ -42,4 +60,49 @@ public interface DatabricksConstants extends com.google.gwt.i18n.client.Messages
     @DefaultMessage("Install Dependencies")
     @Key("databricksPaneInstallDependencies")
     String databricksPaneInstallDependencies();
+
+    /**
+     * Translated "Preparing Databricks Connection Info...".
+     * 
+     * @return translated "Preparing Databricks Connection Info..."
+     */
+    @DefaultMessage("Preparing Databricks Connection Info...")
+    @Key("databricksPreparingConnectionInfo")
+    String databricksPreparingConnectionInfo();
+
+    /**
+     * Translated "Failed to create Databricks Connection dialog".
+     * 
+     * @return translated "Failed to create Databricks Connection dialog"
+     */
+    @DefaultMessage("Failed to create Databricks Connection dialog")
+    @Key("databricksFailedToCreateConnectionDialog")
+    String databricksFailedToCreateConnectionDialog();
+
+    /**
+     * Translated "Restart R Session".
+     * 
+     * @return translated "Restart R Session"
+     */
+    @DefaultMessage("Restart R Session")
+    @Key("databricksRestartRSession")
+    String databricksRestartRSession();
+
+    /**
+     * Translated "To complete dependency installation, the R Session needs to be restarted before creating a new Databricks connection. Restart now?".
+     * 
+     * @return translated "To complete dependency installation, the R Session needs to be restarted before creating a new Databricks connection. Restart now?"
+     */
+    @DefaultMessage("Restart R Session")
+    @Key("databricksRestartRSessionDetail")
+    String databricksRestartRSessionDetail();
+
+    /**
+     * Translated "New Databricks Connection for \"{0}\"".
+     * @param clusterName Name of cluster to connect to
+     * @return translated "New Databricks Connection for \"{0}\""
+     */
+    @DefaultMessage("New Databricks Connection for \"{0}\"")
+    @Key("databricksNewConnectionForCluster")
+    String databricksNewConnectionForCluster(String clusterName);
 }

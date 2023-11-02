@@ -16,7 +16,14 @@
 package org.rstudio.studio.client.workbench.views.databricks.model;
 
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.workbench.views.connections.model.Connection;
+import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
 
-public interface DatabricksServerOperations {
+import com.google.gwt.core.client.JsArray;
+
+public interface DatabricksServerOperations
+{
     void performDatabricksRequest(DatabricksRequest dro, ServerRequestCallback<DatabricksResponse> requestCallback);
+    void getDatabricksConnections(boolean activeConnectionsOnly, ServerRequestCallback<JsArray<Connection>> callback);
+    void getNewConnectionContextDatabricks(ServerRequestCallback<NewConnectionContext> callback);
 }

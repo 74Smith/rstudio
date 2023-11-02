@@ -86,13 +86,26 @@ struct Connection
               const std::vector<ConnectionAction>& actions,
               const std::vector<ConnectionObjectType>& objectTypes,
               double lastUsed)
+      : Connection(id, connectCode, displayName, icon, actions, objectTypes, lastUsed, "")
+   {
+   }
+
+   Connection(const ConnectionId& id,
+              const std::string& connectCode,
+              const std::string& displayName,
+              const std::string& icon,
+              const std::vector<ConnectionAction>& actions,
+              const std::vector<ConnectionObjectType>& objectTypes,
+              double lastUsed,
+              const std::string& clusterId)
       : id(id),
         connectCode(connectCode),
         displayName(displayName),
         icon(icon),
         actions(actions),
         objectTypes(objectTypes),
-        lastUsed(lastUsed)
+        lastUsed(lastUsed),
+        clusterId(clusterId)
    {
    }
 
@@ -105,6 +118,7 @@ struct Connection
    std::vector<ConnectionAction> actions;
    std::vector<ConnectionObjectType> objectTypes;
    double lastUsed;
+   std::string clusterId;
 };
 
 core::json::Object connectionIdJson(const ConnectionId& id);

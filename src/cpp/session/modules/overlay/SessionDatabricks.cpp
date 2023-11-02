@@ -17,6 +17,8 @@
 #include <session/SessionOptionsOverlay.hpp>
 #include <session/SessionModuleContext.hpp>
 #include <session/SessionServerRpc.hpp>
+#include "../connections/Connection.hpp"
+#include "../connections/SessionConnections.hpp"
 
 #include <shared_core/Error.hpp>
 #include <shared_core/json/Json.hpp>
@@ -32,6 +34,7 @@
 #include "session-config.h"
 
 using namespace rstudio::core;
+using namespace rstudio::session::modules::connections;
 namespace rstudio {
 namespace session {
 namespace modules {
@@ -79,6 +82,132 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
    jsonResult["response"] = databricksResult;
    pResponse->setResult(jsonResult);
    return core::Success();
+}
+
+Error databricksGetClusterIds(std::set<std::string>* pClusterIds) {
+   json::JsonRpcRequest databricksReq;
+   databricksReq.method = "databricks_request";
+   databricksReq.params.push_back(json::Value("api/2.0/clusters/list"));
+   databricksReq.params.push_back(json::Value("GET"));
+   databricksReq.params.push_back(json::Value("{}"));
+
+   json::JsonRpcResponse databricksRes;
+   Error error = databricksGetRpc(databricksReq, &databricksRes);
+   if (error)
+      return error;
+
+   if (!databricksRes.result().isObject())
+      return Error(json::errc::ParseError, "Databricks response is not an object.", ERROR_LOCATION);
+
+   std::string databricksResString;
+   error = json::readObject(databricksRes.result().getObject(), "response", databricksResString);
+   if (error)
+      return error;
+
+   json::Object databricksObj;
+   error = databricksObj.parse(databricksResString);
+   if (error)
+      return error;
+
+   json::Array clustersArr;
+   error = json::readObject(databricksObj, "clusters", clustersArr);
+   if (error)
+      return error;
+
+   for (auto&& cluster : clustersArr)
+   {
+      if (!cluster.isObject())
+      {
+         LOG_DEBUG_MESSAGE("Cluster is not an object. Skipping.");
+         continue;
+      }
+      std::string clusterId;
+      error = json::readObject(cluster.getObject(), "cluster_id", clusterId);
+      if (error) {
+         LOG_DEBUG_MESSAGE("Cluster has a malformed cluster id. Skipping.");
+         continue;
+      }
+      pClusterIds->insert(clusterId);
+   }
+   return Success();
+}
+
+Error databricksGetConnections(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
+   std::string activeConnectionsOnly;
+   Error error = json::readParams(request.params, &activeConnectionsOnly);
+   if (error)
+      return error;
+
+   // Retrieve the list of Databricks cluster ids
+   std::set<std::string> clusterIds;
+   error = databricksGetClusterIds(&clusterIds);
+   if (error)
+      return error;
+
+   // Check if we are only returning active connections
+   const bool activeOnly = activeConnectionsOnly == "true";
+   json::Array activeConnectionsJson;
+   if (activeOnly)
+      activeConnectionsJson = activeConnectionsAsJson();
+
+   // Filter out non-databricks connections and connections that are not active (if applicable)
+   json::Array connectionsJson = connectionsAsJson();
+   json::Array connectionsJsonFiltered;
+   for (auto&& connectionJson : connectionsJson)
+   {
+      if (!connectionJson.isObject())
+      {
+         LOG_DEBUG_MESSAGE("Connection is not an object. Skipping.");
+         continue;
+      }
+
+      Connection connection;
+      const json::Object& connectionObj = connectionJson.getObject();
+      error = connectionFromJson(connectionObj, &connection);
+      if (error)
+         continue;
+
+      // Skip non-databricks connections
+      if (connection.clusterId.empty() || clusterIds.find(connection.clusterId) == clusterIds.end())
+         continue;
+
+      // Skip non-active connections if applicable
+      if (activeOnly)
+      {
+         bool hasActiveConnection = false;
+         for (auto&& activeConnectionIdJson : activeConnectionsJson)
+         {
+            if (!activeConnectionIdJson.isObject())
+            {
+               LOG_DEBUG_MESSAGE("Connection Id is not an object. Skipping.");
+               continue;
+            }
+            ConnectionId connectionId;
+            const json::Object& activeConnectionObj = activeConnectionIdJson.getObject();
+            error = connectionIdFromJson(activeConnectionObj, &connectionId);
+            if (error)
+               continue;
+
+            if (hasConnectionId(connectionId, connectionObj))
+            {
+               hasActiveConnection = true;
+               break;
+            }
+         }
+         if (!hasActiveConnection)
+            continue;
+      }
+
+      connectionsJsonFiltered.push_back(connectionObj);
+   }
+
+   if (connectionsJsonFiltered.getSize() == 0)
+   {
+      LOG_DEBUG_MESSAGE("No Databricks connections found.");
+   }
+
+   pResponse->setResult(connectionsJsonFiltered);
+   return Success();
 }
 
 bool databricksEnabled()
@@ -264,6 +393,7 @@ core::Error initialize()
    core::ExecBlock initBlock;
    initBlock.addFunctions()
      (boost::bind(module_context::registerRpcMethod, "databricks_request", databricksGetRpc))
+     (boost::bind(module_context::registerRpcMethod, "databricks_get_connections", databricksGetConnections))
      (boost::bind(module_context::sourceModuleRFile, "SessionDatabricks.R"))
    ;
    return initBlock.execute();

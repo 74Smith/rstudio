@@ -1,5 +1,5 @@
 /*
- * DatabricksThemeResponseParams.java
+ * DatabricksThemeParams.java
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -19,10 +19,11 @@ import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksThem
 
 import com.google.gwt.core.client.JavaScriptObject;
 
-public class DatabricksThemeResponseParams extends JavaScriptObject {
-   protected DatabricksThemeResponseParams() {}
+public class DatabricksThemeParams extends JavaScriptObject
+{
+   protected DatabricksThemeParams() {}
 
-   public static native DatabricksThemeResponseParams create() /*-{
+   public static native DatabricksThemeParams create() /*-{
       return {};
    }-*/;
 

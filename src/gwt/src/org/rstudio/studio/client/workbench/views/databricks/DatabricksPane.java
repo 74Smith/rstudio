@@ -20,23 +20,39 @@ import java.util.Arrays;
 import java.util.List;
 
 import com.google.gwt.core.client.JsonUtils;
+
+import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.widget.InfoBar;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
+import org.rstudio.core.client.widget.ProgressIndicator;
+import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.core.client.widget.RStudioThemedFrame;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.AutoGlassPanel;
+import org.rstudio.studio.client.common.DelayedProgressRequestCallback;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.dependencies.DependencyManager;
+import org.rstudio.studio.client.server.ServerError;
+import org.rstudio.studio.client.server.ServerRequestCallback;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.ui.WorkbenchPane;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksUiRpcMessage;
+import org.rstudio.studio.client.workbench.views.connections.events.ActiveConnectionsChangedEvent;
+import org.rstudio.studio.client.workbench.views.connections.events.PerformConnectionEvent;
+import org.rstudio.studio.client.workbench.views.connections.model.Connection;
+import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
+import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksCurrentConnectionsParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogRequestParams;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksDialogResponseParams;
-import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeResponseParams;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksInitResponseParams;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksNewConnectionRequestParams;
+import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksThemeParams;
 import org.rstudio.studio.client.workbench.views.databricks.model.*;
 import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksTheme;
 import org.rstudio.studio.client.workbench.views.databricks.theme.DatabricksThemeCreator;
@@ -45,6 +61,8 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.events.Edit
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
+import com.google.gwt.core.client.JsArray;
+import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
@@ -88,12 +106,15 @@ public class DatabricksPane extends WorkbenchPane
     * If the user declines to install the dependencies, an info bar will be displayed
     * and the Databricks pane will not be initialized.
     */
-   protected void initDatabricksPane() {
+   protected void initDatabricksPane()
+   {
       dependencies_.withDatabricks(
          () -> {
             remove(infoBar_);
             ensureWidget();
             initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
+            setConnectionsChangedHandler();
+            setThemeChangedHandler();
          },
          () -> {
             infoBar_.setVisible(true);
@@ -118,8 +139,21 @@ public class DatabricksPane extends WorkbenchPane
       return new AutoGlassPanel(frame_);
    }
 
-   private void setThemeChangedHandler() {
-      if (!themeHandlerInitialized_) {
+   private void setConnectionsChangedHandler()
+   {
+      if (!connectionsHandlerInitialized_)
+      {
+         connectionsHandlerInitialized_ = true;
+         registrations_.add(eventBus_.addHandler(ActiveConnectionsChangedEvent.TYPE,
+            (ActiveConnectionsChangedEvent event) -> syncConnections("", true)
+         ));
+      }
+   }
+
+   private void setThemeChangedHandler()
+   {
+      if (!themeHandlerInitialized_)
+      {
          themeHandlerInitialized_ = true;
          registrations_.add(eventBus_.addHandler(EditorThemeChangedEvent.TYPE, 
             (EditorThemeChangedEvent event) -> syncTheme("")
@@ -127,9 +161,135 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
+   private void createConnection(DatabricksNewConnectionRequestParams params)
+   {
+      // [depends on sparklyr/pysparklyr]
+      // TODO: update the mininum version for sparklyr/pysparklyr in src/cpp/session/resources/dependencies/r-packages.json.
+      //   - ensure the minimum version of sparklyr/pysparklyr is where the connection snippet is available
+      boolean dependenciesSatisfied = dependencies_.dependenciesSatisfied("databricks_connect");
+
+      if (dependenciesSatisfied)
+      {
+         server_.getNewConnectionContextDatabricks(
+            new DelayedProgressRequestCallback<NewConnectionContext>(constants_.databricksPreparingConnectionInfo())
+         {
+            @Override
+            protected void onSuccess(final NewConnectionContext context)
+            {
+               DatabricksConnectionDialog dialog = new DatabricksConnectionDialog(
+                  params,
+                  context,
+                  new ProgressOperationWithInput<ConnectionOptions>()
+                  {
+                     @Override
+                     public void execute(ConnectionOptions result,
+                                       ProgressIndicator indicator)
+                     {
+                        indicator.onCompleted();
+
+                        eventBus_.fireEvent(new PerformConnectionEvent(
+                           result.getConnectVia(),
+                           result.getConnectCode())
+                        );
+                     }
+                  }
+               );
+               dialog.showModal();
+            }
+
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+               globalDisplay_.showErrorMessage(constants_.databricksFailedToCreateConnectionDialog(), error.getMessage());
+            }
+         });
+      }
+      else
+      {
+         dependencies_.withDatabricksConnect(
+            () ->
+            {
+               globalDisplay_.showYesNoMessage(
+                  GlobalDisplay.MSG_QUESTION,
+                  constants_.databricksRestartRSession(),
+                  constants_.databricksRestartRSessionDetail(),
+                  () -> commands_.restartR().execute(),
+                  true);
+            },
+            () ->
+            {
+               globalDisplay_.showErrorMessage(
+                  constants_.databricksConnectDependenciesNotInstalled(),
+                  constants_.databricksConnectDependenciesNotInstalledDetail()
+               );
+            }
+         );
+      }
+   }
+
+   private void initConnections(String id)
+   {
+      DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
+      initParams.setStateControls("enabled");
+      initParams.setConnections("enabled");
+      postMessage(
+         frame_.getWindow(),
+         GWT.getHostPageBaseURL(),
+         DatabricksUiRpcMessage.createResponse(initParams, id)
+      );
+   }
+
+   /**
+    * Retrieve the current connections from the server and send the corresponding
+    * Databricks cluster IDs to the Databricks UI.
+    * @param id the id of the message to send back to the Databricks UI
+    * @param activeConnectionsOnly whether to only retrieve active connections (i.e. the
+    *                              connection is active in the Connections Pane)
+    */
+   private void syncConnections(String id, boolean activeConnectionsOnly)
+   {
+      server_.getDatabricksConnections(activeConnectionsOnly, new ServerRequestCallback<JsArray<Connection>>()
+      {
+         @Override
+         public void onResponseReceived(JsArray<Connection> response)
+         {
+            // Extract the cluster IDs from the connections
+            ArrayList<Connection> connectionsList = JsArrayUtil.toArrayList(response);
+            JsArrayString clusterIds = JavaScriptObject.createArray().cast();
+            connectionsList.forEach((connection) ->
+            {
+               String clusterId = connection.getClusterId();
+               if (clusterId != null && !clusterId.trim().isEmpty())
+               {
+                  clusterIds.push(clusterId);
+               }
+            });
+
+            DatabricksCurrentConnectionsParams connections = DatabricksCurrentConnectionsParams.create();
+            connections.setClusterIds(clusterIds);
+            DatabricksUiRpcMessage connectionsMessage = id.equals("")
+               ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.CURRENT_CONNECTIONS, connections, "")
+               : DatabricksUiRpcMessage.createResponse(connections, id);
+
+               postMessage(
+               frame_.getWindow(),
+               GWT.getHostPageBaseURL(),
+               connectionsMessage
+            );
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+         }
+      });
+   }
+
    private void syncTheme(String id)
    {
-      DatabricksThemeResponseParams themeParams = DatabricksThemeResponseParams.create();
+      DatabricksThemeParams themeParams = DatabricksThemeParams.create();
       DatabricksTheme databricksTheme = DatabricksThemeCreator.create(uiPrefs_);
       themeParams.setTheme(databricksTheme);
       JavaScriptObject theme = themeParams.getTheme();
@@ -137,7 +297,7 @@ public class DatabricksPane extends WorkbenchPane
       DatabricksUiRpcMessage themeMessage = id.equals("")
          ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.THEME, theme, "")
          : DatabricksUiRpcMessage.createResponse(theme, id);
-
+      
       postMessage(
          frame_.getWindow(),
          GWT.getHostPageBaseURL(),
@@ -148,7 +308,6 @@ public class DatabricksPane extends WorkbenchPane
    private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
       var self = this;
       var callback = $entry(function(event) {
-
          var eventMethod = event.data.method;
          if (eventMethod && !eventMethod.startsWith(rpcPrefix)) {
             console.error("[ide] databricks prefix missing: " + event.data.method + " does not start with " + rpcPrefix);
@@ -178,9 +337,11 @@ public class DatabricksPane extends WorkbenchPane
       String origin = GWT.getHostPageBaseURL();
 
       switch (method) {
+         case DatabricksMessageMethod.INIT:
+            initConnections(id);
+            return;
          case DatabricksMessageMethod.THEME:
             syncTheme(id);
-            setThemeChangedHandler();
             return;
          case DatabricksMessageMethod.DIALOG:
             DatabricksDialogRequestParams params = message.getParams().cast();
@@ -224,6 +385,15 @@ public class DatabricksPane extends WorkbenchPane
                0
             );
             return;
+         case DatabricksMessageMethod.NEW_CONNECTION:
+            createConnection(message.getParams().cast());
+            return;
+         case DatabricksMessageMethod.CURRENT_CONNECTIONS:
+            syncConnections(id, true);
+            return;
+         /**
+          * Databricks API Proxy Requests below
+          */
          case DatabricksMessageMethod.LIST_CLUSTERS:
             // https://docs.databricks.com/api/workspace/clusters/list
             DatabricksRequest req = DatabricksRequest.create("api/2.0/clusters/list", "GET", "{}");
@@ -273,6 +443,7 @@ public class DatabricksPane extends WorkbenchPane
    private final DatabricksUIPrefs uiPrefs_;
    private final HandlerRegistrations registrations_ = new HandlerRegistrations();
    private boolean themeHandlerInitialized_ = false;
+   private boolean connectionsHandlerInitialized_ = false;
    private final EventBus eventBus_;
    private final GlobalDisplay globalDisplay_;
    private final InfoBar infoBar_;
