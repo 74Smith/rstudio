@@ -102,6 +102,8 @@ interface OAuthClient {
     startAuthCodeFlow(): Promise<void>;
 }
 interface DatabricksInstance {
+    name: string;
+    display_name?: string;
     url: string;
     authenticated: boolean;
     oauth_client?: OAuthClient;
@@ -229,15 +231,16 @@ declare class DatabricksInstanceControl {
     constructor(instances: DatabricksInstance[], defaultInstance: string | null);
     make(options: LauncherUIOptions): HTMLElement;
     isNone(): boolean;
-    url(): string | null;
+    instance(): DatabricksInstance | null;
     private onTriggerSignIn;
-    private restyleForUrl;
+    private restyle;
     private setError;
     private instances;
     private select;
     private button;
     private span;
     private error;
+    onChange: () => void;
 }
 declare class LauncherUI {
     readonly host: HTMLElement;

@@ -804,15 +804,18 @@ class DatabricksHomepageClient extends OfflineModel {
   public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
     return [
       {
+        name: 'ADB Example',
         url: 'https://adb-example.azuredatabricks.net',
         authenticated: true
       },
       {
+        name: 'Example',
         url: 'https://example.cloud.databricks.com',
         authenticated: false,
         oauth_client: new FailingOAuthClient()
       },
       {
+        name: 'Example 2',
         url: 'https://example2.cloud.databricks.com',
         authenticated: false,
         oauth_client: new SucceedingOAuthClient()

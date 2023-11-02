@@ -352,7 +352,9 @@ class LauncherUI {
          this.databricksInstance = new DatabricksInstanceControl(
             this.input.databricks_instances,
             this.input.default_databricks_instance);
-
+         this.databricksInstance.onChange = () => {
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         }
          form.appendChild(this.databricksInstance.make(this.uiOptions));
       }
 
@@ -829,7 +831,7 @@ class LauncherUI {
 
       // Populate the Databricks instance URL, if present
       if (this.databricksInstance && !this.databricksInstance.isNone()) {
-         spec.databricks_instance = this.databricksInstance.url();
+         spec.databricks_instance = this.databricksInstance.instance().url;
       }
 
       // Handle resource profiles and their interaction with limits.

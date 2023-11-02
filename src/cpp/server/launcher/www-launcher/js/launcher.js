@@ -727,26 +727,34 @@ var DatabricksInstanceControl = (function () {
         this.button = null;
         this.span = null;
         this.error = null;
+        this.onChange = null;
         this.instances = instances;
     }
     DatabricksInstanceControl.prototype.make = function (options) {
         var _this = this;
+        var _a;
+        var prettifyName = function (p) {
+            return p.replace(/[-_]/g, " ").replace(/(^|\s)\S/g, function (t) { return t.toUpperCase(); });
+        };
         var control = new LabeledFormControl(options, 'Databricks Workspace');
         var select = document.createElement('select');
         select.className = options.select_class;
         select.id = control.controlId;
-        var urls = this.instances.map(function (i) { return i.url; });
-        urls.push('None');
-        for (var _i = 0, urls_1 = urls; _i < urls_1.length; _i++) {
-            var url = urls_1[_i];
-            var option = document.createElement('option');
-            option.value = url;
-            option.text = url;
-            if (this.defaultInstance === url) {
-                option.selected = true;
+        for (var _i = 0, _b = this.instances; _i < _b.length; _i++) {
+            var instance = _b[_i];
+            var option_1 = document.createElement('option');
+            option_1.value = instance.url;
+            var instanceDisplayName = (_a = instance.display_name) !== null && _a !== void 0 ? _a : prettifyName(instance.name);
+            option_1.text = instanceDisplayName + ' (' + instance.url + ')';
+            if (this.defaultInstance === instance.url) {
+                option_1.selected = true;
             }
-            select.add(option);
+            select.add(option_1);
         }
+        var option = document.createElement('option');
+        option.value = 'None';
+        option.text = 'None';
+        select.add(option);
         var button = document.createElement('button');
         button.className = 'btn btn-primary';
         button.textContent = 'Sign In';
@@ -756,9 +764,11 @@ var DatabricksInstanceControl = (function () {
             button.disabled = true;
             button.textContent = 'Signing In...';
             _this.onTriggerSignIn().catch(function (e) {
+                var _a;
                 button.disabled = false;
-                button.textContent = 'Retry';
+                button.textContent = "Retry";
                 _this.setError(e);
+                (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this);
             });
         };
         this.button = button;
@@ -771,10 +781,13 @@ var DatabricksInstanceControl = (function () {
         this.error = error;
         this.setError(null);
         select.addEventListener('change', function () {
-            _this.restyleForUrl(_this.url());
+            var _a;
+            _this.setError(null);
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this);
+            _this.restyle(_this.instance());
         });
         this.select = select;
-        this.restyleForUrl(this.url());
+        this.restyle(this.instance());
         var append = document.createElement('div');
         append.className = "input-group-append";
         append.appendChild(this.span);
@@ -794,63 +807,48 @@ var DatabricksInstanceControl = (function () {
         var _a, _b;
         return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value) === 'None') !== null && _b !== void 0 ? _b : false;
     };
-    DatabricksInstanceControl.prototype.url = function () {
-        var _a;
+    DatabricksInstanceControl.prototype.instance = function () {
+        var _this = this;
         if (this.isNone()) {
             return null;
         }
-        return (_a = this.select) === null || _a === void 0 ? void 0 : _a.value;
+        var instance = this.instances.find(function (x) { var _a; return x.url === ((_a = _this.select) === null || _a === void 0 ? void 0 : _a.value); });
+        return instance === undefined ? null : instance;
     };
     DatabricksInstanceControl.prototype.onTriggerSignIn = function () {
         return __awaiter(this, void 0, void 0, function () {
-            var url, instance, i;
+            var instance;
             return __generator(this, function (_a) {
                 switch (_a.label) {
                     case 0:
-                        url = this.url();
-                        if (!url) {
-                            return [2];
-                        }
-                        instance = this.instances.find(function (x) { return x.url === url; });
-                        if (instance === undefined || !instance.oauth_client) {
+                        instance = this.instance();
+                        if (!instance) {
                             return [2];
                         }
                         return [4, instance.oauth_client.startAuthCodeFlow()];
                     case 1:
                         _a.sent();
-                        for (i = 0; i < this.instances.length; i++) {
-                            if (this.instances[i].url !== url) {
-                                continue;
-                            }
-                            this.instances[i].authenticated = true;
-                            break;
-                        }
-                        this.restyleForUrl(url);
+                        instance.authenticated = true;
+                        this.restyle(instance);
                         return [2];
                 }
             });
         });
     };
-    DatabricksInstanceControl.prototype.restyleForUrl = function (url) {
-        if (url === null) {
+    DatabricksInstanceControl.prototype.restyle = function (instance) {
+        if (instance === null) {
             this.button.style.display = 'none';
             this.button.ariaHidden = 'true';
             this.span.style.display = 'none';
             this.span.ariaHidden = 'true';
             return;
         }
-        for (var _i = 0, _a = this.instances; _i < _a.length; _i++) {
-            var instance = _a[_i];
-            if (instance.url !== url) {
-                continue;
-            }
-            this.button.disabled = instance.authenticated || !instance.oauth_client;
-            this.button.textContent = 'Sign In';
-            this.button.style.display = instance.authenticated ? 'none' : '';
-            this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
-            this.span.style.display = instance.authenticated ? '' : 'none';
-            this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
-        }
+        this.button.disabled = instance.authenticated || !instance.oauth_client;
+        this.button.textContent = 'Sign In';
+        this.button.style.display = instance.authenticated ? 'none' : '';
+        this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
+        this.span.style.display = instance.authenticated ? '' : 'none';
+        this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
     };
     DatabricksInstanceControl.prototype.setError = function (err) {
         this.error.style.display = err ? '' : 'none';
@@ -1088,6 +1086,10 @@ var LauncherUI = (function () {
         }
         if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
             this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
+            this.databricksInstance.onChange = function () {
+                var _a;
+                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+            };
             form.appendChild(this.databricksInstance.make(this.uiOptions));
         }
         this.options = document.createElement('fieldset');
@@ -1441,7 +1443,7 @@ var LauncherUI = (function () {
             spec.aws_role = this.awsRole.value;
         }
         if (this.databricksInstance && !this.databricksInstance.isNone()) {
-            spec.databricks_instance = this.databricksInstance.url();
+            spec.databricks_instance = this.databricksInstance.instance().url;
         }
         if (this.resourceProfile) {
             spec.resource_profile = this.resourceProfile.profile();

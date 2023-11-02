@@ -103,6 +103,8 @@ interface OAuthClient {
 }
 
 interface DatabricksInstance {
+   name: string;
+   display_name?: string;
    url: string;
    authenticated: boolean;
    oauth_client?: OAuthClient;

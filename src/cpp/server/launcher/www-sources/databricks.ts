@@ -22,23 +22,28 @@ class DatabricksInstanceControl {
    }
 
    make(options: LauncherUIOptions): HTMLElement {
+      var prettifyName = (p) =>
+        p.replace(/[-_]/g, " ").replace(/(^|\s)\S/g, (t) => t.toUpperCase());
       let control = new LabeledFormControl(options, 'Databricks Workspace');
       let select = <HTMLSelectElement> document.createElement('select');
       select.className = options.select_class;
       select.id = control.controlId;
 
-      let urls: string[] = this.instances.map(i => i.url);
-      urls.push('None'); // Always give users an escape hatch.
-
-      for (let url of urls) {
+      for (let instance of this.instances) {
          let option = <HTMLOptionElement> document.createElement('option');
-         option.value = url;
-         option.text = url;
-         if (this.defaultInstance === url) {
+         option.value = instance.url;
+         const instanceDisplayName = instance.display_name ?? prettifyName(instance.name);
+         option.text = instanceDisplayName + ' (' + instance.url + ')'; 
+         if (this.defaultInstance === instance.url) {
             option.selected = true;
          }
          select.add(option);
       }
+
+      let option = <HTMLOptionElement> document.createElement('option');
+      option.value = 'None';
+      option.text = 'None';
+      select.add(option);
 
       let button = <HTMLButtonElement> document.createElement('button');
       button.className = 'btn btn-primary';
@@ -49,9 +54,12 @@ class DatabricksInstanceControl {
          button.disabled = true;
          button.textContent = 'Signing In...';
          this.onTriggerSignIn().catch((e) => {
-             button.disabled = false;
-             button.textContent = 'Retry';
-             this.setError(e);
+            button.disabled = false;
+            button.textContent = "Retry";
+            this.setError(e);
+            // Trigger on change here so that the modal is resized to fit the
+            // error message.
+            this.onChange?.();
          });
       };
       this.button = button;
@@ -67,10 +75,12 @@ class DatabricksInstanceControl {
       this.setError(null);
 
       select.addEventListener('change', () => {
-         this.restyleForUrl(this.url());
+         this.setError(null);
+         this.onChange?.();
+         this.restyle(this.instance());
       });
       this.select = select;
-      this.restyleForUrl(this.url());
+      this.restyle(this.instance());
 
       let append = document.createElement('div');
       append.className = "input-group-append";
@@ -95,21 +105,17 @@ class DatabricksInstanceControl {
       return this.select?.value === 'None' ?? false;
    }
 
-   url(): string | null {
+   instance(): DatabricksInstance | null {
       if (this.isNone()) {
          return null;
       }
-      return this.select?.value
+      let instance = this.instances.find(x => x.url === this.select?.value);
+      return instance === undefined ? null : instance;
    }
 
    private async onTriggerSignIn() {
-      let url = this.url();
-      if (!url) {
-         return;
-      }
-      let instance = this.instances.find(x => x.url === url);
-      if (instance === undefined || !instance.oauth_client) {
-         // This should never happen.
+      let instance = this.instance();
+      if (!instance) {
          return;
       }
 
@@ -118,35 +124,25 @@ class DatabricksInstanceControl {
 
       // If sign-in is successful, mark the corresponding instance as
       // authenticated now.
-      for (let i = 0; i < this.instances.length; i++) {
-         if (this.instances[i].url !== url) {
-            continue;
-         }
-         this.instances[i].authenticated = true;
-         break;
-      }
-      this.restyleForUrl(url);
+      instance.authenticated = true;
+      this.restyle(instance);
    }
 
-   private restyleForUrl(url: string | null): void {
-      if (url === null) {
+   private restyle(instance: DatabricksInstance | null): void {
+
+      if (instance === null) {
          this.button.style.display = 'none';
          this.button.ariaHidden = 'true';
          this.span.style.display = 'none';
          this.span.ariaHidden = 'true';
          return;
       }
-      for (const instance of this.instances) {
-         if (instance.url !== url) {
-            continue;
-         }
-         this.button.disabled = instance.authenticated || !instance.oauth_client;
-         this.button.textContent = 'Sign In';
-         this.button.style.display = instance.authenticated ? 'none' : '';
-         this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
-         this.span.style.display = instance.authenticated ? '' : 'none';
-         this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
-      }
+      this.button.disabled = instance.authenticated || !instance.oauth_client;
+      this.button.textContent = 'Sign In';
+      this.button.style.display = instance.authenticated ? 'none' : '';
+      this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
+      this.span.style.display = instance.authenticated ? '' : 'none';
+      this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
    }
 
    private setError(err: Error | null): void {
@@ -160,4 +156,5 @@ class DatabricksInstanceControl {
    private button: HTMLButtonElement = null;
    private span: HTMLElement = null;
    private error: HTMLElement = null;
+   public onChange: () => void = null;
 }

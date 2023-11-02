@@ -17,11 +17,14 @@
 
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/Xdg.hpp>
 
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "ServerDatabricksAuth.hpp"
-#include "openid_auth/TokenStore.hpp"
+#include "../openid_auth/TokenStore.hpp"
+#include "DatabricksConfig.hpp"
+
 
 using namespace rstudio::core;
 using namespace rstudio::server::openid_auth;
@@ -30,12 +33,13 @@ namespace rstudio {
 namespace server {
 namespace databricks {
 
-namespace {
+static constexpr const char* kDatabricksConfigFile = "databricks.conf";
 
-// TODO: For now, there are no Databricks instances by default.
-std::vector<DatabricksInstance> s_instances;
-
-} // anonymous namespace
+DatabricksConfig& config()
+{
+   static DatabricksConfig s_config;
+   return s_config;
+}
 
 void handleListDatabricksInstances(const std::string& username,
                                    const http::Request& request,
@@ -56,9 +60,11 @@ void handleListDatabricksInstances(const std::string& username,
       return;
    }
 
+   const auto& instances = config().getInstances();
+
    // For each instance, check if we are already authenticated by looking for a
    // corresponding OAuth2 token in the database.
-   for (auto& it : s_instances)
+   for (const auto& it : instances)
    {
       const std::string issuer = it.url + "/oidc";
       std::set<std::string> scopes = it.scopes;
@@ -73,40 +79,37 @@ void handleListDatabricksInstances(const std::string& username,
       bool exists = false;
       error = oauthToken(username, issuer, scope, &token, &refreshToken, &expiry,
                          &exists, connection);
+      bool authenticated = false;
       if (error)
       {
          LOG_ERROR(error);
-         it.authenticated = false;
+         authenticated = false;
          continue;
       }
 
       if (!exists)
       {
-         it.authenticated = false;
+         authenticated = false;
          continue;
       }
 
       // Check for expiry.
-      it.authenticated = expiry > boost::posix_time::second_clock::universal_time();
+      authenticated = expiry > boost::posix_time::second_clock::universal_time();
+
+      config().setInstanceAuthenticated(it.url, username, authenticated);
    }
 
    // If there are no Databricks instances available, inform the client via the
    // 'false' result.
    json::JsonRpcResponse response;
-   response.setResult(!s_instances.empty());
-   if (s_instances.empty())
+   response.setResult(!instances.empty());
+   if (instances.empty())
    {
       json::setJsonRpcResponse(response, pResponse);
       return;
    }
 
-   json::Array instancesArray;
-   for (const auto& it : s_instances)
-   {
-      instancesArray.push_back(it.toJson());
-   }
-
-   response.setField("instances", instancesArray);
+   response.setField("instances", config().toJson(username));
    json::setJsonRpcResponse(response, pResponse);
 }
 
@@ -121,22 +124,43 @@ Error initialize()
    session_rpc::addHttpProxyHandler("/databricks_instances", listDatabricksInstances);
 
    // Check for a Databricks configuration set for the server itself via the
-   // standard Databricks environment variables.
+   // standard Databricks environment variables. We do this first so that
+   // instances configured via the environment take precedence over those
+   // configured in the config file.
    const std::string url = system::getenv("DATABRICKS_HOST");
    const std::string clientId = system::getenv("DATABRICKS_CLIENT_ID");
    const std::string clientSecret = system::getenv("DATABRICKS_CLIENT_SECRET");
    if (!url.empty() && !clientId.empty())
    {
-      // Register a corresponding OAuth client for this instance.
-      Error error = registerOAuthClient(url + "/oidc", url + "/oidc/v1/token",
-                                        clientId, clientSecret);
+      auto instance = DatabricksInstance("environment", url, clientId, clientSecret, "Environment");
+      Error error = config().addInstance(instance);
+      if (error)
+      {
+         // This shouldn't ever happen since we are adding it first
+         return error;
+      }
+   }
+
+   // Find the Databricks config file.
+   const FilePath configPath = core::system::xdg::systemConfigFile(kDatabricksConfigFile);
+   if (configPath.exists())
+   {
+      Error error = config().load(configPath);
       if (error)
       {
          return error;
       }
+   }
 
-      DatabricksInstance instance = { url, false, clientId };
-      s_instances.push_back(instance);
+   // Register OAuth clients for each Databricks instance.
+   for (const auto& it : config().getInstances())
+   {
+      Error error = registerOAuthClient(it.url + "/oidc", it.url + "/oidc/v1/token",
+                                  it.clientId, it.clientSecret);
+      if (error)
+      {
+         return error;
+      }
    }
 
    return Success();

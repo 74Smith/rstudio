@@ -780,20 +780,11 @@ export default class HomepageClient extends EventTarget {
       return [];
     }
 
-    // The UI won't handle duplicate URLs well, so we deduplicate and sort here.
-    const knownUrls = new Set();
-    result.instances = result.instances.filter(item => {
-      const dup = knownUrls.has(item.url);
-      knownUrls.add(item.url);
-      return !dup;
-    });
-    result.instances.sort((a, b) => a.url.localeCompare(b.url));
-
     const serverUrl = window.location.href.split('/s/')[0];
     const instances: DatabricksInstance[] = [];
     for (const entry of result.instances) {
       const instance: DatabricksInstance = {
-        url: entry.url, authenticated: entry.authenticated
+        name: entry.name, display_name: entry.display_name, url: entry.url, authenticated: entry.authenticated
       };
       if (!instance.authenticated) {
         // Create an OAuth client for instances that we aren't already signed in
