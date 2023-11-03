@@ -738,6 +738,7 @@ public abstract class
    public abstract AppCommand copilotSignOut();
    public abstract AppCommand copilotStatus();
    public abstract AppCommand copilotRequestCompletions();
+   public abstract AppCommand copilotAcceptNextWord();
 
    // Databricks
    public abstract AppCommand layoutZoomDatabricks();
