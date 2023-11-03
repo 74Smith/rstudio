@@ -27,7 +27,7 @@ namespace server {
 namespace gatekeeper {
 
 using namespace core::activation;
-using namespace server_core::gatekeeper;
+using namespace core::gatekeeper;
 
 class LicenseImpl : public LicenseInterface
 {

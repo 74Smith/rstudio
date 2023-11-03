@@ -22,7 +22,7 @@ namespace gatekeeper {
 using namespace core::activation;
 
 TieredMonitor::TieredMonitor()
-   : TieredFeature(server_core::gatekeeper::Monitoring, "Monitoring", LicenseTier::Enhanced)
+   : TieredFeature(core::gatekeeper::Monitoring, "Monitoring", LicenseTier::Enhanced)
 {
    // empty
 }

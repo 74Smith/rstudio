@@ -112,8 +112,8 @@ void TieredFeature::logFeatureRestrictedError(const LicenseTier& tier, bool forc
 
 core::Error TieredFeature::getError(const LicenseTier& tier) const
 {
-   return core::Error(server_core::gatekeeper::errc::invalidLicenseCategory(),
-                      server_core::gatekeeper::errc::InvalidLicense,
+   return core::Error(core::gatekeeper::errc::invalidLicenseCategory(),
+                      core::gatekeeper::errc::InvalidLicense,
                       getFeatureRestrictedText(tier),
                       ERROR_LOCATION);
 }

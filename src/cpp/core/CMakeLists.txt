@@ -244,6 +244,7 @@ if (UNIX)
        activation/Activation.cpp
        activation/ActivationLocal.cpp
        activation/ActivationRemote.cpp
+       feature_gating/TierFeatures.cpp
        DistributedEvents.cpp
        py_util/PyVersionsPosix.cpp
        SocketRpc.cpp
@@ -307,6 +308,7 @@ else()
        activation/Activation.cpp
        activation/ActivationLocal.cpp
        activation/ActivationRemote.cpp
+       feature_gating/TierFeatures.cpp
        DistributedEvents.cpp
        SocketRpc.cpp
    )

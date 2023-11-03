@@ -21,7 +21,7 @@
 
 #include <core/activation/Activation.hpp>
 
-#include <server_core/feature_gating/TierFeatures.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
 
 namespace rstudio {
 namespace server {
@@ -49,7 +49,7 @@ public:
    virtual void logFeatureRestrictedError(const LicenseTier& tier, bool forceLogging = false);
 
 protected:
-   TieredFeature(server_core::gatekeeper::TierFeature feature, std::string name, LicenseTier minRequiredTier)
+   TieredFeature(core::gatekeeper::TierFeature feature, std::string name, LicenseTier minRequiredTier)
       : feature_(feature),
         name_(name),
         minimumRequiredTier_(minRequiredTier),
@@ -59,7 +59,7 @@ protected:
 
    core::Error getError(const LicenseTier& tier) const;
 
-   server_core::gatekeeper::TierFeature feature_;
+   core::gatekeeper::TierFeature feature_;
    std::string name_;
    LicenseTier minimumRequiredTier_;
 

@@ -154,7 +154,7 @@ void registerMonitorProcess()
    // Auditing R Console and Sessions are a license tier-gated feature.
    // Override any user options here that conflict with the license tier
    bool shouldLogWarning = server::options().getOverlayOption(kAuditRConsole) != kAuditRConsoleNone;
-   if (gatekeeper::isFeatureAllowed(server_core::gatekeeper::Auditing_RConsole, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(core::gatekeeper::Auditing_RConsole, shouldLogWarning))
    {
       forwardOption(kAuditRConsole, &args);
    }
@@ -169,7 +169,7 @@ void registerMonitorProcess()
    forwardOption(kAuditRConsoleFormat, &args);
 
    shouldLogWarning = server::options().getOverlayOption(kAuditRSessions) != "0";
-   if (gatekeeper::isFeatureAllowed(server_core::gatekeeper::Auditing_RSessions, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(core::gatekeeper::Auditing_RSessions, shouldLogWarning))
    {
       // if we are using named user licensing, we want to turn on
       // r session auditing by default, but only if the option has
@@ -196,7 +196,7 @@ void registerMonitorProcess()
    // Monitor and Graphite metrics are a license tier-gated feature.
    // Override any user options here that conflict with the license tier
    shouldLogWarning = server::options().getOverlayOption(kMonitorRrdEnabled) == kMonitorOptionEnabled;
-   if (gatekeeper::isFeatureAllowed(server_core::gatekeeper::Monitoring, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, shouldLogWarning))
    {
       forwardOption(kMonitorRrdEnabled, &args);
 
@@ -212,7 +212,7 @@ void registerMonitorProcess()
    }
 
    shouldLogWarning = server::options().getOverlayOption(kMonitorGraphiteEnabled) == kMonitorOptionEnabled;
-   if (gatekeeper::isFeatureAllowed(server_core::gatekeeper::Graphite, shouldLogWarning))
+   if (gatekeeper::isFeatureAllowed(core::gatekeeper::Graphite, shouldLogWarning))
    {
       forwardOption(kMonitorGraphiteEnabled, &args);
       if (server::getServerBoolOption(kMonitorGraphiteEnabled))
