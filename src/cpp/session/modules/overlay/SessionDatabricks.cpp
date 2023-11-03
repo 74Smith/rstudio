@@ -25,6 +25,8 @@
 
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/http/TcpIpBlockingClientSsl.hpp>
+#include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
 
 #include <r/RExec.hpp>
@@ -41,6 +43,17 @@ namespace modules {
 namespace databricks {
 
 bool s_databricksEnabled = false;
+
+// User-agent for Databricks requests. For non-desktop this should be set by
+// Workbench.
+std::string s_useragent;
+
+// The Databricks host for Workbench-managed credentials.
+std::string s_databricksHost;
+
+// The current OAuth2 access token from Workbench-managed credentials.
+std::string s_token;
+std::mutex s_mutex;
 
 void onSessionInfo(json::Object* pSessionInfo)
 {
@@ -63,23 +76,66 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
       return error;
    }
 
-   // Identify to Databricks that requests are coming from Workbench.
-   // Set the user agent env var if it is not already set.
-   if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+   const std::string host = system::getenv("DATABRICKS_HOST");
+   std::string token = system::getenv("DATABRICKS_TOKEN");
+   if (!host.empty() && host == s_databricksHost)
    {
-      system::setenv("SPARK_CONNECT_USER_AGENT", "posit-workbench-rstudio/" RSTUDIO_VERSION);
+      // The token value may be refreshed on another thread, so serialize access
+      // to it here.
+      std::lock_guard<std::mutex> guard(s_mutex);
+      token = s_token;
    }
 
-   SEXP result;
-   r::sexp::Protect protect;
-   error = r::exec::RFunction(".rs.performDatabricksRequest")
-            .addParam(apiPath)
-            .addParam(apiType)
-            .addParam(params)
-            .call(&result, &protect);
-   std::string databricksResult = r::sexp::asString(result);
-   LOG_DEBUG_MESSAGE(databricksResult);
-   jsonResult["response"] = databricksResult;
+   if (host.empty() || token.empty())
+   {
+      // If we somehow get here, don't attempt to make a broken HTTP request.
+      LOG_DEBUG_MESSAGE("Can't make a Databricks API call with an empty "
+                        "DATABRICKS_HOST and/or token");
+      return core::Success();
+   }
+
+   if (boost::algorithm::starts_with(apiPath, "/"))
+   {
+      apiPath.erase(0, 1);
+   }
+
+   const std::string uri = boost::algorithm::ends_with(host, "/") ?
+      host + apiPath : host + "/" + apiPath;
+   core::http::URL url(uri);
+   core::http::Request req;
+   req.setHost(url.host());
+   req.setUri(uri);
+   req.setMethod(apiType);
+   req.setHeader("Accept", "application/json");
+   req.setHeader("Authorization", "Bearer " + token);
+   req.setHeader("User-Agent", s_useragent);
+   if (!params.empty())
+   {
+      req.setHeader("Content-Type", "application/json");
+      req.setBody(params);
+   }
+
+   // Use the existing RPC debugging mechanism.
+   const bool rpcDebug = !system::getenv("RSTUDIO_SESSION_RPC_DEBUG").empty();
+   if (rpcDebug)
+   {
+      std::cerr << ">>>" << std::endl << req;
+   }
+
+   core::http::Response response;
+   error = core::http::sendSslRequest(url.host(), "443", true, req, &response);
+   if (error)
+   {
+      return error;
+   }
+
+   if (rpcDebug)
+   {
+      std::cerr << "<<<" << std::endl << response;
+   }
+
+   jsonResult["response"] = response.body();
+   jsonResult["statusCode"] = response.statusCode();
    pResponse->setResult(jsonResult);
    return core::Success();
 }
@@ -218,7 +274,6 @@ bool databricksEnabled()
 // Forward-declare this so it can be called recursively.
 void refreshCredentialsAsync();
 
-std::string s_databricksHost;
 FilePath s_databricksConfigFile;
 
 Error responseError(const json::Value& errorValue)
@@ -285,6 +340,12 @@ void handleOAuthTokenRpcResult(const FilePath& configFile,
       error.addProperty("description", "Malformed JSON RPC response");
       LOG_ERROR(error);
       return;
+   }
+
+   // Update the in-memory token used by the Databricks pane for API requests.
+   {
+      std::lock_guard<std::mutex> guard(s_mutex);
+      s_token = token;
    }
 
    // Write a Databricks configuration file of the form
@@ -387,6 +448,14 @@ core::Error initialize()
       // Bash profile or on the underlying Kubernetes/Slurm job.
       LOG_INFO_MESSAGE("Detected existing Databricks configuration in " +
                        databricksEnv + ", skipping");
+   }
+
+   // Identify to Databricks that requests are coming from Workbench.
+   s_useragent = system::getenv("SPARK_CONNECT_USER_AGENT");
+   if (s_useragent.empty())
+   {
+      // This should never happen.
+      s_useragent = "posit-workbench-rstudio/" RSTUDIO_VERSION;
    }
 
    // register rpc functions
