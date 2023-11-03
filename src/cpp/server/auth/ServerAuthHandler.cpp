@@ -754,6 +754,7 @@ Error isUserLicensed(const system::User& user,
                    "Could not reactivate user: " + user.getUsername() +
                        " - Unable to update last sign in time, which is "
                        "required to enforce license limits");
+               return error;
             }
 
             // there was room for this user, so let them sign in
@@ -794,6 +795,7 @@ Error isUserLicensed(const system::User& user,
       {
          // If the user is signing in, we need to update their last sign-in time
          error = updateLastSignin(connection, user);
+         return error;
       }
       
       // added successfully, and there's space for the user

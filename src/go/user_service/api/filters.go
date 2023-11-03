@@ -64,7 +64,6 @@ func WorkbenchFilter(db *sql.DB) filter.ByResource {
 			nextId = max(minUserId, maxDbId+1)
 		}
 	}
-	os.Getenv("WORKBENCH_NAMED_USER_LIMIT")
 	limit, err := strconv.Atoi(os.Getenv("WORKBENCH_NAMED_USER_LIMIT"))
 	if err != nil {
 		limit = 0
@@ -73,20 +72,23 @@ func WorkbenchFilter(db *sql.DB) filter.ByResource {
 }
 
 func isUserLimitReached(db *sql.DB, limit int) (bool, error) {
-	if db != nil {
-		var numActiveUsers int
-		yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
-		yearAgoStr := yearAgo.Format("2006-01-02 15:04:05.000000Z")
-
-		// The number of active users is the number of users that are not locked and have signed in within the last year, or, if they've never signed in, were created within the last year.
-		err := db.QueryRow("SELECT COUNT(*) FROM licensed_users WHERE locked = false AND (last_sign_in > $1 OR (last_sign_in = \"\" AND created > $1))", yearAgoStr).Scan(&numActiveUsers)
-		if err != nil {
-			return false, err
-		}
-		if numActiveUsers >= limit {
-			return true, nil
-		}
+	if db == nil {
+		return false, nil
 	}
+
+	var numActiveUsers int
+	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
+	yearAgoStr := yearAgo.Format("2006-01-02 15:04:05.000000Z")
+
+	// The number of active users is the number of users that are not locked and have signed in within the last year, or, if they've never signed in, were created within the last year.
+	err := db.QueryRow("SELECT COUNT(*) FROM licensed_users WHERE locked = false AND (last_sign_in > $1 OR (last_sign_in = \"\" AND created > $1))", yearAgoStr).Scan(&numActiveUsers)
+	if err != nil {
+		return false, err
+	}
+	if numActiveUsers >= limit {
+		return true, nil
+	}
+
 	return false, nil
 }
 
