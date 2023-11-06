@@ -50,8 +50,6 @@ website:
       - icon: question-circle
         url: https://support.rstudio.com/
         aria-label: Posit Professional Support
-      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
-        url: "https://posit.co"
 
 
   sidebar:
@@ -285,7 +283,7 @@ website:
         href: getting_started/support.qmd
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
+      Copyright © 2023 Posit Software, PBC. All Rights Reserved.
     right:
       - icon: house-fill
         href: https://www.posit.co
@@ -295,6 +293,8 @@ website:
         href: https://solutions.posit.co
       - icon: twitter
         href: https://twitter.com/posit_pbc
+      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
+        url: "https://posit.co"
 
 
 format:
@@ -314,6 +314,11 @@ format:
     code-overflow: scroll
     format-links: false
 
+version-badge:
+  version: 1.4
+  type: pre-release
+  default: release
+  
   pdf:
     toc: false
 
