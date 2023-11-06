@@ -227,11 +227,13 @@ declare class ResourceProfileControl extends LauncherControl {
 declare class DatabricksInstanceControl {
     readonly defaultInstance: string | null;
     constructor(instances: DatabricksInstance[], defaultInstance: string | null);
+    onChangeUrl: (_authenticated: boolean, _url: string | null) => void;
     make(options: LauncherUIOptions): HTMLElement;
     isNone(): boolean;
     url(): string | null;
     private onTriggerSignIn;
-    private restyleForUrl;
+    isAuthenticated(url?: string): boolean;
+    private updateUrl;
     private setError;
     private instances;
     private select;
@@ -246,6 +248,7 @@ declare class LauncherUI {
     uiOptions?: LauncherUIOptions;
     private onLaunchSpecModified;
     private onUiRender;
+    private sessionEnablement;
     constructor(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions);
     initialize(): Promise<void>;
     setOnLaunchSpecModified(value: (spec: LaunchSpec) => void): void;

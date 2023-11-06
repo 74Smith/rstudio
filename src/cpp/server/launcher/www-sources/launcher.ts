@@ -27,12 +27,25 @@ class LauncherUI {
 
    private onLaunchSpecModified: (spec: LaunchSpec) => void;
    private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
+   private sessionEnablement = { 
+     lang: true,
+     databricks: true
+   };
 
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string | (() => Promise<string>),
                readonly input: LaunchInput,
                public uiOptions?: LauncherUIOptions) {
-      this.canStartSession = true;
+
+      Object.defineProperty(this, 'canStartSession', {
+        set: (_value) => { /* do nothing */ },
+        get: () => {
+          for (const key in this.sessionEnablement) {
+            if (!this.sessionEnablement[key]) { return false; }
+          }
+          return true;
+        }
+      })
    }
 
    /**
@@ -354,6 +367,19 @@ class LauncherUI {
             this.input.default_databricks_instance);
 
          form.appendChild(this.databricksInstance.make(this.uiOptions));
+
+         this.sessionEnablement.databricks = this.databricksInstance.isAuthenticated();
+
+         this.databricksInstance.onChangeUrl = (authenticated, url) => {
+            if (!url) { 
+              this.sessionEnablement.databricks = true;
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+              return;
+            }
+            this.sessionEnablement.databricks = authenticated;
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+
       }
 
       // Append the fieldset hosting cluster-specific options; empty for now.
@@ -459,8 +485,8 @@ class LauncherUI {
 
       // Get the currently selected workbench's default cluster image
       const workbenchObj = this.info.workbenches[workbench];
-      this.canStartSession = workbenchObj.lang?.available ?? true;
-      if (!this.canStartSession && workbenchObj.lang) {
+      this.sessionEnablement.lang = workbenchObj.lang?.available ?? true;
+      if (!this.sessionEnablement.lang && workbenchObj.lang) {
         let sessionName = workbench;
         if (sessionName === "RStudio") {
           sessionName += " Pro"
@@ -479,13 +505,13 @@ class LauncherUI {
         this.options.innerHTML = `
         </br>
         <p>
-        ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
-          Please contact your system administrator for assistance.
-          </p>
+          ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
+            Please contact your system administrator for assistance.
+        </p>
         </br>
         <p>
-        More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
-          </p>`;
+          More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
+        </p>`;
         // `
         // prevent vim/neovim syntax highlighting from breaking below this line
         // it doesn't play well with multi-line template literals
@@ -888,7 +914,7 @@ class LauncherUI {
    limitElements: Array<LimitInput>;
    constraintControls: Array<PlacementControl>;
 
-   public canStartSession : boolean;
+   canStartSession: boolean;
 }
 
 function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions) {
