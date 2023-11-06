@@ -7,7 +7,9 @@ import { Component, CycloneDXSoftwareBillOfMaterialsStandard } from './bom.schem
 
 export const rootPath = resolvePath(__dirname, '../../../../')
 export const SNYK_TOKEN = 'SNYK_TOKEN'
+export const SNYK_ORG_ID = 'SNYK_ORG_ID'
 export const SBOM_TYPE = 'cyclonedx1.4+json'
+export const SNYK_API_VERSION = '2023-09-20'
 
 export type BOM = CycloneDXSoftwareBillOfMaterialsStandard &
   Required<Pick<CycloneDXSoftwareBillOfMaterialsStandard, 'dependencies' | 'components' | 'metadata'>>

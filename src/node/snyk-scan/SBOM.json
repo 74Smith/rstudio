@@ -4,7 +4,7 @@
   "specVersion": "1.4",
   "version": 1,
   "metadata": {
-    "timestamp": "2023-10-16T23:13:57.568Z",
+    "timestamp": "2023-11-02T20:54:14.123Z",
     "tools": [
       {
         "vendor": "Snyk",
@@ -7265,58 +7265,58 @@
       "bom-ref": "11-https://github.com/coder/code-server@4.14.1"
     },
     {
-      "bom-ref": "12-2-https://github.com|fmtlib/fmt@8.1.1",
+      "bom-ref": "12-1-https://github.com|fmtlib/fmt@8.1.1",
       "type": "library",
       "name": "https://github.com|fmtlib/fmt",
       "version": "8.1.1"
     },
     {
-      "bom-ref": "13-2-https://github.com/zaphoyd/websocketpp/archive/0.5.1.tar.gz@0.5.1",
+      "bom-ref": "13-1-https://github.com/zaphoyd/websocketpp/archive/0.5.1.tar.gz@0.5.1",
       "type": "library",
       "name": "https://github.com/zaphoyd/websocketpp/archive/0.5.1.tar.gz",
       "version": "0.5.1"
     },
     {
-      "bom-ref": "14-2-https://github.com|madler/zlib@1.2.13",
+      "bom-ref": "14-1-https://github.com|madler/zlib@1.2.13",
       "type": "library",
       "name": "https://github.com|madler/zlib",
       "version": "1.2.13"
     },
     {
-      "bom-ref": "15-2-https://nginx.org|nginx@1.24.0",
+      "bom-ref": "15-1-https://nginx.org|nginx@1.24.0",
       "type": "library",
       "name": "https://nginx.org|nginx",
       "version": "1.24.0"
     },
     {
-      "bom-ref": "16-2-https://github.com|PCRE2Project/pcre2@10.42",
+      "bom-ref": "16-1-https://github.com|PCRE2Project/pcre2@10.42",
       "type": "library",
       "name": "https://github.com|PCRE2Project/pcre2",
       "version": "10.42"
     },
     {
-      "bom-ref": "17-2-https://github.com/chromium/crashpad/archive/9a31d3f.zip@9a31d3f",
+      "bom-ref": "17-1-https://github.com/chromium/crashpad/archive/9a31d3f.zip@9a31d3f",
       "type": "library",
       "name": "https://github.com/chromium/crashpad/archive/9a31d3f.zip",
       "version": "9a31d3f"
     },
     {
-      "bom-ref": "18-2-https://github.com/SOCI/soci/archive/v4.0.3.tar.gz@4.0.3",
+      "bom-ref": "18-1-https://github.com/SOCI/soci/archive/v4.0.3.tar.gz@4.0.3",
       "type": "library",
       "name": "https://github.com/SOCI/soci/archive/v4.0.3.tar.gz",
       "version": "4.0.3"
     },
     {
-      "bom-ref": "19-2-https://github.com|jbeder/yaml-cpp@0.6.3",
+      "bom-ref": "19-1-https://github.com|jbeder/yaml-cpp@0.6.3",
       "type": "library",
       "name": "https://github.com|jbeder/yaml-cpp",
       "version": "0.6.3"
     },
     {
-      "bom-ref": "20-2-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0.zip@1.78.0",
+      "bom-ref": "20-1-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip@1.78.0-rc1",
       "type": "library",
-      "name": "https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0.zip",
-      "version": "1.78.0"
+      "name": "https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip",
+      "version": "1.78.0-rc1"
     },
     {
       "name": "prometheus-cpp",
@@ -7394,15 +7394,15 @@
         "9-https://github.com/rstudio/gwt@2.10.0",
         "10-https://github.com/rstudio/launcher@2.10.1",
         "11-https://github.com/coder/code-server@4.14.1",
-        "12-2-https://github.com|fmtlib/fmt@8.1.1",
-        "13-2-https://github.com/zaphoyd/websocketpp/archive/0.5.1.tar.gz@0.5.1",
-        "14-2-https://github.com|madler/zlib@1.2.13",
-        "15-2-https://nginx.org|nginx@1.24.0",
-        "16-2-https://github.com|PCRE2Project/pcre2@10.42",
-        "17-2-https://github.com/chromium/crashpad/archive/9a31d3f.zip@9a31d3f",
-        "18-2-https://github.com/SOCI/soci/archive/v4.0.3.tar.gz@4.0.3",
-        "19-2-https://github.com|jbeder/yaml-cpp@0.6.3",
-        "20-2-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0.zip@1.78.0",
+        "12-1-https://github.com|fmtlib/fmt@8.1.1",
+        "13-1-https://github.com/zaphoyd/websocketpp/archive/0.5.1.tar.gz@0.5.1",
+        "14-1-https://github.com|madler/zlib@1.2.13",
+        "15-1-https://nginx.org|nginx@1.24.0",
+        "16-1-https://github.com|PCRE2Project/pcre2@10.42",
+        "17-1-https://github.com/chromium/crashpad/archive/9a31d3f.zip@9a31d3f",
+        "18-1-https://github.com/SOCI/soci/archive/v4.0.3.tar.gz@4.0.3",
+        "19-1-https://github.com|jbeder/yaml-cpp@0.6.3",
+        "20-1-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip@1.78.0-rc1",
         "21-prometheus-cpp@1.0.1",
         "22-gsl-lite@0.34.0",
         "23-synctex@1.17",
@@ -13528,39 +13528,39 @@
       "dependsOn": []
     },
     {
-      "ref": "12-2-https://github.com|fmtlib/fmt@8.1.1",
+      "ref": "12-1-https://github.com|fmtlib/fmt@8.1.1",
       "dependsOn": []
     },
     {
-      "ref": "13-2-https://github.com/zaphoyd/websocketpp/archive/0.5.1.tar.gz@0.5.1",
+      "ref": "13-1-https://github.com/zaphoyd/websocketpp/archive/0.5.1.tar.gz@0.5.1",
       "dependsOn": []
     },
     {
-      "ref": "14-2-https://github.com|madler/zlib@1.2.13",
+      "ref": "14-1-https://github.com|madler/zlib@1.2.13",
       "dependsOn": []
     },
     {
-      "ref": "15-2-https://nginx.org|nginx@1.24.0",
+      "ref": "15-1-https://nginx.org|nginx@1.24.0",
       "dependsOn": []
     },
     {
-      "ref": "16-2-https://github.com|PCRE2Project/pcre2@10.42",
+      "ref": "16-1-https://github.com|PCRE2Project/pcre2@10.42",
       "dependsOn": []
     },
     {
-      "ref": "17-2-https://github.com/chromium/crashpad/archive/9a31d3f.zip@9a31d3f",
+      "ref": "17-1-https://github.com/chromium/crashpad/archive/9a31d3f.zip@9a31d3f",
       "dependsOn": []
     },
     {
-      "ref": "18-2-https://github.com/SOCI/soci/archive/v4.0.3.tar.gz@4.0.3",
+      "ref": "18-1-https://github.com/SOCI/soci/archive/v4.0.3.tar.gz@4.0.3",
       "dependsOn": []
     },
     {
-      "ref": "19-2-https://github.com|jbeder/yaml-cpp@0.6.3",
+      "ref": "19-1-https://github.com|jbeder/yaml-cpp@0.6.3",
       "dependsOn": []
     },
     {
-      "ref": "20-2-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0.zip@1.78.0",
+      "ref": "20-1-https://boostorg.jfrog.io/artifactory/main/release/1.78.0/source/boost_1_78_0_rc1.zip@1.78.0-rc1",
       "dependsOn": []
     },
     {
