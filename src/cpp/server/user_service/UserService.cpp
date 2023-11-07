@@ -21,6 +21,7 @@
 
 #include <core/activation/Activation.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/ChunkProxy.hpp>
 
 #include <shared_core/Error.hpp>
@@ -48,6 +49,7 @@
 #include "UserServiceRpc.hpp"
 #include "IAuthTokenStore.hpp"
 #include "AuthTokenStore.hpp"
+#include "ScimClient.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -60,8 +62,7 @@ namespace {
 
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench_nss.conf";
-static constexpr const char* kNsswitchConfigPath =
-    "/etc/nsswitch.conf";
+static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
 static constexpr const char* kUserServiceGenerateTokenEndpoint =
@@ -73,14 +74,26 @@ static constexpr const char* kUserServiceRevokeTokenEndpoint =
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =
     "USER_SERVICE_ENABLE_PROFILING";
-    
+
 IAuthTokenStore& tokenStore()
 {
-   static const auto getConnection = []() {
-      return server_core::database::getConnection();
-   };
+   static const auto getConnection = []()
+   { return server_core::database::getConnection(); };
    static AuthTokenStore store(getConnection);
    return store;
+}
+
+ScimClient& scimClient()
+{
+   static ScimClient client(
+       [](const core::http::Request& request, core::http::Response* pResponse)
+       {
+          return core::http::sendRequest(
+              serverTmpDir().completeChildPath(kUserServiceSocket),
+              request,
+              pResponse);
+       });
+   return client;
 }
 
 Error registerUserServiceProcess()
@@ -100,18 +113,20 @@ Error registerUserServiceProcess()
    Error error = options.configure(databaseOptions);
    if (error)
       return error;
+
    auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
    auto env = options.environment();
    env.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
 
-   auto env = options.environment();
-   if(getServerBoolOption(kUserServiceProfiling)) {
+   if (getServerBoolOption(kUserServiceProfiling))
+   {
       env.push_back({kUserServiceEnableProfilingEnvVar, "1"});
    }
 
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);
-   processMonitor().registerProcess(userServicePath, options.args(), env, false);
+   processMonitor().registerProcess(
+       userServicePath, options.args(), env, false);
 
    return Success();
 }
@@ -120,10 +135,11 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    LOG_DEBUG_MESSAGE("Proxying SCIM request to user service");
 
-   if(!tokenStore().validateRequest(ptrConnection->request()))
+   if (!tokenStore().validateRequest(ptrConnection->request()))
    {
       LOG_ERROR_MESSAGE("Invalid token in SCIM request");
-      ptrConnection->response().setError(http::status::Unauthorized, "Invalid token");
+      ptrConnection->response().setError(http::status::Unauthorized,
+                                         "Invalid token");
       ptrConnection->writeResponse();
       return;
    }
@@ -142,11 +158,8 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
    chunkProxy->proxy(pClient);
    const auto handleResponse = [ptrConnection](const http::Response& response)
-   {
-      ptrConnection->writeResponse(response);
-   };
-   const auto handleError = [](const Error& error)
-   { LOG_ERROR(error); };
+   { ptrConnection->writeResponse(response); };
+   const auto handleError = [](const Error& error) { LOG_ERROR(error); };
    pClient->execute(handleResponse, handleError);
 }
 
@@ -165,7 +178,7 @@ bool validateConfig()
    }
 
    // Only attempt to validate the config if we didn't already get an error
-   if(!error)
+   if (!error)
    {
       error = nss::validateWorkbenchConfig(nssConfigContents);
       if (error)
@@ -195,9 +208,11 @@ bool validateConfig()
       }
    }
 
-   if(!getServerBoolOption(kAuthPamSessionsEnabled))
+   if (!getServerBoolOption(kAuthPamSessionsEnabled))
    {
-      LOG_ERROR_MESSAGE("auth-pam-sessions should be enabled for the user provisioning to enable creation of user home directories.");
+      LOG_ERROR_MESSAGE(
+          "auth-pam-sessions should be enabled for the user provisioning to "
+          "enable creation of user home directories.");
       valid = false;
    }
 
@@ -226,17 +241,29 @@ bool validateConfig()
 
 } // anonymous namespace
 
+core::Error lockUser(const std::string& username)
+{
+   return scimClient().lockUser(username);
+}
+
+core::Error unlockUser(const std::string& username)
+{
+   return scimClient().unlockUser(username);
+}
+
 Error initialize()
 {
-   // only register the user service if the config enables it and the nss config is valid
+   // only register the user service if the config enables it and the nss config
+   // is valid
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
       bool isValid = validateConfig();
       if (!isValid)
       {
-         return systemError(boost::system::errc::not_supported,
-                            "Unable to initialize user service, invalid configuration.",
-                            ERROR_LOCATION);
+         return systemError(
+             boost::system::errc::not_supported,
+             "Unable to initialize user service, invalid configuration.",
+             ERROR_LOCATION);
       }
 
       // register the user service process

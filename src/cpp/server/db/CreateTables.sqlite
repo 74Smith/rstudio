@@ -306,4 +306,4 @@ CREATE TABLE oauth2_clients(
    UNIQUE (issuer)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20231025191235766243579', 'Ocean Storm');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20231103205514611476276', 'Ocean Storm');

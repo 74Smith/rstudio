@@ -123,7 +123,7 @@ void Options::addOverlayOptions(
       "Enables or disables the auto user provisioning feature of Workbench.")
       (kUserServiceProfiling,
       value<std::string>(&overlayOptions_[kUserServiceProfiling])->default_value("0"),
-      "Internal option to enable go profiling on the user service.")
+      "Internal option to enable Go profiling on the user service.")
       (kUserProvisioningHomeDirRoot,
       value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")

@@ -211,7 +211,7 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 
 func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
 	nav := current.Navigator()
-	if nav.Dot(userExtURI).HasError() {
+	if nav.Dot(store.UserExtURI).HasError() {
 		return nav.Error()
 	}
 	if nav.Dot("posixUserId").HasError() {

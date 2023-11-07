@@ -25,16 +25,21 @@ type ResourceCache struct {
 	cache      map[string][]*prop.Resource
 	countCache map[string]int
 	mut        sync.Mutex
+	enabled    bool
 }
 
 func NewResourceCache() *ResourceCache {
 	return &ResourceCache{
 		cache:      make(map[string][]*prop.Resource),
 		countCache: make(map[string]int),
+		enabled:    true,
 	}
 }
 
 func (cache *ResourceCache) GetResources(filter string) ([]*prop.Resource, bool) {
+	if !cache.enabled {
+		return nil, false
+	}
 	cache.mut.Lock()
 	defer cache.mut.Unlock()
 	if resources, ok := cache.cache[filter]; ok {
@@ -44,12 +49,18 @@ func (cache *ResourceCache) GetResources(filter string) ([]*prop.Resource, bool)
 }
 
 func (cache *ResourceCache) SetResources(filter string, resources []*prop.Resource) {
+	if !cache.enabled {
+		return
+	}
 	cache.mut.Lock()
 	defer cache.mut.Unlock()
 	cache.cache[filter] = resources
 }
 
 func (cache *ResourceCache) GetCount(filter string) (int, bool) {
+	if !cache.enabled {
+		return 0, false
+	}
 	cache.mut.Lock()
 	defer cache.mut.Unlock()
 	if count, ok := cache.countCache[filter]; ok {
@@ -59,14 +70,25 @@ func (cache *ResourceCache) GetCount(filter string) (int, bool) {
 }
 
 func (cache *ResourceCache) SetCount(filter string, count int) {
+	if !cache.enabled {
+		return
+	}
 	cache.mut.Lock()
 	defer cache.mut.Unlock()
 	cache.countCache[filter] = count
 }
 
 func (cache *ResourceCache) Clear() {
+	if !cache.enabled {
+		return
+	}
 	cache.mut.Lock()
 	defer cache.mut.Unlock()
 	cache.cache = make(map[string][]*prop.Resource)
 	cache.countCache = make(map[string]int)
+}
+
+func (cache *ResourceCache) Disable() {
+	cache.Clear()
+	cache.enabled = false
 }

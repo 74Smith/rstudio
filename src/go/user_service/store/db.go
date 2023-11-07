@@ -21,6 +21,7 @@ import (
 	_ "embed"
 	"errors"
 	"fmt"
+	"log"
 	"regexp"
 	"strconv"
 	"time"
@@ -101,7 +102,7 @@ func translateInsertError(err error) error {
 func getQueryCacheKey(filter string, pgn *crud.Pagination, sort *crud.Sort) string {
 	cacheKey := filter
 	if pgn != nil {
-		cacheKey += strconv.Itoa(pgn.StartIndex) + strconv.Itoa(pgn.Count)
+		cacheKey += strconv.Itoa(pgn.StartIndex) + ":" + strconv.Itoa(pgn.Count)
 	}
 	if sort != nil {
 		cacheKey += sort.By + string(sort.Order)
@@ -140,11 +141,14 @@ type UserStore struct {
 	provider           string
 	username           string
 	queryResourceCache *ResourceCache
+	dbUpdateListener   *DbUpdateListener
 }
 
 func NewUserDB(o *DBOptions) (*UserStore, error) {
 	var err error
 	var conn *sql.DB
+	var listener *DbUpdateListener
+	store := &UserStore{}
 	switch o.Provider {
 	case "memory":
 		o.Provider = "sqlite"
@@ -161,6 +165,15 @@ func NewUserDB(o *DBOptions) (*UserStore, error) {
 			}
 		}
 		conn, err = sql.Open("pgx", cstr)
+		listener = NewDbUpdateListener("licensed_users_updated")
+		listener.Listen(conn, func(notification *pgconn.Notification) {
+			log.Printf("DEBUG: Received update from database, clearing user service cache")
+			store.queryResourceCache.Clear()
+		}, func(err error) {
+			log.Printf("ERROR: Error listening for database updates, disabling user service cache, restart required to re-enable: %v", err)
+			store.queryResourceCache.Disable()
+		})
+
 	default:
 		return nil, fmt.Errorf("unsupport database provider: '%s'",
 			o.Provider)
@@ -168,7 +181,13 @@ func NewUserDB(o *DBOptions) (*UserStore, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &UserStore{conn, o.Provider, o.Username, NewResourceCache()}, nil
+	store.db = conn
+	store.provider = o.Provider
+	store.username = o.Username
+	store.queryResourceCache = NewResourceCache()
+	store.dbUpdateListener = listener
+
+	return store, nil
 }
 
 // Raw returns a pointer to the underlying SQL database.
@@ -537,8 +556,7 @@ WHERE
 	if ok {
 		queryString += " AND " + queryClause
 	}
-	queryString += `
-LIMIT $2`
+	queryString += " LIMIT $2"
 	rows, err := s.db.QueryContext(ctx, queryString, start, limit)
 	if err != nil {
 		return nil, err

@@ -215,7 +215,7 @@
             "type": "bool",
             "defaultValue": false,
             "isHidden": true,
-            "description": "Internal option to enable go profiling on the user service."
+            "description": "Internal option to enable Go profiling on the user service."
          },
          {
             "name": {"constant": "kUserProvisioningHomeDirRoot", "value": "user-homedir-path"},
