@@ -20,6 +20,7 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.js.JsUtil;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 
@@ -117,7 +118,7 @@ public class PaneConfig extends UserPrefsAccessor.Panes
               PaneManager.VCS_PANE, PaneManager.TUTORIAL_PANE, PaneManager.VIEWER_PANE,
               PaneManager.DATABRICKS_PANE, PaneManager.PRESENTATIONS_PANE,
               PaneManager.PRESENTATION_PANE));
-      if (Desktop.isDesktop())
+      if (Desktop.isDesktop() || !RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled())
       {
          allTabs.remove(PaneManager.DATABRICKS_PANE);
       }

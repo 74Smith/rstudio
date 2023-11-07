@@ -449,6 +449,11 @@ core::Error initialize()
       LOG_INFO_MESSAGE("Detected existing Databricks configuration in " +
                        databricksEnv + ", skipping");
    }
+   else
+   {
+      LOG_INFO_MESSAGE("No Databricks configuration detected");
+      s_databricksEnabled = false;
+   }
 
    // Identify to Databricks that requests are coming from Workbench.
    s_useragent = system::getenv("SPARK_CONNECT_USER_AGENT");

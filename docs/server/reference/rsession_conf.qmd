@@ -530,6 +530,18 @@ Indicates whether or not GitHub Copilot integration can be enabled.
 Type: bool  
 Default: `0  `
   
+#### **copilot-proxy-url**   
+The proxy URL that the Copilot agent should use for outgoing network requests. Only plain HTTP proxy URLs are supported.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **copilot-proxy-strict-ssl**   
+Should the GitHub Copilot agent perform SSL certificate validation when forming web requests?  
+  
+Type: bool  
+Default: `1  `
+  
 
 ### *misc* Settings
 
@@ -588,6 +600,6 @@ Default: `0  `
 Indicates whether or not to allow Databricks integration by the administrator.  
   
 Type: bool  
-Default: `0  `
+Default: `1  `
   
 

@@ -62,7 +62,7 @@ public class DatabricksTab extends DelayLoadWorkbenchTab<DatabricksPresenter>
    @Override
    public boolean isSuppressed()
    {
-      return !session_.getSessionInfo().getDatabricksEnabled() || !prefs_.databricksPaneEnabled().getValue();
+      return !session_.getSessionInfo().getDatabricksEnabled();
    }
 
    private final Shim shim_;
