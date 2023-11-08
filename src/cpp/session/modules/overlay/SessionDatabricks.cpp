@@ -451,8 +451,21 @@ core::Error initialize()
    }
    else
    {
-      LOG_INFO_MESSAGE("No Databricks configuration detected");
-      s_databricksEnabled = false;
+      const std::string databricksToken = system::getenv("DATABRICKS_TOKEN");
+      s_databricksHost = system::getenv("DATABRICKS_HOST");
+      if (databricksToken.empty() || s_databricksHost.empty())
+      {
+         LOG_INFO_MESSAGE("Disabling Databricks because no configuration found");
+         s_databricksEnabled = false;
+      }
+      else
+      {
+         {
+            std::lock_guard<std::mutex> guard(s_mutex);
+            s_token = databricksToken;
+         }
+         LOG_INFO_MESSAGE("Databricks configured by user");
+      }
    }
 
    // Identify to Databricks that requests are coming from Workbench.
