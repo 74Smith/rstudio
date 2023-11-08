@@ -39,6 +39,7 @@
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include <server/session/ServerSessionRpc.hpp>
 
@@ -69,6 +70,7 @@ static constexpr const char* kUserServiceListTokensEndpoint =
     "/user_service/list_tokens";
 static constexpr const char* kUserServiceRevokeTokenEndpoint =
     "/user_service/revoke_token";
+static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
     
 IAuthTokenStore& tokenStore()
 {
@@ -96,10 +98,13 @@ Error registerUserServiceProcess()
    Error error = options.configure(databaseOptions);
    if (error)
       return error;
+   auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
+   auto env = options.environment();
+   env.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
 
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);
-   processMonitor().registerProcess(userServicePath, options.args(), options.environment(), false);
+   processMonitor().registerProcess(userServicePath, options.args(), env, false);
 
    return Success();
 }
