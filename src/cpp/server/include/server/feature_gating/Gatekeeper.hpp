@@ -20,7 +20,7 @@
 
 #include <core/activation/LicenseState.hpp>
 
-#include <server_core/feature_gating/TierFeatures.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
 
 #include <server/feature_gating/tiered_features/TieredFeature.hpp>
 
@@ -42,15 +42,15 @@ class Gatekeeper
    Gatekeeper();
    virtual ~Gatekeeper();
 
-   std::string getFeatureRestrictedWarning(const server_core::gatekeeper::TierFeature& feature) const;
-   std::string getLicenseTierFeatureString(const server_core::gatekeeper::TierFeature& feature) const;
-   bool isFeatureAllowed(const server_core::gatekeeper::TierFeature& feature, bool logWarning) const;
-   bool isFeatureAllowed(const server_core::gatekeeper::TierFeature& feature, core::Error* pError) const;
+   std::string getFeatureRestrictedWarning(const core::gatekeeper::TierFeature& feature) const;
+   std::string getLicenseTierFeatureString(const core::gatekeeper::TierFeature& feature) const;
+   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, bool logWarning) const;
+   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, core::Error* pError) const;
 
  protected:
    std::unique_ptr<LicenseInterface> pLicense_;
 
-   std::unordered_map<server_core::gatekeeper::TierFeature, std::shared_ptr<TieredFeature>> tieredFeatures_;
+   std::unordered_map<core::gatekeeper::TierFeature, std::shared_ptr<TieredFeature>> tieredFeatures_;
 };
 
 } // namespace gatekeeper

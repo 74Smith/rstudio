@@ -66,7 +66,6 @@ public class PreferencesDialog extends PreferencesDialogBase<UserPrefs>
                             AccessibilityPreferencesPane accessibility,
                             PythonPreferencesPane python,
                             CopilotPreferencesPane copilot,
-                            DatabricksPreferencesPane databricks,
                             ApplicationQuit quit,
                             GlobalDisplay globalDisplay,
                             UserPrefs userPrefs,
@@ -92,8 +91,7 @@ public class PreferencesDialog extends PreferencesDialogBase<UserPrefs>
                   publishing,
                   terminal,
                   accessibility,
-                  copilot,
-                  databricks));
+                  copilot));
       
       session_ = session;
       server_ = server;
@@ -183,10 +181,6 @@ public class PreferencesDialog extends PreferencesDialogBase<UserPrefs>
       {
          // filter out panes here basd on prefs as required
          // (not doing any filtering right now)
-         if (Desktop.isDesktop() && pane instanceof DatabricksPreferencesPane)
-         {
-            continue;
-         }
 
          allPanes.add(pane);
       }

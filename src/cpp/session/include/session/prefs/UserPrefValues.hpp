@@ -428,7 +428,6 @@ namespace prefs {
 #define kCopilotTabKeyBehaviorSuggestion "suggestion"
 #define kCopilotTabKeyBehaviorCompletions "completions"
 #define kCopilotIndexingEnabled "copilot_indexing_enabled"
-#define kDatabricksPaneEnabled "databricks_pane_enabled"
 
 class UserPrefValues: public Preferences
 {
@@ -1934,10 +1933,6 @@ public:
    bool copilotIndexingEnabled();
    core::Error setCopilotIndexingEnabled(bool val);
 
-   /**
-    * When enabled, RStudio will enable the Databricks pane.
-    */
-   bool databricksPaneEnabled();
 };
 
         

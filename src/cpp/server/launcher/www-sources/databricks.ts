@@ -16,6 +16,7 @@
 /// <reference path="model.ts" />
 
 class DatabricksInstanceControl {
+
    constructor(instances: DatabricksInstance[],
                readonly defaultInstance: string | null) {
       this.instances = instances;

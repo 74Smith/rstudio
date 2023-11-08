@@ -13,10 +13,10 @@
  *
  */
 
-#include <server_core/feature_gating/TierFeatures.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
 
 namespace rstudio {
-namespace server_core {
+namespace core {
 namespace gatekeeper {
 namespace errc {
 
@@ -28,5 +28,5 @@ const std::string& invalidLicenseCategory()
 
 } // namespace errc
 } // namespace gatekeeper
-} // namespace server_core
+} // namespace core
 } // namespace rstudio

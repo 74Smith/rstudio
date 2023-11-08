@@ -100,6 +100,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    feature_gating/tiered_features/TieredGraphite.cpp
    feature_gating/tiered_features/TieredLoadBalancing.cpp
    feature_gating/tiered_features/TieredMonitor.cpp
+   feature_gating/tiered_features/TieredOffHostExecution.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    job_launcher/Job.cpp

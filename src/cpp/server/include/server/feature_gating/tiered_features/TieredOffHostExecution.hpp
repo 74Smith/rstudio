@@ -1,5 +1,5 @@
 /*
- * TierFeatures.hpp
+ * TieredOffHostExecution.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,38 +13,26 @@
  *
  */
 
-#ifndef SERVER_CORE_TIER_FEATURES_HPP
-#define SERVER_CORE_TIER_FEATURES_HPP
+#ifndef SERVER_TIERED_OFFHOST_EXECUTION_HPP
+#define SERVER_TIERED_OFFHOST_EXECUTION_HPP
 
-#include <string>
+#include "TieredFeature.hpp"
 
 namespace rstudio {
-namespace server_core {
+namespace server {
 namespace gatekeeper {
 
-enum TierFeature
+class TieredOffHostExecution : public TieredFeature
 {
-   Auditing_RConsole,
-   Auditing_RSessions,
-   CredentialForwarding,
-   CredentialForwarding_AWS,
-   Graphite,
-   LoadBalancing,
-   Monitoring
+public:
+   TieredOffHostExecution();
+   virtual ~TieredOffHostExecution(){};
+
+   virtual std::string getFeatureRestrictedText(const LicenseTier& tier) const override;
 };
-
-namespace errc {
-
-enum errc_t
-{
-   InvalidLicense = 21
-};
-
-const std::string& invalidLicenseCategory();
-} // namespace errc
 
 } // namespace gatekeeper
-} // namespace server_core
+} // namespace server
 } // namespace rstudio
 
-#endif // SERVER_CORE_TIER_FEATURES_HPP
+#endif // SERVER_TIERED_OFFHOST_EXECUTION_HPP

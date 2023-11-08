@@ -69,7 +69,11 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
 bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
 {
    if (isFeatureAllowed_ != boost::none)
+   {
+      if (!*isFeatureAllowed_)
+         *pError = getError(tier);
       return *isFeatureAllowed_;
+   }
 
    if (tier < minimumRequiredTier_)
    {
@@ -84,11 +88,12 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, core::Error* pErro
 
 std::string TieredFeature::getFeatureRestrictedText(const LicenseTier& tier) const
 {
-   return "The " + name_ + " feature requires a " +
+   return "The " + name_ + " feature requires a(n) " +
           core::activation::getLicenseTierString(minimumRequiredTier_) +
-          " license and Workbench is currently configured with a(n) " +
-          core::activation::getLicenseTierString(tier) + " license. This feature has been"
-          " disabled. Please contact Posit Customer Success to upgrade your license. " +
+          " license and Workbench is configured with a(n) " +
+          core::activation::getLicenseTierString(tier) + " license. This feature has been disabled."
+          " For questions, please contact Posit Support."
+          " To upgrade your license, please contact your Customer Success account manager. " +
           disableFeatureInstructions();
 }
 
@@ -112,8 +117,8 @@ void TieredFeature::logFeatureRestrictedError(const LicenseTier& tier, bool forc
 
 core::Error TieredFeature::getError(const LicenseTier& tier) const
 {
-   return core::Error(server_core::gatekeeper::errc::invalidLicenseCategory(),
-                      server_core::gatekeeper::errc::InvalidLicense,
+   return core::Error(core::gatekeeper::errc::invalidLicenseCategory(),
+                      core::gatekeeper::errc::InvalidLicense,
                       getFeatureRestrictedText(tier),
                       ERROR_LOCATION);
 }

@@ -833,11 +833,12 @@ test('test that the Databricks dropdown widget works as expected', done => {
         const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
         act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
 
-        const databricksWorkspace = document.querySelector('#rstudio_group_databricks_workspace') as HTMLSelectElement;
+        const databricksWorkspace = document.querySelector('#rstudio_group_databricks_workspace') as HTMLDivElement;
         const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
-        const signIn = within(databricksWorkspace).getByText('Sign In') as HTMLButtonElement;
-        const signedIn = within(databricksWorkspace).getByText('Signed In') as HTMLSpanElement;
-        const errorMessage = document.querySelector('.input-error') as HTMLParagraphElement;
+        const signIn = within(databricksWorkspace).getByText<HTMLButtonElement>('Sign In');
+        const signedIn = within(databricksWorkspace).getByText<HTMLSpanElement>('Signed In');
+        const errorMessage = document.querySelector<HTMLParagraphElement>('.input-error');
+        const modalOkButton = document.querySelector<HTMLButtonElement>('#modalOkBtn');
 
         // For an authenticated instance, the "sign in" button is hidden and the
         // "signed in" element is shown instead.
@@ -847,6 +848,8 @@ test('test that the Databricks dropdown widget works as expected', done => {
         expect(signedIn.style.display).not.toBe('none');
         expect(signedIn.ariaHidden).toBe('false');
         expect(errorMessage).not.toBeVisible();
+        await waitFor(() => { modalOkButton?.getAttribute('disabled'); });
+        expect(modalOkButton?.getAttribute('disabled')).toBe(null);
 
         // For an unauthenticated instance, the reverse is true.
         userEvent.selectOptions(databricksSelect, 'https://example.cloud.databricks.com');
@@ -854,13 +857,19 @@ test('test that the Databricks dropdown widget works as expected', done => {
         expect(signIn.disabled).toBe(false);
         expect(signedIn.style.display).toBe('none');
         expect(signedIn.ariaHidden).toBe('true');
+        await waitFor(() => { modalOkButton?.getAttribute('disabled'); });
+        expect(modalOkButton?.getAttribute('disabled')).not.toBe(null);
 
         // Failing to sign in should change the button's text.
         userEvent.click(signIn);
         expect(within(databricksWorkspace).getByText('Signing In...')).toBeInTheDocument();
+
         await within(databricksWorkspace).findByText('Retry');
+
         expect(errorMessage).toBeVisible();
-        expect(errorMessage.textContent).toBe('Sign-in is not supported');
+        expect(errorMessage?.textContent).toBe('Sign-in is not supported');
+        await waitFor(() => { modalOkButton?.getAttribute('disabled'); });
+        expect(modalOkButton?.getAttribute('disabled')).not.toBe(null);
 
         // Signing in successfully should hide the sign-in button.
         userEvent.selectOptions(databricksSelect, 'https://example2.cloud.databricks.com');
@@ -871,6 +880,7 @@ test('test that the Databricks dropdown widget works as expected', done => {
           expect(signedIn.style.display).not.toBe('none');
           expect(signedIn.ariaHidden).toBe('false');
           expect(errorMessage).not.toBeVisible();
+          expect(modalOkButton?.getAttribute('disabled')).toBe(null);
         });
 
         done();

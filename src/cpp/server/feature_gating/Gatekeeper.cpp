@@ -21,13 +21,14 @@
 #include <server/feature_gating/tiered_features/TieredGraphite.hpp>
 #include <server/feature_gating/tiered_features/TieredLoadBalancing.hpp>
 #include <server/feature_gating/tiered_features/TieredMonitor.hpp>
+#include <server/feature_gating/tiered_features/TieredOffHostExecution.hpp>
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
 using namespace core::activation;
-using namespace server_core::gatekeeper;
+using namespace core::gatekeeper;
 
 class LicenseImpl : public LicenseInterface
 {
@@ -52,6 +53,7 @@ Gatekeeper::Gatekeeper()
    tieredFeatures_[Graphite] = std::shared_ptr<TieredFeature>(new TieredGraphite());
    tieredFeatures_[LoadBalancing] = std::shared_ptr<TieredFeature>(new TieredLoadBalancing());
    tieredFeatures_[Monitoring] = std::shared_ptr<TieredFeature>(new TieredMonitor());
+   tieredFeatures_[OffHostExecution] = std::shared_ptr<TieredFeature>(new TieredOffHostExecution());
 }
 
 Gatekeeper::~Gatekeeper()

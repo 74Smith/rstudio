@@ -5133,23 +5133,4 @@ public interface PrefsConstants extends com.google.gwt.i18n.client.Messages {
     @DefaultMessage("Geometric Precision")
     @Key("geometricPrecision")
     String geometricPrecision();
-    
-    /**
-     * Translated "Databricks integration has been disabled by the administrator."
-     * 
-     * @return translated "Databricks integration has been disabled by the administrator."
-     */
-    @DefaultMessage("Databricks integration has been disabled by the administrator.")
-    @Key("databricksAdminDisabledLabel")
-    String databricksAdminDisabledLabel();
-
-    /**
-     * Translated "Databricks Integration"
-     * 
-     * @return translated "Databricks Integration"
-     */
-    @DefaultMessage("Databricks Integration")
-    @Key("databricksPreferencesTitle")
-    String databricksPreferencesTitle();
-    
 }

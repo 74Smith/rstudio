@@ -62,7 +62,7 @@ struct LicenseFeaturePair
  * Check feature/license pairs. We throw a message on failure to provide context on
  * test mismatch failures.
  */
-void check(server_core::gatekeeper::TierFeature feature, std::vector<LicenseFeaturePair> pairs)
+void check(core::gatekeeper::TierFeature feature, std::vector<LicenseFeaturePair> pairs)
 {
    for (auto const& p : pairs)
    {
@@ -114,7 +114,7 @@ test_context("Feature Gating")
 
    test_that("Auditing R Console is Feature Gated")
    {
-      check(server_core::gatekeeper::Auditing_RConsole, {
+      check(core::gatekeeper::Auditing_RConsole, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
@@ -124,7 +124,7 @@ test_context("Feature Gating")
 
    test_that("Auditing R Sessions is Feature Gated")
    {
-      check(server_core::gatekeeper::Auditing_RSessions, {
+      check(core::gatekeeper::Auditing_RSessions, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
@@ -134,7 +134,7 @@ test_context("Feature Gating")
 
    test_that("Load Balancing is Feature Gated")
    {
-      check(server_core::gatekeeper::LoadBalancing, {
+      check(core::gatekeeper::LoadBalancing, {
          LicenseFeaturePair(activation::RSPLegacy, true),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
@@ -144,16 +144,26 @@ test_context("Feature Gating")
 
    test_that("Monitoring and Graphite is Feature Gated")
    {
-      check(server_core::gatekeeper::Graphite, {
+      check(core::gatekeeper::Graphite, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)
       });
-      check(server_core::gatekeeper::Monitoring, {
+      check(core::gatekeeper::Monitoring, {
          LicenseFeaturePair(activation::RSPLegacy, false),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
+         LicenseFeaturePair(activation::Advanced, true)
+      });
+   }
+
+   test_that("Off-Host Execution is Feature Gated")
+   {
+      check(core::gatekeeper::OffHostExecution, {
+         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::Basic, false),
+         LicenseFeaturePair(activation::Enhanced, false),
          LicenseFeaturePair(activation::Advanced, true)
       });
    }
