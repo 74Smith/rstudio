@@ -17,20 +17,24 @@
 {
    if (nchar(host) == 0)
    {
-      return(character(0))
+      return(NULL)
    }
    # Check for a Workbench-managed Databricks configuration file.
    if (!grepl("workbench", Sys.getenv("DATABRICKS_CONFIG_FILE"), fixed = TRUE))
    {
-      return(character(0))
+      return(NULL)
    }
    cfg <- readLines(Sys.getenv("DATABRICKS_CONFIG_FILE"))
    # Check that the configuration actually applies to this host.
    if (!any(grepl(host, cfg, fixed = TRUE)))
    {
-      return(character(0))
+      return(NULL)
    }
    line <- grepl("token = ", cfg, fixed = TRUE)
    token <- gsub("token = ", "", cfg[line])
+   if (nchar(token) == 0)
+   {
+      return(NULL)
+   }
    token
 })
