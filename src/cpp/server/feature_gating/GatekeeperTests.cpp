@@ -157,6 +157,16 @@ test_context("Feature Gating")
          LicenseFeaturePair(activation::Advanced, true)
       });
    }
+
+   test_that("Off-Host Execution is Feature Gated")
+   {
+      check(core::gatekeeper::OffHostExecution, {
+         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::Basic, false),
+         LicenseFeaturePair(activation::Enhanced, false),
+         LicenseFeaturePair(activation::Advanced, true)
+      });
+   }
 }
 
 } // namespace tests

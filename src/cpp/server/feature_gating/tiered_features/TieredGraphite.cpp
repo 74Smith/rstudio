@@ -34,7 +34,7 @@ TieredGraphite::~TieredGraphite()
 
 std::string TieredGraphite::disableFeatureInstructions() const
 {
-   return TieredFeature::disableFeatureInstructions("graphite-enabled", "0", "rserver.conf");
+   return TieredFeature::disableFeatureInstructions("monitor-graphite-enabled", "0", "rserver.conf");
 }
 
 } // namespace gatekeeper

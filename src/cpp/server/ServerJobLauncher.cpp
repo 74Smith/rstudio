@@ -47,6 +47,7 @@
 #include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <server/feature_gating/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerConstants.hpp>
@@ -1024,11 +1025,51 @@ void transformEnvVar(
 }
 
 
+Error validateTieredConfigurations()
+{
+   Error error;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+   {
+      // if off-host execution is not allowed, then the following options should not be set
+      bool invalidConfig = false;
+      if (!getServerStringOption(kLauncherSessionsContainerImage).empty())
+      {
+         LOG_WARNING_MESSAGE("The server is configured to use a session container image, but"
+                             " off-host execution is not supported by the license. "
+                             "Please remove the " kLauncherSessionsContainerImage
+                             " option from rserver.conf.");
+         invalidConfig = true;
+      }
+      if (getServerBoolOption(kLauncherSessionsContainerRunAsRoot))
+      {
+         LOG_WARNING_MESSAGE("The server is configured to run launcher session containers as root,"
+                             " but off-host execution is not supported by the license."
+                             " Please remove " kLauncherSessionsContainerRunAsRoot
+                             " from rserver.conf or set " kLauncherSessionsContainerRunAsRoot "=0");
+         invalidConfig = true;
+      }
+      if (invalidConfig)
+         return error;
+   }
+   return Success();
+}
+
 Error parseLauncherSessionsContainerImages()
 {
    std::string imagesStr = getServerStringOption(kLauncherSessionsContainerImages);
    if (!imagesStr.empty())
+   {
       boost::algorithm::split(s_sessionContainerImages, imagesStr, boost::is_any_of(","));
+      Error error;
+      if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+      {
+         LOG_WARNING_MESSAGE("The server is configured to run launcher session containers, but"
+                             " off-host execution is not supported by the license. "
+                             "Please remove the " kLauncherSessionsContainerImages
+                             " option from rserver.conf.");
+         return error;
+      }
+   }
    return Success();
 }
 
@@ -1036,7 +1077,12 @@ Error parseAdhocJobsContainerImages()
 {
    std::string imagesStr = getServerStringOption(kLauncherAdhocJobsContainerImages);
    if (!imagesStr.empty())
+   {
       boost::algorithm::split(s_adhocJobContainerImages, imagesStr, boost::is_any_of(","));
+      Error error;
+      if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+         return error;
+   }
    return Success();
 }
 
@@ -2211,6 +2257,16 @@ void initializeClusterCache(const std::string& username)
       }
 
       rpc::populateClusterCache(clusters);
+
+      if (!rpc::hasOnlyLocalClusterType() &&
+          !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+      {
+         // because it's not possible to validate the cluster types until after the module has been
+         // initialized, we need to send a singal to kill the server here rather than returning an
+         // error
+         LOG_ERROR(error);
+         core::system::sendSignalToSelf(core::system::SigTerm);
+      }
    };
 
    launcherClient()->getInfo(username, onComplete, onError);
@@ -2507,6 +2563,11 @@ Error initialize()
       LOG_ERROR_MESSAGE("Could not parse " + portsFile.getAbsolutePath() + " file");
       return error;
    }
+
+   // validate that we haven't configured any settings not supported by our license
+   error = validateTieredConfigurations();
+   if (error)
+      return error;
 
    // parse allowed container images
    error = parseLauncherSessionsContainerImages();

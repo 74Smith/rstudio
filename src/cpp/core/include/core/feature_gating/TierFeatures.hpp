@@ -30,7 +30,8 @@ enum TierFeature
    CredentialForwarding_AWS,
    Graphite,
    LoadBalancing,
-   Monitoring
+   Monitoring,
+   OffHostExecution
 };
 
 namespace errc {
