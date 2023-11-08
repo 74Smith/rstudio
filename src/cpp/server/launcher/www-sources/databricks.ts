@@ -16,10 +16,13 @@
 /// <reference path="model.ts" />
 
 class DatabricksInstanceControl {
+
    constructor(instances: DatabricksInstance[],
                readonly defaultInstance: string | null) {
       this.instances = instances;
    }
+
+   onChangeUrl = (_authenticated: boolean, _url: string | null) => {}
 
    make(options: LauncherUIOptions): HTMLElement {
       let control = new LabeledFormControl(options, 'Databricks Workspace');
@@ -67,10 +70,10 @@ class DatabricksInstanceControl {
       this.setError(null);
 
       select.addEventListener('change', () => {
-         this.restyleForUrl(this.url());
+         this.updateUrl(this.url());
       });
       this.select = select;
-      this.restyleForUrl(this.url());
+      this.updateUrl(this.url());
 
       let append = document.createElement('div');
       append.className = "input-group-append";
@@ -125,27 +128,46 @@ class DatabricksInstanceControl {
          this.instances[i].authenticated = true;
          break;
       }
-      this.restyleForUrl(url);
+      this.updateUrl(url);
    }
 
-   private restyleForUrl(url: string | null): void {
+   isAuthenticated(url = this.url()): boolean {
+      if (url === null) { return true; }
+
+      const instance = this.instances.find(instance => instance.url === url);
+      if (!instance) { return false; }
+
+      return instance.authenticated;
+   }
+
+   private updateUrl(url: string | null): void {
       if (url === null) {
          this.button.style.display = 'none';
          this.button.ariaHidden = 'true';
          this.span.style.display = 'none';
          this.span.ariaHidden = 'true';
+
+         // consider this the "none" selection and always set to true
+         this.onChangeUrl(false, url)
+
          return;
       }
       for (const instance of this.instances) {
          if (instance.url !== url) {
             continue;
          }
+         // show the "signed in" text and hide the button if already authed
          this.button.disabled = instance.authenticated || !instance.oauth_client;
          this.button.textContent = 'Sign In';
          this.button.style.display = instance.authenticated ? 'none' : '';
          this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
+
          this.span.style.display = instance.authenticated ? '' : 'none';
          this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
+        
+         this.onChangeUrl(instance.authenticated, url)
+             
+         break;
       }
    }
 

@@ -723,6 +723,7 @@ var ResourceProfileControl = (function (_super) {
 var DatabricksInstanceControl = (function () {
     function DatabricksInstanceControl(instances, defaultInstance) {
         this.defaultInstance = defaultInstance;
+        this.onChangeUrl = function (_authenticated, _url) { };
         this.select = null;
         this.button = null;
         this.span = null;
@@ -771,10 +772,10 @@ var DatabricksInstanceControl = (function () {
         this.error = error;
         this.setError(null);
         select.addEventListener('change', function () {
-            _this.restyleForUrl(_this.url());
+            _this.updateUrl(_this.url());
         });
         this.select = select;
-        this.restyleForUrl(this.url());
+        this.updateUrl(this.url());
         var append = document.createElement('div');
         append.className = "input-group-append";
         append.appendChild(this.span);
@@ -825,18 +826,30 @@ var DatabricksInstanceControl = (function () {
                             this.instances[i].authenticated = true;
                             break;
                         }
-                        this.restyleForUrl(url);
+                        this.updateUrl(url);
                         return [2];
                 }
             });
         });
     };
-    DatabricksInstanceControl.prototype.restyleForUrl = function (url) {
+    DatabricksInstanceControl.prototype.isAuthenticated = function (url) {
+        if (url === void 0) { url = this.url(); }
+        if (url === null) {
+            return true;
+        }
+        var instance = this.instances.find(function (instance) { return instance.url === url; });
+        if (!instance) {
+            return false;
+        }
+        return instance.authenticated;
+    };
+    DatabricksInstanceControl.prototype.updateUrl = function (url) {
         if (url === null) {
             this.button.style.display = 'none';
             this.button.ariaHidden = 'true';
             this.span.style.display = 'none';
             this.span.ariaHidden = 'true';
+            this.onChangeUrl(false, url);
             return;
         }
         for (var _i = 0, _a = this.instances; _i < _a.length; _i++) {
@@ -850,6 +863,8 @@ var DatabricksInstanceControl = (function () {
             this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
             this.span.style.display = instance.authenticated ? '' : 'none';
             this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
+            this.onChangeUrl(instance.authenticated, url);
+            break;
         }
     };
     DatabricksInstanceControl.prototype.setError = function (err) {
@@ -865,8 +880,19 @@ var LauncherUI = (function () {
         this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
         this.uiOptions = uiOptions;
-        this.canStartSession = true;
+        this.sessionPrereqs = {
+            lang: true,
+            databricks: true
+        };
     }
+    LauncherUI.prototype.canStartSession = function () {
+        for (var key in this.sessionPrereqs) {
+            if (!this.sessionPrereqs[key]) {
+                return false;
+            }
+        }
+        return true;
+    };
     LauncherUI.prototype.initialize = function () {
         var _a;
         return __awaiter(this, void 0, void 0, function () {
@@ -1089,6 +1115,17 @@ var LauncherUI = (function () {
         if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
             this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
             form.appendChild(this.databricksInstance.make(this.uiOptions));
+            this.sessionPrereqs.databricks = this.databricksInstance.isAuthenticated();
+            this.databricksInstance.onChangeUrl = function (authenticated, url) {
+                var _a, _b;
+                if (!url) {
+                    _this.sessionPrereqs.databricks = true;
+                    (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+                    return;
+                }
+                _this.sessionPrereqs.databricks = authenticated;
+                (_b = _this.onLaunchSpecModified) === null || _b === void 0 ? void 0 : _b.call(_this, _this.getLaunchSpec());
+            };
         }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
@@ -1164,8 +1201,8 @@ var LauncherUI = (function () {
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
         var workbenchObj = this.info.workbenches[workbench];
-        this.canStartSession = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
-        if (!this.canStartSession && workbenchObj.lang) {
+        this.sessionPrereqs.lang = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
+        if (!this.sessionPrereqs.lang && workbenchObj.lang) {
             var sessionName = workbench;
             if (sessionName === "RStudio") {
                 sessionName += " Pro";
@@ -1181,7 +1218,7 @@ var LauncherUI = (function () {
             else if (lang === "code-server") {
                 url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html";
             }
-            this.options.innerHTML = "\n        </br>\n        <p>\n        ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n          Please contact your system administrator for assistance.\n          </p>\n        </br>\n        <p>\n        More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n          </p>");
+            this.options.innerHTML = "\n        </br>\n        <p>\n          ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n            Please contact your system administrator for assistance.\n        </p>\n        </br>\n        <p>\n          More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n        </p>");
             return;
         }
         var filterFunc = function (property, item) {
