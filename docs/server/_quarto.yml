@@ -285,8 +285,6 @@ website:
     left: |
       Copyright © 2023 Posit Software, PBC. All Rights Reserved.
     right:
-      - icon: house-fill
-        href: https://www.posit.co
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
       - icon: lightbulb-fill
