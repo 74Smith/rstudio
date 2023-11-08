@@ -334,7 +334,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         hideWorkbenchSelection: false,
         workbenches: filteredWorkbenches,
         activeWorkbench,
-        canStartSession: homepageLauncher.launcher?.canStartSession ?? true
+        canStartSession: homepageLauncher.launcher?.canStartSession() ?? true
       });
 
       if (activeWorkbench) {
@@ -353,7 +353,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         const { spec } = (evt as LaunchSpecModifiedEvent);
         sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
-        this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
+        this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession() ?? true });
 
         // use the current selection as a heuristic for future defaults
         if (spec.aws_role) {
@@ -432,7 +432,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
               launcher.workbench.value = activeWorkbench;
               launcher.workbench.dispatchEvent(new Event('change'));
-              this.setState({ canStartSession: launcher.canStartSession });
+              this.setState({ canStartSession: launcher.canStartSession() });
               
               window.clearTimeout(this.nameFocusId);
             } }

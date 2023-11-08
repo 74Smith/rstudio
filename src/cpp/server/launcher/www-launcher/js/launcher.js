@@ -876,27 +876,23 @@ var DatabricksInstanceControl = (function () {
 }());
 var LauncherUI = (function () {
     function LauncherUI(host, rpcUrlPrefix, input, uiOptions) {
-        var _this = this;
         this.host = host;
         this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
         this.uiOptions = uiOptions;
-        this.sessionEnablement = {
+        this.sessionPrereqs = {
             lang: true,
             databricks: true
         };
-        Object.defineProperty(this, 'canStartSession', {
-            set: function (_value) { },
-            get: function () {
-                for (var key in _this.sessionEnablement) {
-                    if (!_this.sessionEnablement[key]) {
-                        return false;
-                    }
-                }
-                return true;
-            }
-        });
     }
+    LauncherUI.prototype.canStartSession = function () {
+        for (var key in this.sessionPrereqs) {
+            if (!this.sessionPrereqs[key]) {
+                return false;
+            }
+        }
+        return true;
+    };
     LauncherUI.prototype.initialize = function () {
         var _a;
         return __awaiter(this, void 0, void 0, function () {
@@ -1119,15 +1115,15 @@ var LauncherUI = (function () {
         if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
             this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
             form.appendChild(this.databricksInstance.make(this.uiOptions));
-            this.sessionEnablement.databricks = this.databricksInstance.isAuthenticated();
+            this.sessionPrereqs.databricks = this.databricksInstance.isAuthenticated();
             this.databricksInstance.onChangeUrl = function (authenticated, url) {
                 var _a, _b;
                 if (!url) {
-                    _this.sessionEnablement.databricks = true;
+                    _this.sessionPrereqs.databricks = true;
                     (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
                     return;
                 }
-                _this.sessionEnablement.databricks = authenticated;
+                _this.sessionPrereqs.databricks = authenticated;
                 (_b = _this.onLaunchSpecModified) === null || _b === void 0 ? void 0 : _b.call(_this, _this.getLaunchSpec());
             };
         }
@@ -1205,8 +1201,8 @@ var LauncherUI = (function () {
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
         var workbenchObj = this.info.workbenches[workbench];
-        this.sessionEnablement.lang = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
-        if (!this.sessionEnablement.lang && workbenchObj.lang) {
+        this.sessionPrereqs.lang = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
+        if (!this.sessionPrereqs.lang && workbenchObj.lang) {
             var sessionName = workbench;
             if (sessionName === "RStudio") {
                 sessionName += " Pro";

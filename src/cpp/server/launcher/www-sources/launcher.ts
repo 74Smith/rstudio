@@ -27,7 +27,7 @@ class LauncherUI {
 
    private onLaunchSpecModified: (spec: LaunchSpec) => void;
    private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
-   private sessionEnablement = { 
+   private sessionPrereqs = { 
      lang: true,
      databricks: true
    };
@@ -35,17 +35,13 @@ class LauncherUI {
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string | (() => Promise<string>),
                readonly input: LaunchInput,
-               public uiOptions?: LauncherUIOptions) {
+               public uiOptions?: LauncherUIOptions) { }
 
-      Object.defineProperty(this, 'canStartSession', {
-        set: (_value) => { /* do nothing */ },
-        get: () => {
-          for (const key in this.sessionEnablement) {
-            if (!this.sessionEnablement[key]) { return false; }
-          }
-          return true;
-        }
-      })
+   canStartSession() {
+     for (const key in this.sessionPrereqs) {
+       if (!this.sessionPrereqs[key]) { return false; }
+     }
+     return true;
    }
 
    /**
@@ -368,15 +364,15 @@ class LauncherUI {
 
          form.appendChild(this.databricksInstance.make(this.uiOptions));
 
-         this.sessionEnablement.databricks = this.databricksInstance.isAuthenticated();
+         this.sessionPrereqs.databricks = this.databricksInstance.isAuthenticated();
 
          this.databricksInstance.onChangeUrl = (authenticated, url) => {
             if (!url) { 
-              this.sessionEnablement.databricks = true;
+              this.sessionPrereqs.databricks = true;
               this.onLaunchSpecModified?.(this.getLaunchSpec());
               return;
             }
-            this.sessionEnablement.databricks = authenticated;
+            this.sessionPrereqs.databricks = authenticated;
             this.onLaunchSpecModified?.(this.getLaunchSpec());
          };
 
@@ -485,8 +481,8 @@ class LauncherUI {
 
       // Get the currently selected workbench's default cluster image
       const workbenchObj = this.info.workbenches[workbench];
-      this.sessionEnablement.lang = workbenchObj.lang?.available ?? true;
-      if (!this.sessionEnablement.lang && workbenchObj.lang) {
+      this.sessionPrereqs.lang = workbenchObj.lang?.available ?? true;
+      if (!this.sessionPrereqs.lang && workbenchObj.lang) {
         let sessionName = workbench;
         if (sessionName === "RStudio") {
           sessionName += " Pro"
@@ -913,8 +909,6 @@ class LauncherUI {
    resourceProfile: ResourceProfileControl;
    limitElements: Array<LimitInput>;
    constraintControls: Array<PlacementControl>;
-
-   canStartSession: boolean;
 }
 
 function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions) {
