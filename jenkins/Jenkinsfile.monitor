@@ -27,7 +27,7 @@ def product_map =  [
                          install:   'rstudio-pm/bin'],
 
   'workbench-azureml':  [guid:      '6kjigr6bzedlrewo7rhettpzuvwcg6y',
-                         staging:   'ngy735s5zczacmhwlfirkj66ops36gy'
+                         staging:   'ngy735s5zczacmhwlfirkj66ops36gy',
                          port:      '8959',
                          verify:    '/var/lib/rstudio-workbench/verify',
                          userspace: 'rstudio-workbench',
