@@ -464,7 +464,7 @@ core::Error initialize()
             std::lock_guard<std::mutex> guard(s_mutex);
             s_token = databricksToken;
          }
-         LOG_INFO_MESSAGE("Databricks configured by user");
+         LOG_INFO_MESSAGE("Databricks pane configured with a user-provided DATABRICKS_HOST and DATABRICKS_TOKEN");
       }
    }
 
