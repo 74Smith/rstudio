@@ -11,16 +11,8 @@ website:
     title: "Posit Workbench User Guide<br>{{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
-      - text: Version
-        menu:
-          - text: 2023.06.2+561.pro5
-            url: https://docs.posit.co/ide/server-pro/user/2023.06.2/
-          - text: 2023.06.1+524.pro1
-            url: https://docs.posit.co/ide/server-pro/user/2023.06.1/
-          - text: 2023.03.1+446.pro1
-            url: https://docs.posit.co/ide/server-pro/user/2023.03.1/
-          - text: Additional versions
-            url: https://docs.posit.co/rsw/documentation/
+      - text: "Versions"
+        url: 'https://docs.posit.co/previous-versions/rstudio/'
       - text: "Guides"
         menu:
           - text: "Workbench Install Guide"

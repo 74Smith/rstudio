@@ -13,7 +13,7 @@ website:
     right:
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/"      
-      - icon: house
+      - icon: book
         url: https://docs.posit.co/
         aria-label: Posit Documentation website
       - icon: question-circle
