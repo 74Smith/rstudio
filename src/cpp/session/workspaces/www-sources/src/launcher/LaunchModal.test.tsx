@@ -804,18 +804,19 @@ class DatabricksHomepageClient extends OfflineModel {
   public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
     return [
       {
-        name: 'ADB Example',
+        name: 'adb',
+        display_name: 'ADB Example',
         url: 'https://adb-example.azuredatabricks.net',
         authenticated: true
       },
       {
-        name: 'Example',
+        name: 'example',
         url: 'https://example.cloud.databricks.com',
         authenticated: false,
         oauth_client: new FailingOAuthClient()
       },
       {
-        name: 'Example 2',
+        name: 'example-2',
         url: 'https://example2.cloud.databricks.com',
         authenticated: false,
         oauth_client: new SucceedingOAuthClient()
@@ -842,6 +843,8 @@ test('test that the Databricks dropdown widget works as expected', done => {
 
         // For an authenticated instance, the "sign in" button is hidden and the
         // "signed in" element is shown instead.
+        let databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
+        expect(databricksSelectedOption.textContent).toBe('ADB Example (https://adb-example.azuredatabricks.net)');
         expect(databricksSelect.value).toBe('https://adb-example.azuredatabricks.net');
         expect(signIn.style.display).toBe('none');
         expect(signIn.disabled).toBe(true);
@@ -853,6 +856,8 @@ test('test that the Databricks dropdown widget works as expected', done => {
 
         // For an unauthenticated instance, the reverse is true.
         userEvent.selectOptions(databricksSelect, 'https://example.cloud.databricks.com');
+        databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
+        expect(databricksSelectedOption.textContent).toBe('Example (https://example.cloud.databricks.com)');
         expect(signIn.style.display).not.toBe('none');
         expect(signIn.disabled).toBe(false);
         expect(signedIn.style.display).toBe('none');

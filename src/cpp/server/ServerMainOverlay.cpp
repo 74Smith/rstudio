@@ -294,6 +294,9 @@ bool reloadConfiguration()
    if (!activation::reloadConfiguration())
       success = false;
 
+   if (!databricks::reloadConfiguration())
+      success = false;
+
    return success;
 }
 

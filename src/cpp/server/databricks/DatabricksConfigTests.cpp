@@ -36,14 +36,9 @@ client-secret=8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      if (error)
-      {
-         std::cout << error.asString() << std::endl;
-      }
-      expect_true(!error);
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
       const auto& instances = config.getInstances();
-      expect_true(!error);
       expect_true(instances.size() == expectedInstances.size());
       auto it = instances.begin();
       auto expectedIt = expectedInstances.begin();
@@ -68,8 +63,8 @@ bad-param=something
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(error);
+      const auto errors = config.load(testConfig);
+      expect_true(errors);
    }
 
    test_that("Invalid Configuration (missing url param)")
@@ -80,8 +75,8 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(error);
+      const auto errors = config.load(testConfig);
+      expect_true(errors);
    }
 
    test_that("Test invalid url")
@@ -93,8 +88,8 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(error);
+      const auto errors = config.load(testConfig);
+      expect_true(errors);
    }
 
    test_that("Invalid Configuration (missing client id)")
@@ -105,8 +100,8 @@ url=https://my-databricks-instance.com
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(error);
+      const auto errors = config.load(testConfig);
+      expect_true(errors);
    }
 
    test_that("Test duplicate names")
@@ -122,8 +117,8 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(error);
+      const auto errors = config.load(testConfig);
+      expect_true(errors);
    }
 
    test_that("Test duplicate urls")
@@ -139,8 +134,8 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(error);
+      const auto errors = config.load(testConfig);
+      expect_true(errors);
    }
 
    test_that("Can set instance authenticated for a particular user")
@@ -152,13 +147,13 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(!error);
-      error = config.setInstanceAuthenticated("https://my-databricks-instance.com", "user1", true);
-      expect_true(!error);
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
       const auto& instances = config.getInstances();
       expect_true(instances.size() == 1);
-      core::json::Array out = config.toJson("user1");
+      core::json::Array out =
+          config.toJson([](const DatabricksInstance& instance)
+                        { return instance.name == "aws"; });
       expect_true(out.getSize() == 1);
       core::json::Object obj = out[0].getObject();
       expect_true(obj["authenticated"].isBool());
@@ -175,19 +170,17 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      if(error)
-      {
-         std::cout << error.asString() << std::endl;
-      }
-      expect_true(!error);
+      const auto errors = config.load(testConfig);    
+      expect_true(!errors);
       const auto& instances = config.getInstances();
       expect_true(instances.size() == 1);
       auto it = instances.begin();
       expect_true(it->displayName == "My Databricks Instance");
 
       // check json output
-      core::json::Array out = config.toJson("user1");
+      core::json::Array out =
+          config.toJson([](const DatabricksInstance& instance)
+                        { return false; });
       expect_true(out.getSize() == 1);
       core::json::Object obj = out[0].getObject();
       expect_true(obj["display_name"].isString());
@@ -207,13 +200,13 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(!error);
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
       DatabricksInstance instance("gcp",
                                   "https://my-databricks-instance3.com",
                                   "9c17476e-93e3-4351-bf48-afdebf4f3327",
                                   "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f");
-      error = config.addInstance(instance);
+      auto error = config.addInstance(instance);
       expect_true(!error);
       const auto& instances = config.getInstances();
       expect_true(instances.size() == 3);
@@ -234,13 +227,13 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(!error);
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
       DatabricksInstance instance("gcp",
                                   "https://my-databricks-instance.com",
                                   "9c17476e-93e3-4351-bf48-afdebf4f3327",
                                   "8f0d1e4d-b8f4-4f45-bbd2-056af2dd561f");
-      error = config.addInstance(instance);
+      auto error = config.addInstance(instance);
       expect_true(error);
    }
 
@@ -253,12 +246,11 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(!error);
-      error = config.setInstanceAuthenticated(
-          "https://my-databricks-instance.com", "user1", true);
-      expect_true(!error);
-      core::json::Array out = config.toJson("user1");
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      core::json::Array out =
+          config.toJson([](const DatabricksInstance& instance)
+                        { return instance.name == "aws"; });
       expect_true(out.getSize() == 1);
       core::json::Object obj = out[0].getObject();
       expect_true(obj["name"].isString());
@@ -272,7 +264,8 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
       expect_true(obj["client_id"].getString() ==
                   "45e11c54-4ba1-44a9-8868-967ff7038d53");
       
-      out = config.toJson("user2");
+      out = config.toJson([](const DatabricksInstance& instance)
+                        { return false; });
       expect_true(out.getSize() == 1);
       core::json::Object obj2 = out[0].getObject();
       expect_true(obj2["authenticated"].isBool());
@@ -292,8 +285,8 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
 )";
 
       DatabricksConfig config;
-      core::Error error = config.load(testConfig);
-      expect_true(!error);
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
 
       std::vector<std::thread> threads;
       for (int i = 0; i < 100; ++i)
@@ -301,15 +294,14 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
          threads.push_back(std::thread([&config, i]() {
             std::string username = "user" + std::to_string(i);
             // Alternate between authenticated and unauthenticated
-            bool authenticate = i % 2 == 1;
-            core::Error error = config.setInstanceAuthenticated(
-                "https://my-databricks-instance.com", username, authenticate);
-            expect_true(!error);
-            core::json::Array out = config.toJson(username);
+            bool isAuthenticated = i % 2 == 1;
+            core::json::Array out = config.toJson(
+                [&](const DatabricksInstance& instance)
+                { return instance.name == "aws" && isAuthenticated; });
             expect_true(out.getSize() == 2);
             core::json::Object obj = out[0].getObject();
             expect_true(obj["authenticated"].isBool());
-            expect_true(obj["authenticated"].getBool() == authenticate);
+            expect_true(obj["authenticated"].getBool() == isAuthenticated);
             // check that the second instance is always unauthenticated
             core::json::Object obj2 = out[1].getObject();
             expect_true(obj2["authenticated"].isBool());

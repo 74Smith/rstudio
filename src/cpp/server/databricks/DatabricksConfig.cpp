@@ -34,20 +34,25 @@ DatabricksConfig::DatabricksConfig()
        { return validateClientIdParam(value, errorMessage); });
 }
 
-Error DatabricksConfig::load(const FilePath& filePath)
+ConfigErrors DatabricksConfig::load(const FilePath& filePath)
 {
-   Error error = config_.load(filePath);
+   auto error = config_.load(filePath);
    if (error)
-      return error;
+      return ConfigErrors(error);
    return parseConfig();
 }
 
-Error DatabricksConfig::load(const std::string& configString)
+ConfigErrors DatabricksConfig::load(const std::string& configString)
 {
    Error error = config_.parseString(configString);
    if (error)
-      return error;
+      return ConfigErrors(error);
    return parseConfig();
+}
+
+void DatabricksConfig::clear()
+{
+   instances_.clear();
 }
 
 Error DatabricksConfig::addInstance(const DatabricksInstance& instance)
@@ -67,112 +72,70 @@ const DatabricksInstances& DatabricksConfig::getInstances() const
    return instances_;
 }
 
-Error DatabricksConfig::setInstanceAuthenticated(const std::string& url,
-                                                 const std::string& username,
-                                                 bool isAuthenticated)
+core::json::Array DatabricksConfig::toJson(
+    AuthenticatedPredicate isInstanceAuthenticated) const
 {
-   const auto it = std::find_if(instances_.begin(),
-                                instances_.end(),
-                                [&url](const DatabricksInstance& instance)
-                                { return instance.url == url; });
-   if (it == instances_.end())
-      return systemError(boost::system::errc::no_such_file_or_directory,
-                         "Databricks instance not found",
-                         ERROR_LOCATION);
-
-   // The authenticated map is the only shared object in the DatabricksConfig
-   // that may be modified by multiple threads, so we need locking here
-   boost::unique_lock<boost::shared_mutex> lock(rw_mutex);
-   authenticated_[url][username] = isAuthenticated;
-   return Success();
-}
-
-core::json::Array DatabricksConfig::toJson(const std::string& username) const
-{
-   boost::shared_lock<boost::shared_mutex> lock(rw_mutex);
    core::json::Array out;
    for (const auto& instance : instances_)
    {
-      json::Object instanceJson = instance.toJson(username);
-      auto instanceIt = authenticated_.find(instance.url);
-      if (instanceIt != authenticated_.end()) {
-         auto it = instanceIt->second.find(username);
-         if (it != instanceIt->second.end())
-            instanceJson["authenticated"] = it->second;
-         else
-            instanceJson["authenticated"] = false;
-      }
-      else
-         instanceJson["authenticated"] = false;
-         
+      json::Object instanceJson = instance.toJson();
+      instanceJson["authenticated"] = isInstanceAuthenticated(instance);       
       out.push_back(instanceJson);
    }
    return out;
 }
 
-Error DatabricksConfig::parseConfig()
+ConfigErrors DatabricksConfig::parseConfig()
 {
-   Error error = Success();
+   ConfigErrors errors;
    for (const std::string& name : config_.getLevelNames(0))
    {
 
       if (name.empty())
-      {
-         error = systemError(boost::system::errc::protocol_error,
+         errors.addError(systemError(boost::system::errc::protocol_error,
                              "Section name cannot be empty",
-                             ERROR_LOCATION);
-         break;
-      }
+                             ERROR_LOCATION));
 
       std::vector<ConfigProfile::Level> level = {{0, name}};
       std::string displayName;
       std::string url;
       std::string clientId;
       std::string clientSecret;
-      error = config_.getParam(kNameParam, &displayName, level);
+      Error error = config_.getParam(kNameParam, &displayName, level);
       if (error)
-         break;
+         errors.addError(error);
 
       error = config_.getParam(kUrlParam, &url, level);
       if (error)
-         break;
+         errors.addError(error);
       error = config_.getParam(kClientIdParam, &clientId, level);
       if (error)
-         break;
+         errors.addError(error);
 
       if (url.empty())
-      {
-         error = systemError(boost::system::errc::protocol_error,
+         errors.addError(systemError(boost::system::errc::protocol_error,
                              "url param cannot be empty",
-                             ERROR_LOCATION);
-         break;
-      }
+                             ERROR_LOCATION));
 
       if (clientId.empty())
-      {
-         error = systemError(boost::system::errc::protocol_error,
+         errors.addError(systemError(boost::system::errc::protocol_error,
                              "client-id param cannot be empty",
-                             ERROR_LOCATION);
-         break;
-      }
+                             ERROR_LOCATION));
 
       error = config_.getParam(kClientSecretParam, &clientSecret, level);
       if (error)
-         break;
+         errors.addError(error);
 
       error = addInstance(
           DatabricksInstance(name, url, clientId, clientSecret, displayName));
       if (error)
-      {
-         error = systemError(boost::system::errc::protocol_error,
+          errors.addError(systemError(boost::system::errc::protocol_error,
                              "Duplicate Databricks instance found in config "
                              "for instance url: " +
                                  url,
-                             ERROR_LOCATION);
-         break;
-      }
+                             ERROR_LOCATION));
    }
-   return error;
+   return errors;
 }
 
 bool DatabricksConfig::exists(const DatabricksInstance& instance) const

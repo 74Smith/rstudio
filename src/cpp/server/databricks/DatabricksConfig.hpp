@@ -3,9 +3,7 @@
 
 #include <string>
 #include <vector>
-#include <unordered_map>
-
-#include <boost/thread/shared_mutex.hpp>
+#include <functional>
 
 #include <core/ConfigProfile.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -15,12 +13,11 @@ namespace rstudio {
 namespace server {
 namespace databricks {
 
-using Username = std::string;
-using DatabricksUrl = std::string;
-using DatabricksAuthenticatedMap =
-    std::unordered_map<DatabricksUrl, std::unordered_map<Username, bool>>;
-
-// Data structure for RPC calls.
+/**
+ * @brief Represents a Databricks instance.
+ *
+ * This struct is used to store the information about a Databricks instance
+ */
 struct DatabricksInstance
 {
 
@@ -48,7 +45,7 @@ struct DatabricksInstance
 
    std::set<std::string> scopes;
 
-   core::json::Object toJson(const std::string& username) const
+   core::json::Object toJson() const
    {
       core::json::Object out;
       out["name"] = name;
@@ -75,7 +72,32 @@ struct DatabricksInstance
    }
 };
 
+/**
+ * @brief Represents a set of errors that occurred while parsing a config file.
+ */
+class ConfigErrors
+{
+ public:
+   ConfigErrors() = default;
+   ConfigErrors(const core::Error& error) { errors.push_back(error); }
+   void addError(const core::Error& error) { errors.push_back(error); }
+
+   explicit operator bool() const { return !errors.empty(); }
+
+   const std::vector<core::Error>& getErrors() const { return errors; }
+
+ private:
+   std::vector<core::Error> errors;
+};
+
 using DatabricksInstances = std::vector<DatabricksInstance>;
+
+/**
+ * @brief Function that determines if a Databricks instance is authenticated for
+ * a particular user.
+ */
+using AuthenticatedPredicate = std::function<bool(
+    const DatabricksInstance& instance)>;
 
 class DatabricksConfig
 {
@@ -84,28 +106,24 @@ class DatabricksConfig
    DatabricksConfig();
    ~DatabricksConfig() = default;
 
-   core::Error load(const core::FilePath& filePath);
-   core::Error load(const std::string& configString);
+   ConfigErrors load(const core::FilePath& filePath);
+   ConfigErrors load(const std::string& configString);
+   void clear();
 
-   core::Error setInstanceAuthenticated(const std::string& url,
-                                        const std::string& username,
-                                        bool isAuthenticated);
-
-   // NOTE: this is not thread-safe, so should only be called during initialization
+   // NOTE: this is not thread-safe, so should only be called during
+   // initialization
    core::Error addInstance(const DatabricksInstance& instance);
    const DatabricksInstances& getInstances() const;
-   core::json::Array toJson(const std::string& username) const;
+   core::json::Array toJson(AuthenticatedPredicate isInstanceAuthenticated) const;
 
  private:
-   core::Error parseConfig();
+   ConfigErrors parseConfig();
    bool exists(const DatabricksInstance& instance) const;
    bool validateUrlParam(const std::string& value, std::string* errorMessage);
    bool validateClientIdParam(const std::string& value,
                               std::string* errorMessage);
    core::ConfigProfile config_;
    DatabricksInstances instances_;
-   DatabricksAuthenticatedMap authenticated_;
-   mutable boost::shared_mutex rw_mutex;
 };
 
 } // namespace databricks
