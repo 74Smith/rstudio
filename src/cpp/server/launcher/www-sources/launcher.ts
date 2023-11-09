@@ -361,9 +361,7 @@ class LauncherUI {
          this.databricksInstance = new DatabricksInstanceControl(
             this.input.databricks_instances,
             this.input.default_databricks_instance);
-         this.databricksInstance.onChange = () => {
-            this.onLaunchSpecModified?.(this.getLaunchSpec());
-         }
+
          form.appendChild(this.databricksInstance.make(this.uiOptions));
 
          this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;

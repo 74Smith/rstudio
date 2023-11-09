@@ -23,8 +23,9 @@ class DatabricksInstanceControl {
    }
 
    make(options: LauncherUIOptions): HTMLElement {
-      var prettifyName = (p) =>
-        p.replace(/[-_]/g, " ").replace(/(^|\s)\S/g, (t) => t.toUpperCase());
+      const prettifyName = (p: string) => {
+        return p.replace(/[-_]/g, " ").replace(/(^|\s)\S/g, (t: string) => t.toUpperCase());
+      }
       let control = new LabeledFormControl(options, 'Databricks Workspace');
       let select = <HTMLSelectElement> document.createElement('select');
       select.className = options.select_class;
@@ -127,10 +128,10 @@ class DatabricksInstanceControl {
       // authenticated now.
       instance.authenticated = true;
       this.restyle(instance);
+      this.onChange?.();
    }
 
    private restyle(instance: DatabricksInstance | null): void {
-
       if (instance === null) {
          this.button.style.display = 'none';
          this.button.ariaHidden = 'true';
@@ -138,6 +139,7 @@ class DatabricksInstanceControl {
          this.span.ariaHidden = 'true';
          return;
       }
+
       this.button.disabled = instance.authenticated || !instance.oauth_client;
       this.button.textContent = 'Sign In';
       this.button.style.display = instance.authenticated ? 'none' : '';

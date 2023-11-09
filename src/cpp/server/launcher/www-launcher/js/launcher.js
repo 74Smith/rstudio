@@ -816,10 +816,11 @@ var DatabricksInstanceControl = (function () {
         return instance === undefined ? null : instance;
     };
     DatabricksInstanceControl.prototype.onTriggerSignIn = function () {
+        var _a;
         return __awaiter(this, void 0, void 0, function () {
             var instance;
-            return __generator(this, function (_a) {
-                switch (_a.label) {
+            return __generator(this, function (_b) {
+                switch (_b.label) {
                     case 0:
                         instance = this.instance();
                         if (!instance) {
@@ -827,9 +828,10 @@ var DatabricksInstanceControl = (function () {
                         }
                         return [4, instance.oauth_client.startAuthCodeFlow()];
                     case 1:
-                        _a.sent();
+                        _b.sent();
                         instance.authenticated = true;
                         this.restyle(instance);
+                        (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this);
                         return [2];
                 }
             });
@@ -1097,10 +1099,6 @@ var LauncherUI = (function () {
         }
         if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
             this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
-            this.databricksInstance.onChange = function () {
-                var _a;
-                (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
-            };
             form.appendChild(this.databricksInstance.make(this.uiOptions));
             this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
             this.databricksInstance.onChange = function () {
