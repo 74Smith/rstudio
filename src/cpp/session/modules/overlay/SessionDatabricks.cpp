@@ -77,13 +77,18 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
    }
 
    const std::string host = system::getenv("DATABRICKS_HOST");
-   std::string token = system::getenv("DATABRICKS_TOKEN");
+   std::string token;
    if (!host.empty() && host == s_databricksHost)
    {
       // The token value may be refreshed on another thread, so serialize access
       // to it here.
       std::lock_guard<std::mutex> guard(s_mutex);
       token = s_token;
+   }
+
+   if (token.empty())
+   {
+      token = system::getenv("DATABRICKS_TOKEN");
    }
 
    if (host.empty() || token.empty())
@@ -451,8 +456,16 @@ core::Error initialize()
    }
    else
    {
-      LOG_INFO_MESSAGE("No Databricks configuration detected");
-      s_databricksEnabled = false;
+      const std::string databricksToken = system::getenv("DATABRICKS_TOKEN");
+      s_databricksHost = system::getenv("DATABRICKS_HOST");
+      if (databricksToken.empty() || s_databricksHost.empty())
+      {
+         LOG_INFO_MESSAGE("Databricks pane requires user-provided DATABRICKS_HOST and DATABRICKS_TOKEN");
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("Databricks pane configured with a user-provided DATABRICKS_HOST and DATABRICKS_TOKEN");
+      }
    }
 
    // Identify to Databricks that requests are coming from Workbench.
