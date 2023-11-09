@@ -12,28 +12,8 @@ website:
     title: "Posit Workbench Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
-      - text: Version
-        menu:
-          - text: 2023.06.2+561.pro5
-            url: https://docs.posit.co/ide/server-pro/2023.06.2/
-          - text: 2023.06.1+524.pro1
-            url: https://docs.posit.co/ide/server-pro/2023.06.1/
-          - text: 2023.03.1+446.pro1
-            url: https://docs.posit.co/ide/server-pro/2023.03.1/
-          - text: 2023.03.0+386.pro1
-            url: https://docs.rstudio.com/ide/server-pro/2023.03.0%2B386.pro1/
-          - text: 2022.12.0+353.pro20
-            url: https://docs.rstudio.com/ide/server-pro/2022.12.0%2B353.pro20/
-          - text: 2022.07.2+576.pro12
-            url: https://docs.rstudio.com/ide/server-pro/2022.07.2%2B576.pro12/
-          - text: 2022.07.1+554.pro3
-            url: https://docs.rstudio.com/ide/server-pro/2022.07.1%2B554.pro3/
-          - text: 2022.07.0+548.pro5
-            url: https://docs.rstudio.com/ide/server-pro/2022.07.0%2B548.pro5/
-          - text: 2022.02.4+500.pro1
-            url: https://docs.rstudio.com/ide/server-pro/2022.02.4%2B500.pro1
-          - text: Additional versions
-            url: https://docs.rstudio.com/rsw/documentation/
+      - text: "Versions"
+        url: 'https://docs.posit.co/previous-versions/rstudio/'
       - text: "Guides"
         menu:
           - text: "Workbench Install Guide"
@@ -44,15 +24,12 @@ website:
             url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/"
-      - icon: house
+      - icon: book
         url: https://docs.posit.co/
         aria-label: Posit Documentation website
       - icon: question-circle
         url: https://support.rstudio.com/
         aria-label: Posit Professional Support
-      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
-        url: "https://posit.co"
-
 
   sidebar:
     style: "docked"
@@ -285,16 +262,16 @@ website:
         href: getting_started/support.qmd
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
+      Copyright © 2022 Posit Software, PBC. All Rights Reserved.
     right:
-      - icon: house-fill
-        href: https://www.posit.co
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
       - icon: lightbulb-fill
         href: https://solutions.posit.co
       - icon: twitter
         href: https://twitter.com/posit_pbc
+      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
+        url: "https://posit.co"
 
 
 format:
@@ -314,6 +291,11 @@ format:
     code-overflow: scroll
     format-links: false
 
+version-badge:
+  version: 1.4
+  type: pre-release
+  default: release
+  
   pdf:
     toc: false
 
