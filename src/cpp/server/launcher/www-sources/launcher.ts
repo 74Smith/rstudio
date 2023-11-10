@@ -364,15 +364,16 @@ class LauncherUI {
 
          form.appendChild(this.databricksInstance.make(this.uiOptions));
 
-         this.sessionPrereqs.databricks = this.databricksInstance.isAuthenticated();
+         this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
 
-         this.databricksInstance.onChangeUrl = (authenticated, url) => {
-            if (!url) { 
+         this.databricksInstance.onChange = () => {
+           const instance = this.databricksInstance.instance();
+            if (!instance) { 
               this.sessionPrereqs.databricks = true;
               this.onLaunchSpecModified?.(this.getLaunchSpec());
               return;
             }
-            this.sessionPrereqs.databricks = authenticated;
+            this.sessionPrereqs.databricks = instance.authenticated;
             this.onLaunchSpecModified?.(this.getLaunchSpec());
          };
 
@@ -851,7 +852,7 @@ class LauncherUI {
 
       // Populate the Databricks instance URL, if present
       if (this.databricksInstance && !this.databricksInstance.isNone()) {
-         spec.databricks_instance = this.databricksInstance.url();
+         spec.databricks_instance = this.databricksInstance.instance().url;
       }
 
       // Handle resource profiles and their interaction with limits.

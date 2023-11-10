@@ -41,7 +41,7 @@
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
-#include "ServerDatabricksAuth.hpp"
+#include "databricks/ServerDatabricksAuth.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
@@ -292,6 +292,9 @@ bool reloadConfiguration()
       success = false;
 
    if (!activation::reloadConfiguration())
+      success = false;
+
+   if (!databricks::reloadConfiguration())
       success = false;
 
    return success;

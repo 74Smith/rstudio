@@ -102,6 +102,23 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.toggleNotify = this.toggleNotify.bind(this);
   }
 
+  shouldComponentUpdate(nextProps: Readonly<ILaunchModalProps>, nextState: Readonly<IModalState>): boolean {
+    const stateChanged = this.state.visible !== nextState.visible ||
+      this.state.autoJoin !== nextState.autoJoin ||
+      this.state.notify !== nextState.notify ||
+      this.state.activeWorkbench !== nextState.activeWorkbench ||
+      this.state.canStartSession !== nextState.canStartSession ||
+      this.state.workbenches !== nextState.workbenches ||
+      this.state.hideWorkbenchSelection !== nextState.hideWorkbenchSelection;
+
+    const propsChanged = this.props.display !== nextProps.display ||
+      this.props.hideCancel !== nextProps.hideCancel ||
+      this.props.forceNav !== nextProps.forceNav ||
+      this.props.rpcUrlPrefix !== nextProps.rpcUrlPrefix;
+
+    return stateChanged || propsChanged;
+  }
+
   private onDismiss(accepted: boolean) {
     if (accepted) {
       this.accept();
