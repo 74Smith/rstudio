@@ -58,7 +58,13 @@ std::mutex s_mutex;
 void onSessionInfo(json::Object* pSessionInfo)
 {
    json::Object& sessionInfo = *pSessionInfo;
+   std::string token;
    sessionInfo["databricks_enabled"] = s_databricksEnabled;
+   {
+      std::lock_guard<std::mutex> guard(s_mutex);
+      token = s_token;
+   }
+   sessionInfo["databricks_authenticated"] = !token.empty() && !s_databricksHost.empty();
 }
 
 core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse)
