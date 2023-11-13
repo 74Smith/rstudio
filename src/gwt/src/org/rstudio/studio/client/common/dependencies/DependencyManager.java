@@ -795,6 +795,41 @@ public class DependencyManager implements InstallShinyEvent.Handler,
             command);
    }
 
+   public void withDatabricks(final Command installed, final Command dismissed)
+   {
+      withDependencies(
+            "Databricks",
+            constants_.withDatabricks(),
+            getFeatureDescription("databricks"),
+            getFeatureDependencies("databricks"),
+            true,
+            (Boolean succeeded) ->
+            {
+               if (succeeded) {
+                  installed.execute();
+               } else {
+                  dismissed.execute();
+               }
+            });
+   }
+
+   public void withDatabricksConnect(final Command installed, final Command dismissed)
+   {
+      withDependencies(
+            "Databricks Connect",
+            constants_.withDatabricksConnect(),
+            getFeatureDescription("databricks_connect"),
+            getFeatureDependencies("databricks_connect"),
+            true,
+            (Boolean succeeded) ->
+            {
+               if (succeeded)
+                  installed.execute();
+               else
+                  dismissed.execute();
+            });
+   }
+
    private ArrayList<Dependency> connectionPackageDependencies(
               String packageName,
               String packageVersion)
@@ -1148,6 +1183,27 @@ public class DependencyManager implements InstallShinyEvent.Handler,
       for (int i = 0; i < dependencies.length(); i++)
          deps.add(dependencies.get(i).getName());
       return StringUtil.join(deps, ", ");
+   }
+
+   public boolean isSatisfiedDependency(final Dependency dependency)
+   {
+      for (Dependency satisfiedDependency: satisfied_)
+      {
+         if (satisfiedDependency.isEqualTo(dependency))
+            return true;
+      }
+      return false;
+   }
+
+   public boolean dependenciesSatisfied(String featureName)
+   {
+      List<Dependency> dependencies = getFeatureDependencies(featureName);
+      for (Dependency dependency: dependencies)
+      {
+         if (!isSatisfiedDependency(dependency))
+            return false;
+      }
+      return true;
    }
 
    public void withUnsatisfiedDependencies(final Dependency dependency,

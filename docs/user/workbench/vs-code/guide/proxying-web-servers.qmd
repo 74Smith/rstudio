@@ -76,6 +76,10 @@ If this root path is not specified and a port has been passed to Uvicorn, the se
 
 You can access the server by clicking on it as normal, but all features may not work as expected.
 
+::: callout-note
+When accessing a running FastAPI application, it typically displays a JSON response by default. To get to the interactive API documentation, add `/docs` or `/redoc` to the end of the URL. For more information, see the [FastAPI: User Guide](https://fastapi.tiangolo.com/tutorial/first-steps/).
+:::
+
 ###### Import the Uvicorn module
 
 ::: callout-note

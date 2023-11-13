@@ -20,14 +20,15 @@
 #include <boost/algorithm/string.hpp>
 #include <unordered_map>
 
+#include <core/DistributedEvents.hpp>
 #include <core/ExponentialBackoff.hpp>
+#include <core/SocketRpc.hpp>
 #include <core/http/AsyncClient.hpp>
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
-
-#include <core/DistributedEvents.hpp>
-#include <core/SocketRpc.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/User.hpp>
+
+#include <core/feature_gating/TierFeatures.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -41,6 +42,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 
+#include <server/feature_gating/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 
@@ -604,6 +606,17 @@ void launchSession(const std::string& username,
          }
          else if (clusterType != "Local")
          {
+            if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
+                                              &error))
+            {
+               // It should be impossible to get to this point, because we shouldn't have started up with an invalid configuration,
+               // but just in case we did, we'll log an error and return an error
+               error.addProperty("licenseError", json::errc::InvalidLicense);
+               LOG_ERROR(error);
+               json::setJsonRpcError(error, &response);
+               pConnection->writeResponse();
+               return;
+            }
             shouldBalance = false;
             LOG_DEBUG_MESSAGE("Sending job launcher request directly to cluster: " + launchParams.cluster());
          }
@@ -2486,12 +2499,36 @@ void populateClusterCache(core::json::Array& clusters)
       }
       else
       {
-         s_clusterCache.insert({name, type});
          LOG_DEBUG_MESSAGE("Inserting cluster " + name + " of type " + type + " into cache");
+         s_clusterCache.insert({name, type});
+
+         // This warning is logged in addition to the standard TieredFeature warning to provide
+         // additional context about the specific configuration causing the error
+         if (type != "Local" &&
+             !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution))
+            LOG_WARNING_MESSAGE("Cluster " + name + " of type " + type +
+                                " is not local, and your license does not support off-host"
+                                " execution.");
       }
    }
 
    s_clusterCacheMutex.unlock();
+}
+
+bool hasOnlyLocalClusterType()
+{
+   s_clusterCacheMutex.lock();
+   bool onlyLocal = true;
+   for (const auto& cluster : s_clusterCache)
+   {
+      if (cluster.second != "Local")
+      {
+         onlyLocal = false;
+         break;
+      }
+   }
+   s_clusterCacheMutex.unlock();
+   return onlyLocal;
 }
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,

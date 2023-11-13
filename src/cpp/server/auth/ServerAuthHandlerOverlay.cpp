@@ -15,6 +15,7 @@
 
 
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include "../load_balancer/LoadBalancer.hpp"
 #include "../ServerDistributedEvents.hpp"
@@ -47,6 +48,48 @@ namespace handler {
 
 boost::mutex s_mutex;
 std::string s_userListUid;
+
+
+namespace {
+
+Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
+                        size_t* pNumActiveUsers)
+{
+   std::string expiration = getExpiredDateStr();
+
+   size_t numActive = 0;
+   bool dataReturned = false;
+
+   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - begin");
+
+   std::string queryStr =
+       "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND "
+       "(last_sign_in > :exp OR (last_sign_in = \"\" AND created > :exp))";
+   if (connection->driver() == Driver::Sqlite)
+      boost::replace_all(queryStr, "false", "0");
+
+   Query query =
+       connection->query(queryStr).withInput(expiration).withOutput(numActive);
+
+   Error error = connection->execute(query, &dataReturned);
+   if (error)
+      return error;
+
+   if (!dataReturned)
+   {
+      return systemError(boost::system::errc::io_error,
+                         "Database returned no count of licensed users",
+                         ERROR_LOCATION);
+   }
+
+   LOG_DEBUG_MESSAGE("Retrieving active licensed user count - result: " +
+                     std::to_string(numActive));
+
+   *pNumActiveUsers = numActive;
+   return Success();
+}
+
+} // anonymous namespace
 
 struct User
 {
@@ -226,8 +269,8 @@ Error writeUserLicenseFileToDatabase(const boost::unique_lock<boost::mutex>& loc
       {
          std::string lastSignin = date_time::format(user.lastSignin, date_time::kIso8601Format);
          Query query = connection->query(
-            "INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow) "
-            "VALUES (:un, :locked, :lsi, :ia, '', :pn, :dn, '')")
+            "INSERT INTO licensed_users (user_name, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
+            "VALUES (:un, :locked, :lsi, :ia, '', :pn, :dn, '', '')")
                .withInput(user.username)
                .withInput(static_cast<int>(user.locked))
                .withInput(lastSignin)
@@ -295,8 +338,8 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
    {
       // no data was returned, indicating that the database hasn't been used yet
       // (and no previous data was imported from the user file)
-      // populate initial data
-      if (namedUsersFile().exists())
+      // populate initial data, but only port to databse if user provisioning is not enabled
+      if (namedUsersFile().exists() && !getServerBoolOption(kUserProvisioningEnabled))
       {
          // previous named users file exists - attempt to port it to the database
          Error error = writeUserLicenseFileToDatabase(lock, connection);
@@ -375,26 +418,25 @@ Error initializeNamedUsers()
 
    // ensure that there are not too many active users defined in the list
    // if so, we need to forcefully lock some of the users
+   const unsigned int userLimit = overlay::getNamedUserLimit();
    for (int i = 0; i < 3; ++i)
    {
-      uint32_t users = activation::users();
-      if (users > 0)
+      if (userLimit > 0)
       {
          Transaction transaction(connection);
-
          size_t numActiveUsers = 0;
-         error = getNumActiveUsers(connection, &numActiveUsers);
+         std::tie(numActiveUsers, error) = overlay::getActiveUserCount(connection);
          if (error)
             return error;
 
-         if (numActiveUsers > users * 2)
+         if (numActiveUsers > userLimit)
          {
             LOG_ERROR_MESSAGE("Found " + safe_convert::numberToString(numActiveUsers) + " users "
                               "in named users database table, but license only supports a maximum of " +
-                              safe_convert::numberToString(users) + " - forcefully locking some "
+                              safe_convert::numberToString(userLimit) + " - forcefully locking some "
                               "users to get to the limit");
 
-            uint32_t numUsersToLock = numActiveUsers - (users * 2);
+            uint32_t numUsersToLock = numActiveUsers - (userLimit);
             error = lockOldestUsers(lock, connection, numUsersToLock);
             if (error)
                continue;
@@ -412,6 +454,22 @@ Error initializeNamedUsers()
 
 namespace overlay {
 
+Error userProvisioningEnabledError(const std::string& msg,
+                                   const std::string& username,
+                                   const ErrorLocation& location)
+{
+   Error error =  systemError(boost::system::errc::operation_not_permitted,
+                              msg + " - user management operations must be performed through the Identity Provider when user provisioning is enabled",
+                              ERROR_LOCATION);
+   error.addProperty("user", username);
+   return error;
+}
+
+bool isUserProvisioningEnabled()
+{
+   return getServerBoolOption(kUserProvisioningEnabled);
+}
+
 json::Array getLicensedUsers()
 {
    if (activation::users() == 0)
@@ -420,9 +478,21 @@ json::Array getLicensedUsers()
    return getAllUsers();
 }
 
-Error lockUser(boost::asio::io_service& ioService,
-               const std::string& username)
+std::string getUsernameDbColumnName()
 {
+   return "posix_name";
+}
+
+Error lockUser(boost::asio::io_service& ioService,
+               const std::string& username,
+               bool force)
+{
+   // if user provisioning is enabled, we do not allow users to be locked via rserver unless forced
+   if (getServerBoolOption(kUserProvisioningEnabled) && !force)
+   {
+      return userProvisioningEnabledError("Cannot lock user", username, ERROR_LOCATION);
+   }
+
    if (activation::users() == 0)
       return Success();
 
@@ -436,7 +506,7 @@ Error lockUser(boost::asio::io_service& ioService,
 
    Transaction transaction(connection);
 
-   std::string queryStr = "UPDATE licensed_users SET locked = true WHERE user_name = :user";
+   std::string queryStr = "UPDATE licensed_users SET locked = true WHERE posix_name = :user";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "true", "1");
 
@@ -466,8 +536,15 @@ Error lockUser(boost::asio::io_service& ioService,
 }
 
 Error unlockUser(boost::asio::io_service& ioService,
-                 const std::string& username)
+                 const std::string& username,
+                 bool force)
 {
+   // if user provisioning is enabled, we do not allow users to be unlocked via rserver unless forced
+   if (getServerBoolOption(kUserProvisioningEnabled) && !force)
+   {
+      return userProvisioningEnabledError("Cannot unlock user", username, ERROR_LOCATION);
+   }
+
    if (activation::users() == 0)
       return Success();
 
@@ -481,7 +558,7 @@ Error unlockUser(boost::asio::io_service& ioService,
 
    Transaction transaction(connection);
 
-   std::string queryStr = "UPDATE licensed_users SET locked = false WHERE user_name = :user";
+   std::string queryStr = "UPDATE licensed_users SET locked = false WHERE posix_name = :user";
    if (connection->driver() == Driver::Sqlite)
       boost::replace_all(queryStr, "false", "0");
 
@@ -496,11 +573,11 @@ Error unlockUser(boost::asio::io_service& ioService,
    // so ensure that the count is within the license limit - if not, we need
    // to abort the transaction
    size_t numActiveUsers = 0;
-   error = getNumActiveUsers(connection, &numActiveUsers);
+   std::tie(numActiveUsers, error) = getActiveUserCount(connection);
    if (error)
       return error;
 
-   if (numActiveUsers > getNamedUserLimit())
+   if (numActiveUsers >= getNamedUserLimit())
    {
       return systemError(boost::system::errc::operation_not_permitted,
                          "The maximum amount of users for the license has been reached. "
@@ -525,7 +602,7 @@ Error userExists(const boost::shared_ptr<IConnection>& connection,
                  bool* pExists)
 {
    int userCount = 0;
-   Query userQuery = connection->query("SELECT count(*) FROM licensed_users WHERE user_name = :user")
+   Query userQuery = connection->query("SELECT count(*) FROM licensed_users WHERE posix_name = :user")
          .withInput(username)
          .withOutput(userCount);
 
@@ -547,7 +624,7 @@ bool isUserAdmin(const std::string& username)
    }
 
    int isAdmin = 0;
-   Query userQuery = connection->query("SELECT is_admin FROM licensed_users WHERE user_name = :user")
+   Query userQuery = connection->query("SELECT is_admin FROM licensed_users WHERE posix_name = :user")
          .withInput(username)
          .withOutput(isAdmin);
 
@@ -570,6 +647,12 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
                const std::string& username,
                bool isAdmin)
 {
+   // if user provisioning is enabled, we do not allow admin status to be set via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return userProvisioningEnabledError("Cannot set admin", username, ERROR_LOCATION);
+   }
+
    boost::shared_ptr<IConnection> connection;
    if (!server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
    {
@@ -594,7 +677,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    else
       isAdminStr = connection->driver() == Driver::Sqlite ? "0" : "false";
 
-   std::string queryStr = "UPDATE licensed_users SET is_admin = " + isAdminStr + " WHERE user_name = :user";
+   std::string queryStr = "UPDATE licensed_users SET is_admin = " + isAdminStr + " WHERE posix_name = :user";
 
    Query query = connection->query(queryStr)
          .withInput(username);
@@ -608,18 +691,99 @@ Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
    std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
                                                date_time::kIso8601Format);
    Query updateSignin =
-         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE user_name = :user")
+         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE posix_name = :user")
             .withInput(currentTime)
             .withInput(username);
 
    return connection->execute(updateSignin);
 }
 
+OverlayResult addUser(boost::asio::io_service& ioService,
+                      const std::string& username,
+                      bool isAdmin)
+{
+   // if user provisioning is enabled, we do not allow users to be added via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return std::make_tuple(
+               userProvisioningEnabledError("Cannot add user", username, ERROR_LOCATION),
+               true);
+   }
+
+   return std::make_tuple(Success(), false);
+}
+
+Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
+                        const system::User& user,
+                        bool isAdmin)
+{
+   // if user provisioning is enabled, we do not allow users to be added via rserver
+   if (getServerBoolOption(kUserProvisioningEnabled))
+   {
+      return userProvisioningEnabledError("Cannot add user", user.getUsername(), ERROR_LOCATION);
+   }
+
+   int locked = 0;
+   Query insertQuery = connection->query(
+      "INSERT INTO licensed_users (user_name, user_id, locked, last_sign_in, is_admin, email, posix_name, display_name, shadow, homedir) "
+      "VALUES (:un, :ui, :lk, '', :ia, '', :pn, :dn, '', '')")
+         .withInput(user.getUsername())
+         .withInput(user.getUserId())
+         .withInput(locked)
+         .withInput(static_cast<int>(isAdmin))
+         .withInput(user.getUsername())
+         .withInput(user.getUsername());
+
+   return connection->execute(insertQuery);
+}
+
+Error updateUser(const boost::shared_ptr<IConnection>& connection,
+                 const system::User& user)
+{
+   LOG_DEBUG_MESSAGE("Updating user in database: " + user.getUsername());
+
+   const std::string& username = user.getUsername();
+   Query updateQuery = connection->query("UPDATE licensed_users SET posix_name = :pn, display_name = :dn WHERE user_id = :uid")
+         .withInput(username)
+         .withInput(username)
+         .withInput(user.getUserId());
+
+   Error error = connection->execute(updateQuery);
+   if (error)
+   {
+      error.addProperty("description",
+                        "Could not update user in database: " + user.getUsername());
+      return error;
+   }
+
+   return Success();
+}
+
+Error checkForUninitializedUsername(const boost::shared_ptr<IConnection>& connection,
+                                    Row& row,
+                                    const system::User& user,
+                                    std::string* pUsername)
+{
+   if (row.get_indicator(0) == soci::i_null)
+   {
+      Error error = updateUser(connection, user);
+      if (error)
+         return error;
+
+      *pUsername = user.getUsername();
+   }
+   else
+   {
+      *pUsername = row.get<std::string>(0);
+   }
+
+   return Success();
+}
+
 bool canStaySignedIn()
 {
    return getServerBoolOption(kAuthStaySignedIn);
 }
-
 
 bool shouldShowUserLicenseWarning()
 {
@@ -637,7 +801,8 @@ bool shouldShowUserLicenseWarning()
    }
 
    size_t numActiveUsers = 0;
-   Error error = getNumActiveUsers(connection, &numActiveUsers);
+   Error error; 
+   std::tie(numActiveUsers, error) = getActiveUserCount(connection);
    if (error)
    {
       LOG_DEBUG_MESSAGE("Could not determine if license bar should be shown - named user "
@@ -687,6 +852,67 @@ std::string getUserListCookieValue()
 {
    boost::unique_lock<boost::mutex> lock(s_mutex);
    return s_userListUid;
+}
+
+bool isUserActive(const boost::posix_time::ptime& lastSignin,
+                  const std::string& username)
+{
+   auto now = boost::posix_time::microsec_clock::universal_time();
+   auto year = boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
+   if (lastSignin == boost::posix_time::not_a_date_time)
+   {
+      // If the user has never signed in, use the creation time instead, which
+      // we need to get from the database
+      boost::shared_ptr<IConnection> connection;
+      if (!server_core::database::getConnection(
+              boost::posix_time::seconds(
+                  server::options().dbConnectionTimeout()),
+              &connection))
+      {
+         LOG_ERROR(dbUnavailableError(
+             "Cannot determine if user is active, database unavailable",
+             username,
+             ERROR_LOCATION));
+         return false;
+      }
+      std::string createdString;
+      Query query = connection->query(
+          "SELECT created FROM licensed_users WHERE posix_name = :user")
+                         .withInput(username)
+                         .withOutput(createdString);
+      Error error = connection->execute(query);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return false;
+      }
+      auto created = parseDateStr(createdString);
+
+      return (now - created < year);
+   }
+   else
+      return (now - lastSignin < year);
+}
+
+ActiveUsersResult getActiveUserCount(boost::shared_ptr<IConnection> connection)
+{
+   if (!connection && !server_core::database::getConnection(boost::posix_time::seconds(server::options().dbConnectionTimeout()), &connection))
+   {
+      Error error = systemError(boost::system::errc::timed_out,
+                            "Could not determine active user count - named user "
+                               "licensing system temporarily unavailable",
+                             ERROR_LOCATION);
+      return std::make_tuple(0, error);
+   }
+
+   size_t numActiveUsers = 0;
+   Error error = getNumActiveUsers(connection, &numActiveUsers);
+   if (error)
+   {
+      error.addProperty("description", "Database error occurred while determining active users");
+   }
+
+   return std::make_tuple(numActiveUsers, error);
 }
 
 unsigned int getNamedUserLimit()
@@ -759,6 +985,4 @@ core::Error initialize()
 } // namespace auth
 } // namespace server
 } // namespace rstudio
-
-
 

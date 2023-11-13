@@ -316,7 +316,10 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      if (sessionsEls.length < 1) {
        sessionsEls.push(
-         <div key="new-session" onClick={ launchEmptyLambda }>
+         <div key="no-sessions" className="visuallyHidden" role="listitem">No sessions</div>
+       );
+       sessionsEls.push(
+         <div aria-hidden="true" key="new-session" onClick={ launchEmptyLambda }>
            <SessionTutorial />
          </div>
        );

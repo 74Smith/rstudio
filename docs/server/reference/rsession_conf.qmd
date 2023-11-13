@@ -38,6 +38,14 @@ Default: `<empty string>  `
 
 ### *session* Settings
 
+#### **session-connections-block-suspend**   
+Whether or not an active database connection should block attempts to suspend the session after timeout.  
+  
+Type: bool  
+#### **session-external-pointers-block-suspend**   
+Whether or not R objects containing external pointers should block attempts to suspend the session after timeout.  
+  
+Type: bool  
 #### **session-timeout-minutes**   
 The amount of minutes before a session times out, at which point the session will either suspend or exit.  
   
@@ -477,6 +485,18 @@ Specifies the path to quarto binaries.
 Type: string  
 Default: `bin/quarto  `
   
+#### **external-node-path**   
+Specifies the path to node binaries.  
+  
+Type: string  
+Default: `bin/node  `
+  
+#### **external-copilot-path**   
+Specifies the path to the GitHub Copilot agent.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **external-winpty-path**   
 Specifies the path to winpty binaries.  
   
@@ -497,6 +517,27 @@ Default: `5242880  `
 
 #### **show-user-identity**   
 Indicates whether or not to show the user identity in the session UI.  
+  
+Type: bool  
+Default: `1  `
+  
+
+### *copilot* Settings
+
+#### **copilot-enabled**   
+Indicates whether or not GitHub Copilot integration can be enabled.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **copilot-proxy-url**   
+The proxy URL that the Copilot agent should use for outgoing network requests. Only plain HTTP proxy URLs are supported.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **copilot-proxy-strict-ssl**   
+Should the GitHub Copilot agent perform SSL certificate validation when forming web requests?  
   
 Type: bool  
 Default: `1  `
@@ -551,5 +592,14 @@ Specifies the amount of hours to wait before forcefully killing a running sessio
   
 Type: int  
 Default: `0  `
+  
+
+### *databricks* Settings
+
+#### **databricks-enabled** {.pro-header}  
+Indicates whether or not to allow Databricks integration by the administrator.  
+  
+Type: bool  
+Default: `1  `
   
 

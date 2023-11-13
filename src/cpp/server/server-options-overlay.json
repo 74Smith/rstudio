@@ -21,6 +21,7 @@
          {"constant": "kServerLicenseRetrySeconds", "value": "license-retry-seconds"},
          {"constant": "kLicenseTypeLocal", "value": "local"},
          {"constant": "kLicenseTypeRemote", "value": "remote"},
+         {"constant": "kLicenseTypeAdvanced", "value": "3"},
          {"constant": "kDefaultOptionValue", "value": "DEFAULT"},
          {"constant": "kWwwFrameOrigin", "value": "www-frame-origin"}
       ]
@@ -215,6 +216,13 @@
             "defaultValue": "/home",
             "isHidden": true,
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
+         },
+         {
+            "name": {"constant": "kUserProvisioningAllowInsecure", "value": "user-provisioning-allow-insecure"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not to allow user provisioning to be enabled without SSL or SSO configured (internal use only)."
          },
          {
             "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},

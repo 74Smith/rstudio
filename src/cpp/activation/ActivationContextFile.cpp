@@ -508,16 +508,16 @@ core::activation::LicenseError ActivationContextFile::getLicenseError(HRESULT st
       case LF_E_PARSE:
          return core::activation::LicenseError(core::activation::LicError::PARSE,
                 "The contents of the license file could not be parsed. Please obtain an "
-                "up to date license file from RStudio.");
+                "up to date license file from Posit.");
 
       case LF_E_EXPIRED:
          return core::activation::LicenseError(core::activation::LicError::EXPIRED,
-                "The license has expired. Please obtain a new license file from RStudio Customer "
+                "The license has expired. Please obtain a new license file from Posit Customer "
                 "Support.");
 
       case LF_E_PRODUCT:
          return core::activation::LicenseError(core::activation::LicError::PRODUCT,
-                "The license file does not apply to this RStudio product.");
+                "The license file does not apply to this Posit product.");
 
       case LF_E_FIELDS:
          return core::activation::LicenseError(core::activation::LicError::FIELDS,
@@ -529,7 +529,7 @@ core::activation::LicenseError ActivationContextFile::getLicenseError(HRESULT st
 
       case LF_E_NOT_LICENSE:
          return core::activation::LicenseError(core::activation::LicError::NOT_LICENSE,
-                "The file specified does not appear to be an RStudio license file.");
+                "The file specified does not appear to be a Posit license file.");
 
       case LF_E_HMAC:
            return core::activation::LicenseError(core::activation::LicError::HMAC,

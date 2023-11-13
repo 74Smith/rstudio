@@ -25,6 +25,7 @@ import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.ProgressIndicator;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.ApplicationQuit;
+import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
 import org.rstudio.studio.client.server.ServerError;
@@ -180,7 +181,7 @@ public class PreferencesDialog extends PreferencesDialogBase<UserPrefs>
       {
          // filter out panes here basd on prefs as required
          // (not doing any filtering right now)
-    
+
          allPanes.add(pane);
       }
       return allPanes;

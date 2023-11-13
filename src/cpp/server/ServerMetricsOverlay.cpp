@@ -26,7 +26,7 @@
 #include <server_core/sessions/ActiveSessions.hpp>
 #include <server_core/ServerDatabase.hpp>
 
-#include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 #include <server/ServerOptions.hpp>
 #include <server/ServerScheduler.hpp>
 
@@ -36,8 +36,8 @@ using namespace rstudio::server::metrics;
 
 namespace rstudio {
 namespace server {
-namespace overlay {
 namespace metrics {
+namespace overlay {
 
 namespace {
 
@@ -46,23 +46,15 @@ namespace {
 class ActiveUsersMetric : public prometheus::Collectable {
 public:
   ActiveUsersMetric() :
-     metricName_(prefix() + "license_active_users"),
-     dbTimeout_(boost::posix_time::seconds(server::options().dbConnectionTimeout()))
+     metricName_(prefix() + "license_active_users")
   {
   }
 
   std::vector<prometheus::MetricFamily> Collect() const override
   {
-     boost::shared_ptr<core::database::IConnection> connection;
-     if (!server_core::database::getConnection(dbTimeout_, &connection))
-     {
-        // There's not much information gained by logging an error here, so we suppress
-        // the metric in that situation rather than giving stale information.
-        return {};
-     }
-
      size_t numActiveUsers = 0;
-     core::Error error = server::auth::handler::getNumActiveUsers(connection, &numActiveUsers);
+     core::Error error;
+     std::tie(numActiveUsers, error) = server::auth::handler::overlay::getActiveUserCount();
      if (error)
      {
         // As above; suppress the metric rather than give stale information.
@@ -81,7 +73,6 @@ public:
   }
 private:
   const std::string metricName_;
-  const boost::posix_time::time_duration dbTimeout_;
 };
 
 class SessionMetrics : public prometheus::Collectable {
@@ -250,7 +241,7 @@ core::Error initialize()
    return core::Success();
 }
 
-} // namespace metrics
 } // namespace overlay
+} // namespace metrics
 } // namespace server
 } // namespace rstudio

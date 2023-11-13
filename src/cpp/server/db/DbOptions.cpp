@@ -50,6 +50,9 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("role-arns",
        value<std::string>(&awsRoleArnString_)->default_value(""),
        "comma or pipe delimited list of AWS role ARNs to set for a user. This will overwrite Role ARNs provided via SSO, and Role ARNs provided via SSO will overwrite these Role ARNs at login")
+      ("force",
+       value<bool>(&force_)->default_value(false),
+       "whether or not to force the command to run. Can only be used with the lock-user and unlock-user commands")
    ;
    
    // define program options (allow positional specification)

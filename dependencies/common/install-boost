@@ -60,7 +60,7 @@ sudo-if-necessary-for "${RSTUDIO_TOOLS_ROOT}" "$@"
 cd "$(mktemp -d)"
 
 # download boost
-BOOST_URL="https://s3.amazonaws.com/rstudio-buildtools/Boost/${BOOST_TAR}"
+BOOST_URL="${RSTUDIO_BUILDTOOLS}/Boost/${BOOST_TAR}"
 download "${BOOST_URL}"
 
 # remove existing boost directory
@@ -115,11 +115,12 @@ if [ "$PLATFORM" = "Darwin" ]; then
       install
 
 else
+
    # plain old build for other platforms
-   ./bjam                         \
-      "${BOOST_BJAM_FLAGS}"       \
-      --prefix="$BOOST_DIR"       \
-      variant=release             \
+   ./bjam                    \
+      "${BOOST_BJAM_FLAGS}"  \
+      --prefix="$BOOST_DIR"  \
+      variant=release        \
       cxxflags="-fPIC -std=c++11" \
       install
 

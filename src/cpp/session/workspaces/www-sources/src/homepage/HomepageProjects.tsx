@@ -18,15 +18,24 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
     return <Project project={ p } key={ p.id } onNavigate={ navigateProject } />;
   });
 
-  if (projects.length < 1 && !model.launcher_sessions) {
-    const newProjectLambda = () => { navigate(model.new_project_url); };
-    projects.push(
-      <a key="new-project" href="#" onClick={ newProjectLambda }>
-        <ProjectTutorial />
-      </a>
-    );
-  }
+  const newProjectLambda = () => { navigate(model.new_project_url); };
+  const openProjectLambda = () => { navigate(model.open_project_url); };
 
+  if (projects.length < 1) {
+    if (!model.launcher_sessions) {
+      projects.push(
+        <div key="new-project" role="listitem">
+          <a href="#" onClick={ newProjectLambda }>
+            <ProjectTutorial />
+          </a>
+        </div>
+      );
+    } else {
+      projects.push(
+        <div key="no-projects" className="visuallyHidden" role="listitem">No projects</div>
+      );
+    }
+  }
 
   return (
     <div id="projectsList" className="section extraMarginBottom ">
@@ -36,15 +45,13 @@ export function HomepageProjects(props: HomepageProjectsProps): JSX.Element {
         </div>
         { !model.launcher_sessions && enabled ? (
           <div className="actionBar inline showTitles">
-            <button id="newProjectBtn" className="action newProject emphasize" type="button">
-              <a className="actionTitle" href={ model.new_project_url }>
-                New Project
-              </a>
+            <button id="newProjectBtn" className="action newProject emphasize" type="button"
+              onClick={ newProjectLambda }>
+              New Project
             </button>
-            <button id="openProjectBtn" className="action openProject" type="button">
-              <a className="actionTitle" href={ model.open_project_url }>
+            <button id="openProjectBtn" className="action openProject" type="button"
+              onClick={ openProjectLambda }>
                 Open Project
-              </a>
             </button>
           </div>
         ) : null }

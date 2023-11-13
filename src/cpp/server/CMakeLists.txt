@@ -47,6 +47,7 @@ set(SERVER_SOURCE_FILES
    ServerREnvironment.cpp
    ServerXdgVars.cpp
    auth/ServerAuthHandler.cpp
+   auth/ServerAuthHandlerOverlay.cpp
    auth/ServerAuthCommon.cpp
    auth/ServerSecureUriHandler.cpp
    auth/ServerValidateUser.cpp
@@ -89,6 +90,17 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
+   databricks/ServerDatabricksAuth.cpp
+   databricks/DatabricksConfig.cpp
+   feature_gating/FeatureGating.cpp
+   feature_gating/Gatekeeper.cpp
+   feature_gating/tiered_features/TieredFeature.cpp
+   feature_gating/tiered_features/TieredAuditRConsole.cpp
+   feature_gating/tiered_features/TieredAuditRSessions.cpp
+   feature_gating/tiered_features/TieredGraphite.cpp
+   feature_gating/tiered_features/TieredLoadBalancing.cpp
+   feature_gating/tiered_features/TieredMonitor.cpp
+   feature_gating/tiered_features/TieredOffHostExecution.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    job_launcher/Job.cpp
@@ -436,6 +448,8 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
      auth/ServerLoginStateStoreTests.cpp
+     databricks/DatabricksConfigTests.cpp
+     feature_gating/GatekeeperTests.cpp
      jupyter/JupyterTests.cpp
      openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp

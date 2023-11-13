@@ -583,6 +583,7 @@ select {
   font-size: var(--font-regular);
   background-color: var(--white);
   color: var(--grey25);
+  cursor: pointer;
 }
 
 select.full {
@@ -592,6 +593,7 @@ select.full {
 select:disabled {
   border: 1px solid var(--grey93);
   color: var(--grey62);
+  cursor: default;
 }
 
 :focus {

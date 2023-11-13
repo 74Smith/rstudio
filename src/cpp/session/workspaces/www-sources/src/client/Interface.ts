@@ -209,6 +209,21 @@ export interface IAwsRolesResult {
   role_session_name?: string;
 }
 
+export interface IDatabricksInstance {
+   name: string;
+   display_name?: string;
+   url: string;
+   authenticated: boolean;
+   client_id?: string;
+   scopes?: string[];
+}
+
+export interface IDatabricksInstancesResult {
+  error?: IError;
+  result: boolean;
+  instances?: IDatabricksInstance[];
+}
+
 export interface IModel {
   username: string;
   systemUsername: string;

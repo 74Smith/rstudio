@@ -223,6 +223,7 @@ void lockUser(const http::Request& request,
    }
 
    params.push_back(json::Value(username));
+   params.push_back(false); // do not allow use of --force flag
    param["method"] = "lock-user";
    param["params"] = params;
 
@@ -261,6 +262,7 @@ void unlockUser(const http::Request& request,
    }
 
    params.push_back(json::Value(username));
+   params.push_back(false); // do not allow use --force flag
    param["method"] = "unlock-user";
    param["params"] = params;
 

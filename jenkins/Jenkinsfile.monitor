@@ -6,30 +6,35 @@ def utils
  */
 def product_map =  [
   'connect':            [guid:      '26cdb53e54884bf5e320f6.80122402',
+                         staging:   'hrmghg6jqmj4kdcjkinescr2w6xtbkq',
                          port:      '8999',
                          verify:    '/var/lib/rstudio-connect/verify',
                          userspace: 'rstudio-connect',
                          install:   'rstudio-connect/bin'],
 
   'shiny-server':       [guid:      '296230ab521f71bda38644.77765835',
+                         staging:   'orjzvcspmbhwr7ih2q3jenxxocfnm5q',
                          port:      '8979',
                          verify:    '/var/lib/shiny-server/verify',
                          userspace: 'shiny-server',
                          install:   'shiny-server/bin'],
 
   'rstudio-pm':         [guid:      'c377c155981f38032a617.51222781',
+                         staging:   'bhd3t74wkivkivr3bar3shv7xjba3my',
                          port:      '8969',
                          verify:    '/var/lib/rstudio-pm/verify',
                          userspace: 'rstudio-pm',
                          install:   'rstudio-pm/bin'],
 
   'workbench-azureml':  [guid:      '6kjigr6bzedlrewo7rhettpzuvwcg6y',
+                         staging:   'ngy735s5zczacmhwlfirkj66ops36gy',
                          port:      '8959',
                          verify:    '/var/lib/rstudio-workbench/verify',
                          userspace: 'rstudio-workbench',
                          install:   'rstudio-workbench/bin'],
 
   'workbench-gcpw':     [guid:      'vdfcnzvnyyqu4cp3vrd4rvqihyitnty',
+                         staging:   'edqekmr72znz4fjmoq7za5m7xdobati',
                          port:      '8949',
                          verify:    '/var/lib/rstudio-workbench/verify',
                          userspace: 'rstudio-workbench',
@@ -193,7 +198,7 @@ pipeline {
                   }
                 }
                 environment {
-                  PRODUCT_ENV = "LIMELM_VERSION_GUID=${product_map[PRODUCT].guid} LICENSE_MANAGER_VERIFY_CONFIG=${product_map[PRODUCT].verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product_map[PRODUCT].userspace} LICENSE_MANAGER_INSTALL_BIN=${product_map[PRODUCT].install} LICENSE_MANAGER_DEFAULT_PORT=${product_map[PRODUCT].port}"
+                  PRODUCT_ENV = "LIMELM_VERSION_GUID=${product_map[PRODUCT].guid} LIMELM_STAGING_VERSION_GUID=${product_map[PRODUCT].staging} LICENSE_MANAGER_VERIFY_CONFIG=${product_map[PRODUCT].verify} LICENSE_MANAGER_USER_VERIFY_CONFIG=${product_map[PRODUCT].userspace} LICENSE_MANAGER_INSTALL_BIN=${product_map[PRODUCT].install} LICENSE_MANAGER_DEFAULT_PORT=${product_map[PRODUCT].port}"
                 }
                 steps {
                   dir('package/linux') {
