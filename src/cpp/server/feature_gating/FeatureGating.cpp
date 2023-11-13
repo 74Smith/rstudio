@@ -24,12 +24,17 @@ namespace gatekeeper {
 
 namespace {
 Gatekeeper s_gatekeeper;
-}
+} // anonymous namespace
 
 // Return warning message about invalid license tier
-std::string getLicenseTierWarning(core::gatekeeper::TierFeature featureName)
+std::string getLicenseTierWarning(core::gatekeeper::TierFeature feature)
 {
-   return s_gatekeeper.getFeatureRestrictedWarning(featureName);
+   return s_gatekeeper.getFeatureRestrictedWarning(feature);
+}
+
+std::string getLicenseTierSimpleWarning(core::gatekeeper::TierFeature feature)
+{
+   return s_gatekeeper.getSimpleFeatureRestrictedText(feature);
 }
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed

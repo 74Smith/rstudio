@@ -132,6 +132,16 @@ test_context("Feature Gating")
       });
    }
 
+   test_that("Delegated Credentials is Feature Gated")
+   {
+      check(core::gatekeeper::DelegatedCredentials, {
+         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::Basic, false),
+         LicenseFeaturePair(activation::Enhanced, true),
+         LicenseFeaturePair(activation::Advanced, true)
+      });
+   }
+
    test_that("Load Balancing is Feature Gated")
    {
       check(core::gatekeeper::LoadBalancing, {

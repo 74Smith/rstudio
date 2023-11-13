@@ -87,6 +87,9 @@ bool launcherEnabled(int gracePeriodDays);
 // Returns the license tier as a string
 std::string getLicenseTierString(LicenseTier tier);
 
+// Returns the license tier as a string with a matching a/an indefinite article prepended
+std::string getLicenseTierStringWithArticle(LicenseTier tier);
+
 // Returns the license tier
 void getLicenseTier(LicenseTier* pLicenseTier);
 

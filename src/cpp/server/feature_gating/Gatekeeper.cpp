@@ -18,6 +18,7 @@
 #include <server/feature_gating/Gatekeeper.hpp>
 #include <server/feature_gating/tiered_features/TieredAuditRConsole.hpp>
 #include <server/feature_gating/tiered_features/TieredAuditRSessions.hpp>
+#include <server/feature_gating/tiered_features/TieredDelegatedCredentials.hpp>
 #include <server/feature_gating/tiered_features/TieredGraphite.hpp>
 #include <server/feature_gating/tiered_features/TieredLoadBalancing.hpp>
 #include <server/feature_gating/tiered_features/TieredMonitor.hpp>
@@ -50,6 +51,7 @@ Gatekeeper::Gatekeeper()
 {
    tieredFeatures_[Auditing_RConsole] = std::shared_ptr<TieredFeature>(new TieredAuditRConsole());
    tieredFeatures_[Auditing_RSessions] = std::shared_ptr<TieredFeature>(new TieredAuditRSessions());
+   tieredFeatures_[DelegatedCredentials] = std::shared_ptr<TieredFeature>(new TieredDelegatedCredentials());
    tieredFeatures_[Graphite] = std::shared_ptr<TieredFeature>(new TieredGraphite());
    tieredFeatures_[LoadBalancing] = std::shared_ptr<TieredFeature>(new TieredLoadBalancing());
    tieredFeatures_[Monitoring] = std::shared_ptr<TieredFeature>(new TieredMonitor());
@@ -68,6 +70,18 @@ std::string Gatekeeper::getFeatureRestrictedWarning(const TierFeature& feature) 
    try {
       return tieredFeatures_.at(feature)->getFeatureRestrictedText(tier);
    } catch (...) {
+      return "Unknown Feature";
+   }
+}
+
+std::string Gatekeeper::getSimpleFeatureRestrictedText(const core::gatekeeper::TierFeature& feature) const
+{
+   LicenseTier tier = pLicense_->getLicenseTier();
+
+   try {
+      return tieredFeatures_.at(feature)->getSimpleFeatureRestrictedText(tier);
+   }
+   catch(...) {
       return "Unknown Feature";
    }
 }

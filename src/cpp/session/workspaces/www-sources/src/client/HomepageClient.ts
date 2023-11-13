@@ -716,7 +716,13 @@ export default class HomepageClient extends EventTarget {
       throw Error('There was an error parsing the response from the server');
     }
 
-    if (result.error) {
+    if (result.error?.error) {
+      if (result.error.error.code == 21)
+      {
+        // not allowed by license. Return empty array
+        return [];
+      }
+      
       throw Error(`Could not fetch AWS roles: ${result?.error.message}`);
     }
 

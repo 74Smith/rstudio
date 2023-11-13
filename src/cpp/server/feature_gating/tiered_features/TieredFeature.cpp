@@ -51,7 +51,7 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
    // isFeatureAllowed is an optional. Check if we've set it already,
    // otherwise run the full check
    if (isFeatureAllowed_ != boost::none)
-      return *isFeatureAllowed_;
+      return isFeatureAllowed_.get();
 
    if (tier < minimumRequiredTier_)
    {
@@ -61,7 +61,6 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
    }
    else
       isFeatureAllowed_ = true;
-
 
    return isFeatureAllowed_.get();
 }
@@ -88,13 +87,19 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, core::Error* pErro
 
 std::string TieredFeature::getFeatureRestrictedText(const LicenseTier& tier) const
 {
-   return "The " + name_ + " feature requires a(n) " +
-          core::activation::getLicenseTierString(minimumRequiredTier_) +
-          " license and Workbench is configured with a(n) " +
-          core::activation::getLicenseTierString(tier) + " license. This feature has been disabled."
+   return getSimpleFeatureRestrictedText(tier) +
+          " This feature has been disabled."
           " For questions, please contact Posit Support."
           " To upgrade your license, please contact your Customer Success account manager. " +
           disableFeatureInstructions();
+}
+
+std::string TieredFeature::getSimpleFeatureRestrictedText(const LicenseTier& tier) const
+{
+   return "The " + name_ + " feature requires " +
+          core::activation::getLicenseTierStringWithArticle(minimumRequiredTier_) +
+          " license and Workbench is configured with " +
+          core::activation::getLicenseTierStringWithArticle(tier) + " license.";
 }
 
 void TieredFeature::logFeatureRestrictedWarning(const LicenseTier& tier, bool forceLogging)

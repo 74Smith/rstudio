@@ -21,6 +21,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
+#include <server/feature_gating/FeatureGating.hpp>
 #include <soci/sqlite3/soci-sqlite3.h>
 
 #include "OAuthUtils.hpp"
@@ -164,6 +165,16 @@ void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
 
    LOG_DEBUG_MESSAGE("Refreshed token for user '" + username +
                      "', next expiry is " + expiryStr);
+}
+
+void setRestrictedFeatureResponse(http::Response* pResponse)
+{
+   json::JsonRpcResponse response;
+   response.setResult(false);
+   response.setField("detail",
+                     gatekeeper::getLicenseTierSimpleWarning(
+                        core::gatekeeper::DelegatedCredentials));
+   json::setJsonRpcResponse(response, pResponse);
 }
 
 } // anonymous namespace
@@ -806,6 +817,12 @@ void handleListAwsRoles(const std::string& username,
       return;
    }
 
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   {
+      setRestrictedFeatureResponse(pResponse);
+      return;
+   }
+
    // Allow listing roles for other users from an admin CLI.
    std::string targetUser = username;
    if (username == "root" && rpcRequest.params.getSize() > 0)
@@ -867,6 +884,12 @@ void handleSetAwsRoles(const std::string& username,
       return;
    }
 
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   {
+      setRestrictedFeatureResponse(pResponse);
+      return;
+   }
+
    std::vector<std::string> roleArns;
    if (rpcRequest.params.getSize() != 2 ||
        !rpcRequest.params[0].isString() ||
@@ -915,6 +938,12 @@ void handleGetIdToken(const std::string& username,
       return;
    }
 
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   {
+      setRestrictedFeatureResponse(pResponse);
+      return;
+   }
+
    json::Object identity;
    bool exists;
    error = identityToken(username, &identity, &exists, connection);
@@ -960,6 +989,12 @@ void handleGetDelegatedAzureToken(const std::string& username,
                                 "Failed to parse ID Token RPC request: " + body);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
+      return;
+   }
+
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   {
+      setRestrictedFeatureResponse(pResponse);
       return;
    }
 

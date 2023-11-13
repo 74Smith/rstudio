@@ -21,6 +21,7 @@
 #include <core/DateTime.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
 
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -39,6 +40,24 @@ using namespace rstudio;
 using namespace rstudio::core;
 
 FilePath s_executablePath;
+
+namespace
+{
+bool handleLicenseRestrictedOutput(const Error& error)
+{
+   if (error.getCode() == core::gatekeeper::errc::InvalidLicense)
+   {
+      std::string description = error.getProperty("description");
+      if (!description.empty())
+      {
+         std::cout << description << std::endl;
+         return true;
+      }
+   }
+
+   return false;
+}
+} // anonymous namespace
 
 Error userExists(const std::string& username)
 {
@@ -378,6 +397,10 @@ Error getAwsRoleArns(const std::string& user)
    error = server_core::rpcResponseToError(response, baseError);
    if (error)
    {
+      if (handleLicenseRestrictedOutput(error))
+      {
+         return Success();
+      }
       return error;
    }
 
@@ -490,6 +513,10 @@ Error setAwsRoleArns(const std::string& user, const std::string& awsRoles)
    error = server_core::rpcResponseToError(response, baseError);
    if (error)
    {
+      if (handleLicenseRestrictedOutput(error))
+      {
+         return Success();
+      }
       return error;
    }
 

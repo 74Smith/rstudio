@@ -43,6 +43,7 @@ class Gatekeeper
    virtual ~Gatekeeper();
 
    std::string getFeatureRestrictedWarning(const core::gatekeeper::TierFeature& feature) const;
+   std::string getSimpleFeatureRestrictedText(const core::gatekeeper::TierFeature& feature) const;
    std::string getLicenseTierFeatureString(const core::gatekeeper::TierFeature& feature) const;
    bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, bool logWarning) const;
    bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, core::Error* pError) const;

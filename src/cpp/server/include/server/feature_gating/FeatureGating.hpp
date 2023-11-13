@@ -26,13 +26,8 @@ namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-namespace temporary {
-// Temporary function for setting the license tier until we have test files
-void setLicenseTier(const core::activation::LicenseTier& licenseTier);
-}
-
-// Return warning message about invalid license tier
-std::string getLicenseTierWarning(core::gatekeeper::TierFeature featureName, core::activation::LicenseTier minimumRequiredTier);
+std::string getFeatureRestrictedWarning(core::gatekeeper::TierFeature feature);
+std::string getLicenseTierSimpleWarning(core::gatekeeper::TierFeature feature);
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
 bool isFeatureAllowed(core::gatekeeper::TierFeature feature, bool logWarning = true);

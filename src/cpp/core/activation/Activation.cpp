@@ -145,6 +145,14 @@ std::string getLicenseTierString(LicenseTier tier)
    }
 }
 
+std::string getLicenseTierStringWithArticle(LicenseTier tier)
+{
+   if (tier == Basic)
+      return "a " + getLicenseTierString(tier);
+
+   return "an " + getLicenseTierString(tier);
+}
+
 LicenseTier readLicenseTier(const std::string& tierStr)
 {
    if (tierStr == "basic")

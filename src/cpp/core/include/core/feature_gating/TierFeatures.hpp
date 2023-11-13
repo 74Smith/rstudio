@@ -26,12 +26,13 @@ enum TierFeature
 {
    Auditing_RConsole,
    Auditing_RSessions,
-   CredentialForwarding,
-   CredentialForwarding_AWS,
+   DelegatedCredentials,
    Graphite,
    LoadBalancing,
    Monitoring,
-   OffHostExecution
+   OffHostExecution,
+
+   Unknown
 };
 
 namespace errc {
