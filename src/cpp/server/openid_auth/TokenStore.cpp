@@ -28,6 +28,8 @@
 #include "ServerOpenIDAuth.hpp"
 #include "TokenStore.hpp"
 
+#include "../databricks/ServerDatabricksAuth.hpp"
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -53,8 +55,16 @@ std::string getTokenEndpoint()
    if (!triedDiscovery)
    {
       triedDiscovery = true;
-      Error error = discoverTokenEndpoint(getServerStringOption(kAuthOpenIdIssuer),
-                                          &tokenEndpoint);
+      const auto issuer = getServerStringOption(kAuthOpenIdIssuer);
+      if (issuer.empty())
+      {
+         LOG_ERROR(systemError(
+             boost::system::errc::invalid_argument,
+             "Token refresh requires configuring auth-openid-issuer",
+             ERROR_LOCATION));
+         return tokenEndpoint;
+      }
+      Error error = discoverTokenEndpoints(issuer, nullptr, &tokenEndpoint);
       if (error)
       {
          LOG_ERROR(error);
@@ -175,6 +185,25 @@ void setRestrictedFeatureResponse(http::Response* pResponse)
                      gatekeeper::getLicenseTierSimpleWarning(
                         core::gatekeeper::DelegatedCredentials));
    json::setJsonRpcResponse(response, pResponse);
+}
+
+// Helper to get token expiry
+boost::posix_time::ptime getTokenExpiry(json::Object& result)
+{
+   int expiresIn;
+   if (result.hasMember("expires_in") && result["expires_in"].isInt())
+   {
+      expiresIn = result["expires_in"].getInt();
+   }
+   else
+   {
+      // In the extremely unlikely event that the OAuth2 server does not provide
+      // an expiry time, guess that it is an hour. This is probably better than
+      // refusing to handle such tokens entirely.
+      expiresIn = 3600;
+   }
+   return boost::posix_time::second_clock::universal_time() +
+            boost::posix_time::seconds(expiresIn);
 }
 
 } // anonymous namespace
@@ -642,13 +671,21 @@ Error oauthToken(const std::string& username,
                          ERROR_LOCATION);
    }
 
+   // When sessions are requesting databricks tokens, they may
+   // not know the exact scope of the token, so we ask for
+   // the scopes for the instance from the databricks config
+   std::string queryScope;
+   if (!databricks::getDatabricksInstanceScopes(issuer, &queryScope))
+      queryScope = scope;
+
    database::Rowset rows;
+
    database::Query query = connection->query(
       "SELECT access_token, token_expiry, refresh_token FROM oauth2_tokens "
       "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
       .withInput(username)
       .withInput(issuer)
-      .withInput(scope);
+      .withInput(queryScope);
    Error error = connection->execute(query, rows);
    if (error)
    {
@@ -1180,7 +1217,7 @@ void handleExchangeOAuthCode(const std::string& username,
    }
 
    json::Object result;
-   error = exchangeCodeForToken(endpoint, clientId, std::string(), redirectUri,
+   error = exchangeCodeForToken(endpoint, clientId, clientSecret, redirectUri,
                                 code, codeVerifier, &result);
    if (error)
    {
@@ -1191,20 +1228,7 @@ void handleExchangeOAuthCode(const std::string& username,
    }
 
    const std::string accessToken = result["access_token"].getString();
-   boost::posix_time::ptime expiry;
-   if (result.hasMember("expires_in"))
-   {
-      expiry = boost::posix_time::second_clock::universal_time() +
-         boost::posix_time::seconds(result["expires_in"].getInt());
-   }
-   else
-   {
-      // In the extremely unlikely event that the OAuth2 server does not provide
-      // an expiry time, guess that it is an hour. This is probably better than
-      // refusing to handle such tokens entirely.
-      expiry = boost::posix_time::second_clock::universal_time() +
-         boost::posix_time::hours(1);
-   }
+   boost::posix_time::ptime expiry = getTokenExpiry(result);
    std::string refreshToken;
    if (result.hasMember("refresh_token"))
    {
@@ -1336,12 +1360,8 @@ void handleGetOAuthToken(const std::string& username,
    {
       json::readObject(result, "refresh_token", refreshToken);
    }
-   if (result.hasMember("expires_in"))
-   {
-      int exp = 0;
-      json::readObject(result, "expires_in", exp);
-      expiry = now + boost::posix_time::seconds(exp);
-   }
+   
+   expiry = getTokenExpiry(result);
 
    // Write the updated token into the database.
    error = registerOAuthToken(username, issuer, scope, token, expiry,

@@ -431,7 +431,10 @@ void refreshCredentialsAsync()
    const std::string method("/oauth_token");
    json::Array params;
    params.push_back(s_databricksHost + "/oidc");
-   params.push_back("all-apis offline_access");
+   // The second param is scopes, but we don't need to specify any.
+   // Workbench has special handling that determines the expected token scopes
+   // for Databricks URLs.
+   params.push_back("");
    json::JsonRpcRequest request;
    request.method = method;
    request.params = params;

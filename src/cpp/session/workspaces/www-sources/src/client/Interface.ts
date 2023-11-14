@@ -213,6 +213,8 @@ export interface IDatabricksInstance {
    name: string;
    display_name?: string;
    url: string;
+   auth_url: string;
+   token_url: string;
    authenticated: boolean;
    client_id?: string;
    scopes?: string[];
