@@ -231,18 +231,44 @@ public class DatabricksPane extends WorkbenchPane
 
    private void initConnections(String id)
    {
-      DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
-      initParams.setStateControls("enabled");
-      initParams.setConnections("enabled");
-      boolean databricksAuthenticated = RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksAuthenticated();
-      initParams.setStatus(databricksAuthenticated);
-      initParams.setContent(databricksAuthenticated ? "" : constants_.databricksMissingAuthentication());
+      server_.getDatabricksAuthenticationState(new ServerRequestCallback<DatabricksAuthenticationState>()
+      {
+         @Override
+         public void onResponseReceived(DatabricksAuthenticationState response)
+         {
+            DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
+            initParams.setStateControls("enabled");
+            initParams.setConnections("enabled");
 
-      postMessage(
-         frame_.getWindow(),
-         GWT.getHostPageBaseURL(),
-         DatabricksUiRpcMessage.createResponse(initParams, id)
-      );
+            if (response.hasHost() && (response.getOAuthConfigured() || response.hasToken()))
+            {
+               initParams.setStatus(true);
+               initParams.setContent("");
+            }
+            else if (response.getOAuthConfigured() && !response.hasHost())
+            {
+               initParams.setStatus(false);
+               initParams.setContent(constants_.databricksMissingOAuth());
+            }
+            else if (!response.getOAuthConfigured()
+             && (!response.hasHost() || !response.hasToken()))
+            {
+               initParams.setStatus(false);
+               initParams.setContent(constants_.databricksMissingAuthentication());
+            }
+            postMessage(
+               frame_.getWindow(),
+               GWT.getHostPageBaseURL(),
+               DatabricksUiRpcMessage.createResponse(initParams, id)
+            );
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+         }
+      });
    }
 
    /**

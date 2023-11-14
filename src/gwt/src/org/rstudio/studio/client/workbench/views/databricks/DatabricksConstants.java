@@ -110,7 +110,15 @@ public interface DatabricksConstants extends com.google.gwt.i18n.client.Messages
      * Translated ""<p>The Databricks pane may be missing authentication information.</p><p><a target=\"_blank\" href=\"https://docs.posit.co/ide/server-pro/user/\">Learn more</a> about how to configure your R environment.</p>"".
      * @return translated ""<p>The Databricks pane may be missing authentication information.</p><p><a target=\"_blank\" href=\"https://docs.posit.co/ide/server-pro/user/\">Learn more</a> about how to configure your R environment.</p>""
      */
-    @DefaultMessage("\"<p>The Databricks pane may be missing authentication information.</p><p><a target=\\\"_blank\\\" href=\\\"https://docs.posit.co/ide/server-pro/user/\\\">Learn more</a> about how to configure your R environment.</p>\"")
+    @DefaultMessage("<p>The Databricks pane may be missing authentication information. Set the <code>DATABRICKS_HOST</code> and <code>DATABRICKS_TOKEN</code> environment variables.</p>")
     @Key("databricksMissingAuthentication")
     String databricksMissingAuthentication();
+
+    /**
+     * Translated ""<p>The Databricks pane may be missing authentication information.</p><p><a target=\"_blank\" href=\"https://docs.posit.co/ide/server-pro/user/\">Learn more</a> about how to configure your R environment.</p>"".
+     * @return translated ""<p>The Databricks pane may be missing authentication information.</p><p><a target=\"_blank\" href=\"https://docs.posit.co/ide/server-pro/user/\">Learn more</a> about how to configure your R environment.</p>""
+     */
+    @DefaultMessage("<p>The Databricks pane may be missing authentication information.</p><p><a target=\"_blank\" href=\"https://docs.posit.co/ide/server-pro/user/\">Learn more</a> about how to configure your R environment.</p>")
+    @Key("databricksMissingOAuth")
+    String databricksMissingOAuth();
 }
