@@ -693,9 +693,5 @@ public class SessionInfo extends JavaScriptObject
       return this.databricks_enabled;
    }-*/;
 
-   public final native boolean getDatabricksAuthenticated() /*-{
-      return this.databricks_authenticated;
-   }-*/;
-
    private static final ModelConstants constants_ = GWT.create(ModelConstants.class);
 }
