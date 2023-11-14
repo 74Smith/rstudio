@@ -30,9 +30,8 @@ import (
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/service/filter"
 	"github.com/imulab/go-scim/pkg/v2/spec"
+	store "github.com/rstudio/rstudio-pro/src/go/user_service/store"
 )
-
-const userExtURI = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
 
 const (
 	minUserId = 1000
@@ -130,7 +129,7 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	}
 	username, _ = nav.Current().Raw().(string)
 	nav.Retract()
-	if nav.Dot(userExtURI).HasError() {
+	if nav.Dot(store.UserExtURI).HasError() {
 		return nav.Error()
 	}
 	if nav.Dot("admin").HasError() {
@@ -212,7 +211,7 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 
 func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
 	nav := current.Navigator()
-	if nav.Dot(userExtURI).HasError() {
+	if nav.Dot(store.UserExtURI).HasError() {
 		return nav.Error()
 	}
 	if nav.Dot("posixUserId").HasError() {
@@ -256,7 +255,7 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	}
 	password = hash
 	nav.Retract()
-	if nav.Dot(userExtURI).HasError() {
+	if nav.Dot(store.UserExtURI).HasError() {
 		return nav.Error()
 	}
 	if nav.Dot("shadowPassword").HasError() {

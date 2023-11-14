@@ -61,6 +61,7 @@
 #define kServerModulesBinPath                        "modules-bin-path"
 #define kUserServicePath                             "user-service-path"
 #define kUserProvisioningEnabled                     "user-provisioning-enabled"
+#define kUserServiceProfiling                        "user-service-profiling"
 #define kUserProvisioningHomeDirRoot                 "user-homedir-path"
 #define kUserProvisioningAllowInsecure               "user-provisioning-allow-insecure"
 #define kAdminEnabled                                "admin-enabled"

@@ -48,6 +48,8 @@ type DBSuite struct {
 }
 
 func (suite *DBSuite) SetUpTest(c *check.C) {
+	// Reset the user ID counter.
+	userId = int64(1000)
 	if err := suite.DB.Raw().Ping(); err != nil {
 		c.Skip(fmt.Sprintf("unreachable database: %v", err))
 	}
@@ -247,6 +249,155 @@ func (suite *DBSuite) BenchmarkPagination(c *check.C) {
 		resources, err := suite.DB.Query(ctx, "", nil, pgn, nil)
 		c.Assert(err, check.IsNil)
 		c.Assert(resources, check.HasLen, 49)
+	}
+}
+
+func (suite *DBSuite) TestResourceCacheQuery(c *check.C) {
+	ctx := context.TODO()
+	resources, ok := suite.DB.queryResourceCache.GetResources("test")
+	c.Assert(ok, check.Equals, false)
+	c.Assert(resources, check.IsNil)
+
+	resources, err := suite.DB.Query(ctx, "", nil, nil, nil)
+	c.Assert(err, check.IsNil)
+	c.Assert(resources, check.HasLen, 50)
+	cacheKey := getQueryCacheKey("", nil, nil)
+	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
+	c.Assert(ok, check.Equals, true)
+	checkResourceArrayEquality(c, resources, cacheResources)
+}
+
+func (suite *DBSuite) TestResourceCacheQueryWithFilter(c *check.C) {
+	ctx := context.TODO()
+	expectedPosixUserId := 1001
+	posixNameFilter := fmt.Sprintf("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId eq %d", expectedPosixUserId)
+	resources, err := suite.DB.Query(ctx, posixNameFilter, nil, nil, nil)
+	c.Assert(err, check.IsNil)
+	c.Assert(resources, check.HasLen, 1)
+	cacheKey := getQueryCacheKey(posixNameFilter, nil, nil)
+	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
+	c.Assert(ok, check.Equals, true)
+	checkResourceArrayEquality(c, resources, cacheResources)
+}
+
+func (suite *DBSuite) TestResourceCacheQueryWithSort(c *check.C) {
+	ctx := context.TODO()
+	sort := &crud.Sort{By: "id", Order: crud.SortDesc}
+	resources, err := suite.DB.Query(ctx, "", sort, nil, nil)
+	c.Assert(err, check.IsNil)
+	c.Assert(resources, check.HasLen, 50)
+	cacheKey := getQueryCacheKey("", nil, sort)
+	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
+	c.Assert(ok, check.Equals, true)
+	checkResourceArrayEquality(c, resources, cacheResources)
+}
+
+func (suite *DBSuite) TestResourceCacheQueryWithPagination(c *check.C) {
+	ctx := context.TODO()
+	pgn := &crud.Pagination{StartIndex: 1, Count: 25}
+	resources, err := suite.DB.Query(ctx, "", nil, pgn, nil)
+	c.Assert(err, check.IsNil)
+	c.Assert(resources, check.HasLen, 25)
+	cacheKey := getQueryCacheKey("", pgn, nil)
+	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
+	c.Assert(ok, check.Equals, true)
+	checkResourceArrayEquality(c, resources, cacheResources)
+}
+
+func (suite *DBSuite) TestResourceCacheBaseQueryWithFilterSortAndPagination(c *check.C) {
+	ctx := context.TODO()
+	filter := "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId gt 1025"
+	pgn := &crud.Pagination{StartIndex: 1, Count: 35}
+	sort := &crud.Sort{By: "id", Order: crud.SortDesc}
+	resources, err := suite.DB.Query(ctx, filter, sort, pgn, nil)
+	c.Assert(err, check.IsNil)
+	c.Assert(resources, check.HasLen, 9)
+	cacheKey := getQueryCacheKey(filter, pgn, sort)
+	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
+	c.Assert(ok, check.Equals, true)
+	checkResourceArrayEquality(c, resources, cacheResources)
+}
+
+func (suite *DBSuite) TestResourceCacheClearOnInsert(c *check.C) {
+	ctx := context.TODO()
+	// Query for resources and check that the cache is populated.
+	resources, err := suite.DB.Query(ctx, "", nil, nil, nil)
+	c.Assert(err, check.IsNil)
+	c.Assert(resources, check.HasLen, 50)
+	cacheKey := getQueryCacheKey("", nil, nil)
+	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
+	c.Assert(ok, check.Equals, true)
+	checkResourceArrayEquality(c, resources, cacheResources)
+
+	count, err := suite.DB.Count(ctx, "")
+	c.Assert(err, check.IsNil)
+	c.Assert(count, check.Equals, 50)
+	cacheCount, ok := suite.DB.queryResourceCache.GetCount("")
+	c.Assert(ok, check.Equals, true)
+	c.Assert(count, check.Equals, cacheCount)
+
+	// Insert a new resource and check that the cache is cleared.
+	sampleUser := getSampleUser()
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Insert(ctx, resource), check.IsNil)
+	c.Assert(len(suite.DB.queryResourceCache.cache), check.Equals, 0)
+	c.Assert(len(suite.DB.queryResourceCache.countCache), check.Equals, 0)
+}
+
+func (suite *DBSuite) TestResourceCacheClearOnReplace(c *check.C) {
+	ctx := context.TODO()
+	// Query for resources and check that the cache is populated.
+	resources, err := suite.DB.Query(ctx, "", nil, nil, nil)
+	c.Assert(err, check.IsNil)
+	c.Assert(resources, check.HasLen, 50)
+	cacheKey := getQueryCacheKey("", nil, nil)
+	cacheResources, ok := suite.DB.queryResourceCache.GetResources(cacheKey)
+	c.Assert(ok, check.Equals, true)
+	checkResourceArrayEquality(c, resources, cacheResources)
+
+	count, err := suite.DB.Count(ctx, "")
+	c.Assert(err, check.IsNil)
+	c.Assert(count, check.Equals, 50)
+	cacheCount, ok := suite.DB.queryResourceCache.GetCount("")
+	c.Assert(ok, check.Equals, true)
+	c.Assert(count, check.Equals, cacheCount)
+
+	// Replace a resource and check that the cache is cleared.
+	sampleUser := getSampleUser()
+	resource := sampleUser.MustResource()
+	c.Assert(suite.DB.Replace(ctx, resources[0], resource), check.IsNil)
+	c.Assert(len(suite.DB.queryResourceCache.cache), check.Equals, 0)
+	c.Assert(len(suite.DB.queryResourceCache.countCache), check.Equals, 0)
+}
+
+func (suite *DBSuite) TestResourceCacheCount(c *check.C) {
+	ctx := context.TODO()
+	fmt.Println("TestResourceCacheCount")
+	count, err := suite.DB.Count(ctx, "")
+	c.Assert(err, check.IsNil)
+	c.Assert(count, check.Equals, 50)
+
+	cacheCount, ok := suite.DB.queryResourceCache.GetCount("")
+	c.Assert(ok, check.Equals, true)
+	c.Assert(count, check.Equals, cacheCount)
+}
+
+func (suite *DBSuite) TestResourceCacheCountWithFilter(c *check.C) {
+	ctx := context.TODO()
+	filter := "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId gt 1025"
+	count, err := suite.DB.Count(ctx, filter)
+	c.Assert(err, check.IsNil)
+	c.Assert(count, check.Equals, 24)
+
+	cacheCount, ok := suite.DB.queryResourceCache.GetCount(filter)
+	c.Assert(ok, check.Equals, true)
+	c.Assert(cacheCount, check.Equals, count)
+}
+
+func checkResourceArrayEquality(c *check.C, a []*prop.Resource, b []*prop.Resource) {
+	c.Assert(a, check.HasLen, len(b))
+	for i, res := range a {
+		c.Assert(res.Hash(), check.Equals, b[i].Hash())
 	}
 }
 

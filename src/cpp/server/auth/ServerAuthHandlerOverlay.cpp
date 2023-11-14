@@ -17,6 +17,7 @@
 #include <server/auth/ServerAuthHandler.hpp>
 #include <server/auth/ServerAuthHandlerOverlay.hpp>
 
+#include "../user_service/UserService.hpp"
 #include "../load_balancer/LoadBalancer.hpp"
 #include "../ServerDistributedEvents.hpp"
 
@@ -487,10 +488,20 @@ Error lockUser(boost::asio::io_service& ioService,
                const std::string& username,
                bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be locked via rserver unless forced
-   if (getServerBoolOption(kUserProvisioningEnabled) && !force)
+   // if user provisioning is enabled, we do not allow users to be locked via
+   // rserver unless forced
+   if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      return userProvisioningEnabledError("Cannot lock user", username, ERROR_LOCATION);
+      if (!force)
+         return userProvisioningEnabledError(
+             "Cannot lock user", username, ERROR_LOCATION);
+      else
+      {
+         // forcibly lock user via SCIM API
+         Error error = user_service::lockUser(username);
+         if (error)
+            return error;
+      }
    }
 
    if (activation::users() == 0)
@@ -539,10 +550,22 @@ Error unlockUser(boost::asio::io_service& ioService,
                  const std::string& username,
                  bool force)
 {
-   // if user provisioning is enabled, we do not allow users to be unlocked via rserver unless forced
-   if (getServerBoolOption(kUserProvisioningEnabled) && !force)
+   // if user provisioning is enabled, we do not allow users to be unlocked via
+   // rserver unless forced
+   if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      return userProvisioningEnabledError("Cannot unlock user", username, ERROR_LOCATION);
+      if (!force)
+      {
+         return userProvisioningEnabledError(
+             "Cannot unlock user", username, ERROR_LOCATION);
+      }
+      else
+      {
+         // forcibly unlock user via SCIM API
+         Error error = user_service::unlockUser(username);
+         if (error)
+            return error;
+      }
    }
 
    if (activation::users() == 0)

@@ -16,6 +16,8 @@
 #ifndef USER_SERVICE_HPP
 #define USER_SERVICE_HPP
 
+#include <string>
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -26,6 +28,8 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
+core::Error lockUser(const std::string& username);
+core::Error unlockUser(const std::string& username);
 core::Error initialize();
 
 } // namespace user_service

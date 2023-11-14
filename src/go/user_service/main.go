@@ -18,6 +18,8 @@ package main
 import (
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/pprof"
 	"os"
 	"time"
 
@@ -33,8 +35,29 @@ func (lw *logWriter) Write(bs []byte) (int, error) {
 }
 
 func main() {
+
 	log.SetFlags(0)
 	log.SetOutput(new(logWriter))
+
+	if os.Getenv("USER_SERVICE_ENABLE_PROFILING") != "" {
+		log.Printf("INFO User service profiling enabled")
+		mux := http.NewServeMux()
+
+		mux.HandleFunc("/debug/pprof/", pprof.Index)
+		mux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+		mux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+		mux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+		mux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+
+		server := &http.Server{
+			Addr:    ":6060",
+			Handler: mux,
+		}
+
+		go func() {
+			log.Println(server.ListenAndServe())
+		}()
+	}
 
 	if err := cmd.NewRootCommand().Execute(); err != nil {
 		os.Exit(1)

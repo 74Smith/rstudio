@@ -371,4 +371,19 @@ CREATE TABLE node(
   FOREIGN KEY(cluster_id) REFERENCES cluster(id)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20231025191235766243579', 'Ocean Storm');
+/* Create notify for when licensed_users table is updated. */
+CREATE OR REPLACE FUNCTION notify_licensed_users_updated() RETURNS TRIGGER
+    LANGUAGE plpgsql
+    AS $$
+BEGIN
+    PERFORM pg_notify('licensed_users_updated', '')
+    ; RETURN NULL; END; $$;
+
+/* Create trigger to notify when licensed_users table is updated. */
+DROP TRIGGER IF EXISTS licensed_users_updated ON licensed_users;
+CREATE TRIGGER licensed_users_updated
+    AFTER INSERT OR UPDATE OR DELETE ON licensed_users
+    FOR EACH STATEMENT
+    EXECUTE PROCEDURE notify_licensed_users_updated();
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20231103205514611476276', 'Ocean Storm');

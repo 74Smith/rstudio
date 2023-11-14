@@ -211,6 +211,13 @@
             "description": "Enables or disables the auto user provisioning feature of Workbench."
          },
          {
+            "name": {"constant": "kUserServiceProfiling", "value": "user-service-profiling"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Internal option to enable Go profiling on the user service."
+         },
+         {
             "name": {"constant": "kUserProvisioningHomeDirRoot", "value": "user-homedir-path"},
             "type": "string",
             "defaultValue": "/home",
