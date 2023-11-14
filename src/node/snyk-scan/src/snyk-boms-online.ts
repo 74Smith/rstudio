@@ -8,6 +8,7 @@ import { writeFileSync } from 'fs'
 // this is just how it be
 // NonNullable is required otherwise both types are unioned with "undefined" and we don't want that
 type SnykProject = NonNullable<paths['/orgs/{org_id}/projects']['get']['responses']['200']['content']['application/vnd.api+json']['data']>[number]
+type ProjectsError = NonNullable<paths['/orgs/{org_id}/projects']['get']['responses']['404']['content']['application/vnd.api+json']>
 type BomsError = NonNullable<paths['/orgs/{org_id}/projects/{project_id}/sbom']['get']['responses']['404']['content']['application/vnd.api+json']>
 
 // check for org id env var
@@ -76,7 +77,8 @@ async function getExternalProjects() {
   })
 
   if (response.status !== 200) {
-    throw Error('Could not load external projects')
+    const error = await response.json() as ProjectsError
+    throw Error(`Could not get projects\n${error.errors[0].detail}`)
   }
 
   try {
@@ -123,7 +125,14 @@ async function getProjectBom(project: SnykProject) {
   let externalProjectsOnline: SnykProject[] = []
   try {
     externalProjectsOnline = (await getExternalProjects()) || []
-  } catch (_err) { }
+  } catch (err) { 
+    console.error(err)
+  }
+
+  if (!externalProjectsOnline.length) {
+    console.error('No projects found. SBOM would be empty.')
+    process.exit(1)
+  }
 
   const targetSet = new Set<string>()
   const projects: SnykProject[] = externalProjectsOnline.filter(project => { 
