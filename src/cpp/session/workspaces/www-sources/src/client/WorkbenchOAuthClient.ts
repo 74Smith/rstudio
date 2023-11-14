@@ -34,11 +34,27 @@ export class WorkbenchOAuthClient {
     params.set('client_id', this.clientId);
     params.set('redirect_uri', this.serverUrl + '/oauth_redirect_callback');
 
-    window.open(this.authUrl + '?' + params, '_blank');
+    const win = window.open(this.authUrl + '?' + params, '_blank');
+    let resolver = (error = '') => { error; };
+    let timerId = -1;
+    const deferred = new Promise<string | undefined>(resolve => { 
+      resolver = resolve; 
+      // contingency for if it takes too long
+      timerId = window.setTimeout(() => { resolver(''); }, 10_000);
+    });
+    win?.addEventListener('message', evt => {
+      if (!evt.isTrusted) { return; }
+      if (evt.data.prefix !== 'oauth2_auth_complete') { return; }
+      window.clearTimeout(timerId);
+      resolver(evt.data.result === 'succeeded' ? '' : evt.data.message);
+    });
 
     // Wait a bit to give the user a chance to click through the authorization
     // process.
-    await wait(2);
+    const result = await deferred;
+    if (result) {
+      throw Error(result);
+    }
 
     // Fetch the code that was sent to Workbench's general-purpose OAuth2
     // redirect URL. We could do this on the backend, but it seems more fair
@@ -57,18 +73,11 @@ export class WorkbenchOAuthClient {
 
     const getCode = async () => {
       const response = await fetch(codeEndpoint);
-      for (const code of retryCodes) {
-        if (response.status === code) {
-          return null;
-        }
-      }
+      if (retryCodes.includes(response.status)) { return null; }
       if (response.status !== 200) {
         throw Error(`Failed to retrieve authorization code: ${response.statusText}`);
       }
-      interface CodeResult {
-        code: string;
-      }
-      let result: CodeResult;
+      let result: { code: string };
       try {
         result = await response.json();
       } catch (err) {
@@ -79,7 +88,7 @@ export class WorkbenchOAuthClient {
 
     // Poll Workbench for the authorization code (with exponential backoff).
     let tries = 0;
-    while (tries <= 5) {
+    while (tries < 7) {
       const code = await getCode();
       if (code !== null) {
         return code;
