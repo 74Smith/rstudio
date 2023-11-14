@@ -85,7 +85,7 @@
    </target>
 
    <!-- ensure version matches RSTUDIO_NODE_VERSION -->
-   <property name="node.version" value="16.20.2"/>
+   <property name="node.version" value="18.18.2"/>
    <property name="node.dir" location="../../dependencies/common/node/${node.version}"/>
 
    <!-- use npm from system but will prefer npm from dependencies if available -->
