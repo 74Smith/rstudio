@@ -1970,8 +1970,9 @@ void constructJob(const std::string& sessionUrl,
       }
    }
 
-   // Support for injecting AWS web identities into RStudio Pro sessions.
-   if (!launchParams.awsRoleArn().empty() && (!isJupyter && !isVSCode))
+   // Support for injecting AWS web identities into RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.awsRoleArn().empty() && !isJupyter)
    {
       // Enforce that this user actually has access to this role.
       json::Object identity;

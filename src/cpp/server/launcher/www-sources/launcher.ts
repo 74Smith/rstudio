@@ -348,7 +348,7 @@ class LauncherUI {
 
          const controlVisibility = () => {
             const workbench = this.input.workbenches[this.workbench.selectedIndex];
-            const hide = workbench !== 'RStudio';
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
             awsRoleControl.host.style.display = hide ? 'none' : '';
             awsRoleControl.host.ariaHidden = `${hide}`;
          }
