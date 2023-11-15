@@ -1,0 +1,21 @@
+---
+title: "Databricks Integration"
+---
+
+Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth2, AWS, or Azure.
+
+## Starting a Session with Databricks
+
+If your administrator has configured and enabled the Databricks integration, a new drop-down will appear in the New Session dialog which allows you to select which Databricks Workspace to connect to. 
+
+![Databricks Workspace options in the New Session dialog](../../images/workbench/databricks_session_launch.png)
+
+Select an option and then begin the authentication flow by clicking on "Sign In" if not already authenticated. Following the success of this process, the "Sign In" button will update to show that you are now signed in.
+
+!["Signed In" displayed for the selected Databricks Host](../../images/workbench/databricks_signed_in.png)
+
+You can only start a session if you have signed in with that Databricks Workspace. Selecting "None" will always allow you to begin a new session without enabling Databricks credentials.
+
+If an error occurs in the authentication flow or too much time elapses between initiating the process and completing it, an error will be displayed below the drop-down and the "Sign In" button will be replaced with the option to "Retry" the process.
+
+![Sign in error displayed with "Retry" button](../../images/workbench/databricks_signin_error.png)
