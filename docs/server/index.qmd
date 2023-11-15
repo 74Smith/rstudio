@@ -24,7 +24,7 @@ Posit Workbench is a secure and scalable developer platform for data science in 
 1. [JupyterLab](https://jupyterlab.readthedocs.io/en/stable/)
 1. [Jupyter Notebook](https://jupyter-notebook.readthedocs.io/en/latest/)
 
-### About this guide
+### About this guide {{< tier Workbench >}}
 
 This guide describes *Posit Workbench*, which adds many enhancements to the open-source version of RStudio Server, including:
 

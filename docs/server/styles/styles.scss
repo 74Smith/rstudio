@@ -28,7 +28,7 @@ $sidebar-fg: #404041;
 $footer-fg: lighten(#404041, 30%);
 
 /* workbench variables */
-$pro-header: #EE6331; /* posit orange, contrast: 8.45 */
+$pro-header: #9A4665; /* posit burgundy */
 $pro-header-border: darken($pro-header, 5%);
 
 $preview-header: #EE6331; /* posit orange, contrast: 8.45 */
@@ -99,7 +99,7 @@ pre.sourceCode.code-with-copy {
 .pro-header > h3:after,
 .pro-header > h4:after,
 header h1 .pro-header {
-  content: "pro";
+  content: "workbench";
   text-transform: uppercase;
   margin-left: 1em;
   position: relative;
@@ -114,8 +114,12 @@ header h1 .pro-header,
 div span.pro-feature {
   display: inline-block;
   color: $pro-header;
-  border: 1px solid $pro-header-border;
-  font-weight: 400;
+  border: 1.5px solid $pro-header-border;
+  border-top-left-radius: 50px; /* 50% of height */
+  border-bottom-left-radius: 50px; /* 50% of height */
+  border-top-right-radius: 50px; /* 50% of height */
+  border-bottom-right-radius: 50px; /* 50% of height */
+  font-weight: 500;
   font-size: 9pt !important;
   padding: 0rem 0.4rem;
 }
