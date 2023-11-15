@@ -6,44 +6,45 @@ aliases:
 
 ### Configuration files
 
-Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
+Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory. 
 
-|                      |                                                    |
-| -------------------- | -------------------------------------------------- |
-| rserver.conf         | Core Workbench server settings |
-| rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
-| notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
-| logging.conf         | Configuration of the logging system including logger type, location, and level |
-| crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
-| database.conf        | Configuration of the database that Posit Workbench will store data in (see [Database](../database/database.qmd)) |
-| repos.conf          | Customize the location of user packages installed from CRAN as well as the default CRAN repo |
-| nginx.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
-| nginx.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
-| nginx.site           | Extra site configuration for nginx [Pro]{.pro-feature} |
-| profiles             | User and group resource limits  [Pro]{.pro-feature} |
-| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature} |
-| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature} |
-| load-balancer        | Load balancing configuration  [Pro]{.pro-feature} |
-| health-check         | Template for content to return for Workbench server process health checks  [Pro]{.pro-feature} |
-| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature} |
-| launcher.conf        | Configuration of the Launcher [Pro]{.pro-feature} |
-| launcher.local.conf  | Configuration of the Local Launcher Plugin [Pro]{.pro-feature} |
-| launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
-| launcher.kubernetes.profiles.conf | Configuration of resource limits by user and group when using the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
-| launcher.slurm.conf | Configuration of the Slurm Launcher Plugin [Pro]{.pro-feature} |
-| launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin [Pro]{.pro-feature} |
-| jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions [Pro]{.pro-feature} |
-| vscode.conf          | Configuration of VS Code sessions [Pro]{.pro-feature} |
-| file-locks           | Configuration for file locking |
-| env-vars             | Additional environment variables to set during the Workbench server process startup |
-| secure-cookie-key    | Private key used to sign authentication cookies |
-| login.html           | Custom HTML for login page |
-| themes/              | Custom editor color schemes |
-| fonts/               | Fonts for RStudio Desktop's / Pro's R console and code editor |
-| keybindings/         | Custom IDE keybindings |
-| snippets/            | Editor snippet files |
-| templates/           | Default templates for new files created in the IDE |
-| dictionaries/        | Custom spelling languages and dictionaries |
+|      |              |                                                        |
+| ---- | ------------ | ------------------------------------------------------ |
+|      | rserver.conf         | Core Workbench server settings |
+|      | rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
+|      | logging.conf         | Configuration of the logging system including logger type, location, and level |
+|      | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
+|      | database.conf        | Configuration of the database that Posit Workbench will store data in (see [Database](../database/database.qmd)) |
+|      | repos.conf           | Customize the location of user packages installed from CRAN as well as the default CRAN repo |
+|      | file-locks           | Configuration for file locking |
+|      | env-vars             | Additional environment variables to set during the Workbench server process startup |
+|      | secure-cookie-key    | Private key used to sign authentication cookies |
+|      | login.html           | Custom HTML for login page |
+|      | themes/              | Custom editor color schemes |
+|      | fonts/               | Fonts for RStudio Desktop's / Pro's R console and code editor |
+|      | keybindings/         | Custom IDE keybindings |
+|      | snippets/            | Editor snippet files |
+|      | templates/           | Default templates for new files created in the IDE |
+|      | dictionaries/        | Custom spelling languages and dictionaries |
+| [Pro]{.pro-feature} | notifications.conf   | Notifications to be delivered to user sessions |
+| [Pro]{.pro-feature} | nginx.http.conf      | Extra HTTP configuration for nginx |
+| [Pro]{.pro-feature} | nginx.server.conf    | Extra server configuration for nginx |
+| [Pro]{.pro-feature} | nginx.site           | Extra site configuration for nginx |
+| [Pro]{.pro-feature} | profiles             | User and group resource limits |
+| [Pro]{.pro-feature} | r-versions           | Manual specification of additional versions of R |
+| [Pro]{.pro-feature} | ip-rules             | IP access rules (allow or deny groups of IP addresses) |
+| [Pro]{.pro-feature} | load-balancer        | Load balancing configuration |
+| [Pro]{.pro-feature} | health-check         | Template for content to return for Workbench server process health checks |
+| [Pro]{.pro-feature} | google-accounts      | Mappings from Google accounts to local accounts |
+| [Pro]{.pro-feature} | launcher.conf        | Configuration of the Launcher |
+| [Pro]{.pro-feature} | launcher.local.conf  | Configuration of the Local Launcher Plugin |
+| [Pro]{.pro-feature} | launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin |
+| [Pro]{.pro-feature} | launcher.kubernetes.profiles.conf | Configuration of resource limits by user and group when using the Kubernetes Launcher Plugin |
+| [Pro]{.pro-feature} | launcher.slurm.conf | Configuration of the Slurm Launcher Plugin |
+| [Pro]{.pro-feature} | launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin |
+| [Pro]{.pro-feature} | jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions |
+| [Pro]{.pro-feature}  | vscode.conf          | Configuration of VS Code sessions |
+
 
 The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each Workbench user, so it should be given appropriate permissions (e.g. 644).
 
