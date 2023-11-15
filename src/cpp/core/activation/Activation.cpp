@@ -289,7 +289,6 @@ LicenseState parseLicenseState(const std::string& output)
          LOG_ERROR(error);
       }
       uint32_t users = safe_convert::stringTo(concurrentUsers, 0);
-
       // read optional max concurrent sessions
       // we read this as a signed int because the JSON library we use cannot properly decipher 0 as
       // a uint
@@ -314,9 +313,12 @@ LicenseState parseLicenseState(const std::string& output)
       // Otherwise, we read the tier from the license. When no tier is specified, we assume
       // the license is Advanced.
       LicenseTier tier;
+      std::string skuYearStr;
+      std::string licenseInfo("Product license:");
       if (!launcherEnabled)
       {
          tier = LicenseTier::RSPLegacy;
+         licenseInfo += " Tier: RStudio Server Pro Legacy";
       }
       else
       {
@@ -328,9 +330,25 @@ LicenseState parseLicenseState(const std::string& output)
             LOG_ERROR(error);
          }
 
-         tier = tierStr.empty() ? LicenseTier::Advanced : readLicenseTier(tierStr);
+         // read optional sku year
+         error = json::getOptionalParam(statusJson, "sku-year", std::string(), &skuYearStr);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+
+         if (tierStr.empty())
+         {
+            tier = LicenseTier::Advanced;
+            licenseInfo += " Tier: " + (users == 5 ? std::string("Standard") : std::string("Enterprise"));
+         }
+         else
+         {
+            tier = readLicenseTier(tierStr);
+            licenseInfo += " Tier: " + getLicenseTierString(tier) + (skuYearStr.empty() ? "" : " (" + skuYearStr + ")");
+         }
       }
-      LOG_INFO_MESSAGE("Using license tier " + getLicenseTierString(tier));
+      uint32_t skuYear = safe_convert::stringTo(skuYearStr, 2023);
 
       // enforce expiration field
       if (expiration.is_not_a_date_time())
@@ -339,7 +357,11 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier);
+      licenseInfo += "; Entitlements: Users: " + (concurrentUsers.empty() ? "(unlimited)" : concurrentUsers);
+      licenseInfo += ", Sessions: " + (concurrentSessions.empty() || concurrentSessions == "0" ? "(unlimited)" : concurrentSessions);
+
+      LOG_INFO_MESSAGE(licenseInfo);
+      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier, skuYear);
    }
    else if (status == "expired")
    {
