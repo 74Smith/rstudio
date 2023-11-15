@@ -80,7 +80,7 @@ func isUserLimitReached(db *sql.DB, limit int) (bool, error) {
 	yearAgoStr := yearAgo.Format("2006-01-02 15:04:05.000000Z")
 
 	// The number of active users is the number of users that are not locked and have signed in within the last year, or, if they've never signed in, were created within the last year.
-	err := db.QueryRow("SELECT COUNT(*) FROM licensed_users WHERE locked = false AND (last_sign_in > $1 OR (last_sign_in = \"\" AND created > $1))", yearAgoStr).Scan(&numActiveUsers)
+	err := db.QueryRow("SELECT COUNT(*) FROM licensed_users WHERE locked = false AND (last_sign_in > $1 OR (last_sign_in = '' AND created > $1))", yearAgoStr).Scan(&numActiveUsers)
 	if err != nil {
 		return false, err
 	}
