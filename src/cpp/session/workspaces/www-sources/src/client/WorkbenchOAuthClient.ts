@@ -130,7 +130,7 @@ export class WorkbenchOAuthClient {
 
 const generateOAuthParamsWithPKCE = async () => {
   if (!crypto.subtle) {
-    throw Error('Web crypto is required to for PKCE operations');
+    throw Error('Cannot initiate an OAuth2 authorization code flow. Are you using HTTPS?');
   }
 
   const stateArray = new Uint8Array(16);
