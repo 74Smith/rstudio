@@ -16,8 +16,8 @@ The `reticulate` package provides a comprehensive set of tools for interoperabil
 - Translation between R and Python objects. For example, between R and Pandas data frames, or between R matrices and NumPy arrays.
 - Flexible binding to different versions of Python including virtual environments and Conda environments.
 
-Reticulate embeds a Python session within your R session, enabling seamless, high-performance interoperability. 
-If you're supporting R developers that use Python for some of their work or a data science team that uses both languages, reticulate can dramatically streamline their workflow. The RStudio User Guide's [Getting started - Python](https://docs.posit.co/ide/user/ide/guide/environments/py/python.html#getting-started) section and the [R Interface to Python](https://rstudio.github.io/reticulate/) guide may be a good reference to share with those users. 
+Reticulate embeds a Python session within your R session, enabling seamless, high-performance interoperability.
+If you're supporting R developers that use Python for some of their work or a data science team that uses both languages, reticulate can dramatically streamline their workflow. The RStudio User Guide's [Getting started - Python](https://docs.posit.co/ide/user/ide/guide/environments/py/python.html#getting-started) section and the [R Interface to Python](https://rstudio.github.io/reticulate/) guide may be a good reference to share with those users.
 
 ## Requirements
 
@@ -41,19 +41,23 @@ you you can use the following command:
     $ sudo /opt/R/{{< var rversion >}}/bin/Rscript -e 'install.packages("reticulate")'
     ```
 
-## Step 3. Configure `reticulate` with Python for all users {#configure-reticulate-with-python-for-all-users}
+## Step 3. (Optional) Create a default Python venv all users. {#configure-reticulate-with-python-for-all-users}
 
-- Set the `RETICULATE_PYTHON` environment variable for all Workbench
-users by putting the following line in the R session-specific profile script
-used by Workbench. <br>For example, if Python is installed in
-`/opt/python/{{< var pythonversion >}}/`, then you you can use the
-following configuration:
+- Create a default Python virtual environment for each user.
 
-    ```{.text filename="File: /etc/rstudio/rsession-profile"}
-    export RETICULATE_PYTHON=/opt/python/{{< var pythonversion >}}/bin/python
+    ```bash
+    # Get the list of users from rstudio-server and iterate over them
+    sudo rstudio-server list-users | while read -r user; do
+        echo "Creating virtual environment for user: $user"
+        # Run the Rscript command as the specified user
+        sudo -u "$user" /opt/R/{{< var rversion >}}/bin/Rscript -e \
+          'reticulate::virtualenv_create("r-reticulate", version = "{{< var pythonversion >}}")'
+    done
     ```
+
+Note: this step is optional. If it is skipped, then each individual user will be prompted
+to run the command the first time they use reticulate.
 
 ## Next Steps
 
 Please see the [RStudio User Guide](https://docs.posit.co/ide/user/ide/guide/environments/py/python.html#learning-more) to explore how Python can be used together with R and RStudio.
-
