@@ -589,12 +589,6 @@
                 "withr"
             ]
         },
-        "databricks": {
-          "description": "RStudio Databricks Integration",
-          "packages": [
-            "curl"
-          ]
-        },
         "databricks_connect": {
           "description": "RStudio Databricks Connect Integration",
           "packages": [
