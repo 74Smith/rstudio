@@ -22,7 +22,7 @@ public class DatabricksInitResponseParams extends JavaScriptObject
    protected DatabricksInitResponseParams() {}
 
    public static native DatabricksInitResponseParams create() /*-{
-      return {};
+      return {globalEnablement: {}};
    }-*/;
 
    public final native void setStateControls(String stateControls) /*-{
@@ -31,5 +31,13 @@ public class DatabricksInitResponseParams extends JavaScriptObject
 
    public final native void setConnections(String connections) /*-{
       this.connections = connections;
+   }-*/;
+
+   public final native void setContent(String content) /*-{
+      this.globalEnablement.content = content;
+   }-*/;
+
+   public final native void setStatus(boolean enabled) /*-{
+      this.globalEnablement.status = enabled ? "enabled" : "disabled";
    }-*/;
 }

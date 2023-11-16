@@ -48,6 +48,10 @@ bool s_databricksEnabled = false;
 // Workbench.
 std::string s_useragent;
 
+// The path to the Databricks configuration file where the access information
+// is stored.
+FilePath s_databricksConfigFile;
+
 // The Databricks host for Workbench-managed credentials.
 std::string s_databricksHost;
 
@@ -59,6 +63,8 @@ void onSessionInfo(json::Object* pSessionInfo)
 {
    json::Object& sessionInfo = *pSessionInfo;
    sessionInfo["databricks_enabled"] = s_databricksEnabled;
+   std::lock_guard<std::mutex> guard(s_mutex);
+   sessionInfo["databricks_authenticated"] = !s_token.empty() && !s_databricksHost.empty();
 }
 
 core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse)
@@ -271,6 +277,18 @@ Error databricksGetConnections(const json::JsonRpcRequest& request, json::JsonRp
    return Success();
 }
 
+Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
+   core::json::Object authenticationState;
+   std::string token = system::getenv("DATABRICKS_TOKEN");
+   std::string databricksHost = system::getenv("DATABRICKS_HOST");
+   authenticationState["isOAuthConfigured"] = !s_databricksConfigFile.isEmpty();
+   authenticationState["hasHost"] = !databricksHost.empty();
+   authenticationState["hasToken"] = !token.empty();
+
+   pResponse->setResult(authenticationState);
+   return Success();
+}
+
 bool databricksEnabled()
 {
    return s_databricksEnabled;
@@ -278,8 +296,6 @@ bool databricksEnabled()
 
 // Forward-declare this so it can be called recursively.
 void refreshCredentialsAsync();
-
-FilePath s_databricksConfigFile;
 
 Error responseError(const json::Value& errorValue)
 {
@@ -481,6 +497,7 @@ core::Error initialize()
    initBlock.addFunctions()
      (boost::bind(module_context::registerRpcMethod, "databricks_request", databricksGetRpc))
      (boost::bind(module_context::registerRpcMethod, "databricks_get_connections", databricksGetConnections))
+     (boost::bind(module_context::registerRpcMethod, "databricks_get_authentication_state", databricksGetAuthenticationState))
      (boost::bind(module_context::sourceModuleRFile, "SessionDatabricks.R"))
    ;
    return initBlock.execute();

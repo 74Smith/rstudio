@@ -29,6 +29,7 @@ import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
 import org.rstudio.studio.client.workbench.views.connections.model.Connection;
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksAuthenticationState;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksRequest;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksResponse;
 import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksServerOperations;
@@ -253,5 +254,10 @@ public class RemoteServerPro extends RemoteServer
    public void getNewConnectionContextDatabricks(ServerRequestCallback<NewConnectionContext> callback)
    {
       sendRequest(RPC_SCOPE, "get_new_connection_context_databricks", callback);
+   }
+
+   @Override
+   public void getDatabricksAuthenticationState(ServerRequestCallback<DatabricksAuthenticationState> callback) {
+      sendRequest(RPC_SCOPE, "databricks_get_authentication_state", callback);
    }
 }
