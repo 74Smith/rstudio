@@ -536,6 +536,12 @@ The proxy URL that the Copilot agent should use for outgoing network requests. O
 Type: string  
 Default: `<empty string>  `
   
+#### **copilot-auth-provider**   
+The URL to the authentication provider to be used by GitHub Copilot.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **copilot-proxy-strict-ssl**   
 Should the GitHub Copilot agent perform SSL certificate validation when forming web requests?  
   
