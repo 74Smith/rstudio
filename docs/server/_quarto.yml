@@ -117,6 +117,7 @@ website:
         contents:
           - jupyter_sessions/jupyter_sessions.qmd
           - jupyter_sessions/configuration.qmd
+          - jupyter_sessions/package_installation.qmd
           - jupyter_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
@@ -146,6 +147,7 @@ website:
           - vscode_sessions/vs_code_sessions.qmd
           - vscode_sessions/installation.qmd
           - vscode_sessions/configuration.qmd
+          - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
           - vscode_sessions/troubleshooting.qmd
       - text: "---"
