@@ -52,6 +52,7 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    {
       contents_ = new NewConnectionShinyHost();
       contents_.onBeforeActivate(null, info_);
+      initCancelButton();
       return contents_;
    }
 
@@ -76,6 +77,16 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
 
          addLeftWidget(helpLink);
       }
+   }
+
+   /**
+    * Sets a custom cancel button click handled which will shut down
+    * the shiny app in addition to closing the dialog.
+    */
+   private void initCancelButton() {
+      getCancelButton().addClickHandler(event -> {
+         contents_.onDeactivate(null);
+      });
    }
 
    private NewConnectionShinyHost contents_;

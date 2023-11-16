@@ -395,6 +395,11 @@ public abstract class ModalDialogBase extends DialogBox
       addCancelButton(cancelButton, ElementIds.DIALOG_CANCEL_BUTTON);
    }
 
+   protected ThemedButton getCancelButton()
+   {
+      return cancelButton_;
+   }
+
    protected void addLeftButton(ThemedButton button, String elementId)
    {
       button.addStyleDependentName("DialogAction");
