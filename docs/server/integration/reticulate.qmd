@@ -43,7 +43,8 @@ you you can use the following command:
 
 ## Step 3. (Optional) Configure `reticulate` with a default Python environment all users {#configure-reticulate-with-python-for-all-users}
 
-- Create a default Python virtual environment for each user.
+Normally, users will be responsible for the selection and creation of the Python environments they wish to use with reticulate.
+However, if you'd like to initialize a default Python environment for your users, you can do so with the following steps.
 
     ```bash
     # Get the list of users from rstudio-server and iterate over them
