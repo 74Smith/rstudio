@@ -87,24 +87,24 @@ fn get_auth_token(config: &Option<Config>, is_root: bool) -> Option<String> {
             // attempt to get the admin auth token
             if let Some(admin_token_path) = &config.admin_token_path {
                 if let Ok(token) = fs::read_to_string(admin_token_path) {
-                    return Some(token);
+                    return Some(token.trim().to_owned());
                 }
             } else {
                 // use the default path
                 if let Ok(token) = fs::read_to_string(WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH) {
-                    return Some(token);
+                    return Some(token.trim().to_owned());
                 }
             }
         }
         // attempt to get the user auth token
         if let Some(user_token_path) = &config.user_token_path {
             if let Ok(token) = fs::read_to_string(user_token_path) {
-                return Some(token);
+                return Some(token.trim().to_owned());
             }
         } else {
             // use the default path
             if let Ok(token) = fs::read_to_string(WORKBENCH_DEFAULT_USER_TOKEN_PATH) {
-                return Some(token);
+                return Some(token.trim().to_owned());
             }
         }
     }

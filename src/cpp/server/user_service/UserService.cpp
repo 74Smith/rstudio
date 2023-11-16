@@ -49,6 +49,7 @@
 #include "UserServiceRpc.hpp"
 #include "IAuthTokenStore.hpp"
 #include "AuthTokenStore.hpp"
+#include "TokenFileReader.hpp"
 #include "ScimClient.hpp"
 
 using namespace rstudio::core;
@@ -60,6 +61,8 @@ namespace user_service {
 
 namespace {
 
+static constexpr const char* kAuthTokenEnvVar = 
+    "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench_nss.conf";
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
@@ -163,7 +166,7 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    pClient->execute(handleResponse, handleError);
 }
 
-bool validateConfig()
+bool validateConfig(nss::NssConfig* pNssConfig)
 {
    auto valid = true;
 
@@ -180,7 +183,7 @@ bool validateConfig()
    // Only attempt to validate the config if we didn't already get an error
    if (!error)
    {
-      error = nss::validateWorkbenchConfig(nssConfigContents);
+      error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
       if (error)
       {
          LOG_ERROR(error);
@@ -239,6 +242,71 @@ bool validateConfig()
    return valid;
 }
 
+bool registerAuthTokens(const nss::NssConfig& nssConfig)
+{
+   bool isValid = true;
+
+   // add idp-facing token from environment, if set
+   std::string tokenPath = core::system::getenv(kAuthTokenEnvVar);
+   if (!tokenPath.empty())
+   {
+      LOG_INFO_MESSAGE(
+         "Reading User Provisioning authentication token from " + tokenPath);
+      
+      Error error = addToken(
+         tokenPath,
+         "idp",
+         {Permission::WRITE, AccessLevel::USER},
+         tokenStore());
+
+      if (error)
+      {
+         LOG_ERROR(error);
+         isValid = false;
+      }
+   }
+
+   // add nss admin token from config, if set
+   if (!nssConfig.adminTokenPath.empty())
+   {
+      LOG_INFO_MESSAGE(
+         "Reading User Provisioning NSS Admin token from " + nssConfig.adminTokenPath);
+
+      Error error = addToken(
+         nssConfig.adminTokenPath,
+         "nss-admin",
+         {Permission::READ, AccessLevel::ADMIN},
+         tokenStore());
+
+      if (error)
+      {
+         LOG_ERROR(error);
+         isValid = false;
+      }
+   }
+
+   // add nss user token from config, if set
+   if (!nssConfig.userTokenPath.empty())
+   {
+      LOG_INFO_MESSAGE(
+         "Reading User Provisioning NSS User token from " + nssConfig.userTokenPath);
+
+      Error error = addToken(
+         nssConfig.userTokenPath,
+         "nss-user",
+         {Permission::READ, AccessLevel::USER},
+         tokenStore());
+         
+      if (error)
+      {
+         LOG_ERROR(error);
+         isValid = false;
+      }
+   }
+
+   return isValid;
+}
+
 } // anonymous namespace
 
 core::Error lockUser(const std::string& username)
@@ -257,12 +325,22 @@ Error initialize()
    // is valid
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      bool isValid = validateConfig();
+      nss::NssConfig nssConfig;
+      bool isValid = validateConfig(&nssConfig);
       if (!isValid)
       {
          return systemError(
              boost::system::errc::not_supported,
              "Unable to initialize user service, invalid configuration.",
+             ERROR_LOCATION);
+      }
+
+      isValid = registerAuthTokens(nssConfig);
+      if (!isValid)
+      {
+         return systemError(
+             boost::system::errc::not_supported,
+             "Unable to initialize user service, problem occurred reading auth tokens.",
              ERROR_LOCATION);
       }
 

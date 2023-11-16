@@ -21,6 +21,8 @@
 
 #include <core/http/URL.hpp>
 
+#include <shared_core/FilePath.hpp>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -33,13 +35,6 @@ static constexpr const char* kNssConfOptionServerAddress = "server-address";
 static constexpr const char* kNssConfigOptionAdminTokenPath =
     "admin-token-path";
 static constexpr const char* kNssConfigOptionUserTokenPath = "user-token-path";
-
-struct NssConfig
-{
-   std::string serverAddress;
-   std::string adminTokenPath;
-   std::string userTokenPath;
-};
 
 typedef std::tuple<NssConfig, Error> ConfigResult;
 
@@ -56,7 +51,7 @@ ConfigResult parseConfig(const std::string& config)
          continue;
 
       std::string::size_type pos = line.find("=");
-      if (pos == std::string::npos)
+      if (pos == std::string::npos || line.size() == 1)
          return std::make_tuple(
              nssConfig,
              systemError(boost::system::errc::not_supported,
@@ -67,6 +62,13 @@ ConfigResult parseConfig(const std::string& config)
       boost::algorithm::trim(key);
       std::string value = line.substr(pos + 1);
       boost::algorithm::trim(value);
+
+      if (value.empty())
+         return std::make_tuple(
+             nssConfig,
+             systemError(boost::system::errc::not_supported,
+                         "Invalid configuration value for option: " + line,
+                         ERROR_LOCATION));
 
       if (key == kNssConfOptionServerAddress)
       {
@@ -92,6 +94,26 @@ ConfigResult parseConfig(const std::string& config)
 
    return std::make_tuple(nssConfig, Success());
 }
+
+Error validateNssConfigResult(const ConfigResult nssConfigResult)
+{
+   Error error;
+   NssConfig nssConfig;
+   std::tie(nssConfig, error) = nssConfigResult;
+
+   if (error)
+      return error;
+
+   // validate URL
+   http::URL url(nssConfig.serverAddress);
+   if (!url.isValid())
+      return systemError(boost::system::errc::invalid_argument,
+                         "The server-address option must be a valid URL.",
+                         ERROR_LOCATION);
+
+   return Success();
+}
+
 } // namespace
 
 Error validateNsswitchConfig(const std::string& config)
@@ -156,19 +178,29 @@ Error validateNsswitchConfig(const std::string& config)
 Error validateWorkbenchConfig(const std::string& config)
 {
    const ConfigResult nssConfigResult = parseConfig(config);
-   Error error;
-   NssConfig nssConfig;
-   std::tie(nssConfig, error) = nssConfigResult;
+   return validateNssConfigResult(nssConfigResult);
+}
+
+Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
+{
+   const ConfigResult nssConfigResult = parseConfig(config);
+   Error error = validateNssConfigResult(nssConfigResult);
 
    if (error)
       return error;
+   
+   NssConfig nssConfig;
+   std::tie(nssConfig, error) = nssConfigResult;
 
-   // validate URL
-   http::URL url(nssConfig.serverAddress);
-   if (!url.isValid())
-      return systemError(boost::system::errc::invalid_argument,
-                         "The server-address option must be a valid URL.",
-                         ERROR_LOCATION);
+   pNssConfig->serverAddress = nssConfig.serverAddress;
+
+   pNssConfig->adminTokenPath = nssConfig.adminTokenPath.empty()
+                                    ? kNssDefaultAdminTokenPath
+                                    : nssConfig.adminTokenPath;
+
+   pNssConfig->userTokenPath = nssConfig.userTokenPath.empty()
+                                   ? kNssDefaultUserTokenPath
+                                   : nssConfig.userTokenPath;
 
    return Success();
 }

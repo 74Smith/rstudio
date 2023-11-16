@@ -35,6 +35,8 @@ struct GenerateTokenParams
    std::string name;
    Scope scope;
    int durationInDays;
+   bool shouldHash;
+   bool isEphemeral;
 };
 
 void writeErrorResponse(
@@ -65,7 +67,9 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
    json::Object requestObject = requestValue.getObject();
 
    if (!requestObject.hasMember("name") || !requestObject.hasMember("permission") || 
-       !requestObject.hasMember("access_level") || !requestObject.hasMember("duration"))
+       !requestObject.hasMember("access_level") || !requestObject.hasMember("duration") ||
+       (requestObject.hasMember("should_hash") && !requestObject["should_hash"].isBool()) ||
+       (requestObject.hasMember("is_ephemeral") && !requestObject["is_ephemeral"].isBool()))
    {
       return boost::none;
    }
@@ -117,7 +121,21 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
       return boost::none;
    }
 
-   return GenerateTokenParams{tokenName, scope, durationInDays};
+   // Tokens are hashed by default
+   bool shouldHash = true;
+   if (requestObject.hasMember("should_hash"))
+   {
+      shouldHash = requestObject["should_hash"].getBool();
+   }
+
+   // Tokens are non-ephemeral by default
+   bool isEphemeral = false;
+   if (requestObject.hasMember("is_ephemeral"))
+   {
+      isEphemeral = requestObject["is_ephemeral"].getBool();
+   }
+
+   return GenerateTokenParams{tokenName, scope, durationInDays, shouldHash, isEphemeral};
 }
 
 boost::optional<std::string> validateRevokeTokenParams(
@@ -193,7 +211,7 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       const auto now = boost::posix_time::second_clock::universal_time();
       expiry = now + boost::posix_time::hours(params.durationInDays * 24);
    }
-   bool ret = tokenStore.addValidToken(token, params.name, params.scope, expiry);
+   bool ret = tokenStore.addValidToken(token, params.name, params.scope, expiry, params.shouldHash, params.isEphemeral);
    if (!ret)
    {
       error = core::Error(
@@ -220,8 +238,7 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
    std::vector<Token> tokens;
    for(const auto& tokenPair : tokenMap)
    {
-      if (!tokenPair.second.isEphemeral)
-         tokens.push_back(tokenPair.second);
+      tokens.push_back(tokenPair.second);
    }
    std::sort(tokens.begin(), tokens.end(), [](const Token& lhs, const Token& rhs)
    {
