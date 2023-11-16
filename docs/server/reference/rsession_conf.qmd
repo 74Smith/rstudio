@@ -491,7 +491,7 @@ Specifies the path to node binaries.
 Type: string  
 Default: `bin/node  `
   
-#### **external-copilot-path**   
+#### **external-copilot-agent-path**   
 Specifies the path to the GitHub Copilot agent.  
   
 Type: string  
@@ -547,6 +547,12 @@ Should the GitHub Copilot agent perform SSL certificate validation when forming 
   
 Type: bool  
 Default: `1  `
+  
+#### **copilot-agent-helper**   
+The path to an optional shell script, which when invoked, should start the GitHub Copilot agent.  
+  
+Type: string  
+Default: `<empty string>  `
   
 
 ### *misc* Settings
