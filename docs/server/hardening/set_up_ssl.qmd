@@ -1,8 +1,10 @@
 ---
-title: "Set Up SSL [PRO]{.pro-header}"
+title: "Set Up SSL"
 aliases:
   - /hardening.html#set-up-ssl
 ---
+
+{{< tier Workbench >}}
 
 A secure installation of Posit Workbench encrypts network traffic using SSL. SSL doesn't come pre-configured since it requires certificates signed by a Certificate Authority (CA) trusted by all parties. 
 

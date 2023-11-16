@@ -35,7 +35,9 @@ However, if you do not use any compiled packages, you can share a library betwee
 
 You can read more about package library considerations when upgrading R in the following article: [Upgrading to a New Version of R](https://shiny.rstudio.com/articles/upgrade-R.html)
 
-### Discouraging user installations {.pro-header}
+### Discouraging user installations
+
+{{< tier Workbench >}}
 
 It may be that you've configured Posit Workbench with a site package library that is shared by all users. In this case you might wish to discourage users from installing their own packages by removing the package installation UI from the RStudio Pro. To do this you use the `allow-package-installation` setting. For example:
 

@@ -115,10 +115,7 @@ div span.pro-feature {
   display: inline-block;
   color: $pro-header;
   border: 1.5px solid $pro-header-border;
-  border-top-left-radius: 50px; /* 50% of height */
-  border-bottom-left-radius: 50px; /* 50% of height */
-  border-top-right-radius: 50px; /* 50% of height */
-  border-bottom-right-radius: 50px; /* 50% of height */
+  border-radius: 50rem !important;
   font-weight: 500;
   font-size: 9pt !important;
   padding: 0rem 0.4rem;
@@ -135,10 +132,10 @@ div span.pro-feature {
 .preview-header > h3:after,
 .preview-header > h4:after,
 header h1 .preview-header {
-  content: "preview";
-  text-transform: uppercase;
+  content: "Preview feature";
   margin-left: 1em;
   position: relative;
+  border-radius: 50rem !important;
   top: -0.5em;
 }
 
@@ -148,7 +145,6 @@ header h1 .preview-header {
 .preview-header > h4:after,
 header h1 .preview-header,
 div span.preview-feature {
-  display: inline-block;
   color: $preview-header;
   border: 1px solid $preview-header-border;
   font-weight: 400;

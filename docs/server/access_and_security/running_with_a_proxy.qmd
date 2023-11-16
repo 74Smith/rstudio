@@ -427,7 +427,9 @@ Increase the number of allowed proxy connections by adding the following setting
 </IfModule>
 ```
 
-#### Define load balanced cluster {.pro-header}
+#### Define load balanced cluster
+
+{{< tier Workbench >}}
 
 When using load balancing with Apache, Posit Workbench requires two <Proxy> tag definitions, one for http and the other for websockets. Each Proxy tag contains a BalancerMember directive for each node in the cluster. The http Proxy tag also defines a strategy for balancing http requests across the cluster. Posit Workbench performs best with sticky session load balancing, where the example adds a cookie `PWB_ROUTEID` set to the value of the `route` attribute (`node1` or `node2`). After the first request, the cookie is set. The second request will try that node first. 
 
@@ -616,7 +618,9 @@ or
 sudo systemctl restart httpd
 ```
 
-### Workbench configuration {.pro-header}
+### Workbench configuration
+
+{{< tier Workbench >}}
 
 For improved security when not load balancing, if your Workbench and proxy server are running on the same machine you can also change the port Workbench listens on from 0.0.0.0 (all remote clients) to 127.0.0.1 (only the localhost). This ensures that the only way to connect to Workbench is through the proxy server. You can do this by adding the `www-address` entry to the **`/etc/rstudio/rserver.conf`** file as follows:
 
@@ -627,7 +631,9 @@ www-address=127.0.0.1
 Note that you may need to create this config file if it doesn't already
 exist.
 
-### Customizing default proxy {.pro-header}
+### Customizing default proxy
+
+{{< tier Workbench >}}
 
 Workbench exposes itself over TCP by means of an nginx proxy instance that runs as the `rserver-http` process on the local machine. In some cases, this proxy instance may need to be customized.
 
