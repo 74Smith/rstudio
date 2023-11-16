@@ -41,7 +41,7 @@ you you can use the following command:
     $ sudo /opt/R/{{< var rversion >}}/bin/Rscript -e 'install.packages("reticulate")'
     ```
 
-## Step 3. (Optional) Configure `reticulate` with a default Python environment all users {#configure-reticulate-with-python-for-all-users}
+## Step 3. (Optional) Configure `reticulate` with a default Python environment for all users {#configure-reticulate-with-python-for-all-users}
 
 Normally, users will be responsible for the selection and creation of the Python environments they wish to use with reticulate.
 However, if you'd like to initialize a default Python environment for your users, you can do so with the following steps.
