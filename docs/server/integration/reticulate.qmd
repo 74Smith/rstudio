@@ -57,7 +57,7 @@ However, if you'd like to initialize a default Python environment for your users
     ```
 
     ::: {.callout-note}
-    This step is optional. If it is skipped, then each individual user will be prompted to run the command the first time they use reticulate.
+    This step is optional. If it is skipped, then each individual user will be prompted to create a default virtual environment the first time they use reticulate.
     :::
 
 ## Next Steps
