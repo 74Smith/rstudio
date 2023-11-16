@@ -1,0 +1,9 @@
+---
+title: "Package Installation"
+aliases:
+  - /jupyter-sessions.html#package-installation
+  - /jupyter_sessions/package_installation.html
+  - /jupyter_sessions/package_installation
+---
+
+{{< include ../_snippets/pip-config.qmd >}}
