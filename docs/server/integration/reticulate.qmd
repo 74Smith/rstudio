@@ -55,8 +55,9 @@ you you can use the following command:
     done
     ```
 
-Note: this step is optional. If it is skipped, then each individual user will be prompted
-to run the command the first time they use reticulate.
+    ::: {.callout-note}
+    This step is optional. If it is skipped, then each individual user will be prompted to run the command the first time they use reticulate.
+    :::
 
 ## Next Steps
 
