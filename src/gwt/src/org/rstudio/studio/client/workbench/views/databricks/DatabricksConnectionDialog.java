@@ -48,13 +48,6 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       // databricks connection option in the dialog.
       info_ = context.getConnectionsItem(0);
 
-      // [depends on sparklyr/pysparklyr]
-      // temporarily set the snippet to a sparklyr snippet used to connect to databricks
-      // once sparklyr/pysparklyr are updated to support databricks, we can remove this,
-      // as the snippet will already be set
-      info_.setSnippet("library(sparklyr)\n" + //
-         "sc <- spark_connect(method = \"databricks_connect\", cluster_id = \"${1: Cluster ID}\")");
-
       initialKeyValues_.put("Cluster ID", params.getClusterId());
    }
 
@@ -80,7 +73,7 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       if (info_.getHelp() != null)
       {
          HelpLink helpLink = new HelpLink(
-            "Databricks Connection Help",
+            constants_.databricksUsingDatabricksConnect(info_.getName()),
             info_.getHelp(),
             false,
             false);

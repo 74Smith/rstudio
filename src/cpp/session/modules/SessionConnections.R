@@ -1037,15 +1037,9 @@ options(
 ###########
 
 .rs.addJsonRpcHandler("get_new_connection_context_databricks", function() {
-   # [depends on sparklyr/pysparklyr]
-   # TODO: replace the below 'package' and 'name' with the actual values
-   # defined by the connections contract (provided by sparklyr/pysparklyr)
-   # it will likely be something like:
-   # package <- "pysparklyr"
-   # name <- "Databricks"
-   # For now, we borrow the values from the sparklyr Spark snippet
-   package <- "sparklyr"
-   name <- "Spark"
+   package <- "pysparklyr"
+   # name is provided in inst/rstudio/connections.dcf in https://github.com/mlverse/pysparklyr
+   name <- "Databricks Connect (DBR 13+)"
 
    connectionsList <- Filter(
       function(e)
