@@ -260,4 +260,15 @@ public class RemoteServerPro extends RemoteServer
    public void getDatabricksAuthenticationState(ServerRequestCallback<DatabricksAuthenticationState> callback) {
       sendRequest(RPC_SCOPE, "databricks_get_authentication_state", callback);
    }
+
+   /**
+    * Sets the selected cluster ID to create a new connection for.
+    * @param clusterId The cluster ID to create a new connection for.
+    */
+   public void setDatabricksSelectedClusterId(String clusterId, ServerRequestCallback<Void> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(clusterId));
+      sendRequest(RPC_SCOPE, "databricks_set_selected_cluster_id", params, callback);
+   }
 }

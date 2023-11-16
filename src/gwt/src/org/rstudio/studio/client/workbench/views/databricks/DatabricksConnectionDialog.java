@@ -19,15 +19,13 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
-import java.util.HashMap;
-
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.studio.client.common.HelpLink;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionInfo;
-import org.rstudio.studio.client.workbench.views.connections.ui.NewConnectionSnippetHost;
+import org.rstudio.studio.client.workbench.views.connections.ui.NewConnectionShinyHost;
 import org.rstudio.studio.client.workbench.views.databricks.message.DatabricksNewConnectionRequestParams;
 
 public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
@@ -47,15 +45,13 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       // If there are more, we'll need to support adding a "page" for each
       // databricks connection option in the dialog.
       info_ = context.getConnectionsItem(0);
-
-      initialKeyValues_.put("Cluster ID", params.getClusterId());
    }
 
    @Override
    protected Widget createMainWidget()
    {
-      contents_ = new NewConnectionSnippetHost();
-      contents_.onBeforeActivate(null, info_, initialKeyValues_);
+      contents_ = new NewConnectionShinyHost();
+      contents_.onBeforeActivate(null, info_);
       return contents_;
    }
 
@@ -82,8 +78,7 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       }
    }
 
-   private NewConnectionSnippetHost contents_;
+   private NewConnectionShinyHost contents_;
    private NewConnectionInfo info_;
-   private HashMap<String, String> initialKeyValues_ = new HashMap<>();
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }

@@ -289,6 +289,19 @@ Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json
    return Success();
 }
 
+Error databricksSetSelectedClusterId(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
+   std::string clusterId;
+   Error error = json::readParams(request.params, &clusterId);
+   if (error)
+      return error;
+
+   // DATABRICKS_SELECTED_CLUSTER_ID is read by pysparklyr to determine the selected
+   // cluster id to create a new connection for
+   system::setenv("DATABRICKS_SELECTED_CLUSTER_ID", clusterId);
+
+   return Success();
+}
+
 bool databricksEnabled()
 {
    return s_databricksEnabled;
@@ -498,6 +511,7 @@ core::Error initialize()
      (boost::bind(module_context::registerRpcMethod, "databricks_request", databricksGetRpc))
      (boost::bind(module_context::registerRpcMethod, "databricks_get_connections", databricksGetConnections))
      (boost::bind(module_context::registerRpcMethod, "databricks_get_authentication_state", databricksGetAuthenticationState))
+     (boost::bind(module_context::registerRpcMethod, "databricks_set_selected_cluster_id", databricksSetSelectedClusterId))
      (boost::bind(module_context::sourceModuleRFile, "SessionDatabricks.R"))
    ;
    return initBlock.execute();

@@ -138,6 +138,26 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
+   private void newConnection(DatabricksNewConnectionRequestParams params)
+   {
+      server_.setDatabricksSelectedClusterId(
+         params.getClusterId(), new ServerRequestCallback<Void>()
+         {
+            @Override
+            public void onResponseReceived(Void response)
+            {
+               createConnection(params);
+            }
+
+            @Override
+            public void onError(ServerError error)
+            {
+               Debug.logError(error);
+            }
+         }
+      );
+   }
+
    private void createConnection(DatabricksNewConnectionRequestParams params)
    {
       // [depends on sparklyr/pysparklyr]
@@ -393,7 +413,7 @@ public class DatabricksPane extends WorkbenchPane
             );
             return;
          case DatabricksMessageMethod.NEW_CONNECTION:
-            createConnection(message.getParams().cast());
+            newConnection(message.getParams().cast());
             return;
          case DatabricksMessageMethod.CURRENT_CONNECTIONS:
             syncConnections(id, true);
