@@ -52,7 +52,6 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    {
       contents_ = new NewConnectionShinyHost();
       contents_.onBeforeActivate(null, info_);
-      initCancelButton();
       return contents_;
    }
 
@@ -79,14 +78,13 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       }
    }
 
-   /**
-    * Sets a custom cancel button click handled which will shut down
-    * the shiny app in addition to closing the dialog.
-    */
-   private void initCancelButton() {
-      getCancelButton().addClickHandler(event -> {
-         contents_.onDeactivate(null);
-      });
+   @Override
+   protected void onUnload()
+   {
+      super.onUnload();
+      // Quit the shiny app when the dialog is closing to avoid
+      // keeping the R session busy.
+      contents_.onDeactivate(null);
    }
 
    private NewConnectionShinyHost contents_;
