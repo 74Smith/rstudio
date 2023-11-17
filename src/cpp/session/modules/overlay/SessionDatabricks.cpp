@@ -25,6 +25,7 @@
 
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -43,6 +44,7 @@ namespace modules {
 namespace databricks {
 
 bool s_databricksEnabled = false;
+bool s_licenseTierChecked = false; // Have we tried to check databricks against the license tier yet?
 
 // User-agent for Databricks requests. For non-desktop this should be set by
 // Workbench.
@@ -62,7 +64,7 @@ std::mutex s_mutex;
 void onSessionInfo(json::Object* pSessionInfo)
 {
    json::Object& sessionInfo = *pSessionInfo;
-   sessionInfo["databricks_enabled"] = s_databricksEnabled;
+   sessionInfo["databricks_enabled"] = databricksEnabled();
    std::lock_guard<std::mutex> guard(s_mutex);
    sessionInfo["databricks_authenticated"] = !s_token.empty() && !s_databricksHost.empty();
 }
@@ -289,9 +291,10 @@ Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json
    return Success();
 }
 
+// only enable if we've also checked that databricks is supported by the license
 bool databricksEnabled()
 {
-   return s_databricksEnabled;
+   return s_licenseTierChecked && s_databricksEnabled;
 }
 
 // Forward-declare this so it can be called recursively.
@@ -435,9 +438,74 @@ void refreshCredentialsAsync()
       });
 }
 
+void handleRpcResult(const json::Value& rpcResult)
+{
+   json::JsonRpcResponse response;
+   if (!json::JsonRpcResponse::parse(rpcResult, &response))
+   {
+      LOG_ERROR_MESSAGE("Malformed JSON RPC response.");
+      return;
+   }
+
+   // Use the existing RPC debugging mechanism.
+   if (!system::getenv("RSTUDIO_SESSION_RPC_DEBUG").empty())
+   {
+      std::cout << "<<<" << std::endl;
+      response.getRawResponse().writeFormatted(std::cout);
+      std::cout << std::endl;
+   }
+
+   if (response.error().isObject())
+   {
+      json::Object err = response.error().getObject();
+      int code = err["code"].getInt();
+      if (code != json::errc::ExecutionError)
+      {
+         LOG_ERROR_MESSAGE("JSON RPC error: " + err["message"].getString());
+         return;
+      }
+
+      // Execution errors have a nested error object.
+      json::Object subErr = err["error"].getObject();
+
+      // Probably a database error.
+      LOG_ERROR_MESSAGE("JSON RPC error: " + subErr["message"].getString());
+      return;
+   }
+
+   s_databricksEnabled = response.result().getBool();
+}
+
 core::Error initialize()
 {
    s_databricksEnabled = session::options().getBoolOverlayOption(kDatabricksEnabled);
+
+   // Only bother checking if license allows databricks if it's been enabled
+   if (s_databricksEnabled)
+   {
+      std::string method("/feature_allowed");
+      json::JsonRpcRequest request;
+      request.method = method;
+
+      json::Array params;
+      params.push_back(kTierFeatureDatabricks);
+      request.params = params;
+
+      server_rpc::invokeServerRpcAsync(method, request.toJsonObject(),
+                                       [=](const json::Value& rpcResult)
+                                       {
+                                          s_licenseTierChecked = true;
+                                          handleRpcResult(rpcResult);
+                                       },
+                                       [](const Error& error)
+                                       {
+                                          // Note: this handler is for errors in
+                                          // the RPC layer, not error RPC
+                                          // responses. Not much we can do but log.
+                                          s_licenseTierChecked = true;
+                                          LOG_ERROR(error);
+                                       });
+   }
 
    using namespace module_context;
    events().onSessionInfo.connect(onSessionInfo);

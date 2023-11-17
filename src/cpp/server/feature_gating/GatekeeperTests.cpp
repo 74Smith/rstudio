@@ -1,6 +1,8 @@
 
 #include <tests/TestThat.hpp>
+
 #include <core/activation/Activation.hpp>
+
 #include <server/feature_gating/FeatureGating.hpp>
 #include <server/feature_gating/Gatekeeper.hpp>
 
@@ -142,6 +144,16 @@ test_context("Feature Gating")
       });
    }
 
+   test_that("Databricks is Feature Gated")
+   {
+      check(core::gatekeeper::Databricks, {
+         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::Basic, false),
+         LicenseFeaturePair(activation::Enhanced, true),
+         LicenseFeaturePair(activation::Advanced, true)
+      });
+   }
+
    test_that("Load Balancing is Feature Gated")
    {
       check(core::gatekeeper::LoadBalancing, {
@@ -176,6 +188,56 @@ test_context("Feature Gating")
          LicenseFeaturePair(activation::Enhanced, false),
          LicenseFeaturePair(activation::Advanced, true)
       });
+   }
+}
+
+TEST_CASE("Feature Allowed RPC Handlers")
+{
+   json::JsonRpcRequest rpcRequest;
+   rpcRequest.method = "placeholder";
+
+   http::Request req;
+   req.setBody(rpcRequest.toJsonObject().write());
+
+   http::Response resp;
+   json::JsonRpcResponse rpcResponse;
+   json::Object object, subObject;
+
+   SECTION("Empty requests generate errors")
+   {
+      req.setBody("");
+      handleIsFeatureAllowed(req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::InvalidRequest);
+      CHECK(object["message"].getString() == "Invalid json-rpc request");
+   }
+
+   SECTION("Malformed requests generate errors")
+   {
+      json::Array params;
+      json::Object kwparams;
+
+      // Wrong number of parameters.
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleIsFeatureAllowed(req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
+
+      // Wrong type for a parameter.
+      params.push_back(1); // Not a string.
+      rpcRequest.params = params;
+      req.setBody(rpcRequest.toJsonObject().write());
+      handleIsFeatureAllowed(req, &resp);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.error().isObject());
+      object = rpcResponse.error().getObject();
+      CHECK(object["code"].getInt() == json::errc::ExecutionError);
+      CHECK(object["error"].getObject()["message"].getString() == "Protocol error");
    }
 }
 

@@ -97,6 +97,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    feature_gating/tiered_features/TieredFeature.cpp
    feature_gating/tiered_features/TieredAuditRConsole.cpp
    feature_gating/tiered_features/TieredAuditRSessions.cpp
+   feature_gating/tiered_features/TieredDatabricks.cpp
    feature_gating/tiered_features/TieredDelegatedCredentials.cpp
    feature_gating/tiered_features/TieredGraphite.cpp
    feature_gating/tiered_features/TieredLoadBalancing.cpp
