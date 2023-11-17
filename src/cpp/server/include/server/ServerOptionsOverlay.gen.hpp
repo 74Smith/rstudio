@@ -158,6 +158,7 @@
 #define kAuthPamSessionsClose                        "auth-pam-sessions-close"
 #define kLauncherPath                                "launcher-path"
 #define kSharedStoragePath                           "server-shared-storage-path"
+#define kDatabricksEnabled                           "databricks-enabled"
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kLicenseTypeLocal                            "local"

@@ -945,6 +945,18 @@
             "defaultValue": "/var/lib/rstudio-server/shared-storage",
             "description": "Specifies the path to the shared storage directory."
          }
+      ],
+      "databricks": [
+        {
+          "name": {
+            "constant": "kDatabricksEnabled",
+            "value": "databricks-enabled"
+          },
+          "type": "bool",
+          "memberName": "databricksEnabled_",
+          "defaultValue": false,
+          "description": "Indicates whether or not to allow Databricks integration by the administrator."
+        }
       ]
    }
 }

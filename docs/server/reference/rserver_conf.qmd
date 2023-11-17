@@ -1024,3 +1024,12 @@ Type: string
 Default: `/var/lib/rstudio-server/shared-storage  `
   
 
+### *databricks* Settings
+
+#### **databricks-enabled** {.pro-header}  
+Indicates whether or not to allow Databricks integration by the administrator.  
+  
+Type: bool  
+Default: `0  `
+  
+
