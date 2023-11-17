@@ -1,42 +1,19 @@
+import { rootPath, SBOM_TYPE, checkForSnyk, createEmptyBom, BOM, workbenchVersion, findRoot } from './preflight'
 import { resolve as resolvePath } from 'path'
 import { spawn } from 'child_process'
 import { MANAGED_PROJECTS } from './managed-projects'
-import { rootPath, SBOM_TYPE, checkForSnyk, createEmptyBom, BOM } from './preflight'
 import { EXTERNAL_REPOS } from './external-repos'
 import { Component, Dependency } from './bom.schema'
-import { readFileSync, writeFileSync } from 'fs'
+import { writeFileSync } from 'fs'
 import { UNMANAGED_DEPENDENCIES } from './unmanaged-dependencies'
 
-// split up enabled and disabled dependencies, since the dsiabled ones need to be
+// split up enabled and disabled dependencies, since the disabled ones need to be
 // "manually" added to the sbom. Snyk won't generate boms for these, but they still
 // exist as dependencies
 const ENABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => !dep.disabled)
 const DISABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => dep.disabled)
 
-function workbenchVersion() {
-  return readFileSync(resolvePath(rootPath, 'version/CALENDAR_VERSION'), { encoding: 'utf8' }).replace(/\n/, '')
-}
-
-function findRoot(bom: BOM, forDep: string): [] | [ string, number, Dependency ] {
-    // find the "root dependency" from the "component" in the metadata
-    // the bom-ref from that component will go into the root node's "dependsOn" list
-    const bomRootName = bom.metadata?.component?.['bom-ref'] || ''
-    if (!bomRootName) { 
-      console.error(`skipping bom for "${forDep}" because it has no "component" metadata`)
-      return []
-    }
-
-    const bomRootIndex = bom.dependencies.findIndex(bomDep => bomDep.ref === bomRootName)
-    if (bomRootIndex === -1) {
-      console.error(`skipping bom for "${forDep}" because boom root was not found`)
-      return []
-    }
-
-    const bomRoot = bom.dependencies[bomRootIndex]
-    return [ bomRootName, bomRootIndex, bomRoot ]
-}
-
-(async () => {
+;(async () => {
 
   // check for the snyk tool
   await checkForSnyk()
