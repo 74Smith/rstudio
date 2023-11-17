@@ -14,11 +14,11 @@ By default, this integration is disabled and must be enabled by adding the follo
 databricks-enabled=1
 ```
 
-Any running sessions will need to be restarted for this change to take effect. Job Launcher jobs through Kubernetes require the underlying image to be updated to include the changes to the config file.
+Any running sessions will need to be restarted for this change to take effect. For Launcher with Kubernetes, ensure that your images are updated to the latest r-session-complete in order to enable the Databricks feature. Sessions started through Kubernetes require the `rsession.conf` file to be mounted or changed using a helm chart.
 
 ### Hosts Configuration
 
-We recommend that you also configure the Databricks hosts now in order to improve the user experience for your users. There is also a way for users to configure their sessions to use a PAT (personal access token), but long-lived credentials have security risks associated with them. Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
+We recommend that you also configure the Databricks hosts now in order to improve the user experience for your users. There is a way for users to configure their sessions to use a PAT (personal access token), but long-lived credentials have security risks associated with them. Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
 
 ```{.ini filename="/etc/rstudio/databricks.conf"}
 [main]
@@ -32,7 +32,7 @@ client-id=12345678-abcd-1234-4567-abcdef123456
 client-secret=98765432-dcba-4321-7654-987654fedcba
 ```
 
-Each header names a section with the following properties:
+Each `[header]` names a section with the following properties:
 
 | Key             | Value  | Description | Required |
 |--|-|----|--|
@@ -50,3 +50,11 @@ sudo rstudio-server restart
 Verify that the configuration options have been picked up by logging into the homepage and clicking "New Session."
 
 ![Databricks hosts in session launcher dialog](/images/databricks_session_launch.png)
+
+### Troubleshooting
+
+- This integration relies on a properly-configured IdP (Identity Provider) to work. Verify that the URL includes the schema and that `client-id` and `client-secret` (if applicable) are correct when copied from the IdP.
+
+- The authentication pass-through feature for sessions requires the session itself to be able to access to the URL specified in the Databricks host configuration, which means any proxies or intermediate DNS servers must allow traffic through to these destinations without changing their URLs -- which would invalidate their SSL certificates -- or blocking them entirely. OAuth2 flow also requires that the browser itself can redirect to this URL, so browser-level security must also permit users to navigate to the configured URL.
+
+- If a user has their `.Renviron` file configured with a `DATABRICKS_HOST` variable, this will override the host URL passed in through the pass-through mechanism. If the user has specified an invalid URL or a different URL from the associated token, then the integration will not be functional. When switching to this system, users should be advised to comment out any Databricks-auth-related values in their session environment setup.
