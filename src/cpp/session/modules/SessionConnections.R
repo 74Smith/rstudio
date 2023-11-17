@@ -1041,21 +1041,40 @@ options(
    # name is provided in inst/rstudio/connections.dcf in https://github.com/mlverse/pysparklyr
    name <- "Databricks Connect (DBR 13+)"
 
-   connectionsList <- Filter(
+   connectionsList <- .rs.rpc.get_new_connection_context()$connectionsList
+
+   filteredConnectionsList <- Filter(
       function(e)
         identical(as.character(e$package), as.character(package)) &
         identical(as.character(e$name), as.character(name)),
-      .rs.rpc.get_new_connection_context()$connectionsList
+        connectionsList
    )
 
-   if (length(connectionsList) != 1) {
+   # [depends on sparklyr/pysparklyr]
+   # TODO: remove code related to this check once pysparklyr is available on CRAN
+   usingPysparklyr <- length(filteredConnectionsList) == 1
+
+   if (!usingPysparklyr) {
+      # Borrow the values from the sparklyr Spark snippet
+      package <- "sparklyr"
+      name <- "Spark"
+
+      filteredConnectionsList <- Filter(
+         function(e)
+         identical(as.character(e$package), as.character(package)) &
+         identical(as.character(e$name), as.character(name)),
+         connectionsList
+      )
+   }
+
+   if (length(filteredConnectionsList) != 1) {
       return(.rs.error(
          "Connection for package ", package, " and name ", name, " is not registered"
       ))
    }
 
    context <- list(
-      connectionsList = unname(connectionsList)
+      connectionsList = unname(filteredConnectionsList)
    )
 
    context
