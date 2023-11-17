@@ -1,10 +1,10 @@
 ---
-title: "Overview"
+title: "Database"
 aliases:
   - /database.html
 ---
 
-## Database
+## Overview
 
 Posit Workbench uses a database to store active users, and in a load balancing configuration to coordinate server status and to temporarily store browser cookies that have a valid expire time, but have been invalidated by a session sign-out. There is also a schema_version table that allows Workbench to automatically update the database schema when a newer version is installed.
 
