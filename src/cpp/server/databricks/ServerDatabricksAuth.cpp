@@ -19,6 +19,7 @@
 #include <core/system/Environment.hpp>
 #include <core/system/Xdg.hpp>
 
+#include <server/feature_gating/FeatureGating.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "ServerDatabricksAuth.hpp"
@@ -113,10 +114,19 @@ void handleListDatabricksInstances(const std::string& username,
       return;
    }
 
+   // If not supported by the license then respond as if there are
+   // no Databricks instances available
+   json::JsonRpcResponse response;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks))
+   {
+      response.setResult(false);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
    // If there are no Databricks instances available, inform the client via the
    // 'false' result.
    const auto& instances = config().getInstances();
-   json::JsonRpcResponse response;
    response.setResult(!instances.empty());
    if (instances.empty())
    {
@@ -181,7 +191,12 @@ Error initialize()
    };
    session_rpc::addHttpProxyHandler("/databricks_instances", listDatabricksInstances);
 
-  return loadDatabricksConfig();
+   // Always set up RPC endpoint, but if not allowed by license don't bother
+   // loading the config
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks))
+      return Success();
+
+   return loadDatabricksConfig();
 }
 
 bool reloadConfiguration()

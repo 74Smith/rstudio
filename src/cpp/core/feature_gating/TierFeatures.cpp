@@ -13,11 +13,36 @@
  *
  */
 
+#include <core/Log.hpp>
 #include <core/feature_gating/TierFeatures.hpp>
 
 namespace rstudio {
 namespace core {
 namespace gatekeeper {
+
+TierFeature getTierFeatureForString(const std::string& feature)
+{
+   if (feature == kTierFeatureAuditRConsole)
+      return Auditing_RConsole;
+   if (feature == kTierFeatureAuditRSessions)
+      return Auditing_RSessions;
+   if (feature == kTierFeatureDatabricks)
+      return Databricks;
+   if (feature == kTierFeatureDelegatedCredentials)
+      return DelegatedCredentials;
+   if (feature == kTierFeatureGraphite)
+      return Graphite;
+   if (feature == kTierFeatureLoadBalancing)
+      return LoadBalancing;
+   if (feature == kTierFeatureMonitor)
+      return Monitoring;
+   if (feature == kTierFeatureOffHostExecution)
+      return OffHostExecution;
+
+   LOG_DEBUG_MESSAGE("Unknown Tier Feature string requested: " + feature);
+   return Unknown;
+}
+
 namespace errc {
 
 const std::string& invalidLicenseCategory()

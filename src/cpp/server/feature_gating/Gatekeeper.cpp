@@ -13,11 +13,13 @@
  *
  */
 
+#include <core/Thread.hpp>
 #include <core/activation/Activation.hpp>
 
 #include <server/feature_gating/Gatekeeper.hpp>
 #include <server/feature_gating/tiered_features/TieredAuditRConsole.hpp>
 #include <server/feature_gating/tiered_features/TieredAuditRSessions.hpp>
+#include <server/feature_gating/tiered_features/TieredDatabricks.hpp>
 #include <server/feature_gating/tiered_features/TieredDelegatedCredentials.hpp>
 #include <server/feature_gating/tiered_features/TieredGraphite.hpp>
 #include <server/feature_gating/tiered_features/TieredLoadBalancing.hpp>
@@ -45,12 +47,21 @@ class LicenseImpl : public LicenseInterface
    }
 };
 
+// singleton
+Gatekeeper& gatekeeper()
+{
+   static Gatekeeper gatekeeper;
+   return gatekeeper;
+}
+
 Gatekeeper::Gatekeeper()
   : pLicense_(std::unique_ptr<LicenseImpl>(new LicenseImpl())),
-    tieredFeatures_()
+    tieredFeatures_(),
+    mutex_()
 {
    tieredFeatures_[Auditing_RConsole] = std::shared_ptr<TieredFeature>(new TieredAuditRConsole());
    tieredFeatures_[Auditing_RSessions] = std::shared_ptr<TieredFeature>(new TieredAuditRSessions());
+   tieredFeatures_[Databricks] = std::shared_ptr<TieredFeature>(new TieredDatabricks());
    tieredFeatures_[DelegatedCredentials] = std::shared_ptr<TieredFeature>(new TieredDelegatedCredentials());
    tieredFeatures_[Graphite] = std::shared_ptr<TieredFeature>(new TieredGraphite());
    tieredFeatures_[LoadBalancing] = std::shared_ptr<TieredFeature>(new TieredLoadBalancing());
@@ -95,8 +106,10 @@ std::string Gatekeeper::getLicenseTierFeatureString(const TierFeature& feature) 
    }
 }
 
-bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, bool logWarning) const
+bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, bool logWarning)
 {
+   boost::mutex::scoped_lock lock(mutex_);
+
    LicenseTier tier = pLicense_->getLicenseTier();
 
    try {
@@ -106,8 +119,10 @@ bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, bool logWarning) c
    }
 }
 
-bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, core::Error* pError) const
+bool Gatekeeper::isFeatureAllowed(const TierFeature& feature, core::Error* pError)
 {
+   boost::mutex::scoped_lock lock(mutex_);
+
    LicenseTier tier = pLicense_->getLicenseTier();
 
    try {

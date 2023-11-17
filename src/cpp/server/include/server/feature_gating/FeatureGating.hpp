@@ -17,10 +17,11 @@
 #define SERVER_FEATURE_GATING_HPP
 
 #include <core/activation/LicenseState.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
+#include <core/http/Request.hpp>
+#include <core/http/Response.hpp>
 
 #include <shared_core/Error.hpp>
-
-#include <core/feature_gating/TierFeatures.hpp>
 
 namespace rstudio {
 namespace server {
@@ -32,6 +33,9 @@ std::string getLicenseTierSimpleWarning(core::gatekeeper::TierFeature feature);
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
 bool isFeatureAllowed(core::gatekeeper::TierFeature feature, bool logWarning = true);
 bool isFeatureAllowed(core::gatekeeper::TierFeature feature, core::Error* pError);
+
+// RPC handler to check if a feature is allowed, given the current license
+void handleIsFeatureAllowed(const core::http::Request& request, core::http::Response* pResponse);
 
 core::Error initialize();
 

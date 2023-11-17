@@ -22,10 +22,20 @@ namespace rstudio {
 namespace core {
 namespace gatekeeper {
 
+#define kTierFeatureAuditRConsole         "audit-rconsole"
+#define kTierFeatureAuditRSessions        "audit-rsessions"
+#define kTierFeatureDatabricks            "databricks"
+#define kTierFeatureDelegatedCredentials  "delegated-credentials"
+#define kTierFeatureGraphite              "graphite"
+#define kTierFeatureLoadBalancing         "load-balancing"
+#define kTierFeatureMonitor               "monitor"
+#define kTierFeatureOffHostExecution      "off-host-execution"
+
 enum TierFeature
 {
    Auditing_RConsole,
    Auditing_RSessions,
+   Databricks,
    DelegatedCredentials,
    Graphite,
    LoadBalancing,
@@ -34,6 +44,8 @@ enum TierFeature
 
    Unknown
 };
+
+TierFeature getTierFeatureForString(const std::string& feature);
 
 namespace errc {
 

@@ -36,22 +36,29 @@ class LicenseInterface
     virtual core::activation::LicenseTier getLicenseTier() = 0;
 };
 
-class Gatekeeper
+// singleton
+class Gatekeeper;
+Gatekeeper& gatekeeper();
+
+class Gatekeeper : boost::noncopyable
 {
  public:
-   Gatekeeper();
    virtual ~Gatekeeper();
 
    std::string getFeatureRestrictedWarning(const core::gatekeeper::TierFeature& feature) const;
    std::string getSimpleFeatureRestrictedText(const core::gatekeeper::TierFeature& feature) const;
    std::string getLicenseTierFeatureString(const core::gatekeeper::TierFeature& feature) const;
-   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, bool logWarning) const;
-   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, core::Error* pError) const;
+   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, bool logWarning);
+   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, core::Error* pError);
 
  protected:
+   Gatekeeper();
+   friend Gatekeeper& gatekeeper();
+
    std::unique_ptr<LicenseInterface> pLicense_;
 
    std::unordered_map<core::gatekeeper::TierFeature, std::shared_ptr<TieredFeature>> tieredFeatures_;
+   boost::mutex mutex_;
 };
 
 } // namespace gatekeeper

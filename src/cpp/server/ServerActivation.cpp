@@ -90,10 +90,9 @@ bool updateLicenseState()
    if (!lmInfo.licenseManagerPath.exists())
    {
       core::activation::setLicenseExpired();
-      return true; // keep running this command periodically
    }
 
-   return core::activation::updateLicenseState(lmInfo);
+   return true; // keep running this command periodically
 }
 
 void onLicenseAcquired()
