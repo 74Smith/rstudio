@@ -65,12 +65,21 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
 
    std::string queryStr =
        "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND "
-       "(last_sign_in > :exp OR (last_sign_in = \"\" AND created > :exp))";
-   if (connection->driver() == Driver::Sqlite)
-      boost::replace_all(queryStr, "false", "0");
+       "(last_sign_in > :exp OR (last_sign_in = '' AND created > :exp))";
 
-   Query query =
-       connection->query(queryStr).withInput(expiration).withOutput(numActive);
+   Query query = connection->query(queryStr)
+                     .withInput(expiration);
+   if (connection->driver() == Driver::Sqlite)
+   {
+      boost::replace_all(queryStr, "false", "0");
+   }
+   else
+   {
+      // If we are using postgres, it is unhappy without a second bind argument
+      query.withInput(expiration);
+   }
+   query.withOutput(numActive);
+
 
    Error error = connection->execute(query, &dataReturned);
    if (error)

@@ -49,7 +49,6 @@ public class DatabricksTab extends DelayLoadWorkbenchTab<DatabricksPresenter>
       super(constants_.databricksTitle(), shim);
       shim_ = shim;
       session_ = session;
-      prefs_ = prefs;
 
       binder.bind(commands, shim_);
       events.addHandler(DatabricksEvent.TYPE, shim_);
@@ -67,6 +66,5 @@ public class DatabricksTab extends DelayLoadWorkbenchTab<DatabricksPresenter>
 
    private final Shim shim_;
    private final Session session_;
-   private final UserPrefs prefs_;
    private static final DatabricksConstants constants_ = GWT.create(DatabricksConstants.class);
 }

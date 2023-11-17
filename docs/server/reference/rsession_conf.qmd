@@ -491,7 +491,7 @@ Specifies the path to node binaries.
 Type: string  
 Default: `bin/node  `
   
-#### **external-copilot-path**   
+#### **external-copilot-agent-path**   
 Specifies the path to the GitHub Copilot agent.  
   
 Type: string  
@@ -536,11 +536,23 @@ The proxy URL that the Copilot agent should use for outgoing network requests. O
 Type: string  
 Default: `<empty string>  `
   
+#### **copilot-auth-provider**   
+The URL to the authentication provider to be used by GitHub Copilot.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **copilot-proxy-strict-ssl**   
 Should the GitHub Copilot agent perform SSL certificate validation when forming web requests?  
   
 Type: bool  
 Default: `1  `
+  
+#### **copilot-agent-helper**   
+The path to an optional shell script, which when invoked, should start the GitHub Copilot agent.  
+  
+Type: string  
+Default: `<empty string>  `
   
 
 ### *misc* Settings
@@ -609,6 +621,6 @@ Default: `0  `
 Indicates whether or not to allow Databricks integration by the administrator.  
   
 Type: bool  
-Default: `1  `
+Default: `0  `
   
 

@@ -1,0 +1,9 @@
+---
+title: "Package Installation"
+aliases:
+  - /vs-code-sessions.html#package-installation
+  - /vs-code_sessions/package_installation.html
+  - /vs-code_sessions/package_installation
+---
+
+{{< include ../_snippets/pip-config.qmd >}}

@@ -26,7 +26,6 @@ import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
 import org.rstudio.core.client.HtmlMessageListener;
 import org.rstudio.core.client.JsArrayUtil;
-import org.rstudio.core.client.widget.InfoBar;
 import org.rstudio.core.client.widget.MessageDialog;
 import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.ProgressIndicator;
@@ -86,40 +85,18 @@ public class DatabricksPane extends WorkbenchPane
       uiPrefs_ = new DatabricksUIPrefs();
       dependencies_ = dependencies;
 
-      // Set up missing dependencies warning bar, which will be shown if the
-      // user declines to install the dependencies
-      infoBar_ = new InfoBar(InfoBar.WARNING);
-      infoBar_.setTextWithAction(
-         constants_.databricksPaneDependenciesNotInstalled(),
-         constants_.databricksPaneInstallDependencies(),
-         () -> initDatabricksPane());
-      infoBar_.getElement().setId(ElementIds.DATABRICKS_DEPENDENCIES_WARNING_BAR);
-      infoBar_.setVisible(false);
-      add(infoBar_);
-
       initDatabricksPane();
    }
 
    /**
-    * Initialize the Databricks pane and ensure that the dependencies are installed.
-    * The user will be prompted to install the dependencies if they are not installed.
-    * If the user declines to install the dependencies, an info bar will be displayed
-    * and the Databricks pane will not be initialized.
+    * Initialize the Databricks pane.
     */
    protected void initDatabricksPane()
    {
-      dependencies_.withDatabricks(
-         () -> {
-            remove(infoBar_);
-            ensureWidget();
-            initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
-            setConnectionsChangedHandler();
-            setThemeChangedHandler();
-         },
-         () -> {
-            infoBar_.setVisible(true);
-         }
-      );
+      ensureWidget();
+      initializeMessageListeners(frame_.getWindow(), DatabricksMessageMethod.DATABRICKS_RPC_PREFIX);
+      setConnectionsChangedHandler();
+      setThemeChangedHandler();
    }
 
    @Override
@@ -230,14 +207,44 @@ public class DatabricksPane extends WorkbenchPane
 
    private void initConnections(String id)
    {
-      DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
-      initParams.setStateControls("enabled");
-      initParams.setConnections("enabled");
-      postMessage(
-         frame_.getWindow(),
-         GWT.getHostPageBaseURL(),
-         DatabricksUiRpcMessage.createResponse(initParams, id)
-      );
+      server_.getDatabricksAuthenticationState(new ServerRequestCallback<DatabricksAuthenticationState>()
+      {
+         @Override
+         public void onResponseReceived(DatabricksAuthenticationState response)
+         {
+            DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
+            initParams.setStateControls("enabled");
+            initParams.setConnections("enabled");
+
+            if (response.hasHost() && (response.getOAuthConfigured() || response.hasToken()))
+            {
+               initParams.setStatus(true);
+               initParams.setContent("");
+            }
+            else if (response.getOAuthConfigured() && !response.hasHost())
+            {
+               initParams.setStatus(false);
+               initParams.setContent(constants_.databricksMissingOAuth());
+            }
+            else if (!response.getOAuthConfigured()
+             && (!response.hasHost() || !response.hasToken()))
+            {
+               initParams.setStatus(false);
+               initParams.setContent(constants_.databricksMissingAuthentication());
+            }
+            postMessage(
+               frame_.getWindow(),
+               GWT.getHostPageBaseURL(),
+               DatabricksUiRpcMessage.createResponse(initParams, id)
+            );
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+         }
+      });
    }
 
    /**
@@ -446,7 +453,6 @@ public class DatabricksPane extends WorkbenchPane
    private boolean connectionsHandlerInitialized_ = false;
    private final EventBus eventBus_;
    private final GlobalDisplay globalDisplay_;
-   private final InfoBar infoBar_;
    private final Commands commands_;
    private final DependencyManager dependencies_;
    private RStudioThemedFrame frame_;

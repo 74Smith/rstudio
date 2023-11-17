@@ -93,7 +93,7 @@ void Options::addOverlayOptions(
 
    pDatabricks->add_options()
       (kDatabricksEnabled,
-      value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("1"),
+      value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("0"),
       "Indicates whether or not to allow Databricks integration by the administrator.");
 }
 

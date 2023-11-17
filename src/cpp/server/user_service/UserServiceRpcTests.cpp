@@ -219,35 +219,28 @@ void validateListTokensReponse(
                                               tokenObject["name"].getString();
                                           return name == tokenPair.second.name;
                                        });
-         if (expectedToken.isEphemeral)
-         {
-            expect_true(findToken == tokens.end());
-         }
-         else
-         {
-            expect_true(findToken != tokens.end());
-            expect_true((*findToken)["name"].getString() == expectedToken.name);
-            expect_true((*findToken)["token"].getString() ==
-                        expectedToken.identity +
-                            "****************************");
-            expect_true((*findToken)["permission"].getString() ==
-                        (expectedToken.scope.permission == Permission::READ
-                             ? "READ"
-                             : "WRITE"));
-            expect_true((*findToken)["access_level"].getString() ==
-                        (expectedToken.scope.accessLevel == AccessLevel::USER
-                             ? "USER"
-                             : "ADMIN"));
-            expect_true((*findToken)["created"].getString() ==
-                        date_time::format(expectedToken.created,
-                                          date_time::kIso8601Format));
-            expect_true((*findToken)["expires"].getString() ==
-                        date_time::format(expectedToken.expiry,
-                                          date_time::kIso8601Format));
-            expect_true((*findToken)["last_used"].getString() ==
-                        date_time::format(expectedToken.lastUsed,
-                                          date_time::kIso8601Format));
-         }
+         expect_true(findToken != tokens.end());
+         expect_true((*findToken)["name"].getString() == expectedToken.name);
+         expect_true((*findToken)["token"].getString() ==
+                     expectedToken.identity +
+                           "****************************");
+         expect_true((*findToken)["permission"].getString() ==
+                     (expectedToken.scope.permission == Permission::READ
+                           ? "READ"
+                           : "WRITE"));
+         expect_true((*findToken)["access_level"].getString() ==
+                     (expectedToken.scope.accessLevel == AccessLevel::USER
+                           ? "USER"
+                           : "ADMIN"));
+         expect_true((*findToken)["created"].getString() ==
+                     date_time::format(expectedToken.created,
+                                       date_time::kIso8601Format));
+         expect_true((*findToken)["expires"].getString() ==
+                     date_time::format(expectedToken.expiry,
+                                       date_time::kIso8601Format));
+         expect_true((*findToken)["last_used"].getString() ==
+                     date_time::format(expectedToken.lastUsed,
+                                       date_time::kIso8601Format));
       }
    }
 }
@@ -494,6 +487,32 @@ test_context("User Service RPC Tests")
       validateTokenCreatedResponse(connection);
    }
 
+   test_that("generateTokenHandler creates an unhashed ephemeral token")
+   {
+      http::Request request;
+      request.setBody("{\"method\":\"generateToken\",\"params\":[{\"name\":"
+                      "\"foo\",\"permission\":\"READ\",\"access_level\":"
+                      "\"USER\",\"duration\":1,\"should_hash\":false,"
+                      "\"is_ephemeral\":true}]}");
+      auto connection = boost::make_shared<MockAsyncConnection>(request);
+      MockTokenStore tokenStore(
+          [](const std::string& plainTextToken,
+             const std::string& name,
+             Scope scope,
+             boost::posix_time::ptime expiry,
+             bool shouldHash,
+             bool isEphemeral) -> bool
+          {
+             expect_false(shouldHash);
+             expect_true(isEphemeral);
+             return true;
+          });
+
+      generateTokenHandler(connection, tokenStore);
+
+      validateTokenCreatedResponse(connection);
+   }
+
    test_that("listTokensHandler returns empty result if there are no tokens")
    {
       http::Request request;
@@ -539,7 +558,7 @@ test_context("User Service RPC Tests")
       validateListTokensReponse(connection, tokenStore.tokenMap_);
    }
 
-   test_that("listTokensHandler does not return ephemeral tokens")
+   test_that("listTokensHandler returns ephemeral tokens")
    {
       http::Request request;
       request.setBody("{\"method\":\"listTokens\",\"params\":[]}");

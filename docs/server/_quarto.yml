@@ -44,7 +44,8 @@ website:
           - getting_started/requirements.qmd
           - section: "Installation"
             contents:
-              - getting_started/installation/index.qmd
+              - text: "Overview"
+                href: getting_started/installation/index.qmd
               - text: "Install Workbench"
                 href: getting_started/installation/installation.qmd
               - getting_started/installation/multi_server_installation.qmd
@@ -55,7 +56,8 @@ website:
         href: getting_started/networking.qmd
       - section: "License Management"
         contents:
-          - license_management/license_management.qmd
+          - text: "Overview"
+            href: license_management/license_management.qmd
           - text: "License Activation"
             href: license_management/license_activation_and_details.qmd
           - license_management/connectivity_requirements.qmd
@@ -71,7 +73,8 @@ website:
       - text: "---"
       - section: "Server Management"
         contents:
-          - server_management/server_management.qmd
+          - text: "Overview"
+            href: server_management/server_management.qmd
           - server_management/core_administrative_tasks.qmd
           - server_management/logging.qmd
           - text: "Administrative Dashboard"
@@ -81,7 +84,8 @@ website:
           - server_management/backup_guide.qmd
       - section: "Authenticating Users"
         contents:
-          - authenticating_users/authenticating_users.qmd
+          - text: "Overview"
+            href: authenticating_users/authenticating_users.qmd
           - authenticating_users/customizing_signin.qmd
           - authenticating_users/user_provisioning.qmd
           - authenticating_users/restricting_access.qmd
@@ -103,7 +107,8 @@ website:
             href: authenticating_users/delegated_azure_credentials.qmd
       - section: "Access and Security"
         contents:
-          - access_and_security/access_and_security.qmd
+          - text: "Overview"
+            href: access_and_security/access_and_security.qmd
           - access_and_security/network_port_and_address.qmd
           - access_and_security/security_considerations.qmd
           - access_and_security/secure_sockets.qmd
@@ -115,12 +120,15 @@ website:
       - text: "---"
       - section: "Jupyter Sessions"
         contents:
-          - jupyter_sessions/jupyter_sessions.qmd
+          - text: "Overview"
+            href: jupyter_sessions/jupyter_sessions.qmd
           - jupyter_sessions/configuration.qmd
+          - jupyter_sessions/package_installation.qmd
           - jupyter_sessions/troubleshooting.qmd
       - section: "RStudio Pro Sessions"
         contents:
-          - rstudio_pro_sessions/index.qmd
+          - text: "Overview"
+            href: rstudio_pro_sessions/index.qmd
           - rstudio_pro_sessions/r_executable_and_libraries.qmd
           - rstudio_pro_sessions/session_startup_scripts.qmd
           - text: "User and Group Profiles"
@@ -143,21 +151,25 @@ website:
           - rstudio_pro_sessions/customizing_session_settings.qmd
       - section: "VS Code Sessions"
         contents:
-          - vscode_sessions/vs_code_sessions.qmd
+          - text: "Overview"
+            href: vscode_sessions/vs_code_sessions.qmd
           - vscode_sessions/installation.qmd
           - vscode_sessions/configuration.qmd
+          - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
           - vscode_sessions/troubleshooting.qmd
       - text: "---"
       - section: "Python"
         contents:
-          - python/index.qmd
+          - text: "Overview"
+            href: python/index.qmd
           - python/installing_python.qmd
           - python/configuring_default.qmd
           - python/using_multiple_versions_of_python.qmd
       - section: "R"
         contents:
-          - r/index.qmd
+          - text: "Overview"
+            href: r/index.qmd
           - r/installing_r.qmd
           - r/configuring_default.qmd
           - r/using_multiple_versions_of_r.qmd
@@ -166,20 +178,23 @@ website:
       - text: "---"
       - section: "Load Balancing"
         contents:
-          - load_balancing/load_balancing.qmd
+          - text: "Overview"
+            href: load_balancing/load_balancing.qmd
           - load_balancing/load_balancing_vs_job_launcher.qmd
           - load_balancing/configuration.qmd
           - load_balancing/access_and_availability.qmd
           - load_balancing/balancing_methods.qmd
       - section: "Auditing and Monitoring"
         contents:
-          - auditing_and_monitoring/auditing_and_monitoring.qmd
+          - text: "Overview"
+            href: auditing_and_monitoring/auditing_and_monitoring.qmd
           - auditing_and_monitoring/auditing_configuration.qmd
           - auditing_and_monitoring/monitoring_configuration.qmd
           - auditing_and_monitoring/server_health_checks.qmd
       - section: "Data Connectivity"
         contents:
-          - data_connectivity/data_connectivity.qmd
+          - text: "Overview"
+            href: data_connectivity/data_connectivity.qmd
           - data_connectivity/connectivity_using_odbc.qmd
           - data_connectivity/connectivity_using_r_packages.qmd
           - data_connectivity/snippet_files.qmd
@@ -197,12 +212,14 @@ website:
           - job_launcher/troubleshooting.qmd
       - section: "Database"
         contents:
-          - database/database.qmd
+          - text: "Overview"
+            href: database/database.qmd
           - database/configuration.qmd
           - database/migration.qmd
       - section: "Hardening"
         contents:
-          - hardening/hardening.qmd
+          - text: "Overview"
+            href: hardening/hardening.qmd
           - text: "Set Up SSL"
             href: hardening/set_up_ssl.qmd
           - hardening/browser_security.qmd
@@ -240,7 +257,8 @@ website:
       - text: "---"
       - section: "Tutorial API"
         contents:
-          - tutorial_api/tutorial_api.qmd
+          - text: "Overview"
+            href: tutorial_api/tutorial_api.qmd
           - tutorial_api/configuration.qmd
           - tutorial_api/interface.qmd
           - tutorial_api/tutorial_api_methods.qmd

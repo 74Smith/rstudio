@@ -26,4 +26,5 @@ public interface DatabricksServerOperations
     void performDatabricksRequest(DatabricksRequest dro, ServerRequestCallback<DatabricksResponse> requestCallback);
     void getDatabricksConnections(boolean activeConnectionsOnly, ServerRequestCallback<JsArray<Connection>> callback);
     void getNewConnectionContextDatabricks(ServerRequestCallback<NewConnectionContext> callback);
+    void getDatabricksAuthenticationState(ServerRequestCallback<DatabricksAuthenticationState> callback);
 }

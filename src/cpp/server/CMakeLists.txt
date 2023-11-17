@@ -129,6 +129,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
    user_service/UserServiceRpc.cpp
+   user_service/TokenFileReader.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp
@@ -461,6 +462,7 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      user_service/ScimClientTests.cpp
      user_service/UserServiceProcessOptionsTests.cpp
      user_service/UserServiceRpcTests.cpp
+     user_service/TokenFileReaderTests.cpp
      vscode/VSCodeTests.cpp
   )
 

@@ -17,6 +17,10 @@
 
 #include "NssConfig.hpp"
 
+#include <core/FileSerializer.hpp>
+
+#include <shared_core/FilePath.hpp>
+
 namespace rstudio {
 namespace server {
 namespace user_service {
@@ -24,10 +28,9 @@ namespace nss {
 
 test_context("NssConfig Tests")
 {
-   test_that("Valid configuration")
+   test_that("Valid configuration with server-address")
    {
-      const auto config = "server-address=http://localhost\nadmin-token-path=/"
-                          "tmp/admin-token\nuser-token-path=/tmp/user-token";
+      const auto config = "server-address=http://localhost";
       expect_false(validateWorkbenchConfig(config));
    }
 
@@ -37,7 +40,7 @@ test_context("NssConfig Tests")
       expect_false(validateWorkbenchConfig(config));
    }
 
-   test_that("Missing value")
+   test_that("Missing value for server-address")
    {
       const auto config = "server-address=";
       expect_true(validateWorkbenchConfig(config));
@@ -71,6 +74,51 @@ test_context("NssConfig Tests")
    {
       const auto config = "# This is a comment\n## This is a comment\nserver-address=http://localhost";
       expect_false(validateWorkbenchConfig(config));
+   }
+
+   test_that("Valid configuration with both nss token paths")
+   {
+      const auto config = "server-address=http://localhost"
+                          "\nadmin-token-path=/etc/rstudio/tokens/admin"
+                          "\nuser-token-path=/etc/rstudio/tokens/user";
+      expect_false(validateWorkbenchConfig(config));
+   }
+
+   test_that("Valid configuration with one nss token paths")
+   {
+      const auto config = "server-address=http://localhost"
+                          "\nadmin-token-path=/etc/rstudio/tokens/admin";
+      expect_false(validateWorkbenchConfig(config));
+   }
+
+   test_that("Missing values for token paths")
+   {
+      const auto config = "server-address=http://localhost"
+                          "\nadmin-token-path="
+                          "\nuser-token-path=";
+      expect_true(validateWorkbenchConfig(config));
+   }
+
+   test_that("NssConfig object is set")
+   {
+      const auto config = "server-address=http://localhost"
+                          "\nadmin-token-path=/etc/rstudio/tokens/admin"
+                          "\nuser-token-path=/etc/rstudio/tokens/user";
+      NssConfig nssConfig;
+      expect_false(validateWorkbenchConfig(config, &nssConfig));
+      expect_true(nssConfig.serverAddress == "http://localhost");
+      expect_true(nssConfig.adminTokenPath == "/etc/rstudio/tokens/admin");
+      expect_true(nssConfig.userTokenPath == "/etc/rstudio/tokens/user");
+   }
+
+   test_that("NssConfig object given default token paths when not explicitly set")
+   {
+      const auto config = "server-address=http://localhost";
+      NssConfig nssConfig;
+      expect_false(validateWorkbenchConfig(config, &nssConfig));
+      expect_true(nssConfig.serverAddress == "http://localhost");
+      expect_true(nssConfig.adminTokenPath == kNssDefaultAdminTokenPath);
+      expect_true(nssConfig.userTokenPath == kNssDefaultUserTokenPath);
    }
    
    test_that("nsswitch config is valid")

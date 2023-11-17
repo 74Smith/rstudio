@@ -1,11 +1,12 @@
  ---
-title: "Overview"
+title: "Installation"
 format:
     html:
       toc-depth: 4
       toc-expand: 4
 ---
 
+## Overview 
 Workbench can be installed on a single Linux server or on a cluster.
 
 Please select one of the following installation paths that is appropriate for your environment:

@@ -419,6 +419,8 @@ int generateNssTokensCommand(std::vector<std::string> opts, bool help)
    requestObject["permission"] = "READ";
    requestObject["access_level"] = "ADMIN";
    requestObject["duration"] = -1;
+   requestObject["should_hash"] = false;
+   requestObject["is_ephemeral"] = true;
    params.push_back(requestObject);
 
    json::JsonRpcResponse response;
@@ -453,6 +455,8 @@ int generateNssTokensCommand(std::vector<std::string> opts, bool help)
    requestObject["permission"] = "READ";
    requestObject["access_level"] = "USER";
    requestObject["duration"] = -1;
+   requestObject["should_hash"] = false;
+   requestObject["is_ephemeral"] = true;
    params.push_back(requestObject);
 
    response = json::JsonRpcResponse();

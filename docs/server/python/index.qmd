@@ -1,10 +1,9 @@
 ---
-title: Overview
+title: Python
 ---
-
-## Python
-
 {{< tier Workbench >}}
+
+## Overview
 
 Posit Workbench lets users and administrators control which version of Python they use. Capabilities include:
 
