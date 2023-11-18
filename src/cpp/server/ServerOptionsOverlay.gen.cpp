@@ -55,6 +55,9 @@ void Options::addOverlayOptions(
       (kServerNginxAccessLog,
       value<std::string>(&overlayOptions_[kServerNginxAccessLog])->default_value("0"),
       "Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server.")
+      (kServerNginxErrorLogLevel,
+      value<std::string>(&overlayOptions_[kServerNginxErrorLogLevel])->default_value("warn"),
+      "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)")
       (kServerNginxHttpDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.http.conf").getAbsolutePath()),
       "Specifies the path to custom nginx http directives.")
@@ -64,6 +67,9 @@ void Options::addOverlayOptions(
       (kServerNginxSiteDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxSiteDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.site.conf").getAbsolutePath()),
       "Specifies the path to custom nginx site directives.")
+      (kServerNginxWorkerConnectionsPathOption,
+      value<std::string>(&overlayOptions_[kServerNginxWorkerConnectionsPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.worker.conf").getAbsolutePath()),
+      "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
