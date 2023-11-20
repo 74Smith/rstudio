@@ -708,7 +708,7 @@ bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pSessionRequest,
 
    boost::shared_ptr<http::Request> pServerRequest = boost::make_shared<http::Request>();
    pServerRequest->assign(*pSessionRequest);
-   pServerRequest->setUri(http::util::addQueryParam("/job_launcher_rpc/distribute_session_event", "jobId=" + jobId));
+   pServerRequest->setUri(http::util::addQueryParam("/job_launcher_rpc/distribute_session_event", "jobId=" + http::util::urlEncode(jobId)));
 
    return proxySessionRpcRequest(pServerRequest, sessionId, username, onResponse, onError);
 }
