@@ -831,8 +831,20 @@ test('test that the Databricks dropdown widget works as expected', done => {
     rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
     onLauncherUiRendered: async () => {
       try {
-        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
-        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+        const jupyterNotebookButton = document.querySelector('button[title*="Jupyter Notebook"]') as HTMLButtonElement;
+        const jupyterLabButton = document.querySelector('button[title*="JupyterLab"]') as HTMLButtonElement;
+        const vsCodeButton = document.querySelector('button[title*="VS Code"]') as HTMLButtonElement;
+        const rStudioProButton = document.querySelector('button[title*="RStudio Pro"]') as HTMLButtonElement;
+
+        // test visibility of control based on workbench selection;
+        act(() => userEvent.click(jupyterNotebookButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).toBeNull();
+        act(() => userEvent.click(jupyterLabButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).toBeNull();
+        act(() => userEvent.click(vsCodeButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).not.toBeNull();
+        act(() => userEvent.click(rStudioProButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).not.toBeNull();
 
         const databricksWorkspace = document.querySelector('#rstudio_group_databricks_workspace') as HTMLDivElement;
         const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;

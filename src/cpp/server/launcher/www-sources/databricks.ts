@@ -155,9 +155,9 @@ class DatabricksInstanceControl {
    }
 
    private instances: DatabricksInstance[];
-   private select: HTMLSelectElement = null;
    private button: HTMLButtonElement = null;
    private span: HTMLElement = null;
    private error: HTMLElement = null;
+   private select: HTMLSelectElement = null;
    public onChange: () => void = null;
 }

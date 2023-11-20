@@ -362,7 +362,10 @@ class LauncherUI {
             this.input.databricks_instances,
             this.input.default_databricks_instance);
 
-         form.appendChild(this.databricksInstance.make(this.uiOptions));
+         const control = this.databricksInstance.make(this.uiOptions)
+         form.appendChild(control);
+        
+         const placeholder = document.createElement('div');
 
          this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
 
@@ -376,6 +379,23 @@ class LauncherUI {
             this.sessionPrereqs.databricks = instance.authenticated;
             this.onLaunchSpecModified?.(this.getLaunchSpec());
          };
+
+         const controlVisibility = (noUpdate = false) => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
+            try { form.replaceChild(hide ? placeholder : control, hide ?  control : placeholder); } 
+            catch (e) { /* do nothing */ }
+
+            if (!hide) {
+              if (!noUpdate) { this.databricksInstance.onChange(); }
+            } else {
+              this.sessionPrereqs.databricks = true;
+              if (!noUpdate) { this.onLaunchSpecModified?.(this.getLaunchSpec()); }
+            }
+         }
+
+         controlVisibility(true);
+         this.workbench.addEventListener("change", () => { controlVisibility(); })
 
       }
 
