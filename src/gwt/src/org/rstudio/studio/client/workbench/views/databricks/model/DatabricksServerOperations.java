@@ -27,4 +27,5 @@ public interface DatabricksServerOperations
     void getDatabricksConnections(boolean activeConnectionsOnly, ServerRequestCallback<JsArray<Connection>> callback);
     void getNewConnectionContextDatabricks(ServerRequestCallback<NewConnectionContext> callback);
     void getDatabricksAuthenticationState(ServerRequestCallback<DatabricksAuthenticationState> callback);
+    void setDatabricksSelectedClusterId(String clusterId, ServerRequestCallback<Void> callback);
 }

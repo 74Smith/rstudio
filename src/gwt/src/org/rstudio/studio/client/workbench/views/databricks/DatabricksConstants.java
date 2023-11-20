@@ -121,4 +121,14 @@ public interface DatabricksConstants extends com.google.gwt.i18n.client.Messages
     @DefaultMessage("<p>The Databricks pane may be missing authentication information.</p><p><a target=\"_blank\" href=\"https://docs.posit.co/ide/server-pro/user/\">Learn more</a> about how to configure your R environment.</p>")
     @Key("databricksMissingOAuth")
     String databricksMissingOAuth();
+    
+
+    /**
+     * Translated "Using \"{0}\"".
+     * @param clusterName Name of cluster to connect to
+     * @return translated "New Databricks Connection for \"{0}\""
+     */
+    @DefaultMessage("Using \"{0}\"")
+    @Key("databricksUsingDatabricksConnect")
+    String databricksUsingDatabricksConnect(String databricksConnectName);
 }
