@@ -182,16 +182,6 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 		return nav.Error()
 	}
 	nav.Retract()
-	if password == "" {
-		return nil
-	}
-	if nav.Dot("shadowPassword").HasError() {
-		return nav.Error()
-	}
-	if nav.Replace(password).HasError() {
-		return nav.Error()
-	}
-	nav.Retract()
 	// If a home directory was provided use that, otherwise generate one from the root
 	// directory and username.
 	if nav.Dot("homeDirectory").HasError() {
@@ -204,6 +194,16 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 		if nav.Replace(homeDirRoot + "/" + username).HasError() {
 			return nav.Error()
 		}
+	}
+	nav.Retract()
+	if password == "" {
+		return nil
+	}
+	if nav.Dot("shadowPassword").HasError() {
+		return nav.Error()
+	}
+	if nav.Replace(password).HasError() {
+		return nav.Error()
 	}
 
 	return nil
