@@ -326,7 +326,7 @@ Error writeNginxConfigFile()
 
    // error log - use the rserver log level and set the nginx one to match
    std::string nginxLevel = getServerStringOption(kServerNginxErrorLogLevel);
-   vars["error-log"] = nginxLevel == "" || nginxLevel == "off" ? "error_log /dev/null crit;\n" : "error_log /var/log/rstudio/rstudio-server/rserver-http-error.log " + nginxLevel + ";\n";
+   vars["error-log"] = nginxLevel == "" || nginxLevel == "off" ? "error_log /dev/null crit;\n" : "error_log /var/log/rstudio/rstudio-server/rserver-http-error.log " + nginxLevel + ";";
 
    // user-override directives
    FilePath httpDirectivesFile = getServerPathOption(kServerNginxHttpDirectivesPathOption);
@@ -337,7 +337,7 @@ Error writeNginxConfigFile()
    vars["http-directives"] = "";
    vars["server-directives"] = "";
    vars["site-directives"] = "";
-   vars["worker-connections"] = "worker_processes 1;\n\nworker_rlimit_nofile 4096;\n\nevents {\n    worker_connections  2048;\n}\n";
+   vars["worker-connections"] = "worker_processes 1;\n\nworker_rlimit_nofile 4096;\n\nevents {\n    worker_connections  2048;\n}";
 
    if (httpDirectivesFile.exists())
    {

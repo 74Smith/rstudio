@@ -57,7 +57,7 @@ void Options::addOverlayOptions(
       "Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server.")
       (kServerNginxErrorLogLevel,
       value<std::string>(&overlayOptions_[kServerNginxErrorLogLevel])->default_value("warn"),
-      "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)")
+      "Specifies one of off, crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)")
       (kServerNginxHttpDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.http.conf").getAbsolutePath()),
       "Specifies the path to custom nginx http directives.")
