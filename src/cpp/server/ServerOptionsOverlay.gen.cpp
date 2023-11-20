@@ -27,7 +27,8 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pRsession,
       boost::program_options::options_description* pDatabase,
       boost::program_options::options_description* pAuth,
-      boost::program_options::options_description* pMonitor)
+      boost::program_options::options_description* pMonitor,
+      boost::program_options::options_description* pDatabricks)
 {
    using namespace boost::program_options;
 
@@ -482,6 +483,11 @@ void Options::addOverlayOptions(
       (kSharedStoragePath,
       value<std::string>(&overlayOptions_[kSharedStoragePath])->default_value("/var/lib/rstudio-server/shared-storage"),
       "Specifies the path to the shared storage directory.");
+
+   pDatabricks->add_options()
+      (kDatabricksEnabled,
+      value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("0"),
+      "Indicates whether or not to allow Databricks integration by the administrator.");
 }
 
 } // namespace server
