@@ -249,7 +249,7 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       }
 
       // if we don't have Databricks then provide it
-      if (!hasTab(ts1, PaneManager.DATABRICKS_PANE) && !hasTab(hidden, PaneManager.DATABRICKS_PANE))
+      if (!hasTab(ts1, PaneManager.DATABRICKS_PANE) && !hasTab(hidden, PaneManager.DATABRICKS_PANE) && !hasTab(ts2, PaneManager.DATABRICKS_PANE))
       {
          ts1.set(ts1.length(), PaneManager.DATABRICKS_PANE);
       }

@@ -21,6 +21,7 @@
 
 #include <server/feature_gating/FeatureGating.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/ServerOptionsOverlay.hpp>
 
 #include "ServerDatabricksAuth.hpp"
 #include "../openid_auth/TokenStore.hpp"
@@ -191,9 +192,10 @@ Error initialize()
    };
    session_rpc::addHttpProxyHandler("/databricks_instances", listDatabricksInstances);
 
-   // Always set up RPC endpoint, but if not allowed by license don't bother
-   // loading the config
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks))
+   // Always set up RPC endpoint, but if not allowed by license or if databricks
+   // is disabled, don't load the config
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks) ||
+       !getServerBoolOption(kDatabricksEnabled))
       return Success();
 
    return loadDatabricksConfig();

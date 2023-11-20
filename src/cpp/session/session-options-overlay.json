@@ -154,6 +154,7 @@
          {
             "name": {"constant": "kDatabricksEnabled", "value": "databricks-enabled"},
             "type": "bool",
+            "isHidden": true,
             "memberName": "databricksEnabled_",
             "defaultValue": false,
             "description": "Indicates whether or not to allow Databricks integration by the administrator."
