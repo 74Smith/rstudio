@@ -1284,6 +1284,45 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
    }
 }
 
+/*
+ * Including all request patterns that are made on an idle session to avoid keeping the session alive when unattended.
+ * Also including requests for static resources to avoid overhead of calling updateSessionLastActiveTime redundantly during the initial load.
+ */
+const std::string s_jupyterIdleRequestPatterns[] = { "/workbench-jupyterlab/heartbeat", "/api/kernels", "/api/sessions",
+                                                     "/api/terminals", "/api/kernelspecs", "/api/contents", "/static/",
+                                                     "/server-proxy/servers-info"};
+
+bool shouldRefreshJupyterCredentials(const std::string& uri)
+{
+   for (const std::string& pattern : s_jupyterIdleRequestPatterns)
+      if (uri.find(pattern) != std::string::npos)
+         return false;
+
+   return true;
+}
+
+/*
+ * Ideally the websocket traffic msgs could be decoded to detect active versus idle, heartbeat style messages.
+ * For now, all requests made to the vscode except for these static ones will create
+ * the session and update the last active time (rate limited). Any websocket messages, will keep the
+ * session alive once the session has been created but they do not update the last
+ * active time itself.
+ *
+ * Excluding all of the static resources just to avoid updateSessionLastActiveTime overhead for
+ * these requests that come in bursts and do not need a UserSession.
+ */
+const std::string s_vscodeIdleRequestPatterns[] = { "/static/", "/vscode-remote-resource" };
+
+bool shouldRefreshVSCodeCredentials(const std::string& uri)
+{
+   for (const std::string& pattern : s_vscodeIdleRequestPatterns)
+      if (uri.find(pattern) != std::string::npos)
+         return false;
+
+   return true;
+}
+
+
 } // anonymous namespace
 
 std::string getJobSessionSslCert(const rstudio::job_launcher::impls::JobPtr pJob,
@@ -1755,6 +1794,9 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
                                                     context,
                                                     ptrConnection);
 
+   if (shouldRefreshJupyterCredentials(pRequest->uri()))
+      auth::handler::UserSession::updateSessionLastActiveTime(context.username);
+
    // apply optional proxy filter - this may load balance this request to another server
    if (session_proxy::applyProxyFilter(pContext->connection(), pRequest, context))
       return;
@@ -1812,6 +1854,9 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
 
    if (rejectExposedPortRequest(pRequest, ptrConnection))
       return;
+
+   if (shouldRefreshVSCodeCredentials(pRequest->uri()))
+      auth::handler::UserSession::updateSessionLastActiveTime(context.username);
 
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =
@@ -1892,6 +1937,8 @@ bool proxyLocalhostRequest(
       // copy the request over to a new shared_ptr so we can capture it
       boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
       pRequest->assign(request);
+
+      auth::handler::UserSession::updateSessionLastActiveTime(context.username);
 
       // get the port that the session proxy has bound to
       Error error =  getSessionProxyPort(sessionIdentifier, context.username,
