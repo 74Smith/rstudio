@@ -240,6 +240,8 @@ website:
                 href: integration/jupyter-standalone.qmd
               - text: "High Availability Cluster"
                 href: integration/jupyter-ha.qmd
+              - text: "Slurm"
+                href: integration/jupyter-slurm.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr" 
