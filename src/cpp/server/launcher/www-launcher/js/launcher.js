@@ -1098,14 +1098,15 @@ var LauncherUI = (function () {
             this.workbench.addEventListener("change", controlVisibility);
         }
         if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
-            this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
-            var control_1 = this.databricksInstance.make(this.uiOptions);
+            var databricksInstance_1 = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
+            this.databricksInstance = databricksInstance_1;
+            var control_1 = databricksInstance_1.make(this.uiOptions);
             form.appendChild(control_1);
             var placeholder_1 = document.createElement('div');
-            this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
-            this.databricksInstance.onChange = function () {
+            this.sessionPrereqs.databricks = databricksInstance_1.instance().authenticated;
+            databricksInstance_1.onChange = function () {
                 var _a, _b;
-                var instance = _this.databricksInstance.instance();
+                var instance = databricksInstance_1.instance();
                 if (!instance) {
                     _this.sessionPrereqs.databricks = true;
                     (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
@@ -1125,7 +1126,7 @@ var LauncherUI = (function () {
                 catch (e) { }
                 if (!hide) {
                     if (!noUpdate) {
-                        _this.databricksInstance.onChange();
+                        databricksInstance_1.onChange();
                     }
                 }
                 else {
@@ -1488,7 +1489,9 @@ var LauncherUI = (function () {
         if (this.awsRole && this.awsRole.value !== "None") {
             spec.aws_role = this.awsRole.value;
         }
-        if (this.databricksInstance && !this.databricksInstance.isNone()) {
+        var workbench = this.input.workbenches[this.workbench.selectedIndex];
+        var workbenchValid = !!['VS Code', 'RStudio'].find(function (wb) { return wb === workbench; });
+        if (workbenchValid && this.databricksInstance && !this.databricksInstance.isNone()) {
             spec.databricks_instance = this.databricksInstance.instance().url;
         }
         if (this.resourceProfile) {

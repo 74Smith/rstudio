@@ -358,19 +358,21 @@ class LauncherUI {
 
       // Create the Databricks Workspace control, if applicable
       if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
-         this.databricksInstance = new DatabricksInstanceControl(
+         const databricksInstance = new DatabricksInstanceControl(
             this.input.databricks_instances,
             this.input.default_databricks_instance);
 
-         const control = this.databricksInstance.make(this.uiOptions)
+         this.databricksInstance = databricksInstance;
+
+         const control = databricksInstance.make(this.uiOptions)
          form.appendChild(control);
         
          const placeholder = document.createElement('div');
 
-         this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
+         this.sessionPrereqs.databricks = databricksInstance.instance().authenticated;
 
-         this.databricksInstance.onChange = () => {
-           const instance = this.databricksInstance.instance();
+         databricksInstance.onChange = () => {
+            const instance = databricksInstance.instance();
             if (!instance) { 
               this.sessionPrereqs.databricks = true;
               this.onLaunchSpecModified?.(this.getLaunchSpec());
@@ -387,10 +389,10 @@ class LauncherUI {
             catch (e) { /* do nothing */ }
 
             if (!hide) {
-              if (!noUpdate) { this.databricksInstance.onChange(); }
+               if (!noUpdate) { databricksInstance.onChange(); }
             } else {
-              this.sessionPrereqs.databricks = true;
-              if (!noUpdate) { this.onLaunchSpecModified?.(this.getLaunchSpec()); }
+               this.sessionPrereqs.databricks = true;
+               if (!noUpdate) { this.onLaunchSpecModified?.(this.getLaunchSpec()); }
             }
          }
 
@@ -870,8 +872,10 @@ class LauncherUI {
            spec.aws_role = this.awsRole.value;
        }
 
+      const workbench = this.input.workbenches[this.workbench.selectedIndex];
+      const workbenchValid = !![ 'VS Code', 'RStudio' ].find(wb => wb === workbench);
       // Populate the Databricks instance URL, if present
-      if (this.databricksInstance && !this.databricksInstance.isNone()) {
+      if (workbenchValid && this.databricksInstance && !this.databricksInstance.isNone()) {
          spec.databricks_instance = this.databricksInstance.instance().url;
       }
 
