@@ -1,0 +1,108 @@
+---
+title: "RStudio Licenses"
+---
+
+## Introduction
+
+RStudio includes other open source software components. The following is a list of these components (full copies of the license agreements used by these components are included below):
+
+## Component list
+
+- Ace (BSD-3-Clause)
+- Stan Ace Mode (LGPL 2.1)
+- Boost
+- RapidXml
+- Google Web Toolkit
+- Guice
+- GIN
+- AOP Alliance
+- RSA-JS
+- tree.hh
+- Hunspell (MPL)
+- Chromium Hunspell Dictionaries (MPL)
+- pdf.js
+- SyncTeX
+- ZLib
+- Sundown
+- highlight.js
+- MathJax
+- reveal.js
+- JSCustomBadge
+- DataTables
+- jQuery
+- Catch2
+- QUnit
+- xterm.js
+- winpty
+- websocketpp
+- gwt-websockets
+- ansi-regex
+- RapidJSON
+- msinttypes
+- gsl-lite
+- inert-polyfill.js
+- focus-visible.js
+- fast-text-encoding
+- SOCI
+- PostgreSQL
+- elemental2
+- ProseMirror
+- CodeMirror
+- OrderedMap
+- Clipboard.js
+- tlite
+- icomoon
+- yaml-cpp
+- R logo (CC-BY-SA 4.0)
+- Python logo (GPL 2)
+- Quarto
+- Deno
+- Dart Sass
+- esbuild
+- fmt
+- libclang
+- Electron
+- crc (npm)
+- electron-store (npm)
+- line-reader (npm)
+- uuid (npm)
+- winston (npm)
+- i18next (npm)
+- copy-webpack-plugin (npm)
+- node-system-fonts
+- properties-reader (npm)
+- json-schema-to-typescript (npm)
+- lodash.debounce (npm)
+- net-ipc (npm)
+- winston-syslog (npm)
+- node-abi (npm)
+- Vue.js (npm)
+- js-yaml
+
+Windows builds of RStudio also include a binary copy of libclang. This component is licensed to you under the Apache License v2.0 with LLVM Exceptions, the terms of which are included below. You can obtain the source code for libclang at:
+
+http://llvm.org/
+
+RStudio also includes a binary copy of pandoc. This component is licensed
+to you under the GPLv2, the terms of which are included below. You can
+obtain the source code for pandoc at:
+
+  https://github.com/jgm/pandoc
+
+In addition, RStudio is bundled with a binary archive of the rmarkdown
+package; and RStudio for Windows is bundled with binary copies of GNU
+DiffUtils, GNU Grep, SumatraPDF, Hadoop Winutils, and several components
+of MSYS.  These components are licensed to you under the GPLv3, the terms
+of which are included below. You can obtain source code for these 
+components at:
+
+  https://github.com/rstudio/rmarkdown
+  http://ftp.gnu.org/gnu/diffutils/
+  http://ftp.gnu.org/gnu/grep/
+  http://sourceforge.net/projects/mingw/files/MSYS/
+  http://code.google.com/p/sumatrapdf/
+  https://github.com/apache/hadoop/tree/master/hadoop-common-project/
+      hadoop-common/src/main/winutils
+
+In the alternate, you may request a copy of the source code for
+any of these components by e-mail to info@posit.co.
