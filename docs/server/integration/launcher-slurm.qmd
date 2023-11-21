@@ -12,7 +12,11 @@ Components are installed on all other Slurm nodes.
 ## Prerequisites
 
 - An existing Slurm cluster
-- Supported versions of Slurm are 20.X, 21.X, 22.X, and 23.X.
+- Supported versions of Slurm are:
+  - 20.X
+  - 21.X
+  - 22.X
+  - 23.X
 - Access to the `rsession.conf` file:
   - The `rsession.conf` contains configurations specific to the sessions Workbench launches. Therefore, it needs to exist on the Slurm nodes where the sessions are being run. See the [Appendix H - rsession.conf](../reference/rsession_conf.qmd) section for more information.
 
@@ -20,69 +24,69 @@ Components are installed on all other Slurm nodes.
 
 ### Verifying active Slurm compute nodes
 
-On a machine with Slurm configured, ensure that you have one or more worker
+- On a machine with Slurm configured, ensure that you have one or more worker
 nodes that are ready to accept jobs as part of the Slurm cluster by running the
 following command:
 
-```bash
-$ sinfo
-```
+  ```bash
+  $ sinfo
+  ```
 
 ### Verifying functionality with a test job###
 
-On a machine with Slurm configured, ensure that you are able to deploy a sample
+- On a machine with Slurm configured, ensure that you are able to deploy a sample
 jobs to your Slurm cluster by running a test command:
 
-``` bash
-$ srun date
-```
+  ``` bash
+  $ srun date
+  ```
 
-You can also create a sample script called submit.sh:
+- You can also create a sample script called submit.sh:
 
-``` bash
-#!/bin/bash
-#
-#SBATCH --job-name=test
-#SBATCH --output=res.txt
-#
-#SBATCH --ntasks=1
-#SBATCH --time=10:00
+  ``` bash
+  #!/bin/bash
+  #
+  #SBATCH --job-name=test
+  #SBATCH --output=res.txt
+  #
+  #SBATCH --ntasks=1
+  #SBATCH --time=10:00
 
-srun hostname
-srun sleep 60
-```
+  srun hostname
+  srun sleep 60
+  ```
 
-Then submit the job by running the following command:
+- Then submit the job by running the following command:
 
-``` bash
-$ sbatch submit.sh
-```
+  ``` bash
+  $ sbatch submit.sh
+  ```
 
-Verify that it runs successfully on the Slurm cluster.
+- Verify that it runs successfully on the Slurm cluster.
 
 ## Step 1. Install Workbench on one Slurm node {#install-workbench-on-one-slurm-node}
 
-You can [install Workbench](../../getting_started/installation.qmd) on any Slurm node that
+- You can [install Workbench](../../getting_started/installation.qmd) on any Slurm node that
 has access to the Slurm tooling such as `sbatch`, `srun`, `sinfo`, etc. This can
 be a Slurm login/submission node, controller node, or compute node.
 
-:::{.callout-note}
-You only need to install Workbench on one node. In later steps, you'll install R and the Workbench Session Components on other Slurm nodes.
-:::
+  :::{.callout-note}
+  You only need to install Workbench on one node. In later steps, you'll install R and the Workbench Session Components on other Slurm nodes.
+  :::
 
 ## Step 2. Configure Workbench with Launcher {#configure-workbench-with-launcher}
 
-On the node where Workbench is installed, add the following lines to
+- On the node where Workbench is installed, add the following lines to
 the Workbench configuration file:
 
-```{.ini filename="File: /etc/rstudio/rserver.conf"}
-# Launcher Config
-launcher-address=127.0.0.1
-launcher-port=5559
-launcher-sessions-enabled=1
-launcher-default-cluster=Slurm
-launcher-sessions-callback-address=http://<SERVER-ADDRESS>:8787
-```
+  ```{.ini filename="File: /etc/rstudio/rserver.conf"}
+  # Launcher Config
+  launcher-address=127.0.0.1
+  launcher-port=5559
+  launcher-sessions-enabled=1
+  launcher-default-cluster=Slurm
+  launcher-sessions-callback-address=http://<SERVER-ADDRESS>:8787
+  ```
 
 We recommend that you do the following:
 
@@ -99,64 +103,64 @@ compute nodes.
 
 ## Step 3. Configure Launcher settings and plugins {#configure-launcher-settings-and-plugins}
 
-On the node where Workbench is installed, add the following lines to
+- On the node where Workbench is installed, add the following lines to
 the Launcher configuration file:
 
-```{.ini filename="File: /etc/rstudio/launcher.conf"}
-[server]
-address=127.0.0.1
-port=5559
-server-user=rstudio-server
-admin-group=rstudio-server
-authorization-enabled=1
-thread-pool-size=4
-enable-debug-logging=1
+  ```{.ini filename="File: /etc/rstudio/launcher.conf"}
+  [server]
+  address=127.0.0.1
+  port=5559
+  server-user=rstudio-server
+  admin-group=rstudio-server
+  authorization-enabled=1
+  thread-pool-size=4
+  enable-debug-logging=1
 
-[cluster]
-name=Slurm
-type=Slurm
-```
+  [cluster]
+  name=Slurm
+  type=Slurm
+  ```
 
 ## Step 4. Configure profile for Launcher Slurm plugin {#configure-profile-for-launcher-slurm-plugin}
 
-On the node where Workbench is installed, add the following lines to
+- On the node where Workbench is installed, add the following lines to
 the Launcher profiles configuration file:
 
-```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
-[*]
-default-cpus=1
-default-mem-mb=512
-max-cpus=2
-max-mem-mb=1024
-```
+  ```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
+  [*]
+  default-cpus=1
+  default-mem-mb=512
+  max-cpus=2
+  max-mem-mb=1024
+  ```
 
 ## Step 5. Configure Launcher with Slurm {#configure-launcher-with-slurm}
 
-On the node where Workbench is installed, add the following lines to
+- On the node where Workbench is installed, add the following lines to
 the Launcher Slurm configuration file:
 
-```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
-slurm-service-user=slurm
-```
+  ```{.ini filename="File: /etc/rstudio/launcher.slurm.profiles.conf"}
+  slurm-service-user=slurm
+  ```
 
-:::{.callout-note collapse="true"}
-## The Slurm CLI is installed in a non-default location
+  :::{.callout-note collapse="true"}
+  ## The Slurm CLI is installed in a non-default location
 
-If the Slurm CLI is installed in a non-default location, then it must be specified in the Slurm configuration file. For example:
+  If the Slurm CLI is installed in a non-default location, then it must be specified in the Slurm configuration file. For example:
 
-```{.ini filename="File: /etc/rstudio/launcher.slurm.conf"}
-slurm-service-user=slurm
-slurm-bin-path=/usr/local/bin
-```
+  ```{.ini filename="File: /etc/rstudio/launcher.slurm.conf"}
+  slurm-service-user=slurm
+  slurm-bin-path=/usr/local/bin
+  ```
 
-If you fail to add the non-default location in the configuration file, then the following error may return:
+  If you fail to add the non-default location in the configuration file, then the following error may return:
 
-```{.ini filename="Error"}
-03 Aug 2021 17:42:42 [rstudio-slurm-launcher] ERROR slurm error 7 (Slurm command exited due to an unknown error: /bin/sh: scontrol: command not found
-```
-:::
+  ```{.ini filename="Error"}
+  03 Aug 2021 17:42:42 [rstudio-slurm-launcher] ERROR slurm error 7 (Slurm command exited due to an unknown error: /bin/sh: scontrol: command not found
+  ```
+  :::
 
-The `slurm-service-user` should match the Slurm service user in your cluster.
+The Job Launcher uses the `slurm-service-user` account for interactions with a Slurm cluster. This includes querying cluster information, interacting with jobs, and submitting jobs on behalf of the logged in user's account.
 
 ## Step 6. Verify Slurm configuration and cluster environment {#verify-slurm-configuration-and-cluster-environment}
 
@@ -281,22 +285,25 @@ rm -f ./rsp-session-opensuse15-{{ vars.server_pro.rsp.fileversion }}-x86_64.tar.
 
 :::
 
-To create `rstudio-server` user on each Slurm compute node, first check the `uid` and `gid` of the `rstudio-server` user
-by running `id rstudio-server` on the  Workbench host machine. Then, on each compute node run the following commands:
+To create `rstudio-server` user on each Slurm compute node:
 
-``` bash
-$ sudo groupadd --system --gid <gid of rstudio-server> rstudio-server
-$ sudo useradd --system --gid rstudio-server --uid <uid of rstudio-server> rstudio-server
-```
+- First check the `uid` and `gid` of the `rstudio-server` user
+by running `id rstudio-server` on the  Workbench host machine.
+- Then, on each compute node run the following commands:
+
+  ``` bash
+  $ sudo groupadd --system --gid <gid of rstudio-server> rstudio-server
+  $ sudo useradd --system --gid rstudio-server --uid <uid of rstudio-server> rstudio-server
+  ```
 
 ## Step 9. Restart Workbench and Launcher Services {#restart-rstudio-server-pro-and-launcher-services}
 
-Run the following to restart services:
+- Run the following to restart services:
 
-``` bash
-$ sudo rstudio-server restart
-$ sudo rstudio-launcher restart
-```
+  ``` bash
+  $ sudo rstudio-server restart
+  $ sudo rstudio-launcher restart
+  ```
 
 ## Step 10. Test Workbench with Launcher and Slurm {#test-rstudio-server-pro-with-launcher-and-slurm}
 
