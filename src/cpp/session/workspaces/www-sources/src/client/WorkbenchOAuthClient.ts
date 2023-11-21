@@ -112,7 +112,7 @@ export class WorkbenchOAuthClient {
       tries += 1;
     }
 
-    throw Error('Failed to retrieve authorization code: retries exceeded');
+    throw Error('Timed out waiting for OAuth2 authorization code flow to finish');
   }
 
   private async exchangeAuthCode(code: string, codeVerifier: string) {
