@@ -254,10 +254,56 @@ CREATE TABLE user_service_tokens(
    /* The last time the token was used */
    last_used TEXT NOT NULL,
 
-   /* The scope of the token */
+   /* DEPRECATED */
    scope integer NOT NULL DEFAULT 0,
+
+   /* The access level of the token */
+   access_level integer NOT NULL DEFAULT 0,
+
+   /* The permission of the token */
+   permission integer NOT NULL DEFAULT 0,
 
    PRIMARY KEY (key)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20230804162447026931453', 'Desert Sunflower');
+/* Stores arbitrary OAuth2 tokens on behalf of users */
+CREATE TABLE oauth2_tokens(
+   /* The user this token belongs to */
+   user_name TEXT NOT NULL,
+
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   access_token TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   token_scope TEXT NOT NULL,
+
+   /* The time after which the access token expires */
+   token_expiry TEXT NOT NULL,
+
+   /* An optional refresh token, for offline access */
+   refresh_token TEXT,
+
+   UNIQUE (user_name, issuer, token_scope)
+);
+
+/* Stores arbitrary OAuth2 clients */
+CREATE TABLE oauth2_clients(
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The token endpoint for the issuer, which is also a URL */
+   token_url TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   client_id TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   client_secret TEXT NOT NULL,
+
+   UNIQUE (issuer)
+);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20231103205514611476276', 'Ocean Storm');

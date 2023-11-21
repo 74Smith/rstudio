@@ -13,17 +13,6 @@ var __extends = (this && this.__extends) || (function () {
         d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
     };
 })();
-var __assign = (this && this.__assign) || function () {
-    __assign = Object.assign || function(t) {
-        for (var s, i = 1, n = arguments.length; i < n; i++) {
-            s = arguments[i];
-            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
-                t[p] = s[p];
-        }
-        return t;
-    };
-    return __assign.apply(this, arguments);
-};
 var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
@@ -59,6 +48,17 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
         } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
         if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
     }
+};
+var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
 };
 var LauncherControl = (function () {
     function LauncherControl() {
@@ -720,14 +720,164 @@ var ResourceProfileControl = (function (_super) {
     };
     return ResourceProfileControl;
 }(LauncherControl));
+var DatabricksInstanceControl = (function () {
+    function DatabricksInstanceControl(instances, defaultInstance) {
+        this.defaultInstance = defaultInstance;
+        this.select = null;
+        this.button = null;
+        this.span = null;
+        this.error = null;
+        this.onChange = null;
+        this.instances = instances;
+    }
+    DatabricksInstanceControl.prototype.make = function (options) {
+        var _this = this;
+        var _a;
+        var prettifyName = function (p) {
+            return p.replace(/[-_]/g, " ").replace(/(^|\s)\S/g, function (t) { return t.toUpperCase(); });
+        };
+        var control = new LabeledFormControl(options, 'Databricks Workspace');
+        var select = document.createElement('select');
+        select.className = options.select_class;
+        select.id = control.controlId;
+        for (var _i = 0, _b = this.instances; _i < _b.length; _i++) {
+            var instance = _b[_i];
+            var option_1 = document.createElement('option');
+            option_1.value = instance.url;
+            var instanceDisplayName = (_a = instance.display_name) !== null && _a !== void 0 ? _a : prettifyName(instance.name);
+            option_1.text = instanceDisplayName + ' (' + instance.url + ')';
+            if (this.defaultInstance === instance.url) {
+                option_1.selected = true;
+            }
+            select.add(option_1);
+        }
+        var option = document.createElement('option');
+        option.value = 'None';
+        option.text = 'None';
+        select.add(option);
+        var button = document.createElement('button');
+        button.className = 'btn btn-primary';
+        button.textContent = 'Sign In';
+        button.onclick = function (e) {
+            e.preventDefault();
+            _this.setError(null);
+            button.disabled = true;
+            button.textContent = 'Signing In...';
+            _this.onTriggerSignIn().catch(function (e) {
+                var _a;
+                button.disabled = false;
+                button.textContent = "Retry";
+                _this.setError(e);
+                (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this);
+            });
+        };
+        this.button = button;
+        var span = document.createElement('span');
+        span.className = 'input-group-text';
+        span.textContent = 'Signed In';
+        this.span = span;
+        var error = document.createElement('small');
+        error.className = 'input-error';
+        this.error = error;
+        this.setError(null);
+        select.addEventListener('change', function () {
+            var _a;
+            _this.setError(null);
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this);
+            _this.restyle(_this.instance());
+        });
+        this.select = select;
+        this.restyle(this.instance());
+        var append = document.createElement('div');
+        append.className = "input-group-append";
+        append.appendChild(this.span);
+        append.appendChild(this.button);
+        var errorAppend = document.createElement('div');
+        errorAppend.className = "col-12 error-group-append";
+        errorAppend.appendChild(this.error);
+        var host = document.createElement('div');
+        host.className = "col-sm-6 input-group";
+        host.appendChild(this.select);
+        host.appendChild(append);
+        host.appendChild(errorAppend);
+        control.addControl(host);
+        return control.host;
+    };
+    DatabricksInstanceControl.prototype.isNone = function () {
+        var _a, _b;
+        return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value) === 'None') !== null && _b !== void 0 ? _b : false;
+    };
+    DatabricksInstanceControl.prototype.instance = function () {
+        var _this = this;
+        if (this.isNone()) {
+            return null;
+        }
+        var instance = this.instances.find(function (x) { var _a; return x.url === ((_a = _this.select) === null || _a === void 0 ? void 0 : _a.value); });
+        return instance === undefined ? null : instance;
+    };
+    DatabricksInstanceControl.prototype.onTriggerSignIn = function () {
+        var _a;
+        return __awaiter(this, void 0, void 0, function () {
+            var instance;
+            return __generator(this, function (_b) {
+                switch (_b.label) {
+                    case 0:
+                        instance = this.instance();
+                        if (!instance) {
+                            return [2];
+                        }
+                        return [4, instance.oauth_client.startAuthCodeFlow()];
+                    case 1:
+                        _b.sent();
+                        instance.authenticated = true;
+                        this.restyle(instance);
+                        (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this);
+                        return [2];
+                }
+            });
+        });
+    };
+    DatabricksInstanceControl.prototype.restyle = function (instance) {
+        if (instance === null) {
+            this.button.style.display = 'none';
+            this.button.ariaHidden = 'true';
+            this.span.style.display = 'none';
+            this.span.ariaHidden = 'true';
+            return;
+        }
+        this.button.disabled = instance.authenticated || !instance.oauth_client;
+        this.button.textContent = 'Sign In';
+        this.button.style.display = instance.authenticated ? 'none' : '';
+        this.button.ariaHidden = instance.authenticated ? 'true' : 'false';
+        this.span.style.display = instance.authenticated ? '' : 'none';
+        this.span.ariaHidden = instance.authenticated ? 'false' : 'true';
+    };
+    DatabricksInstanceControl.prototype.setError = function (err) {
+        this.error.style.display = err ? '' : 'none';
+        this.error.ariaHidden = err ? 'false' : 'true';
+        this.error.textContent = err ? err.message : '';
+    };
+    return DatabricksInstanceControl;
+}());
 var LauncherUI = (function () {
     function LauncherUI(host, rpcUrlPrefix, input, uiOptions) {
         this.host = host;
         this.rpcUrlPrefix = rpcUrlPrefix;
         this.input = input;
         this.uiOptions = uiOptions;
-        this.canStartSession = true;
+        this.sessionPrereqs = {
+            lang: true,
+            databricks: true
+        };
     }
+    LauncherUI.prototype.canStartSession = function () {
+        for (var key in this.sessionPrereqs) {
+            if (!this.sessionPrereqs[key]) {
+                return false;
+            }
+        }
+        return true;
+    };
     LauncherUI.prototype.initialize = function () {
         var _a;
         return __awaiter(this, void 0, void 0, function () {
@@ -941,11 +1091,27 @@ var LauncherUI = (function () {
             form.appendChild(awsRoleControl_1.host);
             var controlVisibility = function () {
                 var workbench = _this.input.workbenches[_this.workbench.selectedIndex];
-                var hide = workbench !== 'RStudio';
+                var hide = workbench !== 'RStudio' && workbench !== 'VS Code';
                 awsRoleControl_1.host.style.display = hide ? 'none' : '';
                 awsRoleControl_1.host.ariaHidden = "".concat(hide);
             };
             this.workbench.addEventListener("change", controlVisibility);
+        }
+        if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
+            this.databricksInstance = new DatabricksInstanceControl(this.input.databricks_instances, this.input.default_databricks_instance);
+            form.appendChild(this.databricksInstance.make(this.uiOptions));
+            this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
+            this.databricksInstance.onChange = function () {
+                var _a, _b;
+                var instance = _this.databricksInstance.instance();
+                if (!instance) {
+                    _this.sessionPrereqs.databricks = true;
+                    (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+                    return;
+                }
+                _this.sessionPrereqs.databricks = instance.authenticated;
+                (_b = _this.onLaunchSpecModified) === null || _b === void 0 ? void 0 : _b.call(_this, _this.getLaunchSpec());
+            };
         }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
@@ -1021,8 +1187,8 @@ var LauncherUI = (function () {
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
         var workbenchObj = this.info.workbenches[workbench];
-        this.canStartSession = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
-        if (!this.canStartSession && workbenchObj.lang) {
+        this.sessionPrereqs.lang = (_b = (_a = workbenchObj.lang) === null || _a === void 0 ? void 0 : _a.available) !== null && _b !== void 0 ? _b : true;
+        if (!this.sessionPrereqs.lang && workbenchObj.lang) {
             var sessionName = workbench;
             if (sessionName === "RStudio") {
                 sessionName += " Pro";
@@ -1038,7 +1204,7 @@ var LauncherUI = (function () {
             else if (lang === "code-server") {
                 url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html";
             }
-            this.options.innerHTML = "\n        </br>\n        <p>\n        ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n          Please contact your system administrator for assistance.\n          </p>\n        </br>\n        <p>\n        More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n          </p>");
+            this.options.innerHTML = "\n        </br>\n        <p>\n          ".concat(sessionName, " Sessions cannot be started because a necessary dependency is not installed: ").concat(lang, ".\n            Please contact your system administrator for assistance.\n        </p>\n        </br>\n        <p>\n          More details about installing ").concat(lang, " can be found <a href=\"").concat(url, "\" target=\"_blank\">here</a>.\n        </p>");
             return;
         }
         var filterFunc = function (property, item) {
@@ -1296,6 +1462,9 @@ var LauncherUI = (function () {
         }
         if (this.awsRole && this.awsRole.value !== "None") {
             spec.aws_role = this.awsRole.value;
+        }
+        if (this.databricksInstance && !this.databricksInstance.isNone()) {
+            spec.databricks_instance = this.databricksInstance.instance().url;
         }
         if (this.resourceProfile) {
             spec.resource_profile = this.resourceProfile.profile();

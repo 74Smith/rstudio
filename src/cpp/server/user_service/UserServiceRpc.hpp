@@ -31,16 +31,19 @@ namespace user_service {
  * @param tokenStore The token store to use.
  *
  * This function is a handler for a json rpc request to the server for
- * generating a new token for the user service. It adds generated token to the
- * token store, and responds with the token. 
+ * generating a new token for the user service. It adds the generated
+ * token to the token store, and responds with the token. 
  * 
  * The request should be of the form:
  * {
- *    "method":"/generate-user-service-token",
+ *    "method":"/",
  *    "params":[{
  *                "name"    : string,
- *                "scope"   : "WRITE"|"READ",
- *                "duration": int (days)
+ *                "permission"   : "WRITE"|"READ",
+ *                "access_level": "USER"|"ADMIN",
+ *                "duration": int (days),
+ *                "should_hash": boolean (optional) (default: true),
+ *                "is_ephemeral": boolean (optional) (default: false)
  *             }]
  * }
  *
@@ -61,11 +64,11 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *
  * This function is a handler for a json rpc request to the server for listing
  * all tokens for the user service. It responds with a list of all tokens
- * currently in the user token store, omitting any tokens that are ephemeral.
+ * currently in the user token store.
  *
  * The request should be of the form:
  * {
- *   "method":"/list-user-service-tokens",
+ *   "method":"/user_service/list_tokens",
  *   "params":[]
  * }
  *
@@ -76,7 +79,8 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *    {
  *       "name": string,
  *       "token": string,
- *       "scope": "WRITE"|"READ",
+ *       "permission": "WRITE"|"READ",
+ *       "access_level": "USER"|"ADMIN",
  *       "created": string (ISO 8601 date),
  *       "expires": string (ISO 8601 date),
  *       "last_used": string (ISO 8601 date)
@@ -96,11 +100,12 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
  * @param tokenStore The token store to use.
  * 
  * This function is a handler for a json rpc request to the server for revoking
- * a token for the user service. It removes the token from the token store and the database.
+ * a token for the user service. It removes the token from the token store and
+ * the database. If the token is ephemeral, no action will be taken.
  * 
  * The request should be of the form:
  * {
- *    "method":"/revoke-user-service-token",
+ *    "method":"/user_service/revoke_token",
  *    "params":[{
  *               "name" : string
  *              }]
@@ -108,7 +113,7 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
  * 
  * Or, to revoke all tokens, simply pass an empty array as the params:
  * {
- *   "method":"/revoke-user-service-token",
+ *   "method":"/user_service/revoke_token",
  *   "params":[]
  * }
  * 

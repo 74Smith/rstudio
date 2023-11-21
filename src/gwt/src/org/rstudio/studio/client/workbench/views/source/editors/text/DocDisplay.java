@@ -34,6 +34,7 @@ import org.rstudio.studio.client.workbench.views.output.lint.model.LintItem;
 import org.rstudio.studio.client.workbench.views.source.editors.text.AceEditor.EditorBehavior;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceCommandManager;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceFold;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceGhostText;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Anchor;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.LineWidget;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Marker;
@@ -121,7 +122,9 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
    JsArrayString getLines();
    JsArrayString getLines(int startRow, int endRow);
    void setCode(String code, boolean preserveCursorPosition);
-   void insertCode(String code, boolean blockMode);
+   void insertCode(String code);
+   void insertCode(String code, boolean unused);
+   void insertCode(InputEditorPosition position, String code);
    void applyChanges(TextChange[] changes);
    void applyChanges(TextChange[] changes, boolean preserveCursorPosition);
    void focus();
@@ -188,6 +191,7 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
    void setHighlightSelectedWord(boolean on);
    void setShowLineNumbers(boolean on);
    void setRelativeLineNumbers(boolean relative);
+   void setEnableKeyboardAccessibility(boolean keyboardAccessible);
    void setUseSoftTabs(boolean on);
    void setUseWrapMode(boolean on);
    boolean getUseWrapMode();
@@ -292,8 +296,6 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
                                Position start,
                                Range range,
                                boolean regexpModex);
-
-   void insertCode(InputEditorPosition position, String code);
 
    int getScrollLeft();
    void scrollToX(int x);
@@ -486,6 +488,7 @@ public interface DocDisplay extends HasValueChangeHandlers<Void>,
    void toggleTokenInfo();
    void setTextInputAriaLabel(String label);
    
+   AceGhostText getGhostText();
    void setGhostText(String text);
    boolean hasGhostText();
    void removeGhostText();

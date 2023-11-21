@@ -161,9 +161,9 @@ Node connectionRoute(
       if (colonPos != std::string::npos)
       {
          std::string nodeName = route.substr(0, colonPos);
-         if (!config().isValidNode(nodeName))
+         if (!config().isValidNode(nodeName, "session-host-route cookie"))
          {
-            LOG_WARNING_MESSAGE("Route cookie: " + nodeName + " is not in load-balancer nodes list");
+            return Node();
          }
          return Node(nodeName, route.substr(colonPos+1));
       }

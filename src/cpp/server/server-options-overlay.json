@@ -21,6 +21,7 @@
          {"constant": "kServerLicenseRetrySeconds", "value": "license-retry-seconds"},
          {"constant": "kLicenseTypeLocal", "value": "local"},
          {"constant": "kLicenseTypeRemote", "value": "remote"},
+         {"constant": "kLicenseTypeAdvanced", "value": "3"},
          {"constant": "kDefaultOptionValue", "value": "DEFAULT"},
          {"constant": "kWwwFrameOrigin", "value": "www-frame-origin"}
       ]
@@ -206,13 +207,29 @@
             "name": {"constant": "kUserProvisioningEnabled", "value": "user-provisioning-enabled"},
             "type": "string",
             "defaultValue": "0",
+            "isHidden": true,
             "description": "Enables or disables the auto user provisioning feature of Workbench."
+         },
+         {
+            "name": {"constant": "kUserServiceProfiling", "value": "user-service-profiling"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Internal option to enable Go profiling on the user service."
          },
          {
             "name": {"constant": "kUserProvisioningHomeDirRoot", "value": "user-homedir-path"},
             "type": "string",
             "defaultValue": "/home",
+            "isHidden": true,
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
+         },
+         {
+            "name": {"constant": "kUserProvisioningAllowInsecure", "value": "user-provisioning-allow-insecure"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not to allow user provisioning to be enabled without SSL or SSO configured (internal use only)."
          },
          {
             "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},
@@ -928,6 +945,18 @@
             "defaultValue": "/var/lib/rstudio-server/shared-storage",
             "description": "Specifies the path to the shared storage directory."
          }
+      ],
+      "databricks": [
+        {
+          "name": {
+            "constant": "kDatabricksEnabled",
+            "value": "databricks-enabled"
+          },
+          "type": "bool",
+          "memberName": "databricksEnabled_",
+          "defaultValue": false,
+          "description": "Indicates whether or not to allow Databricks integration by the administrator."
+        }
       ]
    }
 }

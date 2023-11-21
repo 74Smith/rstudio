@@ -1,0 +1,18 @@
+---
+title: Configuring Network products
+aliases:
+  - /index.html#networking
+---
+
+{{< include ../_snippets/default-ports.qmd >}}
+
+## Custom ports
+
+To configure custom network ports, see the [Network Ports and Address](../access_and_security/network_port_and_address.qmd) section.
+
+## Outbound access
+
+For online license activation, you need to allow outbound access to wyday.com.
+
+Please see the [Outbound access > Licensing](https://docs.posit.co/networking/#licensing) section for granting access.
+

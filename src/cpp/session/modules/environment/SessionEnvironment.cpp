@@ -20,6 +20,7 @@
 
 #include <core/Exec.hpp>
 #include <core/RecursionGuard.hpp>
+#include <core/system/LibraryLoader.hpp>
 
 #define INTERNAL_R_FUNCTIONS
 #include <r/RJson.hpp>
@@ -37,6 +38,14 @@
 #include <r/RSxpInfo.hpp>
 
 #include "EnvironmentUtils.hpp"
+
+#if defined(_WIN32)
+# define kLibraryName "R.dll"
+#elif defined(__APPLE__)
+# define kLibraryName "libR.dylib"
+#else
+# define kLibraryName "libR.so"
+#endif
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -69,7 +78,14 @@ bool s_browserActive = false;
 // has undesirable side effects.
 bool s_monitoring = true;
 
+// whether or not the global environment can safely be serialized
+bool s_isGlobalEnvironmentSerializable = true;
+
 namespace {
+
+// by default, use regular 'INTEGER' accessor; 'INTEGER_OR_NULL' will be loaded
+// if provided by this version of R
+int* (*INTEGER_OR_NULL)(SEXP) = INTEGER;
 
 // Keeps track of the data related to the most recent debugging event
 class LineDebugState
@@ -101,6 +117,27 @@ public:
 private:
    int& counter_;
 };
+
+bool isCompactRowNames(SEXP rowNamesInfoSEXP)
+{
+   return
+         TYPEOF(rowNamesInfoSEXP) == INTSXP &&
+         r::sexp::length(rowNamesInfoSEXP) == 2 &&
+         INTEGER(rowNamesInfoSEXP)[0] == NA_INTEGER;
+}
+
+bool isGlobalEnvironmentSerializable()
+{
+   bool serializable = false;
+   
+   Error error =
+         r::exec::RFunction(".rs.environment.isSerializable")
+         .call(&serializable);
+   if (error)
+      LOG_ERROR(error);
+   
+   return serializable;
+}
 
 bool isValidSrcref(SEXP srcref)
 {
@@ -384,6 +421,85 @@ SEXP rs_isAltrep(SEXP obj)
 {
    r::sexp::Protect protect;
    return r::sexp::create(isAltrep(obj), &protect);
+}
+
+SEXP rs_dim(SEXP objectSEXP)
+{
+   // For 'data.frame' objects, check the 'row.names' attribute
+   if (Rf_inherits(objectSEXP, "data.frame"))
+   {
+      // default values for rows, columns
+      int numRows = -1;
+      int numCols = r::sexp::length(objectSEXP);
+      
+      SEXP rowNamesInfoSEXP = R_NilValue;
+      r::sexp::Protect protect;
+   
+      Error error = r::exec::RFunction("base:::.row_names_info")
+            .addParam(objectSEXP)
+            .addParam(0)
+            .call(&rowNamesInfoSEXP, &protect);
+      if (error)
+      {
+         LOG_ERROR(error);
+         return R_NilValue;
+      }
+      
+      // Avoid materializing certain ALTREP representations.
+      //
+      // https://github.com/rstudio/rstudio/issues/13907
+      // https://github.com/rstudio/rstudio/pull/13544
+      bool canComputeRows = true;
+      if (isAltrep(rowNamesInfoSEXP))
+      {
+         // This code makes use of some internal details about ALTREP class metadata.
+         // In particular, for an ALTREP object, the class information is stored as
+         // a raw vector as a TAG on the associated object. The attributes of that
+         // class give some metadata information about the ALTREP class.
+         //
+         // https://github.com/wch/r-source/blob/e26e3f02a5e4255c4aad0842a46e141c03eed379/src/main/altrep.c#L38-L42
+         //
+         // The second entry in the table is the name of the package providing the
+         // ALTREP class definition, as a symbol.
+         SEXP altrepClassSEXP = TAG(rowNamesInfoSEXP);
+         SEXP altrepAttribSEXP = ATTRIB(altrepClassSEXP);
+         if (TYPEOF(altrepAttribSEXP) == LISTSXP && r::sexp::length(altrepAttribSEXP) >= 2)
+         {
+            SEXP packageSEXP = CADR(altrepAttribSEXP);
+            if (packageSEXP == Rf_install("duckdb"))
+               canComputeRows = false;
+         }
+      }
+      
+      // Detect compact row names.
+      if (canComputeRows)
+      {
+         if (isCompactRowNames(rowNamesInfoSEXP))
+         {
+            numRows = abs(INTEGER(rowNamesInfoSEXP)[1]);
+         }
+         else
+         {
+            numRows = r::sexp::length(rowNamesInfoSEXP);
+         }
+      }
+      
+      SEXP resultSEXP = Rf_allocVector(INTSXP, 2);
+      INTEGER(resultSEXP)[0] = numRows;
+      INTEGER(resultSEXP)[1] = numCols;
+      return resultSEXP;
+   }
+   
+   // Otherwise, just call 'dim()' directly
+   r::sexp::Protect protect;
+   SEXP dimSEXP = R_NilValue;
+   Error error = r::exec::RFunction("base:::dim")
+         .addParam(objectSEXP)
+         .call(&dimSEXP, &protect);
+   if (error)
+      LOG_ERROR(error);
+   
+   return dimSEXP;
 }
 
 SEXP rs_newTestExternalPointer(SEXP nullSEXP)
@@ -1004,8 +1120,8 @@ void onDetectChanges(module_context::ChangeSource /* source */)
          LOG_ERROR(error);
    }
    
+   // Check active environment for changes
    s_pEnvironmentMonitor->checkForChanges();
-   
 }
 
 void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
@@ -1022,6 +1138,9 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
 
    // End debug output capture every time a console prompt occurs
    *pCapturingDebugOutput = false;
+   
+   // Update session suspendable state
+   s_isGlobalEnvironmentSerializable = isGlobalEnvironmentSerializable();
 
    // If we were debugging but there's no longer a browser on the context stack,
    // switch back to the top level; otherwise, examine the stack and find the
@@ -1040,7 +1159,7 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
       context = r::context::getFunctionContext(BROWSER_FUNCTION,
                                                &depth, &environmentTop);
    }
-
+   
    if (environmentTop != s_pEnvironmentMonitor->getMonitoredEnvironment() ||
        depth != *pContextDepth ||
        context != *pCurrentContext)
@@ -1067,6 +1186,7 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
       *pCurrentContext = context;
       enqueContextDepthChangedEvent(depth, pLineDebugState.get());
    }
+   
    // if we're debugging and stayed in the same frame, update the line number
    else if (depth > 0)
    {
@@ -1088,6 +1208,7 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
          enqueBrowserLineChangedEvent(srcref);
       }
    }
+   
 }
 
 void onBeforeExecute()
@@ -1416,15 +1537,7 @@ SEXP rs_dumpContexts()
 
 bool isSuspendable()
 {
-   bool suspendable = false;
-   
-   Error error =
-         r::exec::RFunction(".rs.environment.isSuspendable")
-         .call(&suspendable);
-   if (error)
-      LOG_ERROR(error);
-   
-   return suspendable;
+   return s_isGlobalEnvironmentSerializable;
 }
 
 Error initialize()
@@ -1438,6 +1551,13 @@ Error initialize()
          boost::make_shared<int>(0);
    boost::shared_ptr<r::context::RCntxt> pCurrentContext =
          boost::make_shared<r::context::RCntxt>(r::context::globalContext());
+   
+   // get reference to INTEGER_OR_NULL if provided by this version of R
+   {
+      using core::system::Library;
+      Library rLibrary(kLibraryName);
+      core::system::loadSymbol(rLibrary, "INTEGER_OR_NULL", (void**) &INTEGER_OR_NULL);
+   }
 
    // functions that emit call frames also emit source references; these
    // values capture and supply the currently executing expression emitted by R
@@ -1452,6 +1572,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_hasExternalPointer);
    RS_REGISTER_CALL_METHOD(rs_hasAltrep);
    RS_REGISTER_CALL_METHOD(rs_isAltrep);
+   RS_REGISTER_CALL_METHOD(rs_dim);
    RS_REGISTER_CALL_METHOD(rs_dumpContexts);
    RS_REGISTER_CALL_METHOD(rs_newTestExternalPointer);
 

@@ -21,6 +21,7 @@
 
 #include <core/activation/Activation.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
+#include <core/http/LocalStreamBlockingClient.hpp>
 #include <core/http/ChunkProxy.hpp>
 
 #include <shared_core/Error.hpp>
@@ -39,15 +40,17 @@
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerUriHandlers.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include <server/session/ServerSessionRpc.hpp>
 
 #include "NssConfig.hpp"
-#include "NssToken.hpp"
 #include "UserServiceProcessOptions.hpp"
 #include "UserServiceRpc.hpp"
 #include "IAuthTokenStore.hpp"
 #include "AuthTokenStore.hpp"
+#include "TokenFileReader.hpp"
+#include "ScimClient.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -58,8 +61,11 @@ namespace user_service {
 
 namespace {
 
+static constexpr const char* kAuthTokenEnvVar = 
+    "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench_nss.conf";
+static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
 static constexpr const char* kUserServiceGenerateTokenEndpoint =
@@ -68,14 +74,29 @@ static constexpr const char* kUserServiceListTokensEndpoint =
     "/user_service/list_tokens";
 static constexpr const char* kUserServiceRevokeTokenEndpoint =
     "/user_service/revoke_token";
-    
+static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
+static constexpr const char* kUserServiceEnableProfilingEnvVar =
+    "USER_SERVICE_ENABLE_PROFILING";
+
 IAuthTokenStore& tokenStore()
 {
-   static const auto getConnection = []() {
-      return server_core::database::getConnection();
-   };
+   static const auto getConnection = []()
+   { return server_core::database::getConnection(); };
    static AuthTokenStore store(getConnection);
    return store;
+}
+
+ScimClient& scimClient()
+{
+   static ScimClient client(
+       [](const core::http::Request& request, core::http::Response* pResponse)
+       {
+          return core::http::sendRequest(
+              serverTmpDir().completeChildPath(kUserServiceSocket),
+              request,
+              pResponse);
+       });
+   return client;
 }
 
 Error registerUserServiceProcess()
@@ -96,9 +117,19 @@ Error registerUserServiceProcess()
    if (error)
       return error;
 
+   auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
+   auto env = options.environment();
+   env.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
+
+   if (getServerBoolOption(kUserServiceProfiling))
+   {
+      env.push_back({kUserServiceEnableProfilingEnvVar, "1"});
+   }
+
    // register the user service executable with the process monitor
    FilePath userServicePath = getServerPathOption(kUserServicePath);
-   processMonitor().registerProcess(userServicePath, options.args(), options.environment(), false);
+   processMonitor().registerProcess(
+       userServicePath, options.args(), env, false);
 
    return Success();
 }
@@ -107,10 +138,11 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 {
    LOG_DEBUG_MESSAGE("Proxying SCIM request to user service");
 
-   if(!tokenStore().validateRequest(ptrConnection->request()))
+   if (!tokenStore().validateRequest(ptrConnection->request()))
    {
       LOG_ERROR_MESSAGE("Invalid token in SCIM request");
-      ptrConnection->response().setError(http::status::Unauthorized, "Invalid token");
+      ptrConnection->response().setError(http::status::Unauthorized,
+                                         "Invalid token");
       ptrConnection->writeResponse();
       return;
    }
@@ -129,20 +161,18 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
    const auto chunkProxy = boost::make_shared<http::ChunkProxy>(ptrConnection);
    chunkProxy->proxy(pClient);
    const auto handleResponse = [ptrConnection](const http::Response& response)
-   {
-      ptrConnection->writeResponse(response);
-   };
-   const auto handleError = [](const Error& error)
-   { LOG_ERROR(error); };
+   { ptrConnection->writeResponse(response); };
+   const auto handleError = [](const Error& error) { LOG_ERROR(error); };
    pClient->execute(handleResponse, handleError);
 }
 
-bool validateConfig()
+bool validateConfig(nss::NssConfig* pNssConfig)
 {
+   auto valid = true;
+
    // validate the user service nss config
    const FilePath nssConfigPath(kWorkbenchNssConfigPath);
    std::string nssConfigContents;
-   auto valid = true;
    Error error = readStringFromFile(nssConfigPath, &nssConfigContents);
    if (error)
    {
@@ -151,9 +181,9 @@ bool validateConfig()
    }
 
    // Only attempt to validate the config if we didn't already get an error
-   if(!error)
+   if (!error)
    {
-      error = nss::validateConfig(nssConfigContents);
+      error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
       if (error)
       {
          LOG_ERROR(error);
@@ -161,36 +191,157 @@ bool validateConfig()
       }
    }
 
-   if(!getServerBoolOption(kAuthPamSessionsEnabled))
+   // validate the nsswitch config
+   const FilePath nsswitchConfigPath(kNsswitchConfigPath);
+   std::string nsswitchConfigContents;
+   error = readStringFromFile(nsswitchConfigPath, &nsswitchConfigContents);
+   if (error)
    {
-      LOG_ERROR_MESSAGE("auth-pam-sessions should be enabled for the user provisioning to enable creation of user home directories.");
+      LOG_ERROR(error);
       valid = false;
    }
+
+   if (!error)
+   {
+      error = nss::validateNsswitchConfig(nsswitchConfigContents);
+      if (error)
+      {
+         LOG_ERROR(error);
+         valid = false;
+      }
+   }
+
+   if (!getServerBoolOption(kAuthPamSessionsEnabled))
+   {
+      LOG_ERROR_MESSAGE(
+          "auth-pam-sessions should be enabled for the user provisioning to "
+          "enable creation of user home directories.");
+      valid = false;
+   }
+
+   if(!getServerBoolOption(kUserProvisioningAllowInsecure))
+   {
+      if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
+      {
+         LOG_ERROR_MESSAGE("Single Sign-on must be enabled and configured when User Provisioning is enabled.");
+         valid = false;
+      }
+
+      if(!getServerBoolOption(kSslEnabled))
+      {
+         LOG_ERROR_MESSAGE("SSL must be enabled when User Provisioning is enabled.");
+         valid = false;
+      }
+   }
+   else
+      LOG_WARNING_MESSAGE(
+          "The user-provisioning-allow-insecure option is enabled, which "
+          "is intended for internal testing only and should not be used in "
+          "production environments.");
 
    return valid;
 }
 
+bool registerAuthTokens(const nss::NssConfig& nssConfig)
+{
+   bool isValid = true;
+
+   // add idp-facing token from environment, if set
+   std::string tokenPath = core::system::getenv(kAuthTokenEnvVar);
+   if (!tokenPath.empty())
+   {
+      LOG_INFO_MESSAGE(
+         "Reading User Provisioning authentication token from " + tokenPath);
+      
+      Error error = addToken(
+         tokenPath,
+         "idp",
+         {Permission::WRITE, AccessLevel::USER},
+         tokenStore());
+
+      if (error)
+      {
+         LOG_ERROR(error);
+         isValid = false;
+      }
+   }
+
+   // add nss admin token from config, if set
+   if (!nssConfig.adminTokenPath.empty())
+   {
+      LOG_INFO_MESSAGE(
+         "Reading User Provisioning NSS Admin token from " + nssConfig.adminTokenPath);
+
+      Error error = addToken(
+         nssConfig.adminTokenPath,
+         "nss-admin",
+         {Permission::READ, AccessLevel::ADMIN},
+         tokenStore());
+
+      if (error)
+      {
+         LOG_ERROR(error);
+         isValid = false;
+      }
+   }
+
+   // add nss user token from config, if set
+   if (!nssConfig.userTokenPath.empty())
+   {
+      LOG_INFO_MESSAGE(
+         "Reading User Provisioning NSS User token from " + nssConfig.userTokenPath);
+
+      Error error = addToken(
+         nssConfig.userTokenPath,
+         "nss-user",
+         {Permission::READ, AccessLevel::USER},
+         tokenStore());
+         
+      if (error)
+      {
+         LOG_ERROR(error);
+         isValid = false;
+      }
+   }
+
+   return isValid;
+}
+
 } // anonymous namespace
+
+core::Error lockUser(const std::string& username)
+{
+   return scimClient().lockUser(username);
+}
+
+core::Error unlockUser(const std::string& username)
+{
+   return scimClient().unlockUser(username);
+}
 
 Error initialize()
 {
-   // only register the user service if the config enables it and the nss config is valid
+   // only register the user service if the config enables it and the nss config
+   // is valid
    if (getServerBoolOption(kUserProvisioningEnabled))
    {
-      bool isValid = validateConfig();
+      nss::NssConfig nssConfig;
+      bool isValid = validateConfig(&nssConfig);
       if (!isValid)
       {
-         return systemError(boost::system::errc::not_supported,
-                            "Unable to initialize user service, invalid configuration.",
-                            ERROR_LOCATION);
+         return systemError(
+             boost::system::errc::not_supported,
+             "Unable to initialize user service, invalid configuration.",
+             ERROR_LOCATION);
       }
 
-      // We require that the server be configured with either SAML or OpenID for user provisioning to work
-      // however, we only print a warning here so that we can still run Workbench without SSO configured
-      // for automation tests.
-      if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
+      isValid = registerAuthTokens(nssConfig);
+      if (!isValid)
       {
-         LOG_WARNING_MESSAGE("User provisioning is enabled but Single Sign-On Authentication is not configured.");
+         return systemError(
+             boost::system::errc::not_supported,
+             "Unable to initialize user service, problem occurred reading auth tokens.",
+             ERROR_LOCATION);
       }
 
       // register the user service process
@@ -199,12 +350,6 @@ Error initialize()
       if (error)
          return error;
 
-      tokenStore().addValidToken(nss::kNssToken,
-                                 "NSS Token",
-                                 Scope::READ,
-                                 boost::posix_time::not_a_date_time,
-                                 false,
-                                 true);
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
       session_rpc::addHandler(
           kUserServiceGenerateTokenEndpoint,

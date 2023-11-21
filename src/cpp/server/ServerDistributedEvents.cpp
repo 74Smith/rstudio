@@ -193,7 +193,7 @@ void handleSessionRpcError(const Error& error)
 Error killSessions(pid_t pid)
 {
    std::vector<core::system::ProcessInfo> children;
-   Error error = core::system::getChildProcesses(pid, &children);
+   Error error = core::system::getChildProcesses(pid, &children, false);
    if (error)
       return error;
 

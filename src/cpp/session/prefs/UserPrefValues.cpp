@@ -635,6 +635,19 @@ core::Error UserPrefValues::setShowFunctionSignatureTooltips(bool val)
 }
 
 /**
+ * Whether a data preview is shown in the autocompletion help popup for datasets and values.
+ */
+bool UserPrefValues::showDataPreview()
+{
+   return readPref<bool>("show_data_preview");
+}
+
+core::Error UserPrefValues::setShowDataPreview(bool val)
+{
+   return writePref("show_data_preview", val);
+}
+
+/**
  * Whether to show diagnostic messages (such as syntax and usage errors) for R code as you type.
  */
 bool UserPrefValues::showDiagnosticsR()
@@ -1243,6 +1256,19 @@ std::string UserPrefValues::defaultProjectLocation()
 core::Error UserPrefValues::setDefaultProjectLocation(std::string val)
 {
    return writePref("default_project_location", val);
+}
+
+/**
+ * The default directory to use in file dialogs when opening a project.
+ */
+std::string UserPrefValues::defaultOpenProjectLocation()
+{
+   return readPref<std::string>("default_open_project_location");
+}
+
+core::Error UserPrefValues::setDefaultOpenProjectLocation(std::string val)
+{
+   return writePref("default_open_project_location", val);
 }
 
 /**
@@ -3247,6 +3273,32 @@ core::Error UserPrefValues::setCopilotCompletionsDelay(int val)
    return writePref("copilot_completions_delay", val);
 }
 
+/**
+ * Control the behavior of the Tab key when both Copilot code suggestions and RStudio code completions are visible.
+ */
+std::string UserPrefValues::copilotTabKeyBehavior()
+{
+   return readPref<std::string>("copilot_tab_key_behavior");
+}
+
+core::Error UserPrefValues::setCopilotTabKeyBehavior(std::string val)
+{
+   return writePref("copilot_tab_key_behavior", val);
+}
+
+/**
+ * When enabled, RStudio will index project files with GitHub Copilot.
+ */
+bool UserPrefValues::copilotIndexingEnabled()
+{
+   return readPref<bool>("copilot_indexing_enabled");
+}
+
+core::Error UserPrefValues::setCopilotIndexingEnabled(bool val)
+{
+   return writePref("copilot_indexing_enabled", val);
+}
+
 std::vector<std::string> UserPrefValues::allKeys()
 {
    return std::vector<std::string>({
@@ -3297,6 +3349,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kCodeCompletionDelay,
       kCodeCompletionCharacters,
       kShowFunctionSignatureTooltips,
+      kShowDataPreview,
       kShowDiagnosticsR,
       kShowDiagnosticsCpp,
       kShowDiagnosticsYaml,
@@ -3344,6 +3397,7 @@ std::vector<std::string> UserPrefValues::allKeys()
       kDefaultEncoding,
       kToolbarVisible,
       kDefaultProjectLocation,
+      kDefaultOpenProjectLocation,
       kSourceWithEcho,
       kDefaultSweaveEngine,
       kDefaultLatexProgram,
@@ -3498,6 +3552,8 @@ std::vector<std::string> UserPrefValues::allKeys()
       kDisableRendererAccessibility,
       kCopilotEnabled,
       kCopilotCompletionsDelay,
+      kCopilotTabKeyBehavior,
+      kCopilotIndexingEnabled,
    });
 }
    

@@ -16,12 +16,14 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/FileSerializer.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/DBActiveSessionsStorage.hpp>
+#include <server/feature_gating/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
@@ -94,16 +96,20 @@ void doJobLauncherOperations(boost::shared_ptr<boost::asio::io_service::work>& p
    s_ioService.reset();
 }
 
-void checkClusterType(const std::string& clustersConfig,
-                      const std::set<std::string>& allClusters,
-                      const std::string& clusterType,
-                      const std::string& clusterSetting,
-                      std::set<std::string>* pOutClusters)
+Error checkClusterType(const std::string& clustersConfig,
+                       const std::set<std::string>& allClusters,
+                       const std::string& clusterType,
+                       const std::string& clusterSetting,
+                       std::set<std::string>* pOutClusters)
 {
    if (clustersConfig.empty())
    {
+      std::string supportedClusters =
+         gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, false) ?
+                                       "all" : "local";
       std::cout << clusterSetting <<
-                   " is empty - all clusters may be used to launch " << clusterType << " jobs" << std::endl;
+                   " is empty - " << supportedClusters << " clusters may be used to launch " <<
+                   clusterType << " jobs" << std::endl;
       *pOutClusters = allClusters;
    }
    else
@@ -122,12 +128,22 @@ void checkClusterType(const std::string& clustersConfig,
          }
          else
          {
+            if (!boost::algorithm::equals(clusterType, "Local"))
+            {
+               Error error;
+               if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
+                   &error))
+               {
+                  return error;
+               }
+            }
             std::cout << "Cluster " << definedCluster <<
                          " is configured to support " << clusterType << " jobs" << std::endl;
             pOutClusters->insert(definedCluster);
          }
       }
    }
+   return Success();
 }
 
 Error ensureServerUserIsLauncherAdmin()
@@ -197,14 +213,22 @@ Error fetchClusters(std::set<std::string>* pClusters,
           const json::Object& cluster = val.getObject();
 
           std::string name;
+          std::string type;
           bool supportsContainers;
           Error err = json::readObject(cluster,
                                        "name", name,
+                                       "type", type,
                                        "supportsContainers", supportsContainers);
           if (err)
           {
              error = err;
              return;
+          }
+          if (type != "Local" &&
+              !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &err))
+          {
+            error = err;
+            return;
           }
 
           pClusters->insert(name);
@@ -1327,8 +1351,15 @@ Error verifyJobLauncher(const std::string& test)
    std::set<std::string> adhocClusters, sessionClusters;
    std::string adhocClustersConf = getServerStringOption(kLauncherAdhocJobsClusters);
    std::string sessionClustersConf = getServerStringOption(kLauncherSessionsClusters);
-   checkClusterType(adhocClustersConf, clusters, "adhoc", kLauncherAdhocJobsClusters, &adhocClusters);
-   checkClusterType(sessionClustersConf, clusters, "session", kLauncherSessionsClusters, &sessionClusters);
+
+   error = checkClusterType(adhocClustersConf, clusters, "adhoc", kLauncherAdhocJobsClusters, &adhocClusters);
+   if (error)
+      return error;
+
+   error = checkClusterType(sessionClustersConf, clusters, "session", kLauncherSessionsClusters, &sessionClusters);
+   if (error)
+      return error;
+
 
    bool launcherSessionsEnabled = getServerBoolOption(kLauncherSessionsEnabled);
    if (launcherSessionsEnabled && sessionClusters.size() == 0)

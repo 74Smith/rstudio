@@ -56,6 +56,10 @@ public class Connection extends JavaScriptObject
       return this.icon_data;
    }-*/;
    
+   public final native String getClusterId() /*-{
+      return this.cluster_id;
+   }-*/;
+   
    public final boolean isDataType(String dataType) 
    {
       if (dataType == null)

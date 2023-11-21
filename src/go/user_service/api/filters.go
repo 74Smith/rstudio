@@ -17,38 +17,94 @@ package api
 
 import (
 	"context"
+	"database/sql"
+	"time"
+
 	"fmt"
 	"os"
 	"os/user"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/service/filter"
 	"github.com/imulab/go-scim/pkg/v2/spec"
+	store "github.com/rstudio/rstudio-pro/src/go/user_service/store"
 )
-
-const userExtURI = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
 
 const (
 	minUserId = 1000
 	maxUserId = 60000
 )
 
-var homeDirRoot = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
+var (
+	homeDirRoot     = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
+	uidMu           sync.Mutex
+	ErrLicenseLimit = &spec.Error{Status: 403, Type: "limitReached"}
+)
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
 // enforces their uniqueness on the local system.
-func WorkbenchFilter() filter.ByResource {
-	return &workbenchFilter{minUserId}
+func WorkbenchFilter(db *sql.DB) filter.ByResource {
+	// find the highest uid in the database
+	nextId := minUserId
+	max := func(a, b int) int {
+		if a > b {
+			return a
+		}
+		return b
+	}
+	if db != nil {
+		var maxDbId int
+		err := db.QueryRow("SELECT MAX(user_id) FROM licensed_users").Scan(&maxDbId)
+		if err == nil {
+			nextId = max(minUserId, maxDbId+1)
+		}
+	}
+	limit, err := strconv.Atoi(os.Getenv("WORKBENCH_NAMED_USER_LIMIT"))
+	if err != nil {
+		limit = 0
+	}
+	return &workbenchFilter{nextId, limit, db}
+}
+
+func isUserLimitReached(db *sql.DB, limit int) (bool, error) {
+	if db == nil {
+		return false, nil
+	}
+
+	var numActiveUsers int
+	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
+	yearAgoStr := yearAgo.Format("2006-01-02 15:04:05.000000Z")
+
+	// The number of active users is the number of users that are not locked and have signed in within the last year, or, if they've never signed in, were created within the last year.
+	err := db.QueryRow("SELECT COUNT(*) FROM licensed_users WHERE locked = false AND (last_sign_in > $1 OR (last_sign_in = '' AND created > $1))", yearAgoStr).Scan(&numActiveUsers)
+	if err != nil {
+		return false, err
+	}
+	if numActiveUsers >= limit {
+		return true, nil
+	}
+
+	return false, nil
 }
 
 type workbenchFilter struct {
-	nextUserId int
+	nextUserId      int
+	activeUserLimit int
+	database        *sql.DB
 }
 
-func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) error {
+func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) error {
+	licenseLimitReached, err := isUserLimitReached(f.database, f.activeUserLimit)
+	if err != nil {
+		return err
+	} else if licenseLimitReached {
+		return fmt.Errorf("%w: Unable to provision user, the maximum amount of users for the license has been reached", ErrLicenseLimit)
+	}
+
 	var username string
 	var id int
 	var password string
@@ -73,7 +129,7 @@ func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) err
 	}
 	username, _ = nav.Current().Raw().(string)
 	nav.Retract()
-	if nav.Dot(userExtURI).HasError() {
+	if nav.Dot(store.UserExtURI).HasError() {
 		return nav.Error()
 	}
 	if nav.Dot("admin").HasError() {
@@ -108,7 +164,7 @@ func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) err
 		username = strings.Split(username, "@")[0]
 	}
 	nav.Retract()
-	id, err := f.uidForUser(username, id)
+	id, err = f.uidForUser(username, id, ctx)
 	if err != nil {
 		return err
 	}
@@ -126,16 +182,6 @@ func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) err
 		return nav.Error()
 	}
 	nav.Retract()
-	if password == "" {
-		return nil
-	}
-	if nav.Dot("shadowPassword").HasError() {
-		return nav.Error()
-	}
-	if nav.Replace(password).HasError() {
-		return nav.Error()
-	}
-	nav.Retract()
 	// If a home directory was provided use that, otherwise generate one from the root
 	// directory and username.
 	if nav.Dot("homeDirectory").HasError() {
@@ -149,14 +195,53 @@ func (f *workbenchFilter) Filter(_ context.Context, resource *prop.Resource) err
 			return nav.Error()
 		}
 	}
+	nav.Retract()
+	if password == "" {
+		return nil
+	}
+	if nav.Dot("shadowPassword").HasError() {
+		return nav.Error()
+	}
+	if nav.Replace(password).HasError() {
+		return nav.Error()
+	}
 
 	return nil
 }
 
 func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
+	nav := current.Navigator()
+	if nav.Dot(store.UserExtURI).HasError() {
+		return nav.Error()
+	}
+	if nav.Dot("posixUserId").HasError() {
+		return nav.Error()
+	}
+	id := int(nav.Current().Raw().(int64))
+	nav.Retract()
+	nav.Retract()
+
+	if f.database != nil {
+		var locked bool
+		err := f.database.QueryRowContext(context.Background(), "SELECT locked FROM licensed_users WHERE user_id = $1", id).Scan(&locked)
+		if err != nil {
+			if err == sql.ErrNoRows {
+				return fmt.Errorf("%w: user with id %d not found", spec.ErrNotFound, id)
+			}
+			return err
+		}
+		if locked {
+			licenseLimitReached, err := isUserLimitReached(f.database, f.activeUserLimit)
+			if err != nil {
+				return err
+			} else if licenseLimitReached {
+				return fmt.Errorf("%w: Unable to unlock user, the maximum amount of users for the license has been reached", ErrLicenseLimit)
+			}
+		}
+	}
+
 	// Support password updates.
 	var password string
-	nav := resource.Navigator()
 	if nav.Dot("password").HasError() {
 		return nav.Error()
 	}
@@ -170,7 +255,7 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	}
 	password = hash
 	nav.Retract()
-	if nav.Dot(userExtURI).HasError() {
+	if nav.Dot(store.UserExtURI).HasError() {
 		return nav.Error()
 	}
 	if nav.Dot("shadowPassword").HasError() {
@@ -182,7 +267,9 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	return nil
 }
 
-func (f *workbenchFilter) uidForUser(username string, id int) (int, error) {
+func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Context) (int, error) {
+	uidMu.Lock()
+	defer uidMu.Unlock()
 	var u *user.User
 	if id != 0 {
 		u, _ = user.LookupId(strconv.Itoa(id))
@@ -215,8 +302,22 @@ func (f *workbenchFilter) uidForUser(username string, id int) (int, error) {
 		u, _ = user.LookupId(strconv.Itoa(id))
 		g, _ := user.LookupGroupId(strconv.Itoa(id))
 		if u == nil && g == nil {
-			f.nextUserId = id + 1
-			return id, nil
+			useUid := func(id int) (int, error) {
+				f.nextUserId = id + 1
+				return id, nil
+			}
+			// first let's check the database to see if this uid is already taken,
+			// in case the pwb nss module is not configured
+			if f.database != nil {
+				err := f.database.QueryRowContext(ctx, "SELECT user_id FROM licensed_users WHERE user_id = $1", id).Scan(&id)
+				if err != nil {
+					if err == sql.ErrNoRows {
+						return useUid(id)
+					}
+				}
+			} else {
+				return useUid(id)
+			}
 		}
 		id++
 	}

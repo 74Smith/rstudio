@@ -27,7 +27,8 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pRsession,
       boost::program_options::options_description* pDatabase,
       boost::program_options::options_description* pAuth,
-      boost::program_options::options_description* pMonitor)
+      boost::program_options::options_description* pMonitor,
+      boost::program_options::options_description* pDatabricks)
 {
    using namespace boost::program_options;
 
@@ -121,9 +122,15 @@ void Options::addOverlayOptions(
       (kUserProvisioningEnabled,
       value<std::string>(&overlayOptions_[kUserProvisioningEnabled])->default_value("0"),
       "Enables or disables the auto user provisioning feature of Workbench.")
+      (kUserServiceProfiling,
+      value<std::string>(&overlayOptions_[kUserServiceProfiling])->default_value("0"),
+      "Internal option to enable Go profiling on the user service.")
       (kUserProvisioningHomeDirRoot,
       value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
+      (kUserProvisioningAllowInsecure,
+      value<std::string>(&overlayOptions_[kUserProvisioningAllowInsecure])->default_value("0"),
+      "Indicates whether or not to allow user provisioning to be enabled without SSL or SSO configured (internal use only).")
       (kAdminEnabled,
       value<std::string>(&overlayOptions_[kAdminEnabled])->default_value("0"),
       "Indicates whether or not to allow access to the administration dashboard.")
@@ -476,6 +483,11 @@ void Options::addOverlayOptions(
       (kSharedStoragePath,
       value<std::string>(&overlayOptions_[kSharedStoragePath])->default_value("/var/lib/rstudio-server/shared-storage"),
       "Specifies the path to the shared storage directory.");
+
+   pDatabricks->add_options()
+      (kDatabricksEnabled,
+      value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("0"),
+      "Indicates whether or not to allow Databricks integration by the administrator.");
 }
 
 } // namespace server

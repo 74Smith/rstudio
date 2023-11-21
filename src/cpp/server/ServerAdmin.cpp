@@ -16,6 +16,7 @@
 #include <shared_core/FilePath.hpp>
 #include <core/FileSerializer.hpp>
 #include <core/http/AsyncConnection.hpp>
+#include <core/http/CSRFToken.hpp>
 #include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/http/LocalStreamAsyncClient.hpp>
 #include <core/LogOptions.hpp>
@@ -24,6 +25,7 @@
 
 #include <monitor/MonitorClient.hpp>
 
+#include <server/ServerObject.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerUriHandlers.hpp>
@@ -31,6 +33,7 @@
 #include <server/auth/ServerValidateUser.hpp>
 #include <server/auth/ServerSecureUriHandler.hpp>
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 
 #include <server_core/ServerLicense.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
@@ -64,6 +67,12 @@ void validateAdminSuperuserLicense()
         " specified however this version of RStudio Server does not support"
         " admin superuser functions.");
    }
+}
+
+bool isAdminRegular(const std::string& username)
+{
+   std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
+   return auth::validateUser(username, adminGroup, server::options().authMinimumUserId(), true);
 }
 
 bool isAdminSuperuser(const std::string& username)
@@ -153,9 +162,8 @@ void proxyAdminRequest(
                                                              userIdentifier);
 
    // validate that user belongs to an admin group
-   std::string adminGroup = server::options().getOverlayOption(kAdminGroup);
    bool isAdminSu = isAdminSuperuser(username);
-   if (!isAdminSu && !auth::validateUser(username, adminGroup, server::options().authMinimumUserId(), true))
+   if (!isAdminSu && !isAdminRegular(username))
    {
       showErrorPage(userIdentifier,
                     "Unauthorized",
@@ -299,6 +307,160 @@ void handleLoginAsUser(const std::string& username,
    pResponse->setMovedTemporarily(request, path);
 }
 
+std::string getServerStatusString(const core::http::ServerInfo& serverInfo)
+{
+   double elapsedSec = (double) (serverInfo.elapsedTime.total_milliseconds() / 1000.0);
+   if (elapsedSec < 0.0001)
+      return "Stats interval just started - no stats available";
+
+   long totalMillis = serverInfo.totalTime.total_milliseconds();
+   // A requests/second metric but only considering the wall-clock time it took to deliver the load
+   double responseRate = totalMillis != 0 ?
+                     serverInfo.numRequests / (totalMillis / 1000.0) :
+                     0.0;
+   double requestsPerSec = (serverInfo.numRequests + serverInfo.numStreaming) / elapsedSec;
+
+   return "<table class='admin-stats-table'><tr><td>Interval time</td><td>" + core::string_utils::formatDouble(elapsedSec, 3) +
+          "s</td><td>Num requests</td><td>" + std::to_string(serverInfo.numRequests) +
+          "</td></tr><tr><td>Requests/sec</td><td>" + core::string_utils::formatDouble(requestsPerSec, 3) +
+          "</td><td>Rate/sec</td><td>" + core::string_utils::formatDouble(responseRate, 3) +
+          "</td></tr><tr><td>Min time</td><td>" + std::to_string(serverInfo.minTime.total_milliseconds()) +
+          "ms</td><td>Max time</td><td>" + std::to_string(serverInfo.maxTime.total_milliseconds()) +
+          "ms</td></tr><tr><td>Max url</td><td class='admin-stats-url-cell'>" + string_utils::htmlEscape(serverInfo.maxUrl) + "</td><td>Num streaming</td><td>" +
+          std::to_string(serverInfo.numStreaming) + "</td></tr></table>";
+}
+
+std::string getConnectionInfo(const std::vector<core::http::ConnectionInfo>& connInfoList)
+{
+   std::string result = "<table class='admin-stats-table'><tr><th>Active URI</th><th>User</th><th>Time</th><th>Sequence</th><th>State</th></tr>\n";
+   boost::posix_time::ptime now = boost::posix_time::microsec_clock::universal_time();
+   for (const core::http::ConnectionInfo& connInfo : connInfoList)
+   {
+      std::string state;
+      if (connInfo.closed)
+         state = "closed"; // should never happen
+      else if (connInfo.sendingResponse)
+         state = "responding";
+      else if (connInfo.requestParsed)
+         state = "processing";
+      else
+         state = "reading"; // really this is 'accepted' now but likely to spend more time in reading stage
+      boost::posix_time::time_duration requestTime = now - connInfo.startTime;
+      result += "<tr><td class='admin-stats-url-cell'>" + string_utils::htmlEscape(connInfo.requestUri) + "</td><td>" +
+                connInfo.username + "</td><td>" +
+                std::to_string(requestTime.total_seconds()) + "." +
+                std::to_string(requestTime.total_milliseconds() % 1000) + "s" + "</td><td>" +
+                std::to_string(connInfo.requestSequence) + "</td><td>" +
+                state + "</td></tr>\n";
+   }
+   result += "</table>\n";
+   return result;
+}
+
+void handleServer(const std::string& username,
+                  const core::http::Request& request,
+                  core::http::Response* pResponse)
+{
+   // this requires regular admin privs
+   if (!isAdminRegular(username))
+   {
+      pResponse->setError(http::status::Unauthorized, "Unauthorized");
+      return;
+   }
+
+   std::string logFormStatus;
+
+   if (request.method() != "GET")
+   {
+      // a csrf token should always be present on the sign in form
+      if (!core::http::validateCSRFForm(request, pResponse))
+      {
+         LOG_ERROR_MESSAGE("Failed to validate update log-levels with invalid CSRF form");
+         return;
+      }
+      http::Fields fields;
+      http::util::parseForm(request.body(), &fields);
+
+      std::string fileLevelStr = http::util::urlDecode(
+            http::util::fieldValue<std::string>(fields, "fileLogLevel", ""));
+      std::string stderrLevelStr = http::util::urlDecode(
+            http::util::fieldValue<std::string>(fields, "stderrLogLevel", ""));
+      if (!fileLevelStr.empty() && !stderrLevelStr.empty())
+      {
+         LOG_INFO_MESSAGE("Admin updating log levels: " + fileLevelStr + " " + stderrLevelStr);
+         log::LogLevel oldFileLevel = log::getFileLogLevel();
+         log::LogLevel oldStderrLevel = log::getStderrLogLevel();
+         log::LogLevel newFileLevel = log::logLevelFromStr(string_utils::toUpper(fileLevelStr));
+         log::LogLevel newStderrLevel = log::logLevelFromStr(string_utils::toUpper(stderrLevelStr));
+         logFormStatus = "";
+         if (newFileLevel != oldFileLevel)
+         {
+            std::string oldFileStr = log::logLevelName(oldFileLevel);
+            log::setFileLogLevel(newFileLevel);
+            logFormStatus = "Changed file log level from: " + oldFileStr + " to: " + log::logLevelName(newFileLevel);
+         }
+         if (newStderrLevel != oldStderrLevel)
+         {
+            std::string oldStderrStr = log::logLevelName(oldStderrLevel);
+            log::setStderrLogLevel(newStderrLevel);
+            if (!logFormStatus.empty()) logFormStatus += "\n<br/>\n";
+            logFormStatus += "Changed stderr log level from: " + oldStderrStr + " to: " + log::logLevelName(newStderrLevel);
+         }
+         if (logFormStatus.empty())
+            logFormStatus = "No changes to log levels";
+      }
+   }
+
+   std::vector<core::http::ConnectionInfo> connInfoList;
+   core::http::ServerInfo serverInfo;
+
+   long sequenceNumber = server::server()->getServerInfoSnapshot(connInfoList, serverInfo, false);
+   std::string serverStatus = getServerStatusString(serverInfo);
+   std::string connectionInfo = getConnectionInfo(connInfoList);
+
+   // process the main page template and return it
+   std::string csrfToken = request.cookieValue(kCSRFTokenCookie);
+   std::map<std::string,std::string> vars;
+   vars["username"] = request.headerValue(kAdminUsernameHeader);
+   vars["host"] = request.host();
+   vars["server_form_status"] = logFormStatus;
+
+   vars["file_log_error_sel"] = "";
+   vars["file_log_warn_sel"] = "";
+   vars["file_log_info_sel"] = "";
+   vars["file_log_debug_sel"] = "";
+   vars["file_log_off_sel"] = "";
+   vars["stderr_log_error_sel"] = "";
+   vars["stderr_log_warn_sel"] = "";
+   vars["stderr_log_info_sel"] = "";
+   vars["stderr_log_debug_sel"] = "";
+   vars["stderr_log_off_sel"] = "";
+
+   log::LogLevel fileLogLevel = log::getFileLogLevel();
+   log::LogLevel stderrLogLevel = log::getStderrLogLevel();
+   std::string fileSelVar = "file_log_" + string_utils::toLower(log::logLevelName(fileLogLevel)) + "_sel";
+   std::string stderrSelVar = "stderr_log_" + string_utils::toLower(log::logLevelName(stderrLogLevel)) + "_sel";
+   vars[fileSelVar] = vars[stderrSelVar] = "selected";
+   vars["request_info"] = serverStatus;
+   vars["total_requests"] = std::to_string(sequenceNumber);
+   vars["current_request_table"] = connectionInfo;
+   vars["csrf_token"] = string_utils::htmlEscape(csrfToken, true /* isAttribute */);
+   vars["csrf_token_meta"] = kCSRFTokenCookie;
+   std::ostringstream pageStream;
+   FilePath adminPath = getServerPathOption(kAdminWwwPath);
+   FilePath indexTemplate = adminPath.completeChildPath("templates/server.html");
+   rstudio::core::text::renderTemplate(indexTemplate, vars, pageStream);
+
+   // prevent framing this page
+   pResponse->setFrameOptionHeaders(options().wwwFrameOrigin());
+
+   // disable caching since CSRF token changes every session
+   pResponse->setNoCacheHeaders();
+
+   pResponse->setContentType("text/html");
+   pResponse->setCacheableBody(pageStream.str(), request);
+}
+
 void handleAdminDisabled(const std::string& username,
                          const core::http::Request& request,
                          core::http::Response* pResponse)
@@ -320,6 +482,10 @@ Error initialize()
       validateAdminSuperuserLicense();
 
       // add uri handlers
+      uri_handlers::addBlocking("/admin/server",
+                                auth::secureHttpHandler(handleServer,
+                                                        true, false));
+
       uri_handlers::add("/admin",
                         auth::secureAsyncHttpHandler(proxyAdminRequest, true, true, false));
 

@@ -83,6 +83,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEdit
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEditorCommandEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEditorNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceFold;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceGhostText;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceInputEditorPosition;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceKeyboardActivityEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceResources;
@@ -424,6 +425,7 @@ public class AceEditor implements DocDisplay,
       {
          fixVerticalOffsetBug();
          clearLineHighlight();
+         clearGhostText();
          lastCursorChangedTime_ = System.currentTimeMillis();
       });
 
@@ -432,6 +434,7 @@ public class AceEditor implements DocDisplay,
       {
          lastModifiedTime_ = System.currentTimeMillis();
          clearDebugLineHighlight();
+         clearGhostText();
       });
 
       widget_.addAttachHandler(event ->
@@ -473,6 +476,17 @@ public class AceEditor implements DocDisplay,
       });
 
       addFocusHandler((FocusEvent event) -> s_lastFocusedEditor = this);
+      
+      // https://github.com/rstudio/rstudio/issues/13118
+      setColorPreview(userPrefs_.colorPreview().getValue());
+      userPrefs_.colorPreview().addValueChangeHandler(new ValueChangeHandler<Boolean>()
+      {
+         @Override
+         public void onValueChange(ValueChangeEvent<Boolean> event)
+         {
+            setColorPreview(event.getValue());
+         }
+      });
 
       events_.addHandler(
             AceEditorCommandEvent.TYPE,
@@ -1175,14 +1189,15 @@ public class AceEditor implements DocDisplay,
       fireEvent(new ScrollYEvent(Position.create(getFirstVisibleRow(), 0)));
    }
 
+   public void insertCode(String code, boolean unused)
+   {
+      insertCode(code);
+   }
+   
    public void insertCode(String code)
    {
-      insertCode(code, false);
-   }
-
-   public void insertCode(String code, boolean blockMode)
-   {
-      widget_.getEditor().insert(StringUtil.normalizeNewLines(code));
+      String normalizedCode = StringUtil.normalizeNewLines(code);
+      widget_.getEditor().insert(normalizedCode);
    }
 
    public void applyChanges(TextChange[] changes)
@@ -2417,6 +2432,11 @@ public class AceEditor implements DocDisplay,
       widget_.getEditor().setRelativeLineNumbers(relative);
    }
 
+   public void setEnableKeyboardAccessibility(boolean keyboardAccessible)
+   {
+      widget_.getEditor().setEnableKeyboardAccessibility(keyboardAccessible);
+   }
+
    public boolean getUseSoftTabs()
    {
       return getSession().getUseSoftTabs();
@@ -3645,6 +3665,14 @@ public class AceEditor implements DocDisplay,
          lineHighlightMarkerId_ = null;
       }
    }
+   
+   private void clearGhostText()
+   {
+      if (widget_.getEditor().hasGhostText())
+      {
+         widget_.getEditor().removeGhostText();
+      }
+   }
 
    private void applyDebugLineHighlight(
          Position startPos,
@@ -4587,9 +4615,19 @@ public class AceEditor implements DocDisplay,
       s_lastFocusedEditor = null;
    }
    
+   public AceGhostText getGhostText()
+   {
+      return widget_.getEditor().getGhostText();
+   }
+   
    public void setGhostText(String text)
    {
       widget_.getEditor().setGhostText(text);
+   }
+   
+   public void applyGhostText()
+   {
+      widget_.getEditor().applyGhostText();
    }
    
    public boolean hasGhostText()

@@ -70,7 +70,7 @@ bool isActiveSession(const core::system::ProcessInfo& proc)
       // this should only occur in single session mode as the session
       // is not started with a session id or project id
       // this process is only an active session if the pids match
-     pid_t pid = server_core::sessions::readSingleSessionPid(proc.username);
+     pid_t pid = server_core::sessions::readSingleSessionPid(proc.getUsername());
      if (pid != proc.pid)
         return false;
    }
@@ -78,7 +78,7 @@ bool isActiveSession(const core::system::ProcessInfo& proc)
    {
       // get the pid for this (multi) session
       // if the pid does not match that of this process, it is not an active session
-      pid_t pid = server_core::sessions::findSessionPid(sessionId, proc.username);
+      pid_t pid = server_core::sessions::findSessionPid(sessionId, proc.getUsername());
       if (pid != proc.pid)
          return false;
    }
@@ -131,13 +131,15 @@ Error getActiveSessions(std::vector<SessionInfo>* pSessions)
 {
    std::vector<core::system::ProcessInfo> procs;
 
+   LOG_DEBUG_MESSAGE("Begin getActiveSessions");
+
    // get all rsession processes, filtered by our filtering criteria
-   Error error = core::system::processInfo("rsession", &procs, true, isActiveSession);
+   Error error = core::system::processInfo("rsession", &procs, true, isActiveSession, false);
    if (error)
       return error;
 
    // fill in session info from proc info
-   for (const core::system::ProcessInfo& procInfo : procs)
+   for (core::system::ProcessInfo& procInfo : procs)
    {
       SessionInfo info;
       info.pid = procInfo.pid;
@@ -150,13 +152,15 @@ Error getActiveSessions(std::vector<SessionInfo>* pSessions)
          continue;
       }
 
-      info.username = procInfo.username;
+      info.username = procInfo.getUsername();
 
       getProcessArgument(procInfo.arguments, "-p", &info.project);
       getProcessArgument(procInfo.arguments, "-s", &info.sessionId);
 
       pSessions->push_back(info);
    }
+
+   LOG_DEBUG_MESSAGE("Result for getActiveSessions: " + std::to_string(procs.size()));
 
    return Success();
 }

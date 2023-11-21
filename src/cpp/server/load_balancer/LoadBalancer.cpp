@@ -23,9 +23,9 @@
 #include <boost/algorithm/string/trim.hpp>
 #include <boost/algorithm/string/join.hpp>
 
-#include <shared_core/Error.hpp>
-#include <core/FileSerializer.hpp>
 #include <core/DistributedEvents.hpp>
+#include <core/FileSerializer.hpp>
+#include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
 
 #include <core/system/PosixSystem.hpp>
@@ -53,6 +53,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
+#include <server/feature_gating/FeatureGating.hpp>
 
 
 #include <session/SessionConstants.hpp>
@@ -374,9 +375,9 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
    // check to see if the host node has been specified already
    if (!hostNode.empty())
    {
-      if (!config().isValidNode(hostNode))
+      if (!config().isValidNode(hostNode, "host_node query param"))
       {
-         LOG_WARNING_MESSAGE("Warning host_node query param: " + hostNode + " not in load-balancer nodes list: " + config().debugNodeList());
+         LOG_WARNING_MESSAGE("Warning host_node query param: " + hostNode + " not a valid load-balancer node: " + config().debugNodeList());
 
          // Ignoring invalid host_node parameters
          hostNode = std::string();
@@ -707,7 +708,7 @@ bool proxyJobSessionRpcRequest(boost::shared_ptr<http::Request> pSessionRequest,
 
    boost::shared_ptr<http::Request> pServerRequest = boost::make_shared<http::Request>();
    pServerRequest->assign(*pSessionRequest);
-   pServerRequest->setUri(http::util::addQueryParam("/job_launcher_rpc/distribute_session_event", "jobId=" + jobId));
+   pServerRequest->setUri(http::util::addQueryParam("/job_launcher_rpc/distribute_session_event", "jobId=" + http::util::urlEncode(jobId)));
 
    return proxySessionRpcRequest(pServerRequest, sessionId, username, onResponse, onError);
 }
@@ -797,9 +798,6 @@ std::vector<Node> nodes()
 
 bool isLoadBalanced()
 {
-   if (s_loadBalancingEnabledSet)
-      return s_loadBalancingEnabled;
-
    std::string optionStr = server::options().getOverlayOption(kLoadBalancingEnabled);
    optionStr = boost::algorithm::trim_copy(optionStr);
    if (optionStr.empty())
@@ -859,6 +857,12 @@ Error distributeNodeStatus()
 bool reloadConfiguration()
 {
    LOG_INFO_MESSAGE("Reloading load-balancer configuration...");
+
+   if (!isLoadBalanced())
+   {
+      LOG_INFO_MESSAGE("Load balancing disabled");
+      return true;
+   }
 
    // Using reloadConfig=true to avoid doubling-up initialization
    Error error = config().read(true);
@@ -993,8 +997,15 @@ Error initialize()
       return Success();
    }
 
+   Error error;
+   s_loadBalancingEnabled =
+      gatekeeper::isFeatureAllowed(core::gatekeeper::LoadBalancing, &error);
+
+   if (error)
+      return error;
+
    // read the current load balancing configuration, passing reloadConfig=false to initialize the config
-   Error error = config().read(false);
+   error = config().read(false);
    if (error)
       return error;
 

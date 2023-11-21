@@ -94,6 +94,7 @@ export interface IRecentProject extends Formatted<IRecentProject> {
   url: string;
   canonical_path: string;
   workbenches: string[];
+  not_found?: boolean;
 }
 
 export interface IRecentNotebook {
@@ -206,6 +207,21 @@ export interface IAwsRolesResult {
   result: boolean;
   role_arns?: string[];
   role_session_name?: string;
+}
+
+export interface IDatabricksInstance {
+   name: string;
+   display_name?: string;
+   url: string;
+   authenticated: boolean;
+   client_id?: string;
+   scopes?: string[];
+}
+
+export interface IDatabricksInstancesResult {
+  error?: IError;
+  result: boolean;
+  instances?: IDatabricksInstance[];
 }
 
 export interface IModel {

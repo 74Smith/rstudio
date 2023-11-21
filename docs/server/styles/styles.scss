@@ -34,13 +34,6 @@ $pro-header-border: darken($pro-header, 5%);
 $preview-header: #EE6331; /* posit orange, contrast: 8.45 */
 $preview-header-border: darken($preview-header, 5%);
 
-
-/* callout variables */
-$callout-color-important: #9A4665; // posit burgundy
-$callout-color-warning: #EE6331; //posit orange
-$callout-color-tip: #72994E; // posit green
-$callout-color-note: $primary; // posit blue
-
 /*-- scss:rules --*/
 
 
@@ -187,6 +180,30 @@ div span.preview-feature {
 /* darken nav page text */
 .nav-page .nav-page-text {
   color: $body-color;
+}
+
+ol.groovyAlpha {
+  list-style: none;
+  counter-reset: list-counter;
+}
+
+ol.groovyAlpha li {
+  counter-increment: list-counter;
+}
+
+ol.groovyAlpha li > p:before {
+  content: counter(list-counter, lower-alpha);
+  width: 16px;
+  height: 16px;
+  text-align: center;
+  margin-right: 10px;
+  color: #fff;
+  background-color: #fc403b;
+  display: inline-block;
+  border-radius: 8px;
+  font-size: 9px;
+  line-height: 16px;
+  vertical-align: middle;
 }
 
 /* Code blocks - These styles were taken from the code of all of the other product guides. I have added these here as a reference for if we want to align the styles across all products and guides. The current workload is too big for testing these right now, so I (Ashley) can take a look at these after the rebranding release. Please do not remove unless you check first.*/

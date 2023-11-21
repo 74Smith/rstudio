@@ -25,6 +25,9 @@ module.exports = {
   },
   plugins,
   resolve: {
+    alias: {
+      process: 'process/browser',
+    },
     extensions: ['.js', '.ts', '.jsx', '.tsx', '.css', '.vue'],
   },
 };

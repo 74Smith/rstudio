@@ -24,6 +24,9 @@
 
 #include <core/StringUtils.hpp>
 #include <core/system/PosixSystem.hpp>
+#include <shared_core/DateTime.hpp>
+
+#include <server_core/SecureDictionary.hpp>
 
 #define kLoadBalancerPath "/load-balancer"
 
@@ -52,7 +55,10 @@ enum DbNodeStatus
    FailedToResolve,
    CookieInvalidHash,
    CookieInvalidPermissions,
-   CookieMissing,
+   LauncherKeyInvalidPermissions,
+   LauncherKeyInvalid,
+   LauncherKeyReadError,
+   InvalidLicense,
    Online
 };
 
@@ -71,6 +77,9 @@ struct Cluster
    std::string id;
    std::string keyHash;
    ClusterProtocol protocol;
+   std::string secureCookieKey;
+   std::string launcherPem;
+   std::string launcherPub;
 
    bool empty() const { return id.empty(); }
 
@@ -168,6 +177,11 @@ struct Node
          return host + ":" + port;
    }
 
+   std::string toDebugString() const
+   {
+      return toString() + " (" + getDbStatus() + ") - " + std::to_string(getLastSeenMinutes()) + "m ago";
+   }
+
    bool operator==(const Node& other) const
    {
       if (ipv4.empty() || other.ipv4.empty())
@@ -205,12 +219,16 @@ struct Node
             return "Invalid secure cookie key";
          case DbNodeStatus::CookieInvalidPermissions:
             return "Invalid permissions on secure cookie key";
-         case DbNodeStatus::CookieMissing:
-            return "Missing secure cookie key";
          case DbNodeStatus::Online:
             return "Online";
          case DbNodeStatus::Deleting:
             return "Deleting";
+         case DbNodeStatus::LauncherKeyInvalid:
+            return "Invalid launcher key";
+         case DbNodeStatus::LauncherKeyReadError:
+            return "Error reading launcher key";
+         case DbNodeStatus::InvalidLicense:
+            return "Invalid license";
    
          default:
             return "Offline";
@@ -227,15 +245,39 @@ struct Node
          dbStatus = DbNodeStatus::CookieInvalidHash;
       else if (boost::iequals(status, "invalid permissions on secure cookie key"))
          dbStatus = DbNodeStatus::CookieInvalidPermissions;
-      else if (boost::iequals(status, "missing secure cookie key"))
-         dbStatus = DbNodeStatus::CookieMissing;
       else if (boost::iequals(status, "starting"))
          dbStatus = DbNodeStatus::Starting;
       else if (boost::iequals(status, "deleting"))
          dbStatus = DbNodeStatus::Deleting;
+      else if (boost::iequals(status, "invalid launcher key"))
+         dbStatus = DbNodeStatus::LauncherKeyInvalid;
+      else if (boost::iequals(status, "error reading launcher key"))
+         dbStatus = DbNodeStatus::LauncherKeyReadError;
+      else if (boost::iequals(status, "invalid license"))
+         dbStatus = DbNodeStatus::InvalidLicense;
       else
          dbStatus = DbNodeStatus::Offline;
    }
+
+   boost::posix_time::ptime getLastSeenTime() const
+   {
+      using namespace boost::posix_time;
+      ptime utcTime;
+      if (date_time::parseUtcTimeFromFormatString(lastSeen, date_time::kIso8601Format, &utcTime))
+         return utcTime;
+      return not_a_date_time;
+   }
+
+   int getLastSeenMinutes() const
+   {
+      using namespace boost::posix_time;
+      ptime lastSeen = getLastSeenTime();
+      if (lastSeen == not_a_date_time)
+         return -1;
+
+      return time_duration (second_clock::universal_time() - lastSeen).total_seconds() / 60;
+   }
+
 };
 
 struct NodeSessionInfo

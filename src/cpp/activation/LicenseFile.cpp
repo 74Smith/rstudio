@@ -189,7 +189,8 @@ boost::posix_time::ptime LicenseFile::expirationDate()
 HRESULT LicenseFile::isGenuine()
 {
    // check product code
-   if (productGuid() != LIMELM_VERSION_GUID)
+   if (productGuid() != LIMELM_VERSION_GUID &&
+       productGuid() != LIMELM_STAGING_VERSION_GUID)
    {
       return LF_E_PRODUCT;
    }

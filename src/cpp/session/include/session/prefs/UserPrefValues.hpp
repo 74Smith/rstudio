@@ -125,6 +125,7 @@ namespace prefs {
 #define kCodeCompletionDelay "code_completion_delay"
 #define kCodeCompletionCharacters "code_completion_characters"
 #define kShowFunctionSignatureTooltips "show_function_signature_tooltips"
+#define kShowDataPreview "show_data_preview"
 #define kShowDiagnosticsR "show_diagnostics_r"
 #define kShowDiagnosticsCpp "show_diagnostics_cpp"
 #define kShowDiagnosticsYaml "show_diagnostics_yaml"
@@ -177,6 +178,7 @@ namespace prefs {
 #define kDefaultEncoding "default_encoding"
 #define kToolbarVisible "toolbar_visible"
 #define kDefaultProjectLocation "default_project_location"
+#define kDefaultOpenProjectLocation "default_open_project_location"
 #define kSourceWithEcho "source_with_echo"
 #define kDefaultSweaveEngine "default_sweave_engine"
 #define kDefaultLatexProgram "default_latex_program"
@@ -424,6 +426,10 @@ namespace prefs {
 #define kDisableRendererAccessibility "disable_renderer_accessibility"
 #define kCopilotEnabled "copilot_enabled"
 #define kCopilotCompletionsDelay "copilot_completions_delay"
+#define kCopilotTabKeyBehavior "copilot_tab_key_behavior"
+#define kCopilotTabKeyBehaviorSuggestion "suggestion"
+#define kCopilotTabKeyBehaviorCompletions "completions"
+#define kCopilotIndexingEnabled "copilot_indexing_enabled"
 
 class UserPrefValues: public Preferences
 {
@@ -712,6 +718,12 @@ public:
    core::Error setShowFunctionSignatureTooltips(bool val);
 
    /**
+    * Whether a data preview is shown in the autocompletion help popup for datasets and values.
+    */
+   bool showDataPreview();
+   core::Error setShowDataPreview(bool val);
+
+   /**
     * Whether to show diagnostic messages (such as syntax and usage errors) for R code as you type.
     */
    bool showDiagnosticsR();
@@ -992,6 +1004,12 @@ public:
     */
    std::string defaultProjectLocation();
    core::Error setDefaultProjectLocation(std::string val);
+
+   /**
+    * The default directory to use in file dialogs when opening a project.
+    */
+   std::string defaultOpenProjectLocation();
+   core::Error setDefaultOpenProjectLocation(std::string val);
 
    /**
     * Whether to echo R code when sourcing it.
@@ -1916,6 +1934,18 @@ public:
     */
    int copilotCompletionsDelay();
    core::Error setCopilotCompletionsDelay(int val);
+
+   /**
+    * Control the behavior of the Tab key when both Copilot code suggestions and RStudio code completions are visible.
+    */
+   std::string copilotTabKeyBehavior();
+   core::Error setCopilotTabKeyBehavior(std::string val);
+
+   /**
+    * When enabled, RStudio will index project files with GitHub Copilot.
+    */
+   bool copilotIndexingEnabled();
+   core::Error setCopilotIndexingEnabled(bool val);
 
 };
 

@@ -92,13 +92,17 @@ bool AuthTokenStore::validateRequest(const http::Request& request)
       return false;
 
    // set the scope
-   Scope scope = Scope::READ;
+   Scope requestedScope={Permission::READ, AccessLevel::USER};
    if (request.method() == "POST" || request.method() == "PUT" ||
        request.method() == "DELETE" || request.method() == "PATCH")
-      scope = Scope::WRITE;
+      requestedScope.permission = Permission::WRITE;
+   
+   // check if request contains the shadowPassword attribute, if so the access level is ADMIN
+   if (request.queryParamValue("attributes").find("shadowPassword") != std::string::npos)
+      requestedScope.accessLevel = AccessLevel::ADMIN;
 
    // validate the token
-   return validateToken(bearerParts[1], scope);
+   return validateToken(bearerParts[1], requestedScope);
 }
 
 bool AuthTokenStore::addValidToken(const std::string& plainTextToken,
@@ -146,14 +150,15 @@ bool AuthTokenStore::addValidToken(const std::string& plainTextToken,
       Query query =
           connection
               ->query("INSERT INTO user_service_tokens (key, name, created, "
-                      "expires, last_used, scope) VALUES "
-                      "(:key, :name, :created, :expires, :last_used, :scope)")
+                      "expires, last_used, permission, access_level) VALUES "
+                      "(:key, :name, :created, :expires, :last_used, :permission, :access_level)")
               .withInput(token)
               .withInput(name)
               .withInput(formattedNow)
               .withInput(formattedExpiry)
               .withInput(formattedNow)
-              .withInput(static_cast<int>(scope));
+              .withInput(static_cast<int>(scope.permission))
+              .withInput(static_cast<int>(scope.accessLevel));
 
       Error error = connection->execute(query);
 
@@ -268,8 +273,14 @@ bool AuthTokenStore::validateToken(const std::string& plainTextToken,
       return false;
 
    auto& token = tokenOptional.get();
-   if (requestedScope > token.scope)
+   const auto requestedPermission = requestedScope.permission;
+   if (requestedPermission > token.scope.permission)
       return false;
+   
+   const auto requestedAccessLevel = requestedScope.accessLevel;
+   if (requestedAccessLevel > token.scope.accessLevel)
+      return false;
+
    const auto now = second_clock::universal_time();
    if (token.expiry != not_a_date_time && token.expiry < now)
       return false;
@@ -313,7 +324,9 @@ Error AuthTokenStore::loadTokensFromConnection()
                          "Failed to get database connection",
                          ERROR_LOCATION);
 
-   Query query = connection->query("SELECT * FROM user_service_tokens");
+   Query query =
+       connection->query("SELECT key, name, created, expires, last_used, "
+                         "access_level, permission FROM user_service_tokens");
    Rowset rows;
    Error error = connection->execute(query, rows);
    if (error)
@@ -323,7 +336,8 @@ Error AuthTokenStore::loadTokensFromConnection()
    {
       const auto key = row.get<std::string>(TokenColumn::KEY);
       const auto name = row.get<std::string>(TokenColumn::NAME);
-      const auto scope = static_cast<Scope>(row.get<int>(TokenColumn::SCOPE));
+      const auto permission = static_cast<Permission>(row.get<int>(TokenColumn::PERMISSION));
+      const auto accessLevel = static_cast<AccessLevel>(row.get<int>(TokenColumn::ACCESS_LEVEL));
       ptime created;
       ptime expiry;
       ptime lastUsed;
@@ -352,6 +366,10 @@ Error AuthTokenStore::loadTokensFromConnection()
       }
 
       const auto identity = getTokenIdentity(key);
+
+      Scope scope;
+      scope.permission = permission;
+      scope.accessLevel = accessLevel;
 
       validTokens_[key] = {key, identity, name, expiry, lastUsed, created, scope, true, false};
    }

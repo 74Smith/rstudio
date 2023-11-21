@@ -1,9 +1,9 @@
 ---
-title: "Overview"
+title: "Auditing and Monitoring"
 aliases:
   - /auditing-and-monitoring.html
 ---
 
-## Auditing and monitoring {.pro-header}
+## Overview {.pro-header}
 
 Posit Workbench can be configured to audit R console input and output for per user and session.  It can monitor runtime resource use via the Administrative Dashboard or through integration with a system like Graphite.

@@ -47,6 +47,7 @@
 #include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <server/feature_gating/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerConstants.hpp>
@@ -69,6 +70,7 @@
 
 #include "core/system/Environment.hpp"
 #include "load_balancer/LoadBalancer.hpp"
+#include "load_balancer/LoadBalancerDb.hpp"
 #include "ServerActivation.hpp"
 #include "ServerJobLauncherRpc.hpp"
 #include "ServerJobLauncherParams.hpp"
@@ -76,6 +78,7 @@
 #include "ServerPyVersions.hpp"
 #include "openid_auth/TokenStore.hpp"
 #include "ServerMetrics.hpp"
+#include "server-config.h"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -183,19 +186,13 @@ Error parseWorkbenchTypeString(const std::string& workbenchType,
    return Success();
 }
 
-Error keyFileNotFoundError(const FilePath& keyFile)
+Error keyDatabaseReadError(const FilePath& keyFile)
 {
    return systemError(
       boost::system::errc::no_such_file_or_directory,
-      "The RSA key file " + keyFile.getAbsolutePath() + " must be "
-      "provided for all servers defined as load-balancer nodes and the keys must match. "
-      "Create the private RSA key file by generating an openssl RSA key, "
-      "then extract its public key and ensure "
-      "that the private key is owned by root with 0600 permissions. "
-      "This can be accomplished with the following commands: "
-      "sudo openssl genpkey -algorithm RSA -out /etc/rstudio/launcher.pem -pkeyopt rsa_keygen_bits:2048 && "
-      "sudo openssl rsa -in /etc/rstudio/launcher.pem -pubout > /etc/rstudio/launcher.pub && "
-      "sudo chmod 0600 /etc/rstudio/launcher.pem",
+      "The RSA key file " + keyFile.getAbsolutePath() + " was not found on this node, and the "
+      "attempt to read the key from the database failed. " +
+      "Ensure the node has access to the database to continue.",
       ERROR_LOCATION);
 }
 
@@ -231,6 +228,43 @@ Error generateKeyFiles(const FilePath& publicKeyPath,
    return Success();
 }
 
+Error generateKeyFilesWithKeys(const std::string& privateKey,
+                               const std::string& publicKey,
+                               const FilePath& privateKeyPath,
+                               const FilePath& publicKeyPath)
+{
+   Error error = writeStringToFile(privateKeyPath, privateKey);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Cannot generate launcher sessions RSA key file at " +
+                        privateKeyPath.getAbsolutePath());
+      return error;
+   }
+
+   error = writeStringToFile(publicKeyPath, publicKey);
+   if (error)
+   {
+      LOG_ERROR_MESSAGE("Cannot generate launcher sessions RSA key file at " +
+                        publicKeyPath.getAbsolutePath());
+      return error;
+   }
+
+   // change modes so public key is readable by all
+   error = publicKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
+   if (error)
+      return error;
+
+   // change mode so private key is only readable by user
+   error = privateKeyPath.changeFileMode(core::FileMode::USER_READ_WRITE);
+   if (error)
+      return error;
+
+   LOG_INFO_MESSAGE("Successfully generated launcher session RSA key files at " +
+                     publicKeyPath.getAbsolutePath() + " and " + 
+                     privateKeyPath.getAbsolutePath());
+   return Success();
+}
+
 Error loadLauncherKeys()
 {
    // validate that the rsa public/private keys exist
@@ -239,11 +273,38 @@ Error loadLauncherKeys()
    FilePath publicKey = core::system::xdg::findSystemConfigFile(
          "launcher public key", "launcher.pub");
 
-   // if we are in load balancing mode and the keys are not generated
-   // return an error as the admin needs to set up the keys across nodes
+   // if we are in load balancing mode and the keys are not generated, then read the keys from
+   // the database. if the keys are not in the database, then we will generate them
    bool missingKey = !(privateKey.exists() && publicKey.exists());
-   if (load_balancer::isLoadBalanced() && missingKey)
-      return keyFileNotFoundError(privateKey);
+   if (missingKey && load_balancer::isLoadBalanced())
+   {
+      std::string privateKeyStr;
+      std::string publicKeyStr;
+
+      // If we cannot connect to the database, fail rather than generate keys
+      boost::shared_ptr<database::IConnection> dbConnection;
+      Error dbError = load_balancer::verifyConnection(&dbConnection, "job launcher config read");
+      if (dbError)
+      {
+         LOG_ERROR(dbError);
+         return keyDatabaseReadError(privateKey);
+      }
+
+      dbError = load_balancer::readLauncherKeys(&publicKeyStr, &privateKeyStr, dbConnection);
+      if (dbError)
+      {
+         LOG_ERROR(dbError);
+         return keyDatabaseReadError(privateKey);
+      }
+
+      if (!publicKeyStr.empty() && !privateKeyStr.empty())
+      {
+         Error error = generateKeyFilesWithKeys(privateKeyStr, publicKeyStr, privateKey, publicKey);
+         if (error)
+            return error;
+         missingKey = false;
+      }
+   }
 
    // otherwise generate them automatically if they do not exist
    if (missingKey)
@@ -964,11 +1025,51 @@ void transformEnvVar(
 }
 
 
+Error validateTieredConfigurations()
+{
+   Error error;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+   {
+      // if off-host execution is not allowed, then the following options should not be set
+      bool invalidConfig = false;
+      if (!getServerStringOption(kLauncherSessionsContainerImage).empty())
+      {
+         LOG_WARNING_MESSAGE("The server is configured to use a session container image, but"
+                             " off-host execution is not supported by the license. "
+                             "Please remove the " kLauncherSessionsContainerImage
+                             " option from rserver.conf.");
+         invalidConfig = true;
+      }
+      if (getServerBoolOption(kLauncherSessionsContainerRunAsRoot))
+      {
+         LOG_WARNING_MESSAGE("The server is configured to run launcher session containers as root,"
+                             " but off-host execution is not supported by the license."
+                             " Please remove " kLauncherSessionsContainerRunAsRoot
+                             " from rserver.conf or set " kLauncherSessionsContainerRunAsRoot "=0");
+         invalidConfig = true;
+      }
+      if (invalidConfig)
+         return error;
+   }
+   return Success();
+}
+
 Error parseLauncherSessionsContainerImages()
 {
    std::string imagesStr = getServerStringOption(kLauncherSessionsContainerImages);
    if (!imagesStr.empty())
+   {
       boost::algorithm::split(s_sessionContainerImages, imagesStr, boost::is_any_of(","));
+      Error error;
+      if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+      {
+         LOG_WARNING_MESSAGE("The server is configured to run launcher session containers, but"
+                             " off-host execution is not supported by the license. "
+                             "Please remove the " kLauncherSessionsContainerImages
+                             " option from rserver.conf.");
+         return error;
+      }
+   }
    return Success();
 }
 
@@ -976,7 +1077,12 @@ Error parseAdhocJobsContainerImages()
 {
    std::string imagesStr = getServerStringOption(kLauncherAdhocJobsContainerImages);
    if (!imagesStr.empty())
+   {
       boost::algorithm::split(s_adhocJobContainerImages, imagesStr, boost::is_any_of(","));
+      Error error;
+      if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+         return error;
+   }
    return Success();
 }
 
@@ -1421,6 +1527,17 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.args = args;
+
+      // Identify to Databricks that requests are coming from Jupyter on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT",
+                           "posit-workbench-jupyter/" RSTUDIO_VERSION));
+      }
+
       return Success();
    }
 
@@ -1524,6 +1641,16 @@ Error setProfile(const std::string& sessionUrl,
          pProfile->config.environment.push_back({"HASHED_PASSWORD", hashedPassword});
       }
 
+      // Identify to Databricks that requests are coming from VSCode on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT",
+                           "posit-workbench-vscode/" RSTUDIO_VERSION));
+      }
+
       return Success();
    }
 
@@ -1579,6 +1706,10 @@ Error setProfile(const std::string& sessionUrl,
       pProfile->config.args.push_back({"--" kRServerConnectionTimeout,
                                     options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
    }
+
+   pProfile->config.args.push_back(
+       {"--" kDatabricksEnabled,
+        getServerBoolOption(kDatabricksEnabled) ? "1" : "0"});
 
    // set file locking to distributed mode - this is necessary for the session file locks
    // to play nicely in a distributed manner
@@ -1637,7 +1768,6 @@ void constructJob(const std::string& sessionUrl,
          std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = jupyter::options().jupyterExe();
       if (execCommand != "") {
@@ -1649,7 +1779,6 @@ void constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = vscode::options().exe();
       if (execCommand != "") {
@@ -1845,8 +1974,9 @@ void constructJob(const std::string& sessionUrl,
       }
    }
 
-   // Support for injecting AWS web identities into RStudio Pro sessions.
-   if (!launchParams.awsRoleArn().empty() && (!isJupyter && !isVSCode))
+   // Support for injecting AWS web identities into RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.awsRoleArn().empty() && !isJupyter)
    {
       // Enforce that this user actually has access to this role.
       json::Object identity;
@@ -1880,7 +2010,32 @@ void constructJob(const std::string& sessionUrl,
                                 " when launching session");
          }
       }
+   }
 
+   // Ensure that the RS_PORT_TOKEN environment variable (if set) is also
+   // written into the job's environment variables as we rely on looking it up
+   // when proxying Jupyter and VS Code content.
+   for (const auto& it : profile.config.environment)
+   {
+      if (it.first == kPortTokenEnvVar)
+      {
+         pJob->environment.push_back(std::make_pair(it.first, it.second));
+         break;
+      }
+   }
+
+   // Support for setting the Databricks instance for a given session.
+   if (!launchParams.databricksInstance().empty())
+   {
+      pJob->args.push_back("--databricks-instance");
+      pJob->args.push_back(launchParams.databricksInstance());
+   }
+
+   // Some auth-related features write credential files into a "runtime"
+   // directory.
+   if (!launchParams.awsRoleArn().empty() ||
+       !launchParams.databricksInstance().empty())
+   {
       pJob->args.push_back("--runtime-dir");
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
@@ -2084,6 +2239,42 @@ std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
       return "rstudio-pro";
 
    return "";
+}
+
+void initializeClusterCache(const std::string& username)
+{
+   auto onError = [](const Error& error)
+   {
+      LOG_DEBUG_MESSAGE("Error occurred getting cluster info: " + error.asString());
+   };
+   auto onComplete = [=](const json::Object& info)
+   {
+      json::Array clusters;
+      json::Object version;
+
+      Error error = json::readObject(info,
+                                     "clusters", clusters,
+                                     "version", version);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      rpc::populateClusterCache(clusters);
+
+      if (!rpc::hasOnlyLocalClusterType() &&
+          !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+      {
+         // because it's not possible to validate the cluster types until after the module has been
+         // initialized, we need to send a singal to kill the server here rather than returning an
+         // error
+         LOG_ERROR(error);
+         core::system::sendSignalToSelf(core::system::SigTerm);
+      }
+   };
+
+   launcherClient()->getInfo(username, onComplete, onError);
 }
 
 Error sendJobSessionRequest(const http::Request& request,
@@ -2378,6 +2569,11 @@ Error initialize()
       return error;
    }
 
+   // validate that we haven't configured any settings not supported by our license
+   error = validateTieredConfigurations();
+   if (error)
+      return error;
+
    // parse allowed container images
    error = parseLauncherSessionsContainerImages();
    if (error)
@@ -2408,6 +2604,8 @@ Error initialize()
       // and without it, various launcher features will not work correctly
       ensureServerUserIsLauncherAdmin();
    }
+
+   initializeClusterCache(options().serverUser());
 
    return Success();
 }

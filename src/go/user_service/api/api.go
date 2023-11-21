@@ -16,23 +16,25 @@
 package api
 
 import (
+	"bytes"
+	"database/sql"
 	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 
-	"github.com/imulab/go-scim/pkg/v2/db"
 	"github.com/imulab/go-scim/pkg/v2/crud"
+	"github.com/imulab/go-scim/pkg/v2/db"
 	"github.com/imulab/go-scim/pkg/v2/handlerutil"
 	scimjson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/service"
 	"github.com/imulab/go-scim/pkg/v2/service/filter"
 	"github.com/imulab/go-scim/pkg/v2/spec"
 	"github.com/julienschmidt/httprouter"
-
-	"github.com/rstudio/rstudio-pro/src/go/user_service/store"
+	store "github.com/rstudio/rstudio-pro/src/go/user_service/store"
 )
 
 type AuthScheme int
@@ -40,6 +42,7 @@ type AuthScheme int
 const (
 	OAuthBearerAuthScheme AuthScheme = iota
 	HTTPBasicAuthScheme
+	MaxCreateRetries = 10
 )
 
 type Config struct {
@@ -277,60 +280,95 @@ func deleteHandler(config *spec.ServiceProviderConfig, database db.DB) httproute
 	})
 }
 
+func getRawDb(database db.DB) *sql.DB {
+
+	//type assert database to store.UserStore
+	rawDb := (*sql.DB)(nil)
+	userStore, ok := database.(*store.UserStore)
+	if ok {
+		rawDb = userStore.Raw()
+	}
+	return rawDb
+}
+
 func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+	rawDb := getRawDb(database)
 	filters := []filter.ByResource{
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
-		WorkbenchFilter(),
+		WorkbenchFilter(rawDb),
 	}
 	svc := service.CreateService(rt, database, filters)
 	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
 		path := params.MatchedRoutePath()
-		scimReq := &service.CreateRequest{PayloadSource: req.Body}
-		scimRes, err := svc.Do(req.Context(), scimReq)
-		if err != nil {
-			if errors.Is(err, spec.ErrInternal) {
-				log.Printf("ERROR method=%s path=%s err=\"%v\"",
-					req.Method, path, err)
+
+		handleCreateSuccess := func(scimRes *service.CreateResponse) {
+			// Note: handlerutil.WriteResourceToResponse(w, resp.Resource)
+			// does not work correctly because it sets both headers and
+			// calls w.Write(), which sets the status. This is ye old "can't
+			// write headers after status, can't write status after body"
+			// problem of net/http. So this is basically copy & paste from
+			// that helper.
+			raw, err := scimjson.Serialize(scimRes.Resource)
+			if err != nil {
+				// TODO: Log internal errors.
+				_ = handlerutil.WriteError(res, err)
+				return
 			}
-			_ = handlerutil.WriteError(res, err)
+			res.Header().Set("Content-Type", spec.ApplicationScimJson)
+			if location := scimRes.Resource.MetaLocationOrEmpty(); len(location) > 0 {
+				res.Header().Set("Location", location)
+			}
+			if version := scimRes.Resource.MetaVersionOrEmpty(); len(version) > 0 {
+				res.Header().Set("ETag", version)
+			}
+			res.WriteHeader(201)
+			_, err = res.Write(raw)
+			if err != nil {
+				log.Printf("INFO method=%s path=%s err=\"%v\"", req.Method,
+					path, err)
+			}
+		}
+
+		// Read the body into a byte slice so we can retry if necessary.
+		bodyBytes, err := io.ReadAll(req.Body)
+		if err != nil {
+			_ = handlerutil.WriteError(res, fmt.Errorf("%w: failed to read request body", spec.ErrInternal))
 			return
 		}
-		// Note: handlerutil.WriteResourceToResponse(w, resp.Resource)
-		// does not work correctly because it sets both headers and
-		// calls w.Write(), which sets the status. This is ye old "can't
-		// write headers after status, can't write status after body"
-		// problem of net/http. So this is basically copy & paste from
-		// that helper.
-		raw, err := scimjson.Serialize(scimRes.Resource)
-		if err != nil {
-			// TODO: Log internal errors.
-			_ = handlerutil.WriteError(res, err)
-			return
+
+		// retry up to 10 times if the err returned is a RetryError
+		for i := 0; i < MaxCreateRetries; i++ {
+			req.Body = io.NopCloser(bytes.NewBuffer(bodyBytes))
+			scimReq := &service.CreateRequest{PayloadSource: req.Body}
+			scimRes, err := svc.Do(req.Context(), scimReq)
+			if err != nil {
+				if _, ok := err.(*store.RetryError); ok {
+					log.Printf("INFO Retrying create for user")
+					continue
+				} else if errors.Is(err, spec.ErrInternal) {
+					log.Printf("ERROR method=%s path=%s err=\"%v\"",
+						req.Method, path, err)
+				}
+				_ = handlerutil.WriteError(res, err)
+				return
+			} else {
+				handleCreateSuccess(scimRes)
+				return
+			}
 		}
-		res.Header().Set("Content-Type", spec.ApplicationScimJson)
-		if location := scimRes.Resource.MetaLocationOrEmpty(); len(location) > 0 {
-			res.Header().Set("Location", location)
-		}
-		if version := scimRes.Resource.MetaVersionOrEmpty(); len(version) > 0 {
-			res.Header().Set("ETag", version)
-		}
-		res.WriteHeader(201)
-		_, err = res.Write(raw)
-		if err != nil {
-			log.Printf("INFO method=%s path=%s err=\"%v\"", req.Method,
-				path, err)
-		}
+		_ = handlerutil.WriteError(res, fmt.Errorf("%w: failed to create user", spec.ErrInternal))
 	})
 }
 
 func replaceHandler(config *spec.ServiceProviderConfig, rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
+	rawDb := getRawDb(database)
 	filters := []filter.ByResource{
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
-		WorkbenchFilter(),
+		WorkbenchFilter(rawDb),
 	}
 	svc := service.ReplaceService(config, rt, database, filters)
 	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
@@ -445,7 +483,7 @@ var (
 )
 
 type writerWrapper struct {
-	res http.ResponseWriter
+	res    http.ResponseWriter
 	status int
 }
 
@@ -453,7 +491,7 @@ func (wrapper *writerWrapper) Header() http.Header {
 	return wrapper.res.Header()
 }
 
-func (wrapper *writerWrapper) Write(b [] byte) (int, error) {
+func (wrapper *writerWrapper) Write(b []byte) (int, error) {
 	return wrapper.res.Write(b)
 }
 

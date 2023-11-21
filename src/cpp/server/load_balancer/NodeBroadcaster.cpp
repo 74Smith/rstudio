@@ -61,6 +61,10 @@ void broadcastRequest(boost::asio::io_service &ioService,
       if (node == config().localNode())
          continue;
 
+      // if the node has been offline or unreachable for a while don't try to send
+      if (!config().isValidNode(node.host, "broadcast server event"))
+         continue;
+
       // clone the caller's request and adjust the host to refer to this node
       http::Request nodeRequest;
       nodeRequest.assign(request);

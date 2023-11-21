@@ -21,6 +21,7 @@
 #include <core/DateTime.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
+#include <core/feature_gating/TierFeatures.hpp>
 
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>
@@ -39,6 +40,24 @@ using namespace rstudio;
 using namespace rstudio::core;
 
 FilePath s_executablePath;
+
+namespace
+{
+bool handleLicenseRestrictedOutput(const Error& error)
+{
+   if (error.getCode() == core::gatekeeper::errc::InvalidLicense)
+   {
+      std::string description = error.getProperty("description");
+      if (!description.empty())
+      {
+         std::cout << description << std::endl;
+         return true;
+      }
+   }
+
+   return false;
+}
+} // anonymous namespace
 
 Error userExists(const std::string& username)
 {
@@ -113,13 +132,14 @@ Error addUser(const std::string& user, bool isAdmin)
    return Success();
 }
 
-Error lockUser(const std::string& user)
+Error lockUser(const std::string& user, bool force)
 {
    // note - we do not check for existence of user here
    // this allows admins to lock users that no longer exist
 
    json::Array params;
    params.push_back(user);
+   params.push_back(force);
 
    json::JsonRpcResponse response;
    Error error = server_core::runRpcSend(s_executablePath, "/lock-user", &response, params);
@@ -143,7 +163,7 @@ Error lockUser(const std::string& user)
    return Success();
 }
 
-Error unlockUser(const std::string& user)
+Error unlockUser(const std::string& user, bool force)
 {
    Error error = userExists(user);
    if (error)
@@ -151,6 +171,7 @@ Error unlockUser(const std::string& user)
 
    json::Array params;
    params.push_back(user);
+   params.push_back(force);
 
    json::JsonRpcResponse response;
    error = server_core::runRpcSend(s_executablePath, "/unlock-user", &response, params);
@@ -376,6 +397,10 @@ Error getAwsRoleArns(const std::string& user)
    error = server_core::rpcResponseToError(response, baseError);
    if (error)
    {
+      if (handleLicenseRestrictedOutput(error))
+      {
+         return Success();
+      }
       return error;
    }
 
@@ -488,6 +513,10 @@ Error setAwsRoleArns(const std::string& user, const std::string& awsRoles)
    error = server_core::rpcResponseToError(response, baseError);
    if (error)
    {
+      if (handleLicenseRestrictedOutput(error))
+      {
+         return Success();
+      }
       return error;
    }
 
@@ -650,7 +679,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "lock-user")
       {
-         Error error = lockUser(options.user());
+         Error error = lockUser(options.user(), options.force());
          if (error)
          {
             LOG_ERROR(error);
@@ -659,7 +688,7 @@ int main(int argc, char * const argv[])
       }
       else if (options.command() == "unlock-user")
       {
-         Error error = unlockUser(options.user());
+         Error error = unlockUser(options.user(), options.force());
          if (error)
          {
             LOG_ERROR(error);

@@ -17,10 +17,8 @@
 extern crate lazy_static;
 
 mod config;
-mod token;
 
 use std::fs;
-use std::path::Path;
 use std::sync::RwLock;
 use std::time::Duration;
 
@@ -32,7 +30,6 @@ use libnss::passwd::{Passwd, PasswdHooks};
 use libnss::shadow::{Shadow, ShadowHooks};
 use libnss::{libnss_group_hooks, libnss_passwd_hooks, libnss_shadow_hooks};
 use serde_json;
-use token::NSS_TOKEN;
 use ureq;
 use url::Url;
 
@@ -41,6 +38,25 @@ const SHELL: &str = "/bin/bash";
 /// The extension schema containing passwd & shadow-related attributes.
 const SCHEMA: &str = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User";
 const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench_nss.conf";
+const WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH: &str = "/etc/rstudio/admin_token";
+const WORKBENCH_DEFAULT_USER_TOKEN_PATH: &str = "/etc/rstudio/user_token";
+
+lazy_static! {
+    static ref BASE_URL: RwLock<Option<Url>> = RwLock::new(get_users_api_url(&CONFIG));
+    static ref AGENT: ureq::Agent = ureq::builder()
+        .middleware(auth_middleware)
+        .timeout(Duration::from_secs(3))
+        .user_agent("nss/0.1")
+        .build();
+    static ref CONFIG: Option<Config> = match fs::read_to_string(WORKBENCH_NSS_CONFIG_PATH)
+    {
+        Ok(contents) => match Config::new(&contents) {
+            Ok(config) => Some(config),
+            Err(_) => None,
+        },
+        Err(_) => None,
+    };
+}
 
 /// Get the users API URL from the config file.
 ///
@@ -51,48 +67,62 @@ const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench_nss.conf";
 /// # Returns
 ///
 /// * `Option<Url>` - The users API URL, or None if the config file doesn't exist or is invalid
-fn get_users_api_url(path: &str) -> Option<Url> {
-    let path = Path::new(path);
-    if !path.exists() {
-        return None;
-    }
+fn get_users_api_url(config: &Option<Config>) -> Option<Url> {
+    if let Some(config) = config {
+        match Url::parse(&format!(
+            "{}/scim/v2/Users",
+            config.workbench_server_address.trim().trim_end_matches('/')
+        )) {
+            Ok(url) => return Some(url),
 
-    match fs::read_to_string(path) {
-        Ok(contents) => match Config::new(&contents) {
-            Ok(config) => {
-                match Url::parse(&format!(
-                    "{}/scim/v2/Users",
-                    config
-                        .workbench_server_address
-                        .trim()
-                        .trim_end_matches('/')
-                )) {
-                    Ok(url) => Some(url),
-                    Err(_) => None,
+            Err(_) => return None,
+        };
+    }
+    None
+}
+
+fn get_auth_token(config: &Option<Config>, is_root: bool) -> Option<String> {
+    if let Some(config) = config {
+        if is_root {
+            // attempt to get the admin auth token
+            if let Some(admin_token_path) = &config.admin_token_path {
+                if let Ok(token) = fs::read_to_string(admin_token_path) {
+                    return Some(token.trim().to_owned());
+                }
+            } else {
+                // use the default path
+                if let Ok(token) = fs::read_to_string(WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH) {
+                    return Some(token.trim().to_owned());
                 }
             }
-            Err(_) => None,
-        },
-        Err(_) => None,
+        }
+        // attempt to get the user auth token
+        if let Some(user_token_path) = &config.user_token_path {
+            if let Ok(token) = fs::read_to_string(user_token_path) {
+                return Some(token.trim().to_owned());
+            }
+        } else {
+            // use the default path
+            if let Ok(token) = fs::read_to_string(WORKBENCH_DEFAULT_USER_TOKEN_PATH) {
+                return Some(token.trim().to_owned());
+            }
+        }
     }
+    None
 }
 
-lazy_static! {
-    static ref BASE_URL: RwLock<Option<Url>> =
-        RwLock::new(get_users_api_url(WORKBENCH_NSS_CONFIG_PATH));
-    static ref AGENT: ureq::Agent = ureq::builder()
-        .middleware(auth_middleware)
-        .timeout(Duration::from_secs(3))
-        .user_agent("nss/0.1")
-        .build();
-}
-
-// TODO: Set auth-related headers correctly.
 fn auth_middleware(
     req: ureq::Request,
     next: ureq::MiddlewareNext,
 ) -> Result<ureq::Response, ureq::Error> {
-    next.handle(req.set("Authorization", &format!("Bearer {}", NSS_TOKEN)))
+    // Get the effective user uid.
+    let uid = unsafe { libc::geteuid() };
+    let is_root = uid == 0;
+    let token = get_auth_token(&CONFIG, is_root);
+    if let Some(t) = token {
+        return next.handle(req.set("Authorization", &format!("Bearer {}", t)));
+    }
+    next.handle(req)
 }
 
 struct PwbPassword;
@@ -103,11 +133,7 @@ impl PasswdHooks for PwbPassword {
         let read_lock = BASE_URL.read().unwrap();
         if let Some(mut url) = read_lock.clone() {
             let mut entries = vec![];
-            
-            url.set_query(Some(&format!(
-                "filter={}:posixUserId ne -1",
-                SCHEMA
-            )));
+            url.set_query(Some(&format!("filter={}:posixUserId ne -1", SCHEMA)));
             match make_req::<Vec<Passwd>>(&url) {
                 Ok(resp) => {
                     if let serde_json::Value::Array(v) = &resp["Resources"] {
@@ -177,8 +203,8 @@ impl GroupHooks for PwbGroup {
             let mut entries = vec![];
             // FIXME: Implement paging.
             url.set_query(Some(&format!(
-            "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
-            SCHEMA, SCHEMA, SCHEMA
+                "attributes={}:posixUserName,{}:posixUserId&filter={}:posixUserId ne -1",
+                SCHEMA, SCHEMA, SCHEMA
             )));
             match make_req::<Vec<Group>>(&url) {
                 Ok(resp) => {
@@ -250,8 +276,8 @@ impl ShadowHooks for PwbShadow {
             let mut entries = vec![];
             // FIXME: Implement paging.
             url.set_query(Some(&format!(
-            "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
-            SCHEMA, SCHEMA, SCHEMA
+                "attributes={}:posixUserName,{}:shadowPassword&filter={}:posixUserId ne -1",
+                SCHEMA, SCHEMA, SCHEMA
             )));
             match make_req::<Vec<Shadow>>(&url) {
                 Ok(resp) => {

@@ -1,44 +1,65 @@
-## RStudio 2023.08.0 "Desert Sunflower" Release Notes
+## RStudio 2023.12.0 "Ocean Storm" Release Notes
 
 ### New
-- Prometheus metrics are available in Posit Workbench (rstudio-pro:#3273)
-- Update to Electron 25.5.0 (#13457)
-- Additional support for publishing new content types to Posit Cloud (rstudio-pro#4541)
-- Add support Quarto Manuscript projects, a new Quarto feature that will be released in Quarto 1.4.
-- Added option to sign Git commits (#1865)
-- Add section to theme generation that will use theme-specific color(s) to set colors of vim/emacs-mode cursor
+#### RStudio
+- Updated Ace to version 1.28. (#13708)
+- Updated Boost to version 1.83.0. (#13577)
+- Updated Electron to version 26.2.4. (#13577)
+- Updated the default version of the GitHub Copilot agent to 1.10.3. (#13729)
+- Update openssl to 1.1.1w on Mac and Windows (#13683)
+- RStudio now supports highlighting of inline YAML chunk options in R Markdown / Quarto documents. (#11663)
+- Improved support for development documentation when a package has been loaded via `devtools::load_all()`. (#13526)
+- RStudio now supports autocompletion following `@` via `.AtNames`. (#13451)
+- RStudio now supports the execution and display of GraphViz (`dot`) graphs in R Markdown / Quarto chunks. (#13187)
+- RStudio now supports the execution of chunks with the 'file' option set. (#13636)
+- With screen reader support enabled, hitting ESC key allows Tabbing away from editor. [accessibility] (#13593)
+- RStudio now supports `LuaLaTeX` to compile Sweave/Rnw documents. (#13812)
+- Better error message when user preferences fail to save due to folder permissions. (#12974)
+- Update Electon Forge to 6.4.2 and Webpack to 5.89.0. (rstudio-pro#5383)
+- RStudio now supports pasting of file paths for files copied to the clipboard. (#4572)
+
+#### Posit Workbench
+- Removed link for opening sessions in RStudio Desktop Pro from Session Info dialog. (rstudio-pro#5263)
 
 ### Fixed
-- Fixed issue where `DYLD_FALLBACK_LIBRARY_PATH` was not properly forwarded on macOS (#13085)
-- Fixed issue where 'ggrepel' plot annotations could disappear when a plot was redrawn in an R Markdown document (#4330)
-- Fixed issue where whitespace in error messages was not properly preserved (#13239)
-- Fixed issue where the Data Viewer could fail to render data.frames containing AsIs matrices (#13215)
-- Fixed issue where error messages were not properly translated on Windows in some cases (#10308)
-- Fixed issue where Electron menubar commands are not disabled when modals are displayed (#12972)
-- Fixed bug causing invalid/empty `cacheKey` error when accessing a dataframe variable (#13188)
-- Fixed bug preventing dataframe column navigation past the default number of display columns (#13220)
-- Fixed intermittent rsession crash when the linux nscd service was enabled (rstudio-pro:#4648)
-- Fixed bug when resuming session not restoring current working directory for Terminal pane (rstudio-pro:#4027)
-- Fixed bug preventing files from being saved when user `HOME` path includes trailing slashes on Windows (#13105)
-- Fixed broken Help pane after navigating to code demo (#13263)
-- Fixed bug preventing Update Available from displaying (#13347)
-- Fixed bug causing dataframe help preview to fail for nested objects (#13291)
-- Fixed issue where changes to binary files were not presented in Git History view (#13126)
-- Fixed bug where clicking "Ignore Update" would fail to ignore the update (#13379)
-- Fixed bug preventing `HOME` from being modified in system init scripts (rstudio-pro:#4584)
-- Fixed issue with alignment of R argument names in Help pane (#13474)
-- Fixed issue where user was not warned of missing Rosetta installation on Apple silicon (#12791)
-- Fixed bug with modals disabling copy/paste (#13365)
-- Fixed issue with file opened twice when navigating `cli` package hyperlinks (#13134)
-- Fixed issue where column names weren't provided as completion candidates for DBI tables. (#12577)
-- Fixed an issue where parameter name completions were not provided within `dplyr` joins. (#13415)
-- Removed unnecessary files from install packages (rstudo-pro:#4943)
-- Fixed issue where R sessions containing large 'igraph' objects could become slow (#13489)
+#### RStudio
+- Fixed an issue preventing the object explorer from exploring httr request objects. (#13348)
+- RStudio will no longer attempt to automatically activate the default system installation of Python. (#13497)
+- Improved performance of R Markdown chunk execution for projects running on networked filesystems. (#8034)
+- Fixed an issue where underscores in file names were not displayed correctly in menu items. (#13662)
+- Fixed an issue where previewed plots were not rendered at the correct DPI. (#13387)
+- Fixed an issue where warnings could be emitted when parsing YAML options within R Markdown code chunks. (#13326)
+- Fixed an issue where inline YAML chunk options were not properly parsed from SQL chunks. (#13240)
+- Fixed an issue where help text in the autocompletion popup was not selectable. (#13674)
+- Fixed an issue where a file could be opened twice when debugging functions sourced from other directories. (#13719)
+- Fixed an issue preventing publishing standalone Quarto content from within larger Quarto projects. (#13637)
+- Fixed an issue that prevented RStudio from opening PDF vignettes from the Help pane. (#13041)
+- Inline chunk execution now respects YAML style plot options styled with hyphens. (#11708)
+- Fixed a bug where project options updated in the Project Options pane were not properly persisted in RStudio 2023.09.0. (#13757)
+- Improved screen reader support when navigating source files in the editor. [accessibility] (#7337)
+- Fixed viewing or blaming file on GitHub for a newly created branch. (#9798)
+- Fixed an issue on macOS where '-ne' was erroneously printed to the console with certain versions of Bash. (#13809)
+- Fixed an issue where attempts to open files containing non-ASCII characters from the Files pane could fail on Windows. (#13855, #12467)
+- Fixed an issue where color highlight for Console input could not be disabled. (#13118)
+- Fixed an issue that could cause the RStudio IDE to crash if a large amount of Console output was serialized with a suspended session. (#13857)
+- RStudio now records the deployment target for newly-published documents, even when deployment fails due to an error in the document. (#12707)
+- Fixed an issue where Find in Files results were not presented in rare cases. (#12657)
+- Fixed an issue that could cause errors to occur if an R Markdown document was saved while a chunk was running. (#13860)
+- Fixed an issue where console output could be dropped when rendering large ANSI links. (#13869)
+- Fixed an issue preventing users from copying code from the History pane. (#3219)
+- Fixed WSL terminals not starting on RStudio Desktop for Windows. (#13918)
+- Fixed an issue that prevented users from opening files and vignettes with non-ASCII characters in their paths. (#13886)
 
-### Performance
-- Improved performance of group membership tests (rstudio-pro:#4643)
-- Increased read buffer size for rserver proxy (rstudio-pro:#4764)
-
-### Accessibility Improvements
--
+#### Posit Workbench
+- Fixed opening job details in new windows more than once for Workbench jobs on the homepage. (rstudio/rstudio-pro#5179)
+- Fixed accessibility issues with empty Session and Project lists on the homepage. [accessibility] (rstudio/rstudio-pro#5214)
+- Fixed accessibility issues with Project controls on the homepage when not using launcher sessions. [accessibility] (rstudio/rstudio-pro#5215)
+- Fixed unlabeled input field in Rename Session modal dialog on the homepage. [accessibility] (rstudio/rstudio-pro#5178)
+- Fixed mismatched label on "Join session when ready" checkbox in New Session dialog. [accessibility] (rstudio/rstudio-pro#5221)
+- Fixed issue that caused start up crash in environments with encrypted database passwords. (rstudio-pro#5228)
+- Fixed an issue where Shift+Tab wouldn't wrap focus in the New Session dialog. [accessibility] (rstudio-pro#4488)
+- Fixed an issue where sessions couldn't be started with keyboard with Kubernetes or Slurm. [accessibility] (rstudio-pro#4360)
+- Fixed label on button for showing and hiding launcher details so it is available to screen reader. [accessibility] (rstudio-pro#5268)
+- Improved the accessible label on launcher job details buttons. [accessibility] (rstudio-pro#5270)
+- Fixed an issue where last sign in for user would be updated even if login fails due to license limits (rstudio-pro#5039)
 

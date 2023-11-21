@@ -1,0 +1,3 @@
+[submodule "dependencies/submodules/posit-databricks-ui"]
+	path = dependencies/submodules/posit-databricks-ui
+	url = https://github.com/rstudio/posit-databricks-ui.git

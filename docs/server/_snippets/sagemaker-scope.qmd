@@ -1,0 +1,3 @@
+- Studio Settings allow you to configure your Studio notebooks. 
+- These configuration options are outside of the scope of RStudio setup.
+- Click **Next** to continue.

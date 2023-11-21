@@ -57,6 +57,7 @@ import { activateWindow, focusedWebContents } from './window-utils';
 import { getenv } from '../core/environment';
 import { safeError } from '../core/err';
 import { userHomePathString } from '../core/user';
+import { detectRosetta } from './detect-rosetta';
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -124,8 +125,16 @@ export class GwtCallback extends EventEmitter {
     }
 
     ipcMain.on('desktop_browse_url', (event, url: string) => {
-      // TODO: review if we need additional validation of URL
-      void shell.openExternal(url);
+
+      // shell.openExternal() seems unreliable on Windows
+      // https://github.com/electron/electron/issues/31347
+      if (process.platform === 'win32' && url.startsWith('file:///')) {
+        const path = decodeURI(url).substring('file:///'.length).replaceAll('/', '\\');
+        desktop.openExternal(path);
+      } else {
+        void shell.openExternal(url);
+      }
+
     });
 
     ipcMain.handle(
@@ -949,6 +958,12 @@ export class GwtCallback extends EventEmitter {
         this.addMacOSVersionError();
       }
       return resolveTemplateVar(varName, this.errorPageData);
+    });
+
+    ipcMain.on('desktop_detect_rosetta', () => {
+      if (ElectronDesktopOptions().checkForRosetta()) {
+        detectRosetta();
+      }
     });
   }
 

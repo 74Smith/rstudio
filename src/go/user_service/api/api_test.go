@@ -23,6 +23,7 @@ import (
 	"log"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
@@ -78,6 +79,7 @@ type ApiSuite struct {
 
 func NewApiSuite(userDB db.DB) (*ApiSuite, error) {
 	router, err := NewRouter(userDB)
+	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "999")
 	return &ApiSuite{router, "", nil}, err
 }
 
@@ -364,7 +366,7 @@ func (suite *ApiSuite) TestBadSearchQueries(c *check.C) {
 	req := httptest.NewRequest("GET",
 		"http://localhost/Users?startIndex=a&count=100", nil)
 	res := httptest.NewRecorder()
-        
+
 	suite.Router.ServeHTTP(res, req)
 	json.NewDecoder(res.Result().Body).Decode(&e)
 	c.Check(res.Result().StatusCode, check.Equals, 400)

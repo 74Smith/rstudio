@@ -2,4 +2,6 @@
 title: Integrations
 ---
 
-Landing page for integrations.
+## Overview
+
+This section includes configuration recommendations for software commonly used with Posit Workbench. 

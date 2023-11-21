@@ -21,17 +21,27 @@
 /// <reference path="resource.ts" />
 /// <reference path="labeled-control.ts" />
 /// <reference path="resourceProfile.ts" />
+/// <reference path="databricks.ts" />
 
 class LauncherUI {
 
    private onLaunchSpecModified: (spec: LaunchSpec) => void;
    private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
+   private sessionPrereqs = { 
+     lang: true,
+     databricks: true
+   };
 
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string | (() => Promise<string>),
                readonly input: LaunchInput,
-               public uiOptions?: LauncherUIOptions) {
-      this.canStartSession = true;
+               public uiOptions?: LauncherUIOptions) { }
+
+   canStartSession() {
+     for (const key in this.sessionPrereqs) {
+       if (!this.sessionPrereqs[key]) { return false; }
+     }
+     return true;
    }
 
    /**
@@ -338,12 +348,35 @@ class LauncherUI {
 
          const controlVisibility = () => {
             const workbench = this.input.workbenches[this.workbench.selectedIndex];
-            const hide = workbench !== 'RStudio';
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
             awsRoleControl.host.style.display = hide ? 'none' : '';
             awsRoleControl.host.ariaHidden = `${hide}`;
          }
 
          this.workbench.addEventListener("change", controlVisibility)
+      }
+
+      // Create the Databricks Workspace control, if applicable
+      if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
+         this.databricksInstance = new DatabricksInstanceControl(
+            this.input.databricks_instances,
+            this.input.default_databricks_instance);
+
+         form.appendChild(this.databricksInstance.make(this.uiOptions));
+
+         this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
+
+         this.databricksInstance.onChange = () => {
+           const instance = this.databricksInstance.instance();
+            if (!instance) { 
+              this.sessionPrereqs.databricks = true;
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+              return;
+            }
+            this.sessionPrereqs.databricks = instance.authenticated;
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+
       }
 
       // Append the fieldset hosting cluster-specific options; empty for now.
@@ -449,8 +482,8 @@ class LauncherUI {
 
       // Get the currently selected workbench's default cluster image
       const workbenchObj = this.info.workbenches[workbench];
-      this.canStartSession = workbenchObj.lang?.available ?? true;
-      if (!this.canStartSession && workbenchObj.lang) {
+      this.sessionPrereqs.lang = workbenchObj.lang?.available ?? true;
+      if (!this.sessionPrereqs.lang && workbenchObj.lang) {
         let sessionName = workbench;
         if (sessionName === "RStudio") {
           sessionName += " Pro"
@@ -469,13 +502,13 @@ class LauncherUI {
         this.options.innerHTML = `
         </br>
         <p>
-        ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
-          Please contact your system administrator for assistance.
-          </p>
+          ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
+            Please contact your system administrator for assistance.
+        </p>
         </br>
         <p>
-        More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
-          </p>`;
+          More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
+        </p>`;
         // `
         // prevent vim/neovim syntax highlighting from breaking below this line
         // it doesn't play well with multi-line template literals
@@ -817,6 +850,11 @@ class LauncherUI {
            spec.aws_role = this.awsRole.value;
        }
 
+      // Populate the Databricks instance URL, if present
+      if (this.databricksInstance && !this.databricksInstance.isNone()) {
+         spec.databricks_instance = this.databricksInstance.instance().url;
+      }
+
       // Handle resource profiles and their interaction with limits.
       if (this.resourceProfile) {
          spec.resource_profile = this.resourceProfile.profile();
@@ -861,6 +899,7 @@ class LauncherUI {
    workbench: HTMLSelectElement;
    cluster: HTMLSelectElement;
    awsRole: HTMLSelectElement;
+   databricksInstance: DatabricksInstanceControl;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;
@@ -871,8 +910,6 @@ class LauncherUI {
    resourceProfile: ResourceProfileControl;
    limitElements: Array<LimitInput>;
    constraintControls: Array<PlacementControl>;
-
-   public canStartSession : boolean;
 }
 
 function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions) {

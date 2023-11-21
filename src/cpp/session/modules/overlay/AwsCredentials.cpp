@@ -143,6 +143,9 @@ void refreshCredentialsAsync()
 
 Error initialize()
 {
+   // AWS Credential forwarding is feature-gated by license tier.
+   // Gating occurs in the server so we don't make any gating checks here
+
    Error error = module_context::sourceModuleRFile("CloudCredentials.R");
    if (error)
    {

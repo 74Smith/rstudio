@@ -1,0 +1,99 @@
+/*
+ * FeatureGating.cpp
+ *
+ * Copyright (C) 2023 by Posit Software, PBC
+ *
+ * Unless you have received this program directly from Posit Software pursuant
+ * to the terms of a commercial license agreement with Posit Software, then
+ * this program is licensed to you under the terms of version 3 of the
+ * GNU Affero General Public License. This program is distributed WITHOUT
+ * ANY EXPRESS OR IMPLIED WARRANTY, INCLUDING THOSE OF NON-INFRINGEMENT,
+ * MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE. Please refer to the
+ * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
+ *
+ */
+
+#include <core/activation/Activation.hpp>
+
+#include <server/feature_gating/Gatekeeper.hpp>
+#include <server/session/ServerSessionRpc.hpp>
+
+namespace rstudio {
+namespace server {
+namespace gatekeeper {
+
+using namespace core;
+
+// Return warning message about invalid license tier
+std::string getLicenseTierWarning(core::gatekeeper::TierFeature feature)
+{
+   return gatekeeper().getFeatureRestrictedWarning(feature);
+}
+
+std::string getLicenseTierSimpleWarning(core::gatekeeper::TierFeature feature)
+{
+   return gatekeeper().getSimpleFeatureRestrictedText(feature);
+}
+
+// Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
+bool isFeatureAllowed(core::gatekeeper::TierFeature feature, bool logWarning)
+{
+   return gatekeeper().isFeatureAllowed(feature, logWarning);
+}
+
+bool isFeatureAllowed(core::gatekeeper::TierFeature feature, Error* pError)
+{
+   return gatekeeper().isFeatureAllowed(feature, pError);
+}
+
+void handleIsFeatureAllowed(const http::Request& request,
+                            http::Response* pResponse)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse feature_allowed RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   if (rpcRequest.params.getSize() == 0 || !rpcRequest.params[0].isString())
+   {
+      error = systemError(boost::system::errc::protocol_error,
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   std::string requestedFeature = rpcRequest.params[0].getString();
+   core::gatekeeper::TierFeature feature = core::gatekeeper::getTierFeatureForString(requestedFeature);
+   bool isAllowed = gatekeeper().isFeatureAllowed(feature, true);
+
+   json::JsonRpcResponse response;
+   response.setResult(isAllowed);
+   json::setJsonRpcResponse(response, pResponse);
+
+   LOG_DEBUG_MESSAGE("/feature_allowed RPC result for " + requestedFeature + ": " + (isAllowed ? "true" : "false"));
+}
+
+Error initialize()
+{
+   auto getIdToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleIsFeatureAllowed(pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
+   session_rpc::addHandler("/feature_allowed", getIdToken);
+
+   return Success();
+}
+
+} // namespace gatekeeper
+} // namespace server
+} // namespace rstudio

@@ -122,6 +122,44 @@ Error requestUpdatedToken(const std::string& endpoint,
    return parseTokenResponse(response, pResult);
 }
 
+Error exchangeCodeForToken(const std::string& endpoint,
+                           const std::string& clientId,
+                           const std::string& clientSecret,
+                           const std::string& redirectUri,
+                           const std::string& code,
+                           const std::string& codeVerifier,
+                           json::Object* pResult)
+{
+   http::URL url(endpoint);
+   http::Request request;
+   request.setHost(url.host());
+   request.setUri(endpoint);
+   request.setMethod("POST");
+   request.setHeader("Accept", "application/json");
+   request.setContentType("application/x-www-form-urlencoded");
+
+   std::string form = "grant_type=authorization_code&code=" + code +
+      "&code_verifier=" + codeVerifier + "&client_id=" + clientId;
+   if (!clientSecret.empty())
+   {
+      form += "&client_secret=" + clientSecret;
+   }
+   if (!redirectUri.empty())
+   {
+      form += "&redirect_uri=" + redirectUri;
+   }
+   request.setBody(form);
+
+   http::Response response;
+   Error error = http::sendSslRequest(url.host(), "443", true, request, &response);
+   if (error)
+   {
+      return error;
+   }
+
+   return parseTokenResponse(response, pResult);
+}
+
 Error parseTokenResponse(const http::Response& response, json::Object* pResult)
 {
    if (response.contentType().find("application/json") == std::string::npos)
@@ -188,11 +226,8 @@ Error parseTokenResponse(const http::Response& response, json::Object* pResult)
       return error;
    }
 
-   // These should all be present given that we're refreshing. See
-   // https://openid.net/specs/openid-connect-core-1_0.html#TokenResponse and
-   // https://www.rfc-editor.org/rfc/rfc6749#section-5.1
-   if (!result.hasMember("id_token") || !result.hasMember("refresh_token") ||
-       !result.hasMember("expires_in"))
+   // See https://www.rfc-editor.org/rfc/rfc6749#section-5.1
+   if (!result.hasMember("access_token") || !result.hasMember("token_type"))
    {
       return systemError(boost::system::errc::protocol_error,
                          "Received unexpected access token response format from the OAuth server: " +

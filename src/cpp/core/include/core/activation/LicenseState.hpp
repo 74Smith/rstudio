@@ -32,6 +32,18 @@ enum LicenseStatus
    LicenseExpired
 };
 
+/**
+ * @warning Don't change the order of these enums without careful consideration,
+ * because we use basic greater than/less than comparison when gating a feature
+ */
+enum LicenseTier
+{
+   RSPLegacy, // 0
+   Basic, // 1
+   Enhanced, // 2
+   Advanced // 3
+};
+
 struct LicenseState
 {
    // default state is unactivated
@@ -42,7 +54,9 @@ struct LicenseState
         leaseResponse(false),
         users(0),
         sessions(0),
-        launcherEnabled(false)
+        launcherEnabled(false),
+        tier(Advanced),
+        skuYear(2023)
    {
    }
 
@@ -63,6 +77,8 @@ struct LicenseState
       state.sessions = concurrentSessions;
       state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
+      state.tier = Advanced;
+      state.skuYear = 2023;
       return state;
    }
 
@@ -72,7 +88,9 @@ struct LicenseState
          uint32_t concurrentUsers,
          uint32_t concurrentSessions,
          bool launcherEnabled,
-         LicError code)
+         LicError code,
+         LicenseTier tier,
+         uint32_t skuYear)
    {
       LicenseState state;
       state.status = LicenseActivated;
@@ -82,6 +100,8 @@ struct LicenseState
       state.sessions = concurrentSessions;
       state.launcherEnabled = launcherEnabled;
       state.lastResponseCode = code;
+      state.tier = tier;
+      state.skuYear = skuYear;
       return state;
    }
 
@@ -131,6 +151,12 @@ struct LicenseState
 
    // whether or not the launcher is enabled
    bool launcherEnabled;
+
+   // the license tier, introduced in 2023.12.0
+   LicenseTier tier = LicenseTier::Advanced;
+
+   // the SKU year, introduced in 2023.12.0
+   uint32_t skuYear = 2023;
 };
 
 } // namespace activation

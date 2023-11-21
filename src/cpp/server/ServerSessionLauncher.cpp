@@ -44,6 +44,7 @@
 #include <monitor/MonitorConstants.hpp>
 
 #include <server/auth/ServerAuthHandler.hpp>
+#include <server/auth/ServerAuthHandlerOverlay.hpp>
 #include <server/ServerProcessMonitor.hpp>
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPasswordManager.hpp>
@@ -487,7 +488,12 @@ void getUserLicensingLimits(boost::shared_ptr<core::http::AsyncConnection> pConn
        limits["maxUsers"] = maxUsers;
        limits["maxSessions"] = maxSessions;
        limits["currentSessions"] = sessions.size();
-       limits["currentUsers"] = auth::handler::getActiveUserCount();
+       Error error;
+       size_t activeUsers;
+       std::tie(activeUsers, error) = auth::handler::overlay::getActiveUserCount();
+       limits["currentUsers"] = activeUsers;
+       if(error)
+          LOG_ERROR(error);
 
        json::JsonRpcResponse response;
        response.setResult(limits);
@@ -566,7 +572,7 @@ void getAllUsers(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 }
 
 void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
-                  const boost::function<Error(boost::asio::io_service&, const std::string&)>& func)
+                  const boost::function<Error(boost::asio::io_service&, const std::string&, bool)>& func)
 {
    json::JsonRpcRequest request;
    Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
@@ -579,7 +585,8 @@ void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    }
 
    std::string username;
-   error = json::readParams(request.params, &username);
+   bool force = false;
+   error = json::readParams(request.params, &username, &force);
    if (error)
    {
       LOG_ERROR(error);
@@ -591,7 +598,7 @@ void doUserAction(boost::shared_ptr<core::http::AsyncConnection>& pConnection,
    json::JsonRpcResponse response;
    json::Object result;
 
-   error = func(server()->ioService(), username);
+   error = func(server()->ioService(), username, force);
    if (error)
    {
       LOG_ERROR(error);

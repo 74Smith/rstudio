@@ -15,6 +15,8 @@
 /// Config struct that holds the config values
 pub struct Config {
     pub workbench_server_address: String,
+    pub admin_token_path: Option<String>,
+    pub user_token_path: Option<String>,
 }
 
 /// Parse a config string into a Config struct
@@ -41,6 +43,8 @@ impl Config {
     pub fn new(config_string: &str) -> Result<Config, String> {
         let mut config = Config {
             workbench_server_address: String::new(),
+            admin_token_path: None,
+            user_token_path: None,
         };
 
         for line in config_string.lines() {
@@ -55,9 +59,9 @@ impl Config {
             let value = split.next().ok_or("Invalid config line")?.trim();
 
             match key {
-                "server-address" => {
-                    config.workbench_server_address = value.to_string()
-                }
+                "server-address" => config.workbench_server_address = value.to_string(),
+                "admin-token-path" => config.admin_token_path = Some(value.to_string()),
+                "user-token-path" => config.user_token_path = Some(value.to_string()),
                 _ => continue,
             }
         }
@@ -79,12 +83,13 @@ mod tests {
         let config_string = "server-address=https://localhost";
         let config = Config::new(config_string).unwrap();
         assert_eq!(config.workbench_server_address, "https://localhost");
+        assert_eq!(config.admin_token_path, None);
+        assert_eq!(config.user_token_path, None);
     }
 
     #[test]
     fn test_ignore_invalid_keys() {
-        let config_string =
-            "server-address=https://localhost\ninvalid_key=invalid_value";
+        let config_string = "server-address=https://localhost\ninvalid_key=invalid_value";
         let config = Config::new(config_string).unwrap();
         assert!(config.workbench_server_address == "https://localhost");
     }
@@ -143,5 +148,20 @@ mod tests {
         let config_string = "# This is a comment\nserver-address=https://localhost";
         let config = Config::new(config_string).unwrap();
         assert_eq!(config.workbench_server_address, "https://localhost");
+    }
+
+    #[test]
+    fn test_set_auth_token_paths() {
+        let config_string = "server-address=https://localhost\nadmin-token-path=/path/to/admin/token\nuser-token-path=/path/to/user/token";
+        let config = Config::new(config_string).unwrap();
+        assert_eq!(config.workbench_server_address, "https://localhost");
+        assert_eq!(
+            config.admin_token_path,
+            Some("/path/to/admin/token".to_string())
+        );
+        assert_eq!(
+            config.user_token_path,
+            Some("/path/to/user/token".to_string())
+        );
     }
 }

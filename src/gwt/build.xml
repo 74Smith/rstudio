@@ -16,15 +16,16 @@
 <project name="client" default="build" basedir=".">
 
    <!-- configure dirs -->
-   <property name="src.dir" value="./src"/>        <!-- main Java sources -->
-   <property name="test.dir" value="./test"/>      <!-- Java sources for tests -->
-   <property name="www.dir" value="./www"/>        <!-- output folder for www artifacts (HTML, etc.) -->
-   <property name="build.dir" value="./bin"/>      <!-- output folder for compiled classes -->
-   <property name="lib.dir" value="./lib"/>        <!-- libraries (GWT, GIN, etc.) -->
-   <property name="tools.dir" value="./tools"/>    <!-- other tools -->
-   <property name="extras.dir" value="./extras"/>  <!-- extras: symbol maps, etc. -->
+   <property name="src.dir" location="./src"/>        <!-- main Java sources -->
+   <property name="test.dir" location="./test"/>      <!-- Java sources for tests -->
+   <property name="www.dir" location="./www"/>        <!-- output folder for www artifacts (HTML, etc.) -->
+   <property name="build.dir" location="./bin"/>      <!-- output folder for compiled classes -->
+   <property name="lib.dir" location="./lib"/>        <!-- libraries (GWT, GIN, etc.) -->
+   <property name="tools.dir" location="./tools"/>    <!-- other tools -->
+   <property name="extras.dir" location="./extras"/>  <!-- extras: symbol maps, etc. -->
    <property name="gwt.xmx" value="-Xmx1536M"/>    <!-- set maximum Java heap size -->
    <property name="gwt.xss" value="-Xss16M"/>      <!-- set java thread stack size -->
+   <property name="submodules.dir" location="../../dependencies/submodules"/> <!-- git submodules location -->
 
    <taskdef name="jscomp"
             classname="com.google.javascript.jscomp.ant.CompileTask"
@@ -83,10 +84,34 @@
       <echo>Concatenated acesupport files to 'acesupport.js'</echo>
    </target>
 
-   <!-- panmirror typescript library -->
    <!-- ensure version matches RSTUDIO_NODE_VERSION -->
-   <property name="node.version" value="16.14.0"/>
-   <property name="node.dir" value="../../dependencies/common/node/${node.version}"/>
+   <property name="node.version" value="18.18.2"/>
+   <property name="node.dir" location="../../dependencies/common/node/${node.version}"/>
+
+   <!-- use npm from system but will prefer npm from dependencies if available -->
+   <condition property="npm.bin" value="npm">
+      <not>
+         <os family="windows" />
+      </not>
+   </condition>
+   <available
+           property="npm.bin"
+           value="${node.dir}/bin/npm"
+           file="${node.dir}/bin/npm"/>
+   <condition property="npm.bin" value="${node.dir}/bin/npm">
+      <os family="windows" />
+   </condition>
+   <!-- use npm from /opt/rstudio-tools if installed (typical for Docker) -->
+   <available
+           property="npm.bin"
+           value="/opt/rstudio-tools/dependencies/common/node/${node.version}/bin/npm"
+           file="/opt/rstudio-tools/dependencies/common/node/${node.version}/bin/npm"/>
+   <!-- use yarn from c:/rstudio-tools if installed (typical for Docker on Windows) -->
+   <available
+           property="npm.bin"
+           value="c:\rstudio-tools\dependencies\common\node\${node.version}\npm.cmd"
+           file="c:\rstudio-tools\dependencies\common\node\${node.version}\npm.cmd"/>
+
    <!-- use yarn from system but will prefer yarn from dependencies if available -->
    <condition property="yarn.bin" value="yarn">
      <not>
@@ -111,6 +136,7 @@
       value="c:\rstudio-tools\dependencies\common\node\${node.version}\node_modules\yarn\bin\yarn.cmd"
       file="c:\rstudio-tools\dependencies\common\node\${node.version}\node_modules\yarn\bin\yarn.cmd"/>
 
+   <!-- panmirror typescript library -->
    <property name="panmirror.dir" value="./lib/quarto/apps/panmirror"/>
    <property name="panmirror.build.dir" value="./www/js/panmirror"/>
 
@@ -126,8 +152,18 @@
       file="c:\rstudio-tools\src\gwt\lib\quarto\apps\panmirror"/>
 
    <target name="panmirror" description="Compile panmirror library">
+
+      <!-- Make sure a default value for panmirror.minify is set -->
+      <condition property="panmirror.minify" value="true">
+         <not>
+            <isset property="panmirror.minify" />
+         </not>
+      </condition>
+
       <echo message="yarn location: ${yarn.bin}"/>
       <echo message="panmirror location: ${panmirror.dir}"/>
+      <echo message="panmirror minify: ${panmirror.minify}"/>
+
       <mkdir dir="${panmirror.build.dir}"/>
       <exec executable="${yarn.bin}" dir="${panmirror.dir}" resolveexecutable="true" failonerror="true">
          <arg value="install"/>
@@ -136,11 +172,46 @@
       </exec>
       <exec executable="${yarn.bin}" dir="${panmirror.dir}" resolveexecutable="true" failonerror="true">
          <arg value="build"/>
+         <arg value="--minify"/>
+         <arg value="${panmirror.minify}"/>
+         <arg value="--sourcemap"/>
+         <arg value="true"/>
          <env key="PANMIRROR_OUTDIR" value="dist-rstudio"/>
       </exec>
       <copy todir="${panmirror.build.dir}">
          <fileset dir="${panmirror.dir}/dist-rstudio"/>
       </copy>
+   </target>
+
+   <property name="databricks.dir" location="${submodules.dir}/posit-databricks-ui"/>
+
+   <target name="databricks" description="Compile Databricks UI" depends="databricks-init,databricks-install">
+      <echo message="posit-databricks-ui location: ${databricks.dir} ${src.dir}"/>
+      <exec executable="${npm.bin}" dir="${databricks.dir}">
+         <env key="VITE_OUTDIR"
+              value="${www.dir}/js/databricks"/>
+         <env key="VITE_BASE"
+              value="js/databricks"/>
+         <arg value="run"/>
+         <arg value="build"/>
+         <arg value="--"/>
+         <arg value="--emptyOutDir"/>
+      </exec>
+   </target>
+
+   <target name="databricks-install">
+      <echo message="npm location: ${npm.bin}"/>
+      <exec executable="${npm.bin}" dir="${databricks.dir}">
+         <arg value="ci"/>
+      </exec>
+   </target>
+
+   <target name="databricks-init">
+      <exec executable="git">
+         <arg value="submodule"/>
+         <arg value="update"/>
+         <arg value="--init"/>
+      </exec>
    </target>
 
    <target name="javac" description="Compile java source">
@@ -171,7 +242,7 @@
       </copy>
    </target>
 
-   <target name="gwtc" depends="ext,javac" description="GWT compile to JavaScript">
+   <target name="gwtc" depends="ext,javac,databricks" description="GWT compile to JavaScript">
       <antcall target="panmirror">
          <param name="panmirror.target" value="ide-dist"/>
       </antcall>
@@ -224,6 +295,7 @@
       <antcall target="codeserver">
          <param name="gwt.main.module" value="org.rstudio.studio.RStudioDesktopSuperDevMode"/>
          <param name="panmirror.target" value="ide-dev"/>
+         <param name="panmirror.minify" value="false"/>
       </antcall>
    </target>
 
@@ -232,6 +304,7 @@
       <antcall target="codeserver">
          <param name="gwt.main.module" value="org.rstudio.studio.RStudioSuperDevMode"/>
          <param name="panmirror.target" value="ide-dev"/>
+         <param name="panmirror.minify" value="false"/>
       </antcall>
    </target>
 
@@ -239,10 +312,11 @@
       <antcall target="codeserver">
          <param name="gwt.main.module" value="org.rstudio.studio.RStudioSuperDevMode"/>
          <param name="panmirror.target" value="ide-dev-watch"/>
+         <param name="panmirror.minify" value="false"/>
       </antcall>
    </target>
 
-   <target name="codeserver" depends="acesupport,javac" description="Run GWT devmode code server">
+   <target name="codeserver" depends="acesupport,javac,databricks" description="Run GWT devmode code server">
       <antcall target="panmirror">
          <param name="panmirror.target" value="${panmirror.target}"/>
       </antcall>
@@ -358,7 +432,7 @@
 
    <target name="generate-i18n" depends="i18n-unix, i18n-windows" description="Generates i18n for Command and Menu constants" />
 
-   <target name="build" depends="generate-i18n, gwtc" description="Build this project" />
+   <target name="build" depends="generate-i18n,databricks,gwtc" description="Build this project" />
 
    <target name="clean" description="Cleans this project">
       <delete dir="${build.dir}" failonerror="false" />

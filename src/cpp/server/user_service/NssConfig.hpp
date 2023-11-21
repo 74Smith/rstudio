@@ -23,7 +23,51 @@ namespace server {
 namespace user_service {
 namespace nss {
 
-core::Error validateConfig(const std::string& config);
+static constexpr const char* kNssDefaultAdminTokenPath = "/etc/rstudio/admin_token";
+static constexpr const char* kNssDefaultUserTokenPath = "/etc/rstudio/user_token";
+
+struct NssConfig
+{
+   std::string serverAddress;
+   std::string adminTokenPath;
+   std::string userTokenPath;
+};
+
+/**
+ * Validates the given nsswitch configuration and returns
+ * an error if it is invalid.
+ *
+ * @param config The nsswitch configuration to validate.
+ *
+ * @return An Error object representing any validation errors
+ * encountered, or Success if the configuration is valid.
+ */
+core::Error validateNsswitchConfig(const std::string& config);
+
+/**
+ * Validates the given workbench configuration and returns an
+ * error if it is invalid.
+ *
+ * @param config The workbench configuration to validate.
+ *
+ * @return An Error object representing any validation errors
+ * encountered, or Success if the configuration is valid.
+ */
+core::Error validateWorkbenchConfig(const std::string& config);
+
+/**
+ * Validates the given workbench configuration and returns an
+ * error if it is invalid.
+ *
+ * @param config The workbench configuration to validate.
+ * @param pNssConfig A pointer to an NssConfig object to
+ * populate with the parsed configuration.
+ *
+ * @return An Error object representing any validation errors
+ * encountered, or Success if the configuration is valid.
+ */
+core::Error validateWorkbenchConfig(const std::string& config,
+                                    NssConfig* pNssConfig);
 
 } // namespace nss
 } // namespace user_service

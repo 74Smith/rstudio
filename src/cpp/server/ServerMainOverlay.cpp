@@ -41,11 +41,13 @@
 
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
+#include "databricks/ServerDatabricksAuth.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
 #include "ServerSessionLauncher.hpp"
 #include "ServerMonitor.hpp"
+#include "ServerMetrics.hpp"
 #include "user_service/UserService.hpp"
 #include "ServerHealthCheck.hpp"
 #include "ServerSessionExec.hpp"
@@ -60,6 +62,7 @@
 #include "workspaces/Workspaces.hpp"
 #include "workbench-api/ExternalAPI.hpp"
 
+#include <server/feature_gating/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerUriHandlers.hpp>
@@ -178,11 +181,6 @@ void getDesktopSessionLaunchInfo(const http::Request& request,
 
 } // anonymous namespace
 
-// forward-declare for Workbench-specific metrics initialization
-namespace metrics {
-Error initialize();
-} // metrics
-
 Error initialize()
 {
    // create global sessions directory
@@ -227,6 +225,7 @@ Error initialize()
    ExecBlock exec;
    exec.addFunctions()
       (server::activation::initialize)
+      (server::gatekeeper::initialize)
       (server::multi_session::initialize)
       (server::workspaces::initialize)
       (server::job_launcher::initialize)
@@ -254,6 +253,7 @@ Error initialize()
       (server::external_api::initialize)
       (server::vscode::initialize)
       (metrics::initialize)
+      (databricks::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }
@@ -294,6 +294,9 @@ bool reloadConfiguration()
    if (!activation::reloadConfiguration())
       success = false;
 
+   if (!databricks::reloadConfiguration())
+      success = false;
+
    return success;
 }
 
@@ -316,6 +319,10 @@ bool requireLocalR()
    return !getServerBoolOption(kLauncherSessionsEnabled);
 }
 
+bool isLoadBalanced()
+{
+  return load_balancer::isLoadBalanced();
+}
 } // namespace overlay
 } // namespace server
 } // namespace rstudio

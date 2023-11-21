@@ -104,7 +104,7 @@ if(WIN32)
 endif()
 
 # include files
-file(GLOB_RECURSE SESSION_HEADER_FILES "*.h*")
+file(GLOB_RECURSE SESSION_HEADER_FILES CONFIGURE_DEPENDS "*.h*")
 
 
 # source files
@@ -366,6 +366,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/AdminNotification.cpp
       modules/overlay/JobLauncher.cpp
       modules/overlay/AwsCredentials.cpp
+      modules/overlay/SessionDatabricks.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
       SessionOptionsOverlay.gen.cpp
@@ -406,7 +407,7 @@ else()
 endif()
 
 # R files
-file(GLOB_RECURSE SESSION_R_FILES "modules/*.R")
+file(GLOB_RECURSE SESSION_R_FILES CONFIGURE_DEPENDS "modules/*.R")
 
 # test files
 if (RSTUDIO_UNIT_TESTS_ENABLED)
@@ -748,7 +749,9 @@ if(NOT RSTUDIO_SESSION_WIN32 AND NOT RSESSION_ALTERNATE_BUILD)
       else()
          install(DIRECTORY "${RSTUDIO_DEPENDENCIES_QUARTO_DIR}"
                DESTINATION "${RSTUDIO_INSTALL_BIN}"
-               USE_SOURCE_PERMISSIONS)
+               USE_SOURCE_PERMISSIONS
+               PATTERN ".gitignore"
+               EXCLUDE)
       endif()
    else()
       install(DIRECTORY "${RSTUDIO_DEPENDENCIES_PANDOC_DIR}/"
