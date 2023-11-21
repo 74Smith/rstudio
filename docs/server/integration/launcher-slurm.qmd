@@ -186,7 +186,7 @@ and that its location may be changed by setting `r-versions-path=<shared directo
 in `rserver.conf`.
 
   :::{.callout-note}
-  For more information on using Launcher and Slurm with multiple versions of R and module loading, refer to the [Multiple Versions of R and Module Loading](../../job_launcher/slurm_plugin.html#multiple-versions-of-r-and-module-loading) section of the Workbench Launcher Administration Guide and the [R Versions](../../r/configuring_default.html) section
+  For more information on using Launcher and Slurm with multiple versions of R and module loading, refer to the [Multiple Versions of R and Module Loading](../../job_launcher/slurm_plugin.qmd#multiple-versions-of-r-and-module-loading) section of the Workbench Launcher Administration Guide and the [R Versions](../../r/configuring_default.qmd) section
   of the Workbench Administration Guide.
   :::
 
