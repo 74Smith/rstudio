@@ -254,6 +254,8 @@ website:
                 href: integration/configure-sagemaker.qmd
           - text: "Amazon EFS"
             href: integration/amazon-efs.qmd
+          - text: "Using Multiple Python Versions"
+            href: integration/jupyter-multiple-python-versions.qmd
       - text: "---"
       - section: "Tutorial API"
         contents:
