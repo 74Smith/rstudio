@@ -234,6 +234,10 @@ website:
             href: "integration/index.qmd"
           - text: "Reticulate"
             href: integration/reticulate.qmd
+          - section: Resource Managers
+            contents:
+              - text: "Integrating with Kubernetes"
+                href: integration/launcher-kubernetes.qmd
           - section: "Jupyter Notebooks"
             contents:
               - text: "Single Server"
