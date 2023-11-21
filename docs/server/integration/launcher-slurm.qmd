@@ -309,7 +309,7 @@ $ sudo rstudio-launcher restart
 
 For more information on Workbench and Launcher, refer to the following
 reference documentation, see the [Launcher section in the Workbench Administration
-Guide](../../job_launcher/job_launcher.html).
+Guide](../../job_launcher/job_launcher.qmd).
 
 ## Troubleshooting Workbench and Slurm
 
