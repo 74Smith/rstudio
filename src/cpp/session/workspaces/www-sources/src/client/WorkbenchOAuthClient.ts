@@ -35,22 +35,34 @@ export class WorkbenchOAuthClient {
     params.set('redirect_uri', this.serverUrl + '/oauth_redirect_callback');
 
     const win = window.open(this.authUrl + '?' + params, '_blank');
-    let resolver = (error = '') => { error; };
+
     let timerId = -1;
+
+    // deferred promise pattern
+    let resolver = (error = '') => { error; };
     const deferred = new Promise<string | undefined>(resolve => { 
       resolver = resolve; 
       // contingency for if it takes too long
+      // this could happen if, for whatever reason, the redirects invalidate
+      // our ability to use the window handle as we expect to be able to
       timerId = window.setTimeout(() => { resolver(''); }, 10_000);
     });
+
+    // use the window handle to listen for incoming messages posted within
+    // the window itself. This will let us know when the page has loaded,
+    // because our OAuth completed page includes a `postMessage` call
     win?.addEventListener('message', evt => {
       if (!evt.isTrusted) { return; }
       if (evt.data.prefix !== 'oauth2_auth_complete') { return; }
       window.clearTimeout(timerId);
+
+      // remotely resolve the deferred promise
       resolver(evt.data.result === 'succeeded' ? '' : evt.data.message);
     });
 
-    // Wait a bit to give the user a chance to click through the authorization
-    // process.
+    // Wait for the deferred promise to be resolved either by the auth
+    // completed page or by the timeout after ten seconds.
+    // Any truthy (non-empty) string is treated as an error
     const result = await deferred;
     if (result) {
       throw Error(result);
