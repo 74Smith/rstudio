@@ -2024,8 +2024,9 @@ void constructJob(const std::string& sessionUrl,
       }
    }
 
-   // Support for setting the Databricks instance for a given session.
-   if (!launchParams.databricksInstance().empty())
+   // Support for setting the Databricks instance for RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.databricksInstance().empty() && !isJupyter)
    {
       pJob->args.push_back("--databricks-instance");
       pJob->args.push_back(launchParams.databricksInstance());
