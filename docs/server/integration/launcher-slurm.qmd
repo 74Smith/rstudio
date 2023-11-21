@@ -62,7 +62,7 @@ Verify that it runs successfully on the Slurm cluster.
 
 ## Step 1. Install Workbench on one Slurm node {#install-workbench-on-one-slurm-node}
 
-You can [install Workbench](../../getting_started/installation.html) on any Slurm node that
+You can [install Workbench](../../getting_started/installation.qmd) on any Slurm node that
 has access to the Slurm tooling such as `sbatch`, `srun`, `sinfo`, etc. This can
 be a Slurm login/submission node, controller node, or compute node.
 
