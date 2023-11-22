@@ -334,7 +334,7 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
          if (hasOtherAccess(currentDir.getParent()))
          {
             LOG_DEBUG_MESSAGE("Not adding parent dir acl, found --x for all users for: " + currentDir.getAbsolutePath());
-            continue;
+            break;
          }
          else
             LOG_DEBUG_MESSAGE("Current dir has other --x but parent does not so adding acls anyway for: " + currentDir.getAbsolutePath());
