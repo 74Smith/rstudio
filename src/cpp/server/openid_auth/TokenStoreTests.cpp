@@ -41,8 +41,9 @@ void run(boost::shared_ptr<IConnection> connection)
    const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(60);
 
-   connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                          "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+   connection->executeStr(
+       "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+       "VALUES ('nobody@test.com', 'nobody', '2023-02-14T19:10:20.030951Z')");
 
    GIVEN("An initialized database connection")
    {
@@ -527,8 +528,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       handleListAwsRoles("nobody", req, &resp, connection);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
@@ -548,8 +551,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -591,8 +596,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -625,8 +632,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       json::Array roles, params;
       roles.push_back("arn:aws:iam::1234567890:role/test");
@@ -676,8 +685,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -706,8 +717,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -773,9 +786,9 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       std::string username = "nobody";
       database::Query selectQuery = connection->query(
          "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
-         "FROM licensed_users WHERE user_name = :user_name "
+         "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
             "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
-            .withInput(username);
+            .withInput(username).withInput(username);
       Error error = connection->execute(selectQuery, rows);
       bool hasRows = false;
       for (const auto& row : rows)
@@ -797,8 +810,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       json::Array params;
       params.push_back("https://storage.azure.com/");
