@@ -237,6 +237,129 @@ client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
       expect_true(error);
    }
 
+   test_that("Azure instance sets isAzure and scopes")
+   {
+      std::string testConfig = R"(
+[azure]
+url=https://adb-1234567890.12.azuredatabricks.net
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+)";
+
+      DatabricksConfig config;
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      const auto& instances = config.getInstances();
+      expect_true(instances.size() == 1);
+      auto it = instances.begin();
+      expect_true(it->isAzure);
+      expect_true(it->scopes.size() == 2);
+      expect_true(it->scopes.count("2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/user_impersonation") == 1);
+      expect_true(it->scopes.count("offline_access") == 1);
+   }
+
+   test_that("Azure instance sets isAzure and scopes (databricks.azure.cn)")
+   {
+      std::string testConfig = R"(
+[azure]
+url=https://adb-1234567890.12.databricks.azure.cn
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+)";
+
+      DatabricksConfig config;
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      const auto& instances = config.getInstances();
+      expect_true(instances.size() == 1);
+      auto it = instances.begin();
+      expect_true(it->isAzure);
+      expect_true(it->scopes.size() == 2);
+      expect_true(it->scopes.count("2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/user_impersonation") == 1);
+      expect_true(it->scopes.count("offline_access") == 1);
+   }
+
+   test_that("Azure instance sets isAzure and scopes (databricks.azure.us)")
+   {
+      std::string testConfig = R"(
+[azure]
+url=https://adb-1234567890.12.databricks.azure.us
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+)";
+
+      DatabricksConfig config;
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      const auto& instances = config.getInstances();
+      expect_true(instances.size() == 1);
+      auto it = instances.begin();
+      expect_true(it->isAzure);
+      expect_true(it->scopes.size() == 2);
+      expect_true(it->scopes.count("2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/user_impersonation") == 1);
+      expect_true(it->scopes.count("offline_access") == 1);
+   }
+
+   test_that("Can return serialized scopes for Azure instance")
+   {
+      std::string testConfig = R"(
+[azure]
+url=https://adb-1234567890.12.azuredatabricks.net
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+)";
+
+      DatabricksConfig config;
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      std::string scopes;
+      auto hasScopes = config.getInstanceScopes("https://adb-1234567890.12.azuredatabricks.net/oidc", &scopes);
+      expect_true(hasScopes);
+      expect_true(scopes == "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/user_impersonation");
+   }
+
+   test_that("Can return serialized scopes for non Azure instance")
+   {
+      std::string testConfig = R"(
+[aws]
+url=https://my-databricks-instance.com
+client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
+)";
+
+      DatabricksConfig config;
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      std::string scopes;
+      auto hasScopes = config.getInstanceScopes("https://my-databricks-instance.com/oidc", &scopes);
+      expect_true(hasScopes);
+      expect_true(scopes == "all-apis offline_access");
+   }
+
+   test_that("Can configure oidc endpoints for instance")
+   {
+      std::string testConfig = R"(
+[azure]
+url=https://adb-1234567890.12.azuredatabricks.net
+client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
+)";
+
+      DatabricksConfig config;
+      const auto errors = config.load(testConfig);
+      expect_true(!errors);
+      const auto& instances = config.getInstances();
+      expect_true(instances.size() == 1);
+
+      // configure oidc endpoints
+      config.configureOidcEndpoints(
+          [](const DatabricksInstance& instance)
+          {
+             return OidcEndpoints{
+                 "https://login.microsoftonline.com/common/oauth2/v2.0/"
+                 "authorize",
+                 "https://login.microsoftonline.com/common/oauth2/v2.0/token"};
+          });
+
+      auto it = instances.begin();
+      expect_true(it->oidcEndpoints.authUrl == "https://login.microsoftonline.com/common/oauth2/v2.0/authorize");
+      expect_true(it->oidcEndpoints.tokenUrl == "https://login.microsoftonline.com/common/oauth2/v2.0/token");
+   }
+
    test_that("Test toJson()")
    {
       std::string testConfig = R"(
