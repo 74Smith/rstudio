@@ -15,7 +15,7 @@
 
 package org.rstudio.studio.client.workbench.views.databricks.model;
 
-public class DatabricksMessageMethod {
+public final class DatabricksMessageMethod {
     public static final String DATABRICKS_RPC_PREFIX = "databricks-ui-";
     public static final String INIT = DATABRICKS_RPC_PREFIX + "init";
     public static final String THEME = DATABRICKS_RPC_PREFIX + "theme";

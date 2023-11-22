@@ -22,6 +22,7 @@ import com.google.inject.Inject;
 import java.util.HashMap;
 
 import org.rstudio.core.client.widget.ModalDialog;
+import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.studio.client.common.HelpLink;
 import org.rstudio.studio.client.workbench.views.connections.model.ConnectionOptions;
@@ -40,9 +41,13 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
 
    public DatabricksConnectionDialog(DatabricksNewConnectionRequestParams params,
                                      NewConnectionContext context,
-                                     ProgressOperationWithInput<ConnectionOptions> operation)
+                                     ProgressOperationWithInput<ConnectionOptions> operation,
+                                     Operation cancelOperation)
    {
-      super(constants_.databricksNewConnectionForCluster(params.getClusterName()), Roles.getDialogRole(), operation);
+      super(constants_.databricksNewConnectionForCluster(params.getClusterName()),
+            Roles.getDialogRole(),
+            operation,
+            cancelOperation);
 
       // There should only be one connections item in the context at this time.
       // If there are more, we'll need to support adding a "page" for each
