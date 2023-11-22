@@ -24,8 +24,10 @@ NFS4DOMAIN=us-west-2.compute.internal
 PRINCIPAL_TYPE=username
 
 # group all users are in
+#SHARED_GROUP=rstudio-users
 SHARED_GROUP=docker
-UNSHARED_GROUP=jeff
+# group only USR1 is in
+UNSHARED_GROUP=$USR1
 
 if command -v nfs4_getfacl &> /dev/null; then
    NFSVERS=nfsv4
@@ -37,7 +39,7 @@ else
 fi
 
 # modes for perms on the root dir
-DIR_MODE=3
+DIR_MODE=4
 
 while getopts ':d:34' opt; do
   case "$opt" in
@@ -84,6 +86,10 @@ elif [ "$DIR_MODE" == "2" ] ; then
 elif [ "$DIR_MODE" == "3" ] ; then
    chmod 770 $BASE
    chgrp ${UNSHARED_GROUP} $BASE
+# Root has other perms - --x acls needed
+elif [ "$DIR_MODE" == "4" ] ; then
+   chmod 771 $BASE
+   chgrp ${UNSHARED_GROUP} $BASE
 # Root has other perms - --x acls needed 
 else
    chmod 755 $BASE
@@ -105,6 +111,22 @@ newDir()
    rm -rf $1
    mkdir $1
    chmod 700 $1
+   chown $2 $1
+}
+
+new777Dir()
+{
+   rm -rf $1
+   mkdir $1
+   chmod 777 $1
+   chown $2 $1
+}
+
+new711Dir()
+{
+   rm -rf $1
+   mkdir $1
+   chmod 711 $1
    chown $2 $1
 }
 
@@ -242,8 +264,92 @@ test2()
    echo "--- Successfully removed acls for $USR2 to $proj_dir ---"
 }
 
+# Test for issue #5309
+# test with a parent700(rwx------)/subdir(rwxrwxrwx)/ project directory adding and removing acls
+test3()
+{
+   local parent_dir="${BASE}/${USR1}-parent700"
+   newDir ${parent_dir} $USR1
+
+   local sub_dir="${BASE}/${USR1}-parent700/subdir777"
+   new777Dir ${sub_dir} $USR1
+
+   local proj_dir="${BASE}/${USR1}-parent700/subdir777/proj"
+   newProjDir ${proj_dir} $USR1
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
+
+   printAcls $parent_dir
+
+   testProjAclsForUser $proj_dir $USR1
+   testProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   testDirAclsForUser $parent_dir $USR1
+   testDirAclsForUser $parent_dir $USR2
+
+   echo "--- Successfully added acls for $USR2 to $proj_dir ---"
+
+   removeAcls ${USR1_UID} $proj_dir
+   #printAcls $proj_dir
+   #printAcls $BASE
+
+   echo "Removed acls"
+
+   testProjAclsForUser $proj_dir $USR1
+
+   echo "test proj acls"
+   testNoProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   echo "--- Successfully removed acls for $USR2 to $proj_dir ---"
+}
+
+# Test for issue #5309
+# test with a parent711(rwx--x--x)/subdir711(rwx--x--x)/ project directory adding and removing acls
+test4()
+{
+   local parent_dir="${BASE}/${USR1}-parent711"
+   new711Dir ${parent_dir} $USR1
+
+   local sub_dir="${BASE}/${USR1}-parent711/subdir711"
+   new711Dir ${sub_dir} $USR1
+
+   local proj_dir="${BASE}/${USR1}-parent711/subdir711/proj"
+   newProjDir ${proj_dir} $USR1
+
+   addAclsForUser ${USR1_UID} $proj_dir $USR2
+
+   printAcls $parent_dir
+
+   testProjAclsForUser $proj_dir $USR1
+   testProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   testDirAclsForUser $parent_dir $USR1
+   testDirAclsForUser $parent_dir $USR2
+
+   echo "--- Successfully added acls for $USR2 to $proj_dir ---"
+
+   removeAcls ${USR1_UID} $proj_dir
+   #printAcls $proj_dir
+   #printAcls $BASE
+
+   echo "Removed acls"
+
+   testProjAclsForUser $proj_dir $USR1
+
+   echo "test proj acls"
+   testNoProjAclsForUser $proj_dir $USR2
+   testNoProjAclsForUser $proj_dir $USR3
+
+   echo "--- Successfully removed acls for $USR2 to $proj_dir ---"
+}
+
 test1
 test2
+test3
+test4
 
 echo "---- All tests passed ----"
 

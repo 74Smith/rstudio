@@ -223,6 +223,25 @@ Error createAcl(const std::vector<AclPermission>& userPerm,
 }
 
 
+// Does the dir have --x access for all parent dirs (i.e. so 'ls dir' works for any user
+bool hasOtherAccess(const FilePath& startDir)
+{
+   FilePath currentDir = startDir;
+   do
+   {
+      struct stat dirStat;
+      if (::lstat(currentDir.getAbsolutePath().c_str(), &dirStat) == -1)
+         return false;
+      if (!(dirStat.st_mode & S_IXOTH))
+         return false;
+      currentDir = currentDir.getParent();
+      if (currentDir.isEmpty() || currentDir.getAbsolutePath() == "/")
+         break;
+   } while (true);
+   return true;
+}
+
+
 // This routine ensures that users who are in a project's ACL list are able
 // to switch to its directory, by recomputing the ACLs on each of its parent
 // directories (up to the owner's home directory). For instance, suppose 
@@ -312,8 +331,13 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
       // this directory, we'll have it for its parent directories as well
       if (currentDirStat.st_mode & S_IXOTH)
       {
-         LOG_DEBUG_MESSAGE("Not adding parent dir acl, found --x for all users for: " + currentDir.getAbsolutePath());
-         break;
+         if (hasOtherAccess(currentDir.getParent()))
+         {
+            LOG_DEBUG_MESSAGE("Not adding parent dir acl, found --x for all users for: " + currentDir.getAbsolutePath());
+            continue;
+         }
+         else
+            LOG_DEBUG_MESSAGE("Current dir has other --x but parent does not so adding acls anyway for: " + currentDir.getAbsolutePath());
       }
 
       gid_t currentDirGid;
