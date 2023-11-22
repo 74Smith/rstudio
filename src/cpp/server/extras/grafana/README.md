@@ -31,8 +31,8 @@ RestartSec=5
 TimeoutStopSec=300
 WorkingDirectory=/opt/prometheus
 EnvironmentFile=/etc/default/prometheus
-ExecStart=/opt/prometheus/prometheus $OPTIONS
-ExecReload=/bin/kill -HUP $MAINPID
+ExecStart=/opt/prometheus/prometheus \$OPTIONS
+ExecReload=/bin/kill -HUP \$MAINPID
 
 [Install]
 WantedBy=multi-user.target
