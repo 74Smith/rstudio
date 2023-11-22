@@ -36,9 +36,6 @@ class DatabricksInstanceControl {
          option.value = instance.url;
          const instanceDisplayName = instance.display_name ?? prettifyName(instance.name);
          option.text = instanceDisplayName + ' (' + instance.url + ')'; 
-         if (this.defaultInstance === instance.url) {
-            option.selected = true;
-         }
          select.add(option);
       }
 
@@ -46,6 +43,9 @@ class DatabricksInstanceControl {
       option.value = 'None';
       option.text = 'None';
       select.add(option);
+      if (this.defaultInstance !== null) {
+         select.value = this.defaultInstance || 'None';
+      }
 
       let button = <HTMLButtonElement> document.createElement('button');
       button.className = 'btn btn-primary';
@@ -104,7 +104,7 @@ class DatabricksInstanceControl {
    }
 
    isNone(): boolean {
-      return this.select?.value === 'None' ?? false;
+      return this.select?.value ? this.select.value === "None" : true;
    }
 
    instance(): DatabricksInstance | null {

@@ -733,7 +733,6 @@ export default class HomepageClient extends EventTarget {
 
     const roles: string[] = result.role_arns ?? [];
     roles.sort((a:string, b:string) => a.localeCompare(b));
-    roles.push('None'); // Always give users a way to opt out.
     return roles;
   }
 
