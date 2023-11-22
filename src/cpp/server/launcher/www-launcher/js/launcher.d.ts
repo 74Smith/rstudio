@@ -236,10 +236,10 @@ declare class DatabricksInstanceControl {
     private restyle;
     private setError;
     private instances;
-    private select;
     private button;
     private span;
     private error;
+    private select;
     onChange: () => void;
 }
 declare class LauncherUI {

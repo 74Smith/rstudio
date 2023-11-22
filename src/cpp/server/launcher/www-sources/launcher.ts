@@ -358,16 +358,21 @@ class LauncherUI {
 
       // Create the Databricks Workspace control, if applicable
       if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
-         this.databricksInstance = new DatabricksInstanceControl(
+         const databricksInstance = new DatabricksInstanceControl(
             this.input.databricks_instances,
             this.input.default_databricks_instance);
 
-         form.appendChild(this.databricksInstance.make(this.uiOptions));
+         this.databricksInstance = databricksInstance;
 
-         this.sessionPrereqs.databricks = this.databricksInstance.instance().authenticated;
+         const control = databricksInstance.make(this.uiOptions)
+         form.appendChild(control);
+        
+         const placeholder = document.createElement('div');
 
-         this.databricksInstance.onChange = () => {
-           const instance = this.databricksInstance.instance();
+         this.sessionPrereqs.databricks = databricksInstance.instance().authenticated;
+
+         databricksInstance.onChange = () => {
+            const instance = databricksInstance.instance();
             if (!instance) { 
               this.sessionPrereqs.databricks = true;
               this.onLaunchSpecModified?.(this.getLaunchSpec());
@@ -376,6 +381,23 @@ class LauncherUI {
             this.sessionPrereqs.databricks = instance.authenticated;
             this.onLaunchSpecModified?.(this.getLaunchSpec());
          };
+
+         const controlVisibility = (noUpdate = false) => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
+            try { form.replaceChild(hide ? placeholder : control, hide ?  control : placeholder); } 
+            catch (e) { /* do nothing */ }
+
+            if (!hide) {
+               if (!noUpdate) { databricksInstance.onChange(); }
+            } else {
+               this.sessionPrereqs.databricks = true;
+               if (!noUpdate) { this.onLaunchSpecModified?.(this.getLaunchSpec()); }
+            }
+         }
+
+         controlVisibility(true);
+         this.workbench.addEventListener("change", () => { controlVisibility(); })
 
       }
 
@@ -850,8 +872,10 @@ class LauncherUI {
            spec.aws_role = this.awsRole.value;
        }
 
+      const workbench = this.input.workbenches[this.workbench.selectedIndex];
+      const workbenchValid = !![ 'VS Code', 'RStudio' ].find(wb => wb === workbench);
       // Populate the Databricks instance URL, if present
-      if (this.databricksInstance && !this.databricksInstance.isNone()) {
+      if (workbenchValid && this.databricksInstance && !this.databricksInstance.isNone()) {
          spec.databricks_instance = this.databricksInstance.instance().url;
       }
 
