@@ -98,3 +98,36 @@ test_that("connection list filter removes duplicates appropriately", {
    # duplicates that should be removed
    expect_false(any(duplicates_reject %in% connectionList))
 })
+
+test_that("getting connection cluster id returns an appropriate cluster id value", {
+   # Expect the cluster id string to be returned
+   connectionObjectWithClusterId <- list(
+      master = "",
+      cluster_id = "test-cluster-id",
+      config = list(""),
+      method = "",
+      session = "",
+      state = list(""),
+      con = list("")
+   )
+   clusterId <- .rs.getConnectionClusterId(connectionObjectWithClusterId)
+   expect_equal(clusterId, "test-cluster-id")
+
+   # Expect an empty string to be returned if the cluster id is malformed
+   malformedClusterIds <- list(
+      c("malformed", "cluster", "id"),
+      NULL,
+      NA,
+      123
+   )
+   for (clusterId in malformedClusterIds) {
+      connectionObjectWithClusterId$cluster_id <- clusterId
+      clusterId <- .rs.getConnectionClusterId(connectionObjectWithClusterId)
+      expect_equal(clusterId, "")
+   }
+
+   # Expect an empty string to be returned if the cluster id is not present
+   connectionObjectNoClusterId <- within(connectionObjectWithClusterId, rm(cluster_id))
+   clusterId <- .rs.getConnectionClusterId(connectionObjectNoClusterId)
+   expect_equal(clusterId, "")
+})

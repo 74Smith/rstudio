@@ -193,10 +193,7 @@ assign(".rs.activeConnections",
       })[[1]]
 
       # extract the cluster id from the connectionObject, if it exists
-      clusterId <- ""
-      if (!is.null(connectionObject) && !is.na(connectionObject$cluster_id)) {
-         clusterId <- connectionObject$cluster_id
-      }
+      clusterId <- .rs.getConnectionClusterId(connectionObject)
       
       # manufacture and validate object representing this connection
       connection <- list(
@@ -291,6 +288,16 @@ options(
 .rs.addFunction("getConnectionObject", function(type, host) {
    name <- .rs.getConnectionObjectName(type, host)
    get(name, envir = globalenv())
+})
+
+.rs.addFunction("getConnectionClusterId", function(connectionObject) {
+   if (is.null(connectionObject)
+       || length(connectionObject$cluster_id) != 1
+       || !is.character(connectionObject$cluster_id))
+   {
+      return("")
+   }
+   connectionObject$cluster_id
 })
 
 .rs.addFunction("connectionDisconnect", function(type, host) {
