@@ -2633,10 +2633,10 @@ Error restorePriv()
 
 /*
  * This the logic mirrors the code in the PAM module: pam_keyinit.so
- * It's needed to clean diassociate a child process in a "subtitute user" operation (i.e. su -l as opposed to su that
- * preserves the keyring). It's needed to prevent users from inadvertently adding keys to the session keyring through
- * commands like 'cifscred add' that are then shared with other users. Linux cleans up keys when the process exits.
- * Use 'keyctl show' to see the keyrings of a session and 'cat /proc/keys' to see the keys on a system.
+ * It's needed to replace the root user's session keyring with one isolated to the new user.
+ * This makes the code work like 'su -l' as opposed to plain su. It's needed to prevent users from inadvertently
+ * adding keys to the session keyring through commands like 'cifscred add <windows-group>' that are then shared with other users.
+ * Linux cleans up keys when the process exits. Use 'keyctl show' to see the keyrings of a session and 'cat /proc/keys' to see the keys on a system.
  */
 void resetKeyring()
 {
