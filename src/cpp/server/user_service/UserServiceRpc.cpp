@@ -37,6 +37,7 @@ struct GenerateTokenParams
    int durationInDays;
    bool shouldHash;
    bool isEphemeral;
+   bool force;
 };
 
 void writeErrorResponse(
@@ -69,7 +70,8 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
    if (!requestObject.hasMember("name") || !requestObject.hasMember("permission") || 
        !requestObject.hasMember("access_level") || !requestObject.hasMember("duration") ||
        (requestObject.hasMember("should_hash") && !requestObject["should_hash"].isBool()) ||
-       (requestObject.hasMember("is_ephemeral") && !requestObject["is_ephemeral"].isBool()))
+       (requestObject.hasMember("is_ephemeral") && !requestObject["is_ephemeral"].isBool()) ||
+       (requestObject.hasMember("force") && !requestObject["force"].isBool()))
    {
       return boost::none;
    }
@@ -135,7 +137,14 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
       isEphemeral = requestObject["is_ephemeral"].getBool();
    }
 
-   return GenerateTokenParams{tokenName, scope, durationInDays, shouldHash, isEphemeral};
+   // Tokens are not forced by default
+   bool force = false;
+   if (requestObject.hasMember("force"))
+   {
+      force = requestObject["force"].getBool();
+   }
+
+   return GenerateTokenParams{tokenName, scope, durationInDays, shouldHash, isEphemeral, force};
 }
 
 boost::optional<std::string> validateRevokeTokenParams(
@@ -193,6 +202,12 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       return;
    }
    const auto params = paramsOptional.get();
+
+   if (params.force)
+   {
+      // This is a noop if the token doesn't exist
+      tokenStore.revokeToken(params.name);
+   }
 
    std::string token;
    error = AuthTokenStore::generateToken(&token);
@@ -257,6 +272,7 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
       tokenObject["last_used"] = date_time::format(token.lastUsed, date_time::kIso8601Format);
       tokenObject["permission"] = token.scope.permission == Permission::READ ? "READ" : "WRITE";
       tokenObject["access_level"] = token.scope.accessLevel == AccessLevel::USER ? "USER" : "ADMIN";
+      tokenObject["is_ephemeral"] = token.isEphemeral;
       tokenArray.push_back(tokenObject);
    }
    response.setResult(true);

@@ -64,7 +64,7 @@ namespace {
 static constexpr const char* kAuthTokenEnvVar = 
     "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
 static constexpr const char* kWorkbenchNssConfigPath =
-    "/etc/rstudio/workbench_nss.conf";
+    "/etc/rstudio/workbench-nss.conf";
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
@@ -211,33 +211,26 @@ bool validateConfig(nss::NssConfig* pNssConfig)
       }
    }
 
-   if (!getServerBoolOption(kAuthPamSessionsEnabled))
-   {
-      LOG_ERROR_MESSAGE(
-          "auth-pam-sessions should be enabled for the user provisioning to "
-          "enable creation of user home directories.");
-      valid = false;
-   }
-
-   if(!getServerBoolOption(kUserProvisioningAllowInsecure))
+   if(!getServerBoolOption(kUserProvisioningAllowPamAuth))
    {
       if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
       {
          LOG_ERROR_MESSAGE("Single Sign-on must be enabled and configured when User Provisioning is enabled.");
          valid = false;
       }
-
-      if(!getServerBoolOption(kSslEnabled))
-      {
-         LOG_ERROR_MESSAGE("SSL must be enabled when User Provisioning is enabled.");
-         valid = false;
-      }
    }
    else
       LOG_WARNING_MESSAGE(
-          "The user-provisioning-allow-insecure option is enabled, which "
+          "The user-provisioning-allow-pam-auth option is enabled, which "
           "is intended for internal testing only and should not be used in "
           "production environments.");
+
+   if(!getServerBoolOption(kSslEnabled))
+   {
+      LOG_INFO_MESSAGE("Workbench is not configured to use SSL. SCIM requests "
+                       "to the Workbench user service may contain user data "
+                       "and should be secured with TLS if possible.");
+   }
 
    return valid;
 }
@@ -321,6 +314,28 @@ core::Error unlockUser(const std::string& username)
 
 Error initialize()
 {
+
+   // Always register the user service RPCs, even if the user service is not
+   // enabled. This allows admins to set up tokens for the user service before enabling it
+   session_rpc::addHandler(
+         kUserServiceGenerateTokenEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { generateTokenHandler(pConnection, tokenStore()); },
+         false);
+   session_rpc::addHandler(
+         kUserServiceListTokensEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { listTokensHandler(pConnection, tokenStore()); },
+         false);
+   session_rpc::addHandler(
+         kUserServiceRevokeTokenEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { revokeTokenHandler(pConnection, tokenStore()); },
+         false);
+
    // only register the user service if the config enables it and the nss config
    // is valid
    if (getServerBoolOption(kUserProvisioningEnabled))
@@ -351,24 +366,6 @@ Error initialize()
          return error;
 
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
-      session_rpc::addHandler(
-          kUserServiceGenerateTokenEndpoint,
-          [](const std::string& username,
-             boost::shared_ptr<core::http::AsyncConnection> pConnection)
-          { generateTokenHandler(pConnection, tokenStore()); },
-          false);
-      session_rpc::addHandler(
-          kUserServiceListTokensEndpoint,
-          [](const std::string& username,
-             boost::shared_ptr<core::http::AsyncConnection> pConnection)
-          { listTokensHandler(pConnection, tokenStore()); },
-          false);
-      session_rpc::addHandler(
-          kUserServiceRevokeTokenEndpoint,
-          [](const std::string& username,
-             boost::shared_ptr<core::http::AsyncConnection> pConnection)
-          { revokeTokenHandler(pConnection, tokenStore()); },
-          false);
    }
 
    return Success();

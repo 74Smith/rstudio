@@ -44,6 +44,7 @@ namespace user_service {
  *                "duration": int (days),
  *                "should_hash": boolean (optional) (default: true),
  *                "is_ephemeral": boolean (optional) (default: false)
+ *                "force": boolean (optional) (default: false)
  *             }]
  * }
  *
@@ -83,7 +84,8 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *       "access_level": "USER"|"ADMIN",
  *       "created": string (ISO 8601 date),
  *       "expires": string (ISO 8601 date),
- *       "last_used": string (ISO 8601 date)
+ *       "last_used": string (ISO 8601 date),
+ *       "is_ephemeral": boolean
  *    }
  *  ]
  * }
