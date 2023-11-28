@@ -187,6 +187,17 @@ void setRestrictedFeatureResponse(http::Response* pResponse)
    json::setJsonRpcResponse(response, pResponse);
 }
 
+void setRestrictedFeatureResponse(http::Response* pResponse, Error* pError)
+{
+   json::JsonRpcResponse response;
+   response.setError(*pError);
+   response.setResult(false);
+   response.setField("detail",
+                     gatekeeper::getLicenseTierSimpleWarning(
+                        core::gatekeeper::DelegatedCredentials));
+   json::setJsonRpcResponse(response, pResponse);
+}
+
 // Helper to get token expiry
 boost::posix_time::ptime getTokenExpiry(json::Object& result)
 {
@@ -854,9 +865,9 @@ void handleListAwsRoles(const std::string& username,
       return;
    }
 
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error))
    {
-      setRestrictedFeatureResponse(pResponse);
+      setRestrictedFeatureResponse(pResponse, &error);
       return;
    }
 
@@ -921,12 +932,6 @@ void handleSetAwsRoles(const std::string& username,
       return;
    }
 
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
-   {
-      setRestrictedFeatureResponse(pResponse);
-      return;
-   }
-
    std::vector<std::string> roleArns;
    if (rpcRequest.params.getSize() != 2 ||
        !rpcRequest.params[0].isString() ||
@@ -938,6 +943,14 @@ void handleSetAwsRoles(const std::string& username,
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
+      return;
+   }
+
+   // If roleArns is empty, then we're clearing the AWS roles for this user, which we always
+   // allow the admin to do, even if the feature isn't supported by license
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error) && !roleArns.empty())
+   {
+      setRestrictedFeatureResponse(pResponse, &error);
       return;
    }
 
