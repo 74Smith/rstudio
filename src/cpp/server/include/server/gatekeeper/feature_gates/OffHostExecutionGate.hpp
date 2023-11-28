@@ -1,5 +1,5 @@
 /*
- * TieredOffHostExecution.hpp
+ * OffHostExecutionGate.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,26 +13,26 @@
  *
  */
 
-#ifndef SERVER_TIERED_OFFHOST_EXECUTION_HPP
-#define SERVER_TIERED_OFFHOST_EXECUTION_HPP
+#ifndef SERVER_OFFHOST_EXECUTION_GATE_HPP
+#define SERVER_OFFHOST_EXECUTION_GATE_HPP
 
-#include "TieredFeature.hpp"
+#include "FeatureGate.hpp"
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-class TieredOffHostExecution : public TieredFeature
+class OffHostExecutionGate : public FeatureGate
 {
 public:
-   TieredOffHostExecution();
-   virtual ~TieredOffHostExecution(){};
+   OffHostExecutionGate();
+   virtual ~OffHostExecutionGate(){};
 
-   virtual std::string getFeatureRestrictedText(const LicenseTier& tier) const override;
+   virtual std::string getRestrictedText(const LicenseTier& tier) const override;
 };
 
 } // namespace gatekeeper
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_TIERED_OFFHOST_EXECUTION_HPP
+#endif // SERVER_OFFHOST_EXECUTION_GATE_HPP

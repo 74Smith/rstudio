@@ -21,7 +21,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <soci/sqlite3/soci-sqlite3.h>
 
 #include "OAuthUtils.hpp"

@@ -1,5 +1,5 @@
 /*
- * TieredLoadBalancing.hpp
+ * MonitorGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,31 +13,30 @@
  *
  */
 
-#ifndef SERVER_TIERED_LOAD_BALANCING_HPP
-#define SERVER_TIERED_LOAD_BALANCING_HPP
-
-#include "TieredFeature.hpp"
+#include <server/gatekeeper/feature_gates/MonitorGate.hpp>
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-class TieredLoadBalancing : public TieredFeature
+using namespace core::activation;
+
+MonitorGate::MonitorGate()
+   : FeatureGate(core::gatekeeper::Monitoring, "Monitoring", LicenseTier::Enhanced)
 {
-public:
-   TieredLoadBalancing();
-   virtual ~TieredLoadBalancing();
+   // empty
+}
 
-   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
-                                 bool logWarning = true) override;
-   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
-                                 core::Error* pError) override;
+MonitorGate::~MonitorGate()
+{
+   // empty
+}
 
-   virtual std::string disableFeatureInstructions() const override;
-};
+std::string MonitorGate::disableFeatureInstructions() const
+{
+   return FeatureGate::disableFeatureInstructions("monitor-rrd-enabled", "0", "rserver.conf");
+}
 
 } // namespace gatekeeper
 } // namespace server
 } // namespace rstudio
-
-#endif // SERVER_TIERED_LOAD_BALANCING_HPP

@@ -21,7 +21,7 @@
 #include <core/DateTime.hpp>
 #include <core/Log.hpp>
 #include <core/ProgramStatus.hpp>
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 
 #include <core/system/PosixChildProcess.hpp>
 #include <core/system/PosixSystem.hpp>

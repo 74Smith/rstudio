@@ -15,7 +15,8 @@
 
 #include <core/activation/Activation.hpp>
 
-#include <server/feature_gating/Gatekeeper.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
+#include <server/gatekeeper/Gatekeeper.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
 namespace rstudio {
@@ -24,24 +25,18 @@ namespace gatekeeper {
 
 using namespace core;
 
-// Return warning message about invalid license tier
-std::string getLicenseTierWarning(core::gatekeeper::TierFeature feature)
-{
-   return gatekeeper().getFeatureRestrictedWarning(feature);
-}
-
-std::string getLicenseTierSimpleWarning(core::gatekeeper::TierFeature feature)
+std::string getLicenseTierSimpleWarning(core::gatekeeper::Feature feature)
 {
    return gatekeeper().getSimpleFeatureRestrictedText(feature);
 }
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
-bool isFeatureAllowed(core::gatekeeper::TierFeature feature, bool logWarning)
+bool isFeatureAllowed(core::gatekeeper::Feature feature, bool logWarning)
 {
    return gatekeeper().isFeatureAllowed(feature, logWarning);
 }
 
-bool isFeatureAllowed(core::gatekeeper::TierFeature feature, Error* pError)
+bool isFeatureAllowed(core::gatekeeper::Feature feature, Error* pError)
 {
    return gatekeeper().isFeatureAllowed(feature, pError);
 }
@@ -72,7 +67,7 @@ void handleIsFeatureAllowed(const http::Request& request,
    }
 
    std::string requestedFeature = rpcRequest.params[0].getString();
-   core::gatekeeper::TierFeature feature = core::gatekeeper::getTierFeatureForString(requestedFeature);
+   core::gatekeeper::Feature feature = core::gatekeeper::getFeatureForString(requestedFeature);
    bool isAllowed = gatekeeper().isFeatureAllowed(feature, true);
 
    json::JsonRpcResponse response;

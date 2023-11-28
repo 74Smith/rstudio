@@ -1,5 +1,5 @@
 /*
- * TieredDatabricks.cpp
+ * DatabricksGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/feature_gating/tiered_features/TieredDatabricks.hpp>
+#include <server/gatekeeper/feature_gates/DatabricksGate.hpp>
 
 namespace rstudio {
 namespace server {
@@ -21,20 +21,20 @@ namespace gatekeeper {
 
 using namespace core::activation;
 
-TieredDatabricks::TieredDatabricks()
-   : TieredFeature(core::gatekeeper::Databricks, "Databricks", LicenseTier::Enhanced)
+DatabricksGate::DatabricksGate()
+   : FeatureGate(core::gatekeeper::Databricks, "Databricks", LicenseTier::Enhanced)
 {
    // empty
 }
 
-TieredDatabricks::~TieredDatabricks()
+DatabricksGate::~DatabricksGate()
 {
    // empty
 }
 
-std::string TieredDatabricks::disableFeatureInstructions() const
+std::string DatabricksGate::disableFeatureInstructions() const
 {
-   return TieredFeature::disableFeatureInstructions("databricks-enabled", "0", "rsession.conf");
+   return FeatureGate::disableFeatureInstructions("databricks-enabled", "0", "rsession.conf");
 }
 
 } // namespace gatekeeper

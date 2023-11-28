@@ -16,14 +16,14 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/FileSerializer.hpp>
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/DBActiveSessionsStorage.hpp>
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>

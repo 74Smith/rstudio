@@ -1,5 +1,5 @@
 /*
- * TieredMonitor.hpp
+ * GraphiteGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,26 +13,30 @@
  *
  */
 
-#ifndef SERVER_TIERED_MONITOR_HPP
-#define SERVER_TIERED_MONITOR_HPP
-
-#include "TieredFeature.hpp"
+#include <server/gatekeeper/feature_gates/GraphiteGate.hpp>
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-class TieredMonitor : public TieredFeature
-{
-public:
-   TieredMonitor();
-   virtual ~TieredMonitor();
+using namespace core::activation;
 
-   virtual std::string disableFeatureInstructions() const override;
-};
+GraphiteGate::GraphiteGate()
+   : FeatureGate(core::gatekeeper::Graphite, "Graphite", LicenseTier::Enhanced)
+{
+   // empty
+}
+
+GraphiteGate::~GraphiteGate()
+{
+   // empty
+}
+
+std::string GraphiteGate::disableFeatureInstructions() const
+{
+   return FeatureGate::disableFeatureInstructions("monitor-graphite-enabled", "0", "rserver.conf");
+}
 
 } // namespace gatekeeper
 } // namespace server
 } // namespace rstudio
-
-#endif // SERVER_TIERED_MONITOR_HPP

@@ -1,5 +1,5 @@
 /*
- * TierFeatures.cpp
+ * GateFeatures.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -14,32 +14,32 @@
  */
 
 #include <core/Log.hpp>
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 
 namespace rstudio {
 namespace core {
 namespace gatekeeper {
 
-TierFeature getTierFeatureForString(const std::string& feature)
+Feature getFeatureForString(const std::string& feature)
 {
-   if (feature == kTierFeatureAuditRConsole)
+   if (feature == kFeatureAuditRConsole)
       return Auditing_RConsole;
-   if (feature == kTierFeatureAuditRSessions)
+   if (feature == kFeatureAuditRSessions)
       return Auditing_RSessions;
-   if (feature == kTierFeatureDatabricks)
+   if (feature == kFeatureDatabricks)
       return Databricks;
-   if (feature == kTierFeatureDelegatedCredentials)
+   if (feature == kFeatureDelegatedCredentials)
       return DelegatedCredentials;
-   if (feature == kTierFeatureGraphite)
+   if (feature == kFeatureGraphite)
       return Graphite;
-   if (feature == kTierFeatureLoadBalancing)
+   if (feature == kFeatureLoadBalancing)
       return LoadBalancing;
-   if (feature == kTierFeatureMonitor)
+   if (feature == kFeatureMonitor)
       return Monitoring;
-   if (feature == kTierFeatureOffHostExecution)
+   if (feature == kFeatureOffHostExecution)
       return OffHostExecution;
 
-   LOG_DEBUG_MESSAGE("Unknown Tier Feature string requested: " + feature);
+   LOG_DEBUG_MESSAGE("Unknown Feature string requested: " + feature);
    return Unknown;
 }
 

@@ -20,9 +20,9 @@
 
 #include <core/activation/LicenseState.hpp>
 
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 
-#include <server/feature_gating/tiered_features/TieredFeature.hpp>
+#include <server/gatekeeper/feature_gates/FeatureGate.hpp>
 
 namespace rstudio {
 namespace server {
@@ -45,11 +45,11 @@ class Gatekeeper : boost::noncopyable
  public:
    virtual ~Gatekeeper();
 
-   std::string getFeatureRestrictedWarning(const core::gatekeeper::TierFeature& feature) const;
-   std::string getSimpleFeatureRestrictedText(const core::gatekeeper::TierFeature& feature) const;
-   std::string getLicenseTierFeatureString(const core::gatekeeper::TierFeature& feature) const;
-   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, bool logWarning);
-   bool isFeatureAllowed(const core::gatekeeper::TierFeature& feature, core::Error* pError);
+   std::string getFeatureRestrictedWarning(const core::gatekeeper::Feature& feature) const;
+   std::string getSimpleFeatureRestrictedText(const core::gatekeeper::Feature& feature) const;
+   std::string getLicenseFeatureString(const core::gatekeeper::Feature& feature) const;
+   bool isFeatureAllowed(const core::gatekeeper::Feature& feature, bool logWarning);
+   bool isFeatureAllowed(const core::gatekeeper::Feature& feature, core::Error* pError);
 
  protected:
    Gatekeeper();
@@ -57,7 +57,7 @@ class Gatekeeper : boost::noncopyable
 
    std::unique_ptr<LicenseInterface> pLicense_;
 
-   std::unordered_map<core::gatekeeper::TierFeature, std::shared_ptr<TieredFeature>> tieredFeatures_;
+   std::unordered_map<core::gatekeeper::Feature, std::shared_ptr<FeatureGate>> gates_;
    boost::mutex mutex_;
 };
 

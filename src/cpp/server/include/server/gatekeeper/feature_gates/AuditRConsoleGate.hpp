@@ -1,5 +1,5 @@
 /*
- * TieredDatabricks.hpp
+ * AuditRConsoleGate.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,20 +13,20 @@
  *
  */
 
-#ifndef SERVER_TIERED_DATABRICKS_HPP
-#define SERVER_TIERED_DATABRICKS_HPP
+#ifndef SERVER_AUDIT_R_CONSOLE_GATE_HPP
+#define SERVER_AUDIT_R_CONSOLE_GATE_HPP
 
-#include "TieredFeature.hpp"
+#include "FeatureGate.hpp"
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-class TieredDatabricks : public TieredFeature
+class AuditRConsoleGate : public FeatureGate
 {
 public:
-   TieredDatabricks();
-   virtual ~TieredDatabricks();
+   AuditRConsoleGate();
+   virtual ~AuditRConsoleGate();
 
    virtual std::string disableFeatureInstructions() const override;
 };
@@ -35,4 +35,4 @@ public:
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_TIERED_DATABRICKS_HPP
+#endif // SERVER_AUDIT_R_CONSOLE_GATE_HPP

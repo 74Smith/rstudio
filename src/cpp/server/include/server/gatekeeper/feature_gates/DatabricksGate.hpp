@@ -1,5 +1,5 @@
 /*
- * TieredAuditRSessions.cpp
+ * DatabricksGate.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,30 +13,26 @@
  *
  */
 
-#include <server/feature_gating/tiered_features/TieredAuditRSessions.hpp>
+#ifndef SERVER_DATABRICKS_GATE_HPP
+#define SERVER_DATABRICKS_GATE_HPP
+
+#include "FeatureGate.hpp"
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-using namespace core::activation;
-
-TieredAuditRSessions::TieredAuditRSessions()
-   : TieredFeature(core::gatekeeper::Auditing_RSessions, "Audit R Sessions", LicenseTier::Enhanced)
+class DatabricksGate : public FeatureGate
 {
-   // empty
-}
+public:
+   DatabricksGate();
+   virtual ~DatabricksGate();
 
-TieredAuditRSessions::~TieredAuditRSessions()
-{
-   // empty
-}
-
-std::string TieredAuditRSessions::disableFeatureInstructions() const
-{
-   return TieredFeature::disableFeatureInstructions("audit-r-sessions", "0", "rserver.conf");
-}
+   virtual std::string disableFeatureInstructions() const override;
+};
 
 } // namespace gatekeeper
 } // namespace server
 } // namespace rstudio
+
+#endif // SERVER_DATABRICKS_GATE_HPP

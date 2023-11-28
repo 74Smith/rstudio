@@ -1,6 +1,6 @@
 /*
 
- * TieredFeature.hpp
+ * FeatureGate.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -14,24 +14,24 @@
  *
  */
 
-#ifndef SERVER_TIERED_FEATURE_HPP
-#define SERVER_TIERED_FEATURE_HPP
+#ifndef SERVER_FEATURE_GATE_HPP
+#define SERVER_FEATURE_GATE_HPP
 
 #include <boost/optional.hpp>
 
 #include <core/activation/Activation.hpp>
 
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
 using namespace core::activation;
-class TieredFeature
+class FeatureGate
 {
 public:
-   virtual ~TieredFeature() {}
+   virtual ~FeatureGate() {}
 
    std::string disableFeatureInstructions(std::string featureFlag,
                                           std::string disabledValue,
@@ -44,13 +44,13 @@ public:
    virtual bool isFeatureAllowed(const LicenseTier& tier, bool logWarning = true);
    virtual bool isFeatureAllowed(const LicenseTier& tier, core::Error* pError);
 
-   virtual std::string getFeatureRestrictedText(const LicenseTier& tier) const;
-   virtual std::string getSimpleFeatureRestrictedText(const LicenseTier& tier) const;
-   virtual void logFeatureRestrictedWarning(const LicenseTier& tier, bool forceLogging = false);
-   virtual void logFeatureRestrictedError(const LicenseTier& tier, bool forceLogging = false);
+   virtual std::string getRestrictedText(const LicenseTier& tier) const;
+   virtual std::string getSimpleRestrictedText(const LicenseTier& tier) const;
+   virtual void logRestrictedWarning(const LicenseTier& tier, bool forceLogging = false);
+   virtual void logRestrictedError(const LicenseTier& tier, bool forceLogging = false);
 
 protected:
-   TieredFeature(core::gatekeeper::TierFeature feature, std::string name, LicenseTier minRequiredTier)
+   FeatureGate(core::gatekeeper::Feature feature, std::string name, LicenseTier minRequiredTier)
       : feature_(feature),
         name_(name),
         minimumRequiredTier_(minRequiredTier),
@@ -60,7 +60,7 @@ protected:
 
    core::Error getError(const LicenseTier& tier) const;
 
-   core::gatekeeper::TierFeature feature_;
+   core::gatekeeper::Feature feature_;
    std::string name_;
    LicenseTier minimumRequiredTier_;
 
@@ -72,4 +72,4 @@ protected:
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_TIERED_FEATURE_HPP
+#endif // SERVER_FEATURE_GATE_HPP

@@ -1,5 +1,5 @@
 /*
- * TieredFeature.cpp
+ * FeatureGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/feature_gating/tiered_features/TieredFeature.hpp>
+#include <server/gatekeeper/feature_gates/FeatureGate.hpp>
 
 #include <shared_core/Error.hpp>
 
@@ -23,7 +23,7 @@ namespace gatekeeper {
 
 using namespace core::activation;
 
-std::string TieredFeature::disableFeatureInstructions(std::string featureFlag,
+std::string FeatureGate::disableFeatureInstructions(std::string featureFlag,
                                                       std::string disabledValue,
                                                       std::string configFile) const
 {
@@ -31,22 +31,22 @@ std::string TieredFeature::disableFeatureInstructions(std::string featureFlag,
                                       disabledValue + " in " + configFile + ".";
 }
 
-std::string TieredFeature::disableFeatureInstructions() const
+std::string FeatureGate::disableFeatureInstructions() const
 {
    return disableFeatureInstructions("", "", "");
 }
 
-std::string TieredFeature::getName() const
+std::string FeatureGate::getName() const
 {
    return name_;
 }
 
-LicenseTier TieredFeature::getMinimumRequiredTier() const
+LicenseTier FeatureGate::getMinimumRequiredTier() const
 {
    return minimumRequiredTier_;
 }
 
-bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
+bool FeatureGate::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
 {
    // isFeatureAllowed is an optional. Check if we've set it already,
    // otherwise run the full check
@@ -57,7 +57,7 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
    {
       isFeatureAllowed_ = false;
       if (logWarning)
-         logFeatureRestrictedWarning(tier);
+         logRestrictedWarning(tier);
    }
    else
       isFeatureAllowed_ = true;
@@ -65,7 +65,7 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
    return isFeatureAllowed_.get();
 }
 
-bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
+bool FeatureGate::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
 {
    if (isFeatureAllowed_ != boost::none)
    {
@@ -85,9 +85,9 @@ bool TieredFeature::isFeatureAllowed(const LicenseTier& tier, core::Error* pErro
    return isFeatureAllowed_.get();
 }
 
-std::string TieredFeature::getFeatureRestrictedText(const LicenseTier& tier) const
+std::string FeatureGate::getRestrictedText(const LicenseTier& tier) const
 {
-   return getSimpleFeatureRestrictedText(tier) +
+   return getSimpleRestrictedText(tier) +
           " This feature has been disabled."
           " For questions, please contact Posit Support."
           " To upgrade your license, please reach out to your dedicated Customer Success contact"
@@ -95,7 +95,7 @@ std::string TieredFeature::getFeatureRestrictedText(const LicenseTier& tier) con
           disableFeatureInstructions();
 }
 
-std::string TieredFeature::getSimpleFeatureRestrictedText(const LicenseTier& tier) const
+std::string FeatureGate::getSimpleRestrictedText(const LicenseTier& tier) const
 {
    return "The " + name_ + " feature requires " +
           core::activation::getLicenseTierStringWithArticle(minimumRequiredTier_) +
@@ -103,29 +103,29 @@ std::string TieredFeature::getSimpleFeatureRestrictedText(const LicenseTier& tie
           core::activation::getLicenseTierStringWithArticle(tier) + " license.";
 }
 
-void TieredFeature::logFeatureRestrictedWarning(const LicenseTier& tier, bool forceLogging)
+void FeatureGate::logRestrictedWarning(const LicenseTier& tier, bool forceLogging)
 {
    if (!warningLogged_ || forceLogging)
    {
-      LOG_WARNING_MESSAGE(getFeatureRestrictedText(tier));
+      LOG_WARNING_MESSAGE(getRestrictedText(tier));
       warningLogged_ = true;
    }
 }
 
-void TieredFeature::logFeatureRestrictedError(const LicenseTier& tier, bool forceLogging)
+void FeatureGate::logRestrictedError(const LicenseTier& tier, bool forceLogging)
 {
    if (!warningLogged_ || forceLogging)
    {
-      LOG_ERROR_MESSAGE(getFeatureRestrictedText(tier));
+      LOG_ERROR_MESSAGE(getRestrictedText(tier));
       warningLogged_ = true;
    }
 }
 
-core::Error TieredFeature::getError(const LicenseTier& tier) const
+core::Error FeatureGate::getError(const LicenseTier& tier) const
 {
    return core::Error(core::gatekeeper::errc::invalidLicenseCategory(),
                       core::gatekeeper::errc::InvalidLicense,
-                      getFeatureRestrictedText(tier),
+                      getRestrictedText(tier),
                       ERROR_LOCATION);
 }
 

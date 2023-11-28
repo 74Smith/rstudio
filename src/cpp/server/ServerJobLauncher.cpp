@@ -47,7 +47,7 @@
 #include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerConstants.hpp>
@@ -1025,7 +1025,7 @@ void transformEnvVar(
 }
 
 
-Error validateTieredConfigurations()
+Error validateGatedFeatureConfigurations()
 {
    Error error;
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
@@ -2571,7 +2571,7 @@ Error initialize()
    }
 
    // validate that we haven't configured any settings not supported by our license
-   error = validateTieredConfigurations();
+   error = validateGatedFeatureConfigurations();
    if (error)
       return error;
 

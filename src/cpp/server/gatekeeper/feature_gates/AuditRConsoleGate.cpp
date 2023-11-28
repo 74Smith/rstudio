@@ -1,5 +1,5 @@
 /*
- * TieredMonitor.cpp
+ * AuditRConsoleGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/feature_gating/tiered_features/TieredMonitor.hpp>
+#include <server/gatekeeper/feature_gates/AuditRConsoleGate.hpp>
 
 namespace rstudio {
 namespace server {
@@ -21,20 +21,20 @@ namespace gatekeeper {
 
 using namespace core::activation;
 
-TieredMonitor::TieredMonitor()
-   : TieredFeature(core::gatekeeper::Monitoring, "Monitoring", LicenseTier::Enhanced)
+AuditRConsoleGate::AuditRConsoleGate()
+   : FeatureGate(core::gatekeeper::Auditing_RConsole, "Audit R Console", LicenseTier::Enhanced)
 {
    // empty
 }
 
-TieredMonitor::~TieredMonitor()
+AuditRConsoleGate::~AuditRConsoleGate()
 {
    // empty
 }
 
-std::string TieredMonitor::disableFeatureInstructions() const
+std::string AuditRConsoleGate::disableFeatureInstructions() const
 {
-   return TieredFeature::disableFeatureInstructions("monitor-rrd-enabled", "0", "rserver.conf");
+   return FeatureGate::disableFeatureInstructions("audit-r-console", "none", "rserver.conf");
 }
 
 } // namespace gatekeeper

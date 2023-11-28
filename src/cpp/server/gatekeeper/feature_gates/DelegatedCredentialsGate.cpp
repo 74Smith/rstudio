@@ -1,5 +1,5 @@
 /*
- * TieredAuditRConsole.cpp
+ * DelegatedCredentialsGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/feature_gating/tiered_features/TieredAuditRConsole.hpp>
+#include <server/gatekeeper/feature_gates/DelegatedCredentialsGate.hpp>
 
 namespace rstudio {
 namespace server {
@@ -21,20 +21,15 @@ namespace gatekeeper {
 
 using namespace core::activation;
 
-TieredAuditRConsole::TieredAuditRConsole()
-   : TieredFeature(core::gatekeeper::Auditing_RConsole, "Audit R Console", LicenseTier::Enhanced)
+DelegatedCredentialsGate::DelegatedCredentialsGate()
+   : FeatureGate(core::gatekeeper::DelegatedCredentials, "Delegated Credentials", LicenseTier::Enhanced)
 {
    // empty
 }
 
-TieredAuditRConsole::~TieredAuditRConsole()
+DelegatedCredentialsGate::~DelegatedCredentialsGate()
 {
    // empty
-}
-
-std::string TieredAuditRConsole::disableFeatureInstructions() const
-{
-   return TieredFeature::disableFeatureInstructions("audit-r-console", "none", "rserver.conf");
 }
 
 } // namespace gatekeeper

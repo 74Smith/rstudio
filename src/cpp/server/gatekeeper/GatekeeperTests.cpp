@@ -1,10 +1,8 @@
 
 #include <tests/TestThat.hpp>
-
 #include <core/activation/Activation.hpp>
-
-#include <server/feature_gating/FeatureGating.hpp>
-#include <server/feature_gating/Gatekeeper.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
+#include <server/gatekeeper/Gatekeeper.hpp>
 
 namespace rstudio {
 namespace server {
@@ -64,7 +62,7 @@ struct LicenseFeaturePair
  * Check feature/license pairs. We throw a message on failure to provide context on
  * test mismatch failures.
  */
-void check(core::gatekeeper::TierFeature feature, std::vector<LicenseFeaturePair> pairs)
+void check(core::gatekeeper::Feature feature, std::vector<LicenseFeaturePair> pairs)
 {
    for (auto const& p : pairs)
    {
@@ -76,7 +74,7 @@ void check(core::gatekeeper::TierFeature feature, std::vector<LicenseFeaturePair
             return;
 
          throw std::runtime_error(
-             gk.getLicenseTierFeatureString(feature) + " check mismatch for license " +
+             gk.getLicenseFeatureString(feature) + " check mismatch for license " +
                   activation::getLicenseTierString(p.t) +
              ". Expected: " + std::to_string(p.isAllowed) +
              " Got: " + std::to_string(!p.isAllowed));

@@ -25,7 +25,7 @@
 
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -513,7 +513,7 @@ core::Error initialize()
       request.method = method;
 
       json::Array params;
-      params.push_back(kTierFeatureDatabricks);
+      params.push_back(kFeatureDatabricks);
       request.params = params;
 
       server_rpc::invokeServerRpcAsync(method, request.toJsonObject(),

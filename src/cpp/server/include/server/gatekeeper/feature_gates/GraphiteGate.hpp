@@ -1,5 +1,5 @@
 /*
- * TieredAuditRConsole.hpp
+ * GraphiteGate.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,20 +13,20 @@
  *
  */
 
-#ifndef SERVER_TIERED_AUDIT_R_CONSOLE_HPP
-#define SERVER_TIERED_AUDIT_R_CONSOLE_HPP
+#ifndef SERVER_GRAPHITE_GATE_HPP
+#define SERVER_GRAPHITE_GATE_HPP
 
-#include "TieredFeature.hpp"
+#include "FeatureGate.hpp"
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-class TieredAuditRConsole : public TieredFeature
+class GraphiteGate : public FeatureGate
 {
 public:
-   TieredAuditRConsole();
-   virtual ~TieredAuditRConsole();
+   GraphiteGate();
+   virtual ~GraphiteGate();
 
    virtual std::string disableFeatureInstructions() const override;
 };
@@ -35,4 +35,4 @@ public:
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_TIERED_AUDIT_R_CONSOLE_HPP
+#endif // SERVER_GRAPHITE_GATE_HPP

@@ -1,5 +1,5 @@
 /*
- * TieredGraphite.hpp
+ * LoadBalancingGate.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,20 +13,25 @@
  *
  */
 
-#ifndef SERVER_TIERED_GRAPHITE_HPP
-#define SERVER_TIERED_GRAPHITE_HPP
+#ifndef SERVER_LOAD_BALANCING_GATE_HPP
+#define SERVER_LOAD_BALANCING_GATE_HPP
 
-#include "TieredFeature.hpp"
+#include "FeatureGate.hpp"
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-class TieredGraphite : public TieredFeature
+class LoadBalancingGate : public FeatureGate
 {
 public:
-   TieredGraphite();
-   virtual ~TieredGraphite();
+   LoadBalancingGate();
+   virtual ~LoadBalancingGate();
+
+   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
+                                 bool logWarning = true) override;
+   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
+                                 core::Error* pError) override;
 
    virtual std::string disableFeatureInstructions() const override;
 };
@@ -35,4 +40,4 @@ public:
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_TIERED_GRAPHITE_HPP
+#endif // SERVER_LOAD_BALANCING_GATE_HPP

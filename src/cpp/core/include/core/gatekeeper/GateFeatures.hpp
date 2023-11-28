@@ -1,5 +1,5 @@
 /*
- * TierFeatures.hpp
+ * GateFeatures.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef CORE_TIER_FEATURES_HPP
-#define CORE_TIER_FEATURES_HPP
+#ifndef GATE_FEATURES_HPP
+#define GATE_FEATURES_HPP
 
 #include <string>
 
@@ -22,16 +22,16 @@ namespace rstudio {
 namespace core {
 namespace gatekeeper {
 
-#define kTierFeatureAuditRConsole         "audit-rconsole"
-#define kTierFeatureAuditRSessions        "audit-rsessions"
-#define kTierFeatureDatabricks            "databricks"
-#define kTierFeatureDelegatedCredentials  "delegated-credentials"
-#define kTierFeatureGraphite              "graphite"
-#define kTierFeatureLoadBalancing         "load-balancing"
-#define kTierFeatureMonitor               "monitor"
-#define kTierFeatureOffHostExecution      "off-host-execution"
+#define kFeatureAuditRConsole         "audit-rconsole"
+#define kFeatureAuditRSessions        "audit-rsessions"
+#define kFeatureDatabricks            "databricks"
+#define kFeatureDelegatedCredentials  "delegated-credentials"
+#define kFeatureGraphite              "graphite"
+#define kFeatureLoadBalancing         "load-balancing"
+#define kFeatureMonitor               "monitor"
+#define kFeatureOffHostExecution      "off-host-execution"
 
-enum TierFeature
+enum Feature
 {
    Auditing_RConsole,
    Auditing_RSessions,
@@ -45,7 +45,7 @@ enum TierFeature
    Unknown
 };
 
-TierFeature getTierFeatureForString(const std::string& feature);
+Feature getFeatureForString(const std::string& feature);
 
 namespace errc {
 
@@ -61,4 +61,4 @@ const std::string& invalidLicenseCategory();
 } // namespace core
 } // namespace rstudio
 
-#endif // CORE_TIER_FEATURES_HPP
+#endif // GATE_FEATURES_HPP

@@ -1,5 +1,5 @@
 /*
- * TieredOffHostExecution.cpp
+ * OffHostExecutionGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,20 +13,20 @@
  *
  */
 
-#include <server/feature_gating/tiered_features/TieredOffHostExecution.hpp>
+#include <server/gatekeeper/feature_gates/OffHostExecutionGate.hpp>
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-TieredOffHostExecution::TieredOffHostExecution()
-   : TieredFeature(core::gatekeeper::OffHostExecution,
+OffHostExecutionGate::OffHostExecutionGate()
+   : FeatureGate(core::gatekeeper::OffHostExecution,
                    "Off-Host Execution",
                    LicenseTier::Advanced)
 {
    // empty
 }
-std::string TieredOffHostExecution::getFeatureRestrictedText(const LicenseTier& tier) const
+std::string OffHostExecutionGate::getRestrictedText(const LicenseTier& tier) const
 {
    return name_ + " of jobs and/or sessions requires a(n) " +
           core::activation::getLicenseTierString(minimumRequiredTier_) +

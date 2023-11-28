@@ -1,5 +1,5 @@
 /*
- * TieredLoadBalancing.cpp
+ * LoadBalancingGate.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include <server/feature_gating/tiered_features/TieredLoadBalancing.hpp>
+#include <server/gatekeeper/feature_gates/LoadBalancingGate.hpp>
 
 namespace rstudio {
 namespace server {
@@ -21,18 +21,18 @@ namespace gatekeeper {
 
 using namespace core::activation;
 
-TieredLoadBalancing::TieredLoadBalancing()
-   : TieredFeature(core::gatekeeper::LoadBalancing, "Load Balancing", LicenseTier::Enhanced)
+LoadBalancingGate::LoadBalancingGate()
+   : FeatureGate(core::gatekeeper::LoadBalancing, "Load Balancing", LicenseTier::Enhanced)
 {
    // empty
 }
 
-TieredLoadBalancing::~TieredLoadBalancing()
+LoadBalancingGate::~LoadBalancingGate()
 {
    // empty
 }
 
-bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
+bool LoadBalancingGate::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
 {
    // isFeatureAllowed is an optional. Check if we've set it already,
    // otherwise run the full check
@@ -43,7 +43,7 @@ bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier, bool logWarn
    {
       isFeatureAllowed_ = false;
       if (logWarning)
-         logFeatureRestrictedError(tier);
+         logRestrictedError(tier);
    }
    else
       isFeatureAllowed_ = true;
@@ -52,7 +52,7 @@ bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier, bool logWarn
    return isFeatureAllowed_.get();
 }
 
-bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
+bool LoadBalancingGate::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
 {
    if (isFeatureAllowed_ != boost::none)
       return *isFeatureAllowed_;
@@ -68,9 +68,9 @@ bool TieredLoadBalancing::isFeatureAllowed(const LicenseTier& tier, core::Error*
    return isFeatureAllowed_.get();
 }
 
-std::string TieredLoadBalancing::disableFeatureInstructions() const
+std::string LoadBalancingGate::disableFeatureInstructions() const
 {
-   return TieredFeature::disableFeatureInstructions("load-balancing-enabled", "0", "rserver.conf");
+   return FeatureGate::disableFeatureInstructions("load-balancing-enabled", "0", "rserver.conf");
 }
 
 } // namespace gatekeeper

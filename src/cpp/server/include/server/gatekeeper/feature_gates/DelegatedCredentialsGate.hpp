@@ -1,5 +1,5 @@
 /*
- * TieredAuditRSessions.hpp
+ * DelegatedCredentialsGate.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,26 +13,24 @@
  *
  */
 
-#ifndef SERVER_TIERED_AUDIT_R_SESSIONS_HPP
-#define SERVER_TIERED_AUDIT_R_SESSIONS_HPP
+#ifndef SERVER_DELEGATED_CREDENTIALS_GATE_HPP
+#define SERVER_DELEGATED_CREDENTIALS_GATE_HPP
 
-#include "TieredFeature.hpp"
+#include "FeatureGate.hpp"
 
 namespace rstudio {
 namespace server {
 namespace gatekeeper {
 
-class TieredAuditRSessions : public TieredFeature
+class DelegatedCredentialsGate : public FeatureGate
 {
 public:
-   TieredAuditRSessions();
-   virtual ~TieredAuditRSessions();
-
-   virtual std::string disableFeatureInstructions() const override;
+   DelegatedCredentialsGate();
+   virtual ~DelegatedCredentialsGate();
 };
 
 } // namespace gatekeeper
 } // namespace server
 } // namespace rstudio
 
-#endif // SERVER_TIERED_AUDIT_R_SESSIONS_HPP
+#endif // SERVER_DELEGATED_CREDENTIALS_GATE_HPP
