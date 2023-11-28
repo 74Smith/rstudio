@@ -32,7 +32,6 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
         data.setMethod(method);
         data.setParams(params);
         data.setId(id);
-        data.setJsonrpc("2.0"); // Should always be "2.0"
         return data;
     }
 
@@ -46,12 +45,13 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
         DatabricksUiRpcMessage data = create();
         data.setResult(result);
         data.setId(id);
-        data.setJsonrpc("2.0"); // Should always be "2.0"
         return data;
     }
 
     public static native DatabricksUiRpcMessage create() /*-{
-        return {};
+        return {
+            'jsonrpc': '2.0'
+        };
     }-*/;
 
     public final native void setMethod(String method) /*-{
@@ -84,10 +84,6 @@ public class DatabricksUiRpcMessage extends JavaScriptObject {
 
     public final native String getId() /*-{
         return this.id;
-    }-*/;
-
-    public final native void setJsonrpc(String jsonrpc) /*-{
-        this.jsonrpc = jsonrpc;
     }-*/;
 
     public final native String getJsonrpc() /*-{

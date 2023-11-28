@@ -399,6 +399,49 @@ public class DatabricksPane extends WorkbenchPane
       );
    }
 
+   private void showDialog(String id, DatabricksDialogRequestParams params)
+   {
+      String[] buttonActions = params.getActions();
+      List<Operation> buttonOperations = new ArrayList<>(buttonActions.length);
+
+      for (String buttonAction : buttonActions)
+      {
+         buttonOperations.add(new Operation() {
+            @Override
+            public void execute() {
+               DatabricksDialogResponseParams responseParams = DatabricksDialogResponseParams.create();
+               responseParams.setAction(buttonAction);
+               postMessage(
+                  frame_.getWindow(),
+                  GWT.getHostPageBaseURL(),
+                  DatabricksUiRpcMessage.createResponse(
+                     responseParams,
+                     id
+                  )
+               );
+            }
+         });
+      }                           
+
+      List<String> buttonActionsIds = Arrays.asList(buttonActions);
+      buttonActionsIds.forEach((buttonAction) -> {
+         buttonAction = "databricks-ui-dialog-" + buttonAction;
+      });
+
+      // TODO: this doesn't support user text input into the dialog
+      // TODO: expand dialog handling to use globalDisplay_.promptForTextWithOption()
+      //       if `input = true` in the dialog request params
+      globalDisplay_.showGenericDialog(
+         MessageDialog.QUESTION,
+         params.getTitle(),
+         params.getMessage(),
+         Arrays.asList(buttonActions),
+         buttonActionsIds,
+         buttonOperations,
+         0
+      );
+   }
+
    private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
       var self = this;
       var callback = $entry(function(event) {
@@ -439,46 +482,7 @@ public class DatabricksPane extends WorkbenchPane
             syncTheme(id);
             return;
          case DatabricksMessageMethod.DIALOG:
-            DatabricksDialogRequestParams params = message.getParams().cast();
-            String[] buttonActions = params.getActions();
-            List<Operation> buttonOperations = new ArrayList<>(buttonActions.length);
-
-            for (String buttonAction : buttonActions)
-            {
-               buttonOperations.add(new Operation() {
-                  @Override
-                  public void execute() {
-                     DatabricksDialogResponseParams responseParams = DatabricksDialogResponseParams.create();
-                     responseParams.setAction(buttonAction);
-                     postMessage(
-                        frame_.getWindow(),
-                        origin,
-                        DatabricksUiRpcMessage.createResponse(
-                           responseParams,
-                           id
-                        )
-                     );
-                  }
-               });
-            }                           
-
-            List<String> buttonActionsIds = Arrays.asList(buttonActions);
-            buttonActionsIds.forEach((buttonAction) -> {
-               buttonAction = "databricks-ui-dialog-" + buttonAction;
-            });
-
-            // TODO: this doesn't support user text input into the dialog
-            // TODO: expand dialog handling to use globalDisplay_.promptForTextWithOption()
-            //       if `input = true` in the dialog request params
-            globalDisplay_.showGenericDialog(
-               MessageDialog.QUESTION,
-               params.getTitle(),
-               params.getMessage(),
-               Arrays.asList(buttonActions),
-               buttonActionsIds,
-               buttonOperations,
-               0
-            );
+            showDialog(id, message.getParams().cast());
             return;
          case DatabricksMessageMethod.NEW_CONNECTION:
             newConnection(id, message.getParams().cast());
