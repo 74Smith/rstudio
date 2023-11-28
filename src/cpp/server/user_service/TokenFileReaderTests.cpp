@@ -62,7 +62,8 @@ namespace {
                                  Scope scope,
                                  boost::posix_time::ptime expiry,
                                  bool shouldHash = true,
-                                 bool isEphemeral = false) override
+                                 bool isEphemeral = false,
+                                 const std::string& filePath = std::string()) override
       {
          if (findToken(plainTextToken))
             return false;
@@ -75,6 +76,7 @@ namespace {
          tokenMap_[plainTextToken] = {plainTextToken,
                                       plainTextToken.substr(0, 4),
                                       name,
+                                      filePath,
                                       expiry,
                                       now,
                                       now,
@@ -214,6 +216,7 @@ test_context("Token File Reader Tests")
       expect_true(token.name == tokenName);
       expect_true(token.scope.permission == Permission::WRITE);
       expect_true(token.scope.accessLevel == AccessLevel::USER);
+      expect_true(token.filePath == tokenFilePath.getAbsolutePath());
 
       // clean up
       tokenFilePath.remove();

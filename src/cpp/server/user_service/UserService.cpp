@@ -16,6 +16,7 @@
 #include "UserService.hpp"
 
 #include <boost/date_time/posix_time/posix_time.hpp>
+#include <boost/filesystem.hpp>
 
 #include <core/FileUtils.hpp>
 
@@ -239,7 +240,7 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
 {
    bool isValid = true;
 
-   // add idp-facing token from environment, if set
+   // add external-facing token from environment, if set
    std::string tokenPath = core::system::getenv(kAuthTokenEnvVar);
    if (!tokenPath.empty())
    {
@@ -248,7 +249,7 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
       
       Error error = addToken(
          tokenPath,
-         "idp",
+         boost::filesystem::path(tokenPath).filename().string(),
          {Permission::WRITE, AccessLevel::USER},
          tokenStore());
 
@@ -267,11 +268,20 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
 
       Error error = addToken(
          nssConfig.adminTokenPath,
-         "nss-admin",
+         boost::filesystem::path(nssConfig.adminTokenPath).filename().string(),
          {Permission::READ, AccessLevel::ADMIN},
          tokenStore());
 
-      if (error)
+      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
+      {
+         LOG_WARNING_MESSAGE(
+             "User Provisioning NSS Admin token file not found at " +
+             nssConfig.adminTokenPath +
+             ", User Provisioning may not function correctly. Please generate "
+             "this file using the rstudio-server generate-nss-tokens command "
+             "and restart Workbench.");
+      }
+      else if (error)
       {
          LOG_ERROR(error);
          isValid = false;
@@ -286,11 +296,20 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
 
       Error error = addToken(
          nssConfig.userTokenPath,
-         "nss-user",
+         boost::filesystem::path(nssConfig.userTokenPath).filename().string(),
          {Permission::READ, AccessLevel::USER},
          tokenStore());
          
-      if (error)
+      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
+      {
+         LOG_WARNING_MESSAGE(
+             "User Provisioning NSS User token file not found at " +
+             nssConfig.userTokenPath +
+             ", User Provisioning may not function correctly. Please generate "
+             "this file using the rstudio-server generate-nss-tokens command "
+             "and restart Workbench.");
+      }
+      else if (error)
       {
          LOG_ERROR(error);
          isValid = false;

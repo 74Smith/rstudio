@@ -245,35 +245,47 @@ int listTokensCommand(std::vector<std::string> opts, bool help)
         if (name.length() > longestName)
             longestName = name.length();
     }
-    longestName += 4;
-
-   std::cout << std::endl;
-   std::cout << std::setw(longestName) << std::left << "Name" 
-             << std::setw(34) << std::left << "Token" 
-             << std::setw(22) << std::left << "Created"
-             << std::setw(22) << std::left << "Expires" 
-             << std::setw(22) << std::left << "Last Used" 
-             << std::setw(14) << std::left << "Ephemeral"
-             << std::endl;
-
-   for (const auto& val : resultArray)
-   {
+    longestName += 2;
+    
+    unsigned int longestPath = 0;
+    for (const auto& val : resultArray)
+    {
       json::Object tokenObj = val.getObject();
-      std::string name = tokenObj["name"].getString();
-      std::string token = tokenObj["token"].getString();
-      std::string created = tokenObj["created"].getString();
-      std::string expires = tokenObj["expires"].getString();
-      std::string lastUsed = tokenObj["last_used"].getString();
-      bool isEphemeral = tokenObj["is_ephemeral"].getBool();
-      std::cout << std::setw(longestName) << std::left << name 
-                << std::setw(34)
-                << std::left << token 
-                << std::setw(22) << std::left << created
-                << std::setw(22) << std::left << expires 
-                << std::setw(22) << std::left << lastUsed 
-                << std::setw(14) << std::left << (isEphemeral ? "true" : "false")
-                << std::endl;
-   }
+      if (tokenObj.hasMember("path"))
+      {
+         std::string path = tokenObj["path"].getString();
+         if (path.length() > longestPath)
+            longestPath = path.length();
+      }
+    }
+
+    std::cout << std::endl;
+    std::cout << std::setw(longestName) << std::left << "Name" 
+              << std::setw(34) << std::left << "Token" 
+              << std::setw(22) << std::left << "Created"
+              << std::setw(22) << std::left << "Expires" 
+              << std::setw(22) << std::left << "Last Used" 
+              << std::setw(longestPath) << std::left << "Path"
+              << std::endl;
+
+    for (const auto& val : resultArray)
+    {
+       json::Object tokenObj = val.getObject();
+       std::string name = tokenObj["name"].getString();
+       std::string token = tokenObj["token"].getString();
+       std::string created = tokenObj["created"].getString();
+       std::string expires = tokenObj["expires"].getString();
+       std::string lastUsed = tokenObj["last_used"].getString();
+       std::string path =
+           tokenObj.hasMember("path") ? tokenObj["path"].getString() : "";
+       std::cout << std::setw(longestName) << std::left << name 
+                 << std::setw(34) << std::left << token 
+                 << std::setw(22) << std::left << created
+                 << std::setw(22) << std::left << expires 
+                 << std::setw(22) << std::left << lastUsed 
+                 << std::setw(12)  << path 
+                 << std::endl;
+    }
 
    return EXIT_SUCCESS;
 }
