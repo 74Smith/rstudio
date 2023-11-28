@@ -90,7 +90,8 @@ std::string TieredFeature::getFeatureRestrictedText(const LicenseTier& tier) con
    return getSimpleFeatureRestrictedText(tier) +
           " This feature has been disabled."
           " For questions, please contact Posit Support."
-          " To upgrade your license, please contact your Customer Success account manager. " +
+          " To upgrade your license, please reach out to your dedicated Customer Success contact"
+          " or email upgrade@posit.co. " +
           disableFeatureInstructions();
 }
 
