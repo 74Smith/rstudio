@@ -53,17 +53,10 @@
 #include <sys/prctl.h>
 #include <sys/sysinfo.h>
 #include <linux/kernel.h>
+#include <linux/keyctl.h>
 #include <dirent.h>
 #include <stdarg.h>
 #include <sys/syscall.h>
-
-// Values for @s @u args to keyctl
-#define KEYID_SESSION_KEYRING            -3
-#define KEYID_USER_KEYRING               -4
-
-// Ops for syscall(__NR_keyctl, ...)
-#define KEYOP_START_SESSION_KEYRING      1
-#define KEYOP_LINK_KEYRING               8
 
 #endif
 
@@ -2632,34 +2625,40 @@ Error restorePriv()
 
 
 /*
- * This the logic mirrors the code in the PAM module: pam_keyinit.so
- * It's needed to replace the root user's session keyring with one isolated to the new user.
- * This makes the code work like 'su -l' as opposed to plain su. It's needed to prevent users from inadvertently
- * adding keys to the session keyring through commands like 'cifscred add <windows-group>' that are then shared with other users.
- * Linux cleans up keys when the process exits. Use 'keyctl show' to see the keyrings of a session and 'cat /proc/keys' to see the keys on a system.
+ * This logic mirrors the code in the PAM module: pam_keyinit.so
+ * It's needed to clean diassociate a child process in a "subtitute user" operation (i.e. su -l as opposed to su that
+ * preserves the keyring). It's needed to prevent users from inadvertently adding keys to the session keyring through
+ * commands like 'cifscred add' that are then shared with other users. Linux cleans up keys when the process exits.
+ * Use 'keyctl show' to see the keyrings of a session and 'cat /proc/keys' to see the keys on a system.
  */
 void resetKeyring()
 {
 #ifdef __linux__
-   /* Create a new session keyring, replacing the one owned by root */
+   // just in case permanentlyDropPrivs was used to change back to root for some reason
+   if (realUserIsRoot())
+      return;
+   /*
+    * Create a new session keyring, replacing the one owned by root. When the name arg is NULL, an anonymous keyring
+    * is created and attached to the process.
+    */
    int ret = syscall(__NR_keyctl,
-                     KEYOP_START_SESSION_KEYRING,
-		     NULL);
+                     KEYCTL_JOIN_SESSION_KEYRING,
+                     NULL);
    if (ret < 0)
    {
-      LOG_ERROR_MESSAGE("Unable to create new session keyring: " + std::to_string(errno));
+      LOG_ERROR_MESSAGE("Unable to create new session keyring - errno: " + std::to_string(errno));
       return;
    }
 
    /* Now link the new session keyring to the current user's keyring */
    ret = syscall(__NR_keyctl,
-                 KEYOP_LINK_KEYRING,
-                 KEYID_USER_KEYRING,
-                 KEYID_SESSION_KEYRING);
+                 KEYCTL_LINK,
+                 KEY_SPEC_USER_KEYRING,
+                 KEY_SPEC_SESSION_KEYRING);
 
    if (ret < 0)
    {
-      LOG_ERROR_MESSAGE("Unable to link new session keyring with the user keyring: " + std::to_string(errno));
+      LOG_ERROR_MESSAGE("Unable to link new session keyring with the user keyring - errno: " + std::to_string(errno));
       return;
    }
 #endif
