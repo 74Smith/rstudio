@@ -69,6 +69,15 @@ void onSessionInfo(json::Object* pSessionInfo)
    sessionInfo["databricks_authenticated"] = !s_token.empty() && !s_databricksHost.empty();
 }
 
+std::string systemGetHostUrl()
+{
+   const std::string hostEnvVar = system::getenv("DATABRICKS_HOST");
+   const boost::regex rmSchema("^https?:\\/\\/");
+   const std::string host = boost::regex_replace(hostEnvVar, rmSchema, "");
+   const core::http::URL hostUrl("https://" + host);
+   return hostUrl.isValid() ? ("https://" + host) : host;
+}
+
 core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse)
 {
    core::json::Object jsonResult;
@@ -84,7 +93,7 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
       return error;
    }
 
-   const std::string host = system::getenv("DATABRICKS_HOST");
+   const std::string host = systemGetHostUrl();
    std::string token;
    if (!host.empty() && host == s_databricksHost)
    {
@@ -282,7 +291,7 @@ Error databricksGetConnections(const json::JsonRpcRequest& request, json::JsonRp
 Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
    core::json::Object authenticationState;
    std::string token = system::getenv("DATABRICKS_TOKEN");
-   std::string databricksHost = system::getenv("DATABRICKS_HOST");
+   std::string databricksHost = systemGetHostUrl();
    authenticationState["isOAuthConfigured"] = !s_databricksConfigFile.isEmpty();
    authenticationState["hasHost"] = !databricksHost.empty();
    authenticationState["hasToken"] = !token.empty();
@@ -530,7 +539,7 @@ core::Error initialize()
    const std::string databricksEnv = system::getenv("DATABRICKS_CONFIG_FILE");
    if (databricksEnv.find("posit-workbench") != std::string::npos)
    {
-      s_databricksHost = system::getenv("DATABRICKS_HOST");
+      s_databricksHost = systemGetHostUrl();
       s_databricksConfigFile = FilePath(databricksEnv);
 
       Error error = s_databricksConfigFile.getParent().ensureDirectory();
@@ -557,7 +566,7 @@ core::Error initialize()
    else
    {
       const std::string databricksToken = system::getenv("DATABRICKS_TOKEN");
-      s_databricksHost = system::getenv("DATABRICKS_HOST");
+      s_databricksHost = systemGetHostUrl();
       if (databricksToken.empty() || s_databricksHost.empty())
       {
          LOG_INFO_MESSAGE("Databricks pane requires user-provided DATABRICKS_HOST and DATABRICKS_TOKEN");
