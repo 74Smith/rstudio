@@ -22,7 +22,7 @@ jobs:
         with:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
-          repositories: rstudio/rstudio
+          repositories: rstudio
 
       - name: Sync issue states
         uses: dasmerlon/project-issue-state-sync@v2
