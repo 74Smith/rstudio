@@ -6,19 +6,19 @@ The Databricks integration with Workbench allows users to view and interact with
 
 ## Enabling and Configuring Databricks
 
-### Session Configuration
+### Server Configuration
 
-By default, this integration is disabled and must be enabled by adding the following to `rsession.conf`:
+By default, this integration is disabled and must be enabled by adding the following to `rserver.conf`:
 
-```{.ini filename="/etc/rstudio/rsession.conf"}
+```{.ini filename="/etc/rstudio/rserver.conf"}
 databricks-enabled=1
 ```
 
-Any running sessions will need to be restarted for this change to take effect. For Launcher with Kubernetes, ensure that your images are updated to the latest r-session-complete in order to enable the Databricks feature. Sessions started through Kubernetes require the `rsession.conf` file to be mounted or changed using a helm chart.
+Any running sessions will need to be restarted for this change to take effect.
 
 ### Hosts Configuration
 
-We recommend that you also configure the Databricks hosts now in order to improve the user experience for your users. There is a way for users to configure their sessions to use a PAT (personal access token), but long-lived credentials have security risks associated with them. Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
+We recommend that you configure the Databricks hosts in order to improve the user experience for your users. There is a way for users to configure their sessions to use a PAT (personal access token), but long-lived credentials have security risks associated with them. Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
 
 ```{.ini filename="/etc/rstudio/databricks.conf"}
 [main]
@@ -26,20 +26,30 @@ url=https://our-organization.cloud.databricks.com
 client-id=12345678-abcd-1234-4567-abcdef123456
 
 [aws]
-name=Example
+name=AWS Example
 url=https://my-databricks-instance.com
+client-id=12345678-abcd-1234-4567-abcdef123456
+client-secret=98765432-dcba-4321-7654-987654fedcba
+
+[azure]
+name=Azure Example
+url=https://databricks-workspace.azuredatabricks.net
 client-id=12345678-abcd-1234-4567-abcdef123456
 client-secret=98765432-dcba-4321-7654-987654fedcba
 ```
 
+Azure workspaces are detected when the `url` ends with `azuredatabricks.net`,  `databricks.azure.us`, or `databricks.azure.cn`.
+
 Each `[header]` names a section with the following properties:
 
 | Key             | Value  | Description | Required |
-|--|-|----|--|
+|--|-|-----|--|
 | `url`           |  URL   | The URL of a Databricks instance that services your organization. | Yes |
 | `client-id`     | string | The Client ID associated with the Workbench application in the OAuth2 IdP (Identity Provider). | Yes |
 | `client-secret` | string | The Client Secret associated with the Workbench application in the OAuth2 IdP. | AWS and Azure |
 | `name`          | string | An optional name for this Databricks instance that will be displayed to users. If not specified, then the section header will be used. | No |
+
+The `client-secret` is applicable to both AWS and Azure configurations. Note that for Databricks workspaces hosted with AWS, if the OAuth integration was created with the [`confidential`](https://docs.databricks.com/api/account/customappintegration/create#confidential) flag, then `client-secret` is **required.**
 
 Restart the Workbench service for the changes to take effect.
 
@@ -50,6 +60,8 @@ sudo rstudio-server restart
 Verify that the configuration options have been picked up by logging into the homepage and clicking "New Session."
 
 ![Databricks hosts in session launcher dialog](/images/databricks_session_launch.png)
+
+Active sessions will create and manage a `databricks.cfg` file at the path specified by the `DATABRICKS_CONFIG_FILE` environment variable, which is set by the pass-through upon session launch. The variable value usually looks like `/tmp/{user}/posit-workbench/{session-id}/databricks.cfg`. This file is utilized to keep the token updated so that it does not expire while the session is running. Once the session is terminated, the refreshing process halts and the token will expire. Expiration time is dependent on the OAuth configuration. AWS is usually 60 minutes and Azure is 80 minutes. 
 
 ### Troubleshooting
 
