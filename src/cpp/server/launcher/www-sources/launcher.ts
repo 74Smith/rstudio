@@ -330,21 +330,21 @@ class LauncherUI {
              let option = <HTMLOptionElement> document.createElement('option');
              option.value = role;
              option.text = role;
-             if (this.input.default_aws_role === role) {
-                 option.selected = true;
-             }
-             if (this.resuming() && this.input.launch_spec.aws_role) {
-                 if (role === this.input.launch_spec.aws_role) {
-                     option.selected = true;
-                 }
-             }
              this.awsRole.add(option);
          }
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = 'None';
+         option.text = 'None';
+         this.awsRole.add(option);
+
          let awsRoleHost = document.createElement('div');
          awsRoleHost.className = "col-sm-6 input-group";
          awsRoleHost.appendChild(this.awsRole);
          awsRoleControl.addControl(awsRoleHost);
          form.appendChild(awsRoleControl.host);
+         if (this.input.default_aws_role !== null) {
+            this.awsRole.value = this.input.default_aws_role || 'None';
+         }
 
          const controlVisibility = () => {
             const workbench = this.input.workbenches[this.workbench.selectedIndex];
@@ -368,8 +368,7 @@ class LauncherUI {
          form.appendChild(control);
         
          const placeholder = document.createElement('div');
-
-         this.sessionPrereqs.databricks = databricksInstance.instance().authenticated;
+         this.sessionPrereqs.databricks = this.databricksInstance.instance()?.authenticated ?? true;
 
          databricksInstance.onChange = () => {
             const instance = databricksInstance.instance();
@@ -868,8 +867,9 @@ class LauncherUI {
       }
 
        // Populate the AWS Role ARN, if present
-       if (this.awsRole && this.awsRole.value !== "None") {
-           spec.aws_role = this.awsRole.value;
+       const isAwsRoleNone = this.awsRole?.value ? this.awsRole.value === "None" : true;
+       if (this.awsRole && !isAwsRoleNone) {
+         spec.aws_role = this.awsRole.value;
        }
 
       const workbench = this.input.workbenches[this.workbench.selectedIndex];

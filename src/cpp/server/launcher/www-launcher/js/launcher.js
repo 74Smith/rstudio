@@ -746,15 +746,15 @@ var DatabricksInstanceControl = (function () {
             option_1.value = instance.url;
             var instanceDisplayName = (_a = instance.display_name) !== null && _a !== void 0 ? _a : prettifyName(instance.name);
             option_1.text = instanceDisplayName + ' (' + instance.url + ')';
-            if (this.defaultInstance === instance.url) {
-                option_1.selected = true;
-            }
             select.add(option_1);
         }
         var option = document.createElement('option');
         option.value = 'None';
         option.text = 'None';
         select.add(option);
+        if (this.defaultInstance !== null) {
+            select.value = this.defaultInstance || 'None';
+        }
         var button = document.createElement('button');
         button.className = 'btn btn-primary';
         button.textContent = 'Sign In';
@@ -804,8 +804,8 @@ var DatabricksInstanceControl = (function () {
         return control.host;
     };
     DatabricksInstanceControl.prototype.isNone = function () {
-        var _a, _b;
-        return (_b = ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value) === 'None') !== null && _b !== void 0 ? _b : false;
+        var _a;
+        return ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value) ? this.select.value === "None" : true;
     };
     DatabricksInstanceControl.prototype.instance = function () {
         var _this = this;
@@ -981,7 +981,7 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.renderUI = function (info, uiOptions) {
         var _this = this;
-        var _a;
+        var _a, _b, _c;
         this.info = info;
         this.host.innerHTML = "";
         var form = document.createElement('form');
@@ -1069,26 +1069,25 @@ var LauncherUI = (function () {
                 var _a;
                 (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
             });
-            for (var _b = 0, _c = this.input.aws_roles; _b < _c.length; _b++) {
-                var role = _c[_b];
-                var option = document.createElement('option');
-                option.value = role;
-                option.text = role;
-                if (this.input.default_aws_role === role) {
-                    option.selected = true;
-                }
-                if (this.resuming() && this.input.launch_spec.aws_role) {
-                    if (role === this.input.launch_spec.aws_role) {
-                        option.selected = true;
-                    }
-                }
-                this.awsRole.add(option);
+            for (var _d = 0, _e = this.input.aws_roles; _d < _e.length; _d++) {
+                var role = _e[_d];
+                var option_2 = document.createElement('option');
+                option_2.value = role;
+                option_2.text = role;
+                this.awsRole.add(option_2);
             }
+            var option = document.createElement('option');
+            option.value = 'None';
+            option.text = 'None';
+            this.awsRole.add(option);
             var awsRoleHost = document.createElement('div');
             awsRoleHost.className = "col-sm-6 input-group";
             awsRoleHost.appendChild(this.awsRole);
             awsRoleControl_1.addControl(awsRoleHost);
             form.appendChild(awsRoleControl_1.host);
+            if (this.input.default_aws_role !== null) {
+                this.awsRole.value = this.input.default_aws_role || 'None';
+            }
             var controlVisibility = function () {
                 var workbench = _this.input.workbenches[_this.workbench.selectedIndex];
                 var hide = workbench !== 'RStudio' && workbench !== 'VS Code';
@@ -1103,7 +1102,7 @@ var LauncherUI = (function () {
             var control_1 = databricksInstance_1.make(this.uiOptions);
             form.appendChild(control_1);
             var placeholder_1 = document.createElement('div');
-            this.sessionPrereqs.databricks = databricksInstance_1.instance().authenticated;
+            this.sessionPrereqs.databricks = (_b = (_a = this.databricksInstance.instance()) === null || _a === void 0 ? void 0 : _a.authenticated) !== null && _b !== void 0 ? _b : true;
             databricksInstance_1.onChange = function () {
                 var _a, _b;
                 var instance = databricksInstance_1.instance();
@@ -1145,7 +1144,7 @@ var LauncherUI = (function () {
         form.appendChild(this.options);
         this.host.appendChild(form);
         this.showClusterOptions(this.cluster.selectedIndex);
-        (_a = this.onUiRender) === null || _a === void 0 ? void 0 : _a.call(this, info, uiOptions);
+        (_c = this.onUiRender) === null || _c === void 0 ? void 0 : _c.call(this, info, uiOptions);
     };
     LauncherUI.prototype.hasCollection = function (collection) {
         return typeof collection !== "undefined" &&
@@ -1442,13 +1441,14 @@ var LauncherUI = (function () {
         }
     };
     LauncherUI.prototype.getLaunchSpec = function () {
+        var _a;
         var spec = {};
         spec.name = this.name.value;
         var selected = this.cluster.options[this.cluster.selectedIndex];
         spec.cluster = (selected === null || selected === void 0 ? void 0 : selected.value) || '';
         var ok = true;
-        for (var _i = 0, _a = this.limits; _i < _a.length; _i++) {
-            var limit = _a[_i];
+        for (var _i = 0, _b = this.limits; _i < _b.length; _i++) {
+            var limit = _b[_i];
             if (!limit.input.validateInput())
                 ok = false;
         }
@@ -1456,16 +1456,16 @@ var LauncherUI = (function () {
             return null;
         }
         spec.placement_constraints = new Array();
-        for (var _b = 0, _c = this.constraints; _b < _c.length; _b++) {
-            var constraint = _c[_b];
+        for (var _c = 0, _d = this.constraints; _c < _d.length; _c++) {
+            var constraint = _d[_c];
             var placement = constraint.constraint();
             if (placement !== null) {
                 spec.placement_constraints.push(placement);
             }
         }
         spec.resource_limits = new Array();
-        for (var _d = 0, _e = this.limits; _d < _e.length; _d++) {
-            var limit = _e[_d];
+        for (var _e = 0, _f = this.limits; _e < _f.length; _e++) {
+            var limit = _f[_e];
             var value = limit.value();
             if (value === null) {
                 continue;
@@ -1486,7 +1486,8 @@ var LauncherUI = (function () {
             spec.default_image = "";
             spec.container_images = [""];
         }
-        if (this.awsRole && this.awsRole.value !== "None") {
+        var isAwsRoleNone = ((_a = this.awsRole) === null || _a === void 0 ? void 0 : _a.value) ? this.awsRole.value === "None" : true;
+        if (this.awsRole && !isAwsRoleNone) {
             spec.aws_role = this.awsRole.value;
         }
         var workbench = this.input.workbenches[this.workbench.selectedIndex];
