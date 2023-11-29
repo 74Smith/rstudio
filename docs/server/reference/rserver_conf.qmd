@@ -20,15 +20,17 @@ Runs verification mode to verify the current installation.
 Type: bool  
 Default: `0  `
   
-#### **verify-user**
+#### **verify-user** 
 {{< tier Workbench >}}
+  
 Specifies the run-as user for additional Job Launcher verification.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **verify-test**
+#### **verify-test** 
 {{< tier Workbench >}}
+  
 Specifies the verify-installation test to run. Leave empty to run all tests.  
   
 Type: string  
@@ -85,330 +87,377 @@ Adds a header to all responses from Posit Workbench. This option can be specifie
 Type: string  
 Default: `<empty string>  `
   
-#### **server-nginx-path**
+#### **server-nginx-path** 
 {{< tier Workbench >}}
+  
 The relative path from the RStudio installation directory, or absolute path where the nginx binary is located.  
   
 Type: string  
 Default: `bin/rserver-http  `
   
-#### **server-nginx-conf-template-path**
+#### **server-nginx-conf-template-path** 
 {{< tier Workbench >}}
+  
 The relative path from the RStudio installation directory, or absolute path where the nginx config file templates are located.  
   
 Type: string  
 Default: `conf  `
   
-#### **server-nginx-conf-path**
+#### **server-nginx-conf-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the nginx config files.  
   
 Type: string  
 Default: `/var/lib/rstudio-server/conf  `
   
-#### **server-nginx-ld-library-path**
+#### **server-nginx-ld-library-path** 
 {{< tier Workbench >}}
+  
 Specifies the LD_LIBRARY_PATH for the nginx executable.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **server-access-log**
+#### **server-access-log** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server.  
   
 Type: bool  
 Default: `0  `
   
-#### **server-nginx-http-directives-path**
+#### **server-nginx-http-directives-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to custom nginx http directives.  
   
 Type: string  
 Default: `The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.http.conf if no XDG_CONFIG_DIRS are specified.  `
   
-#### **server-nginx-server-directives-path**
+#### **server-nginx-server-directives-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to custom nginx server directives.  
   
 Type: string  
 Default: `The first nginx.server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.server.conf if no XDG_CONFIG_DIRS are specified.  `
   
-#### **server-nginx-site-directives-path**
+#### **server-nginx-site-directives-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to custom nginx site directives.  
   
 Type: string  
 Default: `The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.site.conf if no XDG_CONFIG_DIRS are specified.  `
   
-#### **server-health-check-enabled**
+#### **server-health-check-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to allow access to the server health check URL.  
   
 Type: bool  
 Default: `0  `
   
-#### **server-license-type**
+#### **server-license-type** 
 {{< tier Workbench >}}
+  
 Specifies whether to use remote (floating) or local (activation) licensing.  
   
 Type: string  
 Default: `local  `
   
-#### **license-retry-seconds**
+#### **license-retry-seconds** 
 {{< tier Workbench >}}
+  
 Specifies the number of seconds to wait between floating license retries.  
   
 Type: int  
 Default: `  `
   
-#### **license-warning-days**
+#### **license-warning-days** 
 {{< tier Workbench >}}
+  
 Specifies the number of days before the license expiration during which a warning will be shown to the user; set to 0 to disable license warnings.  
   
 Type: int  
 Default: `15  `
   
-#### **resolve-load-balancer-nodes**
+#### **resolve-load-balancer-nodes** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to resolve IP addresses associated with load balancer nodes; not compatible with SSL unless the IP address is in the CN/SAN.  
   
 Type: bool  
 Default: `0  `
   
-#### **server-balancer-path**
+#### **server-balancer-path** 
 {{< tier Workbench >}}
+  
 The relative path from the RStudio installation directory, or absolute path where the custom load balancing script is located.  
   
 Type: string  
 Default: `bin/rserver-balancer  `
   
-#### **server-multiple-sessions**
+#### **server-multiple-sessions** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to allow multiple sessions per user.  
   
 Type: bool  
 Default: `1  `
   
-#### **r-versions-multiple**
+#### **r-versions-multiple** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to allow the use of multiple R versions.  
   
 Type: bool  
 Default: `1  `
   
-#### **server-project-sharing**
+#### **server-project-sharing** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to allow project sharing.  
   
 Type: bool  
 Default: `1  `
   
-#### **server-project-sharing-root-dir**
+#### **server-project-sharing-root-dir** 
 {{< tier Workbench >}}
+  
 Specifies the root directory for shared projects in addition to users' own home directories.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **server-user-home-page**
+#### **server-user-home-page** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to show the user home page upon login.  
   
 Type: bool  
 Default: `1  `
   
-#### **r-versions-scan**
+#### **r-versions-scan** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to scan for available R versions on the system.  
   
 Type: bool  
 Default: `1  `
   
-#### **modules-bin-path**
+#### **modules-bin-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to modules sh init binary. This is necessary if you intend to load R versions via modules.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **admin-enabled**
+#### **admin-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to allow access to the administration dashboard.  
   
 Type: bool  
 Default: `0  `
   
-#### **admin-group**
+#### **admin-group** 
 {{< tier Workbench >}}
+  
 Limits admin dashboard access to users belonging to the specified group.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **admin-superuser-group**
+#### **admin-superuser-group** 
 {{< tier Workbench >}}
+  
 Limits admin superusers to those belonging to the specified group.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **admin-monitor-log-use-server-time-zone**
+#### **admin-monitor-log-use-server-time-zone** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to use the server time zone when displaying the monitor log. If disabled, uses UTC.  
   
 Type: bool  
 Default: `0  `
   
-#### **r-versions-path**
+#### **r-versions-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the file containing the list of available R Versions in JSON format. This file will be automatically generated by the rserver process after discovering the R versions available on the system. It is strongly recommended not to modify this setting in most cases.  
   
 Type: string  
 Default: `/var/lib/rstudio-server/r-versions  `
   
-#### **launcher-address**
+#### **launcher-address** 
 {{< tier Workbench >}}
+  
 Specifies the address of the Launcher service (local unix domain socket file or IP address).  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-port**
+#### **launcher-port** 
 {{< tier Workbench >}}
+  
 Specifies the port of the Launcher to connect to (if not using a unix domain socket).  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-use-ssl**
+#### **launcher-use-ssl** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to use SSL connections when connecting to the Launcher (if not using a unix domain socket).  
   
 Type: bool  
 Default: `0  `
   
-#### **launcher-verify-ssl-certs**
+#### **launcher-verify-ssl-certs** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to verify the Launcher certificate(s) when using an SSL connection.  
   
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-enabled**
+#### **launcher-sessions-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to use the Launcher for creating sessions.  
   
 Type: bool  
 Default: `0  `
   
-#### **launcher-default-cluster**
+#### **launcher-default-cluster** 
 {{< tier Workbench >}}
+  
 Specifies the default cluster to launch jobs on when using the Launcher.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-sessions-callback-address**
+#### **launcher-sessions-callback-address** 
 {{< tier Workbench >}}
+  
 The callback address (hostname, IP address, or HTTP URL) of rserver for Launcher sessions to communicate back.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-sessions-callback-verify-ssl-certs**
+#### **launcher-sessions-callback-verify-ssl-certs** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to enforce SSL certificate verification of the server when Launcher sessions communicate back via the callback address.  
   
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-callback-timeout**
+#### **launcher-sessions-callback-timeout** 
 {{< tier Workbench >}}
+  
 The number of seconds to wait before timing out a connection from a Launcher session to the callback address.  
   
 Type: int  
 Default: `10  `
   
-#### **launcher-sessions-container-image**
+#### **launcher-sessions-container-image** 
 {{< tier Workbench >}}
+  
 Specifies the default container image to use for Launcher sessions. Only applicable for container-based job systems (e.g. Kubernetes).  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-sessions-container-run-as-root**
+#### **launcher-sessions-container-run-as-root** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to run the Launcher session containers as root. If not, uses the requesting user's UID. Only applicable for container-based job systems.  
   
 Type: bool  
 Default: `0  `
   
-#### **launcher-sessions-create-container-user**
+#### **launcher-sessions-create-container-user** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to create a user for the container's owner when running Launcher session containers. Only applicable for container-based job systems.  
   
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-connection-timeout-seconds**
+#### **launcher-sessions-connection-timeout-seconds** 
 {{< tier Workbench >}}
+  
 Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session.  
   
 Type: int  
 Default: `3  `
   
-#### **launcher-sessions-clusters**
+#### **launcher-sessions-clusters** 
 {{< tier Workbench >}}
+  
 Specifies a comma-separated list of available clusters for launching interactive sessions (or all Launcher clusters if empty).  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-adhoc-clusters**
+#### **launcher-adhoc-clusters** 
 {{< tier Workbench >}}
+  
 Specifies a comma-separated list of available clusters for launching ad hoc jobs (or all Launcher clusters if empty).  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-sessions-container-images**
+#### **launcher-sessions-container-images** 
 {{< tier Workbench >}}
+  
 Specifies a comma-separated list of available container images for launching interactive sessions (or all cluster images if empty). Only applicable for container-based job systems.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-adhoc-container-images**
+#### **launcher-adhoc-container-images** 
 {{< tier Workbench >}}
+  
 Specifies a comma-separated list of available container images for launching ad hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **launcher-sessions-forward-container-environment**
+#### **launcher-sessions-forward-container-environment** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems.  
   
 Type: bool  
 Default: `1  `
   
-#### **launcher-sessions-container-forward-groups**
+#### **launcher-sessions-container-forward-groups** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.  
   
 Type: bool  
 Default: `1  `
   
-#### **rstudio-pro-sessions-enabled**
+#### **rstudio-pro-sessions-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not RStudio Pro Sessions can be started from the homepage.  
   
 Type: bool  
 Default: `1  `
   
-#### **load-balancing-enabled**
+#### **load-balancing-enabled** 
 {{< tier Workbench >}}
+  
 Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).  
   
 Type: string  
@@ -489,92 +538,105 @@ The time interval in seconds to log info/debug messages with stats on server per
 Type: int  
 Default: `60  `
   
-#### **ssl-enabled**
+#### **ssl-enabled** 
 {{< tier Workbench >}}
+  
 Enables or disables SSL.  
   
 Type: bool  
 Default: `0  `
   
-#### **ssl-certificate**
+#### **ssl-certificate** 
 {{< tier Workbench >}}
+  
 Specifies the path to the SSL certificate for Posit Workbench to use.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **ssl-certificate-key**
+#### **ssl-certificate-key** 
 {{< tier Workbench >}}
+  
 Specifies the path to the SSL certificate private key.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **ssl-protocols**
+#### **ssl-protocols** 
 {{< tier Workbench >}}
+  
 Specifies the list of supported SSL protocols separated by a space.  
   
 Type: string  
 Default: `TLSv1 TLSv1.1 TLSv1.2  `
   
-#### **ssl-redirect-http**
+#### **ssl-redirect-http** 
 {{< tier Workbench >}}
+  
 Indicates whether or not HTTP requests should automatically be redirected to HTTPS.  
   
 Type: bool  
 Default: `1  `
   
-#### **ssl-hsts**
+#### **ssl-hsts** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to enable Strict Transport Security when SSL is in use.  
   
 Type: bool  
 Default: `1  `
   
-#### **ssl-hsts-max-age**
+#### **ssl-hsts-max-age** 
 {{< tier Workbench >}}
+  
 Specifies the maximum age for Strict Transport Security.  
   
 Type: int  
 Default: `86400  `
   
-#### **ssl-hsts-include-subdomains**
+#### **ssl-hsts-include-subdomains** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to include subdomains in HSTS protection.  
   
 Type: bool  
 Default: `0  `
   
-#### **session-ssl-enabled**
+#### **session-ssl-enabled** 
 {{< tier Workbench >}}
+  
 Set to false (0) to disable use of the SSL protocol when communicating with launcher sessions. By default, certificates are auto-generated.  
   
 Type: bool  
 Default: `1  `
   
-#### **session-ssl-cert**
+#### **session-ssl-cert** 
 {{< tier Workbench >}}
+  
 Disables the use of auto-generated per-job certificates for SSL communication between the server and remote sessions. Provides the path to existing cert file on the session host, which must be accessible to the session user.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **session-ssl-cert-key**
+#### **session-ssl-cert-key** 
 {{< tier Workbench >}}
+  
 Path to cert key file, the private key for SSL communication between server and remote sessions. Required when using session-ssl-cert and must also be accessible on the session host to the owner of the session.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **session-ssl-cert-authority**
+#### **session-ssl-cert-authority** 
 {{< tier Workbench >}}
+  
 Path to a certificate file in PEM format on server host to use for trusting session certs when using session-ssl-cert. This cert will override the default certificate authority for validating self-signed certs or those from a private CA.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **session-ssl-verify-certs**
+#### **session-ssl-verify-certs** 
 {{< tier Workbench >}}
+  
 Set to 0 to disable session cert verification (useful for testing purposes only - do not use in production).  
   
 Type: bool  
@@ -619,43 +681,49 @@ The maximum time to wait in seconds for a successful response when proxying requ
 Type: int  
 Default: `10  `
   
-#### **rsession-exec-command**
+#### **rsession-exec-command** 
 {{< tier Workbench >}}
+  
 Specifies the wrapper command used when executing the rsession binary.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **rsession-no-profile**
+#### **rsession-no-profile** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to disable user profiles from executing on session start.  
   
 Type: bool  
 Default: `0  `
   
-#### **rsession-diagnostics-enabled**
+#### **rsession-diagnostics-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not session diagnostic data should be collected. This can be used for troubleshooting issues with session starts.  
   
 Type: bool  
 Default: `0  `
   
-#### **rsession-diagnostics-dir**
+#### **rsession-diagnostics-dir** 
 {{< tier Workbench >}}
+  
 Specifies the directory where session diagnostic data should be written.  
   
 Type: string  
 Default: `/tmp  `
   
-#### **rsession-diagnostics-strace-enabled**
+#### **rsession-diagnostics-strace-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not strace data should be included when collecting session diagnostic data.  
   
 Type: bool  
 Default: `0  `
   
-#### **rsession-diagnostics-libsegfault**
+#### **rsession-diagnostics-libsegfault** 
 {{< tier Workbench >}}
+  
 Specifies the path to libSegFault.so library which is used for dumping stack trace information when session diagnostics are collected.  
   
 Type: string  
@@ -758,239 +826,273 @@ Indicates whether or not auth cookies should be forcefully marked as secure. Thi
 Type: bool  
 Default: `0  `
   
-#### **auth-stay-signed-in**
+#### **auth-stay-signed-in** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to allow users to stay signed in across browser sessions.  
   
 Type: bool  
 Default: `1  `
   
-#### **auth-google-accounts**
+#### **auth-google-accounts** 
 {{< tier Workbench >}}
+  
 Enables/disables authentication via Google accounts.  
   
 Type: bool  
 Default: `0  `
   
-#### **auth-google-accounts-redirect-base-uri**
+#### **auth-google-accounts-redirect-base-uri** 
 {{< tier Workbench >}}
+  
 Specifies an override URI to use instead of the redirect URI detected for Google accounts. This is needed if running behind a proxy without the X-RStudio-Request header.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-openid**
+#### **auth-openid** 
 {{< tier Workbench >}}
+  
 Enables/disables authentication via OpenID SSO.  
   
 Type: bool  
 Default: `0  `
   
-#### **auth-openid-base-uri**
+#### **auth-openid-base-uri** 
 {{< tier Workbench >}}
+  
 Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-openid-issuer**
+#### **auth-openid-issuer** 
 {{< tier Workbench >}}
+  
 Specifies the HTTPS URL of the OpenID issuer and the location of '/.well-known/open-configuration'  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-openid-scopes**
+#### **auth-openid-scopes** 
 {{< tier Workbench >}}
+  
 Specifies any additional space-separated scopes required by the OpenID OP to return a username claim.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-openid-username-claim**
+#### **auth-openid-username-claim** 
 {{< tier Workbench >}}
+  
 Specifies the name of the OpenID claim used to define the username.  
   
 Type: string  
 Default: `preferred_username  `
   
-#### **auth-saml**
+#### **auth-saml** 
 {{< tier Workbench >}}
+  
 Enables/disables authentication via SAML SSO.  
   
 Type: bool  
 Default: `0  `
   
-#### **auth-saml-metadata-path**
+#### **auth-saml-metadata-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the XML SAML metadata file. Overrides the metadata URL option if present.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-metadata-url**
+#### **auth-saml-metadata-url** 
 {{< tier Workbench >}}
+  
 Specifies the location of the XML SAML metadata on the Identity Provider. Requires back-end connectivity.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-idp-entity-id**
+#### **auth-saml-idp-entity-id** 
 {{< tier Workbench >}}
+  
 Specifies the entity identifier (name or URI) of the Identity Provider. Only used if no metadata is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-idp-sso-url**
+#### **auth-saml-idp-sso-url** 
 {{< tier Workbench >}}
+  
 Specifies the endpoint that will receive SSO requests on the Identity Provider. Only used if no metadata is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-idp-sign-cert-path**
+#### **auth-saml-idp-sign-cert-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the PEM certificate file for verifying SAML signatures. Only used if no metadata is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-idp-post-binding**
+#### **auth-saml-idp-post-binding** 
 {{< tier Workbench >}}
+  
 When enabled, uses HTTP POST for SSO. Otherwise, uses an HTTP redirect. This must match the metadata specification if metadata is defined.  
   
 Type: bool  
 Default: `0  `
   
-#### **auth-saml-sso-initiation**
+#### **auth-saml-sso-initiation** 
 {{< tier Workbench >}}
+  
 Indicates if only "idp" or "sp" can initiate a SAML SSO sequence. If not defined, both can initiate.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-base-uri**
+#### **auth-saml-sp-base-uri** 
 {{< tier Workbench >}}
+  
 Overrides the detected base URI for the server. This is needed if running behind a proxy without the X-RStudio-Request header.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-encryption-key-path**
+#### **auth-saml-sp-encryption-key-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the PEM file containing the private key for decrypting SAML responses. Also used for request signing if a signing method is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-encryption-cert-path**
+#### **auth-saml-sp-encryption-cert-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the PEM certificate file for encrypting SAML responses. Also used for request signing if a signing method is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-signing-key-path**
+#### **auth-saml-sp-signing-key-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the PEM file containing the private key for signing SAML requests. Not used if an encryption key is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-signing-cert-path**
+#### **auth-saml-sp-signing-cert-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the PEM certificate file for verifying SAML requests signature. Not used if an encryption certificate is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-request-signing-method**
+#### **auth-saml-sp-request-signing-method** 
 {{< tier Workbench >}}
+  
 Indicates whether "sha1", "sha256", or "sha512" is used to sign SAML requests. If not defined, the SAML requests will not be signed.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-name-id-format**
+#### **auth-saml-sp-name-id-format** 
 {{< tier Workbench >}}
+  
 Requests that the NameID Format be one of "unspecified", "emailAddress", "persistent" or "transient". This must match the metadata specification if metadata is defined.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-saml-sp-attribute-username**
+#### **auth-saml-sp-attribute-username** 
 {{< tier Workbench >}}
+  
 Specifies the name of the attribute in the SAML assertion used to define the username.  
   
 Type: string  
 Default: `Username  `
   
-#### **auth-proxy**
+#### **auth-proxy** 
 {{< tier Workbench >}}
+  
 Enables/disables authentication via proxy by using a special header field.  
   
 Type: bool  
 Default: `0  `
   
-#### **auth-proxy-sign-in-url**
+#### **auth-proxy-sign-in-url** 
 {{< tier Workbench >}}
+  
 Specifies the URL of the sign in page for proxied authentication.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-proxy-sign-out-url**
+#### **auth-proxy-sign-out-url** 
 {{< tier Workbench >}}
+  
 Specifies the optional URL of the sign out page for proxied authentication.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-proxy-sign-in-delay**
+#### **auth-proxy-sign-in-delay** 
 {{< tier Workbench >}}
+  
 Specifies the delay in seconds to show user sign in info when redirecting from the proxy sign in page.  
   
 Type: int  
 Default: `0  `
   
-#### **auth-proxy-user-header**
+#### **auth-proxy-user-header** 
 {{< tier Workbench >}}
+  
 Specifies the name of the HTTP header that RStudio should read the proxied user identity from.  
   
 Type: string  
 Default: `X-RStudio-Username  `
   
-#### **auth-proxy-user-header-rewrite**
+#### **auth-proxy-user-header-rewrite** 
 {{< tier Workbench >}}
+  
 Specifies the re-write rule for the auth-proxy-user-header. The format of a re-write rule is a regular expression followed by a space and then a replacement string. The replacement string can reference captured parts of the regular expression using $1, $2, etc.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **auth-pam-sessions-enabled**
+#### **auth-pam-sessions-enabled** 
 {{< tier Workbench >}}
+  
 Enables or disables PAM sessions when new sessions are started.  
   
 Type: bool  
 Default: `Disabled if using Launcher sessions. Enabled otherwise.  `
   
-#### **auth-pam-sessions-profile**
+#### **auth-pam-sessions-profile** 
 {{< tier Workbench >}}
+  
 Specifies the profile to use for PAM sessions.  
   
 Type: string  
 Default: `su  `
   
-#### **auth-pam-sessions-use-password**
+#### **auth-pam-sessions-use-password** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to use passwords when creating PAM sessions. Requires storing of user passwords in memory, though we use industry best-practices for keeping the passwords secure.  
   
 Type: bool  
 Default: `0  `
   
-#### **auth-pam-sessions-close**
+#### **auth-pam-sessions-close** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to close the PAM session when the RStudio Pro Session exits.  
   
 Type: bool  
@@ -1005,141 +1107,161 @@ The interval in seconds at which the monitor is probed for new data.
 Type: int  
 Default: `60  `
   
-#### **monitor-stderr-enabled**
+#### **monitor-stderr-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to log metrics to stderr.  
   
 Type: bool  
 Default: `0  `
   
-#### **monitor-rrd-enabled**
+#### **monitor-rrd-enabled** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to enable logging of metrics to RRD.  
   
 Type: bool  
 Default: `1  `
   
-#### **monitor-data-path**
+#### **monitor-data-path** 
 {{< tier Workbench >}}
+  
 Specifies the path where monitor logs and RRD databases should be written.  
   
 Type: string  
 Default: `/var/lib/rstudio-server/monitor  `
   
-#### **monitor-rstudio-session-metrics**
+#### **monitor-rstudio-session-metrics** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to collect metrics about session utilization per user.  
   
 Type: bool  
 Default: `1  `
   
-#### **monitor-rrd-rrdtool-binary**
+#### **monitor-rrd-rrdtool-binary** 
 {{< tier Workbench >}}
+  
 Specifies the path to the rrdtool binary.  
   
 Type: string  
 Default: `/usr/bin/rrdtool  `
   
-#### **monitor-graphite-enabled**
+#### **monitor-graphite-enabled** 
 {{< tier Workbench >}}
+  
 Enables/disables logging of metrics to graphite.  
   
 Type: bool  
 Default: `0  `
   
-#### **monitor-graphite-host**
+#### **monitor-graphite-host** 
 {{< tier Workbench >}}
+  
 Specifies the host to send graphite metrics to.  
   
 Type: string  
 Default: `127.0.0.1  `
   
-#### **monitor-graphite-port**
+#### **monitor-graphite-port** 
 {{< tier Workbench >}}
+  
 Specifies the port to send graphite metrics to.  
   
 Type: int  
 Default: `2003  `
   
-#### **monitor-graphite-client-id**
+#### **monitor-graphite-client-id** 
 {{< tier Workbench >}}
+  
 Specifies the optional client id to include along with graphite metrics.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **audit-data-path**
+#### **audit-data-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to where audit data should be stored.  
   
 Type: string  
 Default: `/var/lib/rstudio-server/audit  `
   
-#### **audit-r-console**
+#### **audit-r-console** 
 {{< tier Workbench >}}
+  
 Specifies the level of console activity that should be audited (none, input, or all).  
   
 Type: string  
 Default: `none  `
   
-#### **audit-r-console-user-limit-months**
+#### **audit-r-console-user-limit-months** 
 {{< tier Workbench >}}
+  
 Specifies the number of months of user console data to retain within the audit directory.  
   
 Type: int  
 Default: `0  `
   
-#### **audit-r-console-user-limit-mb**
+#### **audit-r-console-user-limit-mb** 
 {{< tier Workbench >}}
+  
 Specifies the limit in megabytes on user console actions to retain in the audit log.  
   
 Type: int  
 Default: `50  `
   
-#### **audit-r-console-compress**
+#### **audit-r-console-compress** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to compress console audit logs using gzip compression.  
   
 Type: bool  
 Default: `0  `
   
-#### **audit-r-console-format**
+#### **audit-r-console-format** 
 {{< tier Workbench >}}
+  
 Specifies the format to use for the console audit log (csv or json).  
   
 Type: string  
 Default: `csv  `
   
-#### **audit-r-sessions**
+#### **audit-r-sessions** 
 {{< tier Workbench >}}
+  
 Indicates whether or not to audit RStudio Pro Session activity.  
   
 Type: bool  
 Default: `Enabled if using named user licensing. Disabled otherwise.  `
   
-#### **audit-r-sessions-limit-months**
+#### **audit-r-sessions-limit-months** 
 {{< tier Workbench >}}
+  
 Specifies the number of months of session action data to retain within the audit directory.  
   
 Type: int  
 Default: `13  `
   
-#### **audit-r-sessions-limit-mb**
+#### **audit-r-sessions-limit-mb** 
 {{< tier Workbench >}}
+  
 Specifies the limit in megabytes on session actions to retain in the audit log.  
   
 Type: int  
 Default: `1024  `
   
-#### **audit-r-sessions-format**
+#### **audit-r-sessions-format** 
 {{< tier Workbench >}}
+  
 Specifies the format to use for the session audit log (csv or json).  
   
 Type: string  
 Default: `csv  `
   
-#### **server-shared-storage-path**
+#### **server-shared-storage-path** 
 {{< tier Workbench >}}
+  
 Specifies the path to the shared storage directory.  
   
 Type: string  
