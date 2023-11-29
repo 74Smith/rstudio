@@ -16,6 +16,7 @@
 #include "UserService.hpp"
 
 #include <boost/date_time/posix_time/posix_time.hpp>
+#include <boost/filesystem.hpp>
 
 #include <core/FileUtils.hpp>
 
@@ -64,7 +65,7 @@ namespace {
 static constexpr const char* kAuthTokenEnvVar = 
     "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
 static constexpr const char* kWorkbenchNssConfigPath =
-    "/etc/rstudio/workbench_nss.conf";
+    "/etc/rstudio/workbench-nss.conf";
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
 static constexpr const char* kUserServiceUri = "/scim/v2";
 static constexpr size_t kUserServiceUriLength = strlen(kUserServiceUri);
@@ -211,33 +212,26 @@ bool validateConfig(nss::NssConfig* pNssConfig)
       }
    }
 
-   if (!getServerBoolOption(kAuthPamSessionsEnabled))
-   {
-      LOG_ERROR_MESSAGE(
-          "auth-pam-sessions should be enabled for the user provisioning to "
-          "enable creation of user home directories.");
-      valid = false;
-   }
-
-   if(!getServerBoolOption(kUserProvisioningAllowInsecure))
+   if(!getServerBoolOption(kUserProvisioningAllowPamAuth))
    {
       if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
       {
          LOG_ERROR_MESSAGE("Single Sign-on must be enabled and configured when User Provisioning is enabled.");
          valid = false;
       }
-
-      if(!getServerBoolOption(kSslEnabled))
-      {
-         LOG_ERROR_MESSAGE("SSL must be enabled when User Provisioning is enabled.");
-         valid = false;
-      }
    }
    else
       LOG_WARNING_MESSAGE(
-          "The user-provisioning-allow-insecure option is enabled, which "
+          "The user-provisioning-allow-pam-auth option is enabled, which "
           "is intended for internal testing only and should not be used in "
           "production environments.");
+
+   if(!getServerBoolOption(kSslEnabled))
+   {
+      LOG_INFO_MESSAGE("Workbench is not configured to use SSL. SCIM requests "
+                       "to the Workbench user service may contain user data "
+                       "and should be secured with TLS if possible.");
+   }
 
    return valid;
 }
@@ -246,7 +240,7 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
 {
    bool isValid = true;
 
-   // add idp-facing token from environment, if set
+   // add external-facing token from environment, if set
    std::string tokenPath = core::system::getenv(kAuthTokenEnvVar);
    if (!tokenPath.empty())
    {
@@ -255,7 +249,7 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
       
       Error error = addToken(
          tokenPath,
-         "idp",
+         boost::filesystem::path(tokenPath).filename().string(),
          {Permission::WRITE, AccessLevel::USER},
          tokenStore());
 
@@ -274,11 +268,20 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
 
       Error error = addToken(
          nssConfig.adminTokenPath,
-         "nss-admin",
+         boost::filesystem::path(nssConfig.adminTokenPath).filename().string(),
          {Permission::READ, AccessLevel::ADMIN},
          tokenStore());
 
-      if (error)
+      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
+      {
+         LOG_WARNING_MESSAGE(
+             "User Provisioning NSS Admin token file not found at " +
+             nssConfig.adminTokenPath +
+             ", User Provisioning may not function correctly. Please generate "
+             "this file using the rstudio-server generate-nss-tokens command "
+             "and restart Workbench.");
+      }
+      else if (error)
       {
          LOG_ERROR(error);
          isValid = false;
@@ -293,11 +296,20 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
 
       Error error = addToken(
          nssConfig.userTokenPath,
-         "nss-user",
+         boost::filesystem::path(nssConfig.userTokenPath).filename().string(),
          {Permission::READ, AccessLevel::USER},
          tokenStore());
          
-      if (error)
+      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
+      {
+         LOG_WARNING_MESSAGE(
+             "User Provisioning NSS User token file not found at " +
+             nssConfig.userTokenPath +
+             ", User Provisioning may not function correctly. Please generate "
+             "this file using the rstudio-server generate-nss-tokens command "
+             "and restart Workbench.");
+      }
+      else if (error)
       {
          LOG_ERROR(error);
          isValid = false;
@@ -321,6 +333,28 @@ core::Error unlockUser(const std::string& username)
 
 Error initialize()
 {
+
+   // Always register the user service RPCs, even if the user service is not
+   // enabled. This allows admins to set up tokens for the user service before enabling it
+   session_rpc::addHandler(
+         kUserServiceGenerateTokenEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { generateTokenHandler(pConnection, tokenStore()); },
+         false);
+   session_rpc::addHandler(
+         kUserServiceListTokensEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { listTokensHandler(pConnection, tokenStore()); },
+         false);
+   session_rpc::addHandler(
+         kUserServiceRevokeTokenEndpoint,
+         [](const std::string& username,
+            boost::shared_ptr<core::http::AsyncConnection> pConnection)
+         { revokeTokenHandler(pConnection, tokenStore()); },
+         false);
+
    // only register the user service if the config enables it and the nss config
    // is valid
    if (getServerBoolOption(kUserProvisioningEnabled))
@@ -351,24 +385,6 @@ Error initialize()
          return error;
 
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
-      session_rpc::addHandler(
-          kUserServiceGenerateTokenEndpoint,
-          [](const std::string& username,
-             boost::shared_ptr<core::http::AsyncConnection> pConnection)
-          { generateTokenHandler(pConnection, tokenStore()); },
-          false);
-      session_rpc::addHandler(
-          kUserServiceListTokensEndpoint,
-          [](const std::string& username,
-             boost::shared_ptr<core::http::AsyncConnection> pConnection)
-          { listTokensHandler(pConnection, tokenStore()); },
-          false);
-      session_rpc::addHandler(
-          kUserServiceRevokeTokenEndpoint,
-          [](const std::string& username,
-             boost::shared_ptr<core::http::AsyncConnection> pConnection)
-          { revokeTokenHandler(pConnection, tokenStore()); },
-          false);
    }
 
    return Success();

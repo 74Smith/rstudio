@@ -110,7 +110,8 @@ bool AuthTokenStore::addValidToken(const std::string& plainTextToken,
                                Scope scope,
                                ptime expiry,
                                bool shouldHash,
-                               bool isEphemeral)
+                               bool isEphemeral,
+                               const std::string& filePath)
 {
    if (findToken(plainTextToken))
       return false;
@@ -172,6 +173,7 @@ bool AuthTokenStore::addValidToken(const std::string& plainTextToken,
    validTokens_[token] = {token,
                           getTokenIdentity(token),
                           name,
+                          filePath,
                           expiry,
                           now,
                           now,
@@ -371,7 +373,16 @@ Error AuthTokenStore::loadTokensFromConnection()
       scope.permission = permission;
       scope.accessLevel = accessLevel;
 
-      validTokens_[key] = {key, identity, name, expiry, lastUsed, created, scope, true, false};
+      validTokens_[key] = {key,
+                           identity,
+                           name,
+                           "",
+                           expiry,
+                           lastUsed,
+                           created,
+                           scope,
+                           true,
+                           false};
    }
    return Success();
 }
