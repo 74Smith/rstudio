@@ -2,7 +2,7 @@
 title: "Databricks Integration"
 ---
 
-Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth2, AWS, or Azure.
+Workbench includes an integration with Databricks Unified Auth, including authentication and authorization with Databricks via OAuth2, AWS, or Azure for RStudio Pro and VS Code sessions.
 
 ## Starting a Session with Databricks
 
@@ -19,3 +19,73 @@ You can only start a session if you have signed in with that Databricks Workspac
 If an error occurs in the authentication flow or too much time elapses between initiating the process and completing it, an error will be displayed below the drop-down and the "Sign In" button will be replaced with the option to "Retry" the process.
 
 ![Sign in error displayed with "Retry" button](../../images/workbench/databricks_signin_error.png)
+
+## Delegated credentials
+
+The Databricks and Posit Workbench integration provides delegated OAuth-based credentials. These short-lived (1 hour) tokens are automatically refreshed in the background by Posit Workbench without requiring user intervention. These tokens are intended to be a more secure and seamless replacement for long-lived PATs (Personal Access Tokens). Any tooling that adheres to [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) will automatically work with these tokens. This includes the R and Python Databricks SDKs, Databricks CLI, and many other R/Python packages that are used with Databricks.
+
+::: {.callout-tip}
+
+## Moving from desktop to Workbench
+
+If you intend to use Posit Workbench to automatically define and refresh short-lived tokens, it is important to NOT manually define your own PATs or host environment variables. Duplicated environment variables will interfere with the delegated credentials that Workbench is managing for you.
+
+When using [Databricks PATs](https://docs.databricks.com/en/dev-tools/auth/pat.html) in a desktop environment, a user may define their environment variables in a `.env` or `.Renviron` file as such:
+
+```bash
+DATABRICKS_HOST=https://dbc-a1b2345c-d6e7.cloud.databricks.com
+DATABRICKS_TOKEN=abcdefgh-1234567890
+```
+
+These environment variables are automatically detected or used by many Databricks software tools, but importantly Posit Workbench defines the `DATABRICKS_HOST` and `DATABRICKS_TOKEN` at session startup and then refreshes the token automatically. The same token/host key names are used with Workbench's delegated credentials, so code can be easily transferred between environments even though the authentication mechanisms may vary.
+:::
+
+## Databricks CLI
+
+The Databricks CLI wraps the Databricks REST API, and provides access to Databricks account and workspace resources and data. For more information, see the [Databricks REST API reference](https://docs.databricks.com/api/) or the [Databricks CLI documentation](https://docs.databricks.com/en/dev-tools/cli/index.html). No credentials are needed when using with the Databricks auth integration inside Posit Workbench.
+
+```bash
+databricks clusters get 1234-567890-a12bcde3
+```
+
+## Databricks with R
+
+`sparklyr`, ODBC, and Databricks R SDK. For more information about using the Databricks pane to manage clusters or `sparklyr` connections, or about the Connections pane in RStudio Pro, see [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd).
+
+`sparklyr` version 1.8.3 or higher can be used with Databricks unified auth and modern Databricks Runtimes that make use of Databricks Connect (ML 13+). This is accomplished via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
+
+Example code to use `sparklyr` is included below. When used with Posit Workbench's delegated Databricks credentials, no manual creation of `DATABRICKS_TOKEN` or `DATABRICKS_HOST` environment variables are needed.
+
+```r
+library(sparklyr)
+
+sc <- spark_connect(
+  cluster_id = "[Cluster ID]",
+  method = "databricks_connect",
+  dbr_version = "14.0"
+  )
+```
+
+Similar workflows can be used for ODBC connections, whether for raw SQL code via `DBI` or with `dbplyr`:
+
+```r
+con <- DBI::dbConnect(
+  odbc::databricks(),
+  http_path = "sql/protocolv1/o/1234567890/1234-567890-ab12cdefg"
+)
+```
+
+Lastly, the [R Databricks SDK](https://docs.databricks.com/en/dev-tools/sdk-r.html):
+
+```r
+library(databricks)
+
+client <- DatabricksClient()
+# List clusters
+clustersList(client)[, "cluster_name"]
+```
+
+## Databricks with Python
+
+<!--ToDo: After verification with QA, add examples below -->
+`pyspark`, Databricks Python SDK, PyODBC
