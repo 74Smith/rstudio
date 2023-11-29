@@ -70,6 +70,8 @@ website:
             href: rstudio-pro/guide/project-sharing.qmd
           - text: Workbench Jobs
             href: rstudio-pro/guide/workbench-jobs.qmd
+          - text: Databricks
+            href: rstudio-pro/guide/databricks.qmd
       - section: "Reference"
         contents:
           - text: FAQ
