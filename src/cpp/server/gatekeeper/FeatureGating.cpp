@@ -84,9 +84,13 @@ void handleIsFeatureAllowed(const http::Request& request,
 
 Error initialize()
 {
-   activation::LicenseTier tier;
-   activation::getLicenseTier(&tier);
-   LOG_INFO_MESSAGE("Feature Set for " + core::activation::getLicenseTierString(tier) + " license: " + getFeatureSetString(tier));
+   // Logging feature sets only makes sense for modern licenses
+   if (!activation::isLegacyLicense())
+   {
+      activation::LicenseTier tier;
+      activation::getLicenseTier(&tier);
+      LOG_INFO_MESSAGE("Feature Set for " + core::activation::getLicenseTierString(tier) + " license: " + getFeatureSetString(tier));
+   }
 
    auto getIdToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {

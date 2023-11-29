@@ -93,6 +93,9 @@ std::string getLicenseTierStringWithArticle(LicenseTier tier);
 // Returns the license tier
 void getLicenseTier(LicenseTier* pLicenseTier);
 
+// Is the license a legacy license with no tier?
+bool isLegacyLicense();
+
 // Returns the date of license expiry.
 boost::posix_time::ptime expiration();
 
