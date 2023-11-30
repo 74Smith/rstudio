@@ -32,40 +32,15 @@ LoadBalancingGate::~LoadBalancingGate()
    // empty
 }
 
-bool LoadBalancingGate::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
+/**
+ * Read-only check that shouldn't be used unless you know what you're doing.
+ * Use isFeatureAllowed() instead.
+ *
+ * @return true if feature is allowed
+ */
+bool LoadBalancingGate::checkFeatureAllowed(const LicenseTier& tier) const
 {
-   // isFeatureAllowed is an optional. Check if we've set it already,
-   // otherwise run the full check
-   if (isFeatureAllowed_ != boost::none)
-      return *isFeatureAllowed_;
-
-   if (tier == LicenseTier::Basic)
-   {
-      isFeatureAllowed_ = false;
-      if (logWarning)
-         logRestrictedError(tier);
-   }
-   else
-      isFeatureAllowed_ = true;
-
-
-   return isFeatureAllowed_.get();
-}
-
-bool LoadBalancingGate::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
-{
-   if (isFeatureAllowed_ != boost::none)
-      return *isFeatureAllowed_;
-
-   if (tier == LicenseTier::Basic)
-   {
-      isFeatureAllowed_ = false;
-      *pError = getError(tier);
-   }
-   else
-      isFeatureAllowed_ = true;
-
-   return isFeatureAllowed_.get();
+   return tier != LicenseTier::Basic;
 }
 
 std::string LoadBalancingGate::disableFeatureInstructions() const

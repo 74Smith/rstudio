@@ -100,7 +100,7 @@ std::string Gatekeeper::getFeatureSetString(const LicenseTier tier) const
    std::vector<std::string> featureSet;
    for (auto& it : gates_) {
       std::string feature = it.second->getName() + ": ";
-      feature += it.second->isFeatureAllowed(tier, false) ? "yes" : "no";
+      feature += it.second->checkFeatureAllowed(tier) ? "yes" : "no";
 
       featureSet.push_back(feature);
    }
