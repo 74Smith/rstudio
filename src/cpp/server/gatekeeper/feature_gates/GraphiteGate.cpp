@@ -32,6 +32,17 @@ GraphiteGate::~GraphiteGate()
    // empty
 }
 
+/**
+ * Read-only check that shouldn't be used externally unless you know what you're doing.
+ * Use isFeatureAllowed() externally instead.
+ *
+ * @return true if feature is allowed
+ */
+bool GraphiteGate::checkFeatureAllowed(const LicenseTier& tier) const
+{
+   return tier >= minimumRequiredTier_ || tier == LicenseTier::RSPLegacy;
+}
+
 std::string GraphiteGate::disableFeatureInstructions() const
 {
    return FeatureGate::disableFeatureInstructions("monitor-graphite-enabled", "0", "rserver.conf");

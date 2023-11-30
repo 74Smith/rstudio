@@ -115,7 +115,7 @@ test_context("Feature Gating")
    test_that("Auditing R Console is Feature Gated")
    {
       check(core::gatekeeper::Auditing_RConsole, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::RSPLegacy, true),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)
@@ -125,7 +125,7 @@ test_context("Feature Gating")
    test_that("Auditing R Sessions is Feature Gated")
    {
       check(core::gatekeeper::Auditing_RSessions, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::RSPLegacy, true),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)
@@ -135,7 +135,7 @@ test_context("Feature Gating")
    test_that("Delegated Credentials is Feature Gated")
    {
       check(core::gatekeeper::DelegatedCredentials, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::RSPLegacy, true),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)
@@ -165,13 +165,13 @@ test_context("Feature Gating")
    test_that("Monitoring and Graphite is Feature Gated")
    {
       check(core::gatekeeper::Graphite, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::RSPLegacy, true),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)
       });
       check(core::gatekeeper::Monitoring, {
-         LicenseFeaturePair(activation::RSPLegacy, false),
+         LicenseFeaturePair(activation::RSPLegacy, true),
          LicenseFeaturePair(activation::Basic, false),
          LicenseFeaturePair(activation::Enhanced, true),
          LicenseFeaturePair(activation::Advanced, true)

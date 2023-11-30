@@ -32,6 +32,17 @@ MonitorGate::~MonitorGate()
    // empty
 }
 
+/**
+ * Read-only check that shouldn't be used externally unless you know what you're doing.
+ * Use isFeatureAllowed() externally instead.
+ *
+ * @return true if feature is allowed
+ */
+bool MonitorGate::checkFeatureAllowed(const LicenseTier& tier) const
+{
+   return tier >= minimumRequiredTier_ || tier == LicenseTier::RSPLegacy;
+}
+
 std::string MonitorGate::disableFeatureInstructions() const
 {
    return FeatureGate::disableFeatureInstructions("monitor-rrd-enabled", "0", "rserver.conf");

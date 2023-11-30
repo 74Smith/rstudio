@@ -27,6 +27,8 @@ class DelegatedCredentialsGate : public FeatureGate
 public:
    DelegatedCredentialsGate();
    virtual ~DelegatedCredentialsGate();
+
+   virtual bool checkFeatureAllowed(const LicenseTier& tier) const override;
 };
 
 } // namespace gatekeeper
