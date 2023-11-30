@@ -32,6 +32,10 @@ The Databricks Pane uses the `sparklyr` and `pysparklyr` R packages to create co
 In 2023.12.0, you can install a development build of `pysparklyr` to preview an enhanced connection snippet in the Databricks New Connection dialog by running `remotes::install_github("mlverse/pysparklyr", ref = "main")` in the RStudio Console.
 :::
 
+::: callout-important
+If you installed `sparklyr` or `pysparklyr` manually (e.g. via the Packages Pane or the RStudio Console), please restart the R Session (i.e. Session > Restart R) before proceeding to create a new connection.
+:::
+
 Once `pysparklyr` is installed, follow the steps under [Initial setup](https://spark.rstudio.com/deployment/databricks-spark-connect.html#initial-setup). After completing the setup steps for `pysparklyr`, you can create a new connection from the Databricks Pane.
 
 To troubleshoot your `pysparklyr` configuration, see [Reported Problems](https://spark.rstudio.com/deployment/databricks-spark-connect.html#reported-problems) for more information.
