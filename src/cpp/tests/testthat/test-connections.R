@@ -130,4 +130,29 @@ test_that("getting connection cluster id returns an appropriate cluster id value
    connectionObjectNoClusterId <- within(connectionObjectWithClusterId, rm(cluster_id))
    clusterId <- .rs.getConnectionClusterId(connectionObjectNoClusterId)
    expect_equal(clusterId, "")
+
+   # Expect the cluster id string to be returned for an S4 object
+   setClass("conS4WithClusterId", slots = c(cluster_id = "character"))
+   connectionS4ObjectWithClusterId <- new("conS4WithClusterId", cluster_id = "test-cluster-id")
+   clusterId <- .rs.getConnectionClusterId(connectionS4ObjectWithClusterId)
+   expect_equal(clusterId, "test-cluster-id")
+
+   # Expect an empty string to be returned if the cluster id is not present for an S4 object
+   setClass("conS4NoClusterId", slots = c(abc = "character"))
+   connectionS4ObjectNoClusterId <- new("conS4NoClusterId", abc = "abc")
+   clusterId <- .rs.getConnectionClusterId(connectionS4ObjectNoClusterId)
+   expect_equal(clusterId, "")
+
+   # Expect an empty string to be returned if the connection object is not
+   # an object we can dollar-sign ($) access a cluster_id value for
+   nonAccessibleClusterId <- list(
+      "abc",
+      123,
+      NULL,
+      NA
+   )
+   for (nonAccessible in nonAccessibleClusterId) {
+      clusterId <- .rs.getConnectionClusterId(nonAccessible)
+      expect_equal(clusterId, "")
+   }
 })
