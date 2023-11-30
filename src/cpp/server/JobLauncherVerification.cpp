@@ -16,14 +16,14 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/FileSerializer.hpp>
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/DBActiveSessionsStorage.hpp>
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
@@ -565,11 +565,6 @@ Error launchAdhocJob(const std::string& cluster,
    Error error = Success();
    auto workItem = createJobLauncherWork();
 
-   // create a simple adhoc job to ensure R is installed
-   rstudio::job_launcher::impls::Container container;
-   container.image = image;
-   container.runAsGroupId = s_userInfo.getGroupId();
-   container.runAsUserId = s_userInfo.getUserId();
 
    rstudio::job_launcher::impls::Job job;
    job.exe = "/bin/bash";
@@ -577,7 +572,16 @@ Error launchAdhocJob(const std::string& cluster,
    job.name = "Adhoc Test Job";
    job.cluster = cluster;
    job.args = {"R", "--slave", "--no-save", "--no-restore", "-f", script.getAbsolutePath()};
-   job.container = container;
+
+   if (!image.empty())
+   {
+      // create a simple adhoc job to ensure R is installed
+      rstudio::job_launcher::impls::Container container;
+      container.image = image;
+      container.runAsGroupId = s_userInfo.getGroupId();
+      container.runAsUserId = s_userInfo.getUserId();
+      job.container = container;
+   }
 
    error = job_launcher::submitJob(s_userInfo.getUsername(), job, true, s_launcherClient,
     [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)

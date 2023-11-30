@@ -22,6 +22,7 @@ import java.util.List;
 import org.rstudio.core.client.CommandWith2Args;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.Version;
 import org.rstudio.core.client.widget.MessageDialog;
@@ -1054,7 +1055,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
                   {
                      // If the job succeeded, check to be sure our dependencies
                      // are now satisfied
-                     ifDependenciesSatisifed(dependencies,
+                     ifDependenciesSatisfied(dependencies,
                            silentEmbeddedUpdate,
                            onCompletion);
 
@@ -1086,7 +1087,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
          });
    }
 
-   private void ifDependenciesSatisifed(JsArray<Dependency> dependencies,
+   private void ifDependenciesSatisfied(JsArray<Dependency> dependencies,
                                 boolean silentEmbeddedUpdate,
                                 final CommandWithArg<Boolean> onComplete)
    {
@@ -1167,25 +1168,13 @@ public class DependencyManager implements InstallShinyEvent.Handler,
       return StringUtil.join(deps, ", ");
    }
 
-   public boolean isSatisfiedDependency(final Dependency dependency)
-   {
-      for (Dependency satisfiedDependency: satisfied_)
-      {
-         if (satisfiedDependency.isEqualTo(dependency))
-            return true;
-      }
-      return false;
-   }
-
-   public boolean dependenciesSatisfied(String featureName)
+   public void dependenciesSatisfied(String featureName, final CommandWithArg<Boolean> onComplete)
    {
       List<Dependency> dependencies = getFeatureDependencies(featureName);
-      for (Dependency dependency: dependencies)
-      {
-         if (!isSatisfiedDependency(dependency))
-            return false;
-      }
-      return true;
+
+      ifDependenciesSatisfied(JsArrayUtil.toJsArray(dependencies),
+         true,
+         onComplete);
    }
 
    public void withUnsatisfiedDependencies(final Dependency dependency,

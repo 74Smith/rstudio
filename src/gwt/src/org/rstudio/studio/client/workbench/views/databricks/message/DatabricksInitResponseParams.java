@@ -15,6 +15,8 @@
 
 package org.rstudio.studio.client.workbench.views.databricks.message;
 
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksFeatureFlag;
+
 import com.google.gwt.core.client.JavaScriptObject;
 
 public class DatabricksInitResponseParams extends JavaScriptObject
@@ -25,19 +27,34 @@ public class DatabricksInitResponseParams extends JavaScriptObject
       return {globalEnablement: {}};
    }-*/;
 
+   public static DatabricksInitResponseParams getDefault() {
+      DatabricksInitResponseParams params = DatabricksInitResponseParams.create();
+      params.setStateControls(DatabricksFeatureFlag.ENABLED);
+      params.setConnections(DatabricksFeatureFlag.ENABLED);
+      return params;
+   }
+
    public final native void setStateControls(String stateControls) /*-{
       this.stateControls = stateControls;
+   }-*/;
+
+   public final native String getStateControls() /*-{
+      return this.stateControls;
    }-*/;
 
    public final native void setConnections(String connections) /*-{
       this.connections = connections;
    }-*/;
 
+   public final native String getConnections() /*-{
+      return this.connections;
+   }-*/;
+
    public final native void setContent(String content) /*-{
       this.globalEnablement.content = content;
    }-*/;
 
-   public final native void setStatus(boolean enabled) /*-{
-      this.globalEnablement.status = enabled ? "enabled" : "disabled";
+   public final native void setStatus(String enabled) /*-{
+      this.globalEnablement.status = enabled;
    }-*/;
 }

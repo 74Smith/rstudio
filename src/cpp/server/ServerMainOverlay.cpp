@@ -62,7 +62,7 @@
 #include "workspaces/Workspaces.hpp"
 #include "workbench-api/ExternalAPI.hpp"
 
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerUriHandlers.hpp>

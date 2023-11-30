@@ -373,12 +373,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession() ?? true });
 
         // use the current selection as a heuristic for future defaults
-        if (spec.aws_role) {
-          this.props.remote.setDefaultAwsRole(spec.aws_role);
-        }
-        if (spec.databricks_instance) {
-          this.props.remote.setDefaultDatabricksInstance(spec.databricks_instance);
-        }
+        this.props.remote.setDefaultAwsRole(spec.aws_role ?? '');
+        this.props.remote.setDefaultDatabricksInstance(spec.databricks_instance ?? '');
       });
     });
 

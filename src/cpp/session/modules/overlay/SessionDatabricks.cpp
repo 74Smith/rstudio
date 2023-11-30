@@ -25,6 +25,7 @@
 
 #include <core/Exec.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 #include <core/http/URL.hpp>
 #include <core/json/JsonRpc.hpp>
@@ -43,6 +44,7 @@ namespace modules {
 namespace databricks {
 
 bool s_databricksEnabled = false;
+bool s_licenseTierChecked = false; // Have we tried to check databricks against the license tier yet?
 
 // User-agent for Databricks requests. For non-desktop this should be set by
 // Workbench.
@@ -62,9 +64,18 @@ std::mutex s_mutex;
 void onSessionInfo(json::Object* pSessionInfo)
 {
    json::Object& sessionInfo = *pSessionInfo;
-   sessionInfo["databricks_enabled"] = s_databricksEnabled;
+   sessionInfo["databricks_enabled"] = databricksEnabled();
    std::lock_guard<std::mutex> guard(s_mutex);
    sessionInfo["databricks_authenticated"] = !s_token.empty() && !s_databricksHost.empty();
+}
+
+std::string systemGetHostUrl()
+{
+   const std::string hostEnvVar = system::getenv("DATABRICKS_HOST");
+   const boost::regex rmSchema("^https?:\\/\\/");
+   const std::string host = boost::regex_replace(hostEnvVar, rmSchema, "");
+   const core::http::URL hostUrl("https://" + host);
+   return hostUrl.isValid() ? ("https://" + host) : host;
 }
 
 core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::json::JsonRpcResponse* pResponse)
@@ -82,7 +93,7 @@ core::Error databricksGetRpc(const core::json::JsonRpcRequest& request, core::js
       return error;
    }
 
-   const std::string host = system::getenv("DATABRICKS_HOST");
+   const std::string host = systemGetHostUrl();
    std::string token;
    if (!host.empty() && host == s_databricksHost)
    {
@@ -280,7 +291,7 @@ Error databricksGetConnections(const json::JsonRpcRequest& request, json::JsonRp
 Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
    core::json::Object authenticationState;
    std::string token = system::getenv("DATABRICKS_TOKEN");
-   std::string databricksHost = system::getenv("DATABRICKS_HOST");
+   std::string databricksHost = systemGetHostUrl();
    authenticationState["isOAuthConfigured"] = !s_databricksConfigFile.isEmpty();
    authenticationState["hasHost"] = !databricksHost.empty();
    authenticationState["hasToken"] = !token.empty();
@@ -289,9 +300,23 @@ Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json
    return Success();
 }
 
+Error databricksSetSelectedClusterId(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
+   std::string clusterId;
+   Error error = json::readParams(request.params, &clusterId);
+   if (error)
+      return error;
+
+   // DATABRICKS_SELECTED_CLUSTER_ID is read by pysparklyr to determine the selected
+   // cluster id to create a new connection for
+   system::setenv("DATABRICKS_SELECTED_CLUSTER_ID", clusterId);
+
+   return Success();
+}
+
+// only enable if we've also checked that databricks is supported by the license
 bool databricksEnabled()
 {
-   return s_databricksEnabled;
+   return s_licenseTierChecked && s_databricksEnabled;
 }
 
 // Forward-declare this so it can be called recursively.
@@ -415,7 +440,10 @@ void refreshCredentialsAsync()
    const std::string method("/oauth_token");
    json::Array params;
    params.push_back(s_databricksHost + "/oidc");
-   params.push_back("all-apis offline_access");
+   // The second param is scopes, but we don't need to specify any.
+   // Workbench has special handling that determines the expected token scopes
+   // for Databricks URLs.
+   params.push_back("");
    json::JsonRpcRequest request;
    request.method = method;
    request.params = params;
@@ -435,9 +463,74 @@ void refreshCredentialsAsync()
       });
 }
 
+void handleRpcResult(const json::Value& rpcResult)
+{
+   json::JsonRpcResponse response;
+   if (!json::JsonRpcResponse::parse(rpcResult, &response))
+   {
+      LOG_ERROR_MESSAGE("Malformed JSON RPC response.");
+      return;
+   }
+
+   // Use the existing RPC debugging mechanism.
+   if (!system::getenv("RSTUDIO_SESSION_RPC_DEBUG").empty())
+   {
+      std::cout << "<<<" << std::endl;
+      response.getRawResponse().writeFormatted(std::cout);
+      std::cout << std::endl;
+   }
+
+   if (response.error().isObject())
+   {
+      json::Object err = response.error().getObject();
+      int code = err["code"].getInt();
+      if (code != json::errc::ExecutionError)
+      {
+         LOG_ERROR_MESSAGE("JSON RPC error: " + err["message"].getString());
+         return;
+      }
+
+      // Execution errors have a nested error object.
+      json::Object subErr = err["error"].getObject();
+
+      // Probably a database error.
+      LOG_ERROR_MESSAGE("JSON RPC error: " + subErr["message"].getString());
+      return;
+   }
+
+   s_databricksEnabled = response.result().getBool();
+}
+
 core::Error initialize()
 {
    s_databricksEnabled = session::options().getBoolOverlayOption(kDatabricksEnabled);
+
+   // Only bother checking if license allows databricks if it's been enabled
+   if (s_databricksEnabled)
+   {
+      std::string method("/feature_allowed");
+      json::JsonRpcRequest request;
+      request.method = method;
+
+      json::Array params;
+      params.push_back(kFeatureDatabricks);
+      request.params = params;
+
+      server_rpc::invokeServerRpcAsync(method, request.toJsonObject(),
+                                       [=](const json::Value& rpcResult)
+                                       {
+                                          s_licenseTierChecked = true;
+                                          handleRpcResult(rpcResult);
+                                       },
+                                       [](const Error& error)
+                                       {
+                                          // Note: this handler is for errors in
+                                          // the RPC layer, not error RPC
+                                          // responses. Not much we can do but log.
+                                          s_licenseTierChecked = true;
+                                          LOG_ERROR(error);
+                                       });
+   }
 
    using namespace module_context;
    events().onSessionInfo.connect(onSessionInfo);
@@ -446,7 +539,7 @@ core::Error initialize()
    const std::string databricksEnv = system::getenv("DATABRICKS_CONFIG_FILE");
    if (databricksEnv.find("posit-workbench") != std::string::npos)
    {
-      s_databricksHost = system::getenv("DATABRICKS_HOST");
+      s_databricksHost = systemGetHostUrl();
       s_databricksConfigFile = FilePath(databricksEnv);
 
       Error error = s_databricksConfigFile.getParent().ensureDirectory();
@@ -473,7 +566,7 @@ core::Error initialize()
    else
    {
       const std::string databricksToken = system::getenv("DATABRICKS_TOKEN");
-      s_databricksHost = system::getenv("DATABRICKS_HOST");
+      s_databricksHost = systemGetHostUrl();
       if (databricksToken.empty() || s_databricksHost.empty())
       {
          LOG_INFO_MESSAGE("Databricks pane requires user-provided DATABRICKS_HOST and DATABRICKS_TOKEN");
@@ -498,6 +591,7 @@ core::Error initialize()
      (boost::bind(module_context::registerRpcMethod, "databricks_request", databricksGetRpc))
      (boost::bind(module_context::registerRpcMethod, "databricks_get_connections", databricksGetConnections))
      (boost::bind(module_context::registerRpcMethod, "databricks_get_authentication_state", databricksGetAuthenticationState))
+     (boost::bind(module_context::registerRpcMethod, "databricks_set_selected_cluster_id", databricksSetSelectedClusterId))
      (boost::bind(module_context::sourceModuleRFile, "SessionDatabricks.R"))
    ;
    return initBlock.execute();

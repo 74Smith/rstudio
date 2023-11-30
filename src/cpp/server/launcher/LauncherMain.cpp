@@ -760,8 +760,12 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
    // Set up any requested Databricks environment variables.
    if (!options().databricksInstance().empty())
    {
+      
+      // only pass the host (no schema) to the session 
+      // url should already be validated out of config
+      const std::string databricksInstanceUrl = options().databricksInstance();
       system::setenv(&profile.config.environment, "DATABRICKS_HOST",
-                     options().databricksInstance());
+                     http::URL(databricksInstanceUrl).host());
 
       // Use a session-scoped subdirectory to prevent Databricks credentials
       // from different sessions from clobbering one another.

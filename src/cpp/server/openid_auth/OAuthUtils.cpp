@@ -24,12 +24,45 @@ namespace rstudio {
 namespace server {
 namespace openid_auth {
 
-Error discoverTokenEndpoint(const std::string& issuer, std::string* pOutEndpoint)
+namespace {
+Error validateExpiryFromTokenResult(json::Object& result)
+{
+   if (result.hasMember("expires_in"))
+   {
+      json::Value expiresValue = result["expires_in"];
+
+      if (expiresValue.isInt())
+      {
+         return Success();
+      }
+      else if (expiresValue.isString())
+      {
+         const auto expires_in = safe_convert::stringTo<int>(expiresValue.getString(), 0);
+         expiresValue = expires_in;
+         return Success();
+      }
+      else
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "Unexpected type for field expires_in"
+                                ", expected int or string",
+                            ERROR_LOCATION);
+      }
+   }
+   // An empty expires_in should be handled by the caller
+   return Success();
+}
+
+} // anonymous namespace
+
+Error discoverTokenEndpoints(const std::string& issuer,
+                          std::string* pOutAuthUrl,
+                          std::string* pOutTokenUrl)
 {
    if (issuer.empty())
    {
       return systemError(boost::system::errc::protocol_error,
-                         "Token refresh requires configuring auth-openid-issuer",
+                         "Issuer cannot be empty",
                          ERROR_LOCATION);
    }
 
@@ -47,11 +80,36 @@ Error discoverTokenEndpoint(const std::string& issuer, std::string* pOutEndpoint
       return error;
    }
 
-   return parseDiscoverTokenEndpointResponse(response, pOutEndpoint);
+   // Might be a redirect, so follow it.
+   if (response.statusCode() == http::status::MovedPermanently ||
+       response.statusCode() == http::status::MovedTemporarily)
+   {
+      std::string redirectUrl = response.headerValue("Location");
+      if(redirectUrl.empty())
+      {
+         return systemError(boost::system::errc::protocol_error,
+                            "OpenID Connect issuer discovery request failed: " +
+                            response.statusMessage(),
+                            ERROR_LOCATION);
+      }
+
+      url = http::URL(redirectUrl);
+      request.setHost(url.host());
+      request.setUri(redirectUrl);
+      
+      error = http::sendSslRequest(url.host(), "443", true, request, &response);
+      if (error)
+      {
+         return error;
+      }
+   }
+
+   return parseDiscoverTokenEndpointResponse(response, pOutAuthUrl, pOutTokenUrl);
 }
 
 Error parseDiscoverTokenEndpointResponse(const http::Response& response,
-                                         std::string* pOutEndpoint)
+                                         std::string* pOutAuthUrl,
+                                         std::string* pOutTokenUrl)
 {
    if (response.statusCode() != http::status::Ok)
    {
@@ -77,15 +135,32 @@ Error parseDiscoverTokenEndpointResponse(const http::Response& response,
                         "OpenID Connect issuer");
       return error;
    }
-
-   if (!result.hasMember("token_endpoint") || !result["token_endpoint"].isString())
-   {
-      return systemError(boost::system::errc::protocol_error,
-                         "Unexpected OpenID Connect issuer discovery metadata format",
-                         ERROR_LOCATION);
+   
+   if (pOutTokenUrl) {
+      if (!result.hasMember("token_endpoint") ||
+          !result["token_endpoint"].isString())
+      {
+         return systemError(
+             boost::system::errc::protocol_error,
+             "Unexpected OpenID Connect issuer discovery metadata format, missing member token_endpoint",
+             ERROR_LOCATION);
+      }
+      *pOutTokenUrl = result["token_endpoint"].getString();
    }
 
-   *pOutEndpoint = result["token_endpoint"].getString();
+   if (pOutAuthUrl)
+   {
+      if (!result.hasMember("authorization_endpoint") ||
+          !result["authorization_endpoint"].isString())
+      {
+         return systemError(
+             boost::system::errc::protocol_error,
+             "Unexpected OpenID Connect issuer discovery metadata format, missing member authorization_endpoint",
+             ERROR_LOCATION);
+      }
+      *pOutAuthUrl = result["authorization_endpoint"].getString();
+   }
+
    return Success();
 }
 
@@ -234,6 +309,10 @@ Error parseTokenResponse(const http::Response& response, json::Object* pResult)
                          response.body(),
                          ERROR_LOCATION);
    }
+
+   error = validateExpiryFromTokenResult(result);
+   if (error)
+      return error;
 
    *pResult = result;
    return Success();

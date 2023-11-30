@@ -240,6 +240,8 @@ website:
                 href: integration/jupyter-standalone.qmd
               - text: "High Availability Cluster"
                 href: integration/jupyter-ha.qmd
+              - text: "Slurm"
+                href: integration/jupyter-slurm.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr" 
@@ -254,6 +256,8 @@ website:
                 href: integration/configure-sagemaker.qmd
           - text: "Amazon EFS"
             href: integration/amazon-efs.qmd
+          - text: "Using Multiple Python Versions"
+            href: integration/jupyter-multiple-python-versions.qmd
       - text: "---"
       - section: "Tutorial API"
         contents:

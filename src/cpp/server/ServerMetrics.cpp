@@ -27,7 +27,7 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/Log.hpp>
 
-#include <server/feature_gating//FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/ServerUriHandlers.hpp>
 
 #include "server-config.h"

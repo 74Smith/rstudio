@@ -47,7 +47,7 @@
 #include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerConstants.hpp>
@@ -1025,7 +1025,7 @@ void transformEnvVar(
 }
 
 
-Error validateTieredConfigurations()
+Error validateGatedFeatureConfigurations()
 {
    Error error;
    if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
@@ -1707,6 +1707,10 @@ Error setProfile(const std::string& sessionUrl,
                                     options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
    }
 
+   pProfile->config.args.push_back(
+       {"--" kDatabricksEnabled,
+        getServerBoolOption(kDatabricksEnabled) ? "1" : "0"});
+
    // set file locking to distributed mode - this is necessary for the session file locks
    // to play nicely in a distributed manner
    // (it is important for the session to not treat pids as reliable indicators
@@ -2020,8 +2024,9 @@ void constructJob(const std::string& sessionUrl,
       }
    }
 
-   // Support for setting the Databricks instance for a given session.
-   if (!launchParams.databricksInstance().empty())
+   // Support for setting the Databricks instance for RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.databricksInstance().empty() && !isJupyter)
    {
       pJob->args.push_back("--databricks-instance");
       pJob->args.push_back(launchParams.databricksInstance());
@@ -2566,7 +2571,7 @@ Error initialize()
    }
 
    // validate that we haven't configured any settings not supported by our license
-   error = validateTieredConfigurations();
+   error = validateGatedFeatureConfigurations();
    if (error)
       return error;
 

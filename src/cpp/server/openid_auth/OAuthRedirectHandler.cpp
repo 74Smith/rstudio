@@ -14,6 +14,7 @@
  */
 
 #include <server_core/ServerDatabase.hpp>
+#include <core/text/TemplateFilter.hpp>
 
 #include <server/ServerOptions.hpp>
 
@@ -135,6 +136,33 @@ Error getOAuthCode(const std::string& state,
    return Success();
 }
 
+void serveCallbackPage(http::Response *pResponse, 
+                       http::status::Code statusCode, 
+                       std::string body,
+                       bool success = false)
+{
+   std::ostringstream os;
+   std::map<std::string, std::string> vars;
+   vars["message_text"] = body;
+   vars["result"] = success ? "succeeded" : "failed";
+   FilePath callbackPageTemplate = FilePath(server::options().wwwLocalPath()).completeChildPath("oauth_callback.htm");
+
+   Error err = text::renderTemplate(callbackPageTemplate, vars, os);
+
+   pResponse->setStatusCode(statusCode);
+   if (err)
+   {
+      // if we cannot display the page log the error
+      // note: this should never happen in a proper deployment
+      LOG_ERROR(err);
+      pResponse->setContentType("text/plain");
+      pResponse->setBody(body);
+      return;
+   }
+   pResponse->setContentType("text/html");
+   pResponse->setBodyUnencoded(os.str());
+}
+
 void handleOAuthRedirect(const http::Request& request,
                          http::Response *pResponse,
                          boost::shared_ptr<database::IConnection> connection)
@@ -142,11 +170,10 @@ void handleOAuthRedirect(const http::Request& request,
    const std::string state = request.queryParamValue<std::string>("state", std::string());
    const std::string code = request.queryParamValue<std::string>("code", std::string());
    const std::string error_code = request.queryParamValue<std::string>("error", std::string());
+
    if (state.empty() || (code.empty() && error_code.empty()))
    {
-      // TODO: Serve a branded HTML page instead.
-      pResponse->setBody("Missing or invalid OAuth authorization code parameters.");
-      pResponse->setStatusCode(http::status::BadRequest);
+      serveCallbackPage(pResponse, http::status::BadRequest, "Missing or invalid OAuth authorization code parameters.");
       return;
    }
 
@@ -158,8 +185,7 @@ void handleOAuthRedirect(const http::Request& request,
    {
       // This should only happen in the case of database timeouts, so a 503 is
       // appropriate.
-      pResponse->setBody("Service Unavailable");
-      pResponse->setStatusCode(http::status::ServiceUnavailable);
+      serveCallbackPage(pResponse, http::status::ServiceUnavailable, "Service Unavailable");
       LOG_ERROR(error);
       return;
    }
@@ -171,7 +197,6 @@ void handleOAuthRedirect(const http::Request& request,
       const std::string desc = request.queryParamValue<std::string>("error_description", std::string());
       const std::string uri = request.queryParamValue<std::string>("error_uri", std::string());
 
-      // TODO: Serve a branded HTML page instead.
       std::string body = "Authorization failed with code '" + error_code + "'.";
       if (!desc.empty())
       {
@@ -181,14 +206,12 @@ void handleOAuthRedirect(const http::Request& request,
       {
          body += "\n\nURI: " + uri;
       }
-      pResponse->setBody(body);
-      pResponse->setStatusCode(http::status::Forbidden);
+
+      serveCallbackPage(pResponse, http::status::Forbidden, body);
       return;
    }
 
-   // TODO: Serve a branded HTML page instead.
-   pResponse->setBody("Authorization complete. You can close this window now.");
-   pResponse->setStatusCode(http::status::Ok);
+   serveCallbackPage(pResponse, http::status::Ok, "Authorization complete. You can close this window now.", true);
 }
 
 void handleGetOAuthAuthCode(const http::Request& request,

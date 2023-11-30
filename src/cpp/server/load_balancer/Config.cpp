@@ -1304,7 +1304,7 @@ bool Config::isValidNode(const std::string& hostAndPort, const std::string& opNa
    std::string hostName;
    if (cpos != std::string::npos && hostAndPort.size() > cpos + 1)
    {
-      hostName = hostAndPort.substr(cpos + 1);
+      hostName = hostAndPort.substr(0, cpos);
    }
    else
       hostName = hostAndPort;

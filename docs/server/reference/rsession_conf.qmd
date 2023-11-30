@@ -622,14 +622,3 @@ Type: int
 Default: `0  `
   
 
-### *databricks* Settings
-
-#### **databricks-enabled** 
-{{< tier Workbench >}}
-  
-Indicates whether or not to allow Databricks integration by the administrator.  
-  
-Type: bool  
-Default: `0  `
-  
-

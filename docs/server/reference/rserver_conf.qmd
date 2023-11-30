@@ -127,6 +127,14 @@ Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-s
 Type: bool  
 Default: `0  `
   
+#### **nginx-error-log-level** 
+{{< tier Workbench >}}
+  
+Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)  
+  
+Type: string  
+Default: `warn  `
+  
 #### **server-nginx-http-directives-path** 
 {{< tier Workbench >}}
   
@@ -150,6 +158,14 @@ Specifies the path to custom nginx site directives.
   
 Type: string  
 Default: `The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.site.conf if no XDG_CONFIG_DIRS are specified.  `
+  
+#### **server-nginx-worker-connections-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.  
+  
+Type: string  
+Default: `The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.worker.conf if no XDG_CONFIG_DIRS are specified. If no nginx.worker.conf exists, default values of 1 worker_process, 2048 worker_connections, and 4096 for the nofile rlimit are used.  `
   
 #### **server-health-check-enabled** 
 {{< tier Workbench >}}
@@ -1266,5 +1282,16 @@ Specifies the path to the shared storage directory.
   
 Type: string  
 Default: `/var/lib/rstudio-server/shared-storage  `
+  
+
+### *databricks* Settings
+
+#### **databricks-enabled** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to allow Databricks integration by the administrator.  
+  
+Type: bool  
+Default: `0  `
   
 

@@ -15,7 +15,7 @@
 
 package org.rstudio.studio.client.workbench.views.databricks.model;
 
-public class DatabricksMessageMethod {
+public final class DatabricksMessageMethod {
     public static final String DATABRICKS_RPC_PREFIX = "databricks-ui-";
     public static final String INIT = DATABRICKS_RPC_PREFIX + "init";
     public static final String THEME = DATABRICKS_RPC_PREFIX + "theme";
@@ -28,4 +28,7 @@ public class DatabricksMessageMethod {
     public static final String GET_POLICY = DATABRICKS_RPC_PREFIX + "get-policy";
     public static final String LIST_POLICIES = DATABRICKS_RPC_PREFIX + "list-policies";
     public static final String LIST_SPARK_VERSIONS = DATABRICKS_RPC_PREFIX + "list-spark-versions";
+    public static final String SET_POLLING_INTERVAL = DATABRICKS_RPC_PREFIX + "set-polling-interval";
+    public static final String RESTART_POLLING = DATABRICKS_RPC_PREFIX + "restart-polling";
+    public static final String STOP_POLLING = DATABRICKS_RPC_PREFIX + "stop-polling";
 }

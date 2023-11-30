@@ -23,11 +23,14 @@ namespace rstudio {
 namespace server {
 namespace openid_auth {
 
-// discoverTokenEndpoint tries to determine the token URL for the IdP using the
-// OIDC discovery mechanism. The token endpoint can then be used to refresh
-// stored tokens.
-core::Error discoverTokenEndpoint(const std::string& issuer,
-                                  std::string* pOutEndpoint);
+// discoverTokenEndpoints tries to determine the auth and token URLs for the IdP
+// using the OIDC discovery mechanism. The auth URL can then be used to initiate
+// an OAuth flow, and the token endpoint can be used to refresh stored tokens.
+// A nullptr can be passed for either of the output parameters if the caller is
+// only interested in one of the URLs.
+core::Error discoverTokenEndpoints(const std::string& issuer,
+                                std::string* pOutAuthUrl,
+                                std::string* pOutTokenUrl);
 
 // requestUpdatedToken executes the OAuth refresh token flow, which should
 // exchange a refresh token for a newly-minted access token (and potentially new
@@ -50,10 +53,11 @@ core::Error exchangeCodeForToken(const std::string& endpoint,
                                  const std::string& codeVerifier,
                                  core::json::Object* pResult);
 
-// Extract the token URL from an OIDC discovery metadata response. Exposed
+// Extract the auth URL and the token URL from an OIDC discovery metadata response. Exposed
 // primarily for testing.
 core::Error parseDiscoverTokenEndpointResponse(const core::http::Response& response,
-                                               std::string* pOutEndpoint);
+                                               std::string* pOutAuthUrl,
+                                               std::string* pOutTokenUrl);
 
 // Extract the OIDC token from an OAuth token response. Exposed primarily for
 // testing.

@@ -73,7 +73,8 @@ class AuthTokenStore : public IAuthTokenStore
                       Scope scope,
                       boost::posix_time::ptime expiry,
                       bool shouldHash = true,
-                      bool isEphemeral = false) override;
+                      bool isEphemeral = false,
+                      const std::string& filePath = std::string()) override;
 
    virtual bool revokeToken(const std::string& name) override;
 

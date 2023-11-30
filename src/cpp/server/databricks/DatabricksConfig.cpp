@@ -1,5 +1,7 @@
 #include "DatabricksConfig.hpp"
 
+#include <boost/algorithm/string.hpp>
+
 #include <core/http/URL.hpp>
 
 using namespace rstudio::core;
@@ -12,6 +14,11 @@ static constexpr const char* kNameParam = "name";
 static constexpr const char* kUrlParam = "url";
 static constexpr const char* kClientIdParam = "client-id";
 static constexpr const char* kClientSecretParam = "client-secret";
+// The following programmatic ID is the same for all Azure Databricks
+// instances, see:
+// https://learn.microsoft.com/en-us/azure/databricks/dev-tools/app-aad-token#get-microsoft-entra-id-tokens-by-using-a-web-browser-and-curl
+static constexpr const char* kAzureDatabricksUserImpersonationScope =
+    "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/user_impersonation";
 
 DatabricksConfig::DatabricksConfig()
 {
@@ -55,7 +62,7 @@ void DatabricksConfig::clear()
    instances_.clear();
 }
 
-Error DatabricksConfig::addInstance(const DatabricksInstance& instance)
+Error DatabricksConfig::addInstance(DatabricksInstance& instance)
 {
    if (exists(instance))
       return systemError(
@@ -63,8 +70,57 @@ Error DatabricksConfig::addInstance(const DatabricksInstance& instance)
           "Duplicate Databricks instance found in config for instance url: " +
               instance.url,
           ERROR_LOCATION);
+
+   // If instance.url has .azuredatabricks.net, .databricks.azure.cn, or
+   // .databricks.azure.us, then we need to use Azure's user impersonation
+   // scope.
+   if (instance.url.find(".azuredatabricks.net") != std::string::npos ||
+       instance.url.find(".databricks.azure.cn") != std::string::npos ||
+       instance.url.find(".databricks.azure.us") != std::string::npos)
+   {
+      instance.scopes.insert(kAzureDatabricksUserImpersonationScope);
+      instance.isAzure = true;
+   }
+   else
+   {
+      instance.scopes.insert("all-apis");
+   }
+   instance.scopes.insert("offline_access");
+
    instances_.push_back(instance);
    return Success();
+}
+
+void DatabricksConfig::configureOidcEndpoints(
+    ConfigureOidcEndpointsOperation configureOidcEndpoints)
+{
+   for (auto& instance : instances_)
+   {
+      instance.oidcEndpoints = configureOidcEndpoints(instance);
+   }
+}
+
+bool DatabricksConfig::getInstanceScopes(const std::string& issuer,
+                                         std::string* pScopes) const
+{
+
+   auto it = std::find_if(instances_.begin(),
+                          instances_.end(),
+                          [&issuer](const DatabricksInstance& instance)
+                          { return instance.url + "/oidc" == issuer; });
+   if (it == instances_.end())
+   {
+      return false;
+   }
+   // We need to treat Azure instances differently, since Databricks Azure
+   // tokens returned from Azure do not include "offline_access" in the returned
+   // scopes.
+   if (it->isAzure)
+      *pScopes = kAzureDatabricksUserImpersonationScope;
+   else
+      *pScopes = boost::algorithm::join(it->scopes, " ");
+   
+   return true;
 }
 
 const DatabricksInstances& DatabricksConfig::getInstances() const
@@ -126,8 +182,9 @@ ConfigErrors DatabricksConfig::parseConfig()
       if (error)
          errors.addError(error);
 
-      error = addInstance(
-          DatabricksInstance(name, url, clientId, clientSecret, displayName));
+      auto instance =
+          DatabricksInstance(name, url, clientId, clientSecret, displayName);
+      error = addInstance(instance);
       if (error)
           errors.addError(systemError(boost::system::errc::protocol_error,
                              "Duplicate Databricks instance found in config "

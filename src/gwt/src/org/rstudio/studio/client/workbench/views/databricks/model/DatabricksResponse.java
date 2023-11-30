@@ -21,4 +21,5 @@ import jsinterop.annotations.JsType;
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
 public class DatabricksResponse {
     public String response;
+    public int statusCode;
 }

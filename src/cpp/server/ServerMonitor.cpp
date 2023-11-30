@@ -28,7 +28,7 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/ServerPaths.hpp>
 #include <server/ServerProcessMonitor.hpp>
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 #include <monitor/audit/AuditConstants.hpp>

@@ -13,6 +13,12 @@ namespace rstudio {
 namespace server {
 namespace databricks {
 
+struct OidcEndpoints
+{
+   std::string authUrl;
+   std::string tokenUrl;
+};
+
 /**
  * @brief Represents a Databricks instance.
  *
@@ -33,7 +39,8 @@ struct DatabricksInstance
          clientId(clientId),
          clientSecret(clientSecret),
          displayName(displayName),
-         scopes(scopes)
+         scopes(scopes),
+         isAzure(false)
    {
    }
 
@@ -42,8 +49,9 @@ struct DatabricksInstance
    std::string clientId;
    std::string clientSecret;
    std::string displayName;
-
    std::set<std::string> scopes;
+   OidcEndpoints oidcEndpoints;
+   bool isAzure;
 
    core::json::Object toJson() const
    {
@@ -63,6 +71,8 @@ struct DatabricksInstance
          }
          out["scopes"] = scopeArray;
       }
+      out["auth_url"] = oidcEndpoints.authUrl;
+      out["token_url"] = oidcEndpoints.tokenUrl;
       return out;
    }
 
@@ -99,6 +109,12 @@ using DatabricksInstances = std::vector<DatabricksInstance>;
 using AuthenticatedPredicate = std::function<bool(
     const DatabricksInstance& instance)>;
 
+/**
+ * @brief Function that configures the OAuth URLs for a Databricks instance.
+ */
+using ConfigureOidcEndpointsOperation =
+    std::function<OidcEndpoints(DatabricksInstance& instance)>;
+
 class DatabricksConfig
 {
 
@@ -112,7 +128,11 @@ class DatabricksConfig
 
    // NOTE: this is not thread-safe, so should only be called during
    // initialization
-   core::Error addInstance(const DatabricksInstance& instance);
+   core::Error addInstance(DatabricksInstance& instance);
+   void configureOidcEndpoints(
+       ConfigureOidcEndpointsOperation configureOidcEndpoints);
+   bool getInstanceScopes(const std::string& issuer,
+                          std::string* pScopes) const;
    const DatabricksInstances& getInstances() const;
    core::json::Array toJson(AuthenticatedPredicate isInstanceAuthenticated) const;
 
