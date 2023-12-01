@@ -40,12 +40,16 @@ class LimitInput {
    }
 
    formatNumber(num: string): string {
-      try {
-         return parseFloat(num).toString();
-      }
-      catch {
+      let parsed = parseFloat(num);
+      if (isNaN(parsed)) {
          return num;
       }
+      // Launcher gives us limits in MB, so we need to convert them when
+      // using GB for the UI.
+      if (this.units === "GB") {
+         parsed = parsed / 1024.0;
+      }
+      return parsed.toString();
    }
 
    clearHint(): void {
@@ -133,7 +137,17 @@ class LimitInput {
    }
 
    value(): string {
-      return this.input.value.trim();
+      let value = this.input.value.trim();
+      if (this.units !== "GB") {
+         return value;
+      }
+      // We need to pass values to Launcher in MB, so rescale them here (if
+      // possible).
+      const parsed = parseFloat(value);
+      if (isNaN(parsed)) {
+         return value;
+      }
+      return (parsed * 1024.0).toString();
    }
 
    set(value: string): void {
