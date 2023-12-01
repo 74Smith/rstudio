@@ -85,7 +85,7 @@ sample application to your Kubernetes cluster by running the following command:
     different port.
 
   ::: {.callout-note}
-  The `<SERVER-ADDRESS>` needs to be reachable from the containers inKubernetes to the instance of Workbench.
+  The `<SERVER-ADDRESS>` needs to be reachable from the pods in Kubernetes.
   :::
 
 ## Step 2. Configure Launcher settings and plugins
