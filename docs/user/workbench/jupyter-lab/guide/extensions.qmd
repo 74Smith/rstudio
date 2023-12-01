@@ -15,7 +15,7 @@ Installing extensions using the Extension Manager is currently not supported by 
 
 ## Installing extensions
 
-We recommend installing prebuilt extensions from [The Python Package Index](https://pypi.org/) (PyPI) with `pip`.
+As installing extensions via the Extension Manager is not supported, users should install prebuilt extensions from the [Python Package Index (PyPI)](https://pypi.org/) with `pip`.
 
 ::: callout-note
 Installing an extension from a JupyterLab session with `pip` will default to installing in your user `site-packages` directory because the server `site-packages` directory is not writeable. To install an extension globally, an administrator with access to the server `site-packages` directory will need to execute the `pip` installation command.
