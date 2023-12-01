@@ -1,17 +1,19 @@
 ---
-title: "Administrative Dashboard [PRO]{.pro-header}"
+title: "Administrative Dashboard"
 aliases:
   - /server-management.html#administrative-dashboard
 ---
 
+{{< tier Workbench >}}
+
 Posit Workbench includes an administrative dashboard with the following features:
 
-1) Monitoring of active sessions and their CPU and memory utilization;
-2) The ability to suspend, forcibly terminate, or assume control of any active session;
-3) Historical usage data for individual Workbench users (session time, memory, CPU, logs);
-4) Historical system statistics (CPU, memory, active sessions, system load); and
-5) Searchable Workbench server log (view all messages or just those for individual users)
-6) The ability to lock users, preventing them from signing in to Workbench
+1. Monitoring of active sessions and their CPU and memory utilization;
+2. The ability to suspend, forcibly terminate, or assume control of any active session;
+3. Historical usage data for individual Workbench users (session time, memory, CPU, logs);
+4. Historical system statistics (CPU, memory, active sessions, system load); and
+5. Searchable Workbench server log (view all messages or just those for individual users)
+6. The ability to lock users, preventing them from signing in to Workbench
 
 The dashboard can be an invaluable tool in understanding Workbench server usage and capacity as well as to diagnose and resolve problems.
 

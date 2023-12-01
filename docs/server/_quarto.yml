@@ -317,7 +317,10 @@ version-badge:
   version: 1.4
   type: pre-release
   default: release
-  
+
+quarto-tiers:
+  tier: all
+
   pdf:
     toc: false
 

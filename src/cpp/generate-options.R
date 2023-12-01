@@ -204,7 +204,7 @@ generateQmd <- function (optionsJson, overlayOptionsJson) {
          proHeader <- ""
          isOverlay <- option$isOverlay
          if (isTRUE(isOverlay)) {
-            proHeader <- "{.pro-header}"
+            proHeader <- "\n{{< tier Workbench >}}\n"
          }
          
          categoryOptions <- paste0(categoryOptions,
