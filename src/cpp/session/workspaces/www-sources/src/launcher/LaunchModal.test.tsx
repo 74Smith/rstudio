@@ -390,7 +390,7 @@ test('test that launcher displays a message when JupyterLab session components a
         expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 
@@ -421,7 +421,7 @@ test('test that launcher displays a message when Jupyter Notebook session compon
         expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 

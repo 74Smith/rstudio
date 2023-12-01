@@ -1005,7 +1005,7 @@ Error verifyJupyterSession(const std::string& cluster,
 
          // Log warning, but don't fail the verification
          std::string errMsg = "Jupyter sessions are enabled, but no valid Jupyter installation was found. \
-\nTo install Jupyter please follow the instructions here: https://docs.posit.co/rsw/integration/jupyter-standalone/.\
+\nTo install Jupyter please follow the instructions in the Administration Guide: https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html.\
 \nOr you can disable Jupyter sessions in jupyter.conf.";
          LOG_WARNING_MESSAGE(errMsg);
 
