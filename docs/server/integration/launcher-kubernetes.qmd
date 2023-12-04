@@ -225,12 +225,6 @@ Refer to the [Launcher](../job_launcher/job_launcher.qmd) section for more infor
 - Obtain the Kubernetes token for the service account in the `rstudio` namespace (if using a different namespace then change in the examples below) by running the following command:
 
     ```{.bash filename="Terminal"}
-    $ kubectl get secret $(kubectl get serviceaccount rstudio-launcher-rbac --namespace=rstudio -o jsonpath='{.secrets[0].name}') --namespace=rstudio -o jsonpath='{.data.token}' | base64 -d && echo
-    ```
-
-    In Kubernetes 1.24+ you must use the secret that you previously created in step 6:
-    
-    ```{.bash filename="Terminal"}
     $ kubectl get secret rstudio-launcher-rbac-token --namespace=rstudio -o jsonpath='{.data.token}' | base64 -d && echo
     ```
 
