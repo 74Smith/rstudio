@@ -71,7 +71,7 @@ has access to the Slurm tooling such as `sbatch`, `srun`, `sinfo`, etc. This can
 be a Slurm login/submission node, controller node, or compute node.
 
   :::{.callout-note}
-  You only need to install Workbench on one node. In later steps, you'll install R and the Workbench Session Components on other Slurm nodes.
+  Unless you are using load balancing, you only need to install Workbench on a single node. In later steps, you'll install R and the Workbench Session Components on other Slurm nodes.
   :::
 
 ## Step 2. Configure Workbench with Launcher {#configure-workbench-with-launcher}
