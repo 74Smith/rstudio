@@ -34,7 +34,7 @@ DatabricksGate::~DatabricksGate()
 
 std::string DatabricksGate::disableFeatureInstructions() const
 {
-   return FeatureGate::disableFeatureInstructions("databricks-enabled", "0", "rsession.conf");
+   return FeatureGate::disableFeatureInstructions("databricks-enabled", "0", "rserver.conf");
 }
 
 } // namespace gatekeeper
