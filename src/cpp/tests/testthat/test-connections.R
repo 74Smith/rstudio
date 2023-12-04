@@ -98,3 +98,61 @@ test_that("connection list filter removes duplicates appropriately", {
    # duplicates that should be removed
    expect_false(any(duplicates_reject %in% connectionList))
 })
+
+test_that("getting connection cluster id returns an appropriate cluster id value", {
+   # Expect the cluster id string to be returned
+   connectionObjectWithClusterId <- list(
+      master = "",
+      cluster_id = "test-cluster-id",
+      config = list(""),
+      method = "",
+      session = "",
+      state = list(""),
+      con = list("")
+   )
+   clusterId <- .rs.getConnectionClusterId(connectionObjectWithClusterId)
+   expect_equal(clusterId, "test-cluster-id")
+
+   # Expect an empty string to be returned if the cluster id is malformed
+   malformedClusterIds <- list(
+      c("malformed", "cluster", "id"),
+      NULL,
+      NA,
+      123
+   )
+   for (clusterId in malformedClusterIds) {
+      connectionObjectWithClusterId$cluster_id <- clusterId
+      clusterId <- .rs.getConnectionClusterId(connectionObjectWithClusterId)
+      expect_equal(clusterId, "")
+   }
+
+   # Expect an empty string to be returned if the cluster id is not present
+   connectionObjectNoClusterId <- within(connectionObjectWithClusterId, rm(cluster_id))
+   clusterId <- .rs.getConnectionClusterId(connectionObjectNoClusterId)
+   expect_equal(clusterId, "")
+
+   # Expect the cluster id string to be returned for an S4 object
+   setClass("conS4WithClusterId", slots = c(cluster_id = "character"))
+   connectionS4ObjectWithClusterId <- new("conS4WithClusterId", cluster_id = "test-cluster-id")
+   clusterId <- .rs.getConnectionClusterId(connectionS4ObjectWithClusterId)
+   expect_equal(clusterId, "test-cluster-id")
+
+   # Expect an empty string to be returned if the cluster id is not present for an S4 object
+   setClass("conS4NoClusterId", slots = c(abc = "character"))
+   connectionS4ObjectNoClusterId <- new("conS4NoClusterId", abc = "abc")
+   clusterId <- .rs.getConnectionClusterId(connectionS4ObjectNoClusterId)
+   expect_equal(clusterId, "")
+
+   # Expect an empty string to be returned if the connection object is not
+   # an object we can dollar-sign ($) access a cluster_id value for
+   nonAccessibleClusterId <- list(
+      "abc",
+      123,
+      NULL,
+      NA
+   )
+   for (nonAccessible in nonAccessibleClusterId) {
+      clusterId <- .rs.getConnectionClusterId(nonAccessible)
+      expect_equal(clusterId, "")
+   }
+})

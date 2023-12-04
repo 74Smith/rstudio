@@ -390,7 +390,7 @@ test('test that launcher displays a message when JupyterLab session components a
         expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 
@@ -421,7 +421,7 @@ test('test that launcher displays a message when Jupyter Notebook session compon
         expect(fieldSetEl.textContent?.includes('More details about installing Jupyter can be found here.')).toBe(true);
 
         const hrefEl = fieldSetEl.querySelector('a') as HTMLAnchorElement;
-        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/rsw/integration/jupyter-standalone/');
+        expect(hrefEl).toHaveAttribute('href', 'https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html');
 
         expect(checkStartButtonDisabled(document)).toBe(true);
 
@@ -662,7 +662,7 @@ test('test that using resource profiles with placement constraints changes the b
 // create a test client class that returns something for "fetchAwsRoles" when invoked
 class AwsHomepageClient extends OfflineModel {
   public async fetchAwsRoles(): Promise<string[]> {
-    return [ 'aws:role', 'None' ];
+    return ["aws:role", "aws:role2"];
   }
 }
 
@@ -768,6 +768,54 @@ test('test that AWS roles are available when resuming, but default to None for s
   }, session);
 });
 
+class AwsHomepageClientWithDefault extends AwsHomepageClient {
+  public getDefaultAwsRole(): string | null {
+    return 'aws:role2';
+  }
+}
+
+test('that the default AWS role is selected', done => {
+  testModal({
+    remote: new AwsHomepageClientWithDefault('', modelData[0]),
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const rstudioEditorButton = document.querySelector(`div[data-active-workbench] > button[title*="${RStudio}"]`) as HTMLDivElement;
+        act(() => userEvent.click(rstudioEditorButton));
+        const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
+        expect(awsSelect.value).toBe('aws:role2');
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
+class AwsHomepageClientWithNoneDefault extends AwsHomepageClient {
+  public getDefaultAwsRole(): string | null {
+    return '';
+  }
+}
+
+test('that the None aws role is selected if default is empty', done => {
+  testModal({
+    remote: new AwsHomepageClientWithNoneDefault('', modelData[0]),
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: () => {
+      try {
+        const rstudioEditorButton = document.querySelector(`div[data-active-workbench] > button[title*="${RStudio}"]`) as HTMLDivElement;
+        act(() => userEvent.click(rstudioEditorButton));
+        const awsSelect = document.querySelector('#rstudio_label_aws_role') as HTMLSelectElement;
+        expect(awsSelect.value).toBe('None');
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
 test('test that the Databricks widget is hidden when no instances are available', done => {
   testModal({
     rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
@@ -823,6 +871,9 @@ class DatabricksHomepageClient extends OfflineModel {
       }
     ];
   }
+  public getDefaultDatabricksInstance(): string | null {
+    return null;
+  }
 }
 
 test('test that the Databricks dropdown widget works as expected', done => {
@@ -831,8 +882,20 @@ test('test that the Databricks dropdown widget works as expected', done => {
     rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
     onLauncherUiRendered: async () => {
       try {
-        const editorSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
-        act(() => userEvent.click(editorSelector.children[0] as HTMLDivElement));
+        const jupyterNotebookButton = document.querySelector('button[title*="Jupyter Notebook"]') as HTMLButtonElement;
+        const jupyterLabButton = document.querySelector('button[title*="JupyterLab"]') as HTMLButtonElement;
+        const vsCodeButton = document.querySelector('button[title*="VS Code"]') as HTMLButtonElement;
+        const rStudioProButton = document.querySelector('button[title*="RStudio Pro"]') as HTMLButtonElement;
+
+        // test visibility of control based on workbench selection;
+        act(() => userEvent.click(jupyterNotebookButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).toBeNull();
+        act(() => userEvent.click(jupyterLabButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).toBeNull();
+        act(() => userEvent.click(vsCodeButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).not.toBeNull();
+        act(() => userEvent.click(rStudioProButton));
+        expect(document.querySelector('#rstudio_group_databricks_workspace')).not.toBeNull();
 
         const databricksWorkspace = document.querySelector('#rstudio_group_databricks_workspace') as HTMLDivElement;
         const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
@@ -890,6 +953,67 @@ test('test that the Databricks dropdown widget works as expected', done => {
 
         done();
       } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
+class DatabricksHomepageClientWithDefault extends DatabricksHomepageClient {
+  public getDefaultDatabricksInstance(): string | null {
+    return 'https://example2.cloud.databricks.com';
+  }
+}
+
+test('test that the Databricks dropdown widget selects the default instance', done => {
+  testModal({
+    remote: new DatabricksHomepageClientWithDefault('', modelData[0]),
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: async () => {
+      try {
+        const rstudioEditorButton = document.querySelector(`div[data-active-workbench] > button[title*="${RStudio}"]`) as HTMLDivElement;
+        act(() => userEvent.click(rstudioEditorButton));
+
+        const databricksWorkspace = document.querySelector('#rstudio_group_databricks_workspace') as HTMLDivElement;
+        const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
+        
+        // The default instance should be selected.
+        const databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
+        expect(databricksSelectedOption.value).toBe('https://example2.cloud.databricks.com');
+
+        done();
+      }
+      catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
+class DatabricksHomepageClientWithNoneDefault extends DatabricksHomepageClient {
+  public getDefaultDatabricksInstance(): string | null {
+    return '';
+  }
+}
+
+test('test that the Databricks dropdown widget selects None if the default is empty', done => {
+  testModal({
+    remote: new DatabricksHomepageClientWithNoneDefault('', modelData[0]),
+    rpcUrlPrefix: loadLauncherGetInfo('multi_workbench.json'),
+    onLauncherUiRendered: async () => {
+      try {
+        const rstudioEditorButton = document.querySelector(`div[data-active-workbench] > button[title*="${RStudio}"]`) as HTMLDivElement;
+        act(() => userEvent.click(rstudioEditorButton));
+
+        const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
+        
+        // The 'None' option should be selected.
+        const databricksSelectedOption = databricksSelect.options[databricksSelect.selectedIndex];
+        expect(databricksSelectedOption.value).toBe('None');
+
+        done();
+      }
+      catch (err) {
         done(err);
       }
     }

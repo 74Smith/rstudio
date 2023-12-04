@@ -138,15 +138,30 @@ class MockTokenStore : public IAuthTokenStore
                               Scope scope,
                               boost::posix_time::ptime expiry,
                               bool shouldHash = true,
-                              bool isEphemeral = false) override
+                              bool isEphemeral = false,
+                              const std::string& filePath = std::string()) override
    {
+      tokenMap_[name] =
+          Token{name,
+                plainTextToken,
+                plainTextToken,
+                filePath,
+                boost::posix_time::second_clock::universal_time(),
+                expiry,
+                boost::posix_time::second_clock::universal_time(),
+                scope,
+                shouldHash,
+                isEphemeral};
       return addValidTokenHandler_(
           plainTextToken, name, scope, expiry, shouldHash, isEphemeral);
    }
 
    virtual bool isTokenEphemeral(const std::string& name) override
    {
-      return false;
+      auto findToken = tokenMap_.find(name);
+      if (findToken == tokenMap_.end())
+         return false;
+      return findToken->second.isEphemeral;
    }
 
    virtual bool revokeToken(const std::string& name) override
@@ -162,7 +177,7 @@ class MockTokenStore : public IAuthTokenStore
 };
 
 void validateErrorResponse(boost::shared_ptr<MockAsyncConnection> connection,
-                           json::errc::errc_t expectedError)
+                           int expectedError)
 {
    expect_true(connection->writeReponseCalled);
    json::JsonRpcResponse jsonRpcResponse;
@@ -171,7 +186,12 @@ void validateErrorResponse(boost::shared_ptr<MockAsyncConnection> connection,
    expect_true(result);
    expect_true(jsonRpcResponse.error().isObject());
    auto errorObject = jsonRpcResponse.error().getObject();
-   expect_true(errorObject["code"].getInt() == expectedError);
+   expect_true(errorObject["code"].getInt() == json::errc::ExecutionError);
+   expect_true(errorObject.hasMember("error"));
+   expect_true(errorObject["error"].isObject());
+   auto systemErrorObject = errorObject["error"].getObject();
+   expect_true(systemErrorObject.hasMember("code"));
+   expect_true(systemErrorObject["code"].getInt() == expectedError);
 }
 
 void validateTokenCreatedResponse(
@@ -291,7 +311,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params is not an object")
@@ -302,7 +322,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object does not "
@@ -316,7 +336,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object does not "
@@ -329,7 +349,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object does not "
@@ -343,7 +363,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object has "
@@ -359,7 +379,7 @@ test_context("User Service RPC Tests")
 
       expect_true(connection->writeReponseCalled);
       json::JsonRpcResponse response;
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object has "
@@ -375,7 +395,7 @@ test_context("User Service RPC Tests")
 
       expect_true(connection->writeReponseCalled);
       json::JsonRpcResponse response;
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if token generation fails")
@@ -394,7 +414,7 @@ test_context("User Service RPC Tests")
 
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ExecutionError);
+      validateErrorResponse(connection, boost::system::errc::protocol_error);
    }
 
    test_that(
@@ -535,6 +555,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -546,6 +567,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -568,6 +590,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -579,6 +602,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -602,7 +626,7 @@ test_context("User Service RPC Tests")
 
       revokeTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("revokeTokenHandler revokes all tokens if params is empty")
@@ -623,6 +647,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -634,6 +659,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -668,6 +694,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -679,6 +706,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -708,6 +736,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -761,6 +790,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -772,6 +802,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -784,6 +815,50 @@ test_context("User Service RPC Tests")
       const std::vector<std::string> expectedRevokedTokens{"foo2"};
       validateRevokeTokenHandlerReponse(
           connection, expectedRevokedTokens, revokedTokens);
+   }
+
+   test_that("revokeTokenHandler returns an error if attempting to revoke an ephemeral token")
+   {
+      http::Request request;
+      request.setBody(
+          "{\"method\":\"revokeToken\",\"params\":[{\"name\":\"foo\"}]}");
+      auto connection = boost::make_shared<MockAsyncConnection>(request);
+      std::vector<std::string> revokedTokens;
+      MockTokenStore tokenStore(
+          defaultAddValidTokenHandler,
+          [&revokedTokens](const std::string& name) -> bool
+          {
+             revokedTokens.push_back(name);
+             return true;
+          });
+
+      tokenStore.tokenMap_["foo"] =
+          Token{"foo",
+                "foo",
+                "foo",
+                "",
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                {Permission::READ, AccessLevel::USER},
+                false,
+                true};
+
+      tokenStore.tokenMap_["foo2"] =
+          Token{"foo2",
+                "foo2",
+                "foo2",
+                "",
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                {Permission::WRITE, AccessLevel::ADMIN},
+                false,
+                false};
+
+      revokeTokenHandler(connection, tokenStore);
+
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 }
 

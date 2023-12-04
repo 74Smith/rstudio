@@ -73,6 +73,12 @@
             "description": "Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server."
          },
          {
+            "name": {"constant": "kServerNginxErrorLogLevel", "value": "nginx-error-log-level"},
+            "type": "string",
+            "defaultValue": "warn",
+            "description": "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)"
+         },
+         {
             "name": {"constant": "kServerNginxHttpDirectivesPathOption", "value": "server-nginx-http-directives-path"},
             "type": "string",
             "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.http.conf\").getAbsolutePath()", "description": "The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.http.conf if no XDG_CONFIG_DIRS are specified."},
@@ -89,6 +95,12 @@
             "type": "string",
             "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.site.conf\").getAbsolutePath()", "description": "The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.site.conf if no XDG_CONFIG_DIRS are specified."},
             "description": "Specifies the path to custom nginx site directives."
+         },
+         {
+            "name": {"constant": "kServerNginxWorkerConnectionsPathOption", "value": "server-nginx-worker-connections-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.worker.conf\").getAbsolutePath()", "description": "The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.worker.conf if no XDG_CONFIG_DIRS are specified. If no nginx.worker.conf exists, default values of 1 worker_process, 2048 worker_connections, and 4096 for the nofile rlimit are used."},
+            "description": "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes."
          },
          {
             "name": {"constant": "kServerUpstreamVersionPathOption", "value": "server-upstream-version-path"},
@@ -195,41 +207,6 @@
             "type": "string",
             "defaultValue": "",
             "description": "Specifies the path to modules sh init binary. This is necessary if you intend to load R versions via modules."
-         },
-         {
-            "name": {"constant": "kUserServicePath", "value": "user-service-path"},
-            "type": "string",
-            "defaultValue": "bin/workbench-user-service",
-            "isHidden": true,
-            "description": "Specifies the path to the user service executable."
-         },
-         {
-            "name": {"constant": "kUserProvisioningEnabled", "value": "user-provisioning-enabled"},
-            "type": "string",
-            "defaultValue": "0",
-            "isHidden": true,
-            "description": "Enables or disables the auto user provisioning feature of Workbench."
-         },
-         {
-            "name": {"constant": "kUserServiceProfiling", "value": "user-service-profiling"},
-            "type": "bool",
-            "defaultValue": false,
-            "isHidden": true,
-            "description": "Internal option to enable Go profiling on the user service."
-         },
-         {
-            "name": {"constant": "kUserProvisioningHomeDirRoot", "value": "user-homedir-path"},
-            "type": "string",
-            "defaultValue": "/home",
-            "isHidden": true,
-            "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
-         },
-         {
-            "name": {"constant": "kUserProvisioningAllowInsecure", "value": "user-provisioning-allow-insecure"},
-            "type": "bool",
-            "defaultValue": false,
-            "isHidden": true,
-            "description": "Indicates whether or not to allow user provisioning to be enabled without SSL or SSO configured (internal use only)."
          },
          {
             "name": {"constant": "kAdminEnabled", "value": "admin-enabled"},
@@ -957,6 +934,43 @@
           "defaultValue": false,
           "description": "Indicates whether or not to allow Databricks integration by the administrator."
         }
+      ],
+      "userProvisioning": [
+         {
+            "name": {"constant": "kUserServicePath", "value": "user-service-path"},
+            "type": "string",
+            "defaultValue": "bin/workbench-user-service",
+            "isHidden": true,
+            "description": "Specifies the path to the user service executable."
+         },
+         {
+            "name": {"constant": "kUserProvisioningEnabled", "value": "user-provisioning-enabled"},
+            "type": "string",
+            "defaultValue": "0",
+            "isHidden": true,
+            "description": "Enables or disables the auto user provisioning feature of Workbench."
+         },
+         {
+            "name": {"constant": "kUserServiceProfiling", "value": "user-service-profiling"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Internal option to enable Go profiling on the user service."
+         },
+         {
+            "name": {"constant": "kUserProvisioningHomeDirRoot", "value": "user-homedir-path"},
+            "type": "string",
+            "defaultValue": "/home",
+            "isHidden": true,
+            "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
+         },
+         {
+            "name": {"constant": "kUserProvisioningAllowPamAuth", "value": "user-provisioning-allow-pam-auth"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only)."
+         }
       ]
    }
 }

@@ -36,14 +36,15 @@ namespace user_service {
  * 
  * The request should be of the form:
  * {
- *    "method":"/",
+ *    "method":"/user_service/generate_token",
  *    "params":[{
  *                "name"    : string,
  *                "permission"   : "WRITE"|"READ",
  *                "access_level": "USER"|"ADMIN",
  *                "duration": int (days),
  *                "should_hash": boolean (optional) (default: true),
- *                "is_ephemeral": boolean (optional) (default: false)
+ *                "is_ephemeral": boolean (optional) (default: false),
+ *                "force": boolean (optional) (default: false)
  *             }]
  * }
  *
@@ -83,7 +84,9 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *       "access_level": "USER"|"ADMIN",
  *       "created": string (ISO 8601 date),
  *       "expires": string (ISO 8601 date),
- *       "last_used": string (ISO 8601 date)
+ *       "last_used": string (ISO 8601 date),
+ *       "is_ephemeral": boolean,
+ *       "path": string (optional, if the token was read from a file)
  *    }
  *  ]
  * }

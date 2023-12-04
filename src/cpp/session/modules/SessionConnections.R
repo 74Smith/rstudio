@@ -193,10 +193,7 @@ assign(".rs.activeConnections",
       })[[1]]
 
       # extract the cluster id from the connectionObject, if it exists
-      clusterId <- ""
-      if (!is.null(connectionObject) && !is.na(connectionObject$cluster_id)) {
-         clusterId <- connectionObject$cluster_id
-      }
+      clusterId <- .rs.getConnectionClusterId(connectionObject)
       
       # manufacture and validate object representing this connection
       connection <- list(
@@ -291,6 +288,32 @@ options(
 .rs.addFunction("getConnectionObject", function(type, host) {
    name <- .rs.getConnectionObjectName(type, host)
    get(name, envir = globalenv())
+})
+
+# assumes the connectionObject is an S4 object, list or other object with a
+# cluster_id attribute/named element
+# NOTE: we may want to expand the connections contract to allow for a
+# getConnectionClusterId function to be passed to the connectionOpened function
+.rs.addFunction("getConnectionClusterId", function(connectionObject) {
+   if (!is.null(connectionObject)) {
+      maybeClusterId <- NULL
+
+      if (isS4(connectionObject)) {
+         maybeClusterId <- attributes(connectionObject)$cluster_id
+      } else {
+         # if we're unable to get the cluster id from the connectionObject,
+         # then the connectionsObject is malformed or is an object type we
+         # don't currently support, so we just return an empty string
+         maybeClusterId <- tryCatch(
+            connectionObject$cluster_id,
+            error = function(e) ""
+         )
+      }
+
+      if (length(maybeClusterId) == 1 && is.character(maybeClusterId))
+         return(maybeClusterId)
+   }
+   return("")
 })
 
 .rs.addFunction("connectionDisconnect", function(type, host) {

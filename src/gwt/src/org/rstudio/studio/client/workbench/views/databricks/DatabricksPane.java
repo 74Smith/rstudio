@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.google.gwt.core.client.JsonUtils;
 
+import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.HandlerRegistrations;
@@ -62,12 +63,12 @@ import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JavaScriptObject;
 import com.google.gwt.core.client.JsArray;
 import com.google.gwt.core.client.JsArrayString;
+import com.google.gwt.user.client.Command;
 import com.google.gwt.user.client.ui.Widget;
 import com.google.inject.Inject;
 
 public class DatabricksPane extends WorkbenchPane
                             implements DatabricksPresenter.Display
-
 {
    @Inject
    public DatabricksPane(DatabricksServerOperations server,
@@ -138,7 +139,13 @@ public class DatabricksPane extends WorkbenchPane
       }
    }
 
-   private void newConnection(DatabricksNewConnectionRequestParams params)
+   /**
+    * Set the selected cluster ID to create a new connection for and
+    * create the new connection.
+    * @param id the id of the message to send back to the Databricks UI
+    * @param params the parameters for the new connection
+    */
+   private void newConnection(String id, DatabricksNewConnectionRequestParams params)
    {
       server_.setDatabricksSelectedClusterId(
          params.getClusterId(), new ServerRequestCallback<Void>()
@@ -146,116 +153,176 @@ public class DatabricksPane extends WorkbenchPane
             @Override
             public void onResponseReceived(Void response)
             {
-               createConnection(params);
+               createConnection(params, new Command()
+               {
+                  /**
+                   * Send a response back to the Databricks UI after the user action is complete,
+                   * so that the Databricks UI can re-enable the New Connection button.
+                   */
+                  @Override
+                  public void execute()
+                  {
+                     postMessage(
+                        frame_.getWindow(),
+                        GWT.getHostPageBaseURL(),
+                        DatabricksUiRpcMessage.createResponse(DatabricksUiRpcMessage.create(), id)
+                     );
+                  }
+               });
             }
 
             @Override
             public void onError(ServerError error)
             {
                Debug.logError(error);
+               postMessage(
+                  frame_.getWindow(),
+                  GWT.getHostPageBaseURL(),
+                  DatabricksUiRpcMessage.createResponse(DatabricksUiRpcMessage.create(), id)
+               );
             }
          }
       );
    }
 
-   private void createConnection(DatabricksNewConnectionRequestParams params)
+   /**
+    * Create a new connection to a Databricks cluster.
+    * @param params the parameters for the new connection
+    * @param actionComplete the command to execute after the user action is complete
+    */
+   private void createConnection(DatabricksNewConnectionRequestParams params, Command actionComplete)
    {
-      // [depends on sparklyr/pysparklyr]
-      // TODO: update the mininum version for sparklyr/pysparklyr in src/cpp/session/resources/dependencies/r-packages.json.
-      //   - ensure the minimum version of sparklyr/pysparklyr is where the connection snippet is available
-      boolean dependenciesSatisfied = dependencies_.dependenciesSatisfied("databricks_connect");
-
-      if (dependenciesSatisfied)
+      dependencies_.dependenciesSatisfied("databricks_connect", new CommandWithArg<Boolean>()
       {
-         server_.getNewConnectionContextDatabricks(
-            new DelayedProgressRequestCallback<NewConnectionContext>(constants_.databricksPreparingConnectionInfo())
-         {
-            @Override
-            protected void onSuccess(final NewConnectionContext context)
-            {
-               DatabricksConnectionDialog dialog = new DatabricksConnectionDialog(
-                  params,
-                  context,
-                  new ProgressOperationWithInput<ConnectionOptions>()
+         @Override
+         public void execute(Boolean satisfied) {
+            if (satisfied) {
+               if (rSessionRestartNeeded_) {
+                  // We still need to restart the R session before creating the connection
+                  promptToRestartRSession(actionComplete);
+                  return;
+               }
+               server_.getNewConnectionContextDatabricks(
+                  new DelayedProgressRequestCallback<NewConnectionContext>(constants_.databricksPreparingConnectionInfo())
+               {
+                  @Override
+                  protected void onSuccess(final NewConnectionContext context)
                   {
-                     @Override
-                     public void execute(ConnectionOptions result,
-                                       ProgressIndicator indicator)
-                     {
-                        indicator.onCompleted();
+                     DatabricksConnectionDialog dialog = new DatabricksConnectionDialog(
+                        params,
+                        context,
+                        new ProgressOperationWithInput<ConnectionOptions>()
+                        {
+                           @Override
+                           public void execute(ConnectionOptions result,
+                                             ProgressIndicator indicator)
+                           {
+                              indicator.onCompleted();
 
-                        eventBus_.fireEvent(new PerformConnectionEvent(
-                           result.getConnectVia(),
-                           result.getConnectCode())
-                        );
-                     }
+                              eventBus_.fireEvent(new PerformConnectionEvent(
+                                 result.getConnectVia(),
+                                 result.getConnectCode())
+                              );
+
+                              actionComplete.execute();
+                           }
+                        },
+                        new Operation()
+                        {
+                           @Override
+                           public void execute() {
+                              actionComplete.execute();
+                           }
+                        }
+                     );
+                     dialog.showModal();
+                  }
+
+                  @Override
+                  public void onError(ServerError error)
+                  {
+                     Debug.logError(error);
+                     globalDisplay_.showErrorMessage(constants_.databricksFailedToCreateConnectionDialog(), error.getMessage());
+                     actionComplete.execute();
+                  }
+               });
+            }
+            else
+            {
+               dependencies_.withDatabricksConnect(
+                  () ->
+                  {
+                     promptToRestartRSession(actionComplete);
+                  },
+                  () ->
+                  {
+                     globalDisplay_.showErrorMessage(
+                        constants_.databricksConnectDependenciesNotInstalled(),
+                        constants_.databricksConnectDependenciesNotInstalledDetail()
+                     );
+                     actionComplete.execute();
                   }
                );
-               dialog.showModal();
             }
-
-            @Override
-            public void onError(ServerError error)
-            {
-               Debug.logError(error);
-               globalDisplay_.showErrorMessage(constants_.databricksFailedToCreateConnectionDialog(), error.getMessage());
-            }
-         });
-      }
-      else
-      {
-         dependencies_.withDatabricksConnect(
-            () ->
-            {
-               globalDisplay_.showYesNoMessage(
-                  GlobalDisplay.MSG_QUESTION,
-                  constants_.databricksRestartRSession(),
-                  constants_.databricksRestartRSessionDetail(),
-                  () -> commands_.restartR().execute(),
-                  true);
-            },
-            () ->
-            {
-               globalDisplay_.showErrorMessage(
-                  constants_.databricksConnectDependenciesNotInstalled(),
-                  constants_.databricksConnectDependenciesNotInstalledDetail()
-               );
-            }
-         );
-      }
+         }
+      });
    }
 
-   private void initConnections(String id)
+   private void promptToRestartRSession(Command actionComplete) {
+      globalDisplay_.showYesNoMessage(
+         GlobalDisplay.MSG_QUESTION,
+         constants_.databricksRestartRSession(),
+         constants_.databricksRestartRSessionDetail(),
+         false,
+         () ->
+         {
+            // User accepted to restart R session
+            // Re-enable the New Connections button after R is restarted
+            commands_.restartR().execute();
+            actionComplete.execute();
+            rSessionRestartNeeded_ = false;
+         },
+         () ->
+         {
+            // User declined to restart R session
+            rSessionRestartNeeded_ = true;
+            actionComplete.execute();
+         },
+         true);
+   }
+
+   private void syncInit(String id, DatabricksInitResponseParams initParams)
    {
       server_.getDatabricksAuthenticationState(new ServerRequestCallback<DatabricksAuthenticationState>()
       {
          @Override
          public void onResponseReceived(DatabricksAuthenticationState response)
          {
-            DatabricksInitResponseParams initParams = DatabricksInitResponseParams.create();
-            initParams.setStateControls("enabled");
-            initParams.setConnections("enabled");
-
             if (response.hasHost() && (response.getOAuthConfigured() || response.hasToken()))
             {
-               initParams.setStatus(true);
+               initParams.setStatus(DatabricksFeatureFlag.ENABLED);
                initParams.setContent("");
             }
             else if (response.getOAuthConfigured() && !response.hasHost())
             {
-               initParams.setStatus(false);
+               initParams.setStatus(DatabricksFeatureFlag.DISABLED);
                initParams.setContent(constants_.databricksMissingOAuth());
             }
             else if (!response.getOAuthConfigured()
              && (!response.hasHost() || !response.hasToken()))
             {
-               initParams.setStatus(false);
+               initParams.setStatus(DatabricksFeatureFlag.DISABLED);
                initParams.setContent(constants_.databricksMissingAuthentication());
             }
+
+            DatabricksUiRpcMessage initMessage = id.equals("")
+               ? DatabricksUiRpcMessage.createRequest(DatabricksMessageMethod.INIT, initParams, "")
+               : DatabricksUiRpcMessage.createResponse(initParams, id);
+
             postMessage(
                frame_.getWindow(),
                GWT.getHostPageBaseURL(),
-               DatabricksUiRpcMessage.createResponse(initParams, id)
+               initMessage
             );
          }
 
@@ -332,9 +399,53 @@ public class DatabricksPane extends WorkbenchPane
       );
    }
 
+   private void showDialog(String id, DatabricksDialogRequestParams params)
+   {
+      String[] buttonActions = params.getActions();
+      List<Operation> buttonOperations = new ArrayList<>(buttonActions.length);
+
+      for (String buttonAction : buttonActions)
+      {
+         buttonOperations.add(new Operation() {
+            @Override
+            public void execute() {
+               DatabricksDialogResponseParams responseParams = DatabricksDialogResponseParams.create();
+               responseParams.setAction(buttonAction);
+               postMessage(
+                  frame_.getWindow(),
+                  GWT.getHostPageBaseURL(),
+                  DatabricksUiRpcMessage.createResponse(
+                     responseParams,
+                     id
+                  )
+               );
+            }
+         });
+      }                           
+
+      List<String> buttonActionsIds = Arrays.asList(buttonActions);
+      buttonActionsIds.forEach((buttonAction) -> {
+         buttonAction = "databricks-ui-dialog-" + buttonAction;
+      });
+
+      // TODO: this doesn't support user text input into the dialog
+      // TODO: expand dialog handling to use globalDisplay_.promptForTextWithOption()
+      //       if `input = true` in the dialog request params
+      globalDisplay_.showGenericDialog(
+         MessageDialog.QUESTION,
+         params.getTitle(),
+         params.getMessage(),
+         Arrays.asList(buttonActions),
+         buttonActionsIds,
+         buttonOperations,
+         0
+      );
+   }
+
    private native void initializeMessageListeners(JavaScriptObject frameWindow, String rpcPrefix) /*-{
       var self = this;
       var callback = $entry(function(event) {
+         // console.log("[ide] message received:\n" + JSON.stringify(event.data));
          var eventMethod = event.data.method;
          if (eventMethod && !eventMethod.startsWith(rpcPrefix)) {
             console.error("[ide] databricks prefix missing: " + event.data.method + " does not start with " + rpcPrefix);
@@ -365,55 +476,16 @@ public class DatabricksPane extends WorkbenchPane
 
       switch (method) {
          case DatabricksMessageMethod.INIT:
-            initConnections(id);
+            syncInit(id, DatabricksInitResponseParams.getDefault());
             return;
          case DatabricksMessageMethod.THEME:
             syncTheme(id);
             return;
          case DatabricksMessageMethod.DIALOG:
-            DatabricksDialogRequestParams params = message.getParams().cast();
-            String[] buttonActions = params.getActions();
-            List<Operation> buttonOperations = new ArrayList<>(buttonActions.length);
-
-            for (String buttonAction : buttonActions)
-            {
-               buttonOperations.add(new Operation() {
-                  @Override
-                  public void execute() {
-                     DatabricksDialogResponseParams responseParams = DatabricksDialogResponseParams.create();
-                     responseParams.setAction(buttonAction);
-                     postMessage(
-                        frame_.getWindow(),
-                        origin,
-                        DatabricksUiRpcMessage.createResponse(
-                           responseParams,
-                           id
-                        )
-                     );
-                  }
-               });
-            }                           
-
-            List<String> buttonActionsIds = Arrays.asList(buttonActions);
-            buttonActionsIds.forEach((buttonAction) -> {
-               buttonAction = "databricks-ui-dialog-" + buttonAction;
-            });
-
-            // TODO: this doesn't support user text input into the dialog
-            // TODO: expand dialog handling to use globalDisplay_.promptForTextWithOption()
-            //       if `input = true` in the dialog request params
-            globalDisplay_.showGenericDialog(
-               MessageDialog.QUESTION,
-               params.getTitle(),
-               params.getMessage(),
-               Arrays.asList(buttonActions),
-               buttonActionsIds,
-               buttonOperations,
-               0
-            );
+            showDialog(id, message.getParams().cast());
             return;
          case DatabricksMessageMethod.NEW_CONNECTION:
-            newConnection(message.getParams().cast());
+            newConnection(id, message.getParams().cast());
             return;
          case DatabricksMessageMethod.CURRENT_CONNECTIONS:
             syncConnections(id, true);
@@ -463,6 +535,7 @@ public class DatabricksPane extends WorkbenchPane
    }
 
    public native static void postMessage(JavaScriptObject requestSource, String origin, JavaScriptObject params) /*-{
+      // console.log("[ide] postMessage:\n" + JSON.stringify(params));
       requestSource.postMessage(params, origin);
    }-*/;
 
@@ -471,6 +544,7 @@ public class DatabricksPane extends WorkbenchPane
    private final HandlerRegistrations registrations_ = new HandlerRegistrations();
    private boolean themeHandlerInitialized_ = false;
    private boolean connectionsHandlerInitialized_ = false;
+   private boolean rSessionRestartNeeded_ = false;
    private final EventBus eventBus_;
    private final GlobalDisplay globalDisplay_;
    private final Commands commands_;

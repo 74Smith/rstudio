@@ -53,7 +53,7 @@
 #include <server/session/ServerSessionManager.hpp>
 #include <server/session/ServerSessionProxy.hpp>
 #include <server/session/ServerSessionRpc.hpp>
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 
 
 #include <session/SessionConstants.hpp>

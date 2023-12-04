@@ -733,7 +733,6 @@ export default class HomepageClient extends EventTarget {
 
     const roles: string[] = result.role_arns ?? [];
     roles.sort((a:string, b:string) => a.localeCompare(b));
-    roles.push('None'); // Always give users a way to opt out.
     return roles;
   }
 
@@ -798,10 +797,7 @@ export default class HomepageClient extends EventTarget {
         const scopes = entry.scopes ?? [ 'all-apis', 'offline_access' ];
         instance.oauth_client = new WorkbenchOAuthClient(
           entry.client_id ?? '',
-          // Note: in theory we could use OIDC discovery to find these endpoints,
-          // but it seems unlikely that Databricks would change them without
-          // notice and risk breaking client libraries.
-          entry.url + '/oidc/v1/authorize',
+          entry.auth_url,
           entry.url + '/oidc',
           scopes,
           serverUrl,

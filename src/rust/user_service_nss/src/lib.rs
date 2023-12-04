@@ -37,9 +37,9 @@ const HOMEDIR: &str = "/home";
 const SHELL: &str = "/bin/bash";
 /// The extension schema containing passwd & shadow-related attributes.
 const SCHEMA: &str = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User";
-const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench_nss.conf";
-const WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH: &str = "/etc/rstudio/admin_token";
-const WORKBENCH_DEFAULT_USER_TOKEN_PATH: &str = "/etc/rstudio/user_token";
+const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench-nss.conf";
+const WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH: &str = "/etc/rstudio/admin-token";
+const WORKBENCH_DEFAULT_USER_TOKEN_PATH: &str = "/etc/rstudio/user-token";
 
 lazy_static! {
     static ref BASE_URL: RwLock<Option<Url>> = RwLock::new(get_users_api_url(&CONFIG));

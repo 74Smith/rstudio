@@ -100,6 +100,7 @@ struct Token
    std::string key;
    std::string identity;
    std::string name;
+   std::string filePath;
    boost::posix_time::ptime expiry;
    boost::posix_time::ptime lastUsed;
    boost::posix_time::ptime created;
@@ -152,7 +153,8 @@ class IAuthTokenStore
                               Scope scope,
                               boost::posix_time::ptime expiry,
                               bool shouldHash = true,
-                              bool isEphemeral = false) = 0;
+                              bool isEphemeral = false,
+                              const std::string& filePath = std::string()) = 0;
 
    /**
     * @brief Revokes a token

@@ -21,12 +21,14 @@
 #include <server/ServerOptionsOverlay.hpp>
 #include <server/session/ServerSessionRpc.hpp>
 
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <soci/sqlite3/soci-sqlite3.h>
 
 #include "OAuthUtils.hpp"
 #include "ServerOpenIDAuth.hpp"
 #include "TokenStore.hpp"
+
+#include "../databricks/ServerDatabricksAuth.hpp"
 
 using namespace rstudio::core;
 
@@ -53,8 +55,16 @@ std::string getTokenEndpoint()
    if (!triedDiscovery)
    {
       triedDiscovery = true;
-      Error error = discoverTokenEndpoint(getServerStringOption(kAuthOpenIdIssuer),
-                                          &tokenEndpoint);
+      const auto issuer = getServerStringOption(kAuthOpenIdIssuer);
+      if (issuer.empty())
+      {
+         LOG_ERROR(systemError(
+             boost::system::errc::invalid_argument,
+             "Token refresh requires configuring auth-openid-issuer",
+             ERROR_LOCATION));
+         return tokenEndpoint;
+      }
+      Error error = discoverTokenEndpoints(issuer, nullptr, &tokenEndpoint);
       if (error)
       {
          LOG_ERROR(error);
@@ -175,6 +185,36 @@ void setRestrictedFeatureResponse(http::Response* pResponse)
                      gatekeeper::getLicenseTierSimpleWarning(
                         core::gatekeeper::DelegatedCredentials));
    json::setJsonRpcResponse(response, pResponse);
+}
+
+void setRestrictedFeatureResponse(http::Response* pResponse, Error* pError)
+{
+   json::JsonRpcResponse response;
+   response.setError(*pError);
+   response.setResult(false);
+   response.setField("detail",
+                     gatekeeper::getLicenseTierSimpleWarning(
+                        core::gatekeeper::DelegatedCredentials));
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+// Helper to get token expiry
+boost::posix_time::ptime getTokenExpiry(json::Object& result)
+{
+   int expiresIn;
+   if (result.hasMember("expires_in") && result["expires_in"].isInt())
+   {
+      expiresIn = result["expires_in"].getInt();
+   }
+   else
+   {
+      // In the extremely unlikely event that the OAuth2 server does not provide
+      // an expiry time, guess that it is an hour. This is probably better than
+      // refusing to handle such tokens entirely.
+      expiresIn = 3600;
+   }
+   return boost::posix_time::second_clock::universal_time() +
+            boost::posix_time::seconds(expiresIn);
 }
 
 } // anonymous namespace
@@ -642,13 +682,21 @@ Error oauthToken(const std::string& username,
                          ERROR_LOCATION);
    }
 
+   // When sessions are requesting databricks tokens, they may
+   // not know the exact scope of the token, so we ask for
+   // the scopes for the instance from the databricks config
+   std::string queryScope;
+   if (!databricks::getDatabricksInstanceScopes(issuer, &queryScope))
+      queryScope = scope;
+
    database::Rowset rows;
+
    database::Query query = connection->query(
       "SELECT access_token, token_expiry, refresh_token FROM oauth2_tokens "
       "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
       .withInput(username)
       .withInput(issuer)
-      .withInput(scope);
+      .withInput(queryScope);
    Error error = connection->execute(query, rows);
    if (error)
    {
@@ -817,9 +865,9 @@ void handleListAwsRoles(const std::string& username,
       return;
    }
 
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error))
    {
-      setRestrictedFeatureResponse(pResponse);
+      setRestrictedFeatureResponse(pResponse, &error);
       return;
    }
 
@@ -884,12 +932,6 @@ void handleSetAwsRoles(const std::string& username,
       return;
    }
 
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
-   {
-      setRestrictedFeatureResponse(pResponse);
-      return;
-   }
-
    std::vector<std::string> roleArns;
    if (rpcRequest.params.getSize() != 2 ||
        !rpcRequest.params[0].isString() ||
@@ -901,6 +943,14 @@ void handleSetAwsRoles(const std::string& username,
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
+      return;
+   }
+
+   // If roleArns is empty, then we're clearing the AWS roles for this user, which we always
+   // allow the admin to do, even if the feature isn't supported by license
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error) && !roleArns.empty())
+   {
+      setRestrictedFeatureResponse(pResponse, &error);
       return;
    }
 
@@ -1180,7 +1230,7 @@ void handleExchangeOAuthCode(const std::string& username,
    }
 
    json::Object result;
-   error = exchangeCodeForToken(endpoint, clientId, std::string(), redirectUri,
+   error = exchangeCodeForToken(endpoint, clientId, clientSecret, redirectUri,
                                 code, codeVerifier, &result);
    if (error)
    {
@@ -1191,20 +1241,7 @@ void handleExchangeOAuthCode(const std::string& username,
    }
 
    const std::string accessToken = result["access_token"].getString();
-   boost::posix_time::ptime expiry;
-   if (result.hasMember("expires_in"))
-   {
-      expiry = boost::posix_time::second_clock::universal_time() +
-         boost::posix_time::seconds(result["expires_in"].getInt());
-   }
-   else
-   {
-      // In the extremely unlikely event that the OAuth2 server does not provide
-      // an expiry time, guess that it is an hour. This is probably better than
-      // refusing to handle such tokens entirely.
-      expiry = boost::posix_time::second_clock::universal_time() +
-         boost::posix_time::hours(1);
-   }
+   boost::posix_time::ptime expiry = getTokenExpiry(result);
    std::string refreshToken;
    if (result.hasMember("refresh_token"))
    {
@@ -1336,15 +1373,33 @@ void handleGetOAuthToken(const std::string& username,
    {
       json::readObject(result, "refresh_token", refreshToken);
    }
-   if (result.hasMember("expires_in"))
+   std::string refreshScope;
+   // Per the OAuth2 spec for refresh tokens:
+   //    scope
+   //       OPTIONAL. The scope of the access request as described by
+   //       Section 3.3. The requested scope MUST NOT include any scope
+   //       not originally granted by the resource owner, and if omitted is
+   //       treated as equal to the scope originally granted by the
+   //       resource owner.
+   // and
+   //    If a new refresh token is issued, the refresh token scope MUST be
+   //    identical to that of the refresh token included by the client in the
+   //    request.
+   // Since we do not provide a scope when refreshing, a well-behaved OAuth2
+   // provider should return the original scope.
+   if (result.hasMember("scope"))
    {
-      int exp = 0;
-      json::readObject(result, "expires_in", exp);
-      expiry = now + boost::posix_time::seconds(exp);
+      refreshScope = result["scope"].getString();
    }
+   // If we don't get a scope back, we defensively assume the original scope.
+   else if (!databricks::getDatabricksInstanceScopes(issuer, &refreshScope))
+   {
+      refreshScope = scope;
+   }
+   expiry = getTokenExpiry(result);
 
    // Write the updated token into the database.
-   error = registerOAuthToken(username, issuer, scope, token, expiry,
+   error = registerOAuthToken(username, issuer, refreshScope, token, expiry,
                               refreshToken, connection);
    if (error)
    {

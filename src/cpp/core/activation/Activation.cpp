@@ -312,6 +312,7 @@ LicenseState parseLicenseState(const std::string& output)
       // When launcher is disabled, we know the license is a legacy license.
       // Otherwise, we read the tier from the license. When no tier is specified, we assume
       // the license is Advanced.
+      bool isLegacyLicense = false;
       LicenseTier tier;
       std::string skuYearStr;
       std::string licenseInfo("Product license:");
@@ -339,8 +340,9 @@ LicenseState parseLicenseState(const std::string& output)
 
          if (tierStr.empty())
          {
+            isLegacyLicense = true;
             tier = LicenseTier::Advanced;
-            licenseInfo += " Tier: " + (users == 5 ? std::string("Standard") : std::string("Enterprise"));
+            licenseInfo += " Tier: none";
          }
          else
          {
@@ -357,11 +359,24 @@ LicenseState parseLicenseState(const std::string& output)
          return LicenseState::expired(licensee, code);
       }
 
-      licenseInfo += "; Entitlements: Users: " + (concurrentUsers.empty() ? "(unlimited)" : concurrentUsers);
-      licenseInfo += ", Sessions: " + (concurrentSessions.empty() || concurrentSessions == "0" ? "(unlimited)" : concurrentSessions);
+      licenseInfo += "; Entitlements: Users: ";
+      if (concurrentUsers.empty())
+         licenseInfo += "(unlimited)";
+      else if (concurrentUsers == "0")
+         licenseInfo += "0 (unlimited)";
+      else
+         licenseInfo += concurrentUsers;
+
+      licenseInfo += ", Sessions: ";
+      if (concurrentSessions.empty())
+         licenseInfo += "(unlimited)";
+      else if (concurrentSessions == "0")
+         licenseInfo += "0 (unlimited)";
+      else
+         licenseInfo += concurrentUsers;
 
       LOG_INFO_MESSAGE(licenseInfo);
-      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier, skuYear);
+      return LicenseState::activated(expiration, licensee, users, sessions, launcherEnabled, code, tier, skuYear, isLegacyLicense);
    }
    else if (status == "expired")
    {
@@ -568,6 +583,12 @@ boost::posix_time::ptime expiration()
 {
    LicenseState state = s_licenseState.get();
    return state.expiration;
+}
+
+bool isLegacyLicense()
+{
+   LicenseState state = s_licenseState.get();
+   return state.legacyLicense;
 }
 
 } // namespace activation

@@ -56,7 +56,8 @@ struct LicenseState
         sessions(0),
         launcherEnabled(false),
         tier(Advanced),
-        skuYear(2023)
+        skuYear(2023),
+        legacyLicense(false)
    {
    }
 
@@ -79,6 +80,7 @@ struct LicenseState
       state.lastResponseCode = code;
       state.tier = Advanced;
       state.skuYear = 2023;
+      state.legacyLicense = false;
       return state;
    }
 
@@ -90,7 +92,8 @@ struct LicenseState
          bool launcherEnabled,
          LicError code,
          LicenseTier tier,
-         uint32_t skuYear)
+         uint32_t skuYear,
+         bool legacyLicense)
    {
       LicenseState state;
       state.status = LicenseActivated;
@@ -102,6 +105,7 @@ struct LicenseState
       state.lastResponseCode = code;
       state.tier = tier;
       state.skuYear = skuYear;
+      state.legacyLicense = legacyLicense;
       return state;
    }
 
@@ -157,6 +161,9 @@ struct LicenseState
 
    // the SKU year, introduced in 2023.12.0
    uint32_t skuYear = 2023;
+
+   // is this a pre-2024 license with no tier?
+   bool legacyLicense;
 };
 
 } // namespace activation

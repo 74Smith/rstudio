@@ -11,7 +11,7 @@ The [Posit Workbench Extension for JupyterLab](https://pypi.org/project/workbenc
 ![](../../images/jupyterlab/jupyterlab-posit-workbench-extension-icon.png){fig-alt="JupyterLab Posit Workbench Extension icons"}
 
 ::: callout-note
-If the Posit Workbench Extension for JupyterLab is not installed, please contact your administrator and refer them to these [installation instructions](../../../../server/jupyter_sessions/configuration.qmd#installing-the-jupyterlab-extension). Without the extension JupyterLab sessions will launch but without the additional features.
+If the Posit Workbench Extension for JupyterLab is not installed, please contact your administrator and refer them to these [installation instructions](https://docs.posit.co/ide/server-pro/jupyter_sessions/configuration.html#installing-the-jupyterlab-extension). Without the extension JupyterLab sessions will launch but without the additional features.
 :::
 
 ## Proxying web servers

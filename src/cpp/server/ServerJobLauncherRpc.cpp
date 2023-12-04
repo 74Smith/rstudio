@@ -28,7 +28,7 @@
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/User.hpp>
 
-#include <core/feature_gating/TierFeatures.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -42,7 +42,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 
-#include <server/feature_gating/FeatureGating.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 
@@ -2502,7 +2502,7 @@ void populateClusterCache(core::json::Array& clusters)
          LOG_DEBUG_MESSAGE("Inserting cluster " + name + " of type " + type + " into cache");
          s_clusterCache.insert({name, type});
 
-         // This warning is logged in addition to the standard TieredFeature warning to provide
+         // This warning is logged in addition to the standard FeatureGate warning to provide
          // additional context about the specific configuration causing the error
          if (type != "Local" &&
              !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution))

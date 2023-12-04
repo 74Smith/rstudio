@@ -142,7 +142,7 @@ In previous versions of Posit Workbench, the following settings in `rserver.conf
 
 -   `launcher-sessions-clusters`
 -   `launcher-adhoc-clusters`
--   `launcher-default-clusters`
+-   `launcher-default-cluster`
 
 When set, the VS Code and Jupyter session specific cluster configurations will continue to apply to those sessions, but we recommend updating your configuration to use the global settings instead.
 

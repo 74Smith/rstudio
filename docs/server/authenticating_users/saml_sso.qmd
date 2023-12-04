@@ -1,8 +1,10 @@
 ---
-title: "SAML Single Sign-On Authentication [PRO]{.pro-header}"
+title: "SAML Single Sign-On Authentication"
 aliases:
   - /authenticating-users.html#saml-single-sign-on-authentication
 ---
+
+{{< tier Workbench >}}
 
 The SAML protocol is an industry standard for single-sign-on (SSO), multi-factor authentication, and authorization. Workbench supports SAML 2.0 for authentication. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their Identity Provider (IdP) account.
 
@@ -156,7 +158,7 @@ Some IdPs must be configured with Workbench's metadata before they will allow Wo
 Depending on your IdP capabilities you may need to add a few more options to your server:
 
 - `auth-saml-idp-post-binding`: By default Workbench will redirect to your IdP for authentication requests. With the value `1`, this option makes it use an HTTP POST instead. This option can also be used with a metadata file or URL if your IdP supports both redirect and POST.
-`auth-saml-sso-initiation`: By default, Workbench will be able to initiate authentication with SAML (SP-initiated) or to accept an ad hoc assertion (IdP-initiated). If you prefer just one of these flows, use this option with either `sp` or `idp` values. When set to `idp`, users will be sent to the configured IdP SSO URL if an SP-initiated flow is attempted.
+- `auth-saml-sso-initiation`: By default, Workbench will be able to initiate authentication with SAML (SP-initiated) or to accept an ad hoc assertion (IdP-initiated). If you prefer just one of these flows, use this option with either `sp` or `idp` values. When set to `idp`, users will be sent to the configured IdP SSO URL if an SP-initiated flow is attempted.
 - `auth-saml-sp-name-id-format`: By default Workbench will accept any NameID Format. Add this options with the values `persistent`, `transient`, `emailaddress`, or `unspecified` to make Workbench request and expect a particular format from the IdP.
 
 ::: {.callout-warning}

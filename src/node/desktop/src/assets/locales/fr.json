@@ -4,16 +4,16 @@
     "buttonCancel": "Annuler",
     "buttonBrowse": "Parcourir...",
     "unknownErrorOccurred": "Une erreur inconnue s'est produite.",
-    "workingOnIt": "J'y travaille",
+    "workingOnIt": "En cours d'élaboration...",
     "buttonYes": "Oui",
     "buttonNo": "Non",
     "buttonQuit": "Quitter",
     "noFileSelected": "Aucun fichier sélectionné"
   },
   "imgAlt": {
-    "dialogQuestion": "Icône de point d'interrogation",
-    "dialogInfo": "Icône d'informations",
-    "dialogWarning": "Icône d'avertissement",
+    "dialogQuestion": "Icône du point d'interrogation",
+    "dialogInfo": "Icône d'information",
+    "dialogWarning": "Icône d'alerte",
     "dialogError": "Icône d'erreur"
   },
   "contextMenu": {

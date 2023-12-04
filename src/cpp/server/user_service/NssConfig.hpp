@@ -23,8 +23,8 @@ namespace server {
 namespace user_service {
 namespace nss {
 
-static constexpr const char* kNssDefaultAdminTokenPath = "/etc/rstudio/admin_token";
-static constexpr const char* kNssDefaultUserTokenPath = "/etc/rstudio/user_token";
+static constexpr const char* kNssDefaultAdminTokenPath = "/etc/rstudio/admin-token";
+static constexpr const char* kNssDefaultUserTokenPath = "/etc/rstudio/user-token";
 
 struct NssConfig
 {

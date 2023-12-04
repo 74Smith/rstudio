@@ -28,7 +28,8 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pDatabase,
       boost::program_options::options_description* pAuth,
       boost::program_options::options_description* pMonitor,
-      boost::program_options::options_description* pDatabricks)
+      boost::program_options::options_description* pDatabricks,
+      boost::program_options::options_description* pUserProvisioning)
 {
    using namespace boost::program_options;
 
@@ -56,6 +57,9 @@ void Options::addOverlayOptions(
       (kServerNginxAccessLog,
       value<std::string>(&overlayOptions_[kServerNginxAccessLog])->default_value("0"),
       "Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server.")
+      (kServerNginxErrorLogLevel,
+      value<std::string>(&overlayOptions_[kServerNginxErrorLogLevel])->default_value("warn"),
+      "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)")
       (kServerNginxHttpDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.http.conf").getAbsolutePath()),
       "Specifies the path to custom nginx http directives.")
@@ -65,6 +69,9 @@ void Options::addOverlayOptions(
       (kServerNginxSiteDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxSiteDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.site.conf").getAbsolutePath()),
       "Specifies the path to custom nginx site directives.")
+      (kServerNginxWorkerConnectionsPathOption,
+      value<std::string>(&overlayOptions_[kServerNginxWorkerConnectionsPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.worker.conf").getAbsolutePath()),
+      "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
@@ -116,21 +123,6 @@ void Options::addOverlayOptions(
       (kServerModulesBinPath,
       value<std::string>(&overlayOptions_[kServerModulesBinPath])->default_value(""),
       "Specifies the path to modules sh init binary. This is necessary if you intend to load R versions via modules.")
-      (kUserServicePath,
-      value<std::string>(&overlayOptions_[kUserServicePath])->default_value("bin/workbench-user-service"),
-      "Specifies the path to the user service executable.")
-      (kUserProvisioningEnabled,
-      value<std::string>(&overlayOptions_[kUserProvisioningEnabled])->default_value("0"),
-      "Enables or disables the auto user provisioning feature of Workbench.")
-      (kUserServiceProfiling,
-      value<std::string>(&overlayOptions_[kUserServiceProfiling])->default_value("0"),
-      "Internal option to enable Go profiling on the user service.")
-      (kUserProvisioningHomeDirRoot,
-      value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
-      "When user provisioning is enabled, this path will serve as the parent for user home directories.")
-      (kUserProvisioningAllowInsecure,
-      value<std::string>(&overlayOptions_[kUserProvisioningAllowInsecure])->default_value("0"),
-      "Indicates whether or not to allow user provisioning to be enabled without SSL or SSO configured (internal use only).")
       (kAdminEnabled,
       value<std::string>(&overlayOptions_[kAdminEnabled])->default_value("0"),
       "Indicates whether or not to allow access to the administration dashboard.")
@@ -488,6 +480,23 @@ void Options::addOverlayOptions(
       (kDatabricksEnabled,
       value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("0"),
       "Indicates whether or not to allow Databricks integration by the administrator.");
+
+   pUserProvisioning->add_options()
+      (kUserServicePath,
+      value<std::string>(&overlayOptions_[kUserServicePath])->default_value("bin/workbench-user-service"),
+      "Specifies the path to the user service executable.")
+      (kUserProvisioningEnabled,
+      value<std::string>(&overlayOptions_[kUserProvisioningEnabled])->default_value("0"),
+      "Enables or disables the auto user provisioning feature of Workbench.")
+      (kUserServiceProfiling,
+      value<std::string>(&overlayOptions_[kUserServiceProfiling])->default_value("0"),
+      "Internal option to enable Go profiling on the user service.")
+      (kUserProvisioningHomeDirRoot,
+      value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
+      "When user provisioning is enabled, this path will serve as the parent for user home directories.")
+      (kUserProvisioningAllowPamAuth,
+      value<std::string>(&overlayOptions_[kUserProvisioningAllowPamAuth])->default_value("0"),
+      "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only).");
 }
 
 } // namespace server

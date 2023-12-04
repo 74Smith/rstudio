@@ -21,7 +21,9 @@ Posit Workbench will prompt for a username and password and will authenticate ac
 
 Additional details on customizing Posit Workbench authentication are provided in [Authenticating Users](../authenticating_users/authenticating_users.qmd). Details on customizing the port and enabling SSL are covered in [Access and Security](../access_and_security/access_and_security.qmd).
 
-### Starting a session {.pro-header}
+### Starting a Session
+
+{{< tier Workbench >}}
 
 As of Posit Workbench 2022.11.0, the Local Launcher integration is enabled for new installations. Rather than starting their experience of Posit Workbench directly inside an already running RStudio Pro session, users will be navigated to the home page, where they can start a session using the **New Session** button.
 
