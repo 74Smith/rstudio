@@ -122,6 +122,10 @@ sample application to your Kubernetes cluster by running the following command:
     allow-unknown-images=0
     ```
 
+:::{.callout-note}
+If you want to further customize user and group profile, reference the [User and groups profiles](../job_launcher/kubernetes_plugin.qmd#kube-profiles) section. To configure resource profiles, reference the [Resource profiles](../job_launcher/kubernetes_plugin.qmd#kube-resource-profiles) section.
+:::
+
 For more information on using Docker images with Launcher, refer to the Support
 article on [Using Docker images with Workbench, Launcher, and
 Kubernetes](https://support.posit.co/hc/en-us/articles/360019253393).
