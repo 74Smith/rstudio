@@ -80,11 +80,12 @@ var LauncherControl = (function () {
 }());
 var ImageControl = (function (_super) {
     __extends(ImageControl, _super);
-    function ImageControl(images, defaultImage, allowUnknown) {
+    function ImageControl(images, defaultImage, allowUnknown, lastUsedImage) {
         var _this = _super.call(this) || this;
         _this.images = images;
         _this.defaultImage = defaultImage;
         _this.allowUnknown = allowUnknown;
+        _this.lastUsedImage = lastUsedImage;
         return _this;
     }
     ImageControl.prototype.create = function (column, group) {
@@ -116,13 +117,20 @@ var ImageControl = (function (_super) {
             def.text = "Default";
             this.select.add(def);
         }
+        if (this.lastUsedImage !== undefined && this.allowUnknown &&
+            !this.images.find(function (i) { return i.image === _this.lastUsedImage; })) {
+            var image = { image: this.lastUsedImage, workbenches: new Map() };
+            this.images.push(image);
+        }
         for (var _i = 0, _c = this.images; _i < _c.length; _i++) {
             var val = _c[_i];
             var option = document.createElement('option');
             option.value = val.image;
             option.text = val.image;
-            if (val.image === this.defaultImage) {
+            if (val.image === this.lastUsedImage) {
                 option.selected = true;
+            }
+            if (val.image === this.defaultImage) {
                 option.text += " (default)";
                 this.select.insertBefore(option, this.select.firstElementChild);
             }
@@ -1438,7 +1446,7 @@ var LauncherUI = (function () {
             if (!defaultImage && cluster.defaultImage) {
                 defaultImage = cluster.defaultImage;
             }
-            var control = new ImageControl(availableImages, defaultImage, cluster.allowUnknownImages);
+            var control = new ImageControl(availableImages, defaultImage, cluster.allowUnknownImages, this.input.last_used_container_images[cluster.name]);
             this.image = control;
             this.image.onChange = function () {
                 var _a;

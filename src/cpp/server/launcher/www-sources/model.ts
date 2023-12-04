@@ -126,6 +126,7 @@ interface LaunchInput {
    default_aws_role?: string | null;
    databricks_instances?: Array<DatabricksInstance>;
    default_databricks_instance?: string | null;
+   last_used_container_images?: Record<string, string>;
 }
 
 interface LaunchSpec {

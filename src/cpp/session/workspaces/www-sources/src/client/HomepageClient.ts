@@ -88,6 +88,7 @@ const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
 const DEFAULT_AWS_ROLE = 'default-aws-role';
 const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
+const LAST_USED_IMAGES = 'last-used-images';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
@@ -168,6 +169,9 @@ export default class HomepageClient extends EventTarget {
 
   // Store the last Databricks instance select, if any, as the default.
   protected defaultDatabricksInstance: string | null = window.localStorage.getItem(DEFAULT_DATABRICKS_INSTANCE);
+
+  // Store the last container image selected per cluster.
+  protected lastUsedImages: Record<string, string> = JSON.parse(window.localStorage.getItem(LAST_USED_IMAGES) || '{}') as Record<string, string>;
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -806,6 +810,15 @@ export default class HomepageClient extends EventTarget {
       instances.push(instance);
     }
     return instances;
+  }
+
+  public getLastUsedImages(): Record<string, string> {
+    return this.lastUsedImages;
+  }
+
+  public setLastUsedImage(cluster: string, image: string) {
+    this.lastUsedImages[cluster] = image;
+    window.localStorage.setItem(LAST_USED_IMAGES, JSON.stringify(this.lastUsedImages));
   }
 
   /**
