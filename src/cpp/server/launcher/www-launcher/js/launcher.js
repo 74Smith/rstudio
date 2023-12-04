@@ -1239,7 +1239,7 @@ var LauncherUI = (function () {
             var lang = workbenchObj.lang.name;
             var url = "";
             if (lang === "Jupyter") {
-                url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
+                url = "https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html";
             }
             else if (lang === "R") {
                 url = "https://docs.posit.co/resources/install-r/";

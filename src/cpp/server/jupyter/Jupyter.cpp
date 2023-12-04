@@ -402,7 +402,7 @@ Error initialize()
          disable = "notebooks-enabled=0";
 
       std::string errMsg = sessions + " sessions are enabled but the Jupyter installation is not valid. \
-To install Jupyter please follow the instructions here: https://docs.posit.co/rsw/integration/jupyter-standalone/. \
+To install Jupyter please follow the instructions in the Administration Guide: https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html. \
 To disable " + sessions + " sessions, set " + disable + " in jupyter.conf.";
 
       LOG_WARNING_MESSAGE(errMsg);

@@ -1,9 +1,11 @@
 ---
-title: "Secure Sockets (SSL) [PRO]{.pro-header}"
+title: "Secure Sockets (SSL)"
 aliases:
   - /access-and-security.html#secure-sockets-ssl
   - /access-and-security.html#ssl-ports
 ---
+
+{{< tier Workbench >}}
 
 ### SSL configuration
 
