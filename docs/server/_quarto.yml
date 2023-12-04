@@ -233,9 +233,12 @@ website:
       - section: "Integrations"
         contents:
           - text: "Overview"
-            href: "integration/index.qmd"
+            href: integration/index.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
+          - section: "Resource Managers"
+            contents:
+              - integration/launcher-slurm.qmd
           - section: "Jupyter Notebooks"
             contents:
               - text: "Single Server"
