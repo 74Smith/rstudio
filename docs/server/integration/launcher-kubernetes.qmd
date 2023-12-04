@@ -81,7 +81,7 @@ sample application to your Kubernetes cluster by running the following command:
 - It is recommended that you do the following:
     - In the `launcher-sessions-callback-address` setting, you should replace
 `<SERVER-ADDRESS>` with the DNS name or IP address of Workbench.
-    - You should also change the protocol and port if you are using HTTPS or a
+    - You should also change the protocol and port [if you are using HTTPS](../access_and_security/secure_sockets.qmd) or a
     different port.
 
   ::: {.callout-note}
