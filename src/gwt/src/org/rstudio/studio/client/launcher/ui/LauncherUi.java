@@ -87,7 +87,7 @@ public class LauncherUi
                      {
                         if (tag.startsWith(sessionNameTag))
                         {
-                           String existingName = tag.substring(sessionNameTag.length());
+                           String existingName = StringUtil.substring(tag, sessionNameTag.length());
                            if (!existingName.isEmpty())
                            {
                               sessionNames.add(existingName);
