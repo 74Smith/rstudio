@@ -363,6 +363,7 @@ Error parseLauncherMount(int lineNumber,
                          JobTypeScope* pJobScope,
                          WorkbenchScope* pWorkbenchScope,
                          std::string* pCluster,
+                         std::vector<std::string>* groups,
                          rstudio::job_launcher::impls::Mount* pMount)
 {
    using namespace rstudio::job_launcher::impls;
@@ -411,6 +412,19 @@ Error parseLauncherMount(int lineNumber,
    pMount->mountPath = mountPath;
    pMount->readOnly = readOnly;
 
+   auto groupString = getField(fields, "Groups");
+   if (!groupString.empty())
+   {
+      // Split groups string into individual group names.
+      boost::split(*groups, groupString, boost::is_any_of(","));
+      // Trim off leading and trailing whitespace.
+      for (auto& grp : *groups) {
+         boost::algorithm::trim(grp);
+
+         std::sort(groups->begin(), groups->end()); // When we process this later it needs to be sorted.}
+      }
+   }
+
    if (boost::iequals(mountType, "host"))
    {
       std::string path = getField(fields, "Path");
@@ -420,6 +434,7 @@ Error parseLauncherMount(int lineNumber,
                             "Path must be specified for 'Host' mounts to indicate where the data source lives",
                             ERROR_LOCATION);
       }
+
       pMount->mountSource = MountSource(HostMount(path));
    }
    else if (boost::iequals(mountType, "nfs"))
@@ -572,12 +587,13 @@ Error parseLauncherMountsFile(const FilePath& mountsFile)
        WorkbenchScope workbenchScope;
        std::string cluster;
        Mount mount;
+       std::vector<std::string> groups;
 
-       Error error = parseLauncherMount(lineNumber, mountEntry, &jobScope, &workbenchScope, &cluster, &mount);
+       Error error = parseLauncherMount(lineNumber, mountEntry, &jobScope, &workbenchScope, &cluster, &groups, &mount);
        if (error)
           return error;
 
-       s_mounts.push_back({jobScope, workbenchScope, cluster, mount});
+       s_mounts.push_back({ jobScope, workbenchScope, cluster, mount, groups });
        return Success();
     });
 
@@ -1176,6 +1192,22 @@ void applyConfiguredMounts(JobTypeScope jobScope,
                            WorkbenchScope workbenchScope,
                            rstudio::job_launcher::impls::Job* pJob)
 {
+   // Look up groups for user submitting the job.
+   // Used to filter out host mounts based on group membership.
+   std::vector<group::Group> groups;
+   auto error = group::userGroups(pJob->user, &groups);
+   std::vector<std::string> groupNames;
+   if (!error)
+   {
+      std::transform(groups.begin(), groups.end(), std::back_inserter(groupNames), [](const group::Group& grp) {return grp.name;});
+      std::sort(groupNames.begin(), groupNames.end());
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE("Unable to retrieve group membership for user " + pJob->user + ": " + error.asString() + ". "
+         + "Any launcher-mounts entry with Groups defined won't be configured for this user.");
+   }
+
    for (const auto& mountEntry : s_mounts)
    {
       JobTypeScope mountJobScope = mountEntry.jobScope;
@@ -1202,6 +1234,22 @@ void applyConfiguredMounts(JobTypeScope jobScope,
       // filter mount application based on cluster (if applicable)
       if (!cluster.empty() && pJob->cluster != cluster)
          continue;
+
+      // filter mount application based on user/group setting (if applicable)
+      if (!mountEntry.groups.empty())
+      {
+         // Look up which groups should get this mount against groups that the submitting user belongs to.
+         // If there's at least one overlap, continue processing this mount. Else skip to the next one.
+         // This assumes that both inputs are already sorted.
+         // MountEntry ones are sorted when reading from launcher-mounts at startup.
+         // Groupname ones are sorted above.
+         std::vector<std::string> matchedGroups;
+         std::set_intersection(groupNames.begin(), groupNames.end(), mountEntry.groups.begin(), mountEntry.groups.end(), std::back_inserter(matchedGroups));
+
+         if (matchedGroups.empty())
+            continue;
+
+      }
 
       rstudio::job_launcher::impls::Mount copy = mount;
       transformMount(pJob->user, &copy);
