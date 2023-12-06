@@ -455,7 +455,10 @@ public:
          static bool warnOnce = false;
 
          if (assumeEncrypted)
+         {
+            error.addProperty("key-files", "/var/lib/rstudio-server/secure-cookie-key (managed), /etc/rstudio/secure-cookie-key (manual using XDG_CONFIG_DIRS)");
             return error;
+         }
 
          // decrypt failed, we'll just use the password as-is
          if (!warnOnce)
