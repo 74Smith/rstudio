@@ -67,13 +67,14 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
        "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND "
        "(last_sign_in > :exp OR (last_sign_in = '' AND created > :exp))";
 
-   Query query = connection->query(queryStr)
-                     .withInput(expiration);
    if (connection->driver() == Driver::Sqlite)
    {
       boost::replace_all(queryStr, "false", "0");
    }
-   else
+   Query query = connection->query(queryStr)
+                     .withInput(expiration);
+
+   if(connection->driver() == Driver::Postgresql)
    {
       // If we are using postgres, it is unhappy without a second bind argument
       query.withInput(expiration);
