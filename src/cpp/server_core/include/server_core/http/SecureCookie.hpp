@@ -53,8 +53,6 @@ std::string readSecureCookie(const std::string& signedCookieValue);
 
 core::Error hashWithSecureKey(const std::string& value, std::string* pHMAC);
 
-FilePath getSecureCookieKeyFile(const FilePath& secureKeyPath);
-
 http::Cookie set(const std::string& name,
          const std::string& value,
          const http::Request& request,

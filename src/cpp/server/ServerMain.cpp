@@ -99,7 +99,6 @@ Error startup();
 bool reloadConfiguration();
 void shutdown();
 bool requireLocalR();
-bool isLoadBalanced();
 
 } // namespace overlay
 } // namespace server
@@ -750,20 +749,10 @@ int main(int argc, char * const argv[])
       // initialize crypto utils
       core::system::crypto::initialize();
 
-      // initialize secure cookie module before the database if the file exists
-      // so it can be used to decrypt the database password.
-      bool keyInitialized = false;
-      core::FilePath specKeyFile = options.secureCookieKeyFile();
-      core::FilePath useKeyFile = core::http::secure_cookie::getSecureCookieKeyFile(specKeyFile);
-
-      if (useKeyFile.exists())
-      {
-         keyInitialized = true;
-         // if the user specifies an explicit key file path, it disables auto-key generation so pass in specKeyFile here.
-         error = core::http::secure_cookie::initialize(false, specKeyFile);
-         if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
-      }
+      // initialize secure cookie module
+      error = core::http::secure_cookie::initialize(options.secureCookieKeyFile());
+      if (error)
+         return core::system::exitFailure(error, ERROR_LOCATION);
 
       // execute any database commands if passed
       if (!options.dbCommand().empty())
@@ -779,15 +768,6 @@ int main(int argc, char * const argv[])
       error = server_core::database::initialize(options.databaseConfigFile(), true, serverUser);
       if (error)
          return core::system::exitFailure(error, ERROR_LOCATION);
-
-      // if the secure cookie key file did not exist, and load balancing is enabled, now it can be loaded from the db
-      if (!keyInitialized)
-      {
-         // now create the key, possibly using the database if load balancing
-         error = core::http::secure_cookie::initialize(overlay::isLoadBalanced(), specKeyFile);
-         if (error)
-            return core::system::exitFailure(error, ERROR_LOCATION);
-      }
 
       // initialize the session proxy
       error = session_proxy::initialize();

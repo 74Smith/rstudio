@@ -286,20 +286,6 @@ const std::string& getKeyHash()
    return s_secureCookieKeyHash;
 }
 
-FilePath getSecureCookieKeyFile(const FilePath& secureKeyFile)
-{
-   if (secureKeyFile.isEmpty())
-   {
-      FilePath secureKeyPath = core::system::xdg::findSystemConfigFile(
-            "secure key", "secure-cookie-key");
-      if (!secureKeyPath.exists())
-         secureKeyPath = core::FilePath("/var/lib/rstudio-server")
-            .completePath("secure-cookie-key");
-      return secureKeyPath;
-   }
-   return secureKeyFile;
-}
-
 Error initialize()
 {
    Error error = key_file::readSecureKeyFile("secure-cookie-key", &s_secureCookieKey, &s_secureCookieKeyHash, &s_secureCookieKeyPath);
@@ -321,7 +307,11 @@ Error initialize(bool isLoadBalanced, const FilePath& secureKeyFile)
       if (!isLoadBalanced)
          return initialize();
 
-      FilePath secureKeyPath = getSecureCookieKeyFile(secureKeyFile);
+      FilePath secureKeyPath = core::system::xdg::findSystemConfigFile(
+            "secure key", "secure-cookie-key");
+      if (!secureKeyPath.exists())
+         secureKeyPath = core::FilePath("/var/lib/rstudio-server")
+            .completePath("secure-cookie-key");
 #ifdef RSTUDIO_HAS_SOCI
       if (!secureKeyPath.exists())
       {
