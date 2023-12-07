@@ -878,9 +878,8 @@ Error Config::updateInvalidCookieKey(boost::shared_ptr<IConnection> dbConnection
    if (error)
       LOG_ERROR(error);
    return Error(boost::system::errc::protocol_error,
-                "Node's secure cookie key differs from the other nodes in the cluster. "
-                   "Manually remove the key from " + http::secure_cookie::getKeyFileUsed() +
-                   " or remove the keys from the database to reset the keys for all nodes.",
+                "This node's: " + http::secure_cookie::getKeyFileUsed() + " does not match the cluster's key stored in the database. "
+                "Copy the key file from the original node that defined the cluster or remove the single row in the 'cluster' table in the database and restart all nodes to reset the key",
                 ERROR_LOCATION);
 }
 
