@@ -132,6 +132,7 @@ cp ./install/bin/rserver-url ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/libnss_pwb.so ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/bin/postback ${OUTPUT_FOLDER}/bin/
 cp -Rp ./install/R ${OUTPUT_FOLDER}/
+cp -Rp ./install/bin/node ${OUTPUT_FOLDER}/bin/
 
 # quarto is not available on these platforms yet
 if [[ ${ARCH} != "arm64" ]]; then
