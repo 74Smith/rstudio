@@ -31,4 +31,4 @@ If you would like to use multiple versions of Python or different Python
 environments, or if you want to install Jupyter Notebook in a separate
 environment from Python packages for end users, then you can refer to the
 documentation for [using multiple Python versions and environments with
-Jupyter](../integration/jupyter-multiple-python-versions.qmd).
+Jupyter](../d).
