@@ -3,6 +3,7 @@ title: "Configuration"
 aliases:
   - /vs-code-sessions.html#configuration-3
 ---
+{{< tier Workbench >}}
 
 ### VS Code configuration
 

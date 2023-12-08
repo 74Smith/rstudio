@@ -3,6 +3,7 @@ title: "Installation"
 aliases:
   - /vs-code-sessions.html#installation-1
 ---
+{{< tier Workbench >}}
 
 ### General installation
 
