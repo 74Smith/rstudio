@@ -114,22 +114,16 @@ There are no additional requirements to upgrade to version 2023.06.2. Continue t
 ::: callout-warning
 ## Breaking Change
 
-Starting with Workbench 2023.09.0, Using an encrypted password in `database.conf` for PostgreSQL has been deprecated in favor of SSL certificate authentication.
+Workbench 2023.09 temporarily removed support for using an encrypted password in `database.conf` for PostgreSQL. 2023.09.1 added support SSL certificate authentication for database connections. In 2023.12 database password encryption has been restored. Both mechanisms are now supported.
 :::
-
-#### PostgreSQL Database Password
-
-If your PostgreSQL database password in `database.conf` is encrypted, you will either need to:
-
-1.  Configure your PostgreSQL to authenticate with SSL certificates (available for 2023.09.1+)
-2.  Set an unencrypted password in `database.conf` (available for 2023.09.0+)
-    1.  If using an unencrypted password, be sure to safeguard it by setting the file permissions for `database.conf` to `600` .
-
-Workbench will fail to start until you do one of the above options. In Workbench 2023.09.1+, you will also receive a warning log about the encrypted password. For more information see [Database Configuration](../database/configuration.html#postgresql).
 
 ### Recommended Configuration Changes
 
 There are also some optional recommended configuration changes for Workbench 2023.09+
+
+#### Increase Server Thread Pool Size
+
+Larger deployments, benefit from setting `www-thread-pool-size=8` in `rserver.conf`. The default value of `2` can cause increased request latencies under load.
 
 #### Launcher Session Clusters
 

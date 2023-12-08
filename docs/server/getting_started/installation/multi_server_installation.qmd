@@ -285,7 +285,8 @@ See [Launcher Configuration](../../job_launcher/configuration.qmd) for all confi
 
 Before creating the database configuration file, determine whether you'll be authenticating Workbench with the PostgreSQL server via password or SSL certificate authorization.
 
-Run the appropriate bash snippet in a shell to generate the a database.conf, then distribute both database.conf and the secure-cookie-key file to all nodes in the cluster.
+Run the appropriate bash snippet in a shell to generate a database.conf, then distribute both database.conf and the secure-cookie-key file to all nodes in the cluster.
+
 
 ##### For password authorization
 
