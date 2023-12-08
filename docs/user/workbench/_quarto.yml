@@ -176,3 +176,6 @@ format:
     toc: true
   docx:
     toc: true
+
+quarto-tiers:
+  tier: all
