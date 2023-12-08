@@ -3,7 +3,7 @@ title: "Balancing Methods"
 aliases:
   - /load-balancing.html#balancing-methods
 ---
-{{< tier Workbench >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 Balancing methods apply to Workbench Sessions only when they are run on the Workbench node itself. In that case, they define how the system distributes Workbench sessions amongst the Workbench nodes. If using the Job Launcher with Kubernetes or Slurm, the balancing method is used only for the rworkspaces program that supports the home page.
 
