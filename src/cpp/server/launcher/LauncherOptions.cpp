@@ -129,6 +129,12 @@ ProgramStatus Options::read(int argc, char * const argv[])
       ("databricks-instance",
        value<std::string>(&databricksInstance_)->default_value(""),
        "The Databricks Workspace URL to use for the session, if any.")
+      ("snowflake-account",
+       value<std::string>(&snowflakeAccount_)->default_value(""),
+       "The Snowflake account ID to use for the session, if any.")
+      ("snowflake-role",
+       value<std::string>(&snowflakeRole_)->default_value(""),
+       "The Snowflake role to use for the session, if any.")
       ("runtime-dir",
        value<std::string>(&runtimeDir_)->default_value(""),
        "A path to a runtime directory for session data.");

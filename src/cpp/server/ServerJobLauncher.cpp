@@ -2076,10 +2076,21 @@ void constructJob(const std::string& sessionUrl,
       pJob->args.push_back(launchParams.databricksInstance());
    }
 
+   // Support for setting the Snowflake account for RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.snowflakeAccount().empty() && !isJupyter)
+   {
+      pJob->args.push_back("--snowflake-account");
+      pJob->args.push_back(launchParams.snowflakeAccount());
+      pJob->args.push_back("--snowflake-role");
+      pJob->args.push_back(launchParams.snowflakeRole());
+   }
+
    // Some auth-related features write credential files into a "runtime"
    // directory.
    if (!launchParams.awsRoleArn().empty() ||
-       !launchParams.databricksInstance().empty())
+       !launchParams.databricksInstance().empty() ||
+       !launchParams.snowflakeAccount().empty())
    {
       pJob->args.push_back("--runtime-dir");
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
