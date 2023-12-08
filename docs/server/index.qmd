@@ -50,3 +50,11 @@ The documentation applies to both RStudio Server (Open Source) and Posit Workben
 :::{.callout-note}
 This guide is intended for Posit Workbench server administrators. If you are a Posit Workbench user, please refer to the [Posit Workbench User Guide](https://docs.posit.co/ide/server-pro/user/). For more information on running Posit Workbench in your organization, please visit <https://posit.co/products/enterprise/workbench/>.
 :::
+
+#### License tiers
+
+This documentation applies to all license tiers of Posit Workbench (Basic, Enhanced, and Advanced) unless the section documenting a feature is labeled {{< tier Enhanced >}} or {{< tier Advanced >}} (or both), in which case it only applies to the indicated tier(s).
+
+All features that are available with the {{< tier Enhanced >}} tier are also available for {{< tier Advanced >}} tier holders, so those features are labeled with both.
+
+For more information, please review the Posit License Tiers FAQ.
