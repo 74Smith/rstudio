@@ -13,6 +13,7 @@
  *
  */
 
+#include <shared_core/system/Crypto.hpp>
 #include <core/http/URL.hpp>
 #include <core/http/TcpIpBlockingClientSsl.hpp>
 
@@ -179,11 +180,35 @@ Error requestUpdatedToken(const std::string& endpoint,
    request.setHeader("Accept", "application/json");
    request.setContentType("application/x-www-form-urlencoded");
 
-   std::string form = "grant_type=refresh_token&refresh_token=" + refreshToken +
-      "&client_id=" + clientId + "&client_secret=" + clientSecret;
+   if (!clientSecret.empty())
+   {
+      const std::string creds = clientId + ":" + clientSecret;
+      std::string encoded;
+      Error error = system::crypto::base64Encode(
+         reinterpret_cast<const unsigned char*>(creds.c_str()), creds.length(),
+         encoded);
+      if (error)
+      {
+         return error;
+      }
+      request.setHeader("Authorization", "Basic " + encoded);
+   }
+
+   std::string form = "grant_type=refresh_token&refresh_token=" +
+      // Note: Snowflake refresh tokens (and possibly others) are not URL-safe
+      // and need to be URL-encoded.
+      http::util::urlEncode(refreshToken);
+   if (clientSecret.empty())
+   {
+      // For public clients with no secret, send the client ID in the body.
+      form += "&client_id=" + http::util::urlEncode(clientId);
+   }
    if (!scope.empty())
    {
-      form += "&scope=" + scope;
+      // Note: Interestingly, Azure seems to accept both URL-encoded and
+      // unencoded scopes when retrieving delegated tokens. But URL-encoding is
+      // the correct thing HTTP-wise, so we do it.
+      form += "&scope=" + http::util::urlEncode(scope);
    }
    request.setBody(form);
 
@@ -213,11 +238,26 @@ Error exchangeCodeForToken(const std::string& endpoint,
    request.setHeader("Accept", "application/json");
    request.setContentType("application/x-www-form-urlencoded");
 
-   std::string form = "grant_type=authorization_code&code=" + code +
-      "&code_verifier=" + codeVerifier + "&client_id=" + clientId;
    if (!clientSecret.empty())
    {
-      form += "&client_secret=" + clientSecret;
+      const std::string creds = clientId + ":" + clientSecret;
+      std::string encoded;
+      Error error = system::crypto::base64Encode(
+         reinterpret_cast<const unsigned char*>(creds.c_str()), creds.length(),
+         encoded);
+      if (error)
+      {
+         return error;
+      }
+      request.setHeader("Authorization", "Basic " + encoded);
+   }
+
+   std::string form = "grant_type=authorization_code&code=" + code +
+      "&code_verifier=" + codeVerifier;
+   if (clientSecret.empty())
+   {
+      // For public clients with no secret, send the client ID in the body.
+      form += "&client_id=" + clientId;
    }
    if (!redirectUri.empty())
    {

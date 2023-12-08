@@ -1266,6 +1266,7 @@ void handleExchangeOAuthCode(const std::string& username,
 
    json::JsonRpcResponse response;
    response.setResult(true);
+   response.setField("scope", scope);
    json::setJsonRpcResponse(response, pResponse);
 }
 

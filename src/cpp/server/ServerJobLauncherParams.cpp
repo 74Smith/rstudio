@@ -40,7 +40,9 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
                                    const std::vector<std::string>& queues,
                                    const std::string& resourceProfile,
                                    const std::string& awsRoleArn,
-                                   const std::string& databricksInstance) :
+                                   const std::string& databricksInstance,
+                                   const std::string& snowflakeAccount,
+                                   const std::string& snowflakeRole) :
    cluster_(cluster),
    containerImage_(containerImage),
    name_(name),
@@ -49,7 +51,9 @@ LaunchParameters::LaunchParameters(const std::string& cluster,
    queues_(queues),
    resourceProfile_(resourceProfile),
    awsRoleArn_(awsRoleArn),
-   databricksInstance_(databricksInstance)
+   databricksInstance_(databricksInstance),
+   snowflakeAccount_(snowflakeAccount),
+   snowflakeRole_(snowflakeRole)
 {
 }
 
@@ -96,6 +100,16 @@ json::Object LaunchParameters::toJson() const
       result["databricks_instance"] = databricksInstance_;
    }
 
+   if (!snowflakeAccount_.empty())
+   {
+      result["snowflake_account"] = snowflakeAccount_;
+   }
+
+   if (!snowflakeRole_.empty())
+   {
+      result["snowflake_role"] = snowflakeRole_;
+   }
+
    return result;
 }
 
@@ -131,6 +145,16 @@ Error LaunchParameters::fromJson(const core::json::Object &params, LaunchParamet
 
    error = json::getOptionalParam(params, "databricks_instance", std::string(),
                                   &(pOut->databricksInstance_));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "snowflake_account", std::string(),
+                                  &(pOut->snowflakeAccount_));
+   if (error)
+      return error;
+
+   error = json::getOptionalParam(params, "snowflake_role", std::string(),
+                                  &(pOut->snowflakeRole_));
    if (error)
       return error;
 

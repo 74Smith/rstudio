@@ -27,6 +27,7 @@ import {
   ISession,
   ISessionJobResult,
   ISessionPrimitive,
+  ISnowflakeAccountsResult,
   JSONPrimitive
 } from './Interface';
 
@@ -88,6 +89,7 @@ const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
 const DEFAULT_AWS_ROLE = 'default-aws-role';
 const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
+const DEFAULT_SNOWFLAKE_ACCOUNT = 'default-snowflake-account';
 const LAST_USED_IMAGES = 'last-used-images';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
@@ -172,6 +174,9 @@ export default class HomepageClient extends EventTarget {
 
   // Store the last container image selected per cluster.
   protected lastUsedImages: Record<string, string> = JSON.parse(window.localStorage.getItem(LAST_USED_IMAGES) || '{}') as Record<string, string>;
+
+  // Store the last Snowflake account select, if any, as the default.
+  protected defaultSnowflakeAccount: string | null = window.localStorage.getItem(DEFAULT_SNOWFLAKE_ACCOUNT);
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -819,6 +824,80 @@ export default class HomepageClient extends EventTarget {
   public setLastUsedImage(cluster: string, image: string) {
     this.lastUsedImages[cluster] = image;
     window.localStorage.setItem(LAST_USED_IMAGES, JSON.stringify(this.lastUsedImages));
+  }
+
+  public getDefaultSnowflakeAccount() {
+    return this.defaultSnowflakeAccount;
+  }
+
+  public setDefaultSnowflakeAccount(url: string) {
+    this.defaultSnowflakeAccount = url;
+    window.localStorage.setItem(DEFAULT_SNOWFLAKE_ACCOUNT, url);
+  }
+
+  /**
+   * Populates available Snowflake accounts.
+   */
+  public async fetchSnowflakeAccounts(): Promise<SnowflakeAccount[]> {
+    if (!this.csrfToken || this.csrfToken === '') {
+      return [];
+    }
+
+    // Query the Workbench server for available Snowflake accounts.
+    const response = await fetch(`${this.rpcUrlPrefix}snowflake_accounts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'snowflake_accounts'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch Snowflake accounts. Request failed with status ${response.statusText}`);
+    }
+
+    let result: ISnowflakeAccountsResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch Snowflake accounts: ${result.error?.message}`);
+    }
+
+    if (!result.result || !result.accounts) {
+      // No Snowflake accounts configured.
+      return [];
+    }
+
+    const serverUrl = window.location.href.split('/s/')[0];
+    const accounts: SnowflakeAccount[] = [];
+    for (const entry of result.accounts) {
+      const account: SnowflakeAccount = {
+        accountId: entry.accountId,
+        authenticated: entry.authenticated,
+        role: entry.role,
+        display_name: entry.display_name
+      };
+      if (!account.authenticated) {
+        // Create an OAuth client for accounts that we aren't already signed in
+        // to.
+        account.oauth_client = new WorkbenchOAuthClient(
+          entry.client_id,
+          entry.auth_url,
+          entry.issuer,
+          [ 'refresh_token' ],
+          serverUrl,
+          this.csrfToken);
+      }
+      accounts.push(account);
+    }
+    return accounts;
   }
 
   /**

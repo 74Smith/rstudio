@@ -124,6 +124,7 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
+   snowflake/ServerSnowflakeAuth.cpp
    user_service/AuthTokenStore.cpp
    user_service/NssConfig.cpp
    user_service/ScimClient.cpp
