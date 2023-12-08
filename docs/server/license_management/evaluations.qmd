@@ -3,6 +3,7 @@ title: "Evaluations"
 aliases:
   - /license-management.html#evaluations
 ---
+{{< tier Workbench >}}
 
 ### Extending evaluations
 

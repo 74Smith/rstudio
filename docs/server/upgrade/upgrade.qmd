@@ -3,6 +3,7 @@ title: "Upgrade"
 aliases:
   - /upgrade.html#upgrade
 ---
+{{< tier Workbench >}}
 
 These instructions describe the configuration requirements and how to upgrade Posit Workbench.
 

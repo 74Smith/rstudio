@@ -3,6 +3,7 @@ title: "Tutorial API Methods"
 aliases:
   - /tutorial-api.html#tutorial-api-methods
 ---
+{{< tier Workbench >}}
 
 Methods are asynchronous and do not directly return a result.
 

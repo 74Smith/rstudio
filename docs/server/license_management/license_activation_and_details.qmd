@@ -6,6 +6,7 @@ aliases:
   - /license-management.html#license-details
   - /index.html#activation
 ---
+{{< tier Workbench >}}
 
 ### Activation basics
 
