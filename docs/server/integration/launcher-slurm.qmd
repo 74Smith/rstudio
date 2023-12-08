@@ -1,6 +1,7 @@
 ---
 title: Integrating with Slurm
 ---
+{{< tier Workbench >}}
 
 ## Overview
 

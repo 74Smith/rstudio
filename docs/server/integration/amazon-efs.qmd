@@ -1,6 +1,7 @@
 ---
 title: "Integrate Workbench with Amazon EFS"
 ---
+{{< tier Workbench >}}
 
 To use Workbench in any multi-node configuration, including load-balanced nodes, Slurm or Kubernetes, you must mount certain files on a shared file system.
 

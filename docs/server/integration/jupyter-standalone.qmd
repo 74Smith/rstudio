@@ -1,6 +1,7 @@
 ---
 title: Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server
 ---
+{{< tier Workbench >}}
 
 ## Overview
 

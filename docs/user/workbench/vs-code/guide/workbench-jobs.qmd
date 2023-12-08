@@ -1,6 +1,7 @@
 ---
 title: "Utilizing the Workbench Job Launcher"
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 ## The Workbench Jobs pane
 

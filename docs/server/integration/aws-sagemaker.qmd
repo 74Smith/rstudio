@@ -1,6 +1,7 @@
 ---
 title: Enable RStudio on SageMaker
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 These steps provide a quickstart for enabling an Amazon Web Services (AWS) SageMaker domain with RStudio.
 

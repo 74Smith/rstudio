@@ -2,6 +2,7 @@
 title: Multi-server Installation
 description-meta: How to configure high availability with local launcher in Workbench.
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 These directions describe a multi-server installation for Posit Workbench in a load-balanced cluster.
 

@@ -1,6 +1,7 @@
 ---
 title: "Kubernetes Installation"
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 These instructions describe how to install Workbench on a Kubernetes cluster.
 
