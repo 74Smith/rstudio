@@ -34,7 +34,7 @@ Set the config value `load-balancing-enabled=1` in the `rserver.conf` to turn on
 
 When using a single node, the `secure-cookie-key` is auto-generated and stored in `/var/lib/rstudio-server/secure-cookie-key`. But whne load balancing, this key must match for all nodes in the cluster.
 
-Create a `secure-cookie-key` file in the config directory (default `/etc/rstudio/secure-cookie-key`) and copy this file to all nodes in the cluster:
+Create a `secure-cookie-key` file in the config directory (default `/etc/rstudio/secure-cookie-key`) and copy this file to all nodes in the cluster. If enabling load balancing on a production system with running sessions copy the existing `/var/lib/rstudio-server/secure-cookie-key` to preserve interoperability with running sessions. Otherwise, create a new `secure-cookie-key`:
 ```bash
 # generate secure-cookie-key as a simple UUID
 sudo sh -c "echo `uuidgen` > /etc/rstudio/secure-cookie-key"
@@ -43,7 +43,7 @@ sudo sh -c "echo `uuidgen` > /etc/rstudio/secure-cookie-key"
 sudo chmod 0600 /etc/rstudio/secure-cookie-key
 ```
 
-If using the job launcher, also create `launcher.pem` and `launcher.pub` files and distribute them as well. See the [job launcher authentication](...) section for details.
+If using the job launcher, also create `launcher.pem` and `launcher.pub` files and distribute them as well. See the [job launcher configuration](../job_launcher/configuration.qmd#authentication) documentation for details.
 
 When the first workbench node in the cluster is started, it will initialize the cluster in the database. The cluster data contains the communication protocol (http, https, or https no verify), the secure cookie key, and the launcher key pair. These must match for all nodes in the cluster.
 
@@ -53,9 +53,9 @@ Changing keys requires a clean restart of all sessions and services so be carefu
 
 ### Key mismatch errors
 
-If a node defines conflicting keys on the file system, an error is logged, and the system uses the `secure-cookie-key` file on the file system of the local node. This will cause conflicts when a user's requests are handled by more than one server due to load balancing. Correct the keys by copying the correct keys from the original node, and restart all services and sessions.
+If a node defines conflicting keys on the file system versus what it finds in the cluster database, an error is logged, and the system uses the `secure-cookie-key` file on the file system of the local node. This error must be resolved as it will cause conflicts when a user's requests are handled by more than one server due to load balancing. Correct the keys by copying the them from the original node used to define the cluster, and restart all services and sessions.
 
-If you need to reset the keys in the database, reset the cluster in one of two ways:
+If you need to reset the keys in the database, you need to reset the cluster by removing all nodes and the cluster table entry. Do this in one of two ways:
 
 1. With the `rstudio-server` service running, run `rstudio-server reset-cluster` from the command line, then restart all services. 
 2. To reset the keys in the cluster when rstudio-server service is not running, clear the node and cluster information using psql (replace username and database arguments if needed):
