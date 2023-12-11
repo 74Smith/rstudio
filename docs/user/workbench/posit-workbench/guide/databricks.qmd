@@ -22,13 +22,13 @@ If an error occurs in the authentication flow or too much time elapses between i
 
 ## Delegated credentials
 
-The Databricks and Posit Workbench integration provides delegated OAuth-based credentials. These short-lived (1 hour) tokens are automatically refreshed in the background by Posit Workbench without requiring user intervention. These tokens are intended to be a more secure and seamless replacement for long-lived PATs (Personal Access Tokens). Any tooling that adheres to [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) will automatically work with these tokens. This includes the R and Python Databricks SDKs, Databricks CLI, and many other R/Python packages that are used with Databricks.
+The Databricks and Posit Workbench integration provides delegated OAuth-based credentials. These short-lived tokens are automatically refreshed in the background by Posit Workbench without requiring user intervention. These tokens are intended to be a more secure and seamless replacement for long-lived PATs (Personal Access Tokens). Any tooling that adheres to [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) will automatically work with these tokens. This includes the R and Python Databricks SDKs, Databricks CLI, and many other R/Python packages that are used with Databricks.
 
-::: {.callout-tip}
+::: {.callout-tip collapse="true"}
 
 ## Moving from desktop to Workbench
 
-If you intend to use Posit Workbench to automatically define and refresh short-lived tokens, it is important to NOT manually define your own PATs or host environment variables. Duplicated environment variables will interfere with the delegated credentials that Workbench is managing for you.
+If you intend to use Posit Workbench to automatically define and refresh short-lived tokens, it is important to NOT manually duplicate your own PATs or host environment variables. Duplicated environment variables will interfere with the delegated credentials that Workbench is managing for you.
 
 When using [Databricks PATs](https://docs.databricks.com/en/dev-tools/auth/pat.html) in a desktop environment, a user may define their environment variables in a `.env` or `.Renviron` file as such:
 
