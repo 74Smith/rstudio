@@ -547,6 +547,8 @@ private:
 
          json::Object params;
          std::vector<std::string> fields = {
+           "host",
+           "resourceProfile",
            "container",
            "lastUpdateTime",
            "name",

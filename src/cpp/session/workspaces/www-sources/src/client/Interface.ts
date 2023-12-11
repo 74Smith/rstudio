@@ -160,6 +160,7 @@ export interface IJob extends Formatted<IJob> {
   container?: IContainer;
   resourceLimits: ResourceLimit[];
   placementConstraints: PlacementConstraint[];
+  resourceProfile?: string;
 }
 
 export interface IJobStatusUpdate {
