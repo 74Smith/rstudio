@@ -10,14 +10,18 @@ The Databricks pane can be Enabled or Disabled via Global Options > Databricks a
 
 The Databricks pane provides controls for Databricks clusters that your user is allowed to access in Databricks.
 
-![The Databricks pane displaying available clusters and controls.](../../images/databricks-pane.png)
+![The Databricks pane displaying available clusters and controls.](../../images/rstudio/databricks-pane-inactive-labeled.png)
 
 1. Search for clusters by name or ID  
-1. Arrange by cluster metadata  
-1. Cluster state  
-1. Create a `sparklyr` connection to cluster  
-1. Start/Stop cluster  
-1. Expand to show additional cluster metadata  
+2. Arrange by cluster metadata  
+3. Cluster state, includes active and inactive as well as transitory states  
+4. Create a `sparklyr` connection to that cluster  
+5. Start/Stop cluster  
+6. Expand to show additional cluster metadata  
+
+After expanding a specific cluster, additional metadata is exposed.
+
+![The Databricks pane displaying available clusters and controls, expanded to reveal additional metadata.](../../images/rstudio/databricks-pane.png)
 
 ## `sparklyr` integration
 
@@ -42,3 +46,12 @@ To troubleshoot your `pysparklyr` configuration, see [Reported Problems](https:/
 
 ## Databricks cluster connections
 
+While the Connections pane can be used to connect to Databricks clusters or SQL warehouses, the Databricks pane also provides a direct integration to simplify connecting to a specific cluster via `sparklyr`.
+
+After confirming the cluster is active, click on the "Connect with `sparklyr`" icon to begin the simplified cluster connection wizard.
+
+![Databricks pane, highlighting the Connect with sparklyr icon.](../../images/rstudio/databricks-pane-sparklyr.png)
+
+A pop-up window will appear with the cluser ID prefilled. You can then choose to test the connection or click on the "Ok" button to form a connection to the Databricks cluster via `sparklyr` and move to RStudio's Connection pane.
+
+![](../../images/rstudio/databricks-connection-wizard.png)
