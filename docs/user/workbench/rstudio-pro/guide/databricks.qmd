@@ -52,6 +52,6 @@ After confirming the cluster is active, click on the "Connect with `sparklyr`" i
 
 ![Databricks pane, highlighting the Connect with sparklyr icon.](../../images/rstudio/databricks-pane-sparklyr.png)
 
-A pop-up window will appear with the cluser ID prefilled. You can then choose to test the connection or click on the "Ok" button to form a connection to the Databricks cluster via `sparklyr` and move to RStudio's Connection pane.
+A pop-up window will appear with the cluser ID prefilled. You can then choose to test the connection or click on the "Ok" button to form a connection to the Databricks cluster via `sparklyr` and display the active connection in RStudio's Connection pane.
 
 ![](../../images/rstudio/databricks-connection-wizard.png)
