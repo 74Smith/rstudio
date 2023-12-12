@@ -269,7 +269,6 @@ void writeConnectionStatusToConnection(const std::string& clientInitId,
    json::setJsonRpcResponse(response, &pConnection->response());
    pConnection->writeResponse();
 
-   removeConnectionStatusConnection(clientInitId);
 }
 
 void emitConnectionStatusInfo(const boost::shared_ptr<AsyncConnectionContext>& pContext,
@@ -304,7 +303,10 @@ void emitConnectionStatusInfo(const boost::shared_ptr<AsyncConnectionContext>& p
    {
       auto iter = s_connectionInfoConnections.find(clientInitId);
       if (iter != s_connectionInfoConnections.end())
+      {
          pConnection = iter->second;
+         s_connectionInfoConnections.erase(iter);
+      }
    }
    END_LOCK_MUTEX
 
@@ -649,7 +651,12 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
          errorHandler(error);
 
          if (pContext->requestType() == RequestType::ClientInit)
+         {
+            // Note: this closes the get_job_connection_status connection without responding to it
+            // that's probably ok because the client will close it's end of that connection when it receives the error
+            // but I would also see no harm in replacing this with a call to writeConnectionStatusToConnection 
             removeConnectionStatusConnection(pContext->clientInitId());
+         }
       }
    });
 }
@@ -1192,14 +1199,6 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
       }
    }
 
-   // save this connection so that any future updates will notify the client
-   // with the connection status updates
-   LOCK_MUTEX(s_mutex)
-   {
-      s_connectionInfoConnections[clientInitId] = pConnection;
-   }
-   END_LOCK_MUTEX
-
    // get the current message (if any) for the associated client_init request
    boost::shared_ptr<ConnectionStatus> pStatus;
    bool replied = false;
@@ -1216,7 +1215,17 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
       }
    }
    if (!replied)
+   {
+      // save this connection so that any future updates will notify the client
+      // with the connection status updates
+      LOCK_MUTEX(s_mutex)
+      {
+         s_connectionInfoConnections[clientInitId] = pConnection;
+      }
+      END_LOCK_MUTEX
+
       LOG_DEBUG_MESSAGE("getJobConnectionStatus - waiting for status of: " + sessionIdentifier + " clientInitId: " + clientInitId + " for user: " + username);
+   }
 }
 
 void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
