@@ -22,37 +22,30 @@ If an error occurs in the authentication flow or too much time elapses between i
 
 ## Delegated credentials
 
-The Databricks and Posit Workbench integration provides delegated OAuth-based credentials. These short-lived tokens are automatically refreshed in the background by Posit Workbench without requiring user intervention. These tokens are intended to be a more secure and seamless replacement for long-lived PATs (Personal Access Tokens). Any tooling that adheres to [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) will automatically work with these tokens. This includes the R and Python Databricks SDKs, Databricks CLI, and many other R/Python packages that are used with Databricks.
+The Databricks and Posit Workbench integration provides delegated OAuth-based credentials. These short-lived tokens are automatically refreshed in the background by Posit Workbench without requiring user intervention. These tokens are intended to be a more secure and seamless replacement for long-lived PATs (Personal Access Tokens). Any tooling that adheres to [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) is expected to work with these tokens. This includes the R and Python Databricks SDKs, Databricks CLI, and many other R/Python packages that are used with Databricks.
 
-::: {.callout-tip collapse="true"}
+::: {.callout-tip}
 
-## Moving from desktop to Workbench
+## Avoid duplicating credentials
 
-If you intend to use Posit Workbench to automatically define and refresh short-lived tokens, it is important to NOT manually duplicate your own PATs or host environment variables. Duplicated environment variables will interfere with the delegated credentials that Workbench is managing for you.
+If you intend to make use of Posit Workbench to automatically define and refresh short-lived tokens, it is important to **NOT** manually duplicate your own PATs or host environment variables in a `.env`, `.databrickscfg`, `.Renviron` or other file. Duplicated environment variables will interfere with the delegated credentials that Workbench is managing for you and can lead to unexpected behavior.
 
-When using [Databricks PATs](https://docs.databricks.com/en/dev-tools/auth/pat.html) in a desktop environment, a user may define their environment variables in a `.env` or `.Renviron` file as such:
-
-```bash
-DATABRICKS_HOST=https://dbc-a1b2345c-d6e7.cloud.databricks.com
-DATABRICKS_TOKEN=abcdefgh-1234567890
-```
-
-These environment variables are automatically detected or used by many Databricks software tools, but importantly Posit Workbench defines the `DATABRICKS_HOST` and `DATABRICKS_TOKEN` at session startup and then refreshes the token automatically. The same token/host key names are used with Workbench's delegated credentials, so code can be easily transferred between environments even though the authentication mechanisms may vary.
 :::
 
 ## Databricks CLI
 
-The Databricks CLI wraps the Databricks REST API, and provides access to Databricks account and workspace resources and data. For more information, see the [Databricks REST API reference](https://docs.databricks.com/api/) or the [Databricks CLI documentation](https://docs.databricks.com/en/dev-tools/cli/index.html). No credentials are needed when using with the Databricks auth integration inside Posit Workbench.
+The Databricks CLI wraps the Databricks REST API, and provides access to Databricks account and workspace resources and data. For more information, see the [Databricks REST API reference](https://docs.databricks.com/api/) or the [Databricks CLI documentation](https://docs.databricks.com/en/dev-tools/cli/index.html). No credentials are needed when using the CLI with the Databricks auth integration inside Posit Workbench.
 
 ```bash
+# List cluster metadata
 databricks clusters get 1234-567890-a12bcde3
 ```
 
 ## Databricks with R
 
-`sparklyr`, ODBC, and Databricks R SDK. For more information about using the Databricks pane to manage clusters or `sparklyr` connections, or about the Connections pane in RStudio Pro, see [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd).
+The Databricks auth passthrough has been validated to work with `sparklyr`, ODBC with the Posit Pro Driver for Databricks, and the Databricks R SDK. For more information about using the Databricks pane to manage clusters or `sparklyr` connections, or about the Connections pane in RStudio Pro, see [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd).
 
-`sparklyr` version 1.8.3 or higher can be used with Databricks unified auth and modern Databricks Runtimes that make use of Databricks Connect (ML 13+). This is accomplished via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
+`sparklyr` version 1.8.4 or higher can be used with Databricks unified auth and modern Databricks Runtimes that make use of Databricks Connect (ML 13+). This is accomplished via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
 
 Example code to use `sparklyr` is included below. When used with Posit Workbench's delegated Databricks credentials, no manual creation of `DATABRICKS_TOKEN` or `DATABRICKS_HOST` environment variables are needed.
 
@@ -69,10 +62,27 @@ sc <- spark_connect(
 Similar workflows can be used for ODBC connections, whether for raw SQL code via `DBI` or with `dbplyr`:
 
 ```r
-con <- DBI::dbConnect(
-  odbc::databricks(),
-  http_path = "sql/protocolv1/o/1234567890/1234-567890-ab12cdefg"
+library(DBI)
+library(odbc)
+library(dplyr, warn.conflicts = FALSE)
+library(dbplyr, warn.conflicts = FALSE)
+
+## AWS ----
+conn_aws <- dbConnect(
+  odbc::odbc(),
+  dsn="Databricks AWS",
+  PWD = Sys.getenv("DATABRICKS_TOKEN_AWS")
 )
+
+## Azure ----
+conn_azure <- dbConnect(
+  odbc::odbc(),
+  dsn="Databricks Azure",
+  PWD = Sys.getenv("DATABRICKS_TOKEN_AZURE")
+)
+
+tbl(conn_aws, in_catalog("samples","nyctaxi","trips")) %>% count()
+tbl(conn_azure, in_catalog("samples","nyctaxi","trips")) %>% count()
 ```
 
 Lastly, the [R Databricks SDK](https://docs.databricks.com/en/dev-tools/sdk-r.html):
@@ -87,5 +97,99 @@ clustersList(client)[, "cluster_name"]
 
 ## Databricks with Python
 
+Posit Workbench and the Databricks auth passthrough is expected to work with Python tools that adhere to [Databricks Unified Authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#unified-auth). The following have been tested and : `pyodbc`, Databricks VS Code extension, Databricks CLI, Databricks SDK for Python, `pyspark` via [Databricks Connect](https://docs.databricks.com/en/dev-tools/databricks-connect/index.html).
+
 <!--ToDo: After verification with QA, add examples below -->
 `pyspark`, Databricks Python SDK, PyODBC
+
+PyODBC has been validated with Posit's Databricks Pro Driver.
+
+```python
+import configparser
+import os
+import pyodbc
+import re
+
+# open the DATABRICKS_CONFIG_FILE to get oauth token information
+config = configparser.ConfigParser()
+config.read(os.environ["DATABRICKS_CONFIG_FILE"])
+
+# Replace <table-name> with the name of the database table to query.
+table_name = "samples.nyctaxi.trips"
+
+databricks_host = os.environ["DATABRICKS_HOST"]
+databricks_workspace_id = "138962681435081"
+databricks_cluster_id = "1108-152427-dq9mgl"
+databricks_http_path = (
+    f"sql/protocolv1/o/{databricks_workspace_id}/{databricks_cluster_id}"
+)
+databricks_oauth_token = config["workbench"]["token"]
+
+# Setup the connection string for the Databricks instance
+connection_string = f"""
+   Driver           = /opt/simba/spark/lib/64/libsparkodbc_sb64.so;
+   Host             = {databricks_host};
+   HTTPPath         = {databricks_http_path};
+   Port             = 443;
+   Protocol         = https;
+   UID              = token;
+   SparkServerType  = 3;
+   Schema           = default;
+   ThriftTransport  = 2;
+   SSL              = 1;
+   AuthMech         = 11;
+   Auth_Flow        = 0;
+   Auth_AccessToken = {databricks_oauth_token};
+"""
+# remove spaces from connection string
+connection_string = re.sub(r"\s+", "", connection_string)
+
+# connect to the Databricks instance
+conn = pyodbc.connect(connection_string, autocommit=True)
+```
+
+### pyspark
+
+```python
+from pyspark.sql import SparkSession
+
+spark: SparkSession = spark  # noqa: F821
+
+print("Hello from Databricks")
+spark.sql("select * from samples.nyctaxi.trips").show(3)
+```
+
+```python
+from databricks.connect import DatabricksSession
+from databricks.sdk.core import Config
+
+config = Config(profile="workbench", cluster_id="1234-abcdef-5678hijk")
+
+spark = DatabricksSession.builder.sdkConfig(config).getOrCreate()
+
+# PySpark code executed on Databricks Cluster
+df = spark.read.table("samples.nyctaxi.trips")
+df = df.filter(df.trip_distance > 0.5)
+df_pd = df.limit(3).toPandas()
+
+# Python code executed on local machine
+print(df_pd)
+```
+
+### Python SDK
+
+This brief example prints the available clusters based on your user profile, using the Databricks profile (`profile="workbench"`) that Posit Workbench manages for Databricks auth passthrough.
+
+```python
+from databricks.sdk import WorkspaceClient
+
+# Connect to the Databricks instance
+w = WorkspaceClient(profile="workbench")
+
+# Retrieve the list of clusters
+clusters = w.clusters.list()
+
+# Print the names of the clusters
+for c in clusters:
+    print(c.cluster_name)
+```

@@ -2,7 +2,7 @@
 title: "Databricks in RStudio Pro"
 ---
 
-Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth2, AWS, or Azure. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
+Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
 
 The Databricks pane can be Enabled or Disabled via Global Options > Databricks and clicking on the "Enable Databricks" checkbox. If an admin has globally disabled access to the Databricks pane, then the Databricks options popup will indicate "Databricks Integration has been disabled by the administrator".
 
@@ -25,14 +25,11 @@ After expanding a specific cluster, additional metadata is exposed.
 
 ## `sparklyr` integration
 
-The `sparklyr` package is a R interface to Apache Spark™. Importantly, this package allows users to run distributed R code from Posit Workbench remotely inside Spark environments. Recent improvements to `sparklyr` have enabled deeper integration with Databricks, as outlined in [Spark Connect, and Databricks Connect v2
-](https://spark.rstudio.com/deployment/databricks-spark-connect.html). In short, the `sparklyr` maintainers are using `reticulate` to interact with the Python API to Spark Connect. `sparklyr` extends the functionality, and user experience, by providing the `dplyr` back-end, `DBI` back-end, and RStudio’s Connection pane integration. In order to quickly iterate on enhancements and bug fixes, we have decided to isolate the Python integration into its own package. The new package, called `pysparklyr`, is an extension of `sparklyr`.
+The `sparklyr` package is a R interface to Apache Spark™. Importantly, this package allows users to run distributed R code from Posit Workbench remotely inside Spark environments. Recent improvements to `sparklyr` have enabled deeper integration with Databricks, as outlined in [Spark Connect, and Databricks Connect v2](https://spark.rstudio.com/deployment/databricks-spark-connect.html). In short, the `sparklyr` maintainers are using `reticulate` to interact with the Python API to Spark Connect. `sparklyr` extends the functionality, and user experience, by providing the `dplyr` back-end, `DBI` back-end, and RStudio’s Connection pane integration. In order to quickly iterate on enhancements and bug fixes, we have decided to isolate the Python integration into its own package. The new package, called `pysparklyr`, is an extension of `sparklyr`.
 
 ### Setting up `pysparklyr`
 
-The Databricks Pane uses the `sparklyr` and `pysparklyr` R packages to create connections to Databricks clusters.
-
-When you create a new connection to a Databricks cluster, RStudio may prompt you to install or update `sparklyr` and `pysparklyr` to the minimum required versions. An enhanced connection snippet is available starting with `sparklyr` 1.8.4 and `pysparklyr` 0.1.2.
+The Databricks Pane uses the `sparklyr` and `pysparklyr` R packages to create connections to Databricks clusters. When you create a new connection to a Databricks cluster, RStudio may prompt you to install or update `sparklyr` and `pysparklyr` to the minimum required versions. The required versions as of the 2023.12.0 release of Posit Workbench are `pysparklyr` v0.1.2 and `sparklyr` v1.8.4.
 
 Once `pysparklyr` is installed, follow the steps under [Initial setup](https://spark.rstudio.com/deployment/databricks-spark-connect.html#initial-setup). After completing the setup steps for `pysparklyr`, see the [cluster connection](#databricks-cluster-connections) instructions to create a new connection from the Databricks Pane.
 
