@@ -324,8 +324,10 @@ version-badge:
   default: release
 
 quarto-tiers:
-  tier: all
-
+  Workbench:
+    title: This feature is only available with Posit Workbench
+    url: /#license-tiers
+  
   pdf:
     toc: false
 
