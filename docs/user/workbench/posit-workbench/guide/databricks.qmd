@@ -43,7 +43,7 @@ databricks clusters get 1234-567890-a12bcde3
 
 ## Databricks with R
 
-The Databricks auth passthrough has been validated to work with `sparklyr`, ODBC with the Posit Pro Driver for Databricks, and the Databricks R SDK. For more information about using the Databricks pane to manage clusters or `sparklyr` connections, or about the Connections pane in RStudio Pro, see [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd).
+The Databricks auth passthrough has been validated to work with `sparklyr`, ODBC with the Posit Pro Driver for Databricks, and the Databricks R SDK. For more information about using the Databricks pane to easily manage clusters or `sparklyr` connections, or about the Connections pane in RStudio Pro, see [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd).
 
 `sparklyr` version 1.8.4 or higher can be used with Databricks unified auth and modern Databricks Runtimes that make use of Databricks Connect (ML 13+). This is accomplished via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
 
@@ -85,7 +85,7 @@ tbl(conn_aws, in_catalog("samples","nyctaxi","trips")) %>% count()
 tbl(conn_azure, in_catalog("samples","nyctaxi","trips")) %>% count()
 ```
 
-Lastly, the [R Databricks SDK](https://docs.databricks.com/en/dev-tools/sdk-r.html):
+Lastly, the [R Databricks SDK](https://docs.databricks.com/en/dev-tools/sdk-r.html) can be used for general Databricks operations:
 
 ```r
 library(databricks)
@@ -97,12 +97,9 @@ clustersList(client)[, "cluster_name"]
 
 ## Databricks with Python
 
-Posit Workbench and the Databricks auth passthrough is expected to work with Python tools that adhere to [Databricks Unified Authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#unified-auth). The following have been tested and : `pyodbc`, Databricks VS Code extension, Databricks CLI, Databricks SDK for Python, `pyspark` via [Databricks Connect](https://docs.databricks.com/en/dev-tools/databricks-connect/index.html).
+Posit Workbench and the Databricks auth passthrough is expected to work with Python tools that adhere to [Databricks Unified Authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#unified-auth). The following have been tested in Posit Workbench: `pyodbc`, Databricks VS Code extension, Databricks CLI, Databricks SDK for Python, and `pyspark` via [Databricks Connect](https://docs.databricks.com/en/dev-tools/databricks-connect/index.html).
 
-<!--ToDo: After verification with QA, add examples below -->
-`pyspark`, Databricks Python SDK, PyODBC
-
-PyODBC has been validated with Posit's Databricks Pro Driver.
+[`pyodbc`](https://pypi.org/project/pyodbc/) has been validated with Posit's Databricks Pro Driver in VS Code.
 
 ```python
 import configparser
@@ -148,21 +145,24 @@ connection_string = re.sub(r"\s+", "", connection_string)
 conn = pyodbc.connect(connection_string, autocommit=True)
 ```
 
-### pyspark
+[PySpark](https://api-docs.databricks.com/python/pyspark/latest/index.html) is Python API for working with Apache Spark and can be used with Databricks managed Spark environments. It can be used for SQL or dataframe operations as well as machine learning algorithims via MLlib.
 
 ```python
 from pyspark.sql import SparkSession
 
-spark: SparkSession = spark  # noqa: F821
+spark: SparkSession = spark 
 
 print("Hello from Databricks")
 spark.sql("select * from samples.nyctaxi.trips").show(3)
 ```
 
+The `.databrickscfg` file that Posit Workbench manages for you has a profile called "workbench" containing the short-lived tokens and other metadata for connecting.
+
 ```python
 from databricks.connect import DatabricksSession
 from databricks.sdk.core import Config
 
+# Optional to specify the profile
 config = Config(profile="workbench", cluster_id="1234-abcdef-5678hijk")
 
 spark = DatabricksSession.builder.sdkConfig(config).getOrCreate()
@@ -184,6 +184,7 @@ This brief example prints the available clusters based on your user profile, usi
 from databricks.sdk import WorkspaceClient
 
 # Connect to the Databricks instance
+# Optional to specify the profile
 w = WorkspaceClient(profile="workbench")
 
 # Retrieve the list of clusters
