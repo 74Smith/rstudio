@@ -37,7 +37,7 @@ def docVars = [
 
   (DOC_LICENSES):        ['buildDir':     'docs/licenses/',
                           'uploadSrc':    'docs/licenses/_site/',
-                          'uploadDst':    'ide/licenses/',
+                          'uploadDst':    'ide/licenses',
                           'revision':     '']
 ]
 
