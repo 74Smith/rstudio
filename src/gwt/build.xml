@@ -191,7 +191,7 @@
          <env key="VITE_OUTDIR"
               value="${www.dir}/js/databricks"/>
          <env key="VITE_BASE"
-              value="js/databricks"/>
+              value="./"/>
          <arg value="run"/>
          <arg value="build"/>
          <arg value="--"/>

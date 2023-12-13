@@ -52,7 +52,7 @@ bool FeatureGate::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
    // otherwise run the full check
    if (isFeatureAllowed_ != boost::none)
    {
-      if (logWarning)
+      if (!isFeatureAllowed_.get() && logWarning)
          logRestrictedWarning(tier);
       return isFeatureAllowed_.get();
    }

@@ -6,8 +6,6 @@ website:
   favicon: "images/RStudio-ball.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/desktop-pro/
-  search:
-    show-item-context: true
   navbar:
     pinned: true
     logo: images/RStudio-ball.svg
