@@ -2,6 +2,8 @@
 title: "Databricks in RStudio Pro"
 ---
 
+{{< tier Enhanced >}}{{< tier Advanced >}}
+
 Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
 
 The Databricks pane can be Enabled or Disabled via Global Options > Databricks and clicking on the "Enable Databricks" checkbox. If an admin has globally disabled access to the Databricks pane, then the Databricks options popup will indicate "Databricks Integration has been disabled by the administrator".
