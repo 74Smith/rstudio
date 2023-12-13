@@ -326,7 +326,7 @@ version-badge:
 quarto-tiers:
   Workbench:
     title: This feature is only available with Posit Workbench
-    url: /#license-tiers
+    url: /#intended-audience
   
   pdf:
     toc: false
