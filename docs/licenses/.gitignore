@@ -2,17 +2,13 @@
 .Rhistory
 .RData
 .DS_Store
-kindlegen*
-_book
-rsconnect
+_site
 CMake*
 !CMakeLists.txt
 Makefile
-_bookdown.yml
-cover.tex
-build-book.sh
+build-site.sh
 cmake_install.cmake
-rstudio-server-pro-*-admin-guide.*
+posit-workbench-*-licenses-guide.*
 _main.html
 *.zip
 

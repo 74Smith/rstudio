@@ -1,5 +1,6 @@
 ---
 title: "Posit Workbench Licenses"
+description: "Revision {{< var revision >}}"
 ---
 
 ## Introduction
