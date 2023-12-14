@@ -2,8 +2,6 @@
 title: "Databricks Integration"
 ---
 
-{{< tier Enhanced >}}{{< tier Advanced >}}
-
 Workbench includes an integration with Databricks Unified Auth, including authentication and authorization with Databricks via OAuth2, AWS, or Azure for RStudio Pro and VS Code sessions.
 
 ## Starting a Session with Databricks
