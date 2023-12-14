@@ -32,6 +32,7 @@
 #include "JobLauncher.hpp"
 #include "CloudCredentials.hpp"
 #include "SessionDatabricks.hpp"
+#include "GitCredentials.hpp"
 
 #include <monitor/MonitorClient.hpp>
 
@@ -94,6 +95,7 @@ Error initialize()
          (modules::job_launcher::initialize)
          (modules::cloud_credentials::initialize)
          (modules::databricks::initialize)
+         (modules::git_credentials::initialize)
          (initializeDistributedEvents);
 
    return initialize.execute();

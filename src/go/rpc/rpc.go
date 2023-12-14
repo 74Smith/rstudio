@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 )
 
 var (
@@ -147,25 +148,86 @@ func (c *Client) IDToken(ctx context.Context) (string, error) {
 
 // OAuthToken invokes the RPC method to retrieve a user's OAuth access token for
 // a given issuer and scope.
-func (c *Client) OAuthToken(ctx context.Context, issuer, scope string) (string, error) {
+func (c *Client) OAuthToken(ctx context.Context, issuer, scope string) (*OAuthToken, error) {
 	const method = "/oauth_token"
 	raw, err := c.Call(ctx, method, []any{issuer, scope})
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	type oauthTokenResponse struct {
 		Error  *errorResponse `json:"error"`
 		Result bool           `json:"result"`
 		Token  string         `json:"access_token"`
+		Expiry time.Time      `json:"expiry"`
 	}
 	resp := &oauthTokenResponse{}
 	if err := json.Unmarshal(*raw, resp); err != nil {
-		return "", newRPCError(method, err)
+		return nil, newRPCError(method, err)
 	}
 	if resp.Error != nil {
-		return "", newRPCRespnseError(method, resp.Error)
+		return nil, newRPCRespnseError(method, resp.Error)
 	}
-	return resp.Token, nil
+	if resp.Token == "" {
+		return nil, nil
+	}
+	return &OAuthToken{resp.Token, resp.Expiry}, nil
+}
+
+// DelegatedAzureToken invokes the RPC method to retrieve a user's OAuth access
+// token for the given resource, assuming they have delegated permissions via
+// Azure Entra ID.
+func (c *Client) DelegatedAzureToken(ctx context.Context, resource string) (*OAuthToken, error) {
+	const method = "/delegated_azure_token"
+	raw, err := c.Call(ctx, method, []any{resource})
+	if err != nil {
+		return nil, err
+	}
+	type delegatedAzureTokenResponse struct {
+		Error    *errorResponse `json:"error"`
+		Result   bool           `json:"result"`
+		OAuthErr struct {
+			Err  string `json:"error"`
+			Desc string `json:"error_description"`
+			URI  string `json:"error_uri"`
+		} `json:"oauth2_error"`
+		Detail string `json:"detail"`
+		Token  struct {
+			AccessToken string `json:"access_token"`
+			Scope       string `json:"scope"`
+			ExpiresIn   int    `json:"expires_in"`
+		} `json:"token"`
+	}
+	resp := &delegatedAzureTokenResponse{}
+	if err := json.Unmarshal(*raw, resp); err != nil {
+		return nil, newRPCError(method, err)
+	}
+	if resp.Error != nil {
+		return nil, newRPCRespnseError(method, resp.Error)
+	}
+	// Write out fancy error messages for various Azure OAuth
+	// misconfigurations.
+	if resp.OAuthErr.Err != "" {
+		buf := strings.Builder{}
+		buf.WriteString("OAuth failure: " + resp.OAuthErr.Err)
+		if resp.OAuthErr.Desc != "" {
+			buf.WriteString("\n" + resp.OAuthErr.Desc)
+		}
+		if resp.OAuthErr.URI != "" {
+			buf.WriteString("\nLearn more at <" +
+				resp.OAuthErr.URI + ">")
+		}
+		if resp.Detail != "" {
+			buf.WriteString("\n" + resp.Detail)
+		}
+		return nil, fmt.Errorf(buf.String())
+	}
+	if resp.Token.AccessToken == "" {
+		return nil, nil
+	}
+	return &OAuthToken{
+		AccessToken: resp.Token.AccessToken,
+		Expiry:      time.Now().Add(time.Second * time.Duration(resp.Token.ExpiresIn)),
+	}, nil
 }
 
 // The body of a Workbench RPC request.
@@ -173,6 +235,12 @@ type Request struct {
 	Method   string         `json:"method"`
 	Params   []any          `json:"params,omitempty"`
 	KwParams map[string]any `json:"kwparams,omitempty"`
+}
+
+// An OAuth2 token.
+type OAuthToken struct {
+	AccessToken string
+	Expiry      time.Time
 }
 
 type errorResponse struct {

@@ -1798,6 +1798,14 @@ Error setProfile(const std::string& sessionUrl,
                                     options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
    }
 
+   // Set up a Workbench-managed Git configuration.
+   Error error;
+   if (gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error))
+   {
+      system::setenv(&pProfile->config.environment, "GIT_CONFIG_SYSTEM",
+                     "/tmp/" + user.getUsername() + "/posit-workbench/gitconfig");
+   }
+
    // set file locking to distributed mode - this is necessary for the session file locks
    // to play nicely in a distributed manner
    // (it is important for the session to not treat pids as reliable indicators
