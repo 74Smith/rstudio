@@ -128,6 +128,10 @@ To pre-install the latest version of the R extension from Open VSX, include the 
 
     REditorSupport.r
 
+### [Databricks](https://open-vsx.org/extension/databricks/databricks)
+
+If your team makes use of Databricks, the Databricks extension for VS Code allows you to develop for the Databricks Lakehouse platform from VS Code. This VS Code extension can make use of [Databricks auth-passthrough](../../user/workbench/posit-workbench/guide/databricks.qmd) if it is available and enabled for your Workbench instance.
+
 ### Manual installation
 
 If you have opted for a global extensions directory you can opt to manually install the Posit Workbench VS Code extension, and it may be necessary to manually install any other extensions that you require, if users will not have write access to the extensions directory.
