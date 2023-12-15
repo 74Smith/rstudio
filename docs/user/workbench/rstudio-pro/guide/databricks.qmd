@@ -31,9 +31,15 @@ The `sparklyr` package is a R interface to Apache Spark™. Importantly, this pa
 
 The Databricks Pane uses the `sparklyr` and `pysparklyr` R packages to create connections to Databricks clusters. When you create a new connection to a Databricks cluster, RStudio may prompt you to install or update `sparklyr` and `pysparklyr` to the minimum required versions. The required versions as of the 2023.12.0 release of Posit Workbench are `pysparklyr` v0.1.2 and `sparklyr` v1.8.4.
 
+:::{.callout-note}
+
+It is recommended to to run the initial `pysparklyr::install_databricks()` command in a RStudio Pro session with at least 4 GB of memory. `pysparklyr::install_databricks()` will install Databricks Connect, which is mandatory for a remote connection, as well as various Python packages required for translating commands. Some of the packages are 100MB or larger, and the download process can temporarily consume significant memory.
+
+:::
+
 Once `pysparklyr` is installed, follow the steps under [Initial setup](https://spark.rstudio.com/deployment/databricks-spark-connect.html#initial-setup). After completing the setup steps for `pysparklyr`, see the [cluster connection](#databricks-cluster-connections) instructions to create a new connection from the Databricks Pane.
 
-To troubleshoot your `pysparklyr` configuration, see [Reported Problems](https://spark.rstudio.com/deployment/databricks-spark-connect.html#reported-problems) for more information.
+To troubleshoot your `pysparklyr` configuration, see [Reported Problems](https://spark.rstudio.com/deployment/databricks-connect.html#reported-problems) for more information.
 
 ## Databricks cluster connections
 
