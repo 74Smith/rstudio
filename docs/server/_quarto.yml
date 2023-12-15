@@ -58,10 +58,9 @@ website:
         contents:
           - text: "Overview"
             href: license_management/license_management.qmd
-          - text: "License Activation"
-            href: license_management/license_activation_and_details.qmd
-          - license_management/connectivity_requirements.qmd
-          - license_management/evaluations.qmd
+          - text: "License Status"
+            href: license_management/license_status.qmd
+          - license_management/license_activation_and_details.qmd
           - license_management/floating_licensing.qmd
           - license_management/userspace_licensing.qmd
       - section: "Upgrade"
