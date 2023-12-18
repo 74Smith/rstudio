@@ -235,6 +235,8 @@ website:
             href: integration/reticulate.qmd
           - section: "Resource Managers"
             contents:
+              - text: "Integrating with Kubernetes"
+                href: integration/launcher-kubernetes.qmd
               - integration/launcher-slurm.qmd
           - section: "Jupyter Notebooks"
             contents:
