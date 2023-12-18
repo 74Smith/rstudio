@@ -154,6 +154,10 @@ The option `delete-node-on-exit` was added to the `load-balancer` configuration 
 
 Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
+## Upgrading to Version 2023.12.0+ {#upgrading-to-version-2023.12.0}
+
+There are no additional requirements to upgrade to version 2023.12.0+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+
 ## Upgrade Procedures {#upgrade-procedures}
 
 ::: callout-important
