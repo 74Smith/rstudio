@@ -60,9 +60,9 @@ Changing keys requires a clean restart of all sessions and services so be carefu
 
 If a node defines conflicting keys on the file system versus what it finds in the cluster database, an error is logged, and the system uses the `secure-cookie-key` file on the file system of the local node. This error must be resolved as it will cause conflicts when a user's requests are handled by more than one server due to load balancing. Correct the keys on the node with the errors by copying the key files from the original node used to define the cluster. Restart the rstudio-server service as well as all sessions started with a different key. If using the job launcher, restart the `rstudio-launcher` service as well.
 
-Normally, a clean restart of all nodes resets the copy of the `secure-cookie-key` in the database to the values of the first node to start. If there are stale `online` nodes, they will prevent the keys from being updated and the key-mismatch errors may persist. In that case, reset the cluster in one of two ways:
+Normally, a clean restart of all nodes resets the copy of the `secure-cookie-key` in the database to match the file of the first node to start. If there are stale `online` nodes, they will prevent the keys from being updated and the key-mismatch errors may persist. In that case, reset the cluster in one of two ways:
 
-1. When the `rstudio-server` service is running, run `rstudio-server reset-cluster` from the command line, then restart the servers and sessions as above.
+1. Select a node with the `rstudio-server` service running and run `rstudio-server reset-cluster` from the command line, then restart all services on that node. This will copy the `secure-cookie-key` from this node into the cluster database. Copy the `secure-cookie-key` from the filesystem of this node to all other nodes and restart the servers and sessions.
 2. As a last resort, to reset the keys in the cluster when rstudio-server service is not running and cannot be restarted, clear the node and cluster information using psql (replace username and database arguments):
 ```
 # psql -U username database-name -c 'sql command'
