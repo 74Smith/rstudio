@@ -2,7 +2,7 @@
 title: "Integrate Workbench with Databricks"
 ---
 
-The Databricks integration with Workbench allows users to view and interact with information and compute resources in Databricks. 
+Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth delegated credential passthrough for both AWS or Azure services. The Databricks integration with Workbench allows users to view and interact with information and compute resources in Databricks. 
 
 ## Enabling and Configuring Databricks
 
@@ -16,9 +16,15 @@ databricks-enabled=1
 
 Any running sessions will need to be restarted for this change to take effect.
 
-### Hosts Configuration
+### Delegated Credentials
 
-We recommend that you configure the Databricks hosts in order to improve the user experience for your users. There is a way for users to configure their sessions to use a PAT (personal access token), but long-lived credentials have security risks associated with them. Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
+Workbench can provide user-specific Databricks credentials for sessions that are tied to their Single Sign-On credentials for RStudio and VS Code sessions. This has several advantages:
+
+* Users arrive in a session to find that the Databricks CLI and most official SDKs and drivers work without needing a separate step to set up credentials.
+* Users do not need to manage sensitive, long-lived Databricks credentials themselves to have individually-scoped permissions.
+* Administrators can grant or revoke granular Databricks access for individuals at the Single Sign-On provider level.
+
+We recommend that you configure Databricks delegated credential passthrough in order to improve the user experience for your users. There is a way for users to configure their sessions to use a PAT (personal access token), but long-lived credentials have security risks associated with them. Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
 
 ```{.ini filename="/etc/rstudio/databricks.conf"}
 [main]
