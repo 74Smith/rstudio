@@ -2,7 +2,7 @@
 title: "Databricks in RStudio Pro"
 ---
 
-Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
+Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth delegated credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
 
 The Databricks pane can be Enabled or Disabled via Global Options > Databricks and clicking on the "Enable Databricks" checkbox and then restart the session. If an admin has globally disabled access to the Databricks pane, then the Databricks options popup will indicate "Databricks Integration has been disabled by the administrator". 
 
@@ -53,25 +53,25 @@ To troubleshoot your `pysparklyr` configuration, see [Reported Problems](https:/
 
 ## Databricks cluster connections
 
-While the Connections pane can be used to connect to Databricks clusters or SQL warehouses, the Databricks pane also provides a direct integration to simplify connecting to a specific cluster via `sparklyr`.
+While the Connections pane can be used to connect to Databricks clusters or SQL warehouses, the Databricks pane provides a direct integration to simplify connecting to a specific cluster via `sparklyr`.
 
 ::: callout-important
-If you installed `sparklyr` or `pysparklyr` manually (e.g. via the Packages Pane or the RStudio Console), please restart the R Session (i.e. Session > Restart R) before proceeding to create a new connection.
+If you installed `sparklyr` or `pysparklyr` manually (e.g., via the Packages pane or the RStudio console), please restart the R Session (i.e., Session > Restart R) before proceeding to create a new connection.
 :::
 
-After confirming the cluster is active, click on the "Connect with `sparklyr`" icon to begin the simplified cluster connection wizard.
+After confirming the cluster is active, click on the **Connect with `sparklyr`** icon to begin the simplified cluster connection wizard.
 
 ![Databricks pane, highlighting the Connect with sparklyr icon.](../../images/rstudio/databricks-pane-sparklyr.png)
 
-A pop-up window will appear with the cluser ID prefilled. You can then choose to test the connection or click on the "Ok" button to form a connection to the Databricks cluster via `sparklyr` and display the active connection in [RStudio's Connection pane](https://docs.posit.co/ide/user/ide/guide/data/data-connections.html).
+A pop-up window displays with the cluster ID prefilled. Then, choose to test the connection or click on **Ok** to form a connection to the Databricks cluster via `sparklyr`. This displays the active connection in [RStudio's Connection pane](https://docs.posit.co/ide/user/ide/guide/data/data-connections.html).
 
-![](../../images/rstudio/databricks-connection-wizard.png)
+![The Databricks connection wizard allowing for a direct connection to Databricks](../../images/rstudio/databricks-connection-wizard.png)
 
 ## Using PATs
 
-The recommended and preferred option for authentication is to make use of Databricks auth passthrough. It is important to not use manually created environment variables in sessions that are making use of Workbench's auth passthrough, as it can lead to inconsistent behavior due to token refresh. 
+The recommended and preferred option for authentication on Workbench is to make use of Databricks delegated credentials. It is important to not use manually created environment variables in sessions that are making use of Workbench's authentication passthrough, as it can lead to inconsistent behavior due to token refresh. 
 
-In sessions or an environment without Databricks auth passthrough configured, the Databricks pane can be used with PATs (Personal Acccess Tokens) in a `.Renviron` file.
+In sessions or an environment without Databricks delegated credentials configured, the Databricks pane can be used with PATs (Personal Acccess Tokens) in a `.Renviron` file.
 
 Required environment variables:
 ```bash
