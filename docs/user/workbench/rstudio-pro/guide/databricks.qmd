@@ -4,7 +4,9 @@ title: "Databricks in RStudio Pro"
 
 Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
 
-The Databricks pane can be Enabled or Disabled via Global Options > Databricks and clicking on the "Enable Databricks" checkbox. If an admin has globally disabled access to the Databricks pane, then the Databricks options popup will indicate "Databricks Integration has been disabled by the administrator".
+The Databricks pane can be Enabled or Disabled via Global Options > Databricks and clicking on the "Enable Databricks" checkbox and then restart the session. If an admin has globally disabled access to the Databricks pane, then the Databricks options popup will indicate "Databricks Integration has been disabled by the administrator". 
+
+If the pane is not visible even if enabled, please confirm that all panes are visible, that the Databricks pane is in the expected pane section via Global Options, and then restart the session.
 
 ## Databricks Pane
 
@@ -13,7 +15,7 @@ The Databricks pane provides controls for Databricks clusters that your user is 
 ![The Databricks pane displaying available clusters and controls.](../../images/rstudio/databricks-pane-inactive-labeled.png)
 
 1. Search for clusters by name or ID  
-2. Arrange by cluster metadata  
+2. Sort by various cluster metadata  
 3. Cluster state, includes active and inactive as well as transitory states  
 4. Create a `sparklyr` connection to that cluster  
 5. Start/Stop cluster  
@@ -22,6 +24,14 @@ The Databricks pane provides controls for Databricks clusters that your user is 
 After expanding a specific cluster, additional metadata is exposed.
 
 ![The Databricks pane displaying available clusters and controls, expanded to reveal additional metadata.](../../images/rstudio/databricks-pane.png)
+
+In this expanded view, there is also the ability to copy the Cluster ID for use in various scripts.
+
+::: {.callout-note}
+
+The Start/Stop Databricks cluster buttons are only functional if the host URL uses https. If it this feature has been configured with http, then only viewing cluster metadata is allowed. 
+
+:::
 
 ## `sparklyr` integration
 
@@ -56,3 +66,18 @@ After confirming the cluster is active, click on the "Connect with `sparklyr`" i
 A pop-up window will appear with the cluser ID prefilled. You can then choose to test the connection or click on the "Ok" button to form a connection to the Databricks cluster via `sparklyr` and display the active connection in [RStudio's Connection pane](https://docs.posit.co/ide/user/ide/guide/data/data-connections.html).
 
 ![](../../images/rstudio/databricks-connection-wizard.png)
+
+## Using PATs
+
+The recommended and preferred option for authentication is to make use of Databricks auth passthrough. It is important to not use manually created environment variables in sessions that are making use of Workbench's auth passthrough, as it can lead to inconsistent behavior due to token refresh. 
+
+In sessions or an environment without Databricks auth passthrough configured, the Databricks pane can be used with PATs (Personal Acccess Tokens) in a `.Renviron` file.
+
+Required environment variables:
+```bash
+# Host must be HTTPS connection for starting/stopping clusters
+DATABRICKS_HOST="Enter here your Workspace URL"
+DATABRICKS_TOKEN="Enter here your personal token"
+```
+
+If neither of Databricks delegated credentials or environment variables are found, the Databricks Pane will display a warning that the required credentials cannot be discovered.
