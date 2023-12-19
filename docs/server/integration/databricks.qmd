@@ -2,11 +2,13 @@
 title: "Integrate Workbench with Databricks"
 ---
 
-Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth delegated credential passthrough for both AWS or Azure services. The Databricks integration with Workbench allows users to view and interact with information and compute resources in Databricks. 
+These instructions describe how to configure the Databricks integration in Workbench with delegated credentials for use with AWS or Azure identity providers.
 
-## Enabling and Configuring Databricks
+## Enabling and configuring Databricks
 
-### Server Configuration
+Posit Workbench integrates with Databricks, which includes authentication and authorization with Databricks OAuth delegated credential passthrough for both AWS or Azure services. The Databricks integration with Workbench allows users to view and interact with information and compute resources in Databricks. 
+
+### Server configuration
 
 By default, this integration is disabled and must be enabled by adding the following to `rserver.conf`:
 
@@ -16,7 +18,7 @@ databricks-enabled=1
 
 Any running sessions will need to be restarted for this change to take effect.
 
-### Delegated Credentials
+### Delegated credentials
 
 Workbench can provide user-specific Databricks credentials for sessions that are tied to their Single Sign-On credentials for RStudio and VS Code sessions. This has several advantages:
 
@@ -24,7 +26,9 @@ Workbench can provide user-specific Databricks credentials for sessions that are
 * Users do not need to manage sensitive, long-lived Databricks credentials themselves to have individually-scoped permissions.
 * Administrators can grant or revoke granular Databricks access for individuals at the Single Sign-On provider level.
 
-We recommend that you configure Databricks delegated credential passthrough in order to improve the user experience for your users. There is a way for users to configure their sessions to use a PAT (personal access token), but long-lived credentials have security risks associated with them. Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
+We recommend that you configure Databricks delegated credential passthrough in order to improve the experience for your users. As part of this process, you should request your users to remove any PATs (personal access tokens) and other Databricks-related variables that they may have configured in their environment. Long-lived credentials have security risks associated with them and potentially conflict with the delegated credentials. 
+
+Create a new file called `databricks.conf` in `/etc/rstudio/`. Below is an example of what this file contains:
 
 ```{.ini filename="/etc/rstudio/databricks.conf"}
 [main]
@@ -51,28 +55,28 @@ Each `[header]` names a section with the following properties:
 | Key             | Value  | Description | Required |
 |--|-|-----|--|
 | `url`           |  URL   | The URL of a Databricks instance that services your organization. | Yes |
-| `client-id`     | string | The Client ID associated with the Workbench application in the OAuth2 IdP (Identity Provider). | Yes |
-| `client-secret` | string | The Client Secret associated with the Workbench application in the OAuth2 IdP. | AWS and Azure |
-| `name`          | string | An optional name for this Databricks instance that will be displayed to users. If not specified, then the section header will be used. | No |
+| `client-id`     | string | The client ID associated with the Workbench application in the OAuth2 IdP (Identity Provider). | Yes |
+| `client-secret` | string | The client secret associated with the Workbench application in the OAuth2 IdP. | AWS and Azure |
+| `name`          | string | An optional name for this Databricks instance that displays to users. If not specified, then the section header is used. | No |
 
-The `client-secret` is applicable to both AWS and Azure configurations. Note that for Databricks workspaces hosted with AWS, if the OAuth integration was created with the [`confidential`](https://docs.databricks.com/api/account/customappintegration/create#confidential) flag, then `client-secret` is **required.**
+The `client-secret` is applicable to both AWS and Azure configurations. For Databricks workspaces hosted with AWS, if the OAuth integration was created with the [`confidential`](https://docs.databricks.com/api/account/customappintegration/create#confidential) flag, then `client-secret` is **required.**
 
-Restart the Workbench service for the changes to take effect.
+Restart the Workbench service for the changes to take effect:
 
 ```bash
 sudo rstudio-server restart
 ```
 
-Verify that the configuration options have been picked up by logging into the homepage and clicking "New Session."
+Verify that the configuration options have been picked up by logging into the homepage and clicking **New Session.**
 
 ![Databricks hosts in session launcher dialog](/images/databricks_session_launch.png)
 
-Active sessions will create and manage a `databricks.cfg` file at the path specified by the `DATABRICKS_CONFIG_FILE` environment variable, which is set by the pass-through upon session launch. The variable value usually looks like `/tmp/{user}/posit-workbench/{session-id}/databricks.cfg`. This file is utilized to keep the token updated so that it does not expire while the session is running. Once the session is terminated, the refreshing process halts and the token will expire. Expiration time is dependent on the OAuth configuration. AWS is usually 60 minutes and Azure is 80 minutes. 
+Active sessions create and manage a `databricks.cfg` file at the path specified by the `DATABRICKS_CONFIG_FILE` environment variable, which is set by the pass-through upon session launch. The variable value usually looks like `/tmp/{user}/posit-workbench/{session-id}/databricks.cfg`. This file keeps the token updated so that it does not expire while the session is running. The refreshing process halts once the session is terminated, and the token eventually expires. The expiration time is dependent on the OAuth configuration. AWS is usually 60 minutes, and Azure is 80 minutes. 
 
 ### Troubleshooting
 
 - This integration relies on a properly-configured IdP (Identity Provider) to work. Verify that the URL includes the schema and that `client-id` and `client-secret` (if applicable) are correct when copied from the IdP.
 
-- The authentication pass-through feature for sessions requires the session itself to be able to access to the URL specified in the Databricks host configuration, which means any proxies or intermediate DNS servers must allow traffic through to these destinations without changing their URLs -- which would invalidate their SSL certificates -- or blocking them entirely. OAuth2 flow also requires that the browser itself can redirect to this URL, so browser-level security must also permit users to navigate to the configured URL.
+- The authentication pass-through feature for sessions requires the session itself to be able to access the URL specified in the Databricks host configuration, which means any proxies or intermediate DNS servers must allow traffic through to these destinations without changing their URLs; this would invalidate their SSL certificates or block them entirely. OAuth2 flow also requires the browser to redirect to this URL, so browser-level security must permit users to navigate to the configured URL.
 
-- If a user has their `.Renviron` file configured with a `DATABRICKS_HOST` variable, this will override the host URL passed in through the pass-through mechanism. If the user has specified an invalid URL or a different URL from the associated token, then the integration will not be functional. When switching to this system, users should be advised to comment out any Databricks-auth-related values in their session environment setup.
+- If a user has their `.Renviron` file configured with a `DATABRICKS_HOST` variable, this overrides the host URL passed in through the pass-through mechanism. If the user has specified an invalid URL or a different URL from the associated token, then the integration cannot operate. When switching to this system, users should be advised to comment out any Databricks-auth-related values in their session environment setup.

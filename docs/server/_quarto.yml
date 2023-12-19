@@ -232,6 +232,8 @@ website:
         contents:
           - text: "Overview"
             href: "integration/index.qmd"
+          - text: "Databricks"
+            href: integration/databricks.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Jupyter Notebooks"
@@ -258,8 +260,6 @@ website:
             href: integration/amazon-efs.qmd
           - text: "Using Multiple Python Versions"
             href: integration/jupyter-multiple-python-versions.qmd
-          - text: "Databricks"
-            href: integration/databricks.qmd
       - text: "---"
       - section: "Tutorial API"
         contents:
