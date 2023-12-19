@@ -28,11 +28,16 @@ There are several requirements for nodes within Posit Workbench clusters:
 
 The default SQLite database does not support load balanced configurations so make sure you have configured a Postgres database for the cluster. It's used to store the cluster definition and maintain the current status of the nodes. Only one load balancing cluster can exist per database.
 
-Set the config value `load-balancing-enabled=1` in the `rserver.conf` to turn on load balancing. Addition configuration options use the `load-balancer` file stored in the config dir (default: `/etc/rstudio/load-balancer`).
+Set the config value `load-balancing-enabled=1` in `rserver.conf` to turn on load balancing.
+
+::: callout-note
+Load balancing options are stored in a file called `load-balancer` in the config dir (default: `/etc/rstudio/load-balancer`).
+If the `load-balancer` file exists and `load-balancing-enabled` is not set in `rserver.conf`, load balancing will be enabled for compatibility with versions prior to 2023.09.
+:::
 
 ### Synchronize keys
 
-When using a single node, the `secure-cookie-key` is auto-generated and stored in `/var/lib/rstudio-server/secure-cookie-key`. But whne load balancing, this key must match for all nodes in the cluster.
+When using a single node, the `secure-cookie-key` is auto-generated and stored in `/var/lib/rstudio-server/secure-cookie-key`. However, when load balancing this key must match for all nodes in the cluster.
 
 Create a `secure-cookie-key` file in the config directory (default `/etc/rstudio/secure-cookie-key`) and copy this file to all nodes in the cluster. If enabling load balancing on a production system with running sessions copy the existing `/var/lib/rstudio-server/secure-cookie-key` to preserve interoperability with running sessions. Otherwise, create a new `secure-cookie-key`:
 ```bash
@@ -53,23 +58,31 @@ Changing keys requires a clean restart of all sessions and services so be carefu
 
 ### Key mismatch errors
 
-If a node defines conflicting keys on the file system versus what it finds in the cluster database, an error is logged, and the system uses the `secure-cookie-key` file on the file system of the local node. This error must be resolved as it will cause conflicts when a user's requests are handled by more than one server due to load balancing. Correct the keys by copying the them from the original node used to define the cluster, and restart all services and sessions.
+If a node defines conflicting keys on the file system versus what it finds in the cluster database, an error is logged, and the system uses the `secure-cookie-key` file on the file system of the local node. This error must be resolved as it will cause conflicts when a user's requests are handled by more than one server due to load balancing. Correct the keys on the node with the errors by copying the key files from the original node used to define the cluster. Restart the rstudio-server service as well as all sessions started with a different key. If using the job launcher, restart the `rstudio-launcher` service as well.
 
-If you need to reset the keys in the database, you need to reset the cluster by removing all nodes and the cluster table entry. Do this in one of two ways:
+Normally, a clean restart of all nodes resets the copy of the `secure-cookie-key` in the database to the values of the first node to start. If there are stale `online` nodes, they will prevent the keys from being updated and the key-mismatch errors may persist. In that case, reset the cluster in one of two ways:
 
-1. With the `rstudio-server` service running, run `rstudio-server reset-cluster` from the command line, then restart all services. 
-2. To reset the keys in the cluster when rstudio-server service is not running, clear the node and cluster information using psql (replace username and database arguments if needed):
+1. When the `rstudio-server` service is running, run `rstudio-server reset-cluster` from the command line, then restart the servers and sessions as above.
+2. As a last resort, to reset the keys in the cluster when rstudio-server service is not running and cannot be restarted, clear the node and cluster information using psql (replace username and database arguments):
 ```
 # psql -U username database-name -c 'sql command'
 psql -U rstudio rstudio -c 'DELETE from node; DELETE from cluster;'
 ```
-After resetting the keys, restart all services and sessions.
+After resetting the keys, restart the servers and sessions.
 
 ### Checking cluster status
 
-To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. This will display all nodes in the cluster database, ordered by whether or not they are online and the node's ID. It shows the status, health, and last seen time for each node using the server's local time zone. When a node is Online and healthy, it updates the last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online, but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests. Failed requests to any node are routed to the next available one, but this might introduce delays in processing. If you see the "Missed check-in" status, check if the node is running. If so, check the error logs to see if there are errors related to the database when updating the last seen time.
+To view the nodes and their current statuses in the load balancer cluster, on a running workbench node run the shell command `rstudio-server list-nodes`. This will display all nodes in the cluster database, ordered by whether or not they are online and the node's ID. It shows the status, health, and last seen time for each node using the server's local time zone.
 
-To see the running node's view of the online nodes and the sessions allocated, run the command: `rstudio-server node-status`. It returns a formatted JSON object containing each online node and local session running on that node. This is the data used by the balancing algorithm for choosing where to start a new session.
+When a node is Online and healthy, it updates its last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online, but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests for some period of time. 
+
+If you see the "Missed check-in" status, it may be a valid cluster node that has stopped and did not shutdown cleanly, a node that is running that cannot connect to the database, or a stale node that did not shutdown cleanly before it was removed from the cluster.
+
+If it is running, look in the rserver.log file for errors related to the database when updating the last seen time.
+
+If this is a stale node that did not shutdown cleanly, use `rstudio-server list-nodes` to find the node's ID, and use `rstudio-server delete-node`. 
+
+To see a specific node's view of the online nodes and the sessions allocated, run the command: `rstudio-server node-status`. It returns a formatted JSON object containing each online node and local session running on that node. This is the data used by the balancing algorithm for choosing where to start a new session.
 
 ### Configuring load balancing
 
