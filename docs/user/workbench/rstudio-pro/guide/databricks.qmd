@@ -8,7 +8,7 @@ The Databricks pane can be Enabled or Disabled via Global Options > Databricks a
 
 If the pane is not visible even if enabled, please confirm that all panes are visible, that the Databricks pane is in the expected pane section via Global Options, and then restart the session.
 
-## Databricks Pane
+## Databricks pane
 
 The Databricks pane provides controls for Databricks clusters that your user is allowed to access in Databricks.
 
@@ -39,17 +39,17 @@ The `sparklyr` package is a R interface to Apache Spark™. Importantly, this pa
 
 ### Setting up `pysparklyr`
 
-The Databricks Pane uses the `sparklyr` and `pysparklyr` R packages to create connections to Databricks clusters. When you create a new connection to a Databricks cluster, RStudio may prompt you to install or update `sparklyr` and `pysparklyr` to the minimum required versions. The required versions as of the 2023.12.0 release of Posit Workbench are `pysparklyr` v0.1.2 and `sparklyr` v1.8.4.
+The Databricks pane uses the `sparklyr` and `pysparklyr` R packages to create connections to Databricks clusters. When you create a new connection to a Databricks cluster, RStudio may prompt you to install or update `sparklyr` and `pysparklyr` to the minimum required versions. The minimum required versions for the 2023.12.0 release of Posit Workbench are `pysparklyr` v0.1.2 and `sparklyr` v1.8.4.
 
 :::{.callout-note}
 
-It is recommended to to run the initial `pysparklyr::install_databricks()` command in a RStudio Pro session with at least 4 GB of memory. `pysparklyr::install_databricks()` will install Databricks Connect, which is mandatory for a remote connection, as well as various Python packages required for translating commands. Some of the packages are 100MB or larger, and the download process can temporarily consume significant memory.
+To run the initial `pysparklyr::install_databricks()` command in a RStudio Pro session, it is recommded to have at least 4 GB of memory. `pysparklyr::install_databricks()` will install Databricks Connect, which is mandatory for a remote connection, as well as various Python packages required for translating commands. Some of the packages are 100MB or larger, and the download process can temporarily consume significant memory.
 
 :::
 
-Once `pysparklyr` is installed, follow the steps under [Initial setup](https://spark.rstudio.com/deployment/databricks-spark-connect.html#initial-setup). After completing the setup steps for `pysparklyr`, see the [cluster connection](#databricks-cluster-connections) instructions to create a new connection from the Databricks Pane.
+Once `pysparklyr` is installed, follow the steps in the [Initial setup](https://spark.rstudio.com/deployment/databricks-spark-connect.html#initial-setup) section. After completing the setup steps for `pysparklyr`, see the [cluster connection](#databricks-cluster-connections) instructions to create a new connection from the Databricks pane.
 
-To troubleshoot your `pysparklyr` configuration, see [Reported Problems](https://spark.rstudio.com/deployment/databricks-connect.html#reported-problems) for more information.
+To troubleshoot your `pysparklyr` configuration, review the [Reported Problems](https://spark.rstudio.com/deployment/databricks-connect.html#reported-problems) section for more information.
 
 ## Databricks cluster connections
 
@@ -80,4 +80,4 @@ DATABRICKS_HOST="Enter here your Workspace URL"
 DATABRICKS_TOKEN="Enter here your personal token"
 ```
 
-If neither of Databricks delegated credentials or environment variables are found, the Databricks Pane will display a warning that the required credentials cannot be discovered.
+If neither of Databricks delegated credentials or environment variables are found, the Databricks pane will display a warning that the required credentials cannot be discovered.
