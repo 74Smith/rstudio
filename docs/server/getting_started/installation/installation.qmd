@@ -84,14 +84,14 @@ $ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{<
 $ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
-## Ubuntu 20 / Debian 10/11
+## Ubuntu 20 / Debian 10/11/12
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
 $ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
-## SUSE 15 SP4 / openSUSE 15.4
+## SUSE 15 SP4 / openSUSE 15.5
 ```bash
 $ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
 $ sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
