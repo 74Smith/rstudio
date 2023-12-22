@@ -27,6 +27,7 @@ import org.rstudio.studio.client.application.model.SessionScopeTests;
 import org.rstudio.studio.client.application.ui.impl.SessionsPopupMenuTests;
 import org.rstudio.studio.client.common.r.RTokenizerTests;
 import org.rstudio.studio.client.launcher.model.LauncherJobTests;
+import org.rstudio.studio.client.projects.model.ProjectMRUEntryTests;
 import org.rstudio.studio.client.workbench.views.jobs.model.JobManagerTests;
 import org.rstudio.studio.client.workbench.views.jobs.view.JobsListTests;
 import org.rstudio.studio.client.workbench.views.jobs.view.LauncherJobsListTests;
@@ -64,6 +65,7 @@ public class RStudioUnitTestSuite extends GWTTestSuite
       suite.addTestSuite(SafeHtmlUtilTests.class);
       suite.addTestSuite(TestMocks.class);
       suite.addTestSuite(ApplicationUtilsTests.class);
+      suite.addTestSuite(ProjectMRUEntryTests.class);
 
       // Pro-only tests
       suite.addTestSuite(LauncherJobTests.class);
