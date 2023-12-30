@@ -30,7 +30,11 @@ export default class Project extends React.Component <IProjectProps> {
 
   public render() {
     const project = this.props.project;
-    const truncName = getTruncatedString(project.name);
+    let combinedName = project.name;
+    if (project.display_name.length > 0) {
+      combinedName = combinedName.concat(` (${project.display_name})`);
+    }
+    const truncName = getTruncatedString(combinedName);
     const projectIcon = project.is_shared ? 'projectSharedIcon' : 'projectIcon';
 
     return (

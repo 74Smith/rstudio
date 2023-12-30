@@ -85,6 +85,7 @@ export interface INewSession {
 export interface IRecentProject extends Formatted<IRecentProject> {
   name: string;
   path: string;
+  display_name: string;
   id: string;
   original_id: string;
   is_shared: boolean;
