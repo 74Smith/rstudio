@@ -3,10 +3,14 @@ ARG BRANCH_NAME=mountain-hydrangea
 ARG IMAGE_PREFIX
 FROM 263245908434.dkr.ecr.us-east-1.amazonaws.com/jenkins/ide:${IMAGE_PREFIX}${OS_ARCH}-${BRANCH_NAME}
 
-ARG USERNAME=rstudio
-ARG USER_UID=1000
-ARG USER_GID=$USER_UID
+ARG OS_ARCH
+ARG BRANCH_NAME
+ARG USERNAME=$USERNAME
+ARG UID
+ARG USER_UID=$UID
+ARG USER_GID=$UID
 ARG AWS_ARCH=x86_64
+ARG IS_PRO
 
 # Create the user
 RUN groupadd --gid $USER_GID $USERNAME \
@@ -15,24 +19,36 @@ RUN groupadd --gid $USER_GID $USERNAME \
     && chmod 0440 /etc/sudoers.d/$USERNAME \
     && echo "$USERNAME:$USERNAME" | sudo chpasswd
 
-# Create config folder. The postCreateCommand in devcontainer.json will link the config
-RUN mkdir /etc/rstudio
-
 # If AWS_ARCH is x86_64 and we are on an Ubuntu distribution (check by grepping lsb-release), install gcc-multilib
 RUN if [ "$AWS_ARCH" = "x86_64" ] && [ -n "$(grep 'Ubuntu' /etc/lsb-release)" ]; then \
     apt-get update && \
     apt-get install -y gcc-multilib; \
     fi
 
-# Create the secure cookie key
-RUN sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
-RUN chmod 0600 /etc/rstudio/secure-cookie-key
-
 # Install AWS CLI v2
 RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o "awscliv2.zip" && \
     unzip awscliv2.zip && \
     ./aws/install && \
     rm -rf awscliv2.zip aws
+
+COPY *.lic /var/lib/rstudio-server/
+RUN chmod 600 /var/lib/rstudio-server/*.lic
+
+# Install pip via https://bootstrap.pypa.io/get-pip.py
+RUN curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py && \
+    python3 get-pip.py && \
+    rm get-pip.py
+
+COPY pwb/requirements.txt /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt
+COPY pwb/install-pwb.py /tmp/install-pwb.py
+RUN /tmp/install-pwb.py ${OS_ARCH} ${BRANCH_NAME}
+
+RUN chown -R ${USERNAME}:${USERNAME} /etc/rstudio
+RUN chown -R ${USERNAME}:${USERNAME} /usr/lib/rstudio-server
+
+COPY pwb/run.sh /
+RUN chmod +x /run.sh
 
 # Create user home directory
 RUN mkdir -p /home/${USERNAME} && chown ${USER_UID}:${USER_GID} /home/${USERNAME}
@@ -42,3 +58,8 @@ USER ${USERNAME}
 # Run the init-dev.sh script
 COPY --chown=${USERNAME}:${USERNAME} init-dev.sh /home/${USERNAME}/init-dev.sh
 RUN /home/${USERNAME}/init-dev.sh
+
+ENV IS_PRO=${IS_PRO}
+
+ENTRYPOINT [ "/run.sh" ]
+CMD [ "sleep", "infinity" ]

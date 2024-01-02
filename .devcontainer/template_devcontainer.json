@@ -9,7 +9,7 @@
   "remoteEnv": {
     "PATH": "${containerEnv:RSTUDIO_NODE_PATH}:${containerEnv:PATH}"
   },
-  
+  "overrideCommand": false,
   "customizations": {
     "vscode": {
       "settings": {   

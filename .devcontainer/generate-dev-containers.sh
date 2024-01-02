@@ -2,6 +2,9 @@
 
 # For each of our platforms, generate a devcontainer.json file
 
+# remove dev-* folders
+rm -rf dev-*
+
 PLATFORMS=( "Jammy-arm64" "Jammy-x86_64" "Bionic-x86_64" "Bionic-arm64" "Centos7-x86_64" "openSUSE15-x86_64" "RHEL8-x86_64" "RHEL9-arm64" "RHEL9-x86_64")
 
 for PLATFORM in "${PLATFORMS[@]}"
@@ -10,6 +13,11 @@ do
 
     PLATFORM_LOWERCASE=$(echo "$PLATFORM" | tr '[:upper:]' '[:lower:]')
     PLATFORM_DIR="dev-$PLATFORM_LOWERCASE"
+
+    if git remote -v | grep -q rstudio-pro; then
+        PLATFORM="pro-$PLATFORM"
+        PLATFORM_DIR="dev-pro-$PLATFORM_LOWERCASE"
+    fi
 
     mkdir -p $PLATFORM_DIR
 

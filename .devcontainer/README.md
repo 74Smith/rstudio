@@ -69,6 +69,14 @@ To open your current workspace in a dev container, open the command palette (`Ct
 
 You can also use `Remote-Containers: Rebuild and Reopen in Container` to rebuild the container and reopen the workspace.
 
+## Running Workbench
+
+The dev containers are also configured to run Workbench when in the pro repository.
+
+### License file
+
+To run Workbench, a valid license file ending in `.lic` should be present in the `.devcontainer` folder. This file will be copied into the dev container when it is built.
+
 ## Customizing Dev Containers
 
 ### Custom scripts
