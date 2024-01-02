@@ -28,7 +28,7 @@ The Databricks and Posit Workbench integration provides delegated OAuth-based cr
 
 ## Avoid duplicating credentials
 
-If your Workbench adminstrator has enabled delegated credentials for Databricks, no not manually duplicate your own PATs or host environment variables in a `.env`, `.databrickscfg`, `.Renviron` or other files. Duplicated environment variables interfere with the delegated credentials that Workbench is managing for you and can lead to incosistent behavior.
+If your Workbench administrator has enabled delegated credentials for Databricks, no not manually duplicate your own PATs or host environment variables in a `.env`, `.databrickscfg`, `.Renviron` or other files. Duplicated environment variables interfere with the delegated credentials that Workbench is managing for you and can lead to inconsistent behavior.
 
 :::
 
@@ -45,7 +45,7 @@ databricks clusters get 1234-567890-a12bcde3
 
 Databricks delegated credentials have been validated to work with `sparklyr`, ODBC with the Posit Pro Driver for Databricks, and the Databricks R SDK. For more information about using the Databricks pane to easily manage clusters or `sparklyr` connections, or about the Connections pane in RStudio Pro, see [RStudio Pro: Databricks](../../rstudio-pro/guide/databricks.qmd).
 
-`sparklyr` version 1.8.4 or higher can be used with Databricks Unified Authenticationand modern Databricks Runtimes that make use of Databricks Connect (ML 13+). This is accomplished via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
+`sparklyr` version 1.8.4 or higher can be used with Databricks Unified Authentication and modern Databricks Runtimes that make use of Databricks Connect (ML 13+). This is accomplished via `reticulate` and an additional `pysparklyr` package that powers `sparklyr`. For more information and installation instructions see the [`sparklyr` package documentation](https://spark.rstudio.com/deployment/databricks-spark-connect.html#package-installation).
 
 Example code to use `sparklyr` is included below. When used with Posit Workbench's delegated Databricks credentials, no manual creation of `DATABRICKS_TOKEN` or `DATABRICKS_HOST` environment variables are needed.
 
@@ -145,7 +145,7 @@ connection_string = re.sub(r"\s+", "", connection_string)
 conn = pyodbc.connect(connection_string, autocommit=True)
 ```
 
-[PySpark](https://api-docs.databricks.com/python/pyspark/latest/index.html) is a Python API for working with Apache Spark and can be used with Databricks managed Spark environments. It can be used for SQL or dataframe operations as well as machine learning algorithims via MLlib.
+[PySpark](https://api-docs.databricks.com/python/pyspark/latest/index.html) is a Python API for working with Apache Spark and can be used with Databricks managed Spark environments. It can be used for SQL or dataframe operations as well as machine learning algorithms via MLlib.
 
 ```python
 from pyspark.sql import SparkSession
