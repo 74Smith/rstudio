@@ -784,9 +784,12 @@ class LauncherUI {
             defaultImage = cluster.defaultImage;
          }
 
-         let control = new ImageControl(availableImages, 
-            defaultImage, cluster.allowUnknownImages,
-            this.input.last_used_container_images[cluster.name]);
+         let control = new ImageControl(
+            availableImages, 
+            defaultImage, 
+            cluster.allowUnknownImages,
+            this.input.last_used_container_images?.[cluster.name]
+         );
          this.image = control;
 
          this.image.onChange = () => {

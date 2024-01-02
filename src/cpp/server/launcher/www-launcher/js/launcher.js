@@ -28,7 +28,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (_) try {
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -1219,7 +1219,7 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.showClusterOptions = function (index) {
         var _this = this;
-        var _a, _b;
+        var _a, _b, _c;
         this.options.innerHTML = "";
         this.image = null;
         this.limits = new Array();
@@ -1349,8 +1349,8 @@ var LauncherUI = (function () {
         }
         if (this.hasCollection(cluster.resourceLimits)) {
             this.limitElements = new Array();
-            for (var _i = 0, _c = cluster.resourceLimits; _i < _c.length; _i++) {
-                var limit = _c[_i];
+            for (var _i = 0, _d = cluster.resourceLimits; _i < _d.length; _i++) {
+                var limit = _d[_i];
                 if (limit.type == "CPU Request" || limit.type == "Memory Request") {
                     continue;
                 }
@@ -1363,8 +1363,8 @@ var LauncherUI = (function () {
                 this.options.appendChild(control.make(this.uiOptions));
                 if (this.resourceProfile && !this.resourceProfile.isCustom()) {
                     control.input.input.disabled = true;
-                    for (var _d = 0, _e = this.resourceProfile.limits(); _d < _e.length; _d++) {
-                        var plimit = _e[_d];
+                    for (var _e = 0, _f = this.resourceProfile.limits(); _e < _f.length; _e++) {
+                        var plimit = _f[_e];
                         if (limit.type == plimit.type) {
                             control.set(plimit.value);
                         }
@@ -1372,8 +1372,8 @@ var LauncherUI = (function () {
                 }
                 this.limitElements.push(control.input);
                 if (this.resuming()) {
-                    for (var _f = 0, _g = this.input.launch_spec.resource_limits; _f < _g.length; _f++) {
-                        var l = _g[_f];
+                    for (var _g = 0, _h = this.input.launch_spec.resource_limits; _g < _h.length; _g++) {
+                        var l = _h[_g];
                         if (l.type === limit.type) {
                             control.set(l.value);
                             break;
@@ -1385,8 +1385,8 @@ var LauncherUI = (function () {
         if (this.hasCollection(cluster.placementConstraints)) {
             this.constraintControls = new Array();
             var constraints = {};
-            for (var _h = 0, _j = cluster.placementConstraints; _h < _j.length; _h++) {
-                var constraint = _j[_h];
+            for (var _j = 0, _k = cluster.placementConstraints; _j < _k.length; _j++) {
+                var constraint = _k[_j];
                 if (typeof constraints[constraint.name] === "undefined") {
                     constraints[constraint.name] = new Array();
                 }
@@ -1403,8 +1403,8 @@ var LauncherUI = (function () {
                 this.constraints.push(control);
                 this.options.appendChild(control.make(this.uiOptions));
                 if (this.resourceProfile && !this.resourceProfile.isCustom()) {
-                    for (var _k = 0, _l = this.resourceProfile.constraints(); _k < _l.length; _k++) {
-                        var pc = _l[_k];
+                    for (var _l = 0, _m = this.resourceProfile.constraints(); _l < _m.length; _l++) {
+                        var pc = _m[_l];
                         if (constraint === pc.name) {
                             control.set(pc.value);
                             control.disable();
@@ -1413,8 +1413,8 @@ var LauncherUI = (function () {
                 }
                 this.constraintControls.push(control);
                 if (this.resuming()) {
-                    for (var _m = 0, _o = this.input.launch_spec.placement_constraints; _m < _o.length; _m++) {
-                        var p = _o[_m];
+                    for (var _o = 0, _p = this.input.launch_spec.placement_constraints; _o < _p.length; _o++) {
+                        var p = _p[_o];
                         if (p.name === constraint) {
                             control.set(p.value);
                             break;
@@ -1446,7 +1446,7 @@ var LauncherUI = (function () {
             if (!defaultImage && cluster.defaultImage) {
                 defaultImage = cluster.defaultImage;
             }
-            var control = new ImageControl(availableImages, defaultImage, cluster.allowUnknownImages, this.input.last_used_container_images[cluster.name]);
+            var control = new ImageControl(availableImages, defaultImage, cluster.allowUnknownImages, (_c = this.input.last_used_container_images) === null || _c === void 0 ? void 0 : _c[cluster.name]);
             this.image = control;
             this.image.onChange = function () {
                 var _a;

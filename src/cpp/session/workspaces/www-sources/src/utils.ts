@@ -13,7 +13,7 @@
  *
  */
 
-export function getTruncatedString(str:string):string {
+export function getTruncatedString(str = ''): string {
   const max = 28;
   if (str.length <= max) {
     return str;
