@@ -273,7 +273,6 @@ pipeline {
                   job: "${JOB_ROOT}/session-pipeline/${env.BUILD_BRANCH}",
                   parameters: [
                     gitParameter(name: "COMMIT_HASH", value: "${COMMIT_HASH}"),
-                    string(name: "RSTUDIO_VERSION_PATCH", value: "${RSTUDIO_VERSION_PATCH}"),
                     string(name: "SLACK_CHANNEL", value: "${SLACK_CHANNEL}"),
                     booleanParam(name: "DAILY", value: params.DAILY),
                     booleanParam(name: "PUBLISH", value: params.PUBLISH)
@@ -283,7 +282,6 @@ pipeline {
                   job: "${JOB_ROOT}/monitor-pipeline/${env.BUILD_BRANCH}",
                   parameters: [
                     gitParameter(name: "COMMIT_HASH", value: "${COMMIT_HASH}"),
-                    string(name: "RSTUDIO_VERSION_PATCH", value: "${RSTUDIO_VERSION_PATCH}"),
                     string(name: "SLACK_CHANNEL", value: "${SLACK_CHANNEL}"),
                     booleanParam(name: "DAILY", value: params.DAILY),
                     booleanParam(name: "PUBLISH", value: params.PUBLISH)
