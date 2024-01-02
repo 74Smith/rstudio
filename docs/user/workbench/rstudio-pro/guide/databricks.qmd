@@ -4,9 +4,7 @@ title: "Databricks in RStudio Pro"
 
 Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth delegated credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
 
-The Databricks pane can be Enabled or Disabled via Global Options > Databricks and clicking on the "Enable Databricks" checkbox and then restart the session. If an admin has globally disabled access to the Databricks pane, then the Databricks options popup will indicate "Databricks Integration has been disabled by the administrator". 
-
-If the pane is not visible even if enabled, please confirm that all panes are visible, that the Databricks pane is in the expected pane section via Global Options, and then restart the session.
+If the pane is not visible even if an administrator has already enabled Databricks, please confirm that all panes are visible, that the Databricks pane is in the expected pane section via Global Options, and then restart the session.
 
 ## Databricks pane
 
@@ -29,7 +27,7 @@ In this expanded view, there is also the ability to copy the Cluster ID for use 
 
 ::: {.callout-note}
 
-The Start/Stop Databricks cluster buttons are only functional if the host URL uses https. If it this feature has been configured with http, then only viewing cluster metadata is allowed. 
+The Start/Stop Databricks cluster buttons are only functional if the host URL uses https. If this feature has been configured with http, then only viewing cluster metadata is allowed.
 
 :::
 
@@ -43,7 +41,7 @@ The Databricks pane uses the `sparklyr` and `pysparklyr` R packages to create co
 
 :::{.callout-note}
 
-To run the initial `pysparklyr::install_databricks()` command in a RStudio Pro session, it is recommded to have at least 4 GB of memory. `pysparklyr::install_databricks()` will install Databricks Connect, which is mandatory for a remote connection, as well as various Python packages required for translating commands. Some of the packages are 100MB or larger, and the download process can temporarily consume significant memory.
+To run the initial `pysparklyr::install_databricks()` command in a RStudio Pro session, it is recommended to have at least 4 GB of memory. `pysparklyr::install_databricks()` will install Databricks Connect, which is mandatory for a remote connection, as well as various Python packages required for translating commands. Some of the packages are 100MB or larger, and the download process can temporarily consume significant memory.
 
 :::
 
@@ -71,7 +69,7 @@ A pop-up window displays with the cluster ID prefilled. Then, choose to test the
 
 The recommended and preferred option for authentication on Workbench is to make use of Databricks delegated credentials. It is important to not use manually created environment variables in sessions that are making use of Workbench's authentication passthrough, as it can lead to inconsistent behavior due to token refresh. 
 
-In sessions or an environment without Databricks delegated credentials configured, the Databricks pane can be used with PATs (Personal Acccess Tokens) in a `.Renviron` file.
+In sessions or an environment without Databricks delegated credentials configured, the Databricks pane can be used with PATs (Personal Access Tokens) in a `.Renviron` file.
 
 Required environment variables:
 ```bash
