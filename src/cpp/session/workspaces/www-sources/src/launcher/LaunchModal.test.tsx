@@ -662,7 +662,7 @@ test('test that using resource profiles with placement constraints changes the b
 // create a test client class that returns something for "fetchAwsRoles" when invoked
 class AwsHomepageClient extends OfflineModel {
   public async fetchAwsRoles(): Promise<string[]> {
-    return ["aws:role", "aws:role2"];
+    return [ 'aws:role', 'aws:role2' ];
   }
 }
 
@@ -974,7 +974,6 @@ test('test that the Databricks dropdown widget selects the default instance', do
         const rstudioEditorButton = document.querySelector(`div[data-active-workbench] > button[title*="${RStudio}"]`) as HTMLDivElement;
         act(() => userEvent.click(rstudioEditorButton));
 
-        const databricksWorkspace = document.querySelector('#rstudio_group_databricks_workspace') as HTMLDivElement;
         const databricksSelect = document.querySelector('#rstudio_label_databricks_workspace') as HTMLSelectElement;
         
         // The default instance should be selected.

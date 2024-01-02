@@ -165,6 +165,12 @@ inline bool initializeUserSettings(core::json::Object* pSettings)
    return true;
 }
 
+struct RecentProject
+{
+   std::string path; // path to the project file
+   std::string displayName; // optional user-supplied displayname
+};
+
 } // anonymous namespace
 
 inline core::r_util::SessionScope workspacesSessionScope()
@@ -451,15 +457,44 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    FilePath listsPath = monitoredPath.completeChildPath(kListsPath);
    if (!listsPath.exists())
       return Success();
-   FilePath projectMruPath = listsPath.completeChildPath(kProjectMruList);
+   FilePath projectMruPath = listsPath.completeChildPath(kProjectNameMruList);
    if (!projectMruPath.exists())
-      return Success();
+   {
+      // Starting an R session will copy the legacy kProjectMruList file to the new 
+      // kProjectNameMruList file. This new list supports storing optional custom project names 
+      // (tab separated from the project path). If the user hasn't started a session
+      // since upgrading fall back on the legacy list.
+      projectMruPath = listsPath.completeChildPath(kProjectMruList);
+      if (!projectMruPath.exists())
+      {
+         return Success();
+      }
+   }
 
    // read the mru
-   std::vector<std::string> projectMru;
-   Error error = core::readStringVectorFromFile(projectMruPath, &projectMru);
+   std::vector<std::string> rawProjectMru;
+   Error error = core::readStringVectorFromFile(projectMruPath, &rawProjectMru);
    if (error)
       return error;
+
+   // split paths and optional names
+   std::vector<RecentProject> projectMru;
+   BOOST_FOREACH(std::string project, rawProjectMru)
+   {
+      RecentProject recentProject;
+      size_t tabPos = project.find(kProjectNameSepChar);
+      if (tabPos == std::string::npos)
+      {
+         recentProject.path = project;
+         recentProject.displayName = "";
+      }
+      else
+      {
+         recentProject.path = project.substr(0, tabPos);
+         recentProject.displayName = project.substr(tabPos + 1);
+      }
+      projectMru.push_back(recentProject);
+   }
 
    // get the context identifier (used to compute the scopedScratchPath
    // for the project)
@@ -486,13 +521,13 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
    ProjectMapT uniquePaths;
 
    // build return objects (lookup id for each project)
-   BOOST_FOREACH(std::string project, projectMru)
+   BOOST_FOREACH(RecentProject project, projectMru)
    {
       // convert .Rproj to directory
-      FilePath projPath = FilePath::resolveAliasedPath(project, userHomePath);
+      FilePath projPath = FilePath::resolveAliasedPath(project.path, userHomePath);
       if (!projPath.isDirectory())
          projPath = projPath.getParent();
-      project = FilePath::createAliasedPath(projPath, userHomePath);
+      project.path = FilePath::createAliasedPath(projPath, userHomePath);
 
       // The project's directory might not be in a filesystem mounted on the
       // server node, in which case we can't verify that it exists or determine
@@ -501,7 +536,7 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       // directories to be moved or deleted. So we set a flag indicating whether
       // the server "found" the directory that the frontend can make use of.
       const bool exists = projPath.exists();
-      std::string canonicalAliasedPath = project;
+      std::string canonicalAliasedPath = project.path;
       if (exists)
       {
          // Skip this project if user does not have write access to the project
@@ -526,10 +561,11 @@ inline core::Error getRecentProjects(const core::FilePath& userHomePath,
       core::r_util::ProjectId projectId = projectToProjectId(
                                                  userScratchPath,
                                                  sharedStoragePath,
-                                                 project);
+                                                 project.path);
       json::Object projectJson;
       projectJson["name"] = projPath.getFilename();
-      projectJson["path"] = project;
+      projectJson["path"] = project.path;
+      projectJson["display_name"] = project.displayName;
       projectJson["id"] = projectId.asString();
       projectJson["canonical_path"] = canonicalAliasedPath;
       projectJson["not_found"] = !exists;

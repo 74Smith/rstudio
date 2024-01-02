@@ -450,7 +450,7 @@ function formatCategoryText(status: string, categorizedJobs: ReturnType<typeof c
 // see: decodeJobId() in Launcher's Utils.cpp
 function decodeJobId(jobId: string): string {
   try {
-    return atob(jobId.replace("-", "/")).split(":")[1];
+    return atob(jobId.replace('-', '/')).split(':')[1];
   } catch {
     return jobId; // use the encoded job ID as a fallback
   }
@@ -513,7 +513,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
             >
               <div className="job-summary-label">Cluster:</div>
               <div className="job-summary-value">{ lastRunning.cluster }</div>
-              {/* Show platform-native job IDs for Slurm & Kubernetes. */}
+              { /* Show platform-native job IDs for Slurm & Kubernetes. */ }
               { lastRunning.cluster !== 'Local' ?
                 <>
                   <div className="job-summary-label">Job&nbsp;ID:</div>
@@ -556,7 +556,7 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
                 </>
                 : null
               }
-              {/* Show resource profiles for supported plugins. */}
+              { /* Show resource profiles for supported plugins. */ }
               { (lastRunning.cluster !== 'Local' && lastRunning.resourceProfile) ?
                 <>
                   <div className="job-summary-label">Resource&nbsp;Profile:</div>
