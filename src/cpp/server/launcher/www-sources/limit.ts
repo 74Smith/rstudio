@@ -78,9 +78,8 @@ class LimitInput {
     */
    validateInput(): boolean {
 
-      // Trim the value and make sure that the user entered something. It's okay to enter nothing as
-      // that'll just result in default behavior
-      let value = this.input.value.trim();
+      // It's okay to enter nothing as that'll just result in default behavior
+      let value = this.value();
       if (value === "") {
          this.clearHint();
          return true;
@@ -123,7 +122,9 @@ class LimitInput {
       if (typeof this.limit.maxValue === "string") {
          let max = parseFloat(this.limit.maxValue);
          if (!isNaN(max) && num > max) {
-            this.showError("Enter a maximum of " + max + " " + this.units + ".");
+            this.showError("Enter a maximum of " +
+                           this.formatNumber(this.limit.maxValue) + " " +
+                           this.units + ".");
             return false;
          }
       }
@@ -151,6 +152,6 @@ class LimitInput {
    }
 
    set(value: string): void {
-      this.input.value = value;
+      this.input.value = this.formatNumber(value);
    }
 }

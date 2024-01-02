@@ -308,7 +308,7 @@ var LimitInput = (function () {
         this.hint.innerText = error;
     };
     LimitInput.prototype.validateInput = function () {
-        var value = this.input.value.trim();
+        var value = this.value();
         if (value === "") {
             this.clearHint();
             return true;
@@ -341,7 +341,9 @@ var LimitInput = (function () {
         if (typeof this.limit.maxValue === "string") {
             var max = parseFloat(this.limit.maxValue);
             if (!isNaN(max) && num > max) {
-                this.showError("Enter a maximum of " + max + " " + this.units + ".");
+                this.showError("Enter a maximum of " +
+                    this.formatNumber(this.limit.maxValue) + " " +
+                    this.units + ".");
                 return false;
             }
         }
@@ -363,7 +365,7 @@ var LimitInput = (function () {
         return (parsed * 1024.0).toString();
     };
     LimitInput.prototype.set = function (value) {
-        this.input.value = value;
+        this.input.value = this.formatNumber(value);
     };
     return LimitInput;
 }());
