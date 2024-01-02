@@ -436,6 +436,10 @@ Error encryptPassword(const std::string& secureKey, std::string& password)
 // We don't encrypt passwords in open source. Seek advice before porting
 Error decryptPassword(const std::string& secureKey, const std::string& decryptionKeyHash, std::string& password)
 {
+   if (secureKey.empty())
+      return Error("encrypt", 1,
+                   "Cannot decrypt password due to missing secure key", ERROR_LOCATION);
+
    std::pair<std::string, std::string> splitPassword = splitPasswordKeyHash(password);
    
    // If passsword contained a hash of the encryption key, and we have the hash of the decryption key,

@@ -95,6 +95,26 @@ std::string Gatekeeper::getLicenseFeatureString(const Feature& feature) const
    }
 }
 
+std::string Gatekeeper::getFeatureSetString(const LicenseTier tier) const
+{
+   std::vector<std::string> featureSet;
+   for (auto& it : gates_) {
+      std::string feature = it.second->getName() + ": ";
+      feature += it.second->checkFeatureAllowed(tier) ? "yes" : "no";
+
+      featureSet.push_back(feature);
+   }
+
+   // Sort alphabetically since tieredFeatures_ is unordered
+   std::sort(featureSet.begin(), featureSet.end());
+
+   // Add server activations
+   if (tier != core::activation::RSPLegacy)
+      featureSet.push_back(getServerActivationsString());
+
+   return boost::join(featureSet, ", ");
+}
+
 bool Gatekeeper::isFeatureAllowed(const Feature& feature, bool logWarning)
 {
    boost::mutex::scoped_lock lock(mutex_);
@@ -117,6 +137,26 @@ bool Gatekeeper::isFeatureAllowed(const Feature& feature, core::Error* pError)
    } catch (...) {
       return true;
    }
+}
+
+std::string Gatekeeper::getServerActivationsString() const
+{
+   std::string retVal = "Server Activations";
+   int nodes = core::activation::nodes();
+   switch (nodes)
+   {
+      case 1:
+      case 2:
+         retVal += " (prod + stage): " + std::to_string(nodes) + " + " + std::to_string(nodes);
+         break;
+      case INT_MAX:
+         retVal += ": unlimited";
+         break;
+      default:
+         return "";
+   }
+
+   return retVal;
 }
 
 } // namespace gatekeeper

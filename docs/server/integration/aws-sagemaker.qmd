@@ -63,7 +63,7 @@ Additionally, you can add RStudio to an existing domain. The procedures to do th
 
 1. In the **RStudio Workbench - optional** section, configure the following:
     a. **License**: 
-        - SageMaker automatically detects a Workbench license after it has been added and accepted by License Manager.
+        - SageMaker automatically detects a Workbench license after it has been added. The license is available to use after you accept and activate the grant in the AWS License Manager.
     a. **Instance type**:
         - You can choose the instance type for the Workbench server that is shared by all users.
         ![](images/sagemaker/license-server.png)

@@ -877,17 +877,18 @@ Error Config::updateInvalidCookieKey(boost::shared_ptr<IConnection> dbConnection
    Error error = updateNodeStatus(CookieInvalidHash, dbConnection);
    if (error)
       LOG_ERROR(error);
-   return Error(boost::system::errc::protocol_error,
-                "Node's secure cookie key differs from the other nodes in the cluster. "
-                   "Manually remove the key from " + http::secure_cookie::getKeyFileUsed() +
-                   " or remove the keys from the database to reset the keys for all nodes.",
-                ERROR_LOCATION);
+   LOG_WARNING_MESSAGE("This node's: " + http::secure_cookie::getKeyFileUsed() + " does not match the cluster's key stored in the database. "
+                "This may indicate that the value in the file was changed. To remove this warning, first validate that the " + 
+                http::secure_cookie::getKeyFileUsed() + " file has the same value on each node in the cluster and then run "
+                "rstudio-server reset-cluster on one of the nodes.");
+   return Success();
 }
 
 Error Config::validateSecureCookieKey(boost::shared_ptr<IConnection> dbConnection)
 {
    uint64 hash = CityHash64(http::secure_cookie::getKey().data(),
                             http::secure_cookie::getKey().length());
+                           
    if (std::to_string(hash) != cluster_.keyHash)
    {
       return updateInvalidCookieKey(dbConnection);

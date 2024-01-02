@@ -58,10 +58,9 @@ website:
         contents:
           - text: "Overview"
             href: license_management/license_management.qmd
-          - text: "License Activation"
-            href: license_management/license_activation_and_details.qmd
-          - license_management/connectivity_requirements.qmd
-          - license_management/evaluations.qmd
+          - text: "License Status"
+            href: license_management/license_status.qmd
+          - license_management/license_activation_and_details.qmd
           - license_management/floating_licensing.qmd
           - license_management/userspace_licensing.qmd
       - section: "Upgrade"
@@ -231,11 +230,16 @@ website:
       - section: "Integrations"
         contents:
           - text: "Overview"
-            href: "integration/index.qmd"
+            href: integration/index.qmd
           - text: "Databricks"
             href: integration/databricks.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
+          - section: "Resource Managers"
+            contents:
+              - text: "Integrating with Kubernetes"
+                href: integration/launcher-kubernetes.qmd
+              - integration/launcher-slurm.qmd
           - section: "Jupyter Notebooks"
             contents:
               - text: "Single Server"
@@ -319,7 +323,10 @@ version-badge:
   version: 1.4
   type: pre-release
   default: release
-  
+
+quarto-tiers:
+  tier: all
+
   pdf:
     toc: false
 

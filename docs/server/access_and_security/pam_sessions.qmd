@@ -1,5 +1,5 @@
 ---
-title: "PAM Sessions & Kerberos [PRO]{.pro-header}"
+title: "PAM Sessions & Kerberos"
 aliases:
     - /r-sessions.html#pam-sessions
     - /r_sessions/pam_sessions.html
@@ -10,6 +10,8 @@ aliases:
     - /rstudio_pro_sessions/pam_sessions.html
     - /rstudio_pro_sessions/kerberos.html
 ---
+
+{{< tier Workbench >}}
 
 Although the IDE sessions that users access reside in a browser, they are still backed by real server-side processes and filesystem resources. Because of this, it can make sense to configure Workbench to start a traditional server-side [PAM session](https://en.wikipedia.org/wiki/Pluggable_authentication_module) for each user, much as a remote shell would.
 

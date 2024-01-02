@@ -1,10 +1,11 @@
 ---
-title: "Multiple RStudio Pro Sessions [PRO]{.pro-header}"
+title: "Multiple RStudio Pro Sessions"
 aliases:
   - /r-sessions.html#multiple-r-sessions
   - /r_sessions/multiple_r_sessions.html
   - /r_sessions/multiple_r_sessions
 ---
+{{< tier Workbench >}}
 
 Posit Workbench enables users to have multiple concurrent RStudio Pro Sessions on a single server or load balanced cluster of servers (the open-source version of RStudio Server supports only a single session at a time).
 

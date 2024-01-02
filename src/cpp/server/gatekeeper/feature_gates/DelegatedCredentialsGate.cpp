@@ -32,6 +32,17 @@ DelegatedCredentialsGate::~DelegatedCredentialsGate()
    // empty
 }
 
+/**
+ * Read-only check that shouldn't be used externally unless you know what you're doing.
+ * Use isFeatureAllowed() externally instead.
+ *
+ * @return true if feature is allowed
+ */
+bool DelegatedCredentialsGate::checkFeatureAllowed(const LicenseTier& tier) const
+{
+   return tier >= minimumRequiredTier_ || tier == LicenseTier::RSPLegacy;
+}
+
 } // namespace gatekeeper
 } // namespace server
 } // namespace rstudio

@@ -834,6 +834,5 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
    }
    pEnvironment->push_back(std::make_pair("SPARK_CONNECT_USER_AGENT", sparkUA));
 }
-
 } // namespace server
 } // namespace rstudio

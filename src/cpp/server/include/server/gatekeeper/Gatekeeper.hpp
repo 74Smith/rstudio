@@ -48,12 +48,15 @@ class Gatekeeper : boost::noncopyable
    std::string getFeatureRestrictedWarning(const core::gatekeeper::Feature& feature) const;
    std::string getSimpleFeatureRestrictedText(const core::gatekeeper::Feature& feature) const;
    std::string getLicenseFeatureString(const core::gatekeeper::Feature& feature) const;
+   std::string getFeatureSetString(LicenseTier tier) const;
    bool isFeatureAllowed(const core::gatekeeper::Feature& feature, bool logWarning);
    bool isFeatureAllowed(const core::gatekeeper::Feature& feature, core::Error* pError);
 
  protected:
    Gatekeeper();
    friend Gatekeeper& gatekeeper();
+
+   virtual std::string getServerActivationsString() const;
 
    std::unique_ptr<LicenseInterface> pLicense_;
 

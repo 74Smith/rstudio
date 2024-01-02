@@ -1,8 +1,10 @@
 ---
-title: "OpenID Connect Authentication [PRO]{.pro-header}"
+title: "OpenID Connect Authentication"
 aliases:
   - /authenticating-users.html#openid-connect-authentication
 ---
+
+{{< tier Workbench >}}
 
 Posit Workbench can be configured to authenticate users via OpenID Connect. This enables users to log in with their existing Single Sign-On (SSO) credentials and to be automatically authenticated to Workbench whenever they are already logged into their OpenID Provider (OP) account.
 

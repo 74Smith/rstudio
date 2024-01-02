@@ -39,10 +39,10 @@ if [ "$(git rev-parse "origin/${BRANCH}")" != "$(git rev-parse HEAD)" ]; then
 fi
 
 # don't allow merge if tree is dirty
-if [ -n "$(git status --porcelain)" ]; then
-  echo "ERROR: Can't merge, working tree is dirty"
-  exit 1
-fi
+#if [ -n "$(git status --porcelain)" ]; then
+#  echo "ERROR: Can't merge, working tree is dirty"
+#  exit 1
+#fi
 
 # fetch open source upstream and get the version
 git fetch open-source

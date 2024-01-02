@@ -28,6 +28,7 @@ namespace server {
 namespace gatekeeper {
 
 std::string getLicenseTierSimpleWarning(core::gatekeeper::Feature feature);
+std::string getFeatureSetString(core::activation::LicenseTier tier);
 
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
 bool isFeatureAllowed(core::gatekeeper::Feature feature, bool logWarning = true);

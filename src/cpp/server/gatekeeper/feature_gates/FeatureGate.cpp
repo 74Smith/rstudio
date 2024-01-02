@@ -51,16 +51,20 @@ bool FeatureGate::isFeatureAllowed(const LicenseTier& tier, bool logWarning)
    // isFeatureAllowed is an optional. Check if we've set it already,
    // otherwise run the full check
    if (isFeatureAllowed_ != boost::none)
+   {
+      if (!isFeatureAllowed_.get() && logWarning)
+         logRestrictedWarning(tier);
       return isFeatureAllowed_.get();
+   }
 
-   if (tier < minimumRequiredTier_)
+   if (checkFeatureAllowed(tier))
+      isFeatureAllowed_ = true;
+   else
    {
       isFeatureAllowed_ = false;
       if (logWarning)
          logRestrictedWarning(tier);
    }
-   else
-      isFeatureAllowed_ = true;
 
    return isFeatureAllowed_.get();
 }
@@ -69,20 +73,31 @@ bool FeatureGate::isFeatureAllowed(const LicenseTier& tier, core::Error* pError)
 {
    if (isFeatureAllowed_ != boost::none)
    {
-      if (!*isFeatureAllowed_)
+      if (!isFeatureAllowed_.get())
          *pError = getError(tier);
-      return *isFeatureAllowed_;
+      return isFeatureAllowed_.get();
    }
 
-   if (tier < minimumRequiredTier_)
+   if (checkFeatureAllowed(tier))
+      isFeatureAllowed_ = true;
+   else
    {
       isFeatureAllowed_ = false;
       *pError = getError(tier);
    }
-   else
-      isFeatureAllowed_ = true;
 
    return isFeatureAllowed_.get();
+}
+
+/**
+ * Read-only check that shouldn't be used externally unless you know what you're doing.
+ * Use isFeatureAllowed() externally instead.
+ *
+ * @return true if feature is allowed
+ */
+bool FeatureGate::checkFeatureAllowed(const LicenseTier& tier) const
+{
+   return tier >= minimumRequiredTier_;
 }
 
 std::string FeatureGate::getRestrictedText(const LicenseTier& tier) const

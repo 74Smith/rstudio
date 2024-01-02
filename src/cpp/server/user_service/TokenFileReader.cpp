@@ -85,20 +85,21 @@ Error validateTokenString(std::string plainTextToken)
 
 Error addEphemeralToken(std::string plainTextToken,
                         std::string name,
+                        std::string filePath,
                         Scope scope,
                         IAuthTokenStore& tokenStore)
 {
    // Strip any leading or trailing whitespace before adding
    std::string trimmedToken = boost::trim_copy(plainTextToken);
 
-   bool added = tokenStore.addValidToken(
-      trimmedToken,
-      name,
-      scope,
-      boost::posix_time::not_a_date_time,
-      false,
-      true);
-      
+   bool added = tokenStore.addValidToken(trimmedToken,
+                                         name,
+                                         scope,
+                                         boost::posix_time::not_a_date_time,
+                                         false,
+                                         true,
+                                         filePath);
+
    if (!added)
    {
       return systemError(
@@ -130,10 +131,7 @@ Error addToken(std::string tokenPath,
    }
 
    // Add the token to the token store
-   error = addEphemeralToken(token,
-                             name,
-                             scope,
-                             tokenStore);
+   error = addEphemeralToken(token, name, tokenPath, scope, tokenStore);
    if (error) {
       error.addProperty("filePath", tokenPath);
       return error;

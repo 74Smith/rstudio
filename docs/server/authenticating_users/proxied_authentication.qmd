@@ -1,8 +1,10 @@
 ---
-title: "Proxied Authentication [PRO]{.pro-header}"
+title: "Proxied Authentication"
 aliases:
   - /authenticating-users.html#proxied-authentication
 ---
+
+{{< tier Workbench >}}
 
 You can configure Posit Workbench to participate in an existing web-based single-sign-on authentication scheme using proxied authentication. In this configuration all traffic to Workbench is handled by a proxy server which also handles user authentication. You must configure a firewall or other mechanism to ensure end-user traffic cannot reach Workbench directly. 
 

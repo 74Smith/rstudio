@@ -3,9 +3,7 @@ title: "GitHub Copilot"
 date-meta: 2023-08-25
 ---
 
-::: {.callout-note title="GitHub Copilot is currently in public Preview"}
-[GitHub Copilot](https://docs.github.com/en/copilot) is an "AI pair programmer that offers autocomplete-style suggestions as you code".  GitHub Copilot is available as an opt-in integration with RStudio. This feature is currently in Preview. Copilot support is expected to be generally available in RStudio desktop, RStudio server and Posit Workbench in a future release. To provide feedback or report bugs, please open a [GitHub Issue on the RStudio repo](https://github.com/rstudio/rstudio/issues).
-:::
+[GitHub Copilot](https://docs.github.com/en/copilot) is an "AI pair programmer that offers autocomplete-style suggestions as you code".  GitHub Copilot is available as an opt-in integration with RStudio. To provide feedback or report bugs, please open a [GitHub Issue on the RStudio repository](https://github.com/rstudio/rstudio/issues).
 
 
 ## Prerequisites
@@ -15,6 +13,16 @@ date-meta: 2023-08-25
 -   To use GitHub Copilot, you must have access to the internet in order to send requests to the Copilot APIs and receive suggestions from GitHub Copilot.
 
 ## Setup
+
+::: {.callout-note title="Using GitHub Copilot with RStudio Server and RStudio Workbench"}
+With RStudio Server and RStudio Workbench, GitHub Copilot must first be explicitly enabled by a system administrator. This can be done by adding the line:
+
+```
+copilot-enabled=1
+```
+
+to `/etc/rstudio/rsession.conf`.
+:::
 
 To enable GitHub Copilot in RStudio:
 
@@ -28,7 +36,7 @@ To enable GitHub Copilot in RStudio:
 
 6.  Navigate to or click on the link to <https://github.com/login/device>, paste the Verification Code and click "Continue".  \
 7.  GitHub will request the necessary permissions for GitHub Copilot. To approve these permissions, click "Authorize GitHub Copilot Plugin".  
-8. After the permissions have been approved, your RStudio IDE will indicate the currently signed in user.  
+8.  After the permissions have been approved, your RStudio IDE will indicate the currently signed in user.  
 9.  Close the Global Options dialogue, open a source file (`.R`, `.py`, `.qmd`, etc) and begin coding with Copilot!  
 
 To disable GitHub Copilot either:
@@ -36,14 +44,30 @@ To disable GitHub Copilot either:
 -   Navigate to Tools \> Global Options \> Copilot and uncheck "Enable GitHub Copilot", or  
 -   Use the Command Palette <kbd>Cmd+Shift+P</kbd> on Mac or <kbd>Ctrl+Shift+P</kbd> on Windows/Linux, search for "Enable GitHub Copilot" and then uncheck "Enable GitHub Copilot".  
 
+### Using GitHub Copilot with Proxy Servers
+
+If you are using RStudio in an environment with limited public internet access, you may need to first instruct the GitHub Copilot agent to use your enterprise's internal proxy server. For RStudio Server and RStudio Workbench, this can be done by a system administrator, by setting:
+
+```
+copilot-proxy-url=<url>
+```
+
+in `/etc/rstudio/rsession.conf`. Alternatively, for RStudio Desktop installations, you can set the environment variable:
+
+```
+COPILOT_PROXY_URL=<url>
+```
+
+in an appropriate R start-up file; for example, your own `~/.Renviron`, or in your R installation's `etc/Rprofile.site` file. Please consult `?Startup` in an R session for more details.
+
 ## Using Copilot
 
 Copilot offers autocomplete-style suggestions as you code as "ghost text". This ghost-text is similar to the existing autocomplete available in RStudio but importantly is a generated suggestion rather than an exact auto-completion.
 
 ![](images/copilot-rstudio.png){fig-alt="Copilot in RStudio"}
 
-1.  A simple but specific comment providing additional context to Copilot
-2.  Copilot suggestion, shown in light grey 'ghost text'
+1.  A simple but specific comment providing additional context to Copilot.
+2.  Copilot's code suggestion, shown in light grey "ghost text".
 3.  The Copilot status bar, which indicates whether RStudio is waiting on a response to be generated, a completion response has been received, or no completions are available.
 
 GitHub Copilot primarily relies on the context in the file you are actively editing. Any comments, code, or other context provided within the active document will be used as a "prompt" that Copilot will then use to provide a suggested completion. To expand the scope of the context used by Copilot beyond just the active document, there is a setting to also index and read from other R, Python, or SQL files in the current project. This setting can be toggled on or off in the Tools \> Global Options \> Copilot \> "Index project files with GitHub Copilot" setting.
@@ -63,7 +87,7 @@ The existing autocomplete in RStudio is a static list of possible completions ba
 
 Similar to normal autocomplete, Copilot suggestions will begin after a short delay. If you want to prompt Copilot directly in a new file, you can start typing a descriptive variable or function name and then pause for a moment. Copilot will then generate a suggestion based on the current context.
 
-At times, normal autocomplete and Copilot may seem to conflict with each other. In these cases, it is best to review the Copilot suggestion and determine if it is appropriate for the current context. If it is, you can accept the suggestion by pressing <kbd>Tab</kbd>. If it is not, you can ignore the suggestion and continue typing or force the normal autocomplete to show by pressing <kbd>Ctrl+Space</kbd>.
+At times, normal autocomplete and Copilot may seem to conflict with each other. In these cases, it is best to review the Copilot suggestion and determine if it is appropriate for the current context. If it is, you can accept the suggestion by pressing <kbd>Tab</kbd>. If it is not, you can ignore the suggestion and continue typing or force the normal autocomplete to show by pressing <kbd>Ctrl+Space</kbd>. You can also toggle Copilot on and off for a particular document using the `Copilot: Toggle Automatic Completions` command, accessible from the Command Palette via <kbd>Ctrl+Shift+P</kbd>.
 
 You can also disable the "Show code completions: Automatically" setting in the Tools > Global Options > Code > Completion section. 
 
@@ -73,7 +97,7 @@ You can also disable the "Show code completions: Automatically" setting in the T
 
 The primary use case for Copilot is to generate code. Copilot will use the context of the active document to generate suggestions for code that might be useful.
 
-Copilot suggestions will be presented as grey "ghost text" which may be accepted by pressing the <kbd>Tab</kbd>, while the <kbd>Enter/Return</kbd> key will ignore the suggestion. Some suggestions will be a single entire line, inline of other code, or others with broader context may be multiple lines.
+Copilot suggestions will be presented as grey "ghost text" which may be accepted by pressing the <kbd>Tab</kbd>, while the <kbd>Enter/Return</kbd> key will ignore the suggestion. Some suggestions will be a single entire line, inline of other code, or others with broader context may span multiple lines.
 
 ![](images/copilot_ghost-text.png){fig-alt="Copilot ghost text"}
 

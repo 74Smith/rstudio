@@ -30,6 +30,11 @@ std::string getLicenseTierSimpleWarning(core::gatekeeper::Feature feature)
    return gatekeeper().getSimpleFeatureRestrictedText(feature);
 }
 
+std::string getFeatureSetString(LicenseTier tier)
+{
+   return gatekeeper().getFeatureSetString(tier);
+}
+
 // Logs a warning if the feature isn't allowed and returns whether or not the feature is allowed
 bool isFeatureAllowed(core::gatekeeper::Feature feature, bool logWarning)
 {
@@ -79,6 +84,14 @@ void handleIsFeatureAllowed(const http::Request& request,
 
 Error initialize()
 {
+   // Logging feature sets only makes sense for modern licenses
+   if (!activation::isLegacyLicense())
+   {
+      activation::LicenseTier tier;
+      activation::getLicenseTier(&tier);
+      LOG_INFO_MESSAGE("Feature Set for " + core::activation::getLicenseTierString(tier) + " license: " + getFeatureSetString(tier));
+   }
+
    auto getIdToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
       handleIsFeatureAllowed(pConn->request(), &pConn->response());

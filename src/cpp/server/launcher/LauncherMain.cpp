@@ -774,6 +774,8 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
         .completePath("databricks.cfg");
       system::setenv(&profile.config.environment, "DATABRICKS_CONFIG_FILE",
                      databricksCfg.getAbsolutePath());
+      system::setenv(&profile.config.environment, "DATABRICKS_CONFIG_PROFILE",
+                     "workbench");
    }
 
    // replace this executable with the session itself

@@ -28,6 +28,7 @@ public:
    MonitorGate();
    virtual ~MonitorGate();
 
+   virtual bool checkFeatureAllowed(const LicenseTier& tier) const override;
    virtual std::string disableFeatureInstructions() const override;
 };
 

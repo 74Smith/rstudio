@@ -28,10 +28,7 @@ public:
    LoadBalancingGate();
    virtual ~LoadBalancingGate();
 
-   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
-                                 bool logWarning = true) override;
-   virtual bool isFeatureAllowed(const core::activation::LicenseTier& tier,
-                                 core::Error* pError) override;
+   virtual bool checkFeatureAllowed(const LicenseTier& tier) const override;
 
    virtual std::string disableFeatureInstructions() const override;
 };

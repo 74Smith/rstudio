@@ -28,6 +28,7 @@ public:
    AuditRSessionsGate();
    virtual ~AuditRSessionsGate();
 
+   virtual bool checkFeatureAllowed(const LicenseTier& tier) const override;
    virtual std::string disableFeatureInstructions() const override;
 };
 

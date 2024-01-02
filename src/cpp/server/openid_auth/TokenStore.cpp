@@ -1373,11 +1373,33 @@ void handleGetOAuthToken(const std::string& username,
    {
       json::readObject(result, "refresh_token", refreshToken);
    }
-   
+   std::string refreshScope;
+   // Per the OAuth2 spec for refresh tokens:
+   //    scope
+   //       OPTIONAL. The scope of the access request as described by
+   //       Section 3.3. The requested scope MUST NOT include any scope
+   //       not originally granted by the resource owner, and if omitted is
+   //       treated as equal to the scope originally granted by the
+   //       resource owner.
+   // and
+   //    If a new refresh token is issued, the refresh token scope MUST be
+   //    identical to that of the refresh token included by the client in the
+   //    request.
+   // Since we do not provide a scope when refreshing, a well-behaved OAuth2
+   // provider should return the original scope.
+   if (result.hasMember("scope"))
+   {
+      refreshScope = result["scope"].getString();
+   }
+   // If we don't get a scope back, we defensively assume the original scope.
+   else if (!databricks::getDatabricksInstanceScopes(issuer, &refreshScope))
+   {
+      refreshScope = scope;
+   }
    expiry = getTokenExpiry(result);
 
    // Write the updated token into the database.
-   error = registerOAuthToken(username, issuer, scope, token, expiry,
+   error = registerOAuthToken(username, issuer, refreshScope, token, expiry,
                               refreshToken, connection);
    if (error)
    {

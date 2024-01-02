@@ -142,7 +142,7 @@ In previous versions of Posit Workbench, the following settings in `rserver.conf
 
 -   `launcher-sessions-clusters`
 -   `launcher-adhoc-clusters`
--   `launcher-default-clusters`
+-   `launcher-default-cluster`
 
 When set, the VS Code and Jupyter session specific cluster configurations will continue to apply to those sessions, but we recommend updating your configuration to use the global settings instead.
 
@@ -153,6 +153,10 @@ A new configuration option, `load-balancing-enabled`, was added to `rserver.conf
 The option `delete-node-on-exit` was added to the `load-balancer` configuration file. If you are deploying a load-balanced configuration of Workbench in Kubernetes, we recommend setting this option to `1`. This removes the Workbench server's database entry on shutdown so that stale node entries are not left in the database.
 
 Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+
+## Upgrading to Version 2023.12.0+ {#upgrading-to-version-2023.12.0}
+
+There are no additional requirements to upgrade to version 2023.12.0+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
 ## Upgrade Procedures {#upgrade-procedures}
 

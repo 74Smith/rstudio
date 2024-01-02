@@ -43,6 +43,7 @@ public:
 
    virtual bool isFeatureAllowed(const LicenseTier& tier, bool logWarning = true);
    virtual bool isFeatureAllowed(const LicenseTier& tier, core::Error* pError);
+   virtual bool checkFeatureAllowed(const LicenseTier& tier) const;
 
    virtual std::string getRestrictedText(const LicenseTier& tier) const;
    virtual std::string getSimpleRestrictedText(const LicenseTier& tier) const;
