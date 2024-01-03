@@ -37,6 +37,7 @@ function formatProject(project: IRecentProject): IRecentProject {
 test('test that missing projects are marked as such in the UI but still navigable', done => {
   const project = formatProject({
     name: 'tempproj',
+    display_name: 'tempproj',
     path: '/tmp/tempproj',
     id: 'd5de8d798ead1',
     canonical_path: '/tmp/tempproj',
