@@ -122,27 +122,60 @@ var ImageControl = (function (_super) {
             var image = { image: this.lastUsedImage, workbenches: new Map() };
             this.images.push(image);
         }
+        var imageGroups = {};
+        var addImageToGroup = function (prefix, image) {
+            if (imageGroups[prefix] !== undefined) {
+                imageGroups[prefix].push(image);
+                return;
+            }
+            imageGroups[prefix] = [image];
+        };
         for (var _i = 0, _c = this.images; _i < _c.length; _i++) {
             var val = _c[_i];
-            var option = document.createElement('option');
-            option.value = val.image;
-            option.text = val.image;
-            if (val.image === this.lastUsedImage) {
-                option.selected = true;
+            var lastSlash = val.image.lastIndexOf("/");
+            if (lastSlash === -1) {
+                addImageToGroup("", val.image);
+                continue;
             }
-            if (val.image === this.defaultImage) {
-                option.text += " (default)";
-                this.select.insertBefore(option, this.select.firstElementChild);
+            var prefix = val.image.slice(0, lastSlash);
+            addImageToGroup(prefix, val.image);
+        }
+        var groups = Object.keys(imageGroups).sort(function (a, b) {
+            return a === "" ? 1 : a.localeCompare(b);
+        });
+        var emptyGroupTitle = groups.length === 1 ? "Available images" : "Other";
+        for (var _d = 0, groups_1 = groups; _d < groups_1.length; _d++) {
+            var group = groups_1[_d];
+            var optgroup = document.createElement('optgroup');
+            optgroup.label = group === "" ? emptyGroupTitle : group;
+            imageGroups[group].sort(function (a, b) { return a.localeCompare(b); });
+            for (var _e = 0, _f = imageGroups[group]; _e < _f.length; _e++) {
+                var image = _f[_e];
+                var option = document.createElement('option');
+                option.value = image;
+                option.text = group === "" ? image : image.replace(group + "/", "");
+                if (image === this.lastUsedImage) {
+                    option.selected = true;
+                }
+                if (image === this.defaultImage) {
+                    option.selected = this.lastUsedImage === undefined;
+                    option.text += " (default)";
+                    optgroup.insertBefore(option, optgroup.firstElementChild);
+                }
+                else {
+                    optgroup.appendChild(option);
+                }
             }
-            else {
-                this.select.appendChild(option);
-            }
+            this.select.appendChild(optgroup);
         }
         if (this.allowUnknown) {
+            var optgroup = document.createElement('optgroup');
+            optgroup.label = "Custom image";
             var other = document.createElement('option');
             other.value = "other";
-            other.text = "Other...";
-            this.select.appendChild(other);
+            other.text = "Enter custom image";
+            optgroup.appendChild(other);
+            this.select.appendChild(optgroup);
             this.select.addEventListener('change', function () {
                 var _a;
                 if (_this.select.selectedIndex === _this.select.options.length - 1) {
