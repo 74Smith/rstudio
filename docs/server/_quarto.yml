@@ -231,6 +231,8 @@ website:
         contents:
           - text: "Overview"
             href: integration/index.qmd
+          - text: "Databricks"
+            href: integration/databricks.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Resource Managers"

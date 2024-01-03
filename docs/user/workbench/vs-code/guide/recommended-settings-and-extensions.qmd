@@ -85,6 +85,10 @@ The R extension provides support for the R programming language. For the extensi
 install.packages("languageserver")
 ```
 
+### [Databricks](https://open-vsx.org/extension/databricks/databricks)
+
+The Databricks extension for VS Code allows you to remotely interact with the Databricks platform. This VS Code extension can make use of [Databricks delegated credentials](../../posit-workbench/guide/databricks.qmd) if it is available and enabled for your Workbench instance.
+
 ### [Code Spell Checker](https://open-vsx.org/extension/streetsidesoftware/code-spell-checker)
 
 The Code Spell Checker extension provides basic spell checking that works with code and documents. In text-based documents like `.md` and `.qmd` files, the spell checker checks all words. In code-based documents like `.py` and `.R` files, the spell checker only checks strings and comments.

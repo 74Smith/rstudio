@@ -49,6 +49,8 @@ website:
             href: posit-workbench/guide/r.qmd
           - text: Python
             href: posit-workbench/guide/python.qmd
+          - text: Databricks
+            href: posit-workbench/guide/databricks.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"
@@ -68,6 +70,8 @@ website:
             href: rstudio-pro/guide/project-sharing.qmd
           - text: Workbench Jobs
             href: rstudio-pro/guide/workbench-jobs.qmd
+          - text: Databricks
+            href: rstudio-pro/guide/databricks.qmd
       - section: "Reference"
         contents:
           - text: FAQ
