@@ -28,18 +28,61 @@ There are several requirements for nodes within Posit Workbench clusters:
 
 The default SQLite database does not support load balanced configurations so make sure you have configured a Postgres database for the cluster. It's used to store the cluster definition and maintain the current status of the nodes. Only one load balancing cluster can exist per database.
 
-Set the config value `load-balancing-enabled=1` in the `rserver.conf` and restart the service to enable load balancing.
+Set the config value `load-balancing-enabled=1` in `rserver.conf` to turn on load balancing.
 
-When the first workbench node in the cluster is started, it will initialize the cluster in the database.
+::: callout-note
+Load balancing options are stored in a file called `load-balancer` in the config dir (default: `/etc/rstudio/load-balancer`).
+If the `load-balancer` file exists and `load-balancing-enabled` is not set in `rserver.conf`, load balancing will be enabled for compatibility with versions prior to 2023.09.
+:::
 
-The cluster data contains the communication protocol (http, https, or https no verify), the secure cookie key, and the launcher key pair. When the 2nd node comes online, its keys on the file system are automatically populated from the cluster to ensure all nodes use the same ones. If a node defines conflicting keys on the file system, an error is logged, and the system won't start until those keys are removed or the cluster is reset. There are two ways to reset the cluster:
+### Synchronize keys
 
-1.  Bring all nodes offline, then reconfigure each node. The first node that comes online will be able to update the cluster data.
-2.  Manually reset the cluster by running `rstudio-server reset-cluster` from the command line. The next node that is started, restarted, or reloaded will update the cluster data.
+When using a single node, the `secure-cookie-key` is auto-generated and stored in `/var/lib/rstudio-server/secure-cookie-key`. However, when load balancing this key must match for all nodes in the cluster.
 
-To view the nodes and their current statuses in the load balancer cluster, run the command `rstudio-server list-nodes`. This will display all nodes in the cluster, ordered by whether or not they are online and the node's ID. It shows the status, health, and last seen time for each node using the server's local time zone. When a node is Online and healthy, it updates the last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online, but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests. Failed requests to any node are routed to the next available one, but this might introduce delays in processing. If you see the "Missed check-in" status, check if the node is running. If so, check the error logs to see if there are errors related to the database when updating the last seen time.
+Create a `secure-cookie-key` file in the config directory (default `/etc/rstudio/secure-cookie-key`) and copy this file to all nodes in the cluster. If enabling load balancing on a production system with running sessions copy the existing `/var/lib/rstudio-server/secure-cookie-key` to preserve interoperability with running sessions. Otherwise, create a new `secure-cookie-key`:
+```bash
+# generate secure-cookie-key as a simple UUID
+sudo sh -c "echo `uuidgen` > /etc/rstudio/secure-cookie-key"
 
-To see just the online nodes and the sessions allocated run `rstudio-server node-status`.
+# ensure that the cookie is only readable by root
+sudo chmod 0600 /etc/rstudio/secure-cookie-key
+```
+
+If using the job launcher, also create `launcher.pem` and `launcher.pub` files and distribute them as well. See the [job launcher configuration](../job_launcher/configuration.qmd#authentication) documentation for details.
+
+When the first workbench node in the cluster is started, it will initialize the cluster in the database. The cluster data contains the communication protocol (http, https, or https no verify), the secure cookie key, and the launcher key pair. These must match for all nodes in the cluster.
+
+::: callout-note
+Changing keys requires a clean restart of all sessions and services so be careful to start services with the proper key when setting up a load balanced cluster.
+:::
+
+### Key mismatch errors
+
+If a node defines conflicting keys on the file system versus what it finds in the cluster database, an error is logged, and the system uses the `secure-cookie-key` file on the file system of the local node. This error must be resolved as it will cause conflicts when a user's requests are handled by more than one server due to load balancing. Correct the keys on the node with the errors by copying the key files from the original node used to define the cluster. Restart the rstudio-server service as well as all sessions started with a different key. If using the job launcher, restart the `rstudio-launcher` service as well.
+
+Normally, a clean restart of all nodes resets the copy of the `secure-cookie-key` in the database to match the file of the first node to start. If there are stale `online` nodes, they will prevent the keys from being updated and the key-mismatch errors may persist. In that case, reset the cluster in one of two ways:
+
+1. Select a node with the `rstudio-server` service running and run `rstudio-server reset-cluster` from the command line, then restart all services on that node. This will copy the `secure-cookie-key` from this node into the cluster database. Copy the `secure-cookie-key` from the filesystem of this node to all other nodes and restart the servers and sessions.
+2. As a last resort, to reset the keys in the cluster when rstudio-server service is not running and cannot be restarted, clear the node and cluster information using psql (replace username and database arguments):
+```
+# psql -U username database-name -c 'sql command'
+psql -U rstudio rstudio -c 'DELETE from node; DELETE from cluster;'
+```
+After resetting the keys, restart the servers and sessions.
+
+### Checking cluster status
+
+To view the nodes and their current statuses in the load balancer cluster, on a running workbench node run the shell command `rstudio-server list-nodes`. This will display all nodes in the cluster database, ordered by whether or not they are online and the node's ID. It shows the status, health, and last seen time for each node using the server's local time zone.
+
+When a node is Online and healthy, it updates its last seen time every 5 minutes. A node status of "Missed check-in" is displayed when its status is Online, but the last seen time has not been updated in 10 minutes. When a node's status is listed as "Missed check-in", other nodes will continue to try to send it requests for some period of time. 
+
+If you see the "Missed check-in" status, it may be a valid cluster node that has stopped and did not shutdown cleanly, a node that is running that cannot connect to the database, or a stale node that did not shutdown cleanly before it was removed from the cluster.
+
+If it is running, look in the rserver.log file for errors related to the database when updating the last seen time.
+
+If this is a stale node that did not shutdown cleanly, use `rstudio-server list-nodes` to find the node's ID, and use `rstudio-server delete-node`. 
+
+To see a specific node's view of the online nodes and the sessions allocated, run the command: `rstudio-server node-status`. It returns a formatted JSON object containing each online node and local session running on that node. This is the data used by the balancing algorithm for choosing where to start a new session.
 
 ### Configuring load balancing
 
@@ -141,6 +184,8 @@ The following are the requirements for the secure cookie key file:
 ### Generating a key
 
 If a secure cookie key file does not exist on a node, one will be created by Posit Workbench. Workbench looks for the secure cookie key in the default configuration file location and `/var/lib/rstudio-server/secure-cookie-key`. If a secure cookie key file does not match the key stored in the cluster, the node will not come online.
+
+This secure cookie key will also be used for encrypting and decrypting the PostgreSQL database password, if applicable. See [PostgreSQL Password Encryption](../database/configuration.qmd#postgresql-password-encryption) for more details.
 
 #### Key file location
 
