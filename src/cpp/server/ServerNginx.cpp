@@ -56,6 +56,8 @@ namespace nginx {
 
 namespace {
 
+bool s_startedWithRoot = false;
+
 bool validateRule(const std::string& rule)
 {
    // split
@@ -255,7 +257,7 @@ Error writeNginxConfigFile()
    vars["headers"] = headers.str();
 
    vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
-   if (!options.serverUser().empty() && system::effectiveUserIsRoot())
+   if (!options.serverUser().empty() && s_startedWithRoot)
    {
       // default group name to username
       std::string groupName = options.serverUser();
@@ -447,6 +449,9 @@ Error initialize()
    // since this is merly a convenience
    if (core::system::effectiveUserIsRoot())
    {
+      // keep track of whether the first init is root since privs are lowered later
+      s_startedWithRoot = true;
+
       // create directories, and update their owner to the server user
       // only the log directory is recursively chowned because it only contains
       // files within the directory that should be updated - other directories
