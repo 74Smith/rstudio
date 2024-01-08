@@ -322,9 +322,15 @@ version-badge:
 
 quarto-tiers:
   Workbench:
-    title: This feature is only available with Posit Workbench
+    title: This feature is only available with Posit Workbench.
     url: /#intended-audience
-  
+  Enhanced:
+    title: This feature is only available w/ the purcahse of the Enhanced or Advanced product tier. Click the badge for additional info.
+    url: /license_management/license_management.html#product-tiers
+  Advanced:
+    title: This feature is only available w/ purchase of the Advanced product tier. Click the badge for additional info.
+    url: /license_management/license_management.html#product-tiers
+
   pdf:
     toc: false
 
