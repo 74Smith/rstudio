@@ -3,7 +3,9 @@ title: "Databricks in RStudio Pro"
 ---
 {{< tier Advanced >}}
 
-Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth delegated credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
+Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for [managed Databricks OAuth credentials](../../posit-workbench/guide/databricks.html) and a dedicated pane in the RStudio Pro IDE.
+
+After starting a session with Workbench-managed credentials, the Databricks pane in RStudio will display available clusters and their metadata.
 
 If the pane is not visible even if an administrator has already enabled Databricks, please confirm that all panes are visible, that the Databricks pane is in the expected pane section via Global Options, and then restart the session.
 
@@ -68,15 +70,14 @@ A pop-up window displays with the cluster ID prefilled. Then, choose to test the
 
 ## Using PATs
 
-The recommended and preferred option for authentication on Workbench is to make use of Databricks delegated credentials. It is important to not use manually created environment variables in sessions that are making use of Workbench's authentication passthrough, as it can lead to inconsistent behavior due to token refresh. 
+We strongly recommend using Workbench-managed Databricks credentials, but the Databricks pane can also be used with Databricks PATs (personal access tokens) by setting the correct environment variables.
 
-In sessions or an environment without Databricks delegated credentials configured, the Databricks pane can be used with PATs (Personal Access Tokens) in a `.Renviron` file.
+For example, using an `.Renviron` file:
 
-Required environment variables:
-```bash
+```{.bash filename=".Renviron"}
 # Host must be HTTPS connection for starting/stopping clusters
 DATABRICKS_HOST="Enter here your Workspace URL"
 DATABRICKS_TOKEN="Enter here your personal token"
 ```
 
-If neither of Databricks delegated credentials or environment variables are found, the Databricks pane will display a warning that the required credentials cannot be discovered.
+If neither Workbench-managed Databricks credentials nor PAT environment variables are found, the Databricks pane will display a warning.
