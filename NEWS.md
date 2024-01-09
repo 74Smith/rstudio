@@ -2,10 +2,8 @@
 
 ### New
 #### RStudio
-- Updated GWT to version 2.10.0 (#11505)
-- Updated Electron to version 28.0.0 (#14055)
 - RStudio Desktop on Windows and Linux supports auto-hiding the menu bar. (#8932)
-- The GWT code can now be built with JDKs > 11 (#11242)
+- RStudio's GWT sources can now be built with JDKs > 11 (#11242)
 - R projects can be given a custom display name in Project Options (#1909)
 
 #### Posit Workbench
@@ -19,6 +17,14 @@
 - Fixed current Git branch not always showing correctly in external editor windows (#14029)
 - Fixed tooltip to show correct keyboard shortcut when hovering over URLs in the editor (#12504)
 - Fixed Save As dialog on Windows not showing Save As Type field when extensions are hidden (#12965)
+- Fixed GitHub Copilot project preferences not showing correct status message (#14064)
+- Fixed an issue where Quarto chunk option completions were not displayed at the start of a comment (#14074)
+- Fixed an issue where pipes containing a large number of comments were not indented correctly (#12674)
 
 #### Posit Workbench
 -
+
+### Dependencies
+- Updated GWT to version 2.10.0 (#11505; Desktop + Server)
+- Updated Electron to version 28.0.0 (#14055; Desktop)
+
