@@ -71,7 +71,7 @@ $ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rh
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## RHEL/CentOS 7 / Amazon Linux 2"
+## RHEL/CentOS 7 / Amazon Linux 2
 ```bash
 $ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
