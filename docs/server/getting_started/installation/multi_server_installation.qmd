@@ -286,18 +286,23 @@ See [Launcher Configuration](../../job_launcher/configuration.qmd) for all confi
 
 Before creating the database configuration file, determine whether you'll be authenticating Workbench with the PostgreSQL server via password or SSL certificate authorization.
 
+Run the appropriate bash snippet in a shell to generate or append to `/etc/rstudio/database.conf`, then distribute both this file and the secure-cookie-key file to all nodes in the cluster.
+
+
 ##### For password authorization
 
 ```bash
 # Replace the variables with the appropriate value for your database
-POSTGRES_HOST="<REPLACE-WITH-YOUR-VALUE>"
-POSTGRES_DB="<REPLACE-WITH-YOUR-VALUE>"
-POSTGRES_USER="<REPLACE-WITH-YOUR-VALUE>"
-POSTGRES_PASSWORD="<REPLACE-WITH-YOUR-VALUE>"
+POSTGRES_HOST="localhost"
+POSTGRES_DB="rstudio"
+POSTGRES_USER="rstudio"
+POSTGRES_PASSWORD="<plain-text-password>"
+
+POSTGRES_PASSWORD_ENCRYPTED=$(echo $POSTGRES_PASSWORD | sudo rstudio-server encrypt-password)
 
 sudo tee -a /etc/rstudio/database.conf <<EOF
 provider=postgresql
-password=${POSTGRES_PASSWORD}
+password=${POSTGRES_PASSWORD_ENCRYPTED}
 connection-uri=postgresql://${POSTGRES_USER}@${POSTGRES_HOST}:5432/${POSTGRES_DB}?sslmode=allow
 EOF
 ```
