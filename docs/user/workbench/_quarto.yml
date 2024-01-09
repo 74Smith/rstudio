@@ -176,4 +176,9 @@ format:
     toc: true
 
 quarto-tiers:
-  tier: all
+  Enhanced:
+    title: This feature is only available with the purchase of the Enhanced or Advanced product tier. Click the badge for additional info.
+    url: https://docs.posit.co/ide/server-pro/license_management/license_management.html#product-tiers
+  Advanced:
+    title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
+    url: https://docs.posit.co/ide/server-pro/license_management/license_management.html#product-tiers
