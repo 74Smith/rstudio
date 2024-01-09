@@ -58,7 +58,7 @@ pipeline {
         sh "snyk code test ${TMP_SNYK_PATH} | sed '/^Testing/d' | sed '/./,\$!d' > ${TMP_SNYK_PATH}/output.txt"
         script {
           text = sh(returnStdout: true, script: "jq -Rs . ${TMP_SNYK_PATH}/output.txt")
-          utils.postReviewComment(text)
+          utils.postReviewCheck('snyk-code-check', 'Snyk static code scan', 'Snyk static code analysis output', text)
         }
         sh "rm -r ${TMP_SNYK_PATH}"
       }
