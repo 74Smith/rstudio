@@ -36,4 +36,4 @@ This means you will continue to have full access to all of the features accordin
 
 **How do I check the status of my current license?**
 
-To check the status of your currrent license, use the [license status command](license_status.qmd).
+To check the status of your current license, use the [license status command](license_status.qmd).
