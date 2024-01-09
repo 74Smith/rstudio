@@ -262,7 +262,7 @@ boolean postReviewComment(String comment) {
   return true
 }
 
-boolean postReviewCheck(String, name, String title, String summary, String content) {
+boolean postReviewCheck(String name, String title, String summary, String content) {
   if (!env.GIT_BRANCH) { return false }
   if (!env.GIT_BRANCH.startsWith('PR-')) { return false }
 
@@ -271,11 +271,11 @@ boolean postReviewCheck(String, name, String title, String summary, String conte
   prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 
   strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '')
-  output = """{
+  output = $/{
     "title": "${title}",
     "summary": "${summary}",
     "text": "${strippedQuotes}"
-  }"""
+  }/$
 
   sh 'curl -L ' +
     '-X POST ' +
