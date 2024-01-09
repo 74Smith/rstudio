@@ -271,11 +271,7 @@ boolean postReviewCheck(String name, String title, String summary, String conten
   prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 
   strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '')
-  output = $/{
-    "title": "${title}",
-    "summary": "${summary}",
-    "text": "${strippedQuotes}"
-  }/$
+  output = $/{"title": "${title}", "summary": "${summary}", "text": "${strippedQuotes}"}/$
 
   sh 'curl -L ' +
     '-X POST ' +
