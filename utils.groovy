@@ -275,7 +275,7 @@ boolean postReviewCheck(String, name, String title, String summary, String conte
     "title": "${title}",
     "summary": "${summary}",
     "text": "${strippedQuotes}"
-  """
+  }"""
 
   sh 'curl -L ' +
     '-X POST ' +
