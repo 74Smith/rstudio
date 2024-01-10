@@ -279,7 +279,7 @@ boolean postReviewCheck(String name, String title, String summary, String conten
     '-H "Authorization: token ${GITHUB_LOGIN_PSW}" ' +
     '-H "X-GitHub-Api-Version: 2022-11-28" ' +
     '-H "Content-Type: application/json" ' +
-    "-d '{\"status\": \"completed\", \"output\": \"${output}\", \"name\": \"${name}\", \"head_sha\": \"${GIT_COMMIT}\"}' " +
+    "-d '{\"status\": \"completed\", \"output\": ${output}, \"name\": \"${name}\", \"head_sha\": \"${GIT_COMMIT}\"}' " +
     "${prApiUrl}"
 
   return true
