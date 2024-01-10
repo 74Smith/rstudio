@@ -53,31 +53,11 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
       // If there are more, we'll need to support adding a "page" for each
       // databricks connection option in the dialog.
       info_ = context.getConnectionsItem(0);
-
-      // [depends on sparklyr/pysparklyr]
-      // TODO: remove code related to this check once pysparklyr is available on CRAN
-      // Until a version of pysparklyr implementing the IDE Connections Contract for
-      // Databricks Connect is available on CRAN, a user will need to manually install
-      // pysparklyr via `remotes::install_github("mlverse/pysparklyr", ref = "main")`.
-      // If the user is not aware of this, we'll use a hardcoded snippet so that they
-      // are still able to connect, but without the pysparklyr enhancements.
-      usingPysparklyr_ = info_.getPackage().equals("pysparklyr");
-
-      if (!usingPysparklyr_) {
-         info_.setSnippet("library(sparklyr)\n" + //
-            "sc <- spark_connect(method = \"databricks_connect\", cluster_id = \"${1: Cluster ID}\")");
-         initialKeyValues_.put("Cluster ID", params.getClusterId());
-      }
    }
 
    @Override
    protected Widget createMainWidget()
    {
-      if (!usingPysparklyr_) {
-         snippetContents_ = new NewConnectionSnippetHost();
-         snippetContents_.onBeforeActivate(null, info_, initialKeyValues_);
-         return snippetContents_;
-      }
       contents_ = new NewConnectionShinyHost();
       contents_.onBeforeActivate(null, info_);
       return contents_;
@@ -86,9 +66,6 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    @Override
    protected ConnectionOptions collectInput()
    {
-      if (!usingPysparklyr_) {
-         return snippetContents_.collectInput();
-      }
       return contents_.collectInput();
    }
 
@@ -97,15 +74,6 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    {
       super.onDialogShown();
 
-      if (!usingPysparklyr_) {
-         HelpLink helpLink = new HelpLink(
-            constants_.databricksUsingDatabricksConnect("Databricks Connect (DBR 13+)"),
-            "https://spark.rstudio.com/deployment/databricks-spark-connect.html#databricks-connect-ml-13",
-            false,
-            false);
-         addLeftWidget(helpLink);
-         return;
-      }
       if (info_.getHelp() != null)
       {
          HelpLink helpLink = new HelpLink(
@@ -123,17 +91,10 @@ public class DatabricksConnectionDialog extends ModalDialog<ConnectionOptions>
    {
       super.onUnload();
 
-      if (!usingPysparklyr_) {
-         return;
-      }
       // Quit the shiny app when the dialog is closing to avoid
       // keeping the R session busy.
       contents_.onDeactivate(null);
    }
-
-   private boolean usingPysparklyr_;
-   private HashMap<String, String> initialKeyValues_ = new HashMap<>();
-   private NewConnectionSnippetHost snippetContents_;
 
    private NewConnectionShinyHost contents_;
    private NewConnectionInfo info_;
