@@ -3,6 +3,7 @@ title: "Configuration"
 aliases:
    - /load-balancing.html#lb-configuration
 ---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 There are several requirements for nodes within Posit Workbench clusters:
 

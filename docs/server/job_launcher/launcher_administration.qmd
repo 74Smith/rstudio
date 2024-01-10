@@ -3,6 +3,7 @@ title: "Launcher Administration"
 aliases:
   - /job-launcher.html#launcher-administration
 ---
+{{< tier Workbench >}}
 
 ### Running the Launcher
 

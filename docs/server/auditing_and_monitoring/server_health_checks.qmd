@@ -3,6 +3,7 @@ title: "Server Health Checks"
 aliases:
   - /auditing-and-monitoring.html#server-health-checks
 ---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 ### Enabling health checks
 

@@ -3,6 +3,7 @@ title: "Kubernetes Plugin"
 aliases:
   - /job-launcher.html#kubernetes-plugin
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 The Kubernetes Job Launcher Plugin provides the capability to launch executables on a Kubernetes cluster.
 

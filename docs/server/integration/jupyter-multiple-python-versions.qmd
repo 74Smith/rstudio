@@ -1,6 +1,7 @@
 ---
 title: "Using Multiple Python Versions and Environments with Posit Workbench and Jupyter Notebooks"
 ---
+{{< tier Workbench >}}
 
 ## Overview
 

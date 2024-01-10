@@ -5,6 +5,7 @@ aliases:
   - /r_versions/managing_upgrades.html
   - /r_versions/managing_upgrades
 ---
+{{< tier Workbench >}}
 
 There are various ways to handle upgrades to new versions of R ranging from allowing each user to control exactly when they upgrade all the way to forcing everyone to upgrade all at once. 
 

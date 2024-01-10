@@ -1,6 +1,7 @@
 ---
 title: "Databricks in RStudio Pro"
 ---
+{{< tier Advanced >}}
 
 Posit Workbench includes an integration with Databricks, including authentication and authorization with Databricks OAuth delegated credential passthrough for both AWS or Azure services. After starting a session with Databricks credential passthrough, the Databricks pane in RStudio will display available clusters and their metadata.
 

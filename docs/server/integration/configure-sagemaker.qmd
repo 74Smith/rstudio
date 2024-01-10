@@ -1,6 +1,7 @@
 ---
 title: Configure RStudio on SageMaker
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 These steps provide a guide for configuring RStudio on SageMaker to use Posit Connect and Posit Package Manager.
 

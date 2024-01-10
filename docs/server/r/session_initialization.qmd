@@ -5,6 +5,7 @@ aliases:
   - /r_versions/session_initialization.html
   - /r_versions/session_initialization
 ---
+{{< tier Workbench >}}
 
 In the preceding sections, we described how to allow the server to discover multiple versions of R to be used by the user. The R environment is loaded before the RStudio Pro Sessions begins execution, and several files are executed along the way that can cause problems with your R Environment if any variables are incorrectly set.
 

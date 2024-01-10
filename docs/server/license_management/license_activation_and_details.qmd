@@ -6,6 +6,7 @@ aliases:
   - /license-management.html#license-details
   - /index.html#activation
 ---
+{{< tier Workbench >}}
 
 After purchasing a license to Posit Workbench, you'll receive a license key or license file that can be used to activate the license on a given system.
 

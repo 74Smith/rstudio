@@ -5,6 +5,7 @@ aliases:
   - /r_versions/using_multiple_versions_of_r.html
   - /r_versions/using_multiple_versions_of_r
 ---
+{{< tier Workbench >}}
 
 :::{.callout-note}
 This section of docs applies to RStudio Pro only.
