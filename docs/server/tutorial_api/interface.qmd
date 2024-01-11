@@ -3,6 +3,7 @@ title: "Interface"
 aliases:
    - /tutorial-api.html#interface
 ---
+{{< tier Workbench >}}
 
 You can access the Tutorial API by including `rstudio.js` within your host page. This will enable you to instantiate an **RStudio** object that has a connection to the RStudio Pro IDE within an iframe. For example, if the IDE were hosted in an iframe as follows:
 

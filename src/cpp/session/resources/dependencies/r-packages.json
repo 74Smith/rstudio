@@ -191,7 +191,7 @@
             "source": false
         },
         "pysparklyr": {
-            "version": "0.1.0",
+            "version": "0.1.2",
             "location": "cran",
             "source": false
         },
@@ -286,7 +286,7 @@
             "source": false
         },
         "sparklyr": {
-            "version": "1.8.3",
+            "version": "1.8.4",
             "location": "cran",
             "source": false
         },

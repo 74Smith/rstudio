@@ -3,7 +3,7 @@ title: "Auditing and Monitoring"
 aliases:
   - /auditing-and-monitoring.html
 ---
-{{< tier Workbench >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 ## Overview
 

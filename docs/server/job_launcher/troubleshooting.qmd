@@ -4,6 +4,7 @@ aliases:
   - /job-launcher.html#launcher-troubleshooting
   - /job-launcher.html#job-launcher-troubleshooting
 ---
+{{< tier Workbench >}}
 
 ### Troubleshooting
 

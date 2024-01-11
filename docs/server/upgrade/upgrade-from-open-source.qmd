@@ -3,6 +3,7 @@ title: "Upgrade RStudio Server to Workbench"
 aliases:
   - /upgrade.html#upgrade
 ---
+{{< tier Workbench >}}
 
 These instructions describe how to upgrade RStudio Server (Open Source) to Posit Workbench.
 

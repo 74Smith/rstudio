@@ -3,6 +3,7 @@ title: "Local Plugin"
 aliases:
   - /job-launcher.html#local-plugin
 ---
+{{< tier Workbench >}}
 
 The Local Job Launcher Plugin provides the capability to launch executables on the local machine (same machine that the Launcher is running on). It also provides the capability of running arbitrary PAM profiles. All of the sandboxing capability is provided via `rsandbox`.
 

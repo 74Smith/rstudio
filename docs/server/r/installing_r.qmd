@@ -5,6 +5,7 @@ aliases:
   - /r_versions/installing_r.html
   - /r_versions/installing_r
 ---
+{{< tier Workbench >}}
 
 We recommend installing multiple versions of R because an environment with multiple
 versions of R helps provide a stable, reproducible environment for your R

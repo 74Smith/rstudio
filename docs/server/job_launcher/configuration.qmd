@@ -3,6 +3,7 @@ title: "Launcher Configuration"
 aliases:
   - /job-launcher.html#launcher-configuration
 ---
+{{< tier Workbench >}}
 
 By default, a fresh installation of Posit Workbench comes with the Job Launcher and the Local Plugin enabled. No additional configuration is necessary to enable the use of Launcher Sessions or Workbench Jobs with the Local Plugin. If you wish to enable another Launcher Plugin to integrate with a container orchestration system (e.g., Kubernetes) or a batch processing system (e.g., Slurm), configuration changes will be necessary. Additionally, if you wish to enable load balancing for your Posit Workbench installation there will be some extra configuration considerations. See the [Launcher Considerations section of the Load Balancing chapter](../load_balancing/configuration.html#launcher-considerations) for more information.
 

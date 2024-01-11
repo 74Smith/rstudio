@@ -1,6 +1,7 @@
 ---
 title: "Installing Python"
 ---
+{{< tier Workbench >}}
 
 ## Installing Python
 

@@ -3,7 +3,7 @@ title: "Load Balancing"
 aliases:
   - /load-balancing.html
 ---
-{{< tier Workbench >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 ## Overview
 

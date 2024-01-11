@@ -3,6 +3,7 @@ title: "Auditing Configuration"
 aliases:
   - /auditing-and-monitoring.html#auditing-configuration
 ---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 ### R console auditing
 

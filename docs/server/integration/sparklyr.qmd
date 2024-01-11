@@ -1,6 +1,7 @@
 ---
 title: "Integrate Workbench with Spark and sparklyr"
 ---
+{{< tier Workbench >}}
 
 [sparklyr](https://spark.rstudio.com) is an R interface for Apache Spark that
 allows you to install and connect to Spark, filter and aggregate datasets using

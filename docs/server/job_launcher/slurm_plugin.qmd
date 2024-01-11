@@ -4,6 +4,8 @@ aliases:
   - /job-launcher.html#slurm-plugin
 ---
 
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
 The Slurm Job Launcher Plugin provides the capability to launch executables on a Slurm cluster.
 
 ### Configuration
