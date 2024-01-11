@@ -62,12 +62,12 @@ pipeline {
 
   parameters {
     string(name: 'COMMIT_HASH', defaultValue: '')
-    string(name: 'RSTUDIO_VERSION',  defaultValue: '1.1.0', description: 'RStudio Version')
+    string(name: 'RSTUDIO_VERSION',  defaultValue: '2024.04.0', description: 'Posit Workbench calendar version')
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
     string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
     booleanParam(name: 'FORCE_BUILD', defaultValue: false, description: 'Force all docs to build, even if there are not any changes')
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'If TRUE uploads the documents, otherwise only builds. Defaults to false')
-    booleanParam(name: 'IS_MAIN_BRANCH', defaultValue: true, description: 'If TRUE uploads the documents to /daily, otherwise uploads to <RSTUDIO_VERSION>/daily. Defaults to true')
+    booleanParam(name: 'RELEASE', defaultValue: false, description: 'If TRUE, these docs will be copied to the default unversioned release URLs. Defaults to false')
   }
 
   environment {
@@ -178,9 +178,17 @@ pipeline {
               expression { return params.PUBLISH }
             }
             steps {
-              withAWS(role: 'ide-build') {
-                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
-                s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}")
+              script {
+                withAWS(role: 'ide-build') {
+                  s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}/${docVars[FLAVOR]['revision']}")
+                  s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}/${DOCS_VERSION}")
+                }
+              
+                if (params.RELEASE) {
+                  withAWS(role: 'ide-build') {
+                    s3Upload(file:"${docVars[FLAVOR]['uploadSrc']}", bucket:"${DOCS_S3_BUCKET}", path: "${docVars[FLAVOR]['uploadDst']}")
+                  }
+                }
               }
             }
           }
