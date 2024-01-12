@@ -262,7 +262,7 @@ boolean postReviewComment(String comment) {
   return true
 }
 
-boolean postReviewCheck(String name, String title, String summary, String content) {
+boolean postReviewCheck(String name, String status, String title, String summary, String content) {
   if (!env.GIT_BRANCH) { return false }
   if (!env.GIT_BRANCH.startsWith('PR-')) { return false }
 
@@ -279,7 +279,7 @@ boolean postReviewCheck(String name, String title, String summary, String conten
     '-H "Authorization: token ${GITHUB_LOGIN_PSW}" ' +
     '-H "X-GitHub-Api-Version: 2022-11-28" ' +
     '-H "Content-Type: application/json" ' +
-    "-d '{\"conclusion\": \"success\", \"output\": ${output}, \"name\": \"${name}\", \"head_sha\": \"${GIT_COMMIT}\"}' " +
+    "-d '{\"conclusion\": \"${status}\", \"output\": ${output}, \"name\": \"${name}\", \"head_sha\": \"${GIT_COMMIT}\"}' " +
     "${prApiUrl}"
 
   return true
