@@ -248,6 +248,8 @@ website:
                 href: integration/jupyter-ha.qmd
               - text: "Slurm"
                 href: integration/jupyter-slurm.qmd
+              - text: "Kubernetes"
+                href: integration/jupyter-kubernetes.qmd
           - section: "Spark"
             contents:
               - text: "Sparklyr" 
