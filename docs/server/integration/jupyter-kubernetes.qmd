@@ -1,6 +1,7 @@
 ---
 title: Integrate Workbench with Jupyter Notebook, Launcher, and Kubernetes
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 These steps describe how to set up Workbench installed outside a Kubernetes cluster to launch Jupyter Notebook and JupyterLab sessions into a Kubernetes cluster.
 
