@@ -131,8 +131,6 @@ class DatabricksConfig
    core::Error addInstance(DatabricksInstance& instance);
    void configureOidcEndpoints(
        ConfigureOidcEndpointsOperation configureOidcEndpoints);
-   bool getInstanceScopes(const std::string& issuer,
-                          std::string* pScopes) const;
    const DatabricksInstances& getInstances() const;
    core::json::Array toJson(AuthenticatedPredicate isInstanceAuthenticated) const;
 

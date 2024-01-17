@@ -234,51 +234,32 @@ void handleListDatabricksInstances(const std::string& username,
        [&username, &connection](const DatabricksInstance& instance)
    {
       const std::string issuer = instance.url + "/oidc";
-      std::set<std::string> scopes = instance.scopes;
-      if (scopes.empty())
-      {
-         scopes = {"all-apis", "offline_access"};
-      }
-      const std::string scope = boost::algorithm::join(scopes, " ");
-
+      std::string scope; // Accept any scope.
       std::string token, refreshToken;
       boost::posix_time::ptime expiry;
       bool exists = false;
       Error error = oauthToken(username,
                                issuer,
-                               scope,
+                               &scope,
                                &token,
                                &refreshToken,
                                &expiry,
                                &exists,
                                connection);
-      bool authenticated = false;
       if (error)
       {
          LOG_ERROR(error);
-         authenticated = false;
+         return false;
       }
       else if (!exists)
       {
-         authenticated = false;
+         return false;
       }
-      else
-      {
-         authenticated =
-             expiry > boost::posix_time::second_clock::universal_time();
-      }
-
-      return authenticated;
+      return expiry > boost::posix_time::second_clock::universal_time();
    };
 
    response.setField("instances", config().toJson(isInstanceAuthenticated));
    json::setJsonRpcResponse(response, pResponse);
-}
-
-bool getDatabricksInstanceScopes(const std::string& instanceUrl,
-                                 std::string* pScopes)
-{
-   return config().getInstanceScopes(instanceUrl, pScopes);
 }
 
 Error initialize()

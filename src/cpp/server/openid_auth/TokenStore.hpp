@@ -71,7 +71,7 @@ core::Error registerOAuthToken(const std::string& username,
 
 core::Error oauthToken(const std::string& username,
                        const std::string& issuer,
-                       const std::string& scope,
+                       std::string* scope,
                        std::string* token,
                        std::string* refreshToken,
                        boost::posix_time::ptime* expiry,

@@ -33,9 +33,6 @@ void handleListDatabricksInstances(const std::string& username,
                                    core::http::Response* pResponse,
                                    boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
-bool getDatabricksInstanceScopes(const std::string& instanceUrl,
-                                 std::string* pScopes);
-
 core::Error initialize();
 bool reloadConfiguration();
 
