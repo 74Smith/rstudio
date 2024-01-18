@@ -438,6 +438,11 @@ private:
    // if any of the underlying files change then fulfill all pending requests
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
    {
+      if (server().stopping())
+      {
+         return;
+      }
+
       // Certain file changes to the active session state need to trigger an model
       // update - such as 'running', 'activity_state', projects opened etc.
       // Note that the polling interval for model file updates is 200ms, so a
@@ -447,25 +452,32 @@ private:
          boost::posix_time::milliseconds(200);
 
       std::lock_guard<std::mutex> guard(mutex_);
-      scheduleRequestsAfter(guard, after);
+      // passing modelChanged = true here to avoid a 30s wait if we are processing a model update now
+      scheduleRequestsAfter(guard, after, true);
    }
 
 
    void invalidateModel()
    {
+      if (server().stopping())
+      {
+         return;
+      }
       fulfillRequestsNow();
    }
 
    void fulfillRequestsNow()
    {
       std::lock_guard<std::mutex> guard(mutex_);
-      scheduleRequestsAfter(guard, boost::posix_time::min_date_time);
+      // like above in onModelFilesChanged, passing modelChanged = true
+      scheduleRequestsAfter(guard, boost::posix_time::min_date_time, true);
    }
 
    // Accessing the deadline_timer is not thread-safe, so this method must be
    // called inside a lock.
    void scheduleRequestsAfter(const std::lock_guard<std::mutex>& guard,
-                              const boost::posix_time::ptime& expiry)
+                              const boost::posix_time::ptime& expiry,
+                              const bool modelChanged)
    {
       if (expiry != boost::posix_time::min_date_time)
       {
@@ -479,27 +491,34 @@ private:
             return;
          }
       }
+      if (server().stopping())
+      {
+         return;
+      }
       timer_.expires_at(expiry); // Sends operation_aborted to existing handlers.
       timer_.async_wait([=](const boost::system::error_code& error)
       {
          if (error == boost::asio::error::operation_aborted)
             return;
 
-         fulfillRequests();
+         fulfillRequests(modelChanged);
       });
    }
 
-   void fulfillRequests()
+   void fulfillRequests(bool modelChanged)
    {
       {
          // Only start one fulfillment at a time.
          std::lock_guard<std::mutex> guard(mutex_);
          if (flushInProgress_ || pendingRequests_.empty() || !requestsInProcess_.empty())
          {
-            // When there's a request in progress, or the homepage has no open poll request,
-            // there's no guarantee it picked up the change that caused this request.
-            // Setting this flag causes another immediate poll when the current one completes.
-            needsImmediateRefresh_ = true;
+            if (modelChanged)
+            {
+               // When there's a request in progress, or the homepage has no open poll request,
+               // there's no guarantee it picked up the change that caused this request.
+               // Setting this flag causes another immediate poll when the current one completes.
+               needsImmediateRefresh_ = true;
+            }
             return;
          }
 
@@ -507,6 +526,11 @@ private:
          requestsInProcess_.swap(pendingRequests_);
          flushInProgress_ = true;
          needsImmediateRefresh_ = false;
+      }
+
+      if (server().stopping())
+      {
+         return;
       }
 
       // We can safely assume that there is at least one pending request at this
@@ -595,11 +619,10 @@ private:
 
    void logModelJsonDebug(const json::Object &modelJson)
    {
-// Unfortunate macro definition collides with the logging variable
-#undef DEBUG
-      if (!log::isLogLevel(log::LogLevel::DEBUG))
+      if (!log::isLogLevel(log::LogLevel::DEBUG_LEVEL))
          return;
 
+      std::lock_guard<std::mutex> guard(debugMutex_);
       if (!s_lastModelJsonSet)
       {
          LOG_DEBUG_MESSAGE("Returning initial homepage model: " + modelJson.writeFormatted());
@@ -695,7 +718,8 @@ private:
    {
       std::lock_guard<std::mutex> guard(mutex_);
       pendingRequests_.push_back(pConnection);
-      scheduleRequestsAfter(guard, after);
+      // passing modelChanged=false to not trigger an extra immediate refresh if one is in progress
+      scheduleRequestsAfter(guard, after, false);
    }
 
    void flushRequestsInProcess(json::Object modelJson)
@@ -738,7 +762,8 @@ private:
       {
          LOG_DEBUG_MESSAGE("Scheduling another model update in: " + std::to_string(delay) + "s");
          boost::posix_time::ptime scheduleTime = getFulfillTime(delay);
-         scheduleRequestsAfter(guard, scheduleTime);
+         // passing modelChanged=false to not trigger an extra immediate refresh if one is in progress
+         scheduleRequestsAfter(guard, scheduleTime, false);
       }
    }
 
@@ -975,10 +1000,15 @@ private:
    std::atomic<double> lastUpdate_;
    std::vector<boost::shared_ptr<http::AsyncConnection> > pendingRequests_;
    std::vector<boost::shared_ptr<http::AsyncConnection> > requestsInProcess_;
+   // Used to coordinate incoming requests and model refreshes including access to these fields:
+   //      pendingRequests, requestsInProcess, flushInProgress, needsImmediateRefresh
    std::mutex mutex_;
    bool flushInProgress_;
    bool needsImmediateRefresh_;
    boost::asio::deadline_timer timer_;
+
+   // Used when debug logging to prevent two update model requests from running at the same time
+   std::mutex debugMutex_;
 };
 
 ModelRequestManager& modelRequestManager()
