@@ -19,8 +19,8 @@ module.exports = {
   extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended'],
 
   rules: {
-    'no-empty-function': 1, // will only show a warning
-    '@typescript-eslint/no-empty-function': 1,
+    'no-empty-function': ['warn', { 'allow': ['constructors'] }],
+    '@typescript-eslint/no-empty-function': ['warn', { 'allow': ['constructors'] }],
 
     indent: ['error', 2, { SwitchCase: 1 }],
     quotes: ['error', 'single', { avoidEscape: true }],
