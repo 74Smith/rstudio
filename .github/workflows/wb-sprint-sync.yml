@@ -29,7 +29,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.generate_token.outputs.token }}
           ORGANIZATION: rstudio
-          PROJECT_NUMBER: 154
+          PROJECT_NUMBER: 92
         run: |
           gh api graphql -f query='
             query($org: String!, $number: Int!) {
