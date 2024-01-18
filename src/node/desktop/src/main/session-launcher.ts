@@ -149,39 +149,6 @@ export class SessionLauncher {
     private filename: FilePath,
     private appLaunch: ApplicationLaunch,
   ) {
-    const splashDelay = process.env.RS_SPLASH_DELAY ? parseInt(process.env.RS_SPLASH_DELAY) : 500;
-    if (process.env.RS_NO_SPLASH) {
-      this.showSplash = false;
-    }
-
-    // don't show splash screen if started using --run-diagnostics
-    if (appState().runDiagnostics) {
-      this.showSplash = false;
-    }
-
-    // must check showSplash before and after the timeout
-    // before to determine if the timeout is required
-    // after to determine if the main window is ready to show
-    if (splashDelay > 0 && this.showSplash) {
-      setTimeoutPromise(splashDelay)
-        .then(() => {
-          if (this.showSplash) {
-            this.splash = new BrowserWindow({
-              width: 250,
-              height: 250,
-              frame: false,
-              transparent: true,
-              center: true,
-              resizable: false,
-              show: false,
-            });
-
-            this.splash.loadURL(SPLASH_WEBPACK_ENTRY).catch((err: unknown) => logger().logError(err));
-            this.splash.show();
-          }
-        })
-        .catch((err) => logger().logError(err));
-    }
   }
 
   launchFirstSession(installPath: FilePath, devMode: boolean): void {
@@ -236,18 +203,6 @@ export class SessionLauncher {
     ElectronDesktopOptions().restoreMainWindowBounds(this.mainWindow.window);
 
     logger().logDiagnostic('\nConnected to R session, attempting to initialize...\n');
-
-    // TODO - reimplement
-    // pMainWindow_->connect(pAppLaunch_,
-    //                       SIGNAL(openFileRequest(QString)),
-    //                       pMainWindow_,
-    //                       SLOT(openFileInRStudio(QString)));
-    // pMainWindow_->connect(&activation(),
-    //                       SIGNAL(licenseLost(QString)),
-    //                       pMainWindow_,
-    //                       SLOT(onLicenseLost(QString)));
-    // pMainWindow_->connect(&activation(), &DesktopActivation::updateLicenseWarningBar,
-    //                       pMainWindow_, &MainWindow::onUpdateLicenseWarningBar);
 
     // On Windows, we have to close the log file when running diagnostics or diagnostics.exe
     // fails to inject the log contents into the diagnostics report due to access-denied due
@@ -521,7 +476,44 @@ export class SessionLauncher {
     }
   }
 
+  private showSplashScreen() {
+    const splashDelay = process.env.RS_SPLASH_DELAY ? parseInt(process.env.RS_SPLASH_DELAY) : 500;
+    if (process.env.RS_NO_SPLASH) {
+      this.showSplash = false;
+    }
+
+    // don't show splash screen if started using --run-diagnostics
+    if (appState().runDiagnostics) {
+      this.showSplash = false;
+    }
+
+    // must check showSplash before and after the timeout
+    // before to determine if the timeout is required
+    // after to determine if the main window is ready to show
+    if (splashDelay > 0 && this.showSplash) {
+      setTimeoutPromise(splashDelay)
+        .then(() => {
+          if (this.showSplash) {
+            this.splash = new BrowserWindow({
+              width: 250,
+              height: 250,
+              frame: false,
+              transparent: true,
+              center: true,
+              resizable: false,
+              show: false,
+            });
+
+            this.splash.loadURL(SPLASH_WEBPACK_ENTRY).catch((err: unknown) => logger().logError(err));
+            this.splash.show();
+          }
+        })
+        .catch((err) => logger().logError(err));
+    }
+  }
+ 
   private onLaunchFirstSession(): void {
+    this.showSplashScreen();
     const error = this.launchFirst();
     if (error) {
       logger().logError(error);
