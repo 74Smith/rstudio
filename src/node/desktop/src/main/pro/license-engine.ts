@@ -76,7 +76,7 @@ export class LicenseEngine extends EventEmitter {
   detectLicense() {
     this.licenseInvoker
       .runLicenseJSONCommand('get-verify')
-      .then(({ json, code }) => {
+      .then(({ json, message, code }) => {
         const licenseState = licenseStateFromJsonString(JSON.stringify(json));
         switch (code) {
           case LicError.OK:
@@ -87,7 +87,7 @@ export class LicenseEngine extends EventEmitter {
             this.checkForLicenseKey();
             break;
           default:
-            this.emitLaunchError();
+            this.emitLaunchError(message);
         }
       })
       .catch((err) => {
