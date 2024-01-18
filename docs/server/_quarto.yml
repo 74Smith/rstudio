@@ -244,6 +244,8 @@ website:
             href: integration/index.qmd
           - text: "Databricks"
             href: integration/databricks.qmd
+          - text: "Snowflake"
+            href: integration/snowflake.qmd
           - text: "Reticulate"
             href: integration/reticulate.qmd
           - section: "Resource Managers"
