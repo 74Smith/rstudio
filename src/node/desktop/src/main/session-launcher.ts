@@ -521,7 +521,6 @@ export class SessionLauncher {
     }
   }
 
-
   private onLaunchFirstSession(): void {
     const error = this.launchFirst();
     if (error) {
