@@ -21,7 +21,6 @@ import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.js.JsUtil;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 
 import java.util.*;
@@ -68,7 +67,7 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       tabSet1.push(PaneManager.BUILD_PANE);
       tabSet1.push(PaneManager.VCS_PANE);
       tabSet1.push(PaneManager.TUTORIAL_PANE);
-      if (!Desktop.isDesktop())
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled())
       {
          tabSet1.push(PaneManager.DATABRICKS_PANE);
       }
@@ -118,7 +117,7 @@ public class PaneConfig extends UserPrefsAccessor.Panes
               PaneManager.VCS_PANE, PaneManager.TUTORIAL_PANE, PaneManager.VIEWER_PANE,
               PaneManager.DATABRICKS_PANE, PaneManager.PRESENTATIONS_PANE,
               PaneManager.PRESENTATION_PANE));
-      if (Desktop.isDesktop() || !RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled())
+      if (!RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled())
       {
          allTabs.remove(PaneManager.DATABRICKS_PANE);
       }
@@ -249,7 +248,10 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       }
 
       // if we don't have Databricks then provide it
-      if (!Desktop.isDesktop() && !hasTab(ts1, PaneManager.DATABRICKS_PANE) && !hasTab(hidden, PaneManager.DATABRICKS_PANE) && !hasTab(ts2, PaneManager.DATABRICKS_PANE))
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled() &&
+          !hasTab(ts1, PaneManager.DATABRICKS_PANE) &&
+          !hasTab(hidden, PaneManager.DATABRICKS_PANE) &&
+          !hasTab(ts2, PaneManager.DATABRICKS_PANE))
       {
          ts1.set(ts1.length(), PaneManager.DATABRICKS_PANE);
       }
