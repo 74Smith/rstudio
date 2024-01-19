@@ -185,6 +185,8 @@ Error loadDatabricksConfig()
    return Success();
 }
 
+bool s_disabled = true;
+
 } // anonymous namespace
 
 void handleListDatabricksInstances(const std::string& username,
@@ -295,11 +297,38 @@ Error initialize()
 
    // Always set up RPC endpoint, but if not allowed by license or if databricks
    // is disabled, don't load the config
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks) ||
-       !getServerBoolOption(kDatabricksEnabled))
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks))
+   {
       return Success();
+   }
 
+   // Don't load the config if Databricks is explicitly disabled.
+   if (getServerStringOption(kDatabricksEnabled) == "0")
+   {
+      return Success();
+   }
+
+   s_disabled = false;
    return loadDatabricksConfig();
+}
+
+bool enabled()
+{
+   if (s_disabled)
+   {
+      // Explicitly disabled.
+      return false;
+   }
+   else if (getServerStringOption(kDatabricksEnabled) == "auto")
+   {
+      // Enabled if and only if there are configured workspaces.
+      return !config().getInstances().empty();
+   }
+   else
+   {
+      // Explicitly enabled.
+      return true;
+   }
 }
 
 bool reloadConfiguration()

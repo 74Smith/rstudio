@@ -23,6 +23,9 @@ namespace rstudio {
 namespace server {
 namespace databricks {
 
+// Whether the feature is enabled.
+bool enabled();
+
 // RPC handler for querying available Databricks instances, if any, from the
 // homepage.
 void handleListDatabricksInstances(const std::string& username,

@@ -478,8 +478,8 @@ void Options::addOverlayOptions(
 
    pDatabricks->add_options()
       (kDatabricksEnabled,
-      value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("0"),
-      "Indicates whether or not to allow Databricks integration by the administrator.");
+      value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("auto"),
+      "Whether to enable Databricks integrations, either 1 or 0. The default is 'auto', which enables the integrations if there are a non-zero number of Databricks workspaces configured.");
 
    pUserProvisioning->add_options()
       (kUserServicePath,

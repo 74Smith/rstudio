@@ -64,14 +64,6 @@ $ databricks account custom-app-integration delete <integration-id>
 
 ### Workbench configuration
 
-All Databricks integrations are disabled by default and must be enabled by adding the following to `rserver.conf`:
-
-```{.ini filename="/etc/rstudio/rserver.conf"}
-databricks-enabled=1
-```
-
-Any running sessions will need to be restarted for this change to take effect.
-
 Workbench supports connecting to multiple Databricks workspaces, even across multiple cloud providers. Many organizations will have only one Databricks workspace, but others may have production and non-production workspaces, or workspaces dedicated to a specific line of business.
 
 Available Databricks workspaces are configured in a `databricks.conf` file in the `/etc/rstudio/` directory. Below is an example of what this file could contain:
@@ -118,6 +110,14 @@ Verify that the Databricks configuration has been picked up correctly by logging
 ![Databricks hosts in session launcher dialog](/images/databricks_session_launch.png)
 
 Workbench-managed credentials are refreshed automatically when sessions are actively using them.
+
+#### Databricks Pane without Workbench-managed Credentials
+
+Although we strongly recommend Workbench-managed credentials whenever possible, it is still possible to explicitly enable the Databricks pane in the RStudio Pro IDE even for user-managed credentials as follows:
+
+```{.ini filename="/etc/rstudio/rserver.conf"}
+databricks-enabled=1
+```
 
 ### Troubleshooting
 

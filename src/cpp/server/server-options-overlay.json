@@ -929,10 +929,10 @@
             "constant": "kDatabricksEnabled",
             "value": "databricks-enabled"
           },
-          "type": "bool",
+          "type": "string",
           "memberName": "databricksEnabled_",
-          "defaultValue": false,
-          "description": "Indicates whether or not to allow Databricks integration by the administrator."
+          "defaultValue": "auto",
+          "description": "Whether to enable Databricks integrations, either 1 or 0. The default is 'auto', which enables the integrations if there are a non-zero number of Databricks workspaces configured."
         }
       ],
       "userProvisioning": [
