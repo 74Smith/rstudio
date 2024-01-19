@@ -629,83 +629,104 @@ private:
       else
       {
          bool anyChanges = false;
-         const json::Array& curJobs = (*modelJson.find("jobs")).getValue().getArray();
-         const json::Array& lastJobs = (*s_lastModelJson.find("jobs")).getValue().getArray();
-         for (size_t i = 0; i < curJobs.getSize(); i++)
+
+         auto curJobsIt = modelJson.find("jobs");
+         auto lastJobsIt = s_lastModelJson.find("jobs");
+         if (curJobsIt == modelJson.end())
+            LOG_DEBUG_MESSAGE("Missing jobs in new homepage model");
+         else if (lastJobsIt == modelJson.end())
+            LOG_DEBUG_MESSAGE("Missing jobs in previous homepage model");
+         else
          {
-            const json::Object& curJob = curJobs[i].getObject();
-            bool found = false;
-            for (size_t j = 0; j < lastJobs.getSize(); j++)
+            const json::Array& curJobs = (*curJobsIt).getValue().getArray();
+            const json::Array& lastJobs = (*lastJobsIt).getValue().getArray();
+            for (size_t i = 0; i < curJobs.getSize(); i++)
             {
-               const json::Object& lastJob = lastJobs[j].getObject();
-
-               const std::string id = getJsonString(lastJob, "id");
-               if (id == getJsonString(curJob, "id"))
+               const json::Object& curJob = curJobs[i].getObject();
+               bool found = false;
+               for (size_t j = 0; j < lastJobs.getSize(); j++)
                {
-                  found = true;
-                  std::string lastStatus = getJsonString(lastJob, "status");
-                  std::string curStatus = getJsonString(curJob, "status");
+                  const json::Object& lastJob = lastJobs[j].getObject();
 
-                  if (lastStatus != curStatus)
+                  const std::string id = getJsonString(lastJob, "id");
+                  if (id == getJsonString(curJob, "id"))
                   {
-                     LOG_DEBUG_MESSAGE("Homepage model job status changed from: " + lastStatus + " to: " + curStatus + " for job: " + id);
-                     anyChanges = true;
+                     found = true;
+                     std::string lastStatus = getJsonString(lastJob, "status");
+                     std::string curStatus = getJsonString(curJob, "status");
+
+                     if (lastStatus != curStatus)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model job status changed from: " + lastStatus + " to: " + curStatus + " for job: " + id);
+                        anyChanges = true;
+                     }
+                     break;
                   }
-                  break;
                }
-            }
-            if (!found)
-            {
-               LOG_DEBUG_MESSAGE("Homepage model returning new job: " + curJob.writeFormatted());
+               if (!found)
+               {
+                  LOG_DEBUG_MESSAGE("Homepage model returning new job: " + curJob.writeFormatted());
+               }
             }
          }
-         const json::Array& curSessions = (*modelJson.find("sessions")).getValue().getArray();
-         const json::Array& lastSessions = (*s_lastModelJson.find("sessions")).getValue().getArray();;
-         for (size_t i = 0; i < curSessions.getSize(); i++)
+         auto curSessionsIt = modelJson.find("sessions");
+         auto lastSessionsIt = s_lastModelJson.find("sessions");
+         int numSessions = 0;
+         if (curSessionsIt == modelJson.end())
+            LOG_DEBUG_MESSAGE("New homepage model missing sessions");
+         else if (lastSessionsIt == s_lastModelJson.end())
+            LOG_DEBUG_MESSAGE("Last homepage model missing sessions");
+         else
          {
-            const json::Object &curSession = curSessions[i].getObject();
-            bool found = false;
-            for (size_t j = 0; j < lastSessions.getSize(); j++)
+            const json::Array& curSessions = (*curSessionsIt).getValue().getArray();
+            const json::Array& lastSessions = (*lastSessionsIt).getValue().getArray();;
+            for (size_t i = 0; i < curSessions.getSize(); i++)
             {
-               const json::Object &lastSession = lastSessions[j].getObject();
-
-               const std::string id = getJsonString(lastSession, "id");
-
-               if (id == getJsonString(curSession, "id"))
+               const json::Object &curSession = curSessions[i].getObject();
+               bool found = false;
+               numSessions = curSessions.getSize();
+               for (size_t j = 0; j < lastSessions.getSize(); j++)
                {
-                  found = true;
-                  bool lastRunning = getJsonBool(lastSession, "running");
-                  bool curRunning = getJsonBool(curSession, "running");
-                  if (lastRunning != curRunning)
+                  const json::Object &lastSession = lastSessions[j].getObject();
+
+                  const std::string id = getJsonString(lastSession, "id");
+
+                  if (id == getJsonString(curSession, "id"))
                   {
-                     LOG_DEBUG_MESSAGE("Homepage model session running: " + std::to_string(lastRunning) + " to: " + std::to_string(curRunning) + " for session: " + id);
-                     anyChanges = true;
+                     found = true;
+                     bool lastRunning = getJsonBool(lastSession, "running");
+                     bool curRunning = getJsonBool(curSession, "running");
+                     if (lastRunning != curRunning)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model session running: " + std::to_string(lastRunning) + " to: " + std::to_string(curRunning) + " for session: " + id);
+                        anyChanges = true;
+                     }
+                     bool lastExecuting = getJsonBool(lastSession, "executing");
+                     bool curExecuting = getJsonBool(curSession, "executing");
+                     if (lastExecuting != curExecuting)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model session executing: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
+                        anyChanges = true;
+                     }
+                     std::string lastStatus = getJsonString(lastSession, "activity_state");
+                     std::string curStatus = getJsonString(curSession, "activity_state");
+                     if (lastStatus != curStatus)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model activityState changed from: " + lastStatus + " to: " + curStatus + " for session: " + id);
+                        anyChanges = true;
+                     }
+                     break;
                   }
-                  bool lastExecuting = getJsonBool(lastSession, "executing");
-                  bool curExecuting = getJsonBool(curSession, "executing");
-                  if (lastExecuting != curExecuting)
-                  {
-                     LOG_DEBUG_MESSAGE("Homepage model session executing: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
-                     anyChanges = true;
-                  }
-                  std::string lastStatus = getJsonString(lastSession, "activity_state");
-                  std::string curStatus = getJsonString(curSession, "activity_state");
-                  if (lastStatus != curStatus)
-                  {
-                     LOG_DEBUG_MESSAGE("Homepage model activityState changed from: " + lastStatus + " to: " + curStatus + " for session: " + id);
-                     anyChanges = true;
-                  }
-                  break;
                }
-            }
-            if (!found)
-            {
-               LOG_DEBUG_MESSAGE("Homepage model returning new session: " + curSession.writeFormatted());
+               if (!found)
+               {
+                  LOG_DEBUG_MESSAGE("Homepage model returning new session: " + curSession.writeFormatted());
+               }
             }
          }
          if (!anyChanges)
          {
-            LOG_DEBUG_MESSAGE("Returning homepage model with: " + std::to_string(curSessions.getSize()) + " sessions, no detected changes");
+            LOG_DEBUG_MESSAGE("Returning homepage model with: " + std::to_string(numSessions) + " sessions, no detected changes");
          }
       }
       s_lastModelJson = modelJson;
