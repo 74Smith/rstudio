@@ -58,6 +58,8 @@ public:
 
    boost::asio::io_service& ioService() { return httpServer_.ioService(); }
 
+   bool stopping();
+
 private:
 
    void stopServer();
