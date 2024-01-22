@@ -67,15 +67,25 @@ vcat () {
 }
 
 initConfig() {
+        overConf="/etc/systemd/system/rstudio-server.service.d/override.conf"
+        if [ -r "$overConf" ] ; then
+                envVars=$(grep "^Environment=" $overConf | sed -e 's/Environment=//' | sed -e 's/"//g')
+                if [ "$envVars" != "" ] ; then
+                        echo "Evaluating $overConf environment: $envVars"
+                        eval $envVars
+                else
+                        echo "File $overConf found but unable to parse environment for RSTUDIO_CONFIG_DIR or XDG_CONFIG_DIRS"
+                fi
+        fi
         if [[ "$RSTUDIO_CONFIG_DIR" != "" ]] ; then
            echo "RStudio config dir: RSTUDIO_CONFIG_DIR=${RSTUDIO_CONFIG_DIR}"
         elif [[ "$XDG_CONFIG_DIRS" != "" ]]; then
                 IFS=':' read -r -a config_dirs_array <<< "$XDG_CONFIG_DIRS"
                 for config_dir in "${config_dirs_array[@]}"
                 do
-                   if [ -f "$config_dir/rserver.conf" ] ; then
-                       echo "with XDG_CONFIG_DIRS=${XDG_CONFIG_DIRS} RStudio config dir detected as: $config_dir" 
-                       RSTUDIO_CONFIG_DIR=$config_dir
+                   if [ -f "$config_dir/rstudio/rserver.conf" ] ; then
+                       RSTUDIO_CONFIG_DIR=${config_dir}/rstudio
+                       echo "with XDG_CONFIG_DIRS=${XDG_CONFIG_DIRS} RStudio config dir detected as: $RSTUDIO_CONFIG_DIR"
                        break
                    fi
                 done
