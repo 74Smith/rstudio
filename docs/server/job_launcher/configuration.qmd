@@ -233,6 +233,7 @@ ReadOnly | Whether or not the mount is read only. Can be true or false. | **N** 
 JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
 Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that this mount applies to. Applies to all clusters if not specified. | **N** |
+Groups | Comma-separated list of group names whose users will have this mount configured. | **N**
 
 Depending on the `MountType` specified above, different settings may be used to control the mount.
 

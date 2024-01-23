@@ -79,6 +79,7 @@ struct MountConfigEntry
    WorkbenchScope workbenchScope;
    std::string cluster;
    rstudio::job_launcher::impls::Mount mount;
+   std::vector<std::string> groups;
 };
 
 // representation of a configured launcher environment
