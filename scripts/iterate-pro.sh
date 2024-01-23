@@ -1,15 +1,11 @@
 #!/usr/bin/env bash
 
-# Stop and uninstall RStudio Workbench, then build from source
-# and reinstall. Execute this from the rstudio-pro/package/linux
-# directory. Only supports DEB package format.
-#
-# Builds "Release" by default; to build another config, set
-# CMAKE_BUILD_TYPE first, e.g.:
-#
-# > CMAKE_BUILD_TYPE=Debug ../../vagrant/iterate-pro.sh
-
 set +e
+
+# Move to package directory
+SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")"; pwd -P)
+cd "${SCRIPT_DIR}/../package/linux"
+
 
 ARCH=$(dpkg --print-architecture)
 if test -z "$CMAKE_BUILD_TYPE"
