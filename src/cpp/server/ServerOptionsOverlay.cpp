@@ -45,6 +45,7 @@
 #include "saml_auth/SAMLConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 #include "load_balancer/LoadBalancer.hpp"
+#include "databricks/ServerDatabricksAuth.hpp"
 
 #include "ServerJobLauncher.hpp"
 #include "server-config.h"
@@ -833,6 +834,13 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
       sparkUA = "posit-workbench-rstudio/" RSTUDIO_VERSION;
    }
    pEnvironment->push_back(std::make_pair("SPARK_CONNECT_USER_AGENT", sparkUA));
+
+   // Even though Workbench-managed Databricks credentials don't work in legacy
+   // "RStudio Server Pro" mode, we still want to defer to the server-wide
+   // databricks-enabled setting for both legacy and Launcher-backed RStudio Pro
+   // sessions.
+   pArgs->push_back(std::make_pair("--" kDatabricksEnabled,
+                                   databricks::enabled() ? "1" : "0"));
 }
 } // namespace server
 } // namespace rstudio

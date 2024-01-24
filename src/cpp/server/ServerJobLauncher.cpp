@@ -1755,10 +1755,6 @@ Error setProfile(const std::string& sessionUrl,
                                     options().getOverlayOption(kLauncherSessionsCallbackTimeout)});
    }
 
-   pProfile->config.args.push_back(
-       {"--" kDatabricksEnabled,
-        getServerBoolOption(kDatabricksEnabled) ? "1" : "0"});
-
    // set file locking to distributed mode - this is necessary for the session file locks
    // to play nicely in a distributed manner
    // (it is important for the session to not treat pids as reliable indicators
