@@ -4,28 +4,29 @@ title: "Integrate Workbench with Databricks"
 
 {{< tier Workbench >}} | {{< tier Enhanced >}}
 
-Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a [dedicated pane](../user/rstudio-pro/guide/databricks.html) in the RStudio Pro IDE.
+These instructions describe how to configure Databricks integration in Posit Workbench.
+
+Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a dedicated pane in the RStudio Pro IDE. For more information, review the [Databricks in RStudio Pro](../user/rstudio-pro/guide/databricks.html) guide.
+
 
 Configuring the Databricks integration allows end users to sign into a Databricks workspace from the home page and be immediately granted access to data and compute resources using their existing identity. Workbench-managed credentials have several security and usability advantages over user-managed credentials, and we recommend them whenever possible:
 
-* Users arrive in a session to find that the Databricks CLI and most official SDKs and database drivers for Python and R work without needing a separate step to configure credentials. Anything that implements the [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) standard will pick up the ambient credentials supplied by Workbench.
-* Users do not need to manage sensitive, long-lived Databricks personal access tokens (PATs) to have individually-scoped permissions.
-* Administrators can grant or revoke granular permissions for individuals directly through their Databricks account.
+- Users arrive in a session to find that the Databricks CLI and most official SDKs and database drivers for Python and R work without needing a separate step to configure credentials. Anything that implements the Databricks client unified authentication standard will pick up the ambient credentials supplied by Workbench. <br>See the [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) documentation for additional information.
+- Users do not need to manage sensitive, long-lived Databricks personal access tokens (PATs) to have individually-scoped permissions.
+- Administrators can grant or revoke granular permissions for individuals directly through their Databricks account.
 
 Both Azure Databricks and Databricks on AWS are supported.
 
 ### Requirements
 
-::: {.callout-important}
-At this time, this feature is only supported for RStudio Pro and VS Code sessions.
-:::
+{{< include ../_snippets/rstudiopro-vscode-sessions.qmd >}}
 
 You must:
 
-* Ensure end users are using HTTPS to access Workbench. For security reasons, web browsers [do not allow](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) the required OAuth flows to take place without HTTPS in place.
-* Have [the Job Launcher](../job_launcher/job_launcher.qmd) enabled and the `launcher-callback-address` setting configured correctly.
-* For Databricks on AWS, have a Databricks administrator available to create a custom OAuth app integration for Workbench.
-* For Azure Databricks, have an Azure administrator available to create Azure EntraID resources and configure your Databricks instance.
+- Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. Reference the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation for additional information.
+- Have [the Job Launcher](../job_launcher/job_launcher.qmd) enabled and the `launcher-callback-address` setting configured correctly.
+- For Databricks on AWS, have a Databricks administrator available to create a custom OAuth app integration for Workbench.
+- For Azure Databricks, have an Azure administrator available to create Azure EntraID resources and configure your Databricks instance.
 
 ### Databricks configuration {#databricks-configuration}
 
