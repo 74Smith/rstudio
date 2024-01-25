@@ -84,7 +84,7 @@ kubectl config set-context --current --namespace=posit-workbench
 
 Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/storage/storage-classes/) backed by POSIX-compliant `PersistentVolume` (`PV`) storage that supports symlinks and `ReadWriteMany` access. This storage class is used by `PersistentVolumeClaim` (`PVC`) objects to either dynamically provision `PV` objects or use static `PV` objects for user home directory storage, and Workbench shared storage.
 
-Additionally, `PersistentVolume` storage backed by AWS EFS must be statically provisioned.
+Additionally, `PersistentVolume` storage backed by AWS EFS must be statically provisioned. For more information, review the [aws-efs-csi-driver: Static Provisioning](https://github.com/kubernetes-sigs/aws-efs-csi-driver/blob/master/examples/kubernetes/static_provisioning/README.md) documentation.
 
 ## Configure Helm chart values
 
