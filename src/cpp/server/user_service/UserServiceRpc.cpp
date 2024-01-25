@@ -35,8 +35,6 @@ struct GenerateTokenParams
    std::string name;
    Scope scope;
    int durationInDays;
-   bool shouldHash;
-   bool isEphemeral;
    bool force;
 };
 
@@ -71,8 +69,6 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
 
    if (!requestObject.hasMember("name") || !requestObject.hasMember("permission") || 
        !requestObject.hasMember("access_level") || !requestObject.hasMember("duration") ||
-       (requestObject.hasMember("should_hash") && !requestObject["should_hash"].isBool()) ||
-       (requestObject.hasMember("is_ephemeral") && !requestObject["is_ephemeral"].isBool()) ||
        (requestObject.hasMember("force") && !requestObject["force"].isBool()))
    {
       return boost::none;
@@ -125,20 +121,6 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
       return boost::none;
    }
 
-   // Tokens are hashed by default
-   bool shouldHash = true;
-   if (requestObject.hasMember("should_hash"))
-   {
-      shouldHash = requestObject["should_hash"].getBool();
-   }
-
-   // Tokens are non-ephemeral by default
-   bool isEphemeral = false;
-   if (requestObject.hasMember("is_ephemeral"))
-   {
-      isEphemeral = requestObject["is_ephemeral"].getBool();
-   }
-
    // Tokens are not forced by default
    bool force = false;
    if (requestObject.hasMember("force"))
@@ -146,7 +128,7 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
       force = requestObject["force"].getBool();
    }
 
-   return GenerateTokenParams{tokenName, scope, durationInDays, shouldHash, isEphemeral, force};
+   return GenerateTokenParams{tokenName, scope, durationInDays, force};
 }
 
 boost::optional<std::string> validateRevokeTokenParams(
@@ -211,13 +193,6 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       tokenStore.revokeToken(params.name);
    }
 
-   std::string token;
-   error = AuthTokenStore::generateToken(&token);
-   if (error)
-   {
-      writeErrorResponse(pConnection, error);
-      return;
-   }
    boost::posix_time::ptime expiry;
    if (params.durationInDays == -1)
    {
@@ -228,16 +203,17 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       const auto now = boost::posix_time::second_clock::universal_time();
       expiry = now + boost::posix_time::hours(params.durationInDays * 24);
    }
-   bool ret = tokenStore.addValidToken(token, params.name, params.scope, expiry, params.shouldHash, params.isEphemeral);
-   if (!ret)
+   const auto tokenResult = tokenStore.addValidToken(params.name, params.scope, expiry);
+   if (!tokenResult)
    {
-      error = core::Error(
-          boost::system::errc::protocol_error,
-          "Unable to add authentication token for the user service.",
-          ERROR_LOCATION);
+      error = systemError(boost::system::errc::protocol_error,
+                          "Unable to generate token",
+                          tokenResult.error(),
+                          ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }
+   const auto token = tokenResult.value();
 
    LOG_INFO_MESSAGE("Generated token for user service with name: " + params.name);
 
@@ -274,7 +250,6 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
       tokenObject["last_used"] = date_time::format(token.lastUsed, date_time::kIso8601Format);
       tokenObject["permission"] = token.scope.permission == Permission::READ ? "READ" : "WRITE";
       tokenObject["access_level"] = token.scope.accessLevel == AccessLevel::USER ? "USER" : "ADMIN";
-      tokenObject["is_ephemeral"] = token.isEphemeral;
       tokenObject["path"] = token.filePath;
       tokenArray.push_back(tokenObject);
    }

@@ -56,6 +56,9 @@ lazy_static! {
         },
         Err(_) => None,
     };
+    static ref IS_ROOT: bool = unsafe { libc::geteuid() == 0 };
+    static ref ADMIN_TOKEN: Option<String> = get_auth_token(&CONFIG, *IS_ROOT);
+    static ref USER_TOKEN: Option<String> = get_auth_token(&CONFIG, *IS_ROOT);
 }
 
 /// Get the users API URL from the config file.
@@ -115,10 +118,18 @@ fn auth_middleware(
     req: ureq::Request,
     next: ureq::MiddlewareNext,
 ) -> Result<ureq::Response, ureq::Error> {
-    // Get the effective user uid.
-    let uid = unsafe { libc::geteuid() };
-    let is_root = uid == 0;
-    let token = get_auth_token(&CONFIG, is_root);
+    // First, let's check if the static token has already been set
+    let mut token: Option<String> = None;
+    if let Some(t) = &*ADMIN_TOKEN {
+        token = Some(t.to_string());
+    }
+    else if let Some(t) = &*USER_TOKEN {
+        token = Some(t.to_string());
+    }
+    else if let Some(t) = get_auth_token(&CONFIG, *IS_ROOT) {
+        token = Some(t.to_string());
+    }
+
     if let Some(t) = token {
         return next.handle(req.set("Authorization", &format!("Bearer {}", t)));
     }

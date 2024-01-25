@@ -67,8 +67,6 @@ void validateToken(const Token& token,
                    const std::string& key,
                    const std::string& name,
                    Scope scope,
-                   bool isHashed,
-                   bool isEphemeral,
                    ptime expiry,
                    ptime now)
 {
@@ -77,8 +75,6 @@ void validateToken(const Token& token,
    expect_true(token.identity == key.substr(0,4));
    expect_true(token.scope.permission == scope.permission);
     expect_true(token.scope.accessLevel == scope.accessLevel);
-   expect_true(token.isHashed == isHashed);
-   expect_true(token.isEphemeral == isEphemeral);
    expect_true(token.expiry == expiry);
    // check that created and lastUsed are within 1 second of now
    expect_true(token.created >= now &&
@@ -154,144 +150,196 @@ test_context("User Service Token Store Tests")
 {
     test_that("Generate token creates a 32 character token")
     {
-        std::string token;
-        auto error = AuthTokenStore::generateToken(&token);
-        expect_true(token.size() == 32);
-        expect_false(error);
+        auto result = AuthTokenStore::generateToken();
+        expect_true(result);
+        expect_true(result.value().size() == 32);
     }
 
-   test_that("Can add token with READ scope")
-   {
-      AuthTokenStore tokenStore(getDatabaseConnection);
-      auto now = second_clock::universal_time();
-      auto expiry = now + time_duration(1, 0, 0);
-      const std::string key = "test";
-      const std::string hashedKey = AuthTokenStore::hashToken(key).get();
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry);
-      const auto tokens = tokenStore.getTokens();
-      expect_true(tokens.size() == 1);
-      const auto& token = tokens.at(hashedKey);
+    test_that("Can add token with READ scope")
+    {
+       cleanupDb();
 
-      validateToken(token, hashedKey, key, {Permission::READ, AccessLevel::USER}, true, false, expiry, now);
+       AuthTokenStore tokenStore(getDatabaseConnection);
+       auto now = second_clock::universal_time();
+       auto expiry = now + time_duration(1, 0, 0);
+       const std::string key = "test";
+       const std::string hashedKey = AuthTokenStore::hashToken(key).value();
+       const auto addTokenResult = tokenStore.addValidToken(
+           key, {Permission::READ, AccessLevel::USER}, expiry, key);
+       expect_true(addTokenResult);
+       expect_true(addTokenResult.value() == key);
+       const auto tokens = tokenStore.getTokens();
+       expect_true(tokens.size() == 1);
+       const auto& token = tokens.at(hashedKey);
 
-      expectTokenExistsInDb(token);
+       validateToken(token,
+                     hashedKey,
+                     key,
+                     {Permission::READ, AccessLevel::USER},
+                     expiry,
+                     now);
 
-      cleanupDb();
-   }
+       expectTokenExistsInDb(token);
+    }
 
    test_that("Can add token with WRITE scope")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       auto now = second_clock::universal_time();
       auto expiry = now + time_duration(1, 0, 0);
       const std::string key = "test";
-      const std::string hashedKey = AuthTokenStore::hashToken(key).get();
-      tokenStore.addValidToken(key, key, {Permission::WRITE, AccessLevel::USER}, expiry);
+      const std::string hashedKey = AuthTokenStore::hashToken(key).value();
+      const auto addTokenResult = tokenStore.addValidToken(
+          key, {Permission::WRITE, AccessLevel::USER}, expiry, key);
+      expect_true(addTokenResult);
+      expect_true(addTokenResult.value() == key);
       const auto tokens = tokenStore.getTokens();
       expect_true(tokens.size() == 1);
       const auto& token = tokens.at(hashedKey);
 
-      validateToken(token, hashedKey, key, {Permission::WRITE, AccessLevel::USER}, true, false, expiry, now);
+      validateToken(token,
+                    hashedKey,
+                    key,
+                    {Permission::WRITE, AccessLevel::USER},
+                    expiry,
+                    now);
       expectTokenExistsInDb(token);
-
-      cleanupDb();
    }
-
-   test_that("Can add ephemeral token")
+   
+   test_that("Token store generates a token key if none is provided")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       auto now = second_clock::universal_time();
       auto expiry = now + time_duration(1, 0, 0);
       const std::string key = "test";
-      const std::string hashedKey = AuthTokenStore::hashToken(key).get();
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry, true, true);
+      const auto addTokenResult = tokenStore.addValidToken(
+          key, {Permission::WRITE, AccessLevel::USER}, expiry);
+      expect_true(addTokenResult);
+      const auto tokenValue = addTokenResult.value();
+      const auto hashedTokenValue = AuthTokenStore::hashToken(tokenValue).value();
+      expect_true(addTokenResult.value().size() == 32);
       const auto tokens = tokenStore.getTokens();
       expect_true(tokens.size() == 1);
-      const auto& token = tokens.at(hashedKey);
+      const auto& token = tokens.begin()->second;
 
-      validateToken(token, hashedKey, key, {Permission::READ, AccessLevel::USER}, true, true, expiry, now);
-      expectTokenDoesNotExistInDb(hashedKey);
-
-      cleanupDb();
-   }
-
-   test_that("Unable to add non-hashed non-ephemeral token")
-   {
-      AuthTokenStore tokenStore(getDatabaseConnection);
-      auto now = second_clock::universal_time();
-      auto expiry = now + time_duration(1, 0, 0);
-      expect_false(
-          tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry, false, false));
+      validateToken(token,
+                    hashedTokenValue,
+                    key,
+                    {Permission::WRITE, AccessLevel::USER},
+                    expiry,
+                    now);
+      expectTokenExistsInDb(token);
    }
 
    test_that("Unable to add two tokens with the same key")
    {
-      AuthTokenStore tokenStore(getDatabaseConnection);
-      auto now = second_clock::universal_time();
-      auto expiry = now + time_duration(1, 0, 0);
-      const std::string key = "test";
-      const std::string hashedKey = AuthTokenStore::hashToken(key).get();
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry);
-      expect_false(tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry));
-      const auto tokens = tokenStore.getTokens();
-      expect_true(tokens.size() == 1);
-      const auto& token = tokens.at(hashedKey);
-
-      validateToken(token, hashedKey, key, {Permission::READ, AccessLevel::USER}, true, false, expiry, now);
-      expectTokenExistsInDb(token);
-
       cleanupDb();
-   }
 
-   test_that("Can add non-hashed token")
-   {
       AuthTokenStore tokenStore(getDatabaseConnection);
       auto now = second_clock::universal_time();
       auto expiry = now + time_duration(1, 0, 0);
       const std::string key = "test";
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry, false, true);
+      auto addTokenResult = tokenStore.addValidToken(
+          key, {Permission::READ, AccessLevel::USER}, expiry, key, false);
+      expect_true(addTokenResult);
+
+      addTokenResult = tokenStore.addValidToken(
+          key, {Permission::READ, AccessLevel::USER}, expiry, key, false);
+      expect_false(addTokenResult);
+      // The original key should be returned in the error
+      expect_true(addTokenResult.error().getProperty("token") == key);
+
       const auto tokens = tokenStore.getTokens();
       expect_true(tokens.size() == 1);
       const auto& token = tokens.at(key);
 
-      validateToken(token, "test", "test", {Permission::READ, AccessLevel::USER}, false, true, expiry, now);
-
-      expectTokenDoesNotExistInDb(key);
-
-      cleanupDb();
-   }
-
-   test_that("Token token with no expiry")
-   {
-      AuthTokenStore tokenStore(getDatabaseConnection);
-      auto now = second_clock::universal_time();
-      const std::string key = "test";
-      const std::string hashedKey = AuthTokenStore::hashToken(key).get();
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, not_a_date_time);
-      const auto tokens = tokenStore.getTokens();
-      expect_true(tokens.size() == 1);
-      const auto& token = tokens.at(hashedKey);
-
-      validateToken(token, hashedKey, key, {Permission::READ, AccessLevel::USER}, true, false, not_a_date_time, now);
-
+      validateToken(
+          token, key, key, {Permission::READ, AccessLevel::USER}, expiry, now);
       expectTokenExistsInDb(token);
-
-      cleanupDb();
    }
 
-   test_that("Revoke token")
+   // This test mimics the behavior of a load balanced environment where two nodes try to add the same token
+   test_that("A token that exists in the database but not the token store is "
+             "added when addValidToken is called")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       auto now = second_clock::universal_time();
       auto expiry = now + time_duration(1, 0, 0);
       const std::string key = "test";
-      const std::string hashedKey = AuthTokenStore::hashToken(key).get();
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry);
+      {
+         AuthTokenStore tokenStore(getDatabaseConnection);
+         const auto addTokenResult = tokenStore.addValidToken(
+             key, {Permission::READ, AccessLevel::USER}, expiry, key, false);
+         expect_true(addTokenResult);
+         expectTokenExistsInDb(tokenStore.getTokens().at(key));
+      }
+
+      auto tokens = tokenStore.getTokens();
+      expect_true(tokens.size() == 0);
+      const auto addTokenResult = tokenStore.addValidToken(
+          key, {Permission::READ, AccessLevel::USER}, expiry, key, false);
+      expect_false(addTokenResult);
+      expect_true(addTokenResult.error().getProperty("token") == key);
+
+      tokens = tokenStore.getTokens();
+      expect_true(tokens.size() == 1);
+      const auto& token = tokens.at(key);
+      validateToken(
+          token, key, key, {Permission::READ, AccessLevel::USER}, expiry, now);
+   }
+
+   test_that("Token token with no expiry")
+   {
+      cleanupDb();
+
+      AuthTokenStore tokenStore(getDatabaseConnection);
+      auto now = second_clock::universal_time();
+      const std::string key = "test";
+      const std::string hashedKey = AuthTokenStore::hashToken(key).value();
+      const auto addTokenResult = tokenStore.addValidToken(
+          key, {Permission::READ, AccessLevel::USER}, not_a_date_time, key);
+      expect_true(addTokenResult);
+      const auto tokens = tokenStore.getTokens();
+      expect_true(tokens.size() == 1);
+      const auto& token = tokens.at(hashedKey);
+
+      validateToken(token,
+                    hashedKey,
+                    key,
+                    {Permission::READ, AccessLevel::USER},
+                    not_a_date_time,
+                    now);
+
+      expectTokenExistsInDb(token);
+   }
+
+   test_that("Revoke token")
+   {
+      cleanupDb();
+
+      AuthTokenStore tokenStore(getDatabaseConnection);
+      auto now = second_clock::universal_time();
+      auto expiry = now + time_duration(1, 0, 0);
+      const std::string key = "test";
+      const std::string hashedKey = AuthTokenStore::hashToken(key).value();
+      const auto addTokenResult = tokenStore.addValidToken(
+          key, {Permission::READ, AccessLevel::USER}, expiry, key);
+      expect_true(addTokenResult);
 
       const auto& token = tokenStore.getTokens().at(hashedKey);
-      
-      validateToken(token, hashedKey, key, {Permission::READ, AccessLevel::USER}, true,
-                    false, expiry, now);
+
+      validateToken(token,
+                    hashedKey,
+                    key,
+                    {Permission::READ, AccessLevel::USER},
+                    expiry,
+                    now);
       expectTokenExistsInDb(token);
 
       tokenStore.revokeToken(key);
@@ -299,302 +347,337 @@ test_context("User Service Token Store Tests")
       expect_true(tokens.size() == 0);
 
       expectTokenDoesNotExistInDb(hashedKey);
-      cleanupDb();
    }
 
    test_that("Multiple tokens can be added")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       auto now = second_clock::universal_time();
       auto expiry = now + time_duration(1, 0, 0);
       const std::string key1 = "test1";
-      const std::string hashedKey1 = AuthTokenStore::hashToken(key1).get();
+      const std::string hashedKey1 = AuthTokenStore::hashToken(key1).value();
       const std::string key2 = "test2";
-      const std::string hashedKey2 = AuthTokenStore::hashToken(key2).get();
-      tokenStore.addValidToken(key1, key1, {Permission::READ, AccessLevel::USER}, expiry);
-      tokenStore.addValidToken(key2, key2, {Permission::WRITE, AccessLevel::USER}, expiry);
+      const std::string hashedKey2 = AuthTokenStore::hashToken(key2).value();
+      auto addTokenResult = tokenStore.addValidToken(key1, {Permission::READ, AccessLevel::USER}, expiry, key1);
+      expect_true(addTokenResult);
+      addTokenResult = tokenStore.addValidToken(key2, {Permission::WRITE, AccessLevel::USER}, expiry, key2);
+      expect_true(addTokenResult);
       const auto tokens = tokenStore.getTokens();
 
       const auto& token = tokens.at(hashedKey1);
-      validateToken(token, hashedKey1, key1, {Permission::READ, AccessLevel::USER}, true, false, expiry, now);
+      validateToken(token, hashedKey1, key1, {Permission::READ, AccessLevel::USER}, expiry, now);
 
       const auto& token2 = tokens.at(hashedKey2);
-      validateToken(token2, hashedKey2, key2, {Permission::WRITE, AccessLevel::USER}, true, false, expiry, now);
+      validateToken(token2, hashedKey2, key2, {Permission::WRITE, AccessLevel::USER}, expiry, now);
 
       expectTokenExistsInDb(token);
       expectTokenExistsInDb(token2);
-      cleanupDb();
    }
 
    test_that("GET request with READ scoped token is valid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
           boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
           now + boost::posix_time::time_duration(1, 0, 0);
       const std::string key = "test";
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry);
+      const auto tokenResult = tokenStore.addValidToken(key, {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
+
 
       http::Request request;
-      createRequest(request, key, "GET");
+      createRequest(request, token, "GET");
 
       expect_true(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("GET request with WRITE scoped token is valid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
           boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
           now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::WRITE, AccessLevel::USER}, expiry);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::WRITE, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "GET");
+      createRequest(request, token, "GET");
 
       expect_true(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("POST request with WRITE scoped token is valid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
           boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
           now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::WRITE, AccessLevel::USER}, expiry);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::WRITE, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "POST");
+      createRequest(request, token, "POST");
 
       expect_true(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("POST request with READ scoped token is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "POST");
+      createRequest(request, token, "POST");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("DELETE request with WRITE scoped token is valid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::WRITE, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::WRITE, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "DELETE");
+      createRequest(request, token, "DELETE");
 
       expect_true(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("DELETE request with READ scoped token is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "DELETE");
+      createRequest(request, token, "DELETE");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("PUT request with WRITE scoped token is valid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::WRITE, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::WRITE, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "PUT");
+      createRequest(request, token, "PUT");
 
       expect_true(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("PUT request with READ scoped token is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "PUT");
+      createRequest(request, token, "PUT");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("PATCH request with WRITE scoped token is valid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::WRITE, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::WRITE, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "PATCH");
+      createRequest(request, token, "PATCH");
 
       expect_true(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("PATCH request with READ scoped token is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "PATCH");
+      createRequest(request, token, "PATCH");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("Request with expired token is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now - boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now - boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "GET");
+      createRequest(request, token, "GET");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("Request with no Authorization header is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
       request.setMethod("GET");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("Request with revoked token is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken("test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken("test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
       tokenStore.revokeToken("test");
 
       http::Request request;
-      createRequest(request, "test", "GET");
+      createRequest(request, token, "GET");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("Request for shadow password with user access level is invalid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken(
-          "test", "test", {Permission::READ, AccessLevel::USER}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken(
+         "test", {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "GET");
+      createRequest(request, token, "GET");
       request.setUri("http://localhost:8787/scim/"
-                     "v2?attributes=urn:rstudio:params:scim:schemas:extension:"
-                     "workbench:1.0:User:shadowPassword");
+                 "v2?attributes=urn:rstudio:params:scim:schemas:extension:"
+                 "workbench:1.0:User:shadowPassword");
 
       expect_false(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
    test_that("Request for shadow password with admin access level is valid")
    {
+      cleanupDb();
+
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
-          boost::posix_time::second_clock::universal_time();
+         boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
-          now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken(
-          "test", "test", {Permission::READ, AccessLevel::ADMIN}, expiry);
+         now + boost::posix_time::time_duration(1, 0, 0);
+      const auto tokenResult = tokenStore.addValidToken(
+         "test", {Permission::READ, AccessLevel::ADMIN}, expiry);
+      expect_true(tokenResult);
+      const auto token = tokenResult.value();
 
       http::Request request;
-      createRequest(request, "test", "GET");
+      createRequest(request, token, "GET");
       request.setUri("http://localhost:8787/scim/"
-                     "v2?attributes=urn:rstudio:params:scim:schemas:extension:"
-                     "workbench:1.0:User:shadowPassword");
+                 "v2?attributes=urn:rstudio:params:scim:schemas:extension:"
+                 "workbench:1.0:User:shadowPassword");
 
       expect_true(tokenStore.validateRequest(request));
-
-      cleanupDb();
    }
 
-   test_that("Non-ephemeral tokens are loaded from the database")
+   test_that("Tokens are loaded from the database")
    {
-      const std::string key = "test";
-      const std::string hashedKey = AuthTokenStore::hashToken(key).get();
+      cleanupDb();
+
+      const std::string name = "test";
+      std::string hashedKey;
 
       {
          AuthTokenStore tokenStore(getDatabaseConnection);
@@ -602,8 +685,14 @@ test_context("User Service Token Store Tests")
              boost::posix_time::second_clock::universal_time();
          boost::posix_time::ptime expiry =
              now + boost::posix_time::time_duration(1, 0, 0);
-         tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry);
-         const auto token = tokenStore.getTokens().at(hashedKey);
+         const auto tokenResult = tokenStore.addValidToken(
+             name, {Permission::READ, AccessLevel::USER}, expiry);
+         expect_true(tokenResult);
+         const auto tokenKey = tokenResult.value();
+         hashedKey = AuthTokenStore::hashToken(tokenKey).value();
+         const auto tokens = tokenStore.getTokens();
+         expect_true(tokens.size() == 1);
+         const auto& token = tokens.at(hashedKey);
          expectTokenExistsInDb(token);
       }
       {
@@ -612,33 +701,36 @@ test_context("User Service Token Store Tests")
          expect_true(tokens.size() == 1);
          expect_true(tokens.at(hashedKey).key == hashedKey);
       }
-      cleanupDb();
    }
 
    test_that("isTokenEphemeral returns true for ephemeral tokens")
    {
+      cleanupDb();
+
       const std::string key = "test";
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
           boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
           now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry, true, true);
+      const auto tokenResult = tokenStore.addValidToken(key, {Permission::READ, AccessLevel::USER}, expiry, "", false, true);
+      expect_true(tokenResult);
       expect_true(tokenStore.isTokenEphemeral(key));
-      cleanupDb();
    }
 
    test_that("isTokenEphemeral returns false for non-ephemeral tokens")
    {
+      cleanupDb();
+
       const std::string key = "test";
       AuthTokenStore tokenStore(getDatabaseConnection);
       boost::posix_time::ptime now =
           boost::posix_time::second_clock::universal_time();
       boost::posix_time::ptime expiry =
           now + boost::posix_time::time_duration(1, 0, 0);
-      tokenStore.addValidToken(key, key, {Permission::READ, AccessLevel::USER}, expiry);
+      const auto tokenResult = tokenStore.addValidToken(key, {Permission::READ, AccessLevel::USER}, expiry);
+      expect_true(tokenResult);
       expect_false(tokenStore.isTokenEphemeral(key));
-      cleanupDb();
    }
 }
 

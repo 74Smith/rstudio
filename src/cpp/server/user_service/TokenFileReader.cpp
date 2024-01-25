@@ -15,10 +15,11 @@
 
 #include "TokenFileReader.hpp"
 
+#include "AuthTokenStore.hpp"
 #include <boost/regex.hpp>
 
-#include <core/system/Environment.hpp>
 #include <core/FileSerializer.hpp>
+#include <core/system/Environment.hpp>
 
 using namespace rstudio::core;
 
@@ -26,32 +27,94 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
-Error readTokenFile(const std::string tokenPath, std::string* pToken)
+Result<std::string> readTokenFile(const std::string tokenPath)
 {
+   std::string token;
    FilePath tokenFilePath(tokenPath);
    if (!tokenFilePath.exists())
    {
-      return systemError(
-         boost::system::errc::no_such_file_or_directory,
-         "User provisioning auth token file does not exist at provided path: " + tokenPath,
-         ERROR_LOCATION);
+      return core::Unexpected(
+          systemError(boost::system::errc::no_such_file_or_directory,
+                      "User provisioning auth token file does not exist at "
+                      "provided path: " +
+                          tokenPath,
+                      ERROR_LOCATION));
    }
 
    if (tokenFilePath.isDirectory())
    {
-      return systemError(
-         boost::system::errc::is_a_directory,
-         "User provisioning auth token file is a directory: " + tokenPath,
-         ERROR_LOCATION);
+      return core::Unexpected(systemError(
+          boost::system::errc::is_a_directory,
+          "User provisioning auth token file is a directory: " + tokenPath,
+          ERROR_LOCATION));
    }
 
-   Error error = readStringFromFile(tokenFilePath, pToken);
+   Error error = readStringFromFile(tokenFilePath, &token);
+   if (error)
+   {
+      return core::Unexpected(systemError(
+          boost::system::errc::io_error,
+          "Error reading user provisioning auth token from token file: " +
+              tokenPath,
+          ERROR_LOCATION));
+   }
+
+   return token;
+}
+
+Error writeNewTokenFile(const std::string& tokenPath,
+                        const std::string& token,
+                        const Scope& scope,
+                        bool force)
+{
+   FilePath tokenFilePath(tokenPath);
+
+   if (tokenFilePath.isDirectory())
+   {
+      return systemError(boost::system::errc::is_a_directory,
+                         "User provisioning auth token file is a directory: " +
+                             tokenPath,
+                         ERROR_LOCATION);
+   }
+
+   if (tokenFilePath.exists() && !force)
+   {
+      return systemError(boost::system::errc::file_exists,
+                         "User provisioning auth token file already exists at "
+                         "provided path: " +
+                             tokenPath,
+                         ERROR_LOCATION);
+   }
+
+   Error error = writeStringToFile(tokenFilePath, token);
+
    if (error)
    {
       return systemError(
-         boost::system::errc::io_error,
-         "Error reading user provisioning auth token from token file: " + tokenPath,
-         ERROR_LOCATION);
+          boost::system::errc::io_error,
+          "Error writing user provisioning auth token to token file: " +
+              tokenPath,
+          ERROR_LOCATION);
+   }
+
+      // Update file permissions based on scope
+   if (scope.accessLevel == AccessLevel::USER)
+   {
+      error = tokenFilePath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
+      if (error)
+      {
+         tokenFilePath.remove();
+         return error;
+      }
+   }
+   else if (scope.accessLevel == AccessLevel::ADMIN)
+   {
+      error = tokenFilePath.changeFileMode(core::FileMode::USER_READ_WRITE);
+      if (error)
+      {
+         tokenFilePath.remove();
+         return error;
+      }
    }
 
    return Success();
@@ -61,51 +124,21 @@ Error validateTokenString(std::string plainTextToken)
 {
    // Strip any leading or trailing whitespace
    std::string trimmedToken = boost::trim_copy(plainTextToken);
-   
+
    if (trimmedToken.empty())
    {
-      return systemError(
-         boost::system::errc::not_supported,
-         "User provisioning auth token file cannot be empty",
-         ERROR_LOCATION);
+      return systemError(boost::system::errc::not_supported,
+                         "User provisioning auth token file cannot be empty",
+                         ERROR_LOCATION);
    }
 
    // Check for invalid characters
    boost::regex validCharactersRegex("^[A-Za-z0-9!#$%&'*+-/==?^_`{|}~@.]+$");
    if (!boost::regex_match(trimmedToken, validCharactersRegex))
    {
-      return systemError(
-         boost::system::errc::not_supported,
-         "User provisioning token contains invalid characters",
-         ERROR_LOCATION);		
-   }
-
-   return Success();
-}
-
-Error addEphemeralToken(std::string plainTextToken,
-                        std::string name,
-                        std::string filePath,
-                        Scope scope,
-                        IAuthTokenStore& tokenStore)
-{
-   // Strip any leading or trailing whitespace before adding
-   std::string trimmedToken = boost::trim_copy(plainTextToken);
-
-   bool added = tokenStore.addValidToken(trimmedToken,
-                                         name,
-                                         scope,
-                                         boost::posix_time::not_a_date_time,
-                                         false,
-                                         true,
-                                         filePath);
-
-   if (!added)
-   {
-      return systemError(
-         boost::system::errc::not_supported,
-         "Error while adding user provisioning token to token store",
-         ERROR_LOCATION);
+      return systemError(boost::system::errc::not_supported,
+                         "User provisioning token contains invalid characters",
+                         ERROR_LOCATION);
    }
 
    return Success();
@@ -117,22 +150,61 @@ Error addToken(std::string tokenPath,
                IAuthTokenStore& tokenStore)
 {
    // Validate token path
-   std::string token = "";
-   Error error = readTokenFile(tokenPath, &token);
-   if (error)
-      return error;
+   auto tokenResult = readTokenFile(tokenPath);
+   if (!tokenResult)
+   {
+      Error error = tokenResult.error();
+      // If the token file doesn't exist, generate a new token and write it to
+      // the file
+      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
+      {
+         auto newTokenResult = AuthTokenStore::generateToken();
+         if (!newTokenResult)
+         {
+            error = newTokenResult.error();
+            error.addProperty("filePath", tokenPath);
+            return error;
+         }
+         std::string newToken = newTokenResult.value();
+         error = writeNewTokenFile(tokenPath, newToken, scope);
+         if (error)
+         {
+            error.addProperty("filePath", tokenPath);
+            return error;
+         }
+         LOG_INFO_MESSAGE("Generated new user provisioning token and wrote it "
+                          "to file: " +
+                          tokenPath);
+         tokenResult = newToken;
+      }
+      else
+      {
+         error.addProperty("filePath", tokenPath);
+         return error;
+      }
+   }
+
+   std::string token = tokenResult.value();
 
    // Validate token
-   error = validateTokenString(token);
+   Error error = validateTokenString(token);
    if (error)
    {
       error.addProperty("filePath", tokenPath);
       return error;
    }
 
-   // Add the token to the token store
-   error = addEphemeralToken(token, name, tokenPath, scope, tokenStore);
-   if (error) {
+   // Strip any leading or trailing whitespace before adding
+   std::string trimmedToken = boost::trim_copy(token);
+
+   bool added = false;
+
+   if (!added)
+   {
+      Error error = systemError(
+          boost::system::errc::not_supported,
+          "Error while adding user provisioning token to token store",
+          ERROR_LOCATION);
       error.addProperty("filePath", tokenPath);
       return error;
    }

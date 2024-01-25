@@ -17,6 +17,7 @@
 #define TOKEN_FILE_READER
 
 #include <shared_core/Error.hpp>
+#include <core/Result.hpp>
 
 #include "IAuthTokenStore.hpp"
 
@@ -55,9 +56,23 @@ core::Error validateTokenString(std::string token);
  * 
  * @param pToken Pointer to a string where the token will be stored.
  * @param tokenPath Path to the token file.
- * @return core::Error An error objecy indicating success or failure.
+ * @return core::Result<std::string> A Result object containing the token string or a core::Error
  */
-core::Error readTokenFile(const std::string tokenPath, std::string* pToken);
+core::Result<std::string> readTokenFile(const std::string tokenPath);
+
+/**
+ * @brief Writes a token to a file.
+ * 
+ * @param tokenPath Path to the token file.
+ * @param token The token string to write.
+ * @param scope The scope of the token.
+ * @param force Whether to overwrite an existing token file
+ * @return core::Error An Error object indicating success or failure.
+ */
+core::Error writeNewTokenFile(const std::string& tokenPath,
+                              const std::string& token,
+                              const Scope& scope,
+                              bool force = false);
 
 } // namespace user_service
 } // namespace server
