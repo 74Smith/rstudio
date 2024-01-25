@@ -28,6 +28,7 @@ jobs:
       - name: Get project data
         env:
           GITHUB_TOKEN: ${{ secrets.generate_token.outputs.token }}
+          GH_TOKEN: ${{ secrets.generate_token.outputs.token }}
           ORGANIZATION: rstudio
           PROJECT_NUMBER: 92
         run: |
@@ -63,6 +64,7 @@ jobs:
       - name: Get issue data
         env:
             GITHUB_TOKEN: ${{ secrets.generate_token.outputs.token }}
+            GH_TOKEN: ${{ secrets.generate_token.outputs.token }}
             ISSUE_ID: ${{ github.event.issue.node_id }}
         run: |
           gh api graphql -f query='
@@ -85,6 +87,7 @@ jobs:
       - name: Add iteration to issue
         if: ${{ env.ITEM_ID != '' }}
         env:
+          GH_TOKEN: ${{ secrets.generate_token.outputs.token }}
           GITHUB_TOKEN: ${{ secrets.generate_token.outputs.token }}
         run: |
           CURRENT_ITERATION_ID_STR="${{ env.CURRENT_ITERATION_ID }}"
