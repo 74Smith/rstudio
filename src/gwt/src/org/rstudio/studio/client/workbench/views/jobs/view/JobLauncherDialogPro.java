@@ -221,6 +221,9 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          module.value = rVersion.getModule();
          jobSpec.setEnvironmentValue(module);
       }
+      
+      // Used by rstudioapi to detect which jobs are Workbench jobs
+      jobSpec.setEnvironmentValue(EnvironmentValue.create("RSTUDIO_WORKBENCH_JOB", "1"));
 
       String workingDir = envControls_.workingDir();
       if (transformPaths)
@@ -259,8 +262,7 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          jobSpec.args = new String[] {"-c", rCommand};
       else
          jobSpec.args = new String[]{};
-
-      Debug.logToConsole("R Command: " + rCommand);
+      
       return jobSpec;
    }
 
