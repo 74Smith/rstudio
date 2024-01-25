@@ -11,6 +11,7 @@
 
 ### Fixed
 #### RStudio
+- Fixed an issue where Stage chunk and Stage line in the Review Changes UI failed in some scenarios (#5476)
 - Fixed shortcut for inserting an assignment operator to work on non-US English keyboards (#12457)
 - Fixed an issue where the menubar would show on secondary windows if Alt key was pressed (#13973)
 - Fixed Windows installer to delete Start Menu shortcut during uninstall (#13936)
@@ -23,9 +24,11 @@
 - Fixed an issue where pipes containing a large number of comments were not indented correctly (#12674)
 - Fixed an issue where RStudio would unnecessarily list directory contents when opening a file (#14096)
 - Localize Copilot-related user interface strings into French (#14092)
+- Improved highlighting of YAML chunk options for Quarto Documents (#13836)
 - Removed obsolete "Use Internet Explorer library/proxy" checkbox from Packages settings (#13250)
 - Improved error handling for Desktop Pro license handling (rstudio-pro#4873)
 - Fixed exception being logged when copying or cutting from editor in a separate window (#14140)
+- Fixed an issue where RStudio's R diagnostics warned about potentially missing arguments even when disabled via preferences (#14046)
 
 #### Posit Workbench
 -
