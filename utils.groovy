@@ -251,6 +251,8 @@ boolean postReviewCheck(String name, String status, String title, String summary
   strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '')
   output = $/{"title": "${title}", "summary": "${summary}", "text": "${strippedQuotes}"}/$
 
+  echo output
+
   sh 'curl -L ' +
     '-X POST ' +
     '-H "Accept: application/vnd.github+json" ' +
