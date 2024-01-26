@@ -248,7 +248,8 @@ boolean postReviewCheck(String name, String status, String title, String summary
   ownerAndRepo = env.GIT_URL.replaceAll('^https://github.com[/:]', '').replaceAll('.git$', '')
   prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 
-  strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '')
+  // have to escape single quotes as well
+  strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '').replaceAll("'", $/'"'"'/$)
   output = $/{"title": "${title}", "summary": "${summary}", "text": "${strippedQuotes}"}/$
   payload = $/{"conclusion": "${status}", "output": ${output}, "name": "${name}", "head_sha": "${GIT_COMMIT}"}/$
 
