@@ -1,5 +1,5 @@
 /*
- * AwsCredentials.hpp
+ * CloudCredentials.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,8 +13,8 @@
  *
  */
 
-#ifndef SESSION_AWS_CREDENTIALS_HPP
-#define SESSION_AWS_CREDENTIALS_HPP
+#ifndef SESSION_CLOUD_CREDENTIALS_HPP
+#define SESSION_CLOUD_CREDENTIALS_HPP
 
 namespace rstudio {
 namespace core {
@@ -25,15 +25,13 @@ namespace core {
 namespace rstudio {
 namespace session {
 namespace modules {
-namespace aws_credentials {
-
-void refreshCredentialsAsync();
+namespace cloud_credentials {
 
 core::Error initialize();
 
-} // namespace aws_credentials
+} // namespace cloud_credentials
 } // namespace modules
 } // namespace session
 } // namespace rstudio
 
-#endif // SESSION_AWS_CREDENTIALS_HPP
+#endif // SESSION_CLOUD_CREDENTIALS_HPP

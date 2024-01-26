@@ -365,7 +365,7 @@ if(RSTUDIO_SERVER)
       modules/overlay/TutorialApi.cpp
       modules/overlay/AdminNotification.cpp
       modules/overlay/JobLauncher.cpp
-      modules/overlay/AwsCredentials.cpp
+      modules/overlay/CloudCredentials.cpp
       modules/overlay/SessionDatabricks.cpp
       SessionMainOverlay.cpp
       SessionOptionsOverlay.cpp
