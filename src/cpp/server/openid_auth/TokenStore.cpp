@@ -28,8 +28,6 @@
 #include "ServerOpenIDAuth.hpp"
 #include "TokenStore.hpp"
 
-#include "../databricks/ServerDatabricksAuth.hpp"
-
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -668,7 +666,7 @@ Error registerOAuthToken(const std::string& username,
 
 Error oauthToken(const std::string& username,
                  const std::string& issuer,
-                 const std::string& scope,
+                 std::string* scope,
                  std::string* token,
                  std::string* refreshToken,
                  boost::posix_time::ptime* expiry,
@@ -682,21 +680,23 @@ Error oauthToken(const std::string& username,
                          ERROR_LOCATION);
    }
 
-   // When sessions are requesting databricks tokens, they may
-   // not know the exact scope of the token, so we ask for
-   // the scopes for the instance from the databricks config
-   std::string queryScope;
-   if (!databricks::getDatabricksInstanceScopes(issuer, &queryScope))
-      queryScope = scope;
-
    database::Rowset rows;
-
    database::Query query = connection->query(
-      "SELECT access_token, token_expiry, refresh_token FROM oauth2_tokens "
-      "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
+      "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
+      "WHERE user_name = :user_name AND issuer = :issuer")
       .withInput(username)
-      .withInput(issuer)
-      .withInput(queryScope);
+      .withInput(issuer);
+
+   if (!scope->empty())
+   {
+      query = connection->query(
+         "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
+         "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(*scope);
+   }
+
    Error error = connection->execute(query, rows);
    if (error)
    {
@@ -712,6 +712,7 @@ Error oauthToken(const std::string& username,
 
       *token = row.get<std::string>(0);
       *refreshToken = row.get<std::string>(2);
+      *scope = row.get<std::string>(3);
       *pExists = true;
 
       return Success();
@@ -1299,12 +1300,12 @@ void handleGetOAuthToken(const std::string& username,
    }
 
    const std::string issuer = rpcRequest.params[0].getString();
-   const std::string scope = rpcRequest.params[1].getString();
+   std::string scope = rpcRequest.params[1].getString();
 
    std::string token, refreshToken;
    boost::posix_time::ptime expiry;
    bool exists;
-   error = oauthToken(username, issuer, scope, &token, &refreshToken, &expiry,
+   error = oauthToken(username, issuer, &scope, &token, &refreshToken, &expiry,
                       &exists, connection);
    if (error)
    {
@@ -1373,7 +1374,8 @@ void handleGetOAuthToken(const std::string& username,
    {
       json::readObject(result, "refresh_token", refreshToken);
    }
-   std::string refreshScope;
+   // If we don't get a scope back, we defensively assume the original scope.
+   std::string refreshScope = scope;
    // Per the OAuth2 spec for refresh tokens:
    //    scope
    //       OPTIONAL. The scope of the access request as described by
@@ -1390,11 +1392,6 @@ void handleGetOAuthToken(const std::string& username,
    if (result.hasMember("scope"))
    {
       refreshScope = result["scope"].getString();
-   }
-   // If we don't get a scope back, we defensively assume the original scope.
-   else if (!databricks::getDatabricksInstanceScopes(issuer, &refreshScope))
-   {
-      refreshScope = scope;
    }
    expiry = getTokenExpiry(result);
 

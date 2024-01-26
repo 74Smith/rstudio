@@ -100,29 +100,6 @@ void DatabricksConfig::configureOidcEndpoints(
    }
 }
 
-bool DatabricksConfig::getInstanceScopes(const std::string& issuer,
-                                         std::string* pScopes) const
-{
-
-   auto it = std::find_if(instances_.begin(),
-                          instances_.end(),
-                          [&issuer](const DatabricksInstance& instance)
-                          { return instance.url + "/oidc" == issuer; });
-   if (it == instances_.end())
-   {
-      return false;
-   }
-   // We need to treat Azure instances differently, since Databricks Azure
-   // tokens returned from Azure do not include "offline_access" in the returned
-   // scopes.
-   if (it->isAzure)
-      *pScopes = kAzureDatabricksUserImpersonationScope;
-   else
-      *pScopes = boost::algorithm::join(it->scopes, " ");
-   
-   return true;
-}
-
 const DatabricksInstances& DatabricksConfig::getInstances() const
 {
    return instances_;

@@ -35,7 +35,7 @@ namespace {
 void run(boost::shared_ptr<IConnection> connection)
 {
    json::Object identity;
-   std::string token, refreshToken, tokenUrl, clientId, clientSecret;
+   std::string token, refreshToken, tokenUrl, clientId, clientSecret, scope;
    boost::posix_time::ptime expiryOut;
    bool exists;
    const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
@@ -63,7 +63,7 @@ void run(boost::shared_ptr<IConnection> connection)
                                               "d78f7c0635c66b4564d13278e5a38480",
                                               connection));
 
-         THEN("It will be availble for that user")
+         THEN("It will be available for that user")
          {
             CHECK_FALSE(awsWebIdentity("nobody", &identity, &exists, connection));
             REQUIRE(exists);
@@ -106,7 +106,8 @@ void run(boost::shared_ptr<IConnection> connection)
 
       THEN("Database queries for OAuth2 tokens should not error")
       {
-         CHECK_FALSE(oauthToken("nobody", "issuer", "scope", &token,
+         scope = "scope";
+         CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                 &refreshToken, &expiryOut, &exists,
                                 connection));
          CHECK_FALSE(exists);
@@ -120,15 +121,38 @@ void run(boost::shared_ptr<IConnection> connection)
                                           "d78f7c0635c66b4564d13278e5a38480",
                                           connection));
 
-         THEN("It will be availble for that user")
+         THEN("It will be available for that user and a given scope")
          {
-            CHECK_FALSE(oauthToken("nobody", "issuer", "scope", &token,
+            scope = "scope";
+            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
                                    connection));
             REQUIRE(exists);
             CHECK(token == "cf9075bca107d70217d97caa344c8db1");
             CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
             CHECK(expiryOut == expiry);
+         }
+
+         THEN("It will be available for that user under that scope")
+         {
+            scope = "";
+            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
+                                   &refreshToken, &expiryOut, &exists,
+                                   connection));
+            REQUIRE(exists);
+            CHECK(scope == "scope");
+            CHECK(token == "cf9075bca107d70217d97caa344c8db1");
+            CHECK(refreshToken == "d78f7c0635c66b4564d13278e5a38480");
+            CHECK(expiryOut == expiry);
+         }
+
+         THEN("But not under another scope")
+         {
+            scope = "scope2";
+            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
+                                   &refreshToken, &expiryOut, &exists,
+                                   connection));
+            REQUIRE_FALSE(exists);
          }
 
          THEN("It can be replaced for that user")
@@ -138,7 +162,8 @@ void run(boost::shared_ptr<IConnection> connection)
                                            expiry,
                                            "d78f7c0635c66b4564d13278e5a38480",
                                            connection));
-            CHECK_FALSE(oauthToken("nobody", "issuer", "scope", &token,
+            scope = "scope";
+            CHECK_FALSE(oauthToken("nobody", "issuer", &scope, &token,
                                    &refreshToken, &expiryOut, &exists,
                                    connection));
             REQUIRE(exists);
@@ -851,6 +876,30 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
       REQUIRE(rpcResponse.result().isBool());
       CHECK(rpcResponse.result().getBool());
+
+      // We should also be able to query it without a scope.
+
+      rpcRequest.params = json::Array();
+      rpcRequest.params.push_back("issuer");
+      rpcRequest.params.push_back(""); // Empty scope.
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+
+      // But not with a mismatched scope.
+
+      rpcRequest.params = json::Array();
+      rpcRequest.params.push_back("issuer");
+      rpcRequest.params.push_back("wrong");
+      req.setBody(rpcRequest.toJsonObject().write());
+
+      handleGetOAuthToken("nobody", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK_FALSE(rpcResponse.result().getBool());
 
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
