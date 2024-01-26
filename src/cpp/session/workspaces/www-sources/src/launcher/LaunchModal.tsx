@@ -270,6 +270,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     const awsRoles = await this.props.remote.fetchAwsRoles();
     const dbInstances = await this.props.remote.fetchDatabricksInstances();
+    const snowflakeAccounts = await this.props.remote.fetchSnowflakeAccounts();
 
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: [ this.session.display_name ],
@@ -280,7 +281,9 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       aws_roles: awsRoles,
       default_aws_role: this.session.launch_parameters.aws_role ?? 'None',
       databricks_instances: dbInstances,
-      default_databricks_instance: this.session.launch_parameters.databricks_instance ?? 'None'
+      default_databricks_instance: this.session.launch_parameters.databricks_instance ?? 'None',
+      snowflake_accounts: snowflakeAccounts,
+      default_snowflake_account: this.session.launch_parameters.snowflake_account ?? 'None'
     });
 
     resetSize(this.plugin.parentElement);
@@ -315,6 +318,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     const awsRoles = await this.props.remote.fetchAwsRoles();
     const dbInstances = await this.props.remote.fetchDatabricksInstances();
+    const snowflakeAccounts = await this.props.remote.fetchSnowflakeAccounts();
 
     const homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
@@ -326,6 +330,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       default_aws_role: this.props.remote.getDefaultAwsRole(),
       databricks_instances: dbInstances,
       default_databricks_instance: this.props.remote.getDefaultDatabricksInstance(),
+      snowflake_accounts: snowflakeAccounts,
+      default_snowflake_account: this.props.remote.getDefaultSnowflakeAccount(),
       last_used_container_images: this.props.remote.getLastUsedImages()
     });
 
@@ -377,6 +383,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         this.props.remote.setDefaultAwsRole(spec.aws_role ?? '');
         this.props.remote.setDefaultDatabricksInstance(spec.databricks_instance ?? '');
         this.props.remote.setLastUsedImage(spec.cluster, spec.container_image);
+        this.props.remote.setDefaultSnowflakeAccount(spec.snowflake_account ?? '');
       });
     });
 
