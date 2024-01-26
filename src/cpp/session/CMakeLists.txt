@@ -723,10 +723,17 @@ if(NOT RSTUDIO_SESSION_WIN32 AND NOT RSESSION_ALTERNATE_BUILD)
            DESTINATION "${RSTUDIO_INSTALL_SUPPORTING}/resources")
 
    # install node
-   install(
-      DIRECTORY "${RSTUDIO_DEPENDENCIES_DIR}/common/node/${RSTUDIO_NODE_VERSION}/"
-      DESTINATION "${RSTUDIO_INSTALL_BIN}/node"
-      USE_SOURCE_PERMISSIONS)
+   if(RSTUDIO_DESKTOP)
+      install(
+          DIRECTORY "${RSTUDIO_DEPENDENCIES_DIR}/common/node/${RSTUDIO_NODE_VERSION}/"
+          DESTINATION "${RSTUDIO_INSTALL_SUPPORTING}/node"
+          USE_SOURCE_PERMISSIONS)
+   else()
+      install(
+          DIRECTORY "${RSTUDIO_DEPENDENCIES_DIR}/common/node/${RSTUDIO_NODE_VERSION}/"
+          DESTINATION "${RSTUDIO_INSTALL_BIN}/node"
+          USE_SOURCE_PERMISSIONS)
+   endif()          
 
    # install quarto (or pandoc if quarto disabled)
    if(QUARTO_ENABLED)
