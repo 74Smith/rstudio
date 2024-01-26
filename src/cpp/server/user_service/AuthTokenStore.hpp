@@ -38,8 +38,7 @@ class AuthTokenStore : public IAuthTokenStore
    /**
     * @brief Generates a token
     * 
-    * @param out_token The token to generate
-    * @return core::Error An error if one occurred
+    * @return core::Result<std::string> The generated token or an error if one occurred
     * 
     * Generates a token and stores it in out_token.
    */
@@ -83,11 +82,19 @@ class AuthTokenStore : public IAuthTokenStore
    virtual const TokenMap& getTokens() override;
 
  private:
+   enum class FindTokenBy
+   {
+      Name,
+      PlainTextToken
+   };
+
    static std::string getTokenIdentity(const std::string& token);
    boost::optional<Token&> findToken(const std::string& plainTextToken);
    boost::optional<Token&> findTokenByName(const std::string& name);
-   core::Result<Token> findTokenInDatabase(const std::string& name,
-                                     DatabaseConnection connection = nullptr);
+   core::Result<Token>
+   findTokenInDatabase(FindTokenBy findTokenBy,
+                       const std::string& searchValue,
+                       DatabaseConnection connection = nullptr);
    bool validateToken(const std::string& plainTextToken, Scope scope);
    core::Error loadTokensFromConnection();
    core::Error tokenExistsError(const Token& token);

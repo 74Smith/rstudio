@@ -1,5 +1,5 @@
 /*
- * TokenFileReader.cpp
+ * TokenFile.cpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *
@@ -13,7 +13,7 @@
  *
  */
 
-#include "TokenFileReader.hpp"
+#include "TokenFile.hpp"
 
 #include "AuthTokenStore.hpp"
 #include <boost/regex.hpp>
@@ -149,42 +149,12 @@ Error addToken(std::string tokenPath,
                Scope scope,
                IAuthTokenStore& tokenStore)
 {
-   // Validate token path
-   auto tokenResult = readTokenFile(tokenPath);
-   if (!tokenResult)
-   {
-      Error error = tokenResult.error();
-      // If the token file doesn't exist, generate a new token and write it to
-      // the file
-      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
-      {
-         auto newTokenResult = AuthTokenStore::generateToken();
-         if (!newTokenResult)
-         {
-            error = newTokenResult.error();
-            error.addProperty("filePath", tokenPath);
-            return error;
-         }
-         std::string newToken = newTokenResult.value();
-         error = writeNewTokenFile(tokenPath, newToken, scope);
-         if (error)
-         {
-            error.addProperty("filePath", tokenPath);
-            return error;
-         }
-         LOG_INFO_MESSAGE("Generated new user provisioning token and wrote it "
-                          "to file: " +
-                          tokenPath);
-         tokenResult = newToken;
-      }
-      else
-      {
-         error.addProperty("filePath", tokenPath);
-         return error;
-      }
-   }
+    // Validate token path
+   const auto result = readTokenFile(tokenPath);
+   if (!result)
+      return result.error();
 
-   std::string token = tokenResult.value();
+   std::string token = result.value();
 
    // Validate token
    Error error = validateTokenString(token);
@@ -197,13 +167,22 @@ Error addToken(std::string tokenPath,
    // Strip any leading or trailing whitespace before adding
    std::string trimmedToken = boost::trim_copy(token);
 
-   bool added = false;
+   // Add token to token store
+   auto tokenResult =
+       tokenStore.addValidToken(name,
+                                scope,
+                                boost::posix_time::not_a_date_time,
+                                trimmedToken,
+                                false,
+                                true,
+                                tokenPath);
 
-   if (!added)
+   if (!tokenResult)
    {
       Error error = systemError(
           boost::system::errc::not_supported,
           "Error while adding user provisioning token to token store",
+          tokenResult.error(),
           ERROR_LOCATION);
       error.addProperty("filePath", tokenPath);
       return error;

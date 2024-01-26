@@ -83,7 +83,7 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
  *       "created": string (ISO 8601 date),
  *       "expires": string (ISO 8601 date),
  *       "last_used": string (ISO 8601 date),
- *       "path": string (optional, if the token is also written to a file)
+ *       "path": string (optional, if the token was read from a file)
  *    }
  *  ]
  * }

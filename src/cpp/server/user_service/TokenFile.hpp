@@ -1,5 +1,5 @@
 /*
- * TokenFileReader.hpp
+ * TokenFile.hpp
  *
  * Copyright (C) 2023 by Posit Software, PBC
  *

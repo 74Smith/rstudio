@@ -512,32 +512,6 @@ test_context("User Service RPC Tests")
       validateTokenCreatedResponse(connection);
    }
 
-   test_that("generateTokenHandler creates an unhashed ephemeral token")
-   {
-      // http::Request request;
-      // request.setBody("{\"method\":\"generateToken\",\"params\":[{\"name\":"
-      //                 "\"foo\",\"permission\":\"READ\",\"access_level\":"
-      //                 "\"USER\",\"duration\":1,\"should_hash\":false,"
-      //                 "\"is_ephemeral\":true}]}");
-      // auto connection = boost::make_shared<MockAsyncConnection>(request);
-      // MockTokenStore tokenStore(
-      //     [](const std::string& name,
-      //        Scope scope,
-      //        boost::posix_time::ptime expiry,
-      //        const std::string& plainTextToken,
-      //        bool shouldHash,
-      //        bool isEphemeral) -> Result<std::string>
-      //     {
-      //        expect_false(shouldHash);
-      //        expect_true(isEphemeral);
-      //        return plainTextToken;
-      //     });
-
-      // generateTokenHandler(connection, tokenStore);
-
-      // validateTokenCreatedResponse(connection);
-   }
-
    test_that("listTokensHandler returns empty result if there are no tokens")
    {
       http::Request request;

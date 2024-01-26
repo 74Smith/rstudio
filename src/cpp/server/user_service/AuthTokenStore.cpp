@@ -109,9 +109,10 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
    const auto connection = getConnection_();
    if (!connection)
    {
-      return Unexpected(systemError(boost::system::errc::resource_unavailable_try_again,
-                                    "Failed to get database connection",
-                                    ERROR_LOCATION));
+      return Unexpected(
+          systemError(boost::system::errc::resource_unavailable_try_again,
+                      "Failed to get database connection",
+                      ERROR_LOCATION));
    }
 
    Transaction transaction(connection);
@@ -120,7 +121,8 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
    {
       // Lock the table in the database to prevent concurrent writes
       // This will block until the lock is acquired
-      Query query = connection->query("LOCK TABLE user_service_tokens IN ACCESS EXCLUSIVE MODE");
+      Query query = connection->query(
+          "LOCK TABLE user_service_tokens IN ACCESS EXCLUSIVE MODE");
       Error error = connection->execute(query);
       if (error)
          return Unexpected(error);
@@ -146,14 +148,17 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
    if (existingTokenByName)
       return Unexpected(tokenExistsError(existingTokenByName.get()));
 
-   // As a last resort, check the database if the token was added by another server
-   const auto existingTokenInDatabase = findTokenInDatabase(name, connection);
+   // As a last resort, check the database if the token was added by another
+   // server
+   const auto existingTokenInDatabase =
+       findTokenInDatabase(FindTokenBy::Name, name, connection);
    if (existingTokenInDatabase)
    {
       const auto token = existingTokenInDatabase.value();
       if (!token.key.empty())
       {
-         // Add the token to the valid tokens map since we didn't find it earlier
+         // Add the token to the valid tokens map since we didn't find it
+         // earlier
          validTokens_[token.key] = token;
          return Unexpected(tokenExistsError(token));
       }
@@ -161,11 +166,11 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
    else
       return Unexpected(existingTokenInDatabase.error());
 
-
    if (!shouldHash && !isEphemeral && scope.permission == Permission::WRITE)
-      return Unexpected(systemError(boost::system::errc::invalid_argument,
-                                    "Cannot add unhashed non-ephemeral tokens with write permissions",
-                                    ERROR_LOCATION));
+      return Unexpected(systemError(
+          boost::system::errc::invalid_argument,
+          "Cannot add unhashed non-ephemeral tokens with write permissions",
+          ERROR_LOCATION));
 
    std::string hashedToken = tokenKey;
    if (shouldHash)
@@ -180,21 +185,22 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
    if (!isEphemeral)
    {
       const auto formattedNow =
-            date_time::format(now, date_time::kIso8601Format);
+          date_time::format(now, date_time::kIso8601Format);
       const auto formattedExpiry =
-            date_time::format(expiry, date_time::kIso8601Format);
+          date_time::format(expiry, date_time::kIso8601Format);
       Query query =
-            connection
-               ->query("INSERT INTO user_service_tokens (key, name, created, "
-                        "expires, last_used, permission, access_level) VALUES "
-                        "(:key, :name, :created, :expires, :last_used, :permission, :access_level)")
-               .withInput(hashedToken)
-               .withInput(name)
-               .withInput(formattedNow)
-               .withInput(formattedExpiry)
-               .withInput(formattedNow)
-               .withInput(static_cast<int>(scope.permission))
-               .withInput(static_cast<int>(scope.accessLevel));
+          connection
+              ->query("INSERT INTO user_service_tokens (key, name, created, "
+                      "expires, last_used, permission, access_level) VALUES "
+                      "(:key, :name, :created, :expires, :last_used, "
+                      ":permission, :access_level)")
+              .withInput(hashedToken)
+              .withInput(name)
+              .withInput(formattedNow)
+              .withInput(formattedExpiry)
+              .withInput(formattedNow)
+              .withInput(static_cast<int>(scope.permission))
+              .withInput(static_cast<int>(scope.accessLevel));
 
       Error error = connection->execute(query);
       if (error)
@@ -203,15 +209,15 @@ Result<std::string> AuthTokenStore::addValidToken(const std::string& name,
    }
 
    validTokens_[hashedToken] = {hashedToken,
-                             getTokenIdentity(hashedToken),
-                             name,
-                             filePath,
-                             expiry,
-                             now,
-                             now,
-                             scope,
-                             shouldHash,
-                             isEphemeral};
+                                getTokenIdentity(hashedToken),
+                                name,
+                                filePath,
+                                expiry,
+                                now,
+                                now,
+                                scope,
+                                shouldHash,
+                                isEphemeral};
    return tokenKey;
 }
 
@@ -287,8 +293,9 @@ boost::optional<Token&> AuthTokenStore::findToken(const std::string& plainTextTo
    return tokenIt->second;
 }
 
-Result<Token> AuthTokenStore::findTokenInDatabase(const std::string& name,
-                                  DatabaseConnection connection)
+Result<Token> AuthTokenStore::findTokenInDatabase(FindTokenBy findTokenBy, 
+                                                  const std::string& searchValue,
+                                                  DatabaseConnection connection)
 {
    if (!connection)
    {
@@ -306,12 +313,27 @@ Result<Token> AuthTokenStore::findTokenInDatabase(const std::string& name,
    std::string lastUsed;
    int permission;
    int accessLevel;
+   auto queryString =
+       std::string("SELECT key, name, created, expires, last_used, "
+                   "permission, access_level FROM user_service_tokens WHERE ");
 
-   Query query = connection
-                     ->query("SELECT key, name, created, expires, last_used, "
-                              "permission, access_level FROM user_service_tokens WHERE "
-                              "name = :name")
-                     .withInput(name)
+   auto searchValueString = searchValue;
+   switch (findTokenBy)
+   {
+   case FindTokenBy::Name:
+      queryString += "name = :name";
+      break;
+   case FindTokenBy::PlainTextToken:
+      const auto hashedKey = hashToken(searchValue);
+      if (!hashedKey)
+         return Unexpected(hashedKey.error());
+      searchValueString = hashedKey.value();
+      queryString += "key = :key";
+      break;
+   }
+
+   Query query = connection->query(queryString)
+                     .withInput(searchValueString)
                      .withOutput(key)
                      .withOutput(tokenName)
                      .withOutput(created)
@@ -336,18 +358,18 @@ Result<Token> AuthTokenStore::findTokenInDatabase(const std::string& name,
    ptime lastUsedTime;
 
    if (!date_time::parseUtcTimeFromIso8601String(expires, &expiresTime))
-      return Unexpected(systemError(boost::system::errc::invalid_argument,
-                                    "Failed to parse expiry time for token named: " +
-                                        name,
-                                    ERROR_LOCATION));
+      return Unexpected(systemError(
+          boost::system::errc::invalid_argument,
+          "Failed to parse expiry time for token named: " + tokenName,
+          ERROR_LOCATION));
    // Retrieving the created time and last used time is best effort as they
    // aren't required for the token to be valid.
    if (!date_time::parseUtcTimeFromIso8601String(created, &createdTime))
       LOG_WARNING_MESSAGE("Failed to parse created time for token named: " +
-                          name);
+                          tokenName);
    if (!date_time::parseUtcTimeFromIso8601String(lastUsed, &lastUsedTime))
       LOG_WARNING_MESSAGE("Failed to parse last used time for token named: " +
-                          name);
+                          tokenName);
 
    return Token{key,
                 getTokenIdentity(key),
@@ -365,14 +387,34 @@ bool AuthTokenStore::validateToken(const std::string& plainTextToken,
                                Scope requestedScope)
 {
    auto tokenOptional = findToken(plainTextToken);
+   Token token;
    if (!tokenOptional)
+   {
+      // It's possible the token was added by another server, so check the
+      // database
+      auto tokenInDatabase =
+          findTokenInDatabase(FindTokenBy::PlainTextToken, plainTextToken);
+      if (tokenInDatabase)
+      {
+         token = tokenInDatabase.value();
+         if (!token.key.empty())
+         {
+            // Add the token to the valid tokens map since we didn't find it
+            // earlier
+            validTokens_[token.key] = token;
+         }
+      }
+   }
+   else
+      token = tokenOptional.get();
+
+   if (token.key.empty())
       return false;
 
-   auto& token = tokenOptional.get();
    const auto requestedPermission = requestedScope.permission;
    if (requestedPermission > token.scope.permission)
       return false;
-   
+
    const auto requestedAccessLevel = requestedScope.accessLevel;
    if (requestedAccessLevel > token.scope.accessLevel)
       return false;
@@ -390,13 +432,13 @@ bool AuthTokenStore::validateToken(const std::string& plainTextToken,
          LOG_ERROR_MESSAGE("Failed to get database connection");
          return false;
       }
-      std::string formattedDate = date_time::format(now, date_time::kIso8601Format);
-      Query query =
-          connection
-              ->query("UPDATE user_service_tokens SET "
-                      "last_used = :last_used WHERE key = :key")
-              .withInput(formattedDate)
-              .withInput(token.key);
+      std::string formattedDate =
+          date_time::format(now, date_time::kIso8601Format);
+      Query query = connection
+                        ->query("UPDATE user_service_tokens SET "
+                                "last_used = :last_used WHERE key = :key")
+                        .withInput(formattedDate)
+                        .withInput(token.key);
       Error error = connection->execute(query);
       if (error)
       {
@@ -484,12 +526,11 @@ Error AuthTokenStore::loadTokensFromConnection()
 Error AuthTokenStore::tokenExistsError(const Token& token)
 {
    Error systemError(boost::system::errc::file_exists,
-                      "Token already exists",
-                      ERROR_LOCATION);
+                     "Token already exists",
+                     ERROR_LOCATION);
    systemError.addProperty("token", token.key);
    return systemError;
 }
-
 
 } // namespace user_service
 } // namespace server

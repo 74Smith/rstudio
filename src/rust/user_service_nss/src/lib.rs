@@ -48,8 +48,7 @@ lazy_static! {
         .timeout(Duration::from_secs(3))
         .user_agent("nss/0.1")
         .build();
-    static ref CONFIG: Option<Config> = match fs::read_to_string(WORKBENCH_NSS_CONFIG_PATH)
-    {
+    static ref CONFIG: Option<Config> = match fs::read_to_string(WORKBENCH_NSS_CONFIG_PATH) {
         Ok(contents) => match Config::new(&contents) {
             Ok(config) => Some(config),
             Err(_) => None,
@@ -57,8 +56,8 @@ lazy_static! {
         Err(_) => None,
     };
     static ref IS_ROOT: bool = unsafe { libc::geteuid() == 0 };
-    static ref ADMIN_TOKEN: Option<String> = get_auth_token(&CONFIG, *IS_ROOT);
-    static ref USER_TOKEN: Option<String> = get_auth_token(&CONFIG, *IS_ROOT);
+    static ref TOKEN: RwLock<Option<String>> =
+        RwLock::new(get_auth_token_from_files(&CONFIG, *IS_ROOT));
 }
 
 /// Get the users API URL from the config file.
@@ -84,7 +83,7 @@ fn get_users_api_url(config: &Option<Config>) -> Option<Url> {
     None
 }
 
-fn get_auth_token(config: &Option<Config>, is_root: bool) -> Option<String> {
+fn get_auth_token_from_files(config: &Option<Config>, is_root: bool) -> Option<String> {
     if let Some(config) = config {
         if is_root {
             // attempt to get the admin auth token
@@ -120,14 +119,18 @@ fn auth_middleware(
 ) -> Result<ureq::Response, ureq::Error> {
     // First, let's check if the static token has already been set
     let mut token: Option<String> = None;
-    if let Some(t) = &*ADMIN_TOKEN {
-        token = Some(t.to_string());
+    match TOKEN.try_read() {
+        Ok(t) => {
+            if let Some(t) = t.clone() {
+                token = Some(t);
+            }
+        }
+        Err(_) => (),
     }
-    else if let Some(t) = &*USER_TOKEN {
-        token = Some(t.to_string());
-    }
-    else if let Some(t) = get_auth_token(&CONFIG, *IS_ROOT) {
-        token = Some(t.to_string());
+    if token.is_none() {
+        if let Some(t) = get_auth_token_from_files(&CONFIG, *IS_ROOT) {
+            token = Some(t.to_string());
+        }
     }
 
     if let Some(t) = token {
@@ -340,17 +343,33 @@ impl ShadowHooks for PwbShadow {
 }
 
 fn make_req<T>(url: &Url) -> Result<serde_json::Value, Response<T>> {
-    if let Ok(resp) = AGENT.request_url("GET", &url).call() {
-        if resp.status() != 200 {
+    let mut retry = false;
+    loop {
+        if let Ok(resp) = AGENT.request_url("GET", &url).call() {
+            // If we get a 401 Unauthorized, it's possible the token was changed. Try to get a new one.
+            if resp.status() == 401 && !retry {
+                match TOKEN.try_write() {
+                    Ok(mut t) => {
+                        if let Some(token) = get_auth_token_from_files(&CONFIG, *IS_ROOT) {
+                            *t = Some(token);
+                            retry = true;
+                        }
+                    }
+                    Err(_) => (),
+                }
+                continue;
+            }
+            if resp.status() != 200 {
+                return Err(Response::Unavail);
+            }
+            let decoded: serde_json::Value = resp.into_json().map_err(|_| Response::Unavail)?;
+            if decoded["totalResults"] == 0 {
+                return Err(Response::NotFound);
+            }
+            return Ok(decoded);
+        } else {
             return Err(Response::Unavail);
         }
-        let decoded: serde_json::Value = resp.into_json().map_err(|_| Response::Unavail)?;
-        if decoded["totalResults"] == 0 {
-            return Err(Response::NotFound);
-        }
-        Ok(decoded)
-    } else {
-        Err(Response::Unavail)
     }
 }
 
