@@ -19,6 +19,8 @@
  * (we're running in their browser, after all), this is not a "confidential"
  * client and we make sure to use PKCE.
  */
+
+// change file
 export class WorkbenchOAuthClient {
   constructor(readonly clientId: string,
               readonly authUrl: string,
