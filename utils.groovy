@@ -249,11 +249,10 @@ boolean postReviewCheck(String name, String status, String title, String summary
   prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 
   // have to escape single quotes as well
+  // it's very cursed
   strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '').replaceAll("'", $/'"'"'/$)
   output = $/{"title": "${title}", "summary": "${summary}", "text": "${strippedQuotes}"}/$
   payload = $/{"conclusion": "${status}", "output": ${output}, "name": "${name}", "head_sha": "${GIT_COMMIT}"}/$
-
-  echo payload
 
   sh 'curl -L ' +
     '-X POST ' +
