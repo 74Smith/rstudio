@@ -520,7 +520,6 @@ class LauncherUI {
           url = "https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html"
         }
 
-        // TODO: XSS
         this.options.innerHTML = `
         </br>
         <p>
