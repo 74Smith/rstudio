@@ -35,7 +35,7 @@ If your Workbench administrator has enabled managed Databricks credentials, prov
 
 ## Databricks CLI
 
-The Databricks CLI wraps the Databricks REST API and provides access to Databricks account and workspace resources and data. For more information, reference the [Databricks REST API reference](https://docs.databricks.com/api/) or the [Databricks CLI documentation](https://docs.databricks.com/en/dev-tools/cli/index.html). Additional credentials are unnecessary when using the CLI with the Databricks auth integration inside Posit Workbench.
+The Databricks CLI wraps the Databricks REST API and provides access to Databricks account and workspace resources and data. For more information, reference the [Databricks REST API reference](https://docs.databricks.com/api/) or the [Databricks CLI documentation](https://docs.databricks.com/en/dev-tools/cli/index.html). Providing Databricks credentials is unnecessary when using the CLI with managed Databricks credentials inside Posit Workbench.
 
 ```bash
 # List cluster metadata
