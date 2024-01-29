@@ -3,7 +3,7 @@
 getConfigDir() {
   overConf="/etc/systemd/system/rstudio-server.service.d/override.conf"
   if [ -r "$overConf" ] ; then
-     envVars=$(grep "^Environment=" $overConf | sed -e 's/Environment=//' | sed -e 's/"//g')
+     envVars=$(grep "^Environment=" $overConf | sed -e 's/Environment=/export /' | sed -e 's/"//g')
      if [ "$envVars" != "" ] ; then
         eval $envVars
      fi
