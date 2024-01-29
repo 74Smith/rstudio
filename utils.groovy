@@ -248,8 +248,11 @@ boolean postReviewCheck(String name, String status, String title, String summary
   ownerAndRepo = env.GIT_URL.replaceAll('^https://github.com[/:]', '').replaceAll('.git$', '')
   prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 
-  strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '')
+  // have to escape single quotes as well
+  // it's very cursed
+  strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '').replaceAll("'", $/'"'"'/$)
   output = $/{"title": "${title}", "summary": "${summary}", "text": "${strippedQuotes}"}/$
+  payload = $/{"conclusion": "${status}", "output": ${output}, "name": "${name}", "head_sha": "${GIT_COMMIT}"}/$
 
   sh 'curl -L ' +
     '-X POST ' +
@@ -257,7 +260,7 @@ boolean postReviewCheck(String name, String status, String title, String summary
     '-H "Authorization: token ${GITHUB_LOGIN_PSW}" ' +
     '-H "X-GitHub-Api-Version: 2022-11-28" ' +
     '-H "Content-Type: application/json" ' +
-    "-d '{\"conclusion\": \"${status}\", \"output\": ${output}, \"name\": \"${name}\", \"head_sha\": \"${GIT_COMMIT}\"}' " +
+    "-d '${payload}' " +
     "${prApiUrl}"
 
   return true
