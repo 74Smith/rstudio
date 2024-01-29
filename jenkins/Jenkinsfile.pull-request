@@ -13,7 +13,7 @@ pipeline {
 
   environment {
     GITHUB_LOGIN = credentials('posit-jenkins')
-    OS = 'focal'
+    OS = 'jammy'
     ARCH = 'x86_64'
     FLAVOR = 'Server'
     TYPE = 'DEB'
@@ -33,7 +33,7 @@ pipeline {
           utils.addRemoteRef("${env.CHANGE_TARGET}")
           RSTUDIO_VERSION_FLOWER = readFile(file: 'version/RELEASE').replaceAll(" ", "-").toLowerCase().trim()
           IS_PRO = JOB_URL.contains('Pro')
-          BASE_IMAGE = "jenkins/ide:pro-bionic-x86_64-${RSTUDIO_VERSION_FLOWER}"
+          BASE_IMAGE = "jenkins/ide:pro-jammy-x86_64-${RSTUDIO_VERSION_FLOWER}"
         }
       }
     }
@@ -48,7 +48,7 @@ pipeline {
           filename 'docker/jenkins/Dockerfile.snyk'
           registryCredentialsId 'ecr:us-east-1:aws-build-role'
           registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
-          additionalBuildArgs "--build-arg BASE_IMAGE=jenkins/ide:pro-jammy-x86_64-${RSTUDIO_VERSION_FLOWER}" + ' --build-arg GITHUB_LOGIN=${GITHUB_LOGIN}'
+          additionalBuildArgs "--build-arg BASE_IMAGE=${BASE_IMAGE}" + ' --build-arg GITHUB_LOGIN=${GITHUB_LOGIN}'
           reuseNode true
         }
       }
