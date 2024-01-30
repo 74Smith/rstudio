@@ -521,7 +521,7 @@ def rstudio_docs_update_previous_versions(
         with open(filename, "r") as f:
             contents = f.read()
 
-        marker = '    [Daily builds](https://dailies.rstudio.com/) are intended for testing purposes, and are not recommended for general use. \n'
+        marker = '    [Daily builds](https://dailies.rstudio.com/) are intended for testing purposes, and are not recommended for general use.\n'
         to_add = PREVIOUS_VERSIONS_TEMPLATE.format(
             short_release=short_version(release),
             release=release,
