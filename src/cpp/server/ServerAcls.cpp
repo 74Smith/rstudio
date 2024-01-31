@@ -25,6 +25,7 @@
 #include <core/PeriodicCommand.hpp>
 #include <core/http/LocalStreamAsyncServer.hpp>
 #include <core/system/Process.hpp>
+#include <core/system/User.hpp>
 
 #include "ServerAcls.hpp"
 
@@ -103,13 +104,35 @@ void aclRequestHandler(
       return;
    }
 
-   int uid;
+   UidType uid;
    const json::Object& requestObject = value.getObject();
 
    Error error = json::readObject(requestObject, kAclRequestUid, uid);
    if (error)
    {
       LOG_ERROR(error);
+
+      sendAclRequestError(pConnection);
+      return;
+   }
+
+   LOG_DEBUG_MESSAGE("Handling acls request with username: " + pConnection->username() + " and uid: " + std::to_string(uid));
+   system::User user;
+   error = system::getUserFromUsername(pConnection->username(), user);
+   if (error)
+   {
+      LOG_ERROR(error);
+
+      sendAclRequestError(pConnection);
+      return;
+   }
+
+   // Ensure this user is authorized before running the privileged rserver-acls program. rserver-acls does auth checks based
+   // on the requestUid that's passed through in the json payload.
+   // This test matches that uid against the trusted request's username (i.e. provided by the secure cookie or local stream uid).
+   if (user.getUserId() != uid)
+   {
+      LOG_ERROR_MESSAGE("Acl request received by session uid: " + std::to_string(user.getUserId()) + " but payload request uid was: " + std::to_string(uid));
 
       sendAclRequestError(pConnection);
       return;
