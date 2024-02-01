@@ -1,2 +1,4 @@
 requests
 configupdater
+supervisor
+gitpython

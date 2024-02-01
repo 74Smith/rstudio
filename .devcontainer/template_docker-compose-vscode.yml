@@ -20,6 +20,9 @@ services:
         privileged: true
         volumes:
             - ../..:/workspace
-            - ~/:/userhome
-            - ~/.aws:/root/.aws
+            - build_dir:/build
+            - ~/.aws:/home/${USER}/.aws
+            - ~/.ssh:/home/${USER}/.ssh
             - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+    build_dir:

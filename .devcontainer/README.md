@@ -10,6 +10,31 @@ This folder contains a collection of [VSCode Dev Containers](https://code.visual
 - [Access to our AWS ECR Registry](https://positpbc.atlassian.net/wiki/spaces/IDEWB/pages/287539395/AWS+Resources)
 - [jq](https://stedolan.github.io/jq/)
 
+## Architecture
+
+The following diagram shows the architecture of the dev containers.
+
+```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}} }%%
+flowchart LR
+subgraph "Docker Container"
+    w(/workspace)
+    b(/build)
+    aws_c("/home/${USER}/.aws")
+    ssh_c("/home/${USER}/.ssh")
+end
+subgraph "Docker Volumes"
+    v("dev-pro-${OS-ARCH}_build_dir") -- "volume mount" --> b
+end
+subgraph "Local Machine"
+  a(local rstudio-pro repository) -- "bind mount" --> w
+  aws("~/.aws") -- "bind mount" --> aws_c
+  ssh("~/.ssh") -- "bind mount" --> ssh_c
+end
+```
+
+The dev containers are built using a bind mount to the local rstudio-pro repository. This allows the dev container to access the local repository and build Workbench from source. The dev container also has access to the local `.aws` and `.ssh` folders to allow access to AWS resources and SSH credentials. The build directory is mounted as a named volume to allow the build to persist between dev container sessions and improve performance (bind mounts are notoriously slower than named volumes on MacOS and Windows).
+
 ## Usage
 
 ### Generate Dev Containers

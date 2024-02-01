@@ -39,16 +39,19 @@ RUN curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py && \
     python3 get-pip.py && \
     rm get-pip.py
 
-COPY pwb/requirements.txt /tmp/requirements.txt
+COPY src/requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt
-COPY pwb/install-pwb.py /tmp/install-pwb.py
+COPY src/install-pwb.py /tmp/install-pwb.py
 RUN /tmp/install-pwb.py ${OS_ARCH} ${BRANCH_NAME}
 
 RUN chown -R ${USERNAME}:${USERNAME} /etc/rstudio
 RUN chown -R ${USERNAME}:${USERNAME} /usr/lib/rstudio-server
 
-COPY pwb/run.sh /
-RUN chmod +x /run.sh
+RUN touch /usr/share/man/man8/rstudio-server.8
+RUN chown ${USERNAME}:${USERNAME} /usr/share/man/man8/rstudio-server.8
+
+COPY src/supervisord.conf /etc/supervisor/supervisord.conf
+COPY src/run.py /
 
 # Create user home directory
 RUN mkdir -p /home/${USERNAME} && chown ${USER_UID}:${USER_GID} /home/${USERNAME}
@@ -59,7 +62,7 @@ USER ${USERNAME}
 COPY --chown=${USERNAME}:${USERNAME} init-dev.sh /home/${USERNAME}/init-dev.sh
 RUN /home/${USERNAME}/init-dev.sh
 
+ENV USER=${USERNAME}
 ENV IS_PRO=${IS_PRO}
 
-ENTRYPOINT [ "/run.sh" ]
-CMD [ "sleep", "infinity" ]
+ENTRYPOINT [ "python3", "/run.py" ]
