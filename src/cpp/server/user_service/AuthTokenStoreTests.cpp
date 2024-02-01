@@ -401,7 +401,7 @@ test_context("User Service Token Store Tests")
                     now);
    }
 
-   test_that("Token token with no expiry")
+   test_that("Token with no expiry")
    {
       cleanupDb();
 
