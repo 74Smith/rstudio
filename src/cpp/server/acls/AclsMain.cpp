@@ -180,6 +180,7 @@ std::string lookupUsername(const uid_t& uid, gid_t* pGid)
    auto it = s_uidToUserMap.find(uid);
    if (it != s_uidToUserMap.end())
    {
+      *pGid = it->second.gid;
       return it->second.username;
    }
 
@@ -535,6 +536,52 @@ Error fixParentAcls(const AclProvider& provider, const FilePath& projectPath, co
    return Success();
 }
 
+bool canModifyAcl(const AclProvider& provider, uid_t requestUid, const FilePath& path)
+{
+   // get the mode of the file
+   struct stat st;
+   if (::lstat(path.getAbsolutePath().c_str(), &st) == -1)
+   {
+      Error error = systemError(errno, ERROR_LOCATION);
+      LOG_DEBUG_MESSAGE("Error accessing path: " + path.getAbsolutePath() + " error: " + error.asString());
+      return false;
+   }
+
+   // we can modify this ACL if we own the file
+   if (st.st_uid == requestUid)
+      return true;
+
+   // pull the file's existing ACL for modification
+   boost::shared_ptr<Acl> pAcl;
+   Error error = provider.getAcl(path, &pAcl);
+   if (error)
+   {
+      LOG_DEBUG_MESSAGE("Error retrieving acl for path: " + path.getAbsolutePath() + " error: " + error.asString());
+      return false;
+   }
+   AclEntryList aclEntries;
+   error = pAcl->getEntries(&aclEntries);
+   if (error)
+   {
+      LOG_DEBUG_MESSAGE("Error getting acl entries: " + error.asString());
+      return false;
+   }
+   BOOST_FOREACH(const boost::shared_ptr<AclEntry>& pAclEntry, aclEntries)
+   {
+      // if this entry corresponds to the requesting UID, let them modify
+      // the ACL
+      uid_t uid = 0;
+      error = pAclEntry->getUid(&uid);
+      if (!error && uid == requestUid)
+      {
+         return true;
+      }
+      else if (error)
+         LOG_DEBUG_MESSAGE("Error retrieving uid for acl: " + error.asString() + " for path: " + path.getAbsolutePath());
+   }
+   return false;
+}
+
 Error applyAcl(const AclProvider& provider,
                uid_t requestUid, 
                const FilePath& path,
@@ -638,7 +685,7 @@ Error applyAcl(const AclProvider& provider,
 
    // at this point we should know if we can modify the ACL or not; if not, 
    // bail out now
-   if (!canModify) 
+   if (!canModify)
    { 
       LOG_DEBUG_MESSAGE("Did not find acl for uid: " + std::to_string(requestUid));
       return systemError(EACCES, ERROR_LOCATION);
@@ -874,8 +921,10 @@ Error executeApplyJob(const AclProvider& provider,
    return Success();
 }
 
-Error executeResetJob(const AclProvider& provider, const json::Object& spec, 
-      std::vector<std::string> *pFailedPaths)
+Error executeResetJob(const AclProvider& provider,
+                      uid_t requestUid,
+                      const json::Object& spec,
+                      std::vector<std::string> *pFailedPaths)
 {
    // extract the list of files to reset
    std::vector<std::string> filePaths;
@@ -885,7 +934,23 @@ Error executeResetJob(const AclProvider& provider, const json::Object& spec,
 
    BOOST_FOREACH(const std::string& filePath, filePaths)
    {
-      error = provider.resetAcl(FilePath(filePath));
+      FilePath path(filePath);
+
+      // Ensure the requestUid has access to write this file
+      if (!canModifyAcl(provider, requestUid, path))
+      {
+         return systemError(boost::system::errc::permission_denied, "User id: " + std::to_string(requestUid) + " missing write acls and not owner for: " + path.getAbsolutePath(), ERROR_LOCATION);
+      }
+
+      // It must also have write access to the parent directory since it will be used to
+      // get the acls to assign to the file.
+      if (!canModifyAcl(provider, requestUid, path.getParent()))
+      {
+         return systemError(boost::system::errc::permission_denied, "User id: " + std::to_string(requestUid) + " missing write acls and not owner for parent path: " + path.getParent().getAbsolutePath(), ERROR_LOCATION);
+      }
+
+      LOG_DEBUG_MESSAGE("Resetting acls of shared project file: " + path.getAbsolutePath() + " to those of dir: " + path.getParent().getAbsolutePath());
+      error = provider.resetAcl(path);
       if (error)
          return error;
    }
@@ -939,7 +1004,7 @@ Error executeAclJob(uid_t requestUid,
    }
    else if (operation == kAclOpResetMask)
    {
-      return executeResetJob(*pProvider, spec, pFailedPaths);
+      return executeResetJob(*pProvider, requestUid, spec, pFailedPaths);
    }
    else
    {
