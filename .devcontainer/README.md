@@ -102,6 +102,23 @@ The dev containers are also configured to run Workbench when in the pro reposito
 
 To run Workbench, a valid license file ending in `.lic` should be present in the `.devcontainer` folder. This file will be copied into the dev container when it is built.
 
+### Managing rserver and rstudio-launcher
+
+Typically `rstudio-server start`, `rstudio-launcher start`, and other similar commands would be used to manage the Workbench and launcher services. The dev containers, however, are set up to use `supervisord` since `systemd` is not available in docker containers. This means that the services are managed by `supervisord` and can be controlled using the `supervisorctl` command.
+
+For instance:
+
+```bash
+# See the status of the services
+supervisorctl status
+# Start Workbench
+supervisorctl start rstudio-workbench
+# Restart both services
+supervisorctl restart all
+# Stop launcher
+supervisorctl stop rstudio-launcher
+```
+
 ## Customizing Dev Containers
 
 ### Custom scripts

@@ -1,10 +1,8 @@
-#!/usr/bin/python
-
 import os
-import time
 import sys
 import requests
 from configupdater import ConfigUpdater
+from shutil import which
 
 # get IS_PRO env variable
 is_pro = os.environ.get("IS_PRO", "false")
@@ -18,8 +16,10 @@ if len(args) != 2:
     sys.exit(1)
 os_arch = args[0]
 branch_name = args[1]
-# replace x86_64 with amd64
-os_arch = os_arch.replace("x86_64", "amd64")
+# replace x86_64 with amd64 on Ubuntu
+os_arch = os_arch.replace("bionic", "focal")
+if "jammy" in os_arch or "focal" in os_arch:
+    os_arch = os_arch.replace("x86_64", "amd64")
 
 # Generate launcher.pem and launcher.pub
 # ensure /etc/rstudio exists
@@ -29,40 +29,48 @@ os.system("sudo openssl rsa -pubout -in /etc/rstudio/launcher.pem -out /etc/rstu
 os.system("sudo chmod 0600 /etc/rstudio/launcher.pem")
 
 # Download most recent pwb installer for the specified branch and os-arch
-pwb_json_url = f"https://dailies.rstudio.com/rstudio/{branch_name}/index.json"
+pwb_json_url = "https://dailies.rstudio.com/rstudio/{}/index.json".format(branch_name)
 pwb_json = requests.get(pwb_json_url).json()
 installer_url = pwb_json["workbench"]["platforms"][os_arch]["link"]
 installer = requests.get(installer_url)
 filename = os.path.basename(installer_url)
-with open(f"/tmp/{filename}", "wb") as f:
+with open("/tmp/{}".format(filename), "wb") as f:
     f.write(installer.content)
 
-# get distribution name from /etc/*-release
-distro = os.popen("cat /etc/*-release | grep -oP '(?<=^ID=).+'").read().strip()
+apt = which("apt")
+yum = which("yum")
+zypper = which("zypper")
 
-if distro == "ubuntu" or distro == "debian":
-    os.system(f"sudo apt update")
-    os.system(f"sudo apt install -fy /tmp/{filename}")
-elif distro == "fedora" or distro == "centos" or distro == "rhel" or distro == "redhat " or distro == "amzn":
-    os.system(f"sudo yum install -y /tmp/{filename}")
-elif distro == "opensuse-leap" or distro == "sles" or distro == "opensuse":
-    os.system(f"sudo zypper install -y /tmp/{filename}")
+if apt is not None:
+    os.system("sudo apt update")
+    os.system("sudo apt install -fy /tmp/{}".format(filename))
+elif yum is not None:
+    os.system("sudo yum install -y /tmp/{}".format(filename))
+elif zypper is not None:
+    os.system("sudo zypper install --non-interactive --allow-unsigned-rpm  -y /tmp/{}".format(filename))
+else:
+    print("Unsupported distribution")
+    exit(0)
 
 # Update logging.conf
-logging_config = ConfigUpdater()
-logging_config.read("/etc/rstudio/logging.conf")
-if logging_config.has_section("*"):
-    logging_config["*"]["log-level"].value = "debug"
-else:
-    logging_config.add_section("*")
-    logging_config["*"]["log-level"] = "debug"
-logging_config.update_file()
+# does /etc/rstudio/logging.conf exist?
+if os.path.exists("/etc/rstudio/logging.conf"):
+    logging_config = ConfigUpdater()
+    logging_config.read("/etc/rstudio/logging.conf")
+    if logging_config.has_section("*"):
+        logging_config["*"]["log-level"].value = "debug"
+    else:
+        logging_config.add_section("*")
+        logging_config["*"]["log-level"] = "debug"
+    logging_config.update_file()
 
 # update rserver.conf
-with open ("/etc/rstudio/rserver.conf", "r+") as f:
-  rserver_config = ConfigUpdater()
-  # ConfigParser/ConfigUpdater needs a section header, so we get creative and add one temporarily, then remove it when writing the file back out
-  rserver_config.read_string("[*]\n" + f.read())
-  rserver_config["*"]["auth-minimum-user-id"] = "100"
-  f.seek(0)
-  f.write(rserver_config.__str__().split("\n", 1)[1])
+# does /etc/rstudio/rserver.conf exist?
+if os.path.exists("/etc/rstudio/rserver.conf"):
+    with open ("/etc/rstudio/rserver.conf", "r+") as f:
+        rserver_config = ConfigUpdater()
+        # ConfigParser/ConfigUpdater needs a section header, so we get creative and add one temporarily, then remove it when writing the file back out
+        rserver_config.read_string("[*]\n" + f.read())
+        rserver_config["*"]["auth-minimum-user-id"] = "100"
+        f.seek(0)
+        f.write(rserver_config.__str__().split("\n", 1)[1])

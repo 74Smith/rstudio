@@ -5,7 +5,7 @@
 # remove dev-* folders
 rm -rf dev-*
 
-PLATFORMS=( "Jammy-arm64" "Jammy-x86_64" "Bionic-x86_64" "Bionic-arm64" "Centos7-x86_64" "openSUSE15-x86_64" "RHEL8-x86_64" "RHEL9-arm64" "RHEL9-x86_64")
+PLATFORMS=( "Jammy-arm64" "Jammy-x86_64" "Bionic-x86_64" "Centos7-x86_64" "openSUSE15-x86_64" "RHEL8-x86_64" "RHEL9-arm64" "RHEL9-x86_64")
 
 for PLATFORM in "${PLATFORMS[@]}"
 do

@@ -34,23 +34,27 @@ RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o "aws
 COPY *.lic /var/lib/rstudio-server/
 RUN chmod 600 /var/lib/rstudio-server/*.lic
 
-# Install pip via https://bootstrap.pypa.io/get-pip.py
-RUN curl https://bootstrap.pypa.io/get-pip.py -o get-pip.py && \
-    python3 get-pip.py && \
-    rm get-pip.py
+# Install pip
+COPY src/install-pip.sh /tmp/install-pip.sh
+RUN chmod +x /tmp/install-pip.sh
+RUN /tmp/install-pip.sh && rm /tmp/install-pip.sh
 
+# Install Python packages in virtual environment
+RUN python3 -m pip install --upgrade pip
 COPY src/requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt > /tmp/pip.log
 COPY src/install-pwb.py /tmp/install-pwb.py
-RUN /tmp/install-pwb.py ${OS_ARCH} ${BRANCH_NAME}
+RUN python3 /tmp/install-pwb.py ${OS_ARCH} ${BRANCH_NAME} > /tmp/pwb.log
 
-RUN chown -R ${USERNAME}:${USERNAME} /etc/rstudio
-RUN chown -R ${USERNAME}:${USERNAME} /usr/lib/rstudio-server
+RUN chown -R ${USERNAME}:${USERNAME} /etc/rstudio | :
+RUN chown -R ${USERNAME}:${USERNAME} /usr/lib/rstudio-server | :
 
 RUN touch /usr/share/man/man8/rstudio-server.8
 RUN chown ${USERNAME}:${USERNAME} /usr/share/man/man8/rstudio-server.8
 
 COPY src/supervisord.conf /etc/supervisor/supervisord.conf
+RUN touch /tmp/supervisor.sock
+RUN chmod 777 /tmp/supervisor.sock
 COPY src/run.py /
 
 # Create user home directory
