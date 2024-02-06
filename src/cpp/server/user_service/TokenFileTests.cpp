@@ -13,7 +13,7 @@
  *
  */
 
-#include "TokenFileReader.hpp"
+#include "TokenFile.hpp"
 
 #include <core/DateTime.hpp>
 #include <core/FileSerializer.hpp>
@@ -57,19 +57,23 @@ namespace {
          return false;
       }
 
-      virtual bool addValidToken(const std::string& plainTextToken,
-                                 const std::string& name,
+      virtual Result<std::string> addValidToken(const std::string& name,
                                  Scope scope,
                                  boost::posix_time::ptime expiry,
+                                 const std::string& plainTextToken = std::string(),
                                  bool shouldHash = true,
                                  bool isEphemeral = false,
                                  const std::string& filePath = std::string()) override
       {
          if (findToken(plainTextToken))
-            return false;
+            return Unexpected(systemError(boost::system::errc::file_exists,
+                                          "Token already exists",
+                                          ERROR_LOCATION));
          
          if (findTokenByName(name))
-            return false;
+            return Unexpected(systemError(boost::system::errc::file_exists,
+                                          "Token with name already exists",
+                                          ERROR_LOCATION));
 
          const auto now = second_clock::universal_time();
 
@@ -84,7 +88,7 @@ namespace {
                                       shouldHash,
                                       isEphemeral};
 
-         return true;
+         return plainTextToken;
       }
 
       virtual bool isTokenEphemeral(const std::string& name) override
@@ -126,22 +130,100 @@ test_context("Token File Reader Tests")
    {
       std::string tokenFileContents = "test_token";
       core::FilePath tokenFilePath = getTempTokenFile(tokenFileContents);
-      std::string token = "";
-      core::Error error = readTokenFile(tokenFilePath.getAbsolutePath(), &token);
-      expect_false(error);
-      expect_equal(token, tokenFileContents);
+      auto tokenResult = readTokenFile(tokenFilePath.getAbsolutePath());
+      expect_true(tokenResult);
+      expect_equal(tokenResult.value(), tokenFileContents);
 
       // clean up
       tokenFilePath.remove();
    }
 
-   test_that("Read token string from invalid token file path (file doesn't exist)")
+   test_that(
+       "Read token string from invalid token file path (file doesn't exist)")
    {
-      std::string token = "";
       std::string tokenFile = "/invalid/path/to/token";
-      core::Error error = readTokenFile(tokenFile, &token);
+      auto tokenResult = readTokenFile(tokenFile);
+      expect_false(tokenResult);
+      expect_true(tokenResult.error()
+                      .getProperty("description")
+                      .find("token file does not exist") != std::string::npos);
+   }
+
+   test_that("Write a token string to a file")
+   {
+      std::string token = "VALID_t0k33n!#$%&'*+-/==?^_`{|}~@.";
+      Scope scope = {Permission::WRITE, AccessLevel::USER};
+      core::FilePath tokenFilePath;
+      core::FilePath::tempFilePath(tokenFilePath);
+      core::Error error =
+          writeNewTokenFile(tokenFilePath.getAbsolutePath(), token, scope);
+      expect_false(error);
+      FileMode fileMode;
+      tokenFilePath.getFileMode(fileMode);
+      expect_true(fileMode == core::FileMode::USER_READ_WRITE_ALL_READ);
+      auto tokenResult = readTokenFile(tokenFilePath.getAbsolutePath());
+      expect_true(tokenResult);
+      expect_equal(tokenResult.value(), token);
+   }
+
+   test_that("Write an admin token string to a file")
+   {
+      std::string token = "VALID_t0k33n!#$%&'*+-/==?^_`{|}~@.";
+      Scope scope = {Permission::WRITE, AccessLevel::ADMIN};
+      core::FilePath tokenFilePath;
+      core::FilePath::tempFilePath(tokenFilePath);
+      core::Error error =
+          writeNewTokenFile(tokenFilePath.getAbsolutePath(), token, scope);
+      expect_false(error);
+      FileMode fileMode;
+      tokenFilePath.getFileMode(fileMode);
+      expect_true(fileMode == core::FileMode::USER_READ_WRITE);
+      auto tokenResult = readTokenFile(tokenFilePath.getAbsolutePath());
+      expect_true(tokenResult);
+      expect_equal(tokenResult.value(), token);
+   }
+
+   test_that("Write token string to existing file returns error")
+   {
+      std::string token = "VALID_t0k33n!#$%&'*+-/==?^_`{|}~@.";
+      Scope scope = {Permission::WRITE, AccessLevel::USER};
+      core::FilePath tokenFilePath = getTempTokenFile(token);
+      core::Error error =
+          writeNewTokenFile(tokenFilePath.getAbsolutePath(), token, scope);
       expect_true(error);
-      expect_true(error.getProperty("description").find("token file does not exist") != std::string::npos);
+      expect_true(error.getProperty("description")
+                      .find("token file already exists at provided path") !=
+                  std::string::npos);
+   }
+
+   test_that("Write token string to an existing directory returns error")
+   {
+      std::string token = "VALID_t0k33n!#$%&'*+-/==?^_`{|}~@.";
+      Scope scope = {Permission::WRITE, AccessLevel::USER};
+      core::FilePath tokenFilePath;
+      core::FilePath::tempFilePath(tokenFilePath);
+      tokenFilePath.ensureDirectory();
+      expect_true(tokenFilePath.isDirectory());
+      core::Error error =
+          writeNewTokenFile(tokenFilePath.getAbsolutePath(), token, scope);
+      expect_true(error);
+      expect_true(
+          error.getProperty("description").find("token file is a directory") !=
+          std::string::npos);
+   }
+
+   test_that("Write token string with force can overwrite file")
+   {
+      std::string originalToken = "VALID_t0k33n!#$%&'*+-/==?^_`{|}~@.";
+      core::FilePath tokenFilePath = getTempTokenFile(originalToken);
+      std::string newToken = "NEW_t0k33n!#$%&'*+-/==?^_`{|}~@.";
+      Scope scope = {Permission::WRITE, AccessLevel::USER};
+      core::Error error = writeNewTokenFile(
+          tokenFilePath.getAbsolutePath(), newToken, scope, true);
+      expect_false(error);
+      auto tokenResult = readTokenFile(tokenFilePath.getAbsolutePath());
+      expect_true(tokenResult);
+      expect_equal(tokenResult.value(), newToken);
    }
 
    test_that("Validate valid token string")
