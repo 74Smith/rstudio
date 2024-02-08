@@ -4,12 +4,6 @@ import requests
 from configupdater import ConfigUpdater
 from shutil import which
 
-# get IS_PRO env variable
-is_pro = os.environ.get("IS_PRO", "false")
-if not is_pro:
-    print("Running Workbench is not supported in OS")
-    sys.exit(0)
-
 args = sys.argv[1:]
 if len(args) != 2:
     print("Usage: python install-pwb.py <os-arch> <branch-name>")

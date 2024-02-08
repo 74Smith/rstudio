@@ -42,7 +42,7 @@ The dev containers are built using a bind mount to the local rstudio-pro reposit
 To generate the dev containers, run the following command:
 
 ```bash
-./generate-dev-containers.sh
+python3 ./generate-dev-containers.py
 ```
 
 This will generate a `dev-*` folder for each of the platforms we build for. Each folder will contain a `devcontainer.json` file and a `docker-compose-vscode.yml` file that are used by VSCode to build and run the dev container.
@@ -71,22 +71,12 @@ aws sso login --profile RStudioMain-IDETeam
 Then login to the registry with the following command:
 
 ```bash
-aws ecr get-login-password --region us-east-1 --profile RStudioMain-IDETeam | docker login --username AWS --password-stdin 263245908434.dkr.ecr.us-east-1.amazonaws.com
+docker login -u AWS -p $(aws ecr get-login-password --region us-east-1 --profile RStudioMain-IDETeam) 263245908434.dkr.ecr.us-east-1.amazonaws.com
 ```
 
-Then you can pull whichever image you need with a command like this:
+Docker will now be able to pull images from the registry when building the dev containers.
 
-```bash
-docker pull 263245908434.dkr.ecr.us-east-1.amazonaws.com/jenkins/ide:pro-jammy-x86_64-desert-sunflower
-```
-
-*Note: Attempting to run a dev container without pulling the image first will result in an error.*
-
-#### Which base image should I use?
-
-The base build image you use will depend on what branch you are currently on and whether you are in OS (rstudio) or Pro (rstudio-pro). The following table shows which image you should use for each branch. For the flower name (e.g. desert-sunflower), you can check the `version/RELEASE` folder.
-
-When building the dev container, a `.env` folder is created in the dev folder that contains information about your current environment (e.g. branch, OS/Pro, flower name). This is used to determine which base image to use.
+*Note: Attempting to run a dev container without running `docker login` will result in an error.*
 
 #### Build Dev Containers
 
@@ -141,3 +131,9 @@ For example:
 ```
 
 This json file will be merged with the base dev container template and override any values that are present in the base template.
+
+### Customizing Workbench
+
+When the dev container runs, it will look in `conf` for configuration files. This folder is git ignored and can be used to customize the Workbench configuration. For example, you can add a `conf/etc/rstudio/rserver.conf` file to customize the file within the dev container. The container will attempt to merge the contents of each file if it is already present in the container. The following formats are currently supported for merging:
+
+- INI/conf

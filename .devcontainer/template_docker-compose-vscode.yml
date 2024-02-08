@@ -8,10 +8,8 @@ services:
                 - USERNAME=${USER}
                 - UID=${UID}
                 - BRANCH_NAME=${BRANCH_NAME}
-                - IMAGE_PREFIX=${IMAGE_PREFIX}
                 - OS_ARCH=${OS_ARCH}
                 - AWS_ARCH=${AWS_ARCH}
-                - IS_PRO=${IS_PRO}
         environment:
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
         ports:
