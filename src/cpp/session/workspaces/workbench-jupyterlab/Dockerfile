@@ -32,7 +32,7 @@ RUN bash /opt/python/miniconda.sh -b -p /opt/python/miniconda
 RUN /opt/python/miniconda/bin/conda create --quiet --yes \
     --prefix /opt/python/"${PYTHON_VERSION}" \
     --channel conda-forge \
-    python="${PYTHON_VERSION}"  "pip<20.1"
+    python="${PYTHON_VERSION}" 
 RUN /opt/python/"${PYTHON_VERSION}"/bin/pip install --upgrade pip setuptools twine wheel build jupyter-packaging jupyter jupyterlab virtualenv
 ENV PATH="/opt/python/${PYTHON_VERSION}/bin:$PATH"
 
