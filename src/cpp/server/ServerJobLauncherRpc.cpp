@@ -13,6 +13,12 @@
  *
  */
 
+#include "core/Log.hpp"
+#include "core/Result.hpp"
+#include "core/http/Response.hpp"
+#include "shared_core/Error.hpp"
+#include <boost/system/detail/errc.hpp>
+#include <boost/system/detail/error_code.hpp>
 #define RSTUDIO_DEBUG_MACROS_DISABLED
 
 #include "ServerJobLauncherRpc.hpp"
@@ -568,6 +574,78 @@ void handleSessionRpc(const std::string& username,
                            requestUsername, hasCachedJobInfo, onResponse, onError);
 }
 
+core::Result<std::string>
+parseLauncherErrorMessage(const std::string& jsonPayload)
+{
+   // As of 2/2024 the response body is JSON of this form:
+   // {"errorCode":2,"message":"Could not find or access container image at
+   // /home/dan/images/123"}
+
+   // Parse it and extract the "message" portion.
+   json::Object jsObj;
+   auto error = jsObj.parse(jsonPayload);
+   if (error)
+   {
+      return core::Unexpected(error);
+   }
+   auto it = jsObj.find("message");
+   if (it != jsObj.end())
+   {
+      return (*it).getValue().getString();
+   }
+   else
+   {
+      return core::Unexpected(
+          core::Error(boost::system::errc::no_such_file_or_directory,
+                      "message payload not found",
+                      ERROR_LOCATION));
+   }
+}
+
+// Internally the Launcher maps internal error codes to http response codes as
+// described below
+// Source of truth:
+// https://github.com/rstudio/launcher/blob/92e2b0ad9249bd8f0987d593557bb66cbaf3da36/src/cpp/job_launcher/LauncherApi.cpp#L167
+// InvalidResponse, UnknownError, JobControlFailure -> 500
+// RequestNotSupported -> 501
+// JobNotFound, JobOutputNotFound -> 404
+// InvalidRequest -> 400
+// PluginRestarted, Timeout -> 503
+// JobNotRunning, InvalidJobState -> 409
+// (all other errors) -> 500
+Error handleOnLaunchError(const http::Response& response)
+{
+   switch (response.statusCode())
+   {
+   case http::status::Ok:
+      LOG_WARNING_MESSAGE(
+          "Called error handling function when HTTP status is 200.");
+      return Success();
+   case http::status::BadRequest:
+      // Bad request means we sent an invalid job configuration to the Launcher.
+      // Pass the Launcher's explanation up to the user.
+      {
+         // The response body payload is in JSON format with several fields;
+         // we're only interested in the "message" one.
+         auto userMessage =
+             parseLauncherErrorMessage(response.body())
+                 .value_or(
+                     "An error occurred while submitting this job. Please "
+                     "consult the Job Launcher's logs for additional details.");
+
+         return systemError(boost::system::errc::invalid_argument,
+                            userMessage,
+                            ERROR_LOCATION);
+      }
+   default:
+      // Something else went wrong. Fall back on the generic error response.
+      return systemError(boost::system::errc::protocol_error,
+                         "The Launcher is not properly configured. Please "
+                         "contact your system administrator.",
+                         ERROR_LOCATION);
+   }
+}
+
 void launchSession(const std::string& username,
                    boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
@@ -663,9 +741,7 @@ void launchSession(const std::string& username,
       else
       {
          // failed to submit job. Generate nice error for client and detailed log for admin
-         Error error = systemError(boost::system::errc::protocol_error,
-                                   "The Launcher is not properly configured. Please contact your system administrator.",
-                                   ERROR_LOCATION);
+         Error error = handleOnLaunchError(response);
          error.addProperty("details", "Invalid launcher response: " + response.body());
          error.addProperty("http status code", response.statusCode());
          if (!handleLicenseError(pConnection, error)) {
