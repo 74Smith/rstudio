@@ -23,13 +23,8 @@ BRANCH_NAME=$(cat version/RELEASE | tr '[:upper:]' '[:lower:]' | tr ' ' '-')
 
 # Get username and set USERNAME variable
 USERNAME=$(whoami)
-
-# Set IMAGE_PREFIX if the repo is rstudio-pro using git
-if git remote -v | grep -q rstudio-pro; then
-    IMAGE_PREFIX="pro-"
-else
-    IMAGE_PREFIX=""
-fi
+# Get USER_ID 
+UID=$(id -u)
 
 # Set AWS_ARCH based on ARCH. x86_64 stays the same, arm64 becomes aarch64
 if [ "$ARCH" == "x86_64" ]; then
@@ -47,7 +42,7 @@ CONTAINER_PATH=dev-$OS_ARCH
 # Set variables for docker-compose.yml
 echo "BRANCH_NAME=$BRANCH_NAME" > .devcontainer/$CONTAINER_PATH/.env
 echo "USERNAME=$USERNAME" >> .devcontainer/$CONTAINER_PATH/.env
-echo "IMAGE_PREFIX=$IMAGE_PREFIX" >> .devcontainer/$CONTAINER_PATH/.env
+echo "UID=$UID" >> .devcontainer/$CONTAINER_PATH/.env
 echo "OS_ARCH=$OS_ARCH" >> .devcontainer/$CONTAINER_PATH/.env
 echo "AWS_ARCH=$AWS_ARCH" >> .devcontainer/$CONTAINER_PATH/.env
 echo "RSTUDIO_NODE_PATH=$RSTUDIO_NODE_PATH" >> .devcontainer/$CONTAINER_PATH/.env
