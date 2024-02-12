@@ -24,8 +24,10 @@ os.system("sudo chmod 0600 /etc/rstudio/launcher.pem")
 
 # Download most recent pwb installer for the specified branch and os-arch
 pwb_json_url = "https://dailies.rstudio.com/rstudio/{}/index.json".format(branch_name)
+# deepcode ignore Ssrf: branch_name is not user input, it is passed in as an argument from the Dockerfile.
 pwb_json = requests.get(pwb_json_url).json()
 installer_url = pwb_json["workbench"]["platforms"][os_arch]["link"]
+# deepcode ignore Ssrf: The installer URL comes from a trusted source.
 installer = requests.get(installer_url)
 filename = os.path.basename(installer_url)
 with open("/tmp/{}".format(filename), "wb") as f:
@@ -37,14 +39,17 @@ zypper = which("zypper")
 
 if apt is not None:
     os.system("sudo apt update")
+    # deepcode ignore CommandInjection: filename comes from a trusted source
     os.system("sudo apt install -fy /tmp/{}".format(filename))
 elif yum is not None:
+    # deepcode ignore CommandInjection: filename comes from a trusted source
     os.system("sudo yum install -y /tmp/{}".format(filename))
 elif zypper is not None:
+    # deepcode ignore CommandInjection: filename comes from a trusted source
     os.system("sudo zypper install --non-interactive --allow-unsigned-rpm  -y /tmp/{}".format(filename))
 else:
     print("Unsupported distribution")
-    exit(0)
+    sys.exit(0)
 
 # Update logging.conf
 # does /etc/rstudio/logging.conf exist?
