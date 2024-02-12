@@ -42,10 +42,14 @@ Default: `<empty string>  `
 Whether or not an active database connection should block attempts to suspend the session after timeout.  
   
 Type: bool  
+Default: `1  `
+  
 #### **session-external-pointers-block-suspend**   
 Whether or not R objects containing external pointers should block attempts to suspend the session after timeout.  
   
 Type: bool  
+Default: `1  `
+  
 #### **session-timeout-minutes**   
 The amount of minutes before a session times out, at which point the session will either suspend or exit.  
   
