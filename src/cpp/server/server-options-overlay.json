@@ -970,6 +970,13 @@
             "defaultValue": false,
             "isHidden": true,
             "description": "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only)."
+         },
+         {
+            "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},
+            "type": "int",
+            "defaultValue": 1000,
+            "isHidden": true,
+            "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users."
          }
       ]
    }

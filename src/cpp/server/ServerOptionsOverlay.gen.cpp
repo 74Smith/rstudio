@@ -496,7 +496,10 @@ void Options::addOverlayOptions(
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
       (kUserProvisioningAllowPamAuth,
       value<std::string>(&overlayOptions_[kUserProvisioningAllowPamAuth])->default_value("0"),
-      "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only).");
+      "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only).")
+      (kUserProvisioningStartUid,
+      value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
+      "Specifies the minimum value to use when assigning UIDs to newly provisioned users.");
 }
 
 } // namespace server

@@ -18,9 +18,11 @@ package api
 import (
 	"context"
 	"database/sql"
+	"log"
 	"time"
 
 	"fmt"
+	"math"
 	"os"
 	"os/user"
 	"strconv"
@@ -34,20 +36,28 @@ import (
 )
 
 const (
-	minUserId = 1000
-	maxUserId = 60000
+    defaultMinUserId = 1000
+	maxUserId = math.MaxInt32
 )
 
 var (
 	homeDirRoot     = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
 	uidMu           sync.Mutex
-	ErrLicenseLimit = &spec.Error{Status: 403, Type: "limitReached"}
+	ErrLicenseLimit	= &spec.Error{Status: 403, Type: "limitReached"}
 )
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
 // enforces their uniqueness on the local system.
 func WorkbenchFilter(db *sql.DB) filter.ByResource {
+	// The minimum UID to use for new users. This is configurable so that
+	// we can avoid conflicts with existing users on the system. The default
+	// is 1000, which is the default for Linux.
+	minUserId, err := strconv.Atoi(os.Getenv("WORKBENCH_MIN_USER_ID"))
+	if err != nil {
+		minUserId = defaultMinUserId
+	}
+	log.Printf("INFO using a minimum uid of %d", minUserId)
 	// find the highest uid in the database
 	nextId := minUserId
 	max := func(a, b int) int {
