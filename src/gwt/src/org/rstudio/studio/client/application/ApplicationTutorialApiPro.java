@@ -259,7 +259,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
          if (location.length() > 2 && 
              location.startsWith("/") && location.endsWith("/"))
          {
-            pattern = location.substring(1, location.length()-1);
+            pattern = StringUtil.substring(location, 1, location.length()-1);
          }
          else
          {
@@ -281,7 +281,7 @@ public class ApplicationTutorialApiPro extends ApplicationTutorialApi
       if (delimLoc != -1)
       {
          packageName = topic.substring(0, delimLoc);
-         topic = topic.substring(delimLoc+2);
+         topic = StringUtil.substring(topic, delimLoc+2);
       }
       
       server_.showHelpTopic(topic, packageName, RCompletionType.FUNCTION);

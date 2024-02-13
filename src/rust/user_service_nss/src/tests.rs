@@ -367,6 +367,7 @@ fn test_passwd_get_all_entries_empty_response() {
 }
 
 #[test]
+#[serial]
 fn test_passwd_get_all_entries_404_not_found() {
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
@@ -1167,7 +1168,7 @@ fn test_get_users_api_url_valid_url_with_newlines() {
 #[test]
 #[serial]
 fn test_get_auth_token_none() {
-    assert_eq!(get_auth_token(&None, false), None);
+    assert_eq!(get_auth_token_from_files(&None, false), None);
 }
 
 const USER_TOKEN_TEST_PATH: &str = "/tmp/user-token";
@@ -1177,7 +1178,7 @@ const ADMIN_TOKEN_TEST_PATH: &str = "/tmp/admin-token";
 #[serial]
 fn test_get_auth_token_empty() {
     let conf = get_config("");
-    assert_eq!(get_auth_token(&conf, false), None);
+    assert_eq!(get_auth_token_from_files(&conf, false), None);
 }
 
 #[test]
@@ -1188,7 +1189,10 @@ fn test_get_user_token() {
     let _ = std::fs::write(ADMIN_TOKEN_TEST_PATH, "admin");
     let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
     let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
-    assert_eq!(get_auth_token(&conf, false), Some("user".to_owned()));
+    assert_eq!(
+        get_auth_token_from_files(&conf, false),
+        Some("user".to_owned())
+    );
 }
 
 #[test]
@@ -1199,7 +1203,10 @@ fn test_get_admin_token() {
     let _ = std::fs::write(ADMIN_TOKEN_TEST_PATH, "admin");
     let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
     let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
-    assert_eq!(get_auth_token(&conf, true), Some("admin".to_owned()));
+    assert_eq!(
+        get_auth_token_from_files(&conf, true),
+        Some("admin".to_owned())
+    );
 }
 
 #[test]
@@ -1209,5 +1216,8 @@ fn test_user_token_returned_for_root_if_no_admin_token() {
     let _ = std::fs::remove_file(ADMIN_TOKEN_TEST_PATH);
     let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
     let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
-    assert_eq!(get_auth_token(&conf, true), Some("user".to_owned()));
+    assert_eq!(
+        get_auth_token_from_files(&conf, true),
+        Some("user".to_owned())
+    );
 }

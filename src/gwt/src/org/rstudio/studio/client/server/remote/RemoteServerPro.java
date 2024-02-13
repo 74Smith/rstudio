@@ -27,6 +27,12 @@ import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.common.JSONUtils;
 import org.rstudio.studio.client.common.console.ConsoleProcess;
 import org.rstudio.studio.client.common.satellite.SatelliteManager;
+import org.rstudio.studio.client.workbench.views.connections.model.Connection;
+import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionContext;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksAuthenticationState;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksRequest;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksResponse;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksServerOperations;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.JobContainerUser;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
@@ -41,7 +47,7 @@ import java.util.List;
 
 @Singleton
 public class RemoteServerPro extends RemoteServer
-                             implements JobLauncherServerOperationsPro
+                             implements JobLauncherServerOperationsPro, DatabricksServerOperations
 {
    @Inject
    public RemoteServerPro(Session session,
@@ -222,4 +228,47 @@ public class RemoteServerPro extends RemoteServer
    }
 
    private String connectionMsgId_ = "";
+
+   @Override
+   public void performDatabricksRequest(DatabricksRequest dro, ServerRequestCallback<DatabricksResponse> callback) {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(dro.getApiPath()));
+      params.set(1, new JSONString(dro.getApiType()));
+      params.set(2, new JSONString(dro.getParams()));
+      sendRequest(RPC_SCOPE, "databricks_request", params, callback);
+   }
+
+   /**
+    * Retrieves the Connection objects corresponding to Databricks connections.
+    * @param activeConnectionsOnly If "true", only active connections are returned.
+    * @param callback The callback to invoke when the request completes.
+    */
+   public void getDatabricksConnections(boolean activeConnectionsOnly,
+                                        ServerRequestCallback<JsArray<Connection>> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(String.valueOf(activeConnectionsOnly)));
+      sendRequest(RPC_SCOPE, "databricks_get_connections", params, callback);
+   }
+
+   public void getNewConnectionContextDatabricks(ServerRequestCallback<NewConnectionContext> callback)
+   {
+      sendRequest(RPC_SCOPE, "get_new_connection_context_databricks", callback);
+   }
+
+   @Override
+   public void getDatabricksAuthenticationState(ServerRequestCallback<DatabricksAuthenticationState> callback) {
+      sendRequest(RPC_SCOPE, "databricks_get_authentication_state", callback);
+   }
+
+   /**
+    * Sets the selected cluster ID to create a new connection for.
+    * @param clusterId The cluster ID to create a new connection for.
+    */
+   public void setDatabricksSelectedClusterId(String clusterId, ServerRequestCallback<Void> callback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONString(clusterId));
+      sendRequest(RPC_SCOPE, "databricks_set_selected_cluster_id", params, callback);
+   }
 }

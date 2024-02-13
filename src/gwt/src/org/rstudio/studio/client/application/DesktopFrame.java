@@ -170,6 +170,8 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void setEnableAccessibility(boolean enable);
    void setDisableRendererAccessibility(boolean disable);
 
+   void setAutohideMenubar(boolean enable);
+
    void getClipboardMonitoring(CommandWithArg<Boolean> callback);
    void setClipboardMonitoring(boolean monitoring);
    
@@ -236,4 +238,6 @@ public interface DesktopFrame extends JavaScriptPassthrough
    void getProxyPortNumber(CommandWithArg<Double> callback);
 
    void signOut();
+
+   void detectRosetta();
 }

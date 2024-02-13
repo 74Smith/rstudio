@@ -3,6 +3,7 @@ title: "Tutorial API Callbacks"
 aliases:
   - /tutorial-api.html#tutorial-api-callbacks
 ---
+{{< tier Workbench >}}
 
 As seen in the examples in [Tutorial API Methods](../tutorial_api/tutorial_api_methods.qmd), the callback returns JSON. The following are examples of calls that trigger callbacks.
 

@@ -136,11 +136,10 @@ void showQuartoVersionWarning(const Version& version, const Version& requiredVer
 
 std::tuple<FilePath,Version,bool> userInstalledQuarto()
 {
-   // start with quarto on the path
    bool env = false;
-   FilePath quartoPath = module_context::findProgram("quarto");
+   FilePath quartoPath;
 
-   // refine with RSTUDIO_QUARTO environment variable
+   // first check RSTUDIO_QUARTO environment variable
    std::string rstudioQuarto = core::system::getenv(kRStudioQuarto);
    if (!rstudioQuarto.empty())
    {
@@ -154,7 +153,33 @@ std::tuple<FilePath,Version,bool> userInstalledQuarto()
          quartoPath = FilePath(rstudioQuarto);
       }
    }
+   
+   // next, look for quarto on the PATH
+   if (quartoPath.isEmpty())
+   {
+      quartoPath = module_context::findProgram("quarto");
+   }
+   
+   // next, look for quarto from qvm
+   if (quartoPath.isEmpty())
+   {
+      FilePath qvmPath = module_context::findProgram("qvm");
+      if (qvmPath.exists())
+      {
+         core::system::ProcessResult result;
+         Error error = core::system::runProgram(
+                  "qvm",
+                  { "path", "active" },
+                  core::system::ProcessOptions(),
+                  &result);
+         if (error)
+            LOG_ERROR(error);
+         
+         quartoPath = FilePath(core::string_utils::trimWhitespace(result.stdOut));
+      }
+   }
 
+   // if we found a quarto path, try to use it
    if (!quartoPath.isEmpty())
    {
       Error error = core::system::realPath(quartoPath, &quartoPath);
@@ -171,6 +196,7 @@ std::tuple<FilePath,Version,bool> userInstalledQuarto()
          LOG_ERROR(error);
       }
    }
+   
    return std::make_tuple(FilePath(), Version(), false);
 }
 
@@ -536,38 +562,35 @@ Error getQmdPublishDetails(const json::JsonRpcRequest& request,
 
 
    // Look up configuration for this Quarto project, if this file is part of a Quarto book or
-   // website.
+   // website or manuscript.
    std::string websiteDir, websiteOutputDir, projectType;
-   auto projectMeta = inspect.find("project");
-   if (projectMeta != inspect.end())
+   FilePath quartoConfig = quartoProjectConfigFile(qmdPath);
+
+   if (!quartoConfig.isEmpty())
    {
-      FilePath quartoConfig = quartoProjectConfigFile(qmdPath);
-      if (!quartoConfig.isEmpty())
+      std::string outputDir;
+      readQuartoProjectConfig(quartoConfig, &projectType, &outputDir);
+      if (projectType == kQuartoProjectBook || projectType == kQuartoProjectWebsite || projectType == kQuartoProjectManuscript)
       {
-          std::string outputDir;
-          readQuartoProjectConfig(quartoConfig, &projectType, &outputDir);
-          if (projectType == kQuartoProjectBook || projectType == kQuartoProjectWebsite || projectType == kQuartoProjectManuscript)
-          {
-             FilePath configPath = quartoConfig.getParent();
-             websiteDir = configPath.getAbsolutePath();
-             // Infer output directory
-             if (outputDir.empty())
-             {
-                 if (projectType == kQuartoProjectBook)
-                 {
-                     outputDir = "_book";
-                 }
-                 else if (projectType == kQuartoProjectManuscript)
-                 {
-                     outputDir = "_manuscript";
-                 }
-                 else
-                 {
-                     outputDir = "_site";
-                 }
-             }
-             websiteOutputDir = configPath.completeChildPath(outputDir).getAbsolutePath();
-          }
+         FilePath configPath = quartoConfig.getParent();
+         websiteDir = configPath.getAbsolutePath();
+         // Infer output directory
+         if (outputDir.empty())
+         {
+            if (projectType == kQuartoProjectBook)
+            {
+               outputDir = "_book";
+            }
+            else if (projectType == kQuartoProjectManuscript)
+            {
+               outputDir = "_manuscript";
+            }
+            else
+            {
+               outputDir = "_site";
+            }
+         }
+         websiteOutputDir = configPath.completeChildPath(outputDir).getAbsolutePath();
       }
    }
 
@@ -967,7 +990,10 @@ bool isFileInSessionQuartoProject(const core::FilePath& file)
    if (config.is_project)
    {
       FilePath projDir = module_context::resolveAliasedPath(config.project_dir);
-      return file.isWithin(projDir);
+      projDir = FilePath(projDir.getCanonicalPath());
+      
+      FilePath canonicalFile = FilePath(file.getCanonicalPath());
+      return canonicalFile.isWithin(projDir);
    }
    else
    {
@@ -980,17 +1006,18 @@ std::string urlPathForQuartoProjectOutputFile(const core::FilePath& outputFile)
 {
    if (!outputFile.isEmpty())
    {
-      FilePath quartoProjectDir = module_context::resolveAliasedPath(
-         quartoConfig().project_dir
-      );
-
-      FilePath quartoProjectOutputDir = quartoProjectDir.completeChildPath(
-         quartoConfig().project_output_dir
-      );
-      std::string path = outputFile.isWithin(quartoProjectOutputDir)
-                            ? outputFile.getRelativePath(quartoProjectOutputDir)
-                            :  std::string();
-      return path;
+      // get quarto project directory
+      FilePath quartoProjectDir = module_context::resolveAliasedPath(quartoConfig().project_dir);
+      
+      // resolve symlinks in path, since 'FilePath::isWithin()' doesn't do this for us
+      FilePath canonicalOutputFile = FilePath(outputFile.getCanonicalPath());
+      quartoProjectDir = FilePath(quartoProjectDir.getCanonicalPath());
+      
+      // check whether the output file lives within the output directory
+      FilePath quartoProjectOutputDir = quartoProjectDir.completeChildPath(quartoConfig().project_output_dir);
+      return canonicalOutputFile.isWithin(quartoProjectOutputDir)
+            ? canonicalOutputFile.getRelativePath(quartoProjectOutputDir)
+            : std::string();
    }
    else
    {

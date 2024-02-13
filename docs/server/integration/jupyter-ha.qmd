@@ -1,0 +1,20 @@
+---
+title: Integrate Workbench with Jupyter Notebook on a Load-balanced Cluster
+---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
+
+This integration makes use of the Local Launcher in Workbench to run Jupyter Notebook and JupyterLab sessions on a load-balanced cluster without the use of an external resource manager.
+
+These steps describe how to integrate Workbench with Jupyter Notebook running on a load-balanced cluster using local launcher.
+
+## Step 1. Configure Workbench with Launcher and Jupyter Notebook
+
+For each node in the cluster, complete all the instructions mentioned in the guide below:
+
+[Integrating Workbench with Jupyter Notebook on a Single Server](./jupyter-standalone.qmd)
+
+## Step 2. Configure Local Launcher Load Balancing
+
+Next, complete all of the instructions mentioned in the guide below to load balance the Workbench cluster:
+
+[Configuring Local Launcher Load Balancing in Workbench](../getting_started/installation/multi_server_installation.qmd)

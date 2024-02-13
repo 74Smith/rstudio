@@ -180,6 +180,9 @@ Error makePortTokenCookie(boost::shared_ptr<HttpConnection> ptrConnection,
 void handleClientInit(const boost::function<void()>& initFunction,
                       boost::shared_ptr<HttpConnection> ptrConnection)
 {
+   // notify that we're about to initialize
+   module_context::events().onBeforeClientInit();
+   
    // alias options
    Options& options = session::options();
    
@@ -374,6 +377,7 @@ void handleClientInit(const boost::function<void()>& initFunction,
    {
       sessionInfo["active_project_file"] = module_context::createAliasedPath(
                               projects::projectContext().file());
+      sessionInfo["active_project_name"] = projects::projectContext().projectName();
       sessionInfo["project_ui_prefs"] = projects::projectContext().uiPrefs();
       sessionInfo["project_open_docs"] = projects::projectContext().openDocs();
       sessionInfo["project_supports_sharing"] = 
@@ -491,7 +495,11 @@ void handleClientInit(const boost::function<void()>& initFunction,
    sessionInfo["disable_packages"] = module_context::disablePackages();
 
    sessionInfo["disable_check_for_updates"] =
+#ifdef DISABLE_UPDATE_CHECK // via cmake option RSTUDIO_DISABLE_CHECK_FOR_UPDATES=1
+          true;
+#else
           !core::system::getenv("RSTUDIO_DISABLE_CHECK_FOR_UPDATES").empty();
+#endif
 
    sessionInfo["allow_vcs_exe_edit"] = options.allowVcsExecutableEdit();
    sessionInfo["allow_cran_repos_edit"] = options.allowCRANReposEdit();
@@ -645,6 +653,23 @@ void handleClientInit(const boost::function<void()>& initFunction,
    
    // copilot
    sessionInfo["copilot_enabled"] = options.copilotEnabled();
+   
+   if (projects::projectContext().hasProject())
+   {
+      projects::RProjectCopilotOptions options;
+      Error error = projects::projectContext().readCopilotOptions(&options);
+      if (error)
+      {
+         LOG_ERROR(error);
+      }
+      else
+      {
+         json::Object copilotOptionsJson;
+         copilotOptionsJson["copilot_enabled"] = options.copilotEnabled;
+         copilotOptionsJson["copilot_indexing_enabled"] = options.copilotIndexingEnabled;
+         sessionInfo["copilot_project_options"] = copilotOptionsJson;
+      }
+   }
 
    module_context::events().onSessionInfo(&sessionInfo);
 

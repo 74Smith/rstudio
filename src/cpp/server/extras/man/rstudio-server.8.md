@@ -124,12 +124,6 @@ The server's license can be managed through the **license-manager** command, whi
 **license-manager deactivate-offline** 
 : Deactivates the current license and prints an offline deactivation request; the license won't be fully deactivated until you send the request to Posit for processing.
 
-**license-manager extend-evaluation** `EVALUATION-KEY`
-: Extends the evaluation period with an evaluation key supplied by Posit Support. Requires an Internet connection.
-
-**license-manager extend-evaluation-offline** `EVALUATION-FILE`
-: Extends the evaluation period with an evaluation file supplied by Posit Support.
-
 **license-manager initialize** `[--userspace]`
 : Initializes the licensing system. This is normally done during installation, so only needs to be performed manually when using alternative installation methods or switching to userspace licensing with the `--userspace` flag (see administration guide).
 
@@ -171,7 +165,7 @@ The server's license can be managed through the **license-manager** command, whi
 ## DATABASE
 
 **encrypt-password**
-: Encrypts a password. Doesn't take any arguments; will prompt you for the password to encrypt and then emit the encrypted password. This utility is useful to encrypt the password used to access the database.
+: Encrypts a password. Doesn't take any arguments; will prompt you for the password to encrypt and then emit the encrypted password. Use this utility to encrypt the database password in database.conf. When load balancing, ensure the same secure-cookie-key and database.conf are distributed across the cluster.
 
 **migrate-db**
 : Migrates the internal database from a SQLite database to a PostgreSQL database. Useful when transitioning from a single-server to a multiple-server configuration.

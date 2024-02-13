@@ -1,29 +1,29 @@
 ---
-title: "User and Group Profiles [PRO]{.pro-header}"
+title: "User and Group Profiles"
 aliases:
   - /r-sessions.html#user-and-group-profiles
   - /r_sessions/user_and_group_profiles.html
   - /r_sessions/user_and_group_profiles
 ---
 
+{{< tier Workbench >}}
+
 User and Group Profiles enable you to tailor the behavior of sessions on a per-user or per-group basis. The following attributes of a session can be configured within a profile:
 
-1) Version of R used
-2) CPU affinity (i.e. which set of cores the session should be bound to)
-3) Scheduling priority (i.e. nice value)
-4) Resource limits (maximum memory, processes, open files, etc.)
-5) RStudio Pro Session timeouts (amount of idle time which triggers session suspend)
-6) RStudio Pro Session kill timeouts (amount of idle time which triggers a session to be destroyed and cleaned up)
+1. Version of R used
+2. CPU affinity (i.e. which set of cores the session should be bound to)
+3. Scheduling priority (i.e. nice value)
+4. Resource limits (maximum memory, processes, open files, etc.)
+5. RStudio Pro Session timeouts (amount of idle time which triggers session suspend)
+6. RStudio Pro Session kill timeouts (amount of idle time which triggers a session to be destroyed and cleaned up)
 
 ### Creating profiles
 
-Profiles are defined within the file `/etc/rstudio/profiles`. Note that this file is not created by default so you'll need to create it if doesn't already exist. Profiles are divided into sections of three different type:
+Profiles are defined within the file `/etc/rstudio/profiles`. Note that this file is not created by default so you'll need to create it if doesn't already exist. Profiles are divided into sections of three different types:
 
-1) Global (`[*]`)
-
-2) Per-group (`[@groupname]`)
-
-3) Per-user (`[username]`)
+1. Global (`[*]`)
+2. Per-group (`[@groupname]`)
+3. Per-user (`[username]`)
 
 Here's an example profiles file that illustrates each of these types:
 

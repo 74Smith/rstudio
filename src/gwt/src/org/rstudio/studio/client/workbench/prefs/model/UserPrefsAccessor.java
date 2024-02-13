@@ -395,7 +395,7 @@ public class UserPrefsAccessor extends Prefs
       }-*/;
 
       public final native JsArrayString getTabSet1() /*-{
-         return this && this.tabSet1 || ["Environment","History","Connections","Build","VCS","Tutorial","Presentation"];
+         return this && this.tabSet1 || ["Environment","History","Connections","Build","VCS","Tutorial","Databricks","Presentation"];
       }-*/;
 
       public final native JsArrayString getTabSet2() /*-{
@@ -808,6 +808,18 @@ public class UserPrefsAccessor extends Prefs
          "show_function_signature_tooltips",
          _constants.showFunctionSignatureTooltipsTitle(), 
          _constants.showFunctionSignatureTooltipsDescription(), 
+         true);
+   }
+
+   /**
+    * Whether a data preview is shown in the autocompletion help popup for datasets and values.
+    */
+   public PrefValue<Boolean> showDataPreview()
+   {
+      return bool(
+         "show_data_preview",
+         _constants.showDataPreviewTitle(), 
+         _constants.showDataPreviewDescription(), 
          true);
    }
 
@@ -1393,6 +1405,18 @@ public class UserPrefsAccessor extends Prefs
          _constants.defaultProjectLocationTitle(), 
          _constants.defaultProjectLocationDescription(), 
          "");
+   }
+
+   /**
+    * The default directory to use in file dialogs when opening a project.
+    */
+   public PrefValue<String> defaultOpenProjectLocation()
+   {
+      return string(
+         "default_open_project_location",
+         _constants.defaultOpenProjectLocationTitle(), 
+         _constants.defaultOpenProjectLocationDescription(), 
+         "~");
    }
 
    /**
@@ -2580,18 +2604,6 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
-    * Whether to use Internet2 for networking on R for Windows.
-    */
-   public PrefValue<Boolean> useInternet2()
-   {
-      return bool(
-         "use_internet2",
-         _constants.useInternet2Title(), 
-         _constants.useInternet2Description(), 
-         true);
-   }
-
-   /**
     * Whether to use secure downloads when fetching R packages.
     */
    public PrefValue<Boolean> useSecureDownload()
@@ -3451,6 +3463,18 @@ public class UserPrefsAccessor extends Prefs
    public final static String UI_LANGUAGE_FR = "fr";
 
    /**
+    * Hide desktop menu bar until Alt key is pressed.
+    */
+   public PrefValue<Boolean> autohideMenubar()
+   {
+      return bool(
+         "autohide_menubar",
+         _constants.autohideMenubarTitle(), 
+         _constants.autohideMenubarDescription(), 
+         false);
+   }
+
+   /**
     * Whether RStudio Desktop will use the operating system's native File and Message dialog boxes.
     */
    public PrefValue<Boolean> nativeFileDialogs()
@@ -3539,6 +3563,53 @@ public class UserPrefsAccessor extends Prefs
          _constants.copilotCompletionsDelayTitle(), 
          _constants.copilotCompletionsDelayDescription(), 
          300);
+   }
+
+   /**
+    * Control the behavior of the Tab key when both Copilot code suggestions and RStudio code completions are visible.
+    */
+   public PrefValue<String> copilotTabKeyBehavior()
+   {
+      return enumeration(
+         "copilot_tab_key_behavior",
+         _constants.copilotTabKeyBehaviorTitle(), 
+         _constants.copilotTabKeyBehaviorDescription(), 
+         new String[] {
+            COPILOT_TAB_KEY_BEHAVIOR_SUGGESTION,
+            COPILOT_TAB_KEY_BEHAVIOR_COMPLETIONS
+         },
+         "suggestion",
+         new String[] {
+            _constants.copilotTabKeyBehaviorEnum_suggestion(),
+            _constants.copilotTabKeyBehaviorEnum_completions()
+         });
+   }
+
+   public final static String COPILOT_TAB_KEY_BEHAVIOR_SUGGESTION = "suggestion";
+   public final static String COPILOT_TAB_KEY_BEHAVIOR_COMPLETIONS = "completions";
+
+   /**
+    * When enabled, RStudio will index project files with GitHub Copilot.
+    */
+   public PrefValue<Boolean> copilotIndexingEnabled()
+   {
+      return bool(
+         "copilot_indexing_enabled",
+         _constants.copilotIndexingEnabledTitle(), 
+         _constants.copilotIndexingEnabledDescription(), 
+         false);
+   }
+
+   /**
+    * User-provided name for the currently opened R project.
+    */
+   public PrefValue<String> projectName()
+   {
+      return string(
+         "project_name",
+         _constants.projectNameTitle(), 
+         _constants.projectNameDescription(), 
+         "");
    }
 
    public void syncPrefs(String layer, JsObject source)
@@ -3637,6 +3708,8 @@ public class UserPrefsAccessor extends Prefs
          codeCompletionCharacters().setValue(layer, source.getInteger("code_completion_characters"));
       if (source.hasKey("show_function_signature_tooltips"))
          showFunctionSignatureTooltips().setValue(layer, source.getBool("show_function_signature_tooltips"));
+      if (source.hasKey("show_data_preview"))
+         showDataPreview().setValue(layer, source.getBool("show_data_preview"));
       if (source.hasKey("show_diagnostics_r"))
          showDiagnosticsR().setValue(layer, source.getBool("show_diagnostics_r"));
       if (source.hasKey("show_diagnostics_cpp"))
@@ -3731,6 +3804,8 @@ public class UserPrefsAccessor extends Prefs
          toolbarVisible().setValue(layer, source.getBool("toolbar_visible"));
       if (source.hasKey("default_project_location"))
          defaultProjectLocation().setValue(layer, source.getString("default_project_location"));
+      if (source.hasKey("default_open_project_location"))
+         defaultOpenProjectLocation().setValue(layer, source.getString("default_open_project_location"));
       if (source.hasKey("source_with_echo"))
          sourceWithEcho().setValue(layer, source.getBool("source_with_echo"));
       if (source.hasKey("default_sweave_engine"))
@@ -3901,8 +3976,6 @@ public class UserPrefsAccessor extends Prefs
          useDevtools().setValue(layer, source.getBool("use_devtools"));
       if (source.hasKey("clean_before_install"))
          cleanBeforeInstall().setValue(layer, source.getBool("clean_before_install"));
-      if (source.hasKey("use_internet2"))
-         useInternet2().setValue(layer, source.getBool("use_internet2"));
       if (source.hasKey("use_secure_download"))
          useSecureDownload().setValue(layer, source.getBool("use_secure_download"));
       if (source.hasKey("cleanup_after_r_cmd_check"))
@@ -4025,6 +4098,8 @@ public class UserPrefsAccessor extends Prefs
          checkNullExternalPointers().setValue(layer, source.getBool("check_null_external_pointers"));
       if (source.hasKey("ui_language"))
          uiLanguage().setValue(layer, source.getString("ui_language"));
+      if (source.hasKey("autohide_menubar"))
+         autohideMenubar().setValue(layer, source.getBool("autohide_menubar"));
       if (source.hasKey("native_file_dialogs"))
          nativeFileDialogs().setValue(layer, source.getBool("native_file_dialogs"));
       if (source.hasKey("discard_pending_console_input_on_error"))
@@ -4039,6 +4114,12 @@ public class UserPrefsAccessor extends Prefs
          copilotEnabled().setValue(layer, source.getBool("copilot_enabled"));
       if (source.hasKey("copilot_completions_delay"))
          copilotCompletionsDelay().setValue(layer, source.getInteger("copilot_completions_delay"));
+      if (source.hasKey("copilot_tab_key_behavior"))
+         copilotTabKeyBehavior().setValue(layer, source.getString("copilot_tab_key_behavior"));
+      if (source.hasKey("copilot_indexing_enabled"))
+         copilotIndexingEnabled().setValue(layer, source.getBool("copilot_indexing_enabled"));
+      if (source.hasKey("project_name"))
+         projectName().setValue(layer, source.getString("project_name"));
    }
    public List<PrefValue<?>> allPrefs()
    {
@@ -4090,6 +4171,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(codeCompletionDelay());
       prefs.add(codeCompletionCharacters());
       prefs.add(showFunctionSignatureTooltips());
+      prefs.add(showDataPreview());
       prefs.add(showDiagnosticsR());
       prefs.add(showDiagnosticsCpp());
       prefs.add(showDiagnosticsYaml());
@@ -4137,6 +4219,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(defaultEncoding());
       prefs.add(toolbarVisible());
       prefs.add(defaultProjectLocation());
+      prefs.add(defaultOpenProjectLocation());
       prefs.add(sourceWithEcho());
       prefs.add(defaultSweaveEngine());
       prefs.add(defaultLatexProgram());
@@ -4222,7 +4305,6 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(sshKeyType());
       prefs.add(useDevtools());
       prefs.add(cleanBeforeInstall());
-      prefs.add(useInternet2());
       prefs.add(useSecureDownload());
       prefs.add(cleanupAfterRCmdCheck());
       prefs.add(viewDirAfterRCmdCheck());
@@ -4284,6 +4366,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(pythonProjectEnvironmentAutomaticActivate());
       prefs.add(checkNullExternalPointers());
       prefs.add(uiLanguage());
+      prefs.add(autohideMenubar());
       prefs.add(nativeFileDialogs());
       prefs.add(discardPendingConsoleInputOnError());
       prefs.add(editorScrollMultiplier());
@@ -4291,6 +4374,9 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(disableRendererAccessibility());
       prefs.add(copilotEnabled());
       prefs.add(copilotCompletionsDelay());
+      prefs.add(copilotTabKeyBehavior());
+      prefs.add(copilotIndexingEnabled());
+      prefs.add(projectName());
       return prefs;
    }
    

@@ -1,11 +1,12 @@
 ---
-title: "Overview"
+title: "Jupyter Sessions"
 aliases:
   - /jupyter-sessions.html
   - /jupyter-sessions.html#overview-7
 ---
+{{< tier Workbench >}}
 
-## Jupyter sessions {.pro-header}
+## Overview
 
 Posit Workbench allows you to launch Jupyter sessions from the home page via the Job Launcher, if configured. Users have the option of starting either JupyterLab or Jupyter Notebook sessions that allow them to work with Jupyter while still working within the administrative framework provided by Workbench, such as authentication, PAM session management, etc. 
 

@@ -12,13 +12,16 @@
     "monitor": "tsc && node ./out/snyk-monitor.js",
     "preboms": "./prepare-deps.sh",
     "boms": "tsc && node ./out/snyk-boms.js",
-    "build-bom-schema": "tsc --project tsconfig.bom.json && node ./out/build-bom-schema.js"
+    "boms-online": "tsc && node ./out/snyk-boms-online.js",
+    "build-bom-schema": "tsc --project tsconfig.bom.json && node ./out/build-bom-schema.js",
+    "build-snyk-schema": "npx openapi-typescript https://api.snyk.io/rest/openapi/2023-09-20 -o ./src/snyk.schema.ts"
   },
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "@types/node": "^18.15.10",
     "json-schema-to-typescript": "^13.0.1",
+    "openapi-typescript": "^6.7.0",
     "typescript": "^5.0.2"
   }
 }

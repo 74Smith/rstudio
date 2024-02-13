@@ -383,9 +383,7 @@ private:
       api::sessionEvents().onSessionChanged.connect(boost::bind(&ModelRequestManager::invalidateModel, this));
    }
 
-public:
-
-   void handleRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
+   int getDelayForResponse(boost::shared_ptr<http::AsyncConnection> pConnection)
    {
       // get the timestamp sent from the client
       double timestamp = pConnection->request()
@@ -395,11 +393,33 @@ public:
       if (delay < 0 || delay > 30)
          delay = 30;
 
-      // check for whether we need to fulfill this request right away
+      // Note - timestamp is based on the client's clock and so may not be reliable
+      // when compared against lastUpdate so assuming 30s from now unless delay
+      // is provided.
       if (timestamp == 0           || // client's first request
           lastUpdate_ == 0         || // server's first request
-          delay == 0               ||
           timestamp < lastUpdate_)    // client behind server
+         delay = 0;
+
+      return delay;
+   }
+
+   boost::posix_time::ptime getFulfillTime(int delay)
+   {
+      if (delay == 0)
+         return boost::posix_time::min_date_time;
+      return
+         boost::posix_time::microsec_clock::universal_time() +
+         boost::posix_time::seconds(delay);
+   }
+
+public:
+
+   void handleRequest(boost::shared_ptr<http::AsyncConnection> pConnection)
+   {
+      int delay = getDelayForResponse(pConnection);
+
+      if (delay == 0)
       {
          queueRequest(pConnection);
          return;
@@ -408,9 +428,7 @@ public:
       // otherwise establish a time to fulfill requests if one isn't already
       // established (fulfill requests in 30 seconds if no changes in the
       // filesystem occur in the meantime -- this is our "long poll" time)
-      const boost::posix_time::ptime after =
-         boost::posix_time::microsec_clock::universal_time() +
-         boost::posix_time::seconds(delay);
+      const boost::posix_time::ptime after = getFulfillTime(delay);
 
       queueRequest(pConnection, after);
    }
@@ -420,6 +438,11 @@ private:
    // if any of the underlying files change then fulfill all pending requests
    void onModelFilesChanged(const std::vector<api::ChangeType>&)
    {
+      if (server().stopping())
+      {
+         return;
+      }
+
       // Certain file changes to the active session state need to trigger an model
       // update - such as 'running', 'activity_state', projects opened etc.
       // Note that the polling interval for model file updates is 200ms, so a
@@ -429,25 +452,32 @@ private:
          boost::posix_time::milliseconds(200);
 
       std::lock_guard<std::mutex> guard(mutex_);
-      scheduleRequestsAfter(guard, after);
+      // passing modelChanged = true here to avoid a 30s wait if we are processing a model update now
+      scheduleRequestsAfter(guard, after, true);
    }
 
 
    void invalidateModel()
    {
+      if (server().stopping())
+      {
+         return;
+      }
       fulfillRequestsNow();
    }
 
    void fulfillRequestsNow()
    {
       std::lock_guard<std::mutex> guard(mutex_);
-      scheduleRequestsAfter(guard, boost::posix_time::min_date_time);
+      // like above in onModelFilesChanged, passing modelChanged = true
+      scheduleRequestsAfter(guard, boost::posix_time::min_date_time, true);
    }
 
    // Accessing the deadline_timer is not thread-safe, so this method must be
    // called inside a lock.
    void scheduleRequestsAfter(const std::lock_guard<std::mutex>& guard,
-                              const boost::posix_time::ptime& expiry)
+                              const boost::posix_time::ptime& expiry,
+                              const bool modelChanged)
    {
       if (expiry != boost::posix_time::min_date_time)
       {
@@ -461,32 +491,53 @@ private:
             return;
          }
       }
+      if (server().stopping())
+      {
+         return;
+      }
       timer_.expires_at(expiry); // Sends operation_aborted to existing handlers.
       timer_.async_wait([=](const boost::system::error_code& error)
       {
          if (error == boost::asio::error::operation_aborted)
             return;
 
-         fulfillRequests();
+         fulfillRequests(modelChanged);
       });
    }
 
-   void fulfillRequests()
+   void fulfillRequests(bool modelChanged)
    {
       {
          // Only start one fulfillment at a time.
          std::lock_guard<std::mutex> guard(mutex_);
-         if (flushInProgress_ || pendingRequests_.empty())
+         if (flushInProgress_ || pendingRequests_.empty() || !requestsInProcess_.empty())
+         {
+            if (modelChanged)
+            {
+               // When there's a request in progress, or the homepage has no open poll request,
+               // there's no guarantee it picked up the change that caused this request.
+               // Setting this flag causes another immediate poll when the current one completes.
+               needsImmediateRefresh_ = true;
+            }
             return;
+         }
 
+         // Move pendingRequests to requestsInProcess and clear out pendingRequests
+         requestsInProcess_.swap(pendingRequests_);
          flushInProgress_ = true;
+         needsImmediateRefresh_ = false;
+      }
+
+      if (server().stopping())
+      {
+         return;
       }
 
       // We can safely assume that there is at least one pending request at this
       // point.
 
       // get username and hostPageUrl
-      const http::Request& request = pendingRequests_[0]->request();
+      const http::Request& request = requestsInProcess_[0]->request();
       // Use the system username here, not the display username since that's what's returned in the job metadata
       std::string username = core::system::username();
       std::string hostPageUrl = request.headerValue("referer");
@@ -508,18 +559,20 @@ private:
             // result into each response.
             json::Object enriched = amendModelJson(username, modelJson,
                                                    hostPageUrl, response);
-            flushPendingRequests(enriched);
+            flushRequestsInProcess(enriched);
          };
          auto onError = [=](Error error) {
             // Affix the Launcher error to the model and write the result into
             // each response.
             json::Object enriched = modelJson;
             enriched["jobs_error"] = error.getSummary();
-            flushPendingRequests(enriched);
+            flushRequestsInProcess(enriched);
          };
 
          json::Object params;
          std::vector<std::string> fields = {
+           "host",
+           "resourceProfile",
            "container",
            "lastUpdateTime",
            "name",
@@ -534,7 +587,7 @@ private:
          params["fields"] = json::toJsonArray(fields);
 
          server_core::sessions::sendMethodToLocalServer(
-            pendingRequests_[0]->ioService(),
+            requestsInProcess_[0]->ioService(),
             "job_launcher_rpc/get_jobs",
             params,
             options().rpcSharedSecret(),
@@ -544,7 +597,7 @@ private:
       else
       {
          // when not using the launcher, use the model as-is
-         flushPendingRequests(modelJson);
+         flushRequestsInProcess(modelJson);
       }
    }
 
@@ -566,11 +619,10 @@ private:
 
    void logModelJsonDebug(const json::Object &modelJson)
    {
-// Unfortunate macro definition collides with the logging variable
-#undef DEBUG
-      if (!log::isLogLevel(log::LogLevel::DEBUG))
+      if (!log::isLogLevel(log::LogLevel::DEBUG_LEVEL))
          return;
 
+      std::lock_guard<std::mutex> guard(debugMutex_);
       if (!s_lastModelJsonSet)
       {
          LOG_DEBUG_MESSAGE("Returning initial homepage model: " + modelJson.writeFormatted());
@@ -579,83 +631,104 @@ private:
       else
       {
          bool anyChanges = false;
-         const json::Array& curJobs = (*modelJson.find("jobs")).getValue().getArray();
-         const json::Array& lastJobs = (*s_lastModelJson.find("jobs")).getValue().getArray();
-         for (size_t i = 0; i < curJobs.getSize(); i++)
+
+         auto curJobsIt = modelJson.find("jobs");
+         auto lastJobsIt = s_lastModelJson.find("jobs");
+         if (curJobsIt == modelJson.end())
+            LOG_DEBUG_MESSAGE("Missing jobs in new homepage model");
+         else if (lastJobsIt == modelJson.end())
+            LOG_DEBUG_MESSAGE("Missing jobs in previous homepage model");
+         else
          {
-            const json::Object& curJob = curJobs[i].getObject();
-            bool found = false;
-            for (size_t j = 0; j < lastJobs.getSize(); j++)
+            const json::Array& curJobs = (*curJobsIt).getValue().getArray();
+            const json::Array& lastJobs = (*lastJobsIt).getValue().getArray();
+            for (size_t i = 0; i < curJobs.getSize(); i++)
             {
-               const json::Object& lastJob = lastJobs[j].getObject();
-
-               const std::string id = getJsonString(lastJob, "id");
-               if (id == getJsonString(curJob, "id"))
+               const json::Object& curJob = curJobs[i].getObject();
+               bool found = false;
+               for (size_t j = 0; j < lastJobs.getSize(); j++)
                {
-                  found = true;
-                  std::string lastStatus = getJsonString(lastJob, "status");
-                  std::string curStatus = getJsonString(curJob, "status");
+                  const json::Object& lastJob = lastJobs[j].getObject();
 
-                  if (lastStatus != curStatus)
+                  const std::string id = getJsonString(lastJob, "id");
+                  if (id == getJsonString(curJob, "id"))
                   {
-                     LOG_DEBUG_MESSAGE("Homepage model job status changed from: " + lastStatus + " to: " + curStatus + " for job: " + id);
-                     anyChanges = true;
+                     found = true;
+                     std::string lastStatus = getJsonString(lastJob, "status");
+                     std::string curStatus = getJsonString(curJob, "status");
+
+                     if (lastStatus != curStatus)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model job status changed from: " + lastStatus + " to: " + curStatus + " for job: " + id);
+                        anyChanges = true;
+                     }
+                     break;
                   }
-                  break;
                }
-            }
-            if (!found)
-            {
-               LOG_DEBUG_MESSAGE("Homepage model returning new job: " + curJob.writeFormatted());
+               if (!found)
+               {
+                  LOG_DEBUG_MESSAGE("Homepage model returning new job: " + curJob.writeFormatted());
+               }
             }
          }
-         const json::Array& curSessions = (*modelJson.find("sessions")).getValue().getArray();
-         const json::Array& lastSessions = (*s_lastModelJson.find("sessions")).getValue().getArray();;
-         for (size_t i = 0; i < curSessions.getSize(); i++)
+         auto curSessionsIt = modelJson.find("sessions");
+         auto lastSessionsIt = s_lastModelJson.find("sessions");
+         int numSessions = 0;
+         if (curSessionsIt == modelJson.end())
+            LOG_DEBUG_MESSAGE("New homepage model missing sessions");
+         else if (lastSessionsIt == s_lastModelJson.end())
+            LOG_DEBUG_MESSAGE("Last homepage model missing sessions");
+         else
          {
-            const json::Object &curSession = curSessions[i].getObject();
-            bool found = false;
-            for (size_t j = 0; j < lastSessions.getSize(); j++)
+            const json::Array& curSessions = (*curSessionsIt).getValue().getArray();
+            const json::Array& lastSessions = (*lastSessionsIt).getValue().getArray();;
+            for (size_t i = 0; i < curSessions.getSize(); i++)
             {
-               const json::Object &lastSession = lastSessions[j].getObject();
-
-               const std::string id = getJsonString(lastSession, "id");
-
-               if (id == getJsonString(curSession, "id"))
+               const json::Object &curSession = curSessions[i].getObject();
+               bool found = false;
+               numSessions = curSessions.getSize();
+               for (size_t j = 0; j < lastSessions.getSize(); j++)
                {
-                  found = true;
-                  bool lastRunning = getJsonBool(lastSession, "running");
-                  bool curRunning = getJsonBool(curSession, "running");
-                  if (lastRunning != curRunning)
+                  const json::Object &lastSession = lastSessions[j].getObject();
+
+                  const std::string id = getJsonString(lastSession, "id");
+
+                  if (id == getJsonString(curSession, "id"))
                   {
-                     LOG_DEBUG_MESSAGE("Homepage model session running: " + std::to_string(lastRunning) + " to: " + std::to_string(curRunning) + " for session: " + id);
-                     anyChanges = true;
+                     found = true;
+                     bool lastRunning = getJsonBool(lastSession, "running");
+                     bool curRunning = getJsonBool(curSession, "running");
+                     if (lastRunning != curRunning)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model session running: " + std::to_string(lastRunning) + " to: " + std::to_string(curRunning) + " for session: " + id);
+                        anyChanges = true;
+                     }
+                     bool lastExecuting = getJsonBool(lastSession, "executing");
+                     bool curExecuting = getJsonBool(curSession, "executing");
+                     if (lastExecuting != curExecuting)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model session executing: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
+                        anyChanges = true;
+                     }
+                     std::string lastStatus = getJsonString(lastSession, "activity_state");
+                     std::string curStatus = getJsonString(curSession, "activity_state");
+                     if (lastStatus != curStatus)
+                     {
+                        LOG_DEBUG_MESSAGE("Homepage model activityState changed from: " + lastStatus + " to: " + curStatus + " for session: " + id);
+                        anyChanges = true;
+                     }
+                     break;
                   }
-                  bool lastExecuting = getJsonBool(lastSession, "executing");
-                  bool curExecuting = getJsonBool(curSession, "executing");
-                  if (lastExecuting != curExecuting)
-                  {
-                     LOG_DEBUG_MESSAGE("Homepage model session executing: " + std::to_string(lastExecuting) + " to: " + std::to_string(curExecuting) + " for id: " + id);
-                     anyChanges = true;
-                  }
-                  std::string lastStatus = getJsonString(lastSession, "activity_state");
-                  std::string curStatus = getJsonString(curSession, "activity_state");
-                  if (lastStatus != curStatus)
-                  {
-                     LOG_DEBUG_MESSAGE("Homepage model activityState changed from: " + lastStatus + " to: " + curStatus + " for session: " + id);
-                     anyChanges = true;
-                  }
-                  break;
                }
-            }
-            if (!found)
-            {
-               LOG_DEBUG_MESSAGE("Homepage model returning new session: " + curSession.writeFormatted());
+               if (!found)
+               {
+                  LOG_DEBUG_MESSAGE("Homepage model returning new session: " + curSession.writeFormatted());
+               }
             }
          }
          if (!anyChanges)
          {
-            LOG_DEBUG_MESSAGE("Returning homepage model with: " + std::to_string(curSessions.getSize()) + " sessions, no detected changes");
+            LOG_DEBUG_MESSAGE("Returning homepage model with: " + std::to_string(numSessions) + " sessions, no detected changes");
          }
       }
       s_lastModelJson = modelJson;
@@ -666,10 +739,11 @@ private:
    {
       std::lock_guard<std::mutex> guard(mutex_);
       pendingRequests_.push_back(pConnection);
-      scheduleRequestsAfter(guard, after);
+      // passing modelChanged=false to not trigger an extra immediate refresh if one is in progress
+      scheduleRequestsAfter(guard, after, false);
    }
 
-   void flushPendingRequests(json::Object modelJson)
+   void flushRequestsInProcess(json::Object modelJson)
    {
       logModelJsonDebug(modelJson);
 
@@ -682,15 +756,36 @@ private:
 
       const std::string str = modelJson.write();
 
+      // Respond to any requests received when this operation started
       std::lock_guard<std::mutex> guard(mutex_);
-      for (const auto& conn : pendingRequests_) {
+      for (const auto& conn : requestsInProcess_) {
          conn->response().setNoCacheHeaders();
          conn->response().setContentType("application/json");
          conn->response().setBody(str);
          conn->writeResponse();
       }
-      pendingRequests_.clear();
+      requestsInProcess_.clear();
       flushInProgress_ = false;
+
+      // Schedule any pendingRequests that arrived after this refresh started
+      // or account for any sessionEvents().onChanged handlers that might have fired
+      // while this refresh was in progress.
+      bool needsFulfill = needsImmediateRefresh_;
+      needsImmediateRefresh_ = false;
+      int delay = needsFulfill ? 0 : 30;
+      for (const auto& conn : pendingRequests_) {
+         needsFulfill = true;
+         int nextDelay = getDelayForResponse(conn);
+         if (nextDelay < delay)
+            delay = nextDelay;
+      }
+      if (needsFulfill)
+      {
+         LOG_DEBUG_MESSAGE("Scheduling another model update in: " + std::to_string(delay) + "s");
+         boost::posix_time::ptime scheduleTime = getFulfillTime(delay);
+         // passing modelChanged=false to not trigger an extra immediate refresh if one is in progress
+         scheduleRequestsAfter(guard, scheduleTime, false);
+      }
    }
 
    json::Object amendModelJson(const std::string& username,
@@ -925,9 +1020,16 @@ private:
 private:
    std::atomic<double> lastUpdate_;
    std::vector<boost::shared_ptr<http::AsyncConnection> > pendingRequests_;
+   std::vector<boost::shared_ptr<http::AsyncConnection> > requestsInProcess_;
+   // Used to coordinate incoming requests and model refreshes including access to these fields:
+   //      pendingRequests, requestsInProcess, flushInProgress, needsImmediateRefresh
    std::mutex mutex_;
    bool flushInProgress_;
+   bool needsImmediateRefresh_;
    boost::asio::deadline_timer timer_;
+
+   // Used when debug logging to prevent two update model requests from running at the same time
+   std::mutex debugMutex_;
 };
 
 ModelRequestManager& modelRequestManager()

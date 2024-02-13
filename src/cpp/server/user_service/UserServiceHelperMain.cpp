@@ -48,8 +48,6 @@ void printUsage()
    std::cout << std::endl;
    std::cout << "Commands:" << std::endl;
    std::cout << "  generate-token: Generate a new access token" << std::endl;
-   std::cout << "  generate-nss-tokens: Generate authorization tokens for "
-                "Workbench NSS" << std::endl;
    std::cout << "  list-tokens: List all access tokens" << std::endl;
    std::cout << "  revoke-token: Revoke an existing access token" << std::endl;
    std::cout << std::endl;
@@ -79,7 +77,7 @@ int generateTokenCommand(std::vector<std::string>& opts, bool help)
       std::cout << std::endl;
       std::cout << "Options:" << std::endl;
       std::cout << "  --duration=DURATION The duration of the token to "
-                   "generate (in days) (default: 365, -1 for no expiry)"
+                   "generate (in days) (default: 365)"
                 << std::endl;
       std::cout << "  --no-expiry         Generate a token that never expires"
                 << std::endl;
@@ -245,32 +243,47 @@ int listTokensCommand(std::vector<std::string> opts, bool help)
         if (name.length() > longestName)
             longestName = name.length();
     }
-    longestName += 4;
-
-   std::cout << std::endl;
-   std::cout << std::setw(longestName) << std::left << "Name" 
-             << std::setw(34) << std::left << "Token" 
-             << std::setw(22) << std::left << "Created"
-             << std::setw(22) << std::left << "Expires" 
-             << std::setw(22) << std::left << "Last Used" 
-             << std::endl;
-
-   for (const auto& val : resultArray)
-   {
+    longestName += 2;
+    
+    unsigned int longestPath = 0;
+    for (const auto& val : resultArray)
+    {
       json::Object tokenObj = val.getObject();
-      std::string name = tokenObj["name"].getString();
-      std::string token = tokenObj["token"].getString();
-      std::string created = tokenObj["created"].getString();
-      std::string expires = tokenObj["expires"].getString();
-      std::string lastUsed = tokenObj["last_used"].getString();
-      std::cout << std::setw(longestName) << std::left << name 
-                << std::setw(34)
-                << std::left << token 
-                << std::setw(22) << std::left << created
-                << std::setw(22) << std::left << expires 
-                << std::setw(22) << std::left << lastUsed 
-                << std::endl;
-   }
+      if (tokenObj.hasMember("path"))
+      {
+         std::string path = tokenObj["path"].getString();
+         if (path.length() > longestPath)
+            longestPath = path.length();
+      }
+    }
+
+    std::cout << std::endl;
+    std::cout << std::setw(longestName) << std::left << "Name" 
+              << std::setw(34) << std::left << "Token" 
+              << std::setw(22) << std::left << "Created"
+              << std::setw(22) << std::left << "Expires" 
+              << std::setw(22) << std::left << "Last Used" 
+              << std::setw(longestPath) << std::left << "Path"
+              << std::endl;
+
+    for (const auto& val : resultArray)
+    {
+       json::Object tokenObj = val.getObject();
+       std::string name = tokenObj["name"].getString();
+       std::string token = tokenObj["token"].getString();
+       std::string created = tokenObj["created"].getString();
+       std::string expires = tokenObj["expires"].getString();
+       std::string lastUsed = tokenObj["last_used"].getString();
+       std::string path =
+           tokenObj.hasMember("path") ? tokenObj["path"].getString() : "";
+       std::cout << std::setw(longestName) << std::left << name 
+                 << std::setw(34) << std::left << token 
+                 << std::setw(22) << std::left << created
+                 << std::setw(22) << std::left << expires 
+                 << std::setw(22) << std::left << lastUsed 
+                 << std::setw(12)  << path 
+                 << std::endl;
+    }
 
    return EXIT_SUCCESS;
 }
@@ -364,218 +377,6 @@ int revokeTokenCommand(std::vector<std::string> opts, bool help)
    return EXIT_SUCCESS;
 }
 
-int generateNssTokensCommand(std::vector<std::string> opts, bool help)
-{
-   if (help)
-   {
-      std::cout
-          << "Usage: rstudio-server user-service generate-nss-tokens [OPTIONS]"
-          << std::endl;
-      std::cout << std::endl;
-      std::cout << "Helper command to generate authorization tokens Workbench NSS" << std::endl;
-      std::cout << " Generates an admin auth token and a user auth token for the Workbench" << std::endl;
-      std::cout << " NSS. The tokens are installed to /etc/rstudio by default." << std::endl;
-      std::cout << std::endl;
-      std::cout << "Examples:" << std::endl;
-      std::cout << "- $ rstudio-server user-service generate-nss-tokens" << std::endl;
-      std::cout << "- $ rstudio-server user-service generate-nss-tokens --prefix=node-1" << std::endl;
-      std::cout << "- $ rstudio-server user-service generate-nss-tokens --directory=/mnt/shared" << std::endl;
-      std::cout << std::endl;
-      std::cout << "Options:" << std::endl;
-      std::cout << "  --prefix          The prefix to use for the token names" << std::endl;
-      std::cout << "  --exclude-install Don't install the generated tokens" << std::endl;
-      std::cout << "  --directory       The directory to install the tokens to" << std::endl;
-      std::cout << "  --help            Print this help message and exit" << std::endl;
-      std::cout << std::endl;
-      return EXIT_SUCCESS;
-   }
-
-   boost::program_options::options_description desc("generate-nss-tokens options");
-   desc.add_options()(
-       "prefix",
-       boost::program_options::value<std::string>()->default_value(""),
-       "The prefix to use for the token names")(
-       "exclude-install", "Don't install the generated tokens")(
-       "directory",
-       boost::program_options::value<std::string>()->default_value(
-           "/etc/rstudio"),
-       "The directory to install the tokens to");
-
-   boost::program_options::variables_map variables;
-   boost::program_options::store(
-       boost::program_options::command_line_parser(opts)
-           .options(desc)
-           .run(),
-       variables);
-   boost::program_options::notify(variables);
-
-   const auto excludeInstall = variables.count("exclude-install");
-   const auto directory = variables["directory"].as<std::string>();
-   const auto prefix = variables["prefix"].as<std::string>();
-
-   json::Array params = json::Array();
-   json::Object requestObject;
-   requestObject["name"] = prefix.empty() ? "nss-admin" : prefix + "-nss-admin";
-   requestObject["permission"] = "READ";
-   requestObject["access_level"] = "ADMIN";
-   requestObject["duration"] = -1;
-   params.push_back(requestObject);
-
-   json::JsonRpcResponse response;
-   Error error = server_core::runRpcSend(
-       s_executablePath, kUserServiceGenerateTokenEndpoint, &response, params);
-   if (error)
-   {
-      LOG_ERROR(error);
-      std::cout << "Error generating admin token: " << error.getMessage() << std::endl;
-      return EXIT_FAILURE;
-   }
-   error = server_core::rpcResponseToError(response, "Error generating admin token");
-   if (error)
-   {
-      LOG_ERROR(error);
-      std::cout << "Error generating admin token: " << error.getMessage() << std::endl;
-      return EXIT_FAILURE;
-   }
-
-   std::string adminToken;
-   error = response.getField("token", &adminToken);
-   if (error)
-   {
-      LOG_ERROR(error);
-      std::cout << "Error generating admin token: " << error.getMessage() << std::endl;
-      return EXIT_FAILURE;
-   }
-
-   params = json::Array();
-   requestObject = json::Object();
-   requestObject["name"] = prefix.empty() ? "nss-user" : prefix + "-nss-user";
-   requestObject["permission"] = "READ";
-   requestObject["access_level"] = "USER";
-   requestObject["duration"] = -1;
-   params.push_back(requestObject);
-
-   response = json::JsonRpcResponse();
-   error = server_core::runRpcSend(
-       s_executablePath, kUserServiceGenerateTokenEndpoint, &response, params);
-   if (error)
-   {
-      LOG_ERROR(error);
-      std::cout << "Error generating user token: " << error.getMessage() << std::endl;
-      return EXIT_FAILURE;
-   }
-   error = server_core::rpcResponseToError(response, "Error generating user token");
-   if (error)
-   {
-      LOG_ERROR(error);
-      std::cout << "Error generating user token: " << error.getMessage() << std::endl;
-      return EXIT_FAILURE;
-   }
-
-   std::string userToken;
-   error = response.getField("token", &userToken);
-   if (error)
-   {
-      LOG_ERROR(error);
-      std::cout << "Error generating user token: " << error.getMessage() << std::endl;
-      return EXIT_FAILURE;
-   }
-
-   if(excludeInstall)
-   {
-      std::cout << "Here are your new tokens. Copy them now! This is the only time "
-                << "we'll show them to you. "
-                << std::endl;
-      std::cout << "Admin Token" << std::endl;
-      std::cout << "------------------------------------" << std::endl;
-      std::cout << "| " << adminToken << " |" << std::endl;
-      std::cout << "------------------------------------" << std::endl;
-      std::cout << "User Token" << std::endl;
-      std::cout << "------------------------------------" << std::endl;
-      std::cout << "| " << userToken << " |" << std::endl;
-      std::cout << "------------------------------------" << std::endl;
-      std::cout << std::endl;
-      std::cout << "Add these tokens to files. The default locations are:" << std::endl;
-      std::cout << "/etc/rstudio/admin_token" << std::endl;
-      std::cout << "/etc/rstudio/user_token" << std::endl;
-      std::cout << std::endl;
-      std::cout << "If another location is used, add the following configuration entries to" << std::endl;
-      std::cout << "/etc/rstudio/workbench_nss.conf" << std::endl;
-      std::cout << std::endl;
-      std::cout << "admin-token-path=<path to admin token file>" << std::endl;
-      std::cout << "user-token-path=<path to user token file>" << std::endl;
-      std::cout << std::endl;
-      std::cout << "The token files should be owned by root," << std::endl;
-      std::cout << "and the file permissions for the tokens should be:" << std::endl;
-      std::cout << "\tAdmin token: 0600" << std::endl;
-      std::cout << "\tUser token: 0644" << std::endl;
-   }
-   else
-   {
-      // install the tokens to files in the specified directory
-      FilePath adminTokenPath(directory + "/admin_token");
-      FilePath userTokenPath(directory + "/user_token");
-
-      // remove file if it exists
-      if(adminTokenPath.exists())
-      {
-         error = adminTokenPath.remove();
-         if(error)
-         {
-            LOG_ERROR(error);
-            std::cout << "Error removing existing admin token file: " << error.getMessage() << std::endl;
-            return EXIT_FAILURE;
-         }
-      }
-      if(userTokenPath.exists())
-      {
-         error = userTokenPath.remove();
-         if(error)
-         {
-            LOG_ERROR(error);
-            std::cout << "Error removing existing user token file: " << error.getMessage() << std::endl;
-            return EXIT_FAILURE;
-         }
-      }
-
-      error = core::file_utils::writeFile(adminTokenPath, adminToken);
-      if(error)
-      {
-         LOG_ERROR(error);
-         std::cout << "Error writing admin token file: " << error.getMessage() << std::endl;
-         return EXIT_FAILURE;
-      }
-      error = core::file_utils::writeFile(userTokenPath, userToken);
-      if(error)
-      {
-         LOG_ERROR(error);
-         std::cout << "Error writing user token file: " << error.getMessage() << std::endl;
-         return EXIT_FAILURE;
-      }
-
-      // set permissions on the files
-      adminTokenPath.changeFileMode(core::FileMode::USER_READ_WRITE);
-      userTokenPath.changeFileMode(core::FileMode::USER_READ_WRITE_ALL_READ);
-
-      std::cout << "Admin token installed to " << directory << "/admin_token" << std::endl;
-      std::cout << "User token installed to " << directory << "/user_token" << std::endl;
-
-      if(directory != "/etc/rstudio")
-      {
-         std::cout << std::endl;
-         std::cout << "Add the following configuration entries to" << std::endl;
-         std::cout << "/etc/rstudio/workbench_nss.conf" << std::endl;
-         std::cout << std::endl;
-         std::cout << "admin-token-path=" << adminTokenPath.getAbsolutePath() << std::endl;
-         std::cout << "user-token-path=" << userTokenPath.getAbsolutePath() << std::endl;
-         std::cout << std::endl;
-      }
-
-   }
-
-   return EXIT_SUCCESS;
-}
-
 int main(int argc, char* const argv[])
 {
    try
@@ -656,10 +457,6 @@ int main(int argc, char* const argv[])
       else if (command == "revoke-token")
       {
          return revokeTokenCommand(opts, help);
-      }
-      else if (command == "generate-nss-tokens")
-      {
-         return generateNssTokensCommand(opts, help);
       }
       else
       {

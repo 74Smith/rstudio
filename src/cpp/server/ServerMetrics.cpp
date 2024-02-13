@@ -27,6 +27,9 @@
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/Log.hpp>
 
+#include <server/gatekeeper/FeatureGating.hpp>
+#include <server/ServerUriHandlers.hpp>
+
 #include "server-config.h"
 
 namespace rstudio {
@@ -91,7 +94,7 @@ public:
       {
          boost::posix_time::time_duration handlerDuration = boost::posix_time::microsec_clock::universal_time() - startTime;
          if (handlerDuration.total_milliseconds() > 100)
-            LOG_DEBUG_MESSAGE("Slow request handler for: " + request.debugInfo() + " spent: " + std::to_string(handlerDuration.total_milliseconds()) + " on thread");
+            LOG_DEBUG_MESSAGE("Slow request handler for: " + request.debugInfo() + " spent: " + std::to_string(handlerDuration.total_milliseconds()) + "ms on thread");
       }
    }
 
@@ -196,6 +199,9 @@ std::string editorFromSessionContextEditor(const std::string& sessionEditor)
 
 void sessionLaunch(const std::string& sessionEditor)
 {
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
+      return;
+
    if (sessionEditor.empty())
       return;
 
@@ -207,6 +213,9 @@ void sessionLaunch(const std::string& sessionEditor)
 
 void sessionStart(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
+      return;
+
    if (sessionEditor.empty())
    {
       LOG_DEBUG_MESSAGE("Ignoring session start with no editor");
@@ -222,6 +231,9 @@ void sessionStart(const std::string& sessionEditor, const std::string& username,
 
 void sessionStartConnect(const std::string& sessionEditor, const std::string& username, boost::posix_time::time_duration startDuration)
 {
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
+      return;
+
    if (sessionEditor.empty())
    {
       LOG_DEBUG_MESSAGE("Ignoring session start connection with no editor");
@@ -238,6 +250,9 @@ void sessionStartConnect(const std::string& sessionEditor, const std::string& us
 void sessionExit(const std::string& editor, const std::string& state,
                  boost::posix_time::time_duration duration)
 {
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
+      return;
+
    // Buckets for my best-guess at realistic session times: 5m, 30m, 1h, 3h, 6h,
    // 24h, 72h, 10d.
    static prometheus::Histogram::BucketBoundaries buckets =
@@ -263,6 +278,9 @@ void sessionExit(const std::string& editor, const std::string& state,
 
 void setActiveUserSessionCount(int count)
 {
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
+      return;
+
    if (s_pActiveUserSessions)
       s_pActiveUserSessions->Set((double) count);
 }
@@ -292,8 +310,11 @@ void handle(const core::http::Request& request, core::http::Response* pResponse)
    LOG_DEBUG_MESSAGE("Handled metrics request: " + request.debugInfoFinal());
 }
 
-void initialize()
+core::Error initialize()
 {
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
+      return core::Success();
+
    // Expose a metric with build information.
    prometheus::BuildGauge()
       .Name(prefix() + "build_info")
@@ -333,6 +354,10 @@ void initialize()
       .Help("Number of active user login sessions from this server.")
       .Register(*registry())
       .Add({}));
+
+   uri_handlers::addBlocking("/metrics", metrics::handle);
+
+   return overlay::initialize();
 }
 
 } // namespace metrics

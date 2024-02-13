@@ -1,12 +1,13 @@
 ---
-title: "Overview"
+title: "R Versions"
 aliases:
   - /r-versions-1.html
   - /r_versions/r_versions.html
   - /r_versions/r_versions
 ---
+{{< tier Workbench >}}
 
-## R versions {.pro-header}
+## Overview 
 
 Posit Workbench enables users and administrators to have very fine-grained control over which versions of R are used in various contexts. Capabilities include:
 

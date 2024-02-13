@@ -23,6 +23,7 @@
 #include <shared_core/json/Json.hpp>
 
 #include <core/Exec.hpp>
+#include <core/FileSerializer.hpp>
 #include <core/http/Header.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/system/Process.hpp>
@@ -37,6 +38,7 @@
 #include <r/RSexp.hpp>
 #include <r/session/REventLoop.hpp>
 
+#include <session/projects/SessionProjects.hpp>
 #include <session/prefs/UserPrefs.hpp>
 #include <session/SessionModuleContext.hpp>
 
@@ -48,20 +50,29 @@
       std::string message = fmt::format(__FMT__, ##__VA_ARGS__);               \
       std::string formatted =                                                  \
           fmt::format("[{}]: {}", __func__, message);                          \
-      __LOGGER__(formatted);                                                   \
+      __LOGGER__("copilot", formatted);                                        \
       if (copilotLogLevel() >= 1)                                              \
          std::cerr << formatted << std::endl;                                  \
    } while (0)
 
-#define DLOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_DEBUG_MESSAGE,   __FMT__, ##__VA_ARGS__)
-#define WLOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_WARNING_MESSAGE, __FMT__, ##__VA_ARGS__)
-#define ELOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_ERROR_MESSAGE,   __FMT__, ##__VA_ARGS__)
+#define DLOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_DEBUG_MESSAGE_NAMED,   __FMT__, ##__VA_ARGS__)
+#define WLOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_WARNING_MESSAGE_NAMED, __FMT__, ##__VA_ARGS__)
+#define ELOG(__FMT__, ...) COPILOT_LOG_IMPL(LOG_ERROR_MESSAGE_NAMED,   __FMT__, ##__VA_ARGS__)
+
+// Use a default section of 'copilot' for errors / warnings
+#ifdef LOG_ERROR
+# undef LOG_ERROR
+# define LOG_ERROR(error) LOG_ERROR_NAMED("copilot", error)
+#endif
+
 
 #ifndef _WIN32
 # define kNodeExe "node"
 #else
 # define kNodeExe "node.exe"
 #endif
+
+#define kMaxIndexingFileSize (1048576)
 
 using namespace rstudio::core;
 using namespace rstudio::core::system;
@@ -72,6 +83,43 @@ namespace modules {
 namespace copilot {
 
 namespace {
+
+// https://microsoft.github.io/language-server-protocol/specifications/lsp/3.17/specification/#textDocumentItem
+std::map<std::string, std::string> s_extToLanguageIdMap = {
+   { ".bash", "shellscript" },
+   { ".bat",  "bat" },
+   { ".c",    "c" },
+   { ".cc",   "cpp" },
+   { ".cpp",  "cpp" },
+   { ".cs",   "csharp" },
+   { ".css",  "css" },
+   { ".erl",  "erlang" },
+   { ".go",   "go" },
+   { ".h",    "c" },
+   { ".hpp",  "cpp" },
+   { ".html", "html" },
+   { ".ini",  "ini" },
+   { ".java", "java" },
+   { ".js",   "javascript" },
+   { ".jsx",  "javascriptreact" },
+   { ".json", "json" },
+   { ".md",   "markdown" },
+   { ".mjs",  "javascript" },
+   { ".ps",   "powershell" },
+   { ".py",   "python" },
+   { ".tex",  "latex" },
+   { ".r",    "r" },
+   { ".rb",   "ruby" },
+   { ".rnw",  "r" },
+   { ".rnb",  "r" },
+   { ".rmd",  "r" },
+   { ".sh",   "shellscript" },
+   { ".tex",  "latex" },
+   { ".ts",   "typescript" },
+   { ".tsx",  "typescriptreact" },
+   { ".yml",  "yaml" },
+};
+   
 
 class CopilotContinuation
 {
@@ -122,14 +170,44 @@ private:
    boost::posix_time::ptime time_;
 };
 
+enum class CopilotAgentNotRunningReason {
+   Unknown,
+   NotInstalled,
+   DisabledByAdministrator,
+   DisabledViaProjectPreferences,
+   DisabledViaGlobalPreferences,
+   LaunchError,
+};
+
+enum class CopilotAgentRuntimeStatus {
+   Unknown,
+   Starting,
+   Running,
+   Stopping,
+   Stopped,
+};
+
 // The log level for Copilot-specific logs. Primarily for developer use.
 int s_copilotLogLevel = 0;
 
 // Whether Copilot is enabled.
 bool s_copilotEnabled = false;
 
+// Whether Copilot has been allowed to index project files.
+bool s_copilotIndexingEnabled = false;
+
 // The PID of the active Copilot agent process.
 PidType s_agentPid = -1;
+
+// Error output (if any) that was written during startup.
+std::string s_agentStartupError;
+
+// The current status of the Copilot agent, mainly around if it's enabled
+// (and why or why not).
+CopilotAgentNotRunningReason s_agentNotRunningReason = CopilotAgentNotRunningReason::Unknown;
+
+// The current runtime status of the Copilot agent process.
+CopilotAgentRuntimeStatus s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Unknown;
 
 // A queue of pending requests, to be sent via the agent's stdin.
 std::queue<std::string> s_pendingRequests;
@@ -144,9 +222,152 @@ std::queue<std::string> s_pendingResponses;
 // Whether we're about to shut down.
 bool s_isSessionShuttingDown = false;
 
-std::string uriFromDocumentId(const std::string& documentId)
+// Project-specific Copilot options.
+projects::RProjectCopilotOptions s_copilotProjectOptions;
+
+bool isIndexableFile(const FilePath& documentPath)
 {
-   return fmt::format("rstudio-document://{}", documentId);
+   // Don't index hidden files.
+   if (documentPath.isHidden())
+      return false;
+   
+   // Don't index R files which might contain secrets.
+   std::string name = documentPath.getFilename();
+   if (name == "Renviron.site")
+      return false;
+   
+   // Don't index files within hidden folders (like .ssh)
+   std::string path = documentPath.getAbsolutePath();
+   if (path.find("/.") != std::string::npos)
+      return false;
+   
+   // Don't index .Rproj files
+   std::string ext = documentPath.getExtensionLowerCase();
+   if (ext == ".rproj")
+      return false;
+   
+   // Don't index binary files.
+   // Perform this check last as it can be expensive; we use the 'file'
+   // utility to determine if a file is a text file as a fallback.
+   if (!module_context::isTextFile(documentPath))
+      return false;
+   
+   return true;
+}
+
+FilePath copilotAgentPath()
+{
+   // Check for configured copilot path.
+   FilePath copilotPath = session::options().copilotAgentPath();
+   if (copilotPath.exists())
+      return copilotPath;
+
+   using namespace core::system::xdg;
+
+#ifdef _WIN32
+   // on Windows, the copilot agent was previously downloaded to a different location.
+   // Delete and remove the old location after sufficient time has passed, in a future
+   // RStudio release.
+   FilePath oldAgentLocation = oldUserCacheDir().completeChildPath("copilot");
+   FilePath newAgentLocation = userCacheDir().completeChildPath("copilot");
+   if (oldAgentLocation.exists() && !newAgentLocation.exists())
+   {
+      Error error = oldAgentLocation.copyDirectoryRecursive(newAgentLocation);
+      if (error)
+         LOG_ERROR(error);
+   }
+#endif
+
+   // Otherwise, use a default user location.
+   return userCacheDir().completeChildPath("copilot/dist/agent.js");
+}
+
+bool isCopilotAgentInstalled()
+{
+   return copilotAgentPath().exists();
+}
+
+bool isCopilotEnabled()
+{
+   // Check administrator option
+   if (!session::options().copilotEnabled())
+   {
+      s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledByAdministrator;
+      return false;
+   }
+   
+   // Check whether the agent is installed
+   if (!isCopilotAgentInstalled())
+   {
+      s_agentNotRunningReason = CopilotAgentNotRunningReason::NotInstalled;
+      return false;
+   }
+   
+   // Check project option
+   switch (s_copilotProjectOptions.copilotEnabled)
+   {
+   
+   case r_util::YesValue:
+   {
+      return true;
+   }
+      
+   case r_util::NoValue:
+   {
+      s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledViaProjectPreferences;
+      return false;
+   }
+      
+   default: {}
+      
+   }
+
+   // Check user preference
+   if (!prefs::userPrefs().copilotEnabled())
+   {
+      s_agentNotRunningReason = CopilotAgentNotRunningReason::DisabledViaGlobalPreferences;
+      return false;
+   }
+   
+   return true;
+}
+
+bool isCopilotIndexingEnabled()
+{
+   // Check project option
+   switch (s_copilotProjectOptions.copilotIndexingEnabled)
+   {
+   case r_util::YesValue: return true;
+   case r_util::NoValue: return false;
+   default: {}
+   }
+
+   // Check user preference
+   return prefs::userPrefs().copilotIndexingEnabled();
+}
+
+std::string uriFromDocumentPath(const std::string& path)
+{
+   return fmt::format("file://{}", path);
+}
+
+
+std::string uriFromDocumentId(const std::string& id)
+{
+   return fmt::format("rstudio-document://{}", id);
+}
+
+std::string uriFromDocumentImpl(const std::string& id,
+                                const std::string& path,
+                                bool isUntitled)
+{
+   FilePath resolvedPath = module_context::resolveAliasedPath(path);
+   return isUntitled ? uriFromDocumentId(id) : uriFromDocumentPath(resolvedPath.getAbsolutePath());
+   
+}
+std::string uriFromDocument(const boost::shared_ptr<source_database::SourceDocument>& pDoc)
+{
+   return uriFromDocumentImpl(pDoc->id(), pDoc->path(), pDoc->isUntitled());
 }
 
 std::string languageIdFromDocument(boost::shared_ptr<source_database::SourceDocument> pDoc)
@@ -154,6 +375,13 @@ std::string languageIdFromDocument(boost::shared_ptr<source_database::SourceDocu
    if (pDoc->isRMarkdownDocument() || pDoc->isRFile())
       return "r";
 
+   FilePath docPath(pDoc->path());
+   std::string name = docPath.getFilename();
+   if (name == "Makefile")
+      return "makefile";
+   else if (name == "Dockerfile")
+      return "dockerfile";
+   
    return boost::algorithm::to_lower_copy(pDoc->type());
 }
 
@@ -183,19 +411,6 @@ Error findNode(FilePath* pNodePath,
    {
       *pNodePath = userNodePath;
       return Success();
-   }
-
-   // In Desktop builds of RStudio, we can re-use the version of node
-   // bundled with Electron.
-   if (session::options().programMode() == kSessionProgramModeDesktop)
-   {
-      std::string desktopExePath = core::system::getenv("RSTUDIO_DESKTOP_EXE");
-      if (!desktopExePath.empty() && FilePath(desktopExePath).exists())
-      {
-         *pNodePath = FilePath(desktopExePath);
-         pOptions->push_back(std::make_pair("ELECTRON_RUN_AS_NODE", "1"));
-         return Success();
-      }
    }
 
    // Check for an admin-configured node path.
@@ -239,22 +454,6 @@ Error findNode(FilePath* pNodePath,
 int copilotLogLevel()
 {
    return s_copilotLogLevel;
-}
-
-FilePath copilotAgentPath()
-{
-   // Check for configured copilot path.
-   FilePath copilotPath = session::options().copilotPath();
-   if (copilotPath.exists())
-      return copilotPath.getParent();
-
-   // Otherwise, use a default user location.
-   return core::system::xdg::userCacheDir().completeChildPath("copilot/dist/agent.js");
-}
-
-bool isCopilotAgentInstalled()
-{
-   return copilotAgentPath().exists();
 }
 
 Error installCopilotAgent()
@@ -316,31 +515,105 @@ void setEditorInfo()
    editorInfoJson["name"] = "RStudio";
    editorInfoJson["version"] = RSTUDIO_VERSION;
    paramsJson["editorInfo"] = editorInfoJson;
+   paramsJson["editorPluginInfo"] = editorInfoJson;
    
-   SEXP networkProxySEXP = r::options::getOption("rstudio.copilot.networkProxy");
+   // network proxy settings 
+   r::sexp::Protect protect;
+   SEXP networkProxySEXP = R_NilValue;
+      
+   // check strict ssl flag
+   bool proxyStrictSsl = session::options().copilotProxyStrictSsl();
+   
+   // allow override from envvar
+   std::string proxyStrictSslOverride = core::system::getenv("COPILOT_PROXY_STRICT_SSL");
+   if (!proxyStrictSslOverride.empty())
+      proxyStrictSsl = core::string_utils::isTruthy(proxyStrictSslOverride, true);
+   
+   // check for server-configured proxy URL
+   std::string proxyUrl = session::options().copilotProxyUrl();
+   
+   // allow override from envvar
+   std::string proxyUrlOverride = core::system::getenv("COPILOT_PROXY_URL");
+   if (!proxyUrlOverride.empty())
+      proxyUrl = proxyUrlOverride;
+   
+   // if we have one now, try to parse it
+   if (!proxyUrl.empty())
+   {
+      // parse the URL into its associated components
+      Error error = r::exec::RFunction(".rs.copilot.parseNetworkProxyUrl")
+            .addUtf8Param(proxyUrl)
+            .call(&networkProxySEXP, &protect);
+      if (error)
+         LOG_ERROR(error);
+   }
+   
+   // if the network proxy isn't set, try reading a fallback from R
+   if (networkProxySEXP == R_NilValue)
+   {
+      Error error = r::exec::RFunction(".rs.copilot.networkProxy").call(&networkProxySEXP, &protect);
+      if (error)
+         LOG_ERROR(error);
+   }
+
+   // if we now have a network proxy definition, use it
    if (networkProxySEXP != R_NilValue)
    {
-      json::Value networkProxyJson;
-      Error error = r::json::jsonValueFromObject(networkProxySEXP, &networkProxyJson);
+      json::Value networkProxy;
+      Error error = r::json::jsonValueFromObject(networkProxySEXP, &networkProxy);
       if (error)
          LOG_ERROR(error);
-      
-      if (networkProxyJson.isObject())
+
+      if (networkProxy.isObject())
+      {
+         json::Object networkProxyJson = networkProxy.getObject();
+         
+         if (s_copilotLogLevel > 0)
+         {
+            json::Object networkProxyClone = networkProxyJson.clone().getObject();
+            if (networkProxyClone.hasMember("user"))
+               networkProxyClone["user"] = "<user>";
+            if (networkProxyClone.hasMember("pass"))
+               networkProxyClone["pass"] = "<pass>";
+            DLOG("Using network proxy: {}", networkProxyClone.writeFormatted());
+         }
+         
+         networkProxyJson["rejectUnauthorized"] = proxyStrictSsl;
          paramsJson["networkProxy"] = networkProxyJson.getObject();
+      }
    }
    
-   SEXP authProviderSEXP = r::options::getOption("rstudio.copilot.authProvider");
-   if (authProviderSEXP != R_NilValue)
+   // check for authentication provider
+   std::string authProviderUrl = session::options().copilotAuthProvider();
+   if (authProviderUrl.empty())
+      authProviderUrl = core::system::getenv("COPILOT_AUTH_PROVIDER");
+   
+   if (!authProviderUrl.empty())
    {
-      json::Value authProviderJson;
-      Error error = r::json::jsonValueFromObject(authProviderSEXP, &authProviderJson);
-      if (error)
-         LOG_ERROR(error);
+      json::Object authProviderJson;
+      authProviderJson["url"] = authProviderUrl;
       
-      if (authProviderJson.isObject())
-         paramsJson["authProvider"] = authProviderJson.getObject();
+      DLOG("Using authentication provider: {}", authProviderJson.writeFormatted());
+      paramsJson["authProvider"] = authProviderJson;
    }
-   
+   else
+   {
+      // check for authentication provider configuration from R
+      SEXP authProviderSEXP = r::options::getOption("rstudio.copilot.authProvider");
+      if (authProviderSEXP != R_NilValue)
+      {
+         json::Value authProviderJson;
+         Error error = r::json::jsonValueFromObject(authProviderSEXP, &authProviderJson);
+         if (error)
+            LOG_ERROR(error);
+
+         if (authProviderJson.isObject())
+         {
+            DLOG("Using authentication provider: {}", authProviderJson.writeFormatted());
+            paramsJson["authProvider"] = authProviderJson.getObject();
+         }
+      }
+   }
    
    std::string requestId = core::system::generateUuid();
    sendRequest("setEditorInfo", requestId, paramsJson, CopilotContinuation());
@@ -353,6 +626,7 @@ void onStarted(ProcessOperations& operations)
    // Record the PID of the agent.
    DLOG("Copilot agent has started [PID = {}]", operations.getPid());
    s_agentPid = operations.getPid();
+   s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Starting;
 }
 
 bool onContinue(ProcessOperations& operations)
@@ -425,6 +699,17 @@ void onStdout(ProcessOperations& operations, const std::string& stdOut)
       if (contentLength.empty())
       {
          ELOG("Internal error: response contains no Content-Length header.");
+         
+         if (copilotLogLevel() >= 2)
+         {
+            std::cerr << std::endl;
+            std::cerr << "RESPONSE" << std::endl;
+            std::cerr << "------------------" << std::endl;
+            std::cerr << stdOut << std::endl;
+            std::cerr << "------------------" << std::endl;
+            std::cerr << std::endl << std::endl;
+         }
+
          break;
       }
 
@@ -447,16 +732,47 @@ void onStdout(ProcessOperations& operations, const std::string& stdOut)
       // Update the start index.
       startIndex = bodyEnd;
    }
+   
+   // Note that the agent is now ready.
+   s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Running;
 }
 
 void onStderr(ProcessOperations& operations, const std::string& stdErr)
 {
-   std::cerr << stdErr << std::endl;
+   LOG_ERROR_MESSAGE_NAMED("copilot", stdErr);
+   if (copilotLogLevel() >= 1)
+      std::cerr << stdErr << std::endl;
+ 
+   // If we get output from stderr while the agent is starting, that means
+   // something went wrong and we're about to shut down.
+   switch (s_agentRuntimeStatus)
+   {
+   
+   case CopilotAgentRuntimeStatus::Starting:
+   case CopilotAgentRuntimeStatus::Stopping:
+   {
+      s_agentStartupError += stdErr;
+      s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Stopping;
+      break;
+   }
+ 
+   // TODO: Is there anything reasonable we can do with errors here?
+   default: {}
+      
+   }
+
+}
+
+void onError(ProcessOperations& operations, const Error& error)
+{
+   s_agentPid = -1;
+   s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Stopped;
 }
 
 void onExit(int status)
 {
    s_agentPid = -1;
+   s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Stopped;
 
    if (s_isSessionShuttingDown)
       return;
@@ -482,16 +798,9 @@ void stopAgent()
       LOG_ERROR(error);
 }
 
-bool startAgent()
+Error startAgent()
 {
    Error error;
-
-   FilePath agentPath = copilotAgentPath();
-   if (!agentPath.exists())
-   {
-      ELOG("Copilot agent not installed; cannot start agent.");
-      return false;
-   }
 
    // Create environment for agent process
    core::system::Options environment;
@@ -501,15 +810,10 @@ bool startAgent()
    FilePath nodePath;
    error = findNode(&nodePath, &environment);
    if (error)
-   {
-      LOG_ERROR(error);
-      return false;
-   }
-   else if (!nodePath.exists())
-   {
-      LOG_ERROR(fileNotFoundError(ERROR_LOCATION));
-      return false;
-   }
+      return error;
+   
+   if (!nodePath.exists())
+      return fileNotFoundError("node", ERROR_LOCATION);
 
    // Set up process callbacks
    core::system::ProcessCallbacks callbacks;
@@ -517,27 +821,60 @@ bool startAgent()
    callbacks.onContinue = &agent::onContinue;
    callbacks.onStdout = &agent::onStdout;
    callbacks.onStderr = &agent::onStderr;
+   callbacks.onError = &agent::onError;
    callbacks.onExit = &agent::onExit;
 
    // Set up process options
    core::system::ProcessOptions options;
-   options.environment = environment;
    options.allowParentSuspend = true;
    options.exitWithParent = true;
    options.callbacksRequireMainThread = true; // TODO: It'd be nice to drop this requirement!
-   options.workingDir = agentPath.getParent();
+   options.reportHasSubprocs = false;
+   
+#ifndef _WIN32
+   options.detachSession = true;
+#else
+   options.detachProcess = true;
+#endif
 
-   error = module_context::processSupervisor().runProgram(
-            nodePath.getAbsolutePath(),
-            { agentPath.getAbsolutePath() },
-            options,
-            callbacks);
-
-   if (error)
+   // Run the Copilot agent. If RStudio has been configured with a custom
+   // Copilot agent script, use that; otherwise, just run the agent directly.
+   FilePath copilotAgentHelper = session::options().copilotAgentHelper();
+   if (!copilotAgentHelper.isEmpty())
    {
-      LOG_ERROR(error);
-      return false;
+      if (!copilotAgentHelper.exists())
+         return fileNotFoundError(copilotAgentHelper, ERROR_LOCATION);
+      
+      FilePath agentPath = copilotAgentPath();
+      environment.push_back(std::make_pair("RSTUDIO_NODE_PATH", nodePath.getAbsolutePath()));
+      environment.push_back(std::make_pair("RSTUDIO_COPILOT_AGENT_PATH", agentPath.getAbsolutePath()));
+      options.environment = environment;
+
+      error = module_context::processSupervisor().runProgram(
+               copilotAgentHelper.getAbsolutePath(),
+               {},
+               options,
+               callbacks);
    }
+   else
+   {
+      FilePath agentPath = copilotAgentPath();
+      if (!agentPath.exists())
+         return fileNotFoundError(agentPath, ERROR_LOCATION);
+
+      options.workingDir = agentPath.getParent();
+      options.environment = environment;
+
+      error = module_context::processSupervisor().runProgram(
+               nodePath.getAbsolutePath(),
+               { agentPath.getAbsolutePath() },
+               options,
+               callbacks);
+   }
+   
+   if (error)
+      return error;
+   
 
    // Wait for the process to start.
    //
@@ -547,12 +884,31 @@ bool startAgent()
    // We include this because all requests will fail if we haven't yet called
    // initialized, so maybe the right approach is to have some sort of 'ensureInitialized'
    // method?
+   //
+   // This also has the downside of failing less gracefully if 'node' is able to start
+   // successfully, but it later dies after trying to run the 'agent.js' script.
+   s_agentRuntimeStatus = CopilotAgentRuntimeStatus::Unknown;
+   s_agentStartupError = std::string();
    waitFor([]() { return s_agentPid != -1; });
    if (s_agentPid == -1)
+      return Error(boost::system::errc::no_such_process, ERROR_LOCATION);
+   
+   // Wait for Copilot to report that it's started running, or that it's failed to start.
+   waitFor([]()
    {
-      ELOG("Copilot agent failed to start.");
-      return false;
-   }
+      switch (s_agentRuntimeStatus)
+      {
+      case CopilotAgentRuntimeStatus::Running:
+      case CopilotAgentRuntimeStatus::Stopped:
+         return true;
+      default:
+         return false;
+      }
+      
+   });
+
+   if (s_agentPid == -1)
+      return Error(boost::system::errc::no_such_process, ERROR_LOCATION);
 
    // Send an initialize request to the agent.
    json::Object clientInfoJson;
@@ -577,22 +933,23 @@ bool startAgent()
    sendRequest("initialize", requestId, paramsJson, CopilotContinuation(callback));
 
    // Okay, we're ready to go.
-   return true;
+   return Success();
 }
 
-bool ensureAgentRunning()
+bool ensureAgentRunning(Error* pAgentLaunchError = nullptr)
 {
+   // TODO: Should we further validate the PID is actually associated
+   // with a running Copilot process, or just handle that separately?
+   if (s_agentPid != -1)
+   {
+      DLOG("Copilot is already running; nothing to do.");
+      return true;
+   }
+
    // bail if we haven't enabled copilot
    if (!s_copilotEnabled)
    {
       DLOG("Copilot is not enabled; not starting agent.");
-      return false;
-   }
-
-   // bail if copilot is not allowed
-   if (!session::options().copilotEnabled())
-   {
-      DLOG("Copilot has been disabled by the administrator; not starting agent.");
       return false;
    }
 
@@ -603,15 +960,14 @@ bool ensureAgentRunning()
       return false;
    }
 
-   // TODO: Should we further validate the PID is actually associated
-   // with a running Copilot process, or just handle that separately?
-   if (s_agentPid != -1)
-   {
-      DLOG("Copilot is already running; nothing to do.");
-      return true;
-   }
-
-   return startAgent();
+   Error error = startAgent();
+   if (error)
+      LOG_ERROR(error);
+   
+   if (pAgentLaunchError)
+      *pAgentLaunchError = error;
+   
+   return error == Success();
 }
 
 void onDocAdded(boost::shared_ptr<source_database::SourceDocument> pDoc)
@@ -619,8 +975,12 @@ void onDocAdded(boost::shared_ptr<source_database::SourceDocument> pDoc)
    if (!ensureAgentRunning())
       return;
 
+   // Avoid indexing binary files
+   if (pDoc->contents().find('\0') != std::string::npos)
+      return;
+   
    json::Object textDocumentJson;
-   textDocumentJson["uri"] = uriFromDocumentId(pDoc->id());
+   textDocumentJson["uri"] = uriFromDocument(pDoc);
    textDocumentJson["languageId"] = languageIdFromDocument(pDoc);
    textDocumentJson["version"] = 1;
    textDocumentJson["text"] = "";
@@ -636,9 +996,13 @@ void onDocUpdated(boost::shared_ptr<source_database::SourceDocument> pDoc)
    if (!ensureAgentRunning())
       return;
 
+   // Avoid indexing binary files
+   if (pDoc->contents().find('\0') != std::string::npos)
+      return;
+   
    // Synchronize document contents with Copilot
    json::Object textDocumentJson;
-   textDocumentJson["uri"] = uriFromDocumentId(pDoc->id());
+   textDocumentJson["uri"] = uriFromDocument(pDoc);
    textDocumentJson["languageId"] = languageIdFromDocument(pDoc);
    textDocumentJson["version"] = 1;
    textDocumentJson["text"] = pDoc->contents();
@@ -655,7 +1019,7 @@ void onDocRemoved(const std::string& id, const std::string& path)
       return;
 
    json::Object textDocumentJson;
-   textDocumentJson["uri"] = uriFromDocumentId(id);
+   textDocumentJson["uri"] = uriFromDocumentImpl(id, path, path.empty());
 
    json::Object paramsJson;
    paramsJson["textDocument"] = textDocumentJson;
@@ -739,17 +1103,90 @@ void onBackgroundProcessing(bool isIdle)
    }
 }
 
-void onPreferencesSaved()
+namespace file_monitor {
+
+namespace {
+
+void indexFile(const core::FileInfo& info)
 {
-   // Check for preference change
-   bool oldEnabled = s_copilotEnabled;
-   bool newEnabled = prefs::userPrefs().copilotEnabled();
-   if (oldEnabled == newEnabled)
+   // Don't index overly-large files
+   if (info.size() >= kMaxIndexingFileSize)
       return;
+   
+   // Verify this file has an indexable type
+   FilePath documentPath = module_context::resolveAliasedPath(info.absolutePath());
+   if (!isIndexableFile(documentPath))
+      return;
+   
+   std::string languageId;
+   std::string ext = documentPath.getExtensionLowerCase();
+   if (s_extToLanguageIdMap.count(ext))
+      languageId = s_extToLanguageIdMap[ext];
+      
+   std::string contents;
+   Error error = core::readStringFromFile(documentPath, &contents);
+   if (error)
+      return;
+   
+   DLOG("Indexing document: {}", info.absolutePath());
+   
+   json::Object textDocumentJson;
+   textDocumentJson["uri"] = uriFromDocumentPath(documentPath.getAbsolutePath());
+   textDocumentJson["languageId"] = languageId;
+   textDocumentJson["version"] = 1;
+   textDocumentJson["text"] = contents;
 
-   // Update our preference
-   s_copilotEnabled = newEnabled;
+   json::Object paramsJson;
+   paramsJson["textDocument"] = textDocumentJson;
 
+   sendNotification("textDocument/didOpen", paramsJson);
+}
+
+} // end anonymous namespace
+
+void onMonitoringEnabled(const tree<core::FileInfo>& tree)
+{
+   if (s_copilotIndexingEnabled)
+      for (auto&& file : tree)
+         indexFile(file);
+}
+
+void onFilesChanged(const std::vector<core::system::FileChangeEvent>& events)
+{
+   if (s_copilotIndexingEnabled)
+      for (auto&& event : events)
+         indexFile(event.fileInfo());
+}
+
+void onMonitoringDisabled()
+{
+}
+
+} // end namespace file_monitor
+
+bool subscribeToFileMonitor()
+{
+   session::projects::FileMonitorCallbacks callbacks;
+   callbacks.onMonitoringEnabled = file_monitor::onMonitoringEnabled;
+   callbacks.onFilesChanged = file_monitor::onFilesChanged;
+   callbacks.onMonitoringDisabled = file_monitor::onMonitoringDisabled;
+   projects::projectContext().subscribeToFileMonitor("Copilot indexing", callbacks);
+   return true;
+}
+
+void synchronize()
+{
+   // Update flags
+   s_copilotEnabled = isCopilotEnabled();
+   s_copilotIndexingEnabled = s_copilotEnabled && isCopilotIndexingEnabled();
+   
+   // Subscribe to file monitor if enabled
+   if (s_copilotIndexingEnabled)
+   {
+      static bool once = subscribeToFileMonitor();
+      (void) once;
+   }
+   
    // Start or stop the agent as appropriate
    if (s_copilotEnabled)
    {
@@ -759,14 +1196,31 @@ void onPreferencesSaved()
    {
       stopAgent();
    }
+   
+}
+
+void onPreferencesSaved()
+{
+   synchronize();
+}
+
+void onProjectOptionsUpdated()
+{
+   // Update internal cache of project options
+   Error error = projects::projectContext().readCopilotOptions(&s_copilotProjectOptions);
+   if (error)
+      LOG_ERROR(error);
+   
+   // Synchronize other flags
+   synchronize();
 }
 
 void onUserPrefsChanged(const std::string& layer,
                         const std::string& name)
 {
-   if (name == "copilot_enabled")
+   if (name == kCopilotEnabled)
    {
-      onPreferencesSaved();
+      synchronize();
    }
 }
 
@@ -811,9 +1265,11 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
 
    // Read params
    std::string documentId;
+   std::string documentPath;
+   bool isUntitled;
    int cursorRow, cursorColumn;
 
-   Error error = core::json::readParams(request.params, &documentId, &cursorRow, &cursorColumn);
+   Error error = core::json::readParams(request.params, &documentId, &documentPath, &isUntitled, &cursorRow, &cursorColumn);
    if (error)
    {
       LOG_ERROR(error);
@@ -827,7 +1283,7 @@ Error copilotGenerateCompletions(const json::JsonRpcRequest& request,
 
    json::Object docJson;
    docJson["position"] = positionJson;
-   docJson["uri"] = uriFromDocumentId(documentId);
+   docJson["uri"] = uriFromDocumentImpl(documentId, documentPath, isUntitled);
    docJson["version"] = 1;
 
    json::Object paramsJson;
@@ -879,14 +1335,32 @@ Error copilotStatus(const json::JsonRpcRequest& request,
                     const json::JsonRpcFunctionContinuation& continuation)
 {
    // Make sure copilot is running
-   if (!ensureAgentRunning())
+   Error launchError;
+   if (!ensureAgentRunning(&launchError))
    {
       json::JsonRpcResponse response;
+      
+      json::Object resultJson;
+      
+      if (launchError)
+      {
+         json::Object errorJson;
+         launchError.writeJson(&errorJson);
+         resultJson["reason"] = static_cast<int>(CopilotAgentNotRunningReason::LaunchError);
+         resultJson["error"] = errorJson;
+         resultJson["output"] = s_agentStartupError;
+      }
+      else
+      {
+         resultJson["reason"] = static_cast<int>(s_agentNotRunningReason);
+      }
+      
+      response.setResult(resultJson);
       continuation(Success(), &response);
       return Success();
    }
 
-   // Send sign out request
+   // Send status request
    std::string requestId = core::system::generateUuid();
    sendRequest("checkStatus", requestId, json::Object(), CopilotContinuation(continuation));
    return Success();
@@ -910,24 +1384,38 @@ Error copilotInstallAgent(const json::JsonRpcRequest& request,
    if (installError)
       responseJson["error"] = installError.asString();
    pResponse->setResult(responseJson);
+   
+   synchronize();
    return Success();
 }
 
 } // end anonymous namespace
+
 
 Error initialize()
 {
    using boost::bind;
    using namespace module_context;
 
-   s_copilotEnabled = prefs::userPrefs().copilotEnabled();
-   
-   std::string copilotLogLevel = core::system::getenv("RSTUDIO_COPILOT_LOG_LEVEL");
+   // Read default log level
+   std::string copilotLogLevel = core::system::getenv("COPILOT_LOG_LEVEL");
    if (!copilotLogLevel.empty())
       s_copilotLogLevel = safe_convert::stringTo<int>(copilotLogLevel, 0);
+   
+   // Read project options
+   if (projects::projectContext().hasProject())
+   {
+      Error error = projects::projectContext().readCopilotOptions(&s_copilotProjectOptions);
+      if (error)
+         LOG_ERROR(error);
+   }
+    
+   // Synchronize user + project preferences with internal caches
+   synchronize();
 
    events().onBackgroundProcessing.connect(onBackgroundProcessing);
    events().onPreferencesSaved.connect(onPreferencesSaved);
+   events().onProjectOptionsUpdated.connect(onProjectOptionsUpdated);
    events().onDeferredInit.connect(onDeferredInit);
    events().onShutdown.connect(onShutdown);
 

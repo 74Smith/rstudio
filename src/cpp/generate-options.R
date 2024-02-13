@@ -204,7 +204,7 @@ generateQmd <- function (optionsJson, overlayOptionsJson) {
          proHeader <- ""
          isOverlay <- option$isOverlay
          if (isTRUE(isOverlay)) {
-            proHeader <- "{.pro-header}"
+            proHeader <- "\n{{< tier Workbench >}}\n"
          }
          
          categoryOptions <- paste0(categoryOptions,
@@ -598,12 +598,12 @@ generateOverlayOptions <- function (overlayOptionsJson) {
          
          optionConstant <- optionName[["constant"]]
          if (is.null(optionConstant)) {
-            stop(sprintf("Overlay option %s specified without a constant. All overlay option names must be constants."))
+            stop(sprintf("Overlay option %s specified without a constant. All overlay option names must be constants.", optionName))
          }
          
          optionConstantValue <- optionName[["value"]]
          if (is.null(optionConstantValue)) {
-            stop(sprintf("Overlay option %s constant specified without a value. All constants must have values for documentation."))
+            stop(sprintf("Overlay option %s constant specified without a value. All constants must have values for documentation.", optionName))
          }
          
          skipDefine <- optionName[["skipDefine"]]

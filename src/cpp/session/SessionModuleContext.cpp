@@ -508,13 +508,26 @@ SEXP rs_userPrompt(SEXP typeSEXP,
    return r::sexp::create(response, &rProtect);
 }
 
-SEXP rs_restartR(SEXP afterRestartSEXP)
+SEXP rs_restartR(SEXP afterRestartSEXP, SEXP cleanSEXP)
 {
    std::string afterRestart = r::sexp::safeAsString(afterRestartSEXP);
+   bool clean = r::sexp::asLogical(cleanSEXP);
+   
    json::Object dataJson;
    dataJson["after_restart"] = afterRestart;
+   
+   if (clean)
+   {
+      json::Object suspendOptionsJson;
+      suspendOptionsJson["save_minimal"] = true;
+      suspendOptionsJson["save_workspace"] = false;
+      suspendOptionsJson["exclude_packages"] = true;
+      dataJson["options"] = suspendOptionsJson;
+   }
+   
    ClientEvent event(client_events::kSuspendAndRestart, dataJson);
    module_context::enqueClientEvent(event);
+   
    return R_NilValue;
 }
 
@@ -2059,7 +2072,7 @@ bool fileListingFilter(const core::FileInfo& fileInfo, bool hideObjectFiles)
    // Check to see if this is one of the extensions we always show
    std::string ext = filePath.getExtensionLowerCase();
    core::json::Array exts = prefs::userPrefs().alwaysShownExtensions();
-   for (json::Value val: exts)
+   for (json::Value val : exts)
    {
       if (json::isType<std::string>(val))
       {
@@ -2073,7 +2086,7 @@ bool fileListingFilter(const core::FileInfo& fileInfo, bool hideObjectFiles)
    // Check to see if this is one of the files we always show
    std::string name = filePath.getFilename();
    core::json::Array files = prefs::userPrefs().alwaysShownFiles();
-   for (json::Value val: files)
+   for (json::Value val : files)
    {
       if (json::isType<std::string>(val))
       {
@@ -2083,17 +2096,17 @@ bool fileListingFilter(const core::FileInfo& fileInfo, bool hideObjectFiles)
          }
       }
    }
-
-   if (hideObjectFiles &&
-            (ext == ".o" || ext == ".so" || ext == ".dll") &&
-            filePath.getParent().getFilename() == "src")
-   {
+   
+   // Check for hidden files
+   if (filePath.isHidden())
       return false;
-   }
-   else
-   {
-      return !filePath.isHidden();
-   }
+   
+   // Check for object files
+   if (hideObjectFiles && (ext == ".o" || ext == ".so" || ext == ".dll"))
+      return false;
+   
+   // ok, passed our filters
+   return true;
 }
 
 namespace {

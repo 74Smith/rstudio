@@ -23,15 +23,18 @@ namespace rstudio {
 namespace server {
 namespace openid_auth {
 
-// discoverTokenEndpoint tries to determine the token URL for the IdP using the
-// OIDC discovery mechanism. The token endpoint can then be used to refresh
-// stored tokens.
-core::Error discoverTokenEndpoint(const std::string& issuer,
-                                  std::string* pOutEndpoint);
+// discoverTokenEndpoints tries to determine the auth and token URLs for the IdP
+// using the OIDC discovery mechanism. The auth URL can then be used to initiate
+// an OAuth flow, and the token endpoint can be used to refresh stored tokens.
+// A nullptr can be passed for either of the output parameters if the caller is
+// only interested in one of the URLs.
+core::Error discoverTokenEndpoints(const std::string& issuer,
+                                std::string* pOutAuthUrl,
+                                std::string* pOutTokenUrl);
 
 // requestUpdatedToken executes the OAuth refresh token flow, which should
-// exchange a refresh token for a newly-minted OIDC token (and potentially a new
-// refresh token, as well).
+// exchange a refresh token for a newly-minted access token (and potentially new
+// OIDC and refresh tokens, as well).
 core::Error requestUpdatedToken(const std::string& endpoint,
                                 const std::string& clientId,
                                 const std::string& clientSecret,
@@ -39,15 +42,45 @@ core::Error requestUpdatedToken(const std::string& endpoint,
                                 core::json::Object* pResult,
                                 const std::string& scope = std::string());
 
-// Extract the token URL from an OIDC discovery metadata response. Exposed
+// exchangeCodeForToken executes the exchange portion of an OAuth authorization
+// code flow, which should exchange the code (and verifier) for an access token
+// and possibly a refresh token depending on the scope.
+core::Error exchangeCodeForToken(const std::string& endpoint,
+                                 const std::string& clientId,
+                                 const std::string& clientSecret,
+                                 const std::string& redirectUri,
+                                 const std::string& code,
+                                 const std::string& codeVerifier,
+                                 core::json::Object* pResult);
+
+// Extract the auth URL and the token URL from an OIDC discovery metadata response. Exposed
 // primarily for testing.
 core::Error parseDiscoverTokenEndpointResponse(const core::http::Response& response,
-                                               std::string* pOutEndpoint);
+                                               std::string* pOutAuthUrl,
+                                               std::string* pOutTokenUrl);
 
 // Extract the OIDC token from an OAuth token response. Exposed primarily for
 // testing.
 core::Error parseTokenResponse(const core::http::Response& response,
                                core::json::Object* pResult);
+
+// A general-purpose OAuth client.
+struct OAuthClient
+{
+   std::string id;
+   std::string secret;
+   std::string issuer;
+   std::string authUrl;
+   std::string tokenUrl;
+
+   OAuthClient(
+      const std::string& clientId = std::string(),
+      const std::string& clientSecret = std::string())
+      : id(clientId),
+        secret(clientSecret)
+   {
+   }
+};
 
 } // namespace openid_auth
 } // namespace server

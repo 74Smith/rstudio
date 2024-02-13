@@ -38,6 +38,18 @@ Default: `<empty string>  `
 
 ### *session* Settings
 
+#### **session-connections-block-suspend**   
+Whether or not an active database connection should block attempts to suspend the session after timeout.  
+  
+Type: bool  
+Default: `1  `
+  
+#### **session-external-pointers-block-suspend**   
+Whether or not R objects containing external pointers should block attempts to suspend the session after timeout.  
+  
+Type: bool  
+Default: `1  `
+  
 #### **session-timeout-minutes**   
 The amount of minutes before a session times out, at which point the session will either suspend or exit.  
   
@@ -477,6 +489,18 @@ Specifies the path to quarto binaries.
 Type: string  
 Default: `bin/quarto  `
   
+#### **external-node-path**   
+Specifies the path to node binaries.  
+  
+Type: string  
+Default: `bin/node  `
+  
+#### **external-copilot-agent-path**   
+Specifies the path to the GitHub Copilot agent.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **external-winpty-path**   
 Specifies the path to winpty binaries.  
   
@@ -502,51 +526,100 @@ Type: bool
 Default: `1  `
   
 
+### *copilot* Settings
+
+#### **copilot-enabled**   
+Indicates whether or not GitHub Copilot integration can be enabled.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **copilot-proxy-url**   
+The proxy URL that the Copilot agent should use for outgoing network requests. Only plain HTTP proxy URLs are supported.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **copilot-auth-provider**   
+The URL to the authentication provider to be used by GitHub Copilot.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **copilot-proxy-strict-ssl**   
+Should the GitHub Copilot agent perform SSL certificate validation when forming web requests?  
+  
+Type: bool  
+Default: `1  `
+  
+#### **copilot-agent-helper**   
+The path to an optional shell script, which when invoked, should start the GitHub Copilot agent.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+
 ### *misc* Settings
 
-#### **tutorial-api-enabled** {.pro-header}  
+#### **tutorial-api-enabled** 
+{{< tier Workbench >}}
+  
 Enables/disables the tutorial API.  
   
 Type: bool  
 Default: `0  `
   
-#### **tutorial-api-parent-notify-enabled** {.pro-header}  
+#### **tutorial-api-parent-notify-enabled** 
+{{< tier Workbench >}}
+  
 Enables/disables tutorial API parent notification.  
   
 Type: bool  
 Default: `0  `
   
-#### **tutorial-api-client-origin** {.pro-header}  
+#### **tutorial-api-client-origin** 
+{{< tier Workbench >}}
+  
 Specifies the tutorial API client origin.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **nfs-acl-version** {.pro-header}  
+#### **nfs-acl-version** 
+{{< tier Workbench >}}
+  
 Specifies the protocol version for the NFS Access Control List to use with Project Sharing (nfsv3 or nfsv4).  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **nfs4-principal-type** {.pro-header}  
+#### **nfs4-principal-type** 
+{{< tier Workbench >}}
+  
 Specifies the type of security principal to use with NFSv4 Access Control Lists ('username' or 'uid').  
   
 Type: string  
 Default: `username  `
   
-#### **nfs4-domain** {.pro-header}  
+#### **nfs4-domain** 
+{{< tier Workbench >}}
+  
 Specifies the domain for NFSv4 Access Control Lists. Needed when using Project Sharing on an NFSv4 share with username-style security principals.  
   
 Type: string  
 Default: `<empty string>  `
   
-#### **project-sharing-enumerate-server-users** {.pro-header}  
+#### **project-sharing-enumerate-server-users** 
+{{< tier Workbench >}}
+  
 Indicates whether or not to enumerate the server's user groups when determining the users available for Project Sharing. If disabled, enumerates the users that are present in the RStudio user database instead.  
   
 Type: bool  
 Default: `0  `
   
-#### **session-timeout-kill-hours** {.pro-header}  
+#### **session-timeout-kill-hours** 
+{{< tier Workbench >}}
+  
 Specifies the amount of hours to wait before forcefully killing a running session after it has been idle.  
   
 Type: int  

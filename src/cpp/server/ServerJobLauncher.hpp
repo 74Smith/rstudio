@@ -79,6 +79,7 @@ struct MountConfigEntry
    WorkbenchScope workbenchScope;
    std::string cluster;
    rstudio::job_launcher::impls::Mount mount;
+   std::vector<std::string> groups;
 };
 
 // representation of a configured launcher environment
@@ -178,6 +179,8 @@ bool launcherJobsEnabled(unsigned checkFlags);
 core::Error getSessionIdFromJob(const rstudio::job_launcher::impls::JobPtr& pJob, std::string* pSessionId);
 
 std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob);
+
+void initializeClusterCache(const std::string& username);
 
 // creates a new launcher client
 // in most cases, you should simply use the existing static launcher client

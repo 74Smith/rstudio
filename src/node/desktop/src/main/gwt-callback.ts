@@ -25,6 +25,7 @@ import {
   shell,
   webFrameMain,
   dialog,
+  FileFilter,
 } from 'electron';
 import { IpcMainEvent, MessageBoxOptions, OpenDialogOptions, SaveDialogOptions } from 'electron/main';
 import EventEmitter from 'events';
@@ -57,6 +58,7 @@ import { activateWindow, focusedWebContents } from './window-utils';
 import { getenv } from '../core/environment';
 import { safeError } from '../core/err';
 import { userHomePathString } from '../core/user';
+import { detectRosetta } from './detect-rosetta';
 
 export enum PendingQuit {
   PendingQuitNone,
@@ -98,7 +100,7 @@ export class GwtCallback extends EventEmitter {
   monospaceFonts: string[] = [];
   proportionalFonts: string[] = [];
 
-  constructor(public mainWindow: MainWindow, public isRemoteDesktop: boolean) {
+  constructor(public mainWindow: MainWindow) {
     super();
     this.owners.add(mainWindow);
 
@@ -124,8 +126,16 @@ export class GwtCallback extends EventEmitter {
     }
 
     ipcMain.on('desktop_browse_url', (event, url: string) => {
-      // TODO: review if we need additional validation of URL
-      void shell.openExternal(url);
+
+      // shell.openExternal() seems unreliable on Windows
+      // https://github.com/electron/electron/issues/31347
+      if (process.platform === 'win32' && url.startsWith('file:///')) {
+        const path = decodeURI(url).substring('file:///'.length).replaceAll('/', '\\');
+        desktop.openExternal(path);
+      } else {
+        void shell.openExternal(url);
+      }
+
     });
 
     ipcMain.handle(
@@ -190,10 +200,12 @@ export class GwtCallback extends EventEmitter {
         };
         logger().logDebug(`Using path: ${saveDialogOptions.defaultPath}`);
 
+        const filters: FileFilter[] = [{ name: i18next.t('common.allFiles'), extensions: ['*'] }];
         if (defaultExtension) {
-          saveDialogOptions['filters'] = [{ name: '', extensions: [defaultExtension.replace('.', '')] }];
+          const extension = defaultExtension.replace('.', '');
+          filters.push({ name: extension, extensions: [extension] });
         }
-
+        saveDialogOptions['filters'] = filters;
         let focusedWindow = BrowserWindow.getFocusedWindow();
         if (focusOwner) {
           focusedWindow = this.getSender('desktop_open_minimal_window', event.processId, event.frameId).window;
@@ -454,6 +466,7 @@ export class GwtCallback extends EventEmitter {
             webPreferences: { sandbox: true },
             acceptFirstMouse: true,
           });
+          window.removeMenu(); // this isn't permanent but sufficient for these internal pages
 
           // ensure window can be closed with Ctrl+W (Cmd+W on macOS)
           window.webContents.on('before-input-event', (event, input) => {
@@ -498,7 +511,7 @@ export class GwtCallback extends EventEmitter {
           screenY: y,
           width: width,
           height: height,
-          allowExternalNavigate: this.mainWindow.isRemoteDesktop,
+          allowExternalNavigate: false,
         });
       },
     );
@@ -630,25 +643,15 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_open_project_in_new_window', (event, projectFilePath) => {
-      if (!this.isRemoteDesktop) {
-        this.mainWindow.launchRStudio({
-          projectFilePath: resolveAliasedPath(projectFilePath),
-        });
-      } else {
-        // start new Remote Desktop RStudio process with the session URL
-        this.mainWindow.launchRemoteRStudioProject(projectFilePath);
-      }
+      this.mainWindow.launchRStudio({
+        projectFilePath: resolveAliasedPath(projectFilePath),
+      });
     });
 
     ipcMain.on('desktop_open_session_in_new_window', (event, workingDirectoryPath) => {
-      if (!this.isRemoteDesktop) {
-        this.mainWindow.launchRStudio({
-          workingDirectory: resolveAliasedPath(workingDirectoryPath),
-        });
-      } else {
-        // start the new session on the currently connected server
-        this.mainWindow.launchRemoteRStudio();
-      }
+      this.mainWindow.launchRStudio({
+        workingDirectory: resolveAliasedPath(workingDirectoryPath),
+      });
     });
 
     ipcMain.on('desktop_get_fixed_width_font_list', (event) => {
@@ -734,6 +737,11 @@ export class GwtCallback extends EventEmitter {
       ElectronDesktopOptions().setAccessibility(enable);
     });
 
+    ipcMain.on('desktop_set_autohide_menubar', (_event, autohide: boolean) => {
+      this.mainWindow.window.setAutoHideMenuBar(autohide);
+      this.mainWindow.window.setMenuBarVisibility(!autohide);
+    });
+
     ipcMain.on('desktop_set_disable_renderer_accessibility', (event, disable) => {
       ElectronDesktopOptions().setDisableRendererAccessibility(disable);
     });
@@ -780,9 +788,7 @@ export class GwtCallback extends EventEmitter {
     });
 
     ipcMain.on('desktop_toggle_fullscreen_mode', () => {
-      if (process.platform === 'darwin') {
-        this.mainWindow.window.fullScreen = !this.mainWindow.window.fullScreen;
-      }
+      this.mainWindow.window.fullScreen = !this.mainWindow.window.fullScreen;
     });
 
     ipcMain.on('desktop_show_keyboard_shortcut_help', () => {
@@ -950,6 +956,12 @@ export class GwtCallback extends EventEmitter {
       }
       return resolveTemplateVar(varName, this.errorPageData);
     });
+
+    ipcMain.on('desktop_detect_rosetta', () => {
+      if (ElectronDesktopOptions().checkForRosetta()) {
+        detectRosetta();
+      }
+    });
   }
 
   addMacOSVersionError(): void {
@@ -974,10 +986,6 @@ export class GwtCallback extends EventEmitter {
         this.errorPageData.set('process_error', versionError);
       }
     }
-  }
-
-  setRemoteDesktop(isRemoteDesktop: boolean): void {
-    this.isRemoteDesktop = isRemoteDesktop;
   }
 
   static unimpl(ipcName: string): void {

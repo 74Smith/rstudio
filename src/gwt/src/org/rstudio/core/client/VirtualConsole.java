@@ -23,21 +23,20 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.TreeSet;
 
-import com.google.gwt.dom.client.Node;
-import com.google.inject.Provider;
-import com.google.inject.assistedinject.Assisted;
-
 import org.rstudio.core.client.hyperlink.Hyperlink;
 import org.rstudio.core.client.regex.Match;
 import org.rstudio.core.client.regex.Pattern;
 import org.rstudio.core.client.virtualscroller.VirtualScrollerManager;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefsSubset;
 
 import com.google.gwt.core.client.JsArrayString;
 import com.google.gwt.dom.client.Document;
 import com.google.gwt.dom.client.Element;
+import com.google.gwt.dom.client.Node;
 import com.google.inject.Inject;
-import org.rstudio.studio.client.workbench.prefs.model.UserPrefsSubset;
+import com.google.inject.Provider;
+import com.google.inject.assistedinject.Assisted;
 
 /**
  * Simulates a console that behaves like the R console, specifically with
@@ -85,6 +84,55 @@ public class VirtualConsole
       {
          return getUserPrefs().limitVisibleConsole().getValue();
       }
+   }
+   
+   private static class HyperlinkMatch
+   {
+      public static HyperlinkMatch create(String data, int offset)
+      {
+         String params;
+         String contents;
+         int endIndex;
+         
+         // ESC ']' '8' ';' <params> ';' <url> ( BEL | ESC ')')
+         TextCursor cursor = new TextCursor(data, offset);
+         if (!cursor.consume("\u001b]8;"))
+            return null;
+         
+         int paramsStart = cursor.getIndex();
+         if (!cursor.consumeUntil(';'))
+            return null;
+         
+         int paramsEnd = cursor.getIndex();
+         params = StringUtil.substring(data, paramsStart, paramsEnd);
+         
+         if (!cursor.consume(';'))
+            return null;
+         
+         int contentsStart = cursor.getIndex();
+         if (!cursor.consumeUntilRegex("(?:\\u0007|\\u001b\\))"))
+            return null;
+         
+         int contentsEnd = cursor.getIndex();
+         contents = StringUtil.substring(data, contentsStart, contentsEnd);
+         cursor.advance(cursor.peek() == '\u0007' ? 1 : 2);
+         endIndex = cursor.getIndex();
+         
+         return new HyperlinkMatch(params, contents, endIndex);
+      }
+      
+      private HyperlinkMatch(String params,
+                             String contents,
+                             int endIndex)
+      {
+         params_ = params;
+         contents_ = contents;
+         endIndex_ = endIndex;
+      }
+      
+      public final String params_;
+      public final String contents_;
+      public final int endIndex_;
    }
 
    @Inject
@@ -214,9 +262,9 @@ public class VirtualConsole
          String string = splat.get(i);
          String trimmed = StringUtil.trimRight(string);
          if (trimmed.length() > maxLength)
-            splat.set(i, trimmed.substring(0, maxLength) + "... <truncated>");
+            splat.set(i, StringUtil.substring(trimmed, 0, maxLength) + "... <truncated>");
          else if (string.length() > maxLength)
-            splat.set(i, string.substring(0, maxLength));
+            splat.set(i, StringUtil.substring(string, 0, maxLength));
       }
 
       return splat.join("\n");
@@ -424,7 +472,7 @@ public class VirtualConsole
                ClassRange remainder = new ClassRange(
                      end,
                      overlap.clazz,
-                     text.substring((text.length() - (amountTrimmed - range.length))),
+                     StringUtil.substring(text, (text.length() - (amountTrimmed - range.length))),
                      preserveHTML_,
                      overlap.hyperlink_);
                insertions.add(remainder);
@@ -574,7 +622,7 @@ public class VirtualConsole
          // character, add it.
          if (tail != pos)
          {
-            text(data.substring(tail, pos), currentClazz, forceNewRange);
+            text(StringUtil.substring(data, tail, pos), currentClazz, forceNewRange);
 
             // once we've started a new range, rest of output for this submit
             // call should share that range (e.g. a multi-line error message)
@@ -609,25 +657,25 @@ public class VirtualConsole
                // <ESC> ] 8 ; [params] ; [url] \7
                if (ansi_ == null)
                   ansi_ = new AnsiCode();
-                     
-               Match hyperlinkMatch = AnsiCode.HYPERLINK_PATTERN.match(data.substring(pos), 0);
                
+               
+               HyperlinkMatch hyperlinkMatch = HyperlinkMatch.create(data, pos);
                if (hyperlinkMatch != null)
                {
-                  String url = hyperlinkMatch.getGroup(2);
+                  String params = hyperlinkMatch.params_;
+                  String url = hyperlinkMatch.contents_;
 
                   // toggle hyperlink_
                   if (!StringUtil.equals(url, ""))
                   {
-                     hyperlink_ = new HyperlinkInfo(url, /*params=*/ hyperlinkMatch.getGroup(1));
+                     hyperlink_ = new HyperlinkInfo(url, params);
                   }
                   else
                   {
                      hyperlink_ = null;   
                   }
 
-                  // discard either start or end anchor code
-                  tail = pos + hyperlinkMatch.getValue().length();
+                  tail = hyperlinkMatch.endIndex_;
                   break;
                }
                
@@ -635,11 +683,11 @@ public class VirtualConsole
                Match sgrMatch = AnsiCode.SGR_ESCAPE_PATTERN.match(data, pos);
                if (sgrMatch == null)
                {
-                  if (StringUtil.equals(data.substring(tail), "["))
+                  if (StringUtil.equals(StringUtil.substring(data, tail), "["))
                   {
                      // only have "[" at end, could be any ANSI code, so save remainder
                      // of string to see if we can recognize it when more arrives
-                     partialAnsiCode_ = data.substring(pos);
+                     partialAnsiCode_ = StringUtil.substring(data, pos);
                      return;
                   }
 
@@ -650,7 +698,7 @@ public class VirtualConsole
                      // Might have an SGR ANSI code that was split across submit calls;
                      // save remainder of string to see if we can recognize it
                      // when more arrives
-                     partialAnsiCode_ = data.substring(pos);
+                     partialAnsiCode_ = StringUtil.substring(data, pos);
                      return;
                   }
 
@@ -694,7 +742,7 @@ public class VirtualConsole
 
       // If there was any plain text after the last control character, add it
       if (tail < data.length())
-         text(data.substring(tail), currentClazz, forceNewRange);
+         text(StringUtil.substring(data, tail), currentClazz, forceNewRange);
          
       if (wasAtBottom && isVirtualized())
          VirtualScrollerManager.scrollToBottom(parent_.getParentElement());
@@ -797,37 +845,36 @@ public class VirtualConsole
       {
          length -= delta;
          start += delta;
-         setText(element.getInnerText().substring(delta));
+         setText(StringUtil.substring(element.getInnerText(), delta));
       }
 
       public void trimRight(int delta)
       {
          length -= delta;
          String text = element.getInnerText();
-         setText(text.substring(0, text.length() - delta));
+         setText(StringUtil.substring(text, 0, text.length() - delta));
       }
 
       public void appendLeft(String content, int delta)
       {
          length += content.length() - delta;
          start -= (content.length() - delta);
-         setText(content +
-               element.getInnerText().substring(delta));
+         setText(content + StringUtil.substring(element.getInnerText(), delta));
       }
 
       public void appendRight(String content, int delta)
       {
          length += content.length() - delta;
          String text = text();
-         setText(text.substring(0, text.length() - delta) + content);
+         setText(StringUtil.substring(text, 0, text.length() - delta) + content);
       }
 
       public void overwrite(String content, int pos)
       {
          String text = element.getInnerText();
          setText(
-               text.substring(0, pos) + content +
-               text.substring(pos + content.length()));
+               StringUtil.substring(text, 0, pos) + content +
+               StringUtil.substring(text, pos + content.length()));
       }
 
       public String text()

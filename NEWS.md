@@ -1,44 +1,56 @@
-## RStudio 2023.08.0 "Desert Sunflower" Release Notes
+## RStudio 2024.04.0 "Chocolate Cosmos" Release Notes
 
 ### New
-- Prometheus metrics are available in Posit Workbench (rstudio-pro:#3273)
-- Update to Electron 25.5.0 (#13457)
-- Additional support for publishing new content types to Posit Cloud (rstudio-pro#4541)
-- Add support Quarto Manuscript projects, a new Quarto feature that will be released in Quarto 1.4.
-- Added option to sign Git commits (#1865)
-- Add section to theme generation that will use theme-specific color(s) to set colors of vim/emacs-mode cursor
+#### RStudio
+- RStudio's auto-completion system now supports ggplot2 aesthetic names and data columns (#8444)
+- RStudio's auto-completion system now supports the display of the "label" attribute (#14242)
+- RStudio Desktop on Windows and Linux supports auto-hiding the menu bar (#8932)
+- RStudio Desktop on Windows and Linux supports full-screen mode via F11 (#3243)
+- R projects can be given a custom display name in Project Options (#1909)
+- RStudio now highlights and lints Quarto chunk options in Python code chunks
+- RStudio no longer highlights `\[ \]` and `\( \)` Mathjax equations; prefer `$$ $$` and `$ $` instead (#12862)
+- Added cmake option to build RStudio without the check for updates feature (#13236)
+- Allow choosing R from non-standard location at startup (#14180; Windows Desktop)
+- Add `EnvironmentFile` support to systemd service definitions (#13819)
+- RStudio's GWT sources can now be built with JDKs > 11 (#11242)
+- Show grey background instead of solid-white during Desktop startup (#13768)
+- The 'restartSession()' API method gains the 'clean' argument. (#2841)
+- 'dot' chunks in R Markdown documents are now executable (#14063)
+
+#### Posit Workbench
+- Show custom project names on Workbench homepage (rstudio-pro#5589)
 
 ### Fixed
-- Fixed issue where `DYLD_FALLBACK_LIBRARY_PATH` was not properly forwarded on macOS (#13085)
-- Fixed issue where 'ggrepel' plot annotations could disappear when a plot was redrawn in an R Markdown document (#4330)
-- Fixed issue where whitespace in error messages was not properly preserved (#13239)
-- Fixed issue where the Data Viewer could fail to render data.frames containing AsIs matrices (#13215)
-- Fixed issue where error messages were not properly translated on Windows in some cases (#10308)
-- Fixed issue where Electron menubar commands are not disabled when modals are displayed (#12972)
-- Fixed bug causing invalid/empty `cacheKey` error when accessing a dataframe variable (#13188)
-- Fixed bug preventing dataframe column navigation past the default number of display columns (#13220)
-- Fixed intermittent rsession crash when the linux nscd service was enabled (rstudio-pro:#4648)
-- Fixed bug when resuming session not restoring current working directory for Terminal pane (rstudio-pro:#4027)
-- Fixed bug preventing files from being saved when user `HOME` path includes trailing slashes on Windows (#13105)
-- Fixed broken Help pane after navigating to code demo (#13263)
-- Fixed bug preventing Update Available from displaying (#13347)
-- Fixed bug causing dataframe help preview to fail for nested objects (#13291)
-- Fixed issue where changes to binary files were not presented in Git History view (#13126)
-- Fixed bug where clicking "Ignore Update" would fail to ignore the update (#13379)
-- Fixed bug preventing `HOME` from being modified in system init scripts (rstudio-pro:#4584)
-- Fixed issue with alignment of R argument names in Help pane (#13474)
-- Fixed issue where user was not warned of missing Rosetta installation on Apple silicon (#12791)
-- Fixed bug with modals disabling copy/paste (#13365)
-- Fixed issue with file opened twice when navigating `cli` package hyperlinks (#13134)
-- Fixed issue where column names weren't provided as completion candidates for DBI tables. (#12577)
-- Fixed an issue where parameter name completions were not provided within `dplyr` joins. (#13415)
-- Removed unnecessary files from install packages (rstudo-pro:#4943)
-- Fixed issue where R sessions containing large 'igraph' objects could become slow (#13489)
+#### RStudio
+- Fixed an issue where Stage chunk and Stage line in the Review Changes UI failed in some scenarios (#5476)
+- Fixed shortcut for inserting an assignment operator to work on non-US English keyboards (#12457)
+- Fixed an issue where the menubar would show on secondary windows if Alt key was pressed (#13973)
+- Fixed Windows installer to delete Start Menu shortcut during uninstall (#13936)
+- Fixed current Git branch not always showing correctly in external editor windows (#14029)
+- Fixed tooltip to show correct keyboard shortcut when hovering over URLs in the editor (#12504)
+- Fixed Save As dialog on Windows not showing Save As Type field when extensions are hidden (#12965)
+- Fixed GitHub Copilot project preferences not showing correct status message (#14064)
+- Fixed an issue where Quarto chunk option completions were not displayed at the start of a comment (#14074)
+- Fixed an issue where pipes containing a large number of comments were not indented correctly (#12674)
+- Fixed an issue where RStudio would unnecessarily list directory contents when opening a file (#14096)
+- Localize Copilot-related user interface strings into French (#14092)
+- Improved highlighting of YAML chunk options for Quarto Documents (#13836)
+- Removed obsolete "Use Internet Explorer library/proxy" checkbox from Packages settings (#13250)
+- Improved error handling for Desktop Pro license handling (rstudio-pro#4873)
+- Fixed exception being logged when copying or cutting from editor in a separate window (#14140)
+- Fixed an issue where RStudio's R diagnostics warned about potentially missing arguments even when disabled via preferences (#14046)
+- Fixed an issue where the Visual Editor's toolbar controls were duplicated on format change (#12227)
+- Fixed regression that caused extra whitespace at bottom of some popups (#14223)
+- Fix type dropdowns not working in dataset import when user-interface is in French (#14224)
+- Fixed an issue where RStudio failed to retrieve help for certain S3 methods (#14232)
 
-### Performance
-- Improved performance of group membership tests (rstudio-pro:#4643)
-- Increased read buffer size for rserver proxy (rstudio-pro:#4764)
-
-### Accessibility Improvements
+#### Posit Workbench
 -
+
+### Dependencies
+- Updated Ace to version 1.32.5 (#14227; Desktop + Server)
+- Updated Electron to version 28.2.2 (#14055; Desktop)
+- Updated GWT to version 2.10.0 (#11505; Desktop + Server)
+- Updated NSIS to version 3.09 (#14123; Windows Desktop)
+- Updated OpenSSL to version 3.1.4 (Windows Desktop)
 

@@ -26,6 +26,8 @@ import (
 	"github.com/imulab/go-scim/pkg/v2/spec"
 )
 
+const UserExtURI = "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User"
+
 var (
 	//go:embed schemas/*
 	schemas embed.FS

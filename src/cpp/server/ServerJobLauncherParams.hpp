@@ -35,7 +35,10 @@ public:
                     const std::vector<rstudio::job_launcher::impls::ResourceLimit>& limits,
                     const std::vector<std::string>& queues,
                     const std::string& resourceProfile,
-                    const std::string& awsRoleArn = std::string());
+                    const std::string& awsRoleArn = std::string(),
+                    const std::string& databricksInstance = std::string(),
+                    const std::string& snowflakeAccount = std::string(),
+                    const std::string& snowflakeRole = std::string());
 
    core::json::Object toJson() const;
    static core::Error fromJson(const core::json::Object &params, LaunchParameters *pOut);
@@ -48,7 +51,10 @@ public:
    std::vector<std::string> queues() const;
    std::string resourceProfile() const { return resourceProfile_; };
    std::string awsRoleArn() const { return awsRoleArn_; };
-   
+   std::string databricksInstance() const { return databricksInstance_; };
+   std::string snowflakeAccount() const { return snowflakeAccount_; };
+   std::string snowflakeRole() const { return snowflakeRole_; };
+
 private:
    void applyDefaults();
 
@@ -60,6 +66,9 @@ private:
    std::vector<std::string> queues_;
    std::string resourceProfile_;
    std::string awsRoleArn_;
+   std::string databricksInstance_;
+   std::string snowflakeAccount_;
+   std::string snowflakeRole_;
 };
 
 } // namespace job_launcher

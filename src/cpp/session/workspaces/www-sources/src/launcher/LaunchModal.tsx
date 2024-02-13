@@ -102,6 +102,23 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.toggleNotify = this.toggleNotify.bind(this);
   }
 
+  shouldComponentUpdate(nextProps: Readonly<ILaunchModalProps>, nextState: Readonly<IModalState>): boolean {
+    const stateChanged = this.state.visible !== nextState.visible ||
+      this.state.autoJoin !== nextState.autoJoin ||
+      this.state.notify !== nextState.notify ||
+      this.state.activeWorkbench !== nextState.activeWorkbench ||
+      this.state.canStartSession !== nextState.canStartSession ||
+      this.state.workbenches !== nextState.workbenches ||
+      this.state.hideWorkbenchSelection !== nextState.hideWorkbenchSelection;
+
+    const propsChanged = this.props.display !== nextProps.display ||
+      this.props.hideCancel !== nextProps.hideCancel ||
+      this.props.forceNav !== nextProps.forceNav ||
+      this.props.rpcUrlPrefix !== nextProps.rpcUrlPrefix;
+
+    return stateChanged || propsChanged;
+  }
+
   private onDismiss(accepted: boolean) {
     if (accepted) {
       this.accept();
@@ -230,7 +247,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     this.session = null;
   }
 
-  public resumeSession(session: ISession): void {
+  public async resumeSession(session: ISession) {
     // By default, we resume the session...
     let verb = 'Resume';
     if (session.running || [ 'cancelled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
@@ -251,12 +268,22 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     this.session = session;
 
+    const awsRoles = await this.props.remote.fetchAwsRoles();
+    const dbInstances = await this.props.remote.fetchDatabricksInstances();
+    const snowflakeAccounts = await this.props.remote.fetchSnowflakeAccounts();
+
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: [ this.session.display_name ],
       launch_spec: this.session.launch_parameters,
       show_clusters: ShowClusterType.Interactive,
       show_workbenches: false,
-      workbenches: [ RStudio ] // only R sessions may be resumed
+      workbenches: [ RStudio ], // only R sessions may be resumed
+      aws_roles: awsRoles,
+      default_aws_role: this.session.launch_parameters.aws_role ?? 'None',
+      databricks_instances: dbInstances,
+      default_databricks_instance: this.session.launch_parameters.databricks_instance ?? 'None',
+      snowflake_accounts: snowflakeAccounts,
+      default_snowflake_account: this.session.launch_parameters.snowflake_account ?? 'None'
     });
 
     resetSize(this.plugin.parentElement);
@@ -290,6 +317,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
     });
 
     const awsRoles = await this.props.remote.fetchAwsRoles();
+    const dbInstances = await this.props.remote.fetchDatabricksInstances();
+    const snowflakeAccounts = await this.props.remote.fetchSnowflakeAccounts();
 
     const homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
@@ -298,7 +327,12 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       show_workbenches: false,
       workbenches: allowedWorkbenches,
       aws_roles: awsRoles,
-      default_aws_role: this.props.remote.getDefaultAwsRole()
+      default_aws_role: this.props.remote.getDefaultAwsRole(),
+      databricks_instances: dbInstances,
+      default_databricks_instance: this.props.remote.getDefaultDatabricksInstance(),
+      snowflake_accounts: snowflakeAccounts,
+      default_snowflake_account: this.props.remote.getDefaultSnowflakeAccount(),
+      last_used_container_images: this.props.remote.getLastUsedImages()
     });
 
     this.homepageLauncher = homepageLauncher;
@@ -324,7 +358,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         hideWorkbenchSelection: false,
         workbenches: filteredWorkbenches,
         activeWorkbench,
-        canStartSession: homepageLauncher.launcher?.canStartSession ?? true
+        canStartSession: homepageLauncher.launcher?.canStartSession() ?? true
       });
 
       if (activeWorkbench) {
@@ -343,12 +377,13 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         const { spec } = (evt as LaunchSpecModifiedEvent);
         sizeToContent(this.plugin.parentElement, filteredWorkbenches.length === 1);
         this.props.onLaunchSpecModified?.(spec);
-        this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession ?? true });
+        this.setState({ canStartSession: homepageLauncher.launcher?.canStartSession() ?? true });
 
         // use the current selection as a heuristic for future defaults
-        if (spec.aws_role) {
-          this.props.remote.setDefaultAwsRole(spec.aws_role);
-        }
+        this.props.remote.setDefaultAwsRole(spec.aws_role ?? '');
+        this.props.remote.setDefaultDatabricksInstance(spec.databricks_instance ?? '');
+        this.props.remote.setLastUsedImage(spec.cluster, spec.container_image);
+        this.props.remote.setDefaultSnowflakeAccount(spec.snowflake_account ?? '');
       });
     });
 
@@ -379,13 +414,13 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
               <input 
                 type="checkbox" 
                 role="checkbox" 
-                aria-label="enable auto-join"
+                aria-labelledby="autojoin-label"
                 aria-disabled={ disableDismiss }
                 checked={ this.state.autoJoin }
                 onChange={ this.onAutoJoinInputChanged }
                 disabled={ disableDismiss }
               />
-              <span style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
+              <span id="autojoin-label" style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
             </div>
             { !disableNotifications && <div
               id="modal-notification-button"
@@ -419,7 +454,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
               launcher.workbench.value = activeWorkbench;
               launcher.workbench.dispatchEvent(new Event('change'));
-              this.setState({ canStartSession: launcher.canStartSession });
+              this.setState({ canStartSession: launcher.canStartSession() });
               
               window.clearTimeout(this.nameFocusId);
             } }

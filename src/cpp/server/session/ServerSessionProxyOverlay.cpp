@@ -269,7 +269,6 @@ void writeConnectionStatusToConnection(const std::string& clientInitId,
    json::setJsonRpcResponse(response, &pConnection->response());
    pConnection->writeResponse();
 
-   removeConnectionStatusConnection(clientInitId);
 }
 
 void emitConnectionStatusInfo(const boost::shared_ptr<AsyncConnectionContext>& pContext,
@@ -304,7 +303,10 @@ void emitConnectionStatusInfo(const boost::shared_ptr<AsyncConnectionContext>& p
    {
       auto iter = s_connectionInfoConnections.find(clientInitId);
       if (iter != s_connectionInfoConnections.end())
+      {
          pConnection = iter->second;
+         s_connectionInfoConnections.erase(iter);
+      }
    }
    END_LOCK_MUTEX
 
@@ -649,7 +651,12 @@ void proxyToLauncherEndpoints(const boost::shared_ptr<AsyncConnectionContext>& p
          errorHandler(error);
 
          if (pContext->requestType() == RequestType::ClientInit)
+         {
+            // Note: this closes the get_job_connection_status connection without responding to it
+            // that's probably ok because the client will close it's end of that connection when it receives the error
+            // but I would also see no harm in replacing this with a call to writeConnectionStatusToConnection 
             removeConnectionStatusConnection(pContext->clientInitId());
+         }
       }
    });
 }
@@ -1192,14 +1199,6 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
       }
    }
 
-   // save this connection so that any future updates will notify the client
-   // with the connection status updates
-   LOCK_MUTEX(s_mutex)
-   {
-      s_connectionInfoConnections[clientInitId] = pConnection;
-   }
-   END_LOCK_MUTEX
-
    // get the current message (if any) for the associated client_init request
    boost::shared_ptr<ConnectionStatus> pStatus;
    bool replied = false;
@@ -1216,7 +1215,17 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
       }
    }
    if (!replied)
+   {
+      // save this connection so that any future updates will notify the client
+      // with the connection status updates
+      LOCK_MUTEX(s_mutex)
+      {
+         s_connectionInfoConnections[clientInitId] = pConnection;
+      }
+      END_LOCK_MUTEX
+
       LOG_DEBUG_MESSAGE("getJobConnectionStatus - waiting for status of: " + sessionIdentifier + " clientInitId: " + clientInitId + " for user: " + username);
+   }
 }
 
 void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
@@ -1283,6 +1292,45 @@ void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,
       proxyToLauncherSession(pContext, errorHandler);
    }
 }
+
+/*
+ * Including all request patterns that are made on an idle session to avoid keeping the session alive when unattended.
+ * Also including requests for static resources to avoid overhead of calling updateSessionLastActiveTime redundantly during the initial load.
+ */
+const std::string s_jupyterIdleRequestPatterns[] = { "/workbench-jupyterlab/heartbeat", "/api/kernels", "/api/sessions",
+                                                     "/api/terminals", "/api/kernelspecs", "/api/contents", "/static/",
+                                                     "/server-proxy/servers-info"};
+
+bool shouldRefreshJupyterCredentials(const std::string& uri)
+{
+   for (const std::string& pattern : s_jupyterIdleRequestPatterns)
+      if (uri.find(pattern) != std::string::npos)
+         return false;
+
+   return true;
+}
+
+/*
+ * Ideally the websocket traffic msgs could be decoded to detect active versus idle, heartbeat style messages.
+ * For now, all requests made to the vscode except for these static ones will create
+ * the session and update the last active time (rate limited). Any websocket messages, will keep the
+ * session alive once the session has been created but they do not update the last
+ * active time itself.
+ *
+ * Excluding all of the static resources just to avoid updateSessionLastActiveTime overhead for
+ * these requests that come in bursts and do not need a UserSession.
+ */
+const std::string s_vscodeIdleRequestPatterns[] = { "/static/", "/vscode-remote-resource" };
+
+bool shouldRefreshVSCodeCredentials(const std::string& uri)
+{
+   for (const std::string& pattern : s_vscodeIdleRequestPatterns)
+      if (uri.find(pattern) != std::string::npos)
+         return false;
+
+   return true;
+}
+
 
 } // anonymous namespace
 
@@ -1755,6 +1803,9 @@ void proxyJupyterRequest(const r_util::SessionContext& context,
                                                     context,
                                                     ptrConnection);
 
+   if (shouldRefreshJupyterCredentials(pRequest->uri()))
+      auth::handler::UserSession::updateSessionLastActiveTime(context.username);
+
    // apply optional proxy filter - this may load balance this request to another server
    if (session_proxy::applyProxyFilter(pContext->connection(), pRequest, context))
       return;
@@ -1812,6 +1863,9 @@ void proxyVSCodeRequest(const r_util::SessionContext& context,
 
    if (rejectExposedPortRequest(pRequest, ptrConnection))
       return;
+
+   if (shouldRefreshVSCodeCredentials(pRequest->uri()))
+      auth::handler::UserSession::updateSessionLastActiveTime(context.username);
 
    // create connection context associated with the request
    boost::shared_ptr<AsyncConnectionContext> pContext =
@@ -1892,6 +1946,8 @@ bool proxyLocalhostRequest(
       // copy the request over to a new shared_ptr so we can capture it
       boost::shared_ptr<http::Request> pRequest = boost::make_shared<http::Request>();
       pRequest->assign(request);
+
+      auth::handler::UserSession::updateSessionLastActiveTime(context.username);
 
       // get the port that the session proxy has bound to
       Error error =  getSessionProxyPort(sessionIdentifier, context.username,

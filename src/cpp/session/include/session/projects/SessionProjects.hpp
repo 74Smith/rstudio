@@ -88,6 +88,13 @@ struct RProjectBuildOptions
    bool autoRoxygenizeForBuildAndReload;
 };
 
+// copilot options
+struct RProjectCopilotOptions
+{
+   core::r_util::YesNoAskValue copilotEnabled;
+   core::r_util::YesNoAskValue copilotIndexingEnabled;
+};
+
 class ProjectContext : boost::noncopyable
 {
 public:
@@ -109,6 +116,9 @@ public:
    
    // Path to the .RProj file representing the project
    const core::FilePath& file() const { return file_; }
+
+   // Optional user-supplied project name
+   const std::string& projectName() const { return config_.projectName; }
 
    // Path to the directory in which the project resides
    const core::FilePath& directory() const { return directory_; }
@@ -152,6 +162,9 @@ public:
    core::Error readBuildOptions(RProjectBuildOptions* pOptions);
    core::Error writeBuildOptions(const RProjectBuildOptions& options);
 
+   core::Error readCopilotOptions(RProjectCopilotOptions* pOptions) const;
+   core::Error writeCopilotOptions(const RProjectCopilotOptions& options) const;
+   
    // update the website output type
    void setWebsiteOutputFormat(const std::string& websiteOutputFormat);
 
@@ -233,6 +246,7 @@ private:
 
    core::FilePath vcsOptionsFilePath() const;
    core::Error buildOptionsFile(core::Settings* pOptionsFile) const;
+   core::FilePath copilotOptionsFilePath() const;
 
    void updateDefaultEncoding();
    void updateBuildTargetPath();

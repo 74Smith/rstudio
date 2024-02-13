@@ -116,6 +116,7 @@ export function createRecentProject(model?: IModel): IRecentProject {
   return {
     name: 'New Project',
     path: PATH,
+    display_name: '',
     id,
     original_id: id,
     is_shared: false,

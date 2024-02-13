@@ -1,10 +1,11 @@
 ---
-title: "Feature Limits [PRO]{.pro-header}"
+title: "Feature Limits"
 aliases: 
   - /r-sessions.html#feature-limits
   - /r_sessions/feature_limits.html
   - /r_sessions/feature_limits
 ---
+{{< tier Workbench >}}
 
 Posit Workbench has a number of other limits that can be configured. This section describes these limits.
 

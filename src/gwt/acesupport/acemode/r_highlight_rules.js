@@ -21,6 +21,10 @@ var $colorFunctionCalls = false;
 
 define("mode/r_highlight_rules", ["require", "exports", "module"], function(require, exports, module)
 {
+  var YamlHighlightRules = require("mode/yaml_highlight_rules").YamlHighlightRules;
+
+  var Utils = require("mode/utils");
+
   function include(rules) {
     var result = new Array(rules.length);
     for (var i = 0; i < rules.length; i++) {
@@ -216,7 +220,7 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       "NA_complex_"
     ]);
 
-    /* 
+    /*
       # R code to regenerate:
       cols <- col2rgb(colors())
       cols[] <- sub(" ", "0", sprintf("%2x", col2rgb(colors())))
@@ -891,7 +895,7 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
 
     // NOTE: We accept '\' as a standalone identifier here
     // so that it can be parsed as the 'function' alias symbol.
-    // 
+    //
     // Unicode escapes are picked to conform with TR31:
     // https://unicode.org/reports/tr31/#Default_Identifier_Syntax
     var reIdentifier = String.raw`(?:\\|_|[\p{L}\p{Nl}.][\p{L}\p{Nl}\p{Mn}\p{Mc}\p{Nd}\p{Pc}.]*)`;
@@ -910,12 +914,6 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       {
         token : "comment.sectionhead",
         regex : "#+(?!').*(?:----|====|####)\\s*$",
-        next  : "start"
-      },
-      {
-        // R Markdown chunk metadata comments
-        token : "comment.doc.tag",
-        regex : "#\\s*[|].*$",
         next  : "start"
       },
       {
@@ -949,7 +947,7 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
         regex : "[rR]['\"][-]*[[({]",
         next  : "rawstring",
         onMatch: function(value, state, stack, line) {
-          
+
           // initialize stack
           stack = stack || [];
 
@@ -972,7 +970,7 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       {
         token : "string", // hex color #rrggbb or #rrggbbaa
         regex : '(["\'])(#[0-9a-fA-F]{6})([0-9a-fA-F]{2})?(\\1)',
-        next  : "start", 
+        next  : "start",
         onMatch: function(value, state, stack, line) {
           var quote = value.substring(0,1);
           var col = value.substring(1, value.length - 1);
@@ -982,10 +980,10 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       {
         token : "string", // hex color #rgb
         regex : '(["\'])(#[0-9a-fA-F]{3})(\\1)',
-        next  : "start", 
+        next  : "start",
         onMatch: function(value, state, stack, line) {
           var quote = value.substring(0, 1);
-          var col = value.substring(1, value.length - 1); 
+          var col = value.substring(1, value.length - 1);
           return colorStringTokens(quote, col, col);
         }
       },
@@ -994,8 +992,8 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
         // - first check that they are lower-case letters maybe followed by numbers
         // - then in that case test against the builtInColors map
         token : "string",
-        regex : '(["\'])([a-z]+[0-9]*)(\\1)', 
-        next  : "start", 
+        regex : '(["\'])([a-z]+[0-9]*)(\\1)',
+        next  : "start",
         onMatch: function(value, state, stack, line) {
           var quote = value.substring(0, 1);
           var content = value.substring(1, value.length - 1);
@@ -1221,7 +1219,7 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       },
       {
         token : "string",
-        regex : '.+',
+        regex : ".+",
         merge : true
       }
     ];
@@ -1234,13 +1232,12 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       },
       {
         token : "string",
-        regex : '.+',
+        regex : ".+",
         merge : true
       }
     ];
 
     this.$rules = rules;
-
 
     // Embed Roxygen highlight Roxygen highlight rules
     var rdRules = new RoxygenHighlightRules().getRules();
@@ -1264,8 +1261,9 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       next  : "start"
     }]);
 
+    Utils.embedQuartoHighlightRules(this);
     this.normalizeRules();
-  };
+  }
 
   oop.inherits(RHighlightRules, TextHighlightRules);
 

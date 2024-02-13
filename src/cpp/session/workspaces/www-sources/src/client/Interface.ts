@@ -85,6 +85,7 @@ export interface INewSession {
 export interface IRecentProject extends Formatted<IRecentProject> {
   name: string;
   path: string;
+  display_name: string;
   id: string;
   original_id: string;
   is_shared: boolean;
@@ -94,6 +95,7 @@ export interface IRecentProject extends Formatted<IRecentProject> {
   url: string;
   canonical_path: string;
   workbenches: string[];
+  not_found?: boolean;
 }
 
 export interface IRecentNotebook {
@@ -159,6 +161,7 @@ export interface IJob extends Formatted<IJob> {
   container?: IContainer;
   resourceLimits: ResourceLimit[];
   placementConstraints: PlacementConstraint[];
+  resourceProfile?: string;
 }
 
 export interface IJobStatusUpdate {
@@ -206,6 +209,40 @@ export interface IAwsRolesResult {
   result: boolean;
   role_arns?: string[];
   role_session_name?: string;
+}
+
+export interface IDatabricksInstance {
+   name: string;
+   display_name?: string;
+   url: string;
+   auth_url: string;
+   token_url: string;
+   authenticated: boolean;
+   client_id?: string;
+   scopes?: string[];
+}
+
+export interface IDatabricksInstancesResult {
+  error?: IError;
+  result: boolean;
+  instances?: IDatabricksInstance[];
+}
+
+export interface ISnowflakeAccount {
+   accountId: string;
+   authenticated: boolean;
+   client_id: string;
+   issuer: string;
+   auth_url: string;
+   token_url: string;
+   role: string;
+   display_name?: string;
+}
+
+export interface ISnowflakeAccountsResult {
+  error?: IError;
+  result: boolean;
+  accounts?: ISnowflakeAccount[];
 }
 
 export interface IModel {

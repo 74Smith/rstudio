@@ -1,10 +1,12 @@
 ---
-title: "Project Sharing [PRO]{.pro-header}"
+title: "Project Sharing"
 aliases:
   - /r-sessions.html#project-sharing
   - /r_sessions/project_sharing.html
   - /r_sessions/project_sharing
 ---
+
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 ### Overview
 

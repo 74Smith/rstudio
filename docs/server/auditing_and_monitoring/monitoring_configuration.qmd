@@ -3,6 +3,7 @@ title: "Monitoring Configuration"
 aliases:
   - /auditing-and-monitoring.html#monitoring-configuration
 ---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 ### System and per-user resources
 

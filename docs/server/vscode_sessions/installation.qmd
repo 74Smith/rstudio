@@ -3,6 +3,7 @@ title: "Installation"
 aliases:
   - /vs-code-sessions.html#installation-1
 ---
+{{< tier Workbench >}}
 
 ### General installation
 
@@ -127,6 +128,10 @@ The R extension provides support for the R programming language.
 To pre-install the latest version of the R extension from Open VSX, include the following line in `vscode.extensions.conf`:
 
     REditorSupport.r
+
+### [Databricks](https://open-vsx.org/extension/databricks/databricks)
+
+If your team makes use of Databricks, the Databricks extension for VS Code allows you to remotely interact with the Databricks platform. This VS Code extension can make use of [Databricks auth-passthrough](../../user/workbench/posit-workbench/guide/databricks.qmd) if it is available and enabled for your Workbench instance.
 
 ### Manual installation
 

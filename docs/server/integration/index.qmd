@@ -1,0 +1,7 @@
+---
+title: Integrations
+---
+
+## Overview
+
+This section includes configuration recommendations for software commonly used with Posit Workbench. 

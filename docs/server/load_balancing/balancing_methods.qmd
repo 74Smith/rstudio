@@ -3,15 +3,25 @@ title: "Balancing Methods"
 aliases:
   - /load-balancing.html#balancing-methods
 ---
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
-There are four methods available for balancing Workbench Sessions across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
+Balancing methods apply to Workbench Sessions only when they are run on the Workbench node itself. In that case, they define how the system distributes Workbench sessions amongst the Workbench nodes. If using the Job Launcher with Kubernetes or Slurm, the balancing method is used only for the rworkspaces program that supports the home page.
+
+There are four methods available for balancing Workbench Sessions and rworkspaces across a cluster. The most appropriate method is installation specific and depends on the number of users and type of workloads they create.
+
+### Sessions
+
+The default balancing method is `sessions`, which evenly distributes the number of sessions across the nodes of the cluster:
+
+```ini
+balancer = sessions
+```
 
 ### System load
 
-The default balancing method is `system-load`, which distributes sessions based on the active workload of available nodes:
+The `system-load` balancing method distributes sessions based on the active workload of available nodes:
 
 ```ini
-[config]
 balancer = system-load
 ```
 
@@ -22,27 +32,16 @@ The metric used to establish active workload is the 5-minute [load average](http
 The `user-hash` balancing method attempts to distribute load evenly and consistently across nodes by hashing the username of clients:
 
 ```ini
-[config]
 balancer = user-hash
 ```
 
 The hashing algorithm used is [CityHash](http://en.wikipedia.org/wiki/CityHash), which will produce a relatively even distribution of users to nodes. This is a good choice if you want the assignment of users/sessions to nodes to be stable.
-
-### Sessions
-
-This method is currently supported for RStudio Pro Sessions only. It will evenly distribute RStudio Pro Sessions across the nodes of the cluster:
-
-```ini
-[config]
-balancer = sessions
-```
 
 ### Custom
 
 The `custom` balancing method calls out to external script to make load balancing decisions:
 
 ```ini
-[config]
 balancer = custom
 ```
 
@@ -62,7 +61,7 @@ The script should return the node to start the new session on using its standard
 
 #### Node host format
 
-In earlier versions of RStudio, the custom load balancing script would always be passed a list of raw IP addresses in `RSTUDIO_NODES`; now, `RSTUDIO_NODES` will contain the hosts as specified in the `load-balancer` file.  If you want to specify host names in your `load-balancer` file but work with raw IPs in your custom load balancing script, you can set the following option:
+By default, the `RSTUDIO_NODES` list contains the hostnames as determined by the process described in [Defining nodes](./configuration.qmd) for each node in the cluster. Alternatively, you can set the following option to configure `RSTUDIO_NODES` with list of raw IP addresses:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 resolve-load-balancer-nodes=1

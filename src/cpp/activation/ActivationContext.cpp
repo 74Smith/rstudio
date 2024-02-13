@@ -244,6 +244,8 @@ void ActivationContext::reportActivatedStatus(bool sign, bool connectivityIssue)
 void ActivationContext::printLicenseFields()
 {
    maybePrintLicenseField("Edition");
+   maybePrintLicenseField("Tier");
+   maybePrintLicenseField("SKU-Year");
    maybePrintLicenseField("Cores");
    maybePrintLicenseField("Connections");
    maybePrintLicenseField("Custom1");
@@ -251,11 +253,16 @@ void ActivationContext::printLicenseFields()
    maybePrintLicenseField("Custom3");
    maybePrintLicenseField("Enable-Launcher");
    maybePrintLicenseField("Users");
+   maybePrintLicenseField("Users-Grace");
    maybePrintLicenseField("Sessions");
    maybePrintLicenseField("User-Activity-Days");
    maybePrintLicenseField("Max-Repo-Count");
    maybePrintLicenseField("Shiny-Users");
    maybePrintLicenseField("Allow-APIs");
+   maybePrintLicenseField("Current-User-Execution");
+   maybePrintLicenseField("Custom-Branding");
+   maybePrintLicenseField("Anonymous-Branding");
+   maybePrintLicenseField("Anonymous-Servers");
    maybePrintLicenseField("Licensee");
    maybePrintLicenseField("License-File");
 }
@@ -268,6 +275,8 @@ json::Object ActivationContext::buildActivatedStatus()
    statusJson["has-key"] = true;
    statusJson["has-trial"] = hasTrial();
    maybeAddLicenseField("edition", &statusJson);
+   maybeAddLicenseField("tier", &statusJson);
+   maybeAddLicenseField("sku-year", &statusJson);
    maybeAddLicenseField("cores", &statusJson);
    maybeAddLicenseField("connections", &statusJson);
    maybeAddLicenseField("custom1", &statusJson);
@@ -275,11 +284,16 @@ json::Object ActivationContext::buildActivatedStatus()
    maybeAddLicenseField("custom3", &statusJson);
    maybeAddLicenseField("enable-launcher", &statusJson);
    maybeAddLicenseField("users", &statusJson);
+   maybeAddLicenseField("users-grace", &statusJson);
    maybeAddLicenseField("sessions", &statusJson);
    maybeAddLicenseField("user-activity-days", &statusJson);
    maybeAddLicenseField("max-repo-count", &statusJson);
    maybeAddLicenseField("shiny-users", &statusJson);
    maybeAddLicenseField("allow-apis", &statusJson);
+   maybeAddLicenseField("current-user-execution", &statusJson);
+   maybeAddLicenseField("custom-branding", &statusJson);
+   maybeAddLicenseField("anonymous-branding", &statusJson);
+   maybeAddLicenseField("anonymous-servers", &statusJson);
    maybeAddLicenseField("license-file", &statusJson);
    maybeAddLicenseField("licensee", &statusJson);
    statusJson["expiration"] = expirationTime();

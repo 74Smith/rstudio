@@ -3,20 +3,21 @@ title: "Local Plugin"
 aliases:
   - /job-launcher.html#local-plugin
 ---
+{{< tier Workbench >}}
 
 The Local Job Launcher Plugin provides the capability to launch executables on the local machine (same machine that the Launcher is running on). It also provides the capability of running arbitrary PAM profiles. All of the sandboxing capability is provided via `rsandbox`.
 
-#### Configuration
+### Configuration
 
-The local plugin does not require configuration, and it is recommended you do not change any of the defaults. 
+The local plugin does not require configuration, and it is recommended you do not change any of the defaults.
 
-**/etc/rstudio/launcher.local.conf** 
+**/etc/rstudio/launcher.local.conf**
 
 | Config Option                   | Description                                                                                                                                                                                                                                                                                  | Required (Y/N) | Default Value                              |
-|----------|--------------------------------------------|----------|----------|
+|---------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------|--------------------------------------------|
 | server-user                     | User to run the executable as. The plugin should be started as root, and will lower its privilege to this user for normal execution. It is recommended not to change the default value, as this is populated by the Launcher service itself.                                                 | **N**          | rstudio-server                             |
 | thread-pool-size                | Size of the thread pool used by the plugin. It is recommended not to change the default value, as this is populated by the Launcher service itself.                                                                                                                                          | **N**          | Number of CPUs \* 2                        |
-| enable-debug-logging            | Enables/disables verbose debug logging. Can be 1 (enabled) or 0. (disabled)                                                                                                                                                                                                                   | **N**          | 0                                          |
+| enable-debug-logging            | Enables/disables verbose debug logging. Can be 1 (enabled) or 0. (disabled)                                                                                                                                                                                                                  | **N**          | 0                                          |
 | scratch-path                    | Scratch directory where the plugin writes temporary state                                                                                                                                                                                                                                    | **N**          | /var/lib/rstudio-launcher/{name of plugin} |
 | logging-dir                     | Specifies the path where debug logs should be written.                                                                                                                                                                                                                                       | **N**          | /var/log/rstudio/launcher                  |
 | job-expiry-hours                | Number of hours before completed jobs are removed from the system                                                                                                                                                                                                                            | **N**          | 24                                         |
@@ -29,16 +30,16 @@ The local plugin does not require configuration, and it is recommended you do no
 | load-balancer-hostname          | The hostname to use for load balancing. It is recommended to set this if using external load balancing and the hosts for a particular node are mismatched.                                                                                                                                   | **N**          | Defaults to system hostname                |
 | load-balancer-preference        | Specifies the preference for which load balancing mode to use. Once the mode has switched to the preference, the other load balancing type will no longer be used. Can be either `external` or `nfs`.                                                                                        | **N**          | nfs                                        |
 
-#### Session Lifecycle
+### Session Lifecycle
 
 RStudio, Jupyter, and VS Code sessions are launched as child processes of the Local Job Launcher Plugin. This means that restarting Posit Workbench will not necessarily cause sessions to suspend or be terminated. However, restarting the Job Launcher _will_ cause sessions to exit.
 
-#### Load balancing considerations
+### Load balancing considerations
 
 In order to effectively load balance the local plugin, the following must be true across each instance of the plugin that you intend to balance:
 
-* Each hostname of the systems running the local plugin must be unique
-* Each local plugin must be configured the same - the name of the local plugin must also match across all instances in the load balancer pool
+* Each hostname of the systems running the local plugin must be unique.
+* Each local plugin must be configured the same - the name of the local plugin must also match across all instances in the load balancer pool.
 * When using `nfs` load balancing, the `scratch-path` directory above must be located on shared storage so that all instances of the plugin may see the presence of other nodes. It is recommended that you create the directory on NFS first and change the owner to the `server-user` above so that the directory will be correctly writable by the plugin. These steps can be performed as follows (assuming default values for configuration are used):
 
 ```bash
@@ -49,7 +50,7 @@ sudo chown rstudio-server /var/lib/rstudio-launcher/Local
 ```
 
 * If using `external` load balancing, the `load-balancer-hostname` must match what is detected by the `external` load balancer (such as Workbench).
-* Each local plugin node must be able to directly connect to the launcher service located on other nodes in the load balance pool
+* Each local plugin node must be able to directly connect to the launcher service located on other nodes in the load balance pool.
 * When each node comes online, it downloads all jobs from the other nodes in the load balance pool, so if you frequently have a large amount of jobs in memory you may need to raise the `max-message-size` `/etc/rstudio/launcher.conf` parameter described above. The default of 5 MiB should be sufficient for a working load of approximately 1000 jobs (though this will vary based on average job size).
 
-Once these steps have been accomplished, simply start each instance of the launcher/local-plugin that you wish to load balance, and add each node to your desired load balancer.
+Once these steps have been accomplished, simply start each instance of the launcher/local-plugin that you wish to load balance.

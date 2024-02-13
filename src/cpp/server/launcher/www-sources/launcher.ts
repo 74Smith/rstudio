@@ -21,17 +21,29 @@
 /// <reference path="resource.ts" />
 /// <reference path="labeled-control.ts" />
 /// <reference path="resourceProfile.ts" />
+/// <reference path="databricks.ts" />
+/// <reference path="snowflake.ts" />
 
 class LauncherUI {
 
    private onLaunchSpecModified: (spec: LaunchSpec) => void;
    private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
+   private sessionPrereqs = { 
+     lang: true,
+     databricks: true,
+     snowflake: true
+   };
 
    constructor(readonly host: HTMLElement,
                readonly rpcUrlPrefix: string | (() => Promise<string>),
                readonly input: LaunchInput,
-               public uiOptions?: LauncherUIOptions) {
-      this.canStartSession = true;
+               public uiOptions?: LauncherUIOptions) { }
+
+   canStartSession() {
+     for (const key in this.sessionPrereqs) {
+       if (!this.sessionPrereqs[key]) { return false; }
+     }
+     return true;
    }
 
    /**
@@ -320,30 +332,121 @@ class LauncherUI {
              let option = <HTMLOptionElement> document.createElement('option');
              option.value = role;
              option.text = role;
-             if (this.input.default_aws_role === role) {
-                 option.selected = true;
-             }
-             if (this.resuming() && this.input.launch_spec.aws_role) {
-                 if (role === this.input.launch_spec.aws_role) {
-                     option.selected = true;
-                 }
-             }
              this.awsRole.add(option);
          }
+         let option = <HTMLOptionElement> document.createElement('option');
+         option.value = 'None';
+         option.text = 'None';
+         this.awsRole.add(option);
+
          let awsRoleHost = document.createElement('div');
          awsRoleHost.className = "col-sm-6 input-group";
          awsRoleHost.appendChild(this.awsRole);
          awsRoleControl.addControl(awsRoleHost);
          form.appendChild(awsRoleControl.host);
+         if (this.input.default_aws_role !== null) {
+            this.awsRole.value = this.input.default_aws_role || 'None';
+         }
 
          const controlVisibility = () => {
             const workbench = this.input.workbenches[this.workbench.selectedIndex];
-            const hide = workbench !== 'RStudio';
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
             awsRoleControl.host.style.display = hide ? 'none' : '';
             awsRoleControl.host.ariaHidden = `${hide}`;
          }
 
          this.workbench.addEventListener("change", controlVisibility)
+      }
+
+      // Create the Databricks Workspace control, if applicable
+      if (this.input.databricks_instances && this.input.databricks_instances.length > 0) {
+         const databricksInstance = new DatabricksInstanceControl(
+            this.input.databricks_instances,
+            this.input.default_databricks_instance);
+
+         this.databricksInstance = databricksInstance;
+
+         const control = databricksInstance.make(this.uiOptions)
+         form.appendChild(control);
+        
+         const placeholder = document.createElement('div');
+         this.sessionPrereqs.databricks = this.databricksInstance.instance()?.authenticated ?? true;
+
+         databricksInstance.onChange = () => {
+            const instance = databricksInstance.instance();
+            if (!instance) { 
+              this.sessionPrereqs.databricks = true;
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+              return;
+            }
+            this.sessionPrereqs.databricks = instance.authenticated;
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+
+         const controlVisibility = (noUpdate = false) => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
+            try { form.replaceChild(hide ? placeholder : control, hide ?  control : placeholder); } 
+            catch (e) { /* do nothing */ }
+
+            if (!hide) {
+               if (!noUpdate) { databricksInstance.onChange(); }
+            } else {
+               this.sessionPrereqs.databricks = true;
+               if (!noUpdate) { this.onLaunchSpecModified?.(this.getLaunchSpec()); }
+            }
+         }
+
+         controlVisibility(true);
+         this.workbench.addEventListener("change", () => { controlVisibility(); })
+
+      }
+
+      // Create the Snowflake account control, if applicable
+      if (this.input.snowflake_accounts && this.input.snowflake_accounts.length > 0) {
+         const snowflakeAccount = new SnowflakeAccountControl(
+            this.input.snowflake_accounts,
+            this.input.default_snowflake_account);
+
+         const control = snowflakeAccount.make(this.uiOptions)
+         form.appendChild(control);
+
+         const placeholder = document.createElement('div');
+         this.sessionPrereqs.snowflake = snowflakeAccount.account()?.authenticated ?? true;
+
+         snowflakeAccount.onChange = () => {
+            const account = snowflakeAccount.account();
+            if (!account) {
+              this.sessionPrereqs.snowflake = true;
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+              return;
+            }
+            this.sessionPrereqs.snowflake = account.authenticated;
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+
+         const controlVisibility = (noUpdate = false) => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
+            try {
+               form.replaceChild(hide ? placeholder : control, hide ? control : placeholder);
+            } catch (e) { /* do nothing */ }
+
+            if (!hide) {
+               if (!noUpdate) {
+                  snowflakeAccount.onChange();
+               }
+            } else {
+               this.sessionPrereqs.snowflake = true;
+               if (!noUpdate) {
+                  this.onLaunchSpecModified?.(this.getLaunchSpec());
+               }
+            }
+         }
+
+         controlVisibility(true);
+         this.snowflakeAccount = snowflakeAccount;
+         this.workbench.addEventListener("change", () => controlVisibility());
       }
 
       // Append the fieldset hosting cluster-specific options; empty for now.
@@ -449,8 +552,8 @@ class LauncherUI {
 
       // Get the currently selected workbench's default cluster image
       const workbenchObj = this.info.workbenches[workbench];
-      this.canStartSession = workbenchObj.lang?.available ?? true;
-      if (!this.canStartSession && workbenchObj.lang) {
+      this.sessionPrereqs.lang = workbenchObj.lang?.available ?? true;
+      if (!this.sessionPrereqs.lang && workbenchObj.lang) {
         let sessionName = workbench;
         if (sessionName === "RStudio") {
           sessionName += " Pro"
@@ -459,7 +562,7 @@ class LauncherUI {
         const lang = workbenchObj.lang.name;
         let url = "";
         if (lang === "Jupyter") {
-          url = "https://docs.posit.co/rsw/integration/jupyter-standalone/";
+          url = "https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html";
         } else if (lang === "R") {
           url = "https://docs.posit.co/resources/install-r/";
         } else if (lang === "code-server") {
@@ -469,13 +572,13 @@ class LauncherUI {
         this.options.innerHTML = `
         </br>
         <p>
-        ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
-          Please contact your system administrator for assistance.
-          </p>
+          ${sessionName} Sessions cannot be started because a necessary dependency is not installed: ${lang}.
+            Please contact your system administrator for assistance.
+        </p>
         </br>
         <p>
-        More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
-          </p>`;
+          More details about installing ${lang} can be found <a href="${url}" target="_blank">here</a>.
+        </p>`;
         // `
         // prevent vim/neovim syntax highlighting from breaking below this line
         // it doesn't play well with multi-line template literals
@@ -730,8 +833,12 @@ class LauncherUI {
             defaultImage = cluster.defaultImage;
          }
 
-         let control = new ImageControl(availableImages, 
-            defaultImage, cluster.allowUnknownImages);
+         let control = new ImageControl(
+            availableImages, 
+            defaultImage, 
+            cluster.allowUnknownImages,
+            this.input.last_used_container_images?.[cluster.name]
+         );
          this.image = control;
 
          this.image.onChange = () => {
@@ -813,9 +920,23 @@ class LauncherUI {
       }
 
        // Populate the AWS Role ARN, if present
-       if (this.awsRole && this.awsRole.value !== "None") {
-           spec.aws_role = this.awsRole.value;
+       const isAwsRoleNone = this.awsRole?.value ? this.awsRole.value === "None" : true;
+       if (this.awsRole && !isAwsRoleNone) {
+         spec.aws_role = this.awsRole.value;
        }
+
+      const workbench = this.input.workbenches[this.workbench.selectedIndex];
+      const workbenchValid = !![ 'VS Code', 'RStudio' ].find(wb => wb === workbench);
+      // Populate the Databricks instance URL, if present
+      if (workbenchValid && this.databricksInstance && !this.databricksInstance.isNone()) {
+         spec.databricks_instance = this.databricksInstance.instance().url;
+      }
+
+      // Populate the Snowflake account, if present
+      if (workbenchValid && this.snowflakeAccount && !this.snowflakeAccount.isNone()) {
+         spec.snowflake_account = this.snowflakeAccount.account().accountId;
+         spec.snowflake_role = this.snowflakeAccount.account().role;
+      }
 
       // Handle resource profiles and their interaction with limits.
       if (this.resourceProfile) {
@@ -861,6 +982,8 @@ class LauncherUI {
    workbench: HTMLSelectElement;
    cluster: HTMLSelectElement;
    awsRole: HTMLSelectElement;
+   databricksInstance: DatabricksInstanceControl;
+   snowflakeAccount: SnowflakeAccountControl;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;
@@ -871,8 +994,6 @@ class LauncherUI {
    resourceProfile: ResourceProfileControl;
    limitElements: Array<LimitInput>;
    constraintControls: Array<PlacementControl>;
-
-   public canStartSession : boolean;
 }
 
 function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions) {

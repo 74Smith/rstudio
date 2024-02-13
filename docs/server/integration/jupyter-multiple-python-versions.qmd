@@ -1,0 +1,184 @@
+---
+title: "Using Multiple Python Versions and Environments with Posit Workbench and Jupyter Notebooks"
+---
+{{< tier Workbench >}}
+
+## Overview
+
+Posit Workbench includes the ability to use Jupyter Notebooks and JupyterLab.
+
+In addition to the Python version and environment that is used in the Posit Workbench configuration, you can configure additional Python versions and environments using the following steps.
+
+## Prerequisites
+
+- Posit Workbench version `2021.09.4` or higher:
+  - configured with Jupyter *and* 
+  - at least one version of Python
+- Determine if you want to add a new Python version or environment for all users:
+  - Method 1: requires administrator access, *or*
+  - Method 2: is only for your user
+
+## Method 1 - Install additional Python version for all users
+
+::: callout-note
+## For Administrators
+
+Administrators can use this method to install an additional version of Python that is available globally to all users.
+:::
+
+### Step 1. Install additional Python version
+
+- Install an additional version of Python on the server following the steps to [Install Python](../python/installing_python.qmd).
+
+  ::: callout-note
+  Our recommended installation instructions for Python allow you to make multiple versions of Python available and avoid replacing existing versions of Python when updating system packages.
+  :::
+
+### Step 2. Install the `ipykernel` package
+
+- From the previous step, you should still have the `PYTHON_VERSION` environment variable defined with the version of Python that you installed. If not, you can define this environment variable before proceed by running the following command and replacing `{{< var pythonversion >}}` with the new version of Python that you installed:
+
+  ```{.bash filename="Terminal"}
+  $ export PYTHON_VERSION={{< var pythonversion >}}
+  ```
+
+- Install the `ipykernel` Python package in the root of your newly installed Python environment using the following command:
+
+  ```{.bash filename="Terminal"}
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install ipykernel
+  ```
+
+### Step 3. Register additional Python version as a new kernel
+
+- Register the additional version of Python as a new kernel using the following command:
+
+  ```{.bash filename="Terminal"}
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/python -m ipykernel install --name py${PYTHON_VERSION} --display-name "Python ${PYTHON_VERSION}"
+  ```
+
+### Step 4. Verify the new kernel in Jupyter
+
+- From your browser, navigate to the Workbench interface and log in.
+- Select **New Session** and do the following:
+  a. Give your session a name.
+  b. In the **Editor** field, select either as the IDE:
+      - **Jupyter Notebooks** *or*
+      - **JupyterLab**
+  c. Click **Start Session**.
+
+![](/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}
+
+-   From the menu bar, click **Kernel** \> **Change Kernel** and select the newly installed kernel.
+
+    ::: callout-note
+    ## Install additional versions of Python
+
+    Repeat the steps in this section to install additional Python versions and environments that will be available to all users.
+    :::
+
+## Method 2 - Register an additional Python environment only for your user
+
+::: callout-note
+## For users
+
+Users can use this method to register an additional Python environment that is available only to their user.
+:::
+
+### Step 1. Create virtual environment
+
+- Open a Terminal in Jupyter Notebook or Jupyter Lab and create a virtual environment.
+- Replace the following:
+  - `${PYTHON_VERSION}` with the version of Python you want to use (ex. `{{< var pythonversion >}}`)
+  - `~/venvs/my_environment` with the location you want to use for your virtual environment, this directory should be in your home directory
+
+    ```{.bash filename="Terminal"}
+    $ /opt/python/${PYTHON_VERSION}/bin/python3 -m venv ~/venvs/my_environment
+    ```
+
+### Step 2. Install the `ipykernel` package
+
+- Install the `ipykernel` Python package in the Python environment that you want to use from Jupyter Notebooks in Workbench using the following command:
+  - Replace `~/venvs/my_environment/bin/pip` with the path to `pip` in the environment that you want to use from Jupyter Notebooks in Workbench.
+
+  ```{.bash filename="Terminal"}
+  $ ~/venvs/my_environment/bin/pip install ipykernel
+  ```
+- Optionally install any other libraries you want to be available in that virtual environment:
+
+  ```{.bash filename="Terminal"}
+  $ ~/venvs/my_environment/bin/pip install pandas matplotlib
+  ```
+- Or if you manage dependencies using a `requirements.txt` file:
+
+  ```{.bash filename="Terminal"}
+  $ ~/venvs/my_environment/bin/pip install -r requirements.txt
+  ```
+
+### Step 3. Register additional Python version as a new kernel
+
+- Register the additional Python environment as a new kernel using the following command:
+  - Replace `~/venvs/my_environment/bin/python` with the path to Python in the environment that you want to use from Jupyter Notebooks in Workbench.
+  - You can change `my-python-env` and `Custom Python Environment` in the command below to your desired kernel name and display name.
+
+    ```{.bash filename="Terminal"}
+    $ ~/venvs/my_environment/bin/python -m ipykernel install --name my-python-env --display-name "Custom Python environment" --user
+    ```
+
+### Step 4. Verify the new kernel in Jupyter
+
+- From your browser, navigate to the Workbench interface and log in.
+- Select **New Session** and do the following:
+  a. Give your session a name.
+  b. In the **Editor** field, select either as the IDE:
+      - **Jupyter Notebooks** *or*
+      -  **JupyterLab** 
+  c. Click **Start Session**.
+
+![](/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}
+
+- From the menu bar, click **Kernel** \> **Change Kernel** and select the newly installed kernel.
+
+  ::: callout-note
+  ## Additional Python environments
+
+  You can repeat the steps in this section to install additional Python environments that will be available only to your user.
+  :::
+
+## Publishing Jupyter Notebooks to Connect
+
+- If you are using the `rsconnect_jupyter` Python package to deploy content to Connect and using multiple Python environments you have to:
+  - Install the `rsconnect_jupyter` Python package and enable the server extension in the global Python environment that Workbench is configured for:
+
+    ```{.bash filename="Terminal"}
+    $ /opt/python/{{< var pythonversion >}}/bin/pip install rsconnect_jupyter
+    
+    # Enable Python extension
+    $ /opt/python/{{< var pythonversion >}}/bin/jupyter-serverextension enable –sys-prefix –py rsconnect_jupyter
+    ```
+
+  - Install the `rsconnect_jupyter` Python package and enable the notebook extension on each environment:
+
+    ```{.bash filename="Terminal"}
+    $ ~/venvs/my_environment/bin/pip install rsconnect_jupyter
+        
+    # Install rsconnect-jupyter as a jupyter extension
+    $ ~/venvs/my_environment/bin/jupyter-nbextension install –sys-prefix –py rsconnect_jupyter
+        
+    # Enable JavaScript extension
+    $ ~/venvs/my_environment/bin/jupyter-nbextension enable –sys-prefix –py rsconnect_jupyter
+    ```
+
+For more information refer to the documentation for [rsconnect_jupyter](https://docs.posit.co/rsconnect-jupyter/).
+
+## Troubleshooting Workbench and Jupyter
+
+Refer to the support article on [troubleshooting Jupyter Notebooks in RStudio Server Pro](https://support.posit.co/hc/en-us/articles/360035544893-Troubleshooting-Jupyter-Notebooks-with-RStudio-Server-Pro) for additional information on troubleshooting Workbench with Jupyter.
+
+## Additional Documentation
+
+For more information on Workbench and Jupyter Notebooks, refer to the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section.
+
+For more information on using Jupyter kernels for different environments and kernel specs, refer to the following reference documentation:
+
+- [Python documentation - Kernels for different environments](https://ipython.readthedocs.io/en/stable/install/kernel_install.html#kernels-for-different-environments)
+- [Jupyter Client documentation - Kernel Specs](https://jupyter-client.readthedocs.io/en/stable/kernels.html#kernel-specs)

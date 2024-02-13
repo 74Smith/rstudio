@@ -1651,6 +1651,11 @@ public class DummyCommands extends Commands {
     }
 
     @Override
+    public AppCommand activateDatabricks() {
+        return null;
+    }
+
+    @Override
     public AppCommand historySendToSource() {
         return null;
     }
@@ -3126,31 +3131,43 @@ public class DummyCommands extends Commands {
     }
 
     @Override
-    public AppCommand copilotInstallAgent()
-    {
+    public AppCommand copilotInstallAgent() {
         return null;
     }
 
     @Override
-    public AppCommand copilotSignIn()
-    {
+    public AppCommand copilotSignIn() {
         return null;
     }
 
     @Override
-    public AppCommand copilotSignOut()
-    {
+    public AppCommand copilotSignOut() {
         return null;
     }
 
     @Override
-    public AppCommand copilotStatus()
-    {
+    public AppCommand copilotStatus() {
         return null;
     }
 
     @Override
     public AppCommand copilotRequestCompletions() {
+        return null;
+    }
+    
+    @Override
+    public AppCommand copilotAcceptNextWord() {
+        return null;
+    }
+
+    @Override
+    public AppCommand copilotToggleAutomaticCompletions() {
+        return null;
+    }
+    
+
+    @Override
+    public AppCommand layoutZoomDatabricks() {
         return null;
     }
 

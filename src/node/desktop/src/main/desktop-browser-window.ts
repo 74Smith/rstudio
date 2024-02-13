@@ -14,7 +14,6 @@
  */
 
 import { BrowserWindow, shell, WebContents } from 'electron';
-import { IpcMainEvent } from 'electron/main';
 
 import path from 'path';
 import debounce from 'lodash/debounce';
@@ -22,7 +21,7 @@ import debounce from 'lodash/debounce';
 import { EventEmitter } from 'stream';
 import { URL } from 'url';
 import { logger } from '../core/logger';
-import { appState } from './app-state';
+import { appState, getEventBus } from './app-state';
 import { showContextMenu } from './context-menu';
 import { MainWindow } from './main-window';
 import { ElectronDesktopOptions } from './preferences/electron-desktop-options';
@@ -103,12 +102,16 @@ export class DesktopBrowserWindow extends EventEmitter {
   mainWindow?: MainWindow;
 
   // debouncing due to https://github.com/rstudio/rstudio/issues/13027
-  positionAndEnsureVisibleDebounced= debounce((window, requestedBounds, defaultWidth, defaultHeight) => 
+  positionAndEnsureVisibleDebounced= debounce((window, requestedBounds, defaultWidth, defaultHeight) =>
     positionAndEnsureVisible(window, requestedBounds, defaultWidth, defaultHeight), 75);
 
   // if loading fails and emits `did-fail-load` it will be followed by a
   // 'did-finish-load'; use this bool to differentiate
   private failLoad = false;
+
+  // if window has been told to delete its menu, we need to remember the bound
+  // handler so we can unregister it when the window is closed
+  private removeMenuBound?: () => void;
 
   constructor(protected options: WindowConstructorOptions) {
     super();
@@ -127,9 +130,12 @@ export class DesktopBrowserWindow extends EventEmitter {
     } else {
       const preload = DesktopBrowserWindow.getPreload();
 
+      // Match BACKGROUNDGRADIENT in themeStyles.css to reduce flashbulb effect while loading
+      // https://github.com/rstudio/rstudio/issues/13768
+      const backgroundColor = '#e1e2e5';
+
       this.window = new BrowserWindow({
-        // https://github.com/electron/electron/blob/master/docs/faq.md#the-font-looks-blurry-what-is-this-and-what-can-i-do
-        backgroundColor: '#fff',
+        backgroundColor: backgroundColor,
         autoHideMenuBar: this.options.autohideMenu,
         webPreferences: {
           additionalArguments: apiKeys,
@@ -154,7 +160,7 @@ export class DesktopBrowserWindow extends EventEmitter {
         .insertCSS(customStyles, {
           cssOrigin: 'author',
         })
-        .then((result) => {
+        .then((_result) => {
           logger().logDebug('Custom Styles Added Successfully');
         })
         .catch((error) => {
@@ -176,6 +182,21 @@ export class DesktopBrowserWindow extends EventEmitter {
     });
 
     this.window.webContents.setWindowOpenHandler((details) => {
+
+      // check for attempts to open a PDF vigette from the help system
+      if (this.options.baseUrl) {
+        const helpPrefix = `${this.options.baseUrl}/help/library/`;
+        if (details.url.startsWith(helpPrefix)) {
+          const reHelp = String.raw `/help/library/([^/]+)/doc/(.*)\.pdf`;
+          const match = details.url.match(reHelp);
+          if (match) {
+            const args = [decodeURIComponent(match[2]), decodeURIComponent(match[1])];
+            this.sendRpcRequest('show_vignette', args);
+            return { action: 'deny' };
+          }
+        }
+      }
+
       // check if this is target="_blank" from an IDE window
       if (
         this.options.baseUrl &&
@@ -200,12 +221,6 @@ export class DesktopBrowserWindow extends EventEmitter {
       if (!this.allowNavigation(url)) {
         event.preventDefault();
       }
-    });
-
-    // any redirects should be handled by the default browser
-    this.window.webContents.on('will-redirect', (event, url) => {
-      event.preventDefault();
-      void shell.openExternal(url);
     });
 
     this.window.webContents.on('page-title-updated', (event, title, explicitSet) => {
@@ -260,6 +275,7 @@ export class DesktopBrowserWindow extends EventEmitter {
     });
 
     this.window.on('close', (event: Electron.Event) => {
+      this.removeMenuEventListener();
       this.closeEvent(event);
     });
 
@@ -478,6 +494,46 @@ export class DesktopBrowserWindow extends EventEmitter {
         this.emit(DesktopBrowserWindow.CLOSE_WINDOW_SHORTCUT);
       }
     }
+  }
+
+  sendRpcRequest(name: string, value: object): void {
+    const command = `window.sendRpcRequest("${name}", ${JSON.stringify(value)});`;
+    this.executeJavaScript(command).catch(error => {
+      logger().logError(error);
+    });
+  }
+
+  private removeMenu(): void {
+    if (!this.window.isDestroyed()) {
+      this.window.removeMenu();
+    }
+  }
+
+  removeMenuEventListener(): void {
+    if (this.removeMenuBound) {
+      getEventBus().off('appmenu-set', this.removeMenuBound);
+      this.removeMenuBound = undefined;
+    }
+  }
+
+  /**
+   * Remove the menu from this window
+   */
+  ensureNoMenu(): void {
+    this.removeMenu();
+
+    // We frequently recreate the main menu, so have to remove it every time that happens.
+    if (this.removeMenuBound === undefined) { // only register one time
+      this.removeMenuBound = this.removeMenu.bind(this);
+      getEventBus().on('appmenu-set', this.removeMenuBound);
+    }
+  }
+
+  /*
+   * Close the window
+   */
+  close(): void {
+    this.window.close();
   }
 
   /**

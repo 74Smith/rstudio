@@ -728,6 +728,12 @@ public interface CmdConstants extends Constants {
     @DefaultStringValue("Show S_QL Results") // $NON-NLS-1$
     String activateSQLResultsMenuLabel();
     
+    // activateDatabricks
+    @DefaultStringValue("Show Databricks Pane") // $NON-NLS-1$
+    String activateDatabricksLabel();
+    @DefaultStringValue("Show _Databricks") // $NON-NLS-1$
+    String activateDatabricksMenuLabel();
+    
     // layoutZoomSource
     @DefaultStringValue("Zoom Source") // $NON-NLS-1$
     String layoutZoomSourceLabel();
@@ -1369,6 +1375,22 @@ public interface CmdConstants extends Constants {
     String copilotRequestCompletionsMenuLabel();
     @DefaultStringValue("Request Copilot completions at the cursor position.") // $NON-NLS-1$
     String copilotRequestCompletionsDesc();
+    
+    // copilotAcceptNextWord
+    @DefaultStringValue("Copilot: Accept Next Word") // $NON-NLS-1$
+    String copilotAcceptNextWordLabel();
+    @DefaultStringValue("Accept Next Word") // $NON-NLS-1$
+    String copilotAcceptNextWordMenuLabel();
+    @DefaultStringValue("Accept the next word of the current Copilot suggestion, if any.") // $NON-NLS-1$
+    String copilotAcceptNextWordDesc();
+    
+    // copilotToggleAutomaticCompletions
+    @DefaultStringValue("Copilot: Toggle Automatic Completions") // $NON-NLS-1$
+    String copilotToggleAutomaticCompletionsLabel();
+    @DefaultStringValue("Toggle Automatic Completions") // $NON-NLS-1$
+    String copilotToggleAutomaticCompletionsMenuLabel();
+    @DefaultStringValue("When Copilot is enabled, this can be used to temporarily toggle GitHub Copilot on and off in a session.") // $NON-NLS-1$
+    String copilotToggleAutomaticCompletionsDesc();
     
     // sourceNavigateBack
     @DefaultStringValue("Bac_k") // $NON-NLS-1$

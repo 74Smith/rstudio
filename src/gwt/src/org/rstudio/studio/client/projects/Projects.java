@@ -16,8 +16,8 @@ package org.rstudio.studio.client.projects;
 
 
 import java.util.ArrayList;
+import java.util.function.Consumer;
 
-import com.google.gwt.core.client.GWT;
 import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SerializedCommand;
@@ -46,19 +46,20 @@ import org.rstudio.studio.client.common.dependencies.model.Dependency;
 import org.rstudio.studio.client.common.vcs.GitServerOperations;
 import org.rstudio.studio.client.common.vcs.VCSConstants;
 import org.rstudio.studio.client.common.vcs.VcsCloneOptions;
+import org.rstudio.studio.client.projects.events.NewProjectEvent;
+import org.rstudio.studio.client.projects.events.NewProjectFolderEvent;
+import org.rstudio.studio.client.projects.events.NewProjectFromVcsEvent;
 import org.rstudio.studio.client.projects.events.OpenProjectErrorEvent;
+import org.rstudio.studio.client.projects.events.OpenProjectEvent;
 import org.rstudio.studio.client.projects.events.OpenProjectFileEvent;
 import org.rstudio.studio.client.projects.events.OpenProjectNewWindowEvent;
 import org.rstudio.studio.client.projects.events.RequestOpenProjectEvent;
 import org.rstudio.studio.client.projects.events.SwitchToProjectEvent;
-import org.rstudio.studio.client.projects.events.NewProjectEvent;
-import org.rstudio.studio.client.projects.events.NewProjectFolderEvent;
-import org.rstudio.studio.client.projects.events.NewProjectFromVcsEvent;
-import org.rstudio.studio.client.projects.events.OpenProjectEvent;
 import org.rstudio.studio.client.projects.model.NewProjectContext;
 import org.rstudio.studio.client.projects.model.NewProjectInput;
 import org.rstudio.studio.client.projects.model.NewProjectResult;
 import org.rstudio.studio.client.projects.model.OpenProjectParams;
+import org.rstudio.studio.client.projects.model.ProjectMRUEntry;
 import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.projects.ui.newproject.NewProjectWizard;
@@ -81,11 +82,11 @@ import org.rstudio.studio.client.workbench.model.SessionOpener;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
 import org.rstudio.studio.client.workbench.views.vcs.common.ConsoleProgressDialog;
 
+import com.google.gwt.core.client.GWT;
 import com.google.gwt.user.client.Command;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
-import java.util.function.Consumer;
 
 @Singleton
 public class Projects implements OpenProjectFileEvent.Handler,
@@ -156,8 +157,10 @@ public class Projects implements OpenProjectFileEvent.Handler,
          ProjectMRUList mruList = pMRUList_.get();
 
          // enable/disable commands
-         String activeProjectFile = sessionInfo.getActiveProjectFile();
-         boolean hasProject = activeProjectFile != null;
+         ProjectMRUEntry activeProject = new ProjectMRUEntry(
+            sessionInfo.getActiveProjectFile(),
+            sessionInfo.getActiveProjectName());
+         boolean hasProject = !StringUtil.isNullOrEmpty(activeProject.getProjectFilePath());
          commands.closeProject().setEnabled(hasProject);
          commands.projectOptions().setEnabled(hasProject);
          if (!hasProject)
@@ -209,7 +212,7 @@ public class Projects implements OpenProjectFileEvent.Handler,
 
          // maintain mru
          if (hasProject)
-            mruList.add(activeProjectFile);
+            mruList.add(activeProject.getMRUValue());
       });
    }
 
@@ -590,7 +593,7 @@ public class Projects implements OpenProjectFileEvent.Handler,
             else
             {
                String projectFile = newProject.getProjectFile();
-               String packageDirectory = projectFile.substring(0,
+               String packageDirectory = StringUtil.substring(projectFile, 0,
                      projectFile.lastIndexOf('/'));
 
                projServer_.packageSkeleton(
@@ -1034,9 +1037,12 @@ public class Projects implements OpenProjectFileEvent.Handler,
                   boolean allowOpenInNewWindow,
                   ProgressOperationWithInput<OpenProjectParams> onCompleted)
    {
+      String defaultLocation = pUserPrefs_.get().defaultOpenProjectLocation().getValue();
+      if (StringUtil.isNullOrEmpty(defaultLocation))
+         defaultLocation = "~";
+      
       opener_.showOpenProjectDialog(fsContext_, projServer_,
-            "~",
-            defaultType, allowOpenInNewWindow, onCompleted);
+            defaultLocation, defaultType, allowOpenInNewWindow, onCompleted);
    }
 
    @Handler

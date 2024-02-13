@@ -32,7 +32,7 @@
    .rs.validateParams(connection, 
        c("type", "host", "displayName", "connectCode"),
        "character")
-   .rs.validateParams(connection, "icon", "character", optional = TRUE)
+   .rs.validateParams(connection, c("icon", "clusterId"), "character", optional = TRUE)
    .rs.validateParams(connection, 
        c("disconnect", "listObjects", "listColumns", "previewObject"),
        "function")
@@ -191,6 +191,9 @@ assign(".rs.activeConnections",
       objectTypes <- lapply(names(objectTree), function(name) {
          promote(name, objectTree[[name]])
       })[[1]]
+
+      # extract the cluster id from the connectionObject, if it exists
+      clusterId <- .rs.getConnectionClusterId(connectionObject)
       
       # manufacture and validate object representing this connection
       connection <- list(
@@ -205,6 +208,7 @@ assign(".rs.activeConnections",
          listColumns      = listColumns,     # list columns of a data object
          previewObject    = previewObject,   # preview an object
          actions          = actions,         # list of actions possible on conn
+         clusterId        = clusterId,       # the cluster id for this connection, or empty string
          connectionObject = connectionObject # raw connection object
       )
       class(connection) <- "rstudioConnection"
@@ -284,6 +288,32 @@ options(
 .rs.addFunction("getConnectionObject", function(type, host) {
    name <- .rs.getConnectionObjectName(type, host)
    get(name, envir = globalenv())
+})
+
+# assumes the connectionObject is an S4 object, list or other object with a
+# cluster_id attribute/named element
+# NOTE: we may want to expand the connections contract to allow for a
+# getConnectionClusterId function to be passed to the connectionOpened function
+.rs.addFunction("getConnectionClusterId", function(connectionObject) {
+   if (!is.null(connectionObject)) {
+      maybeClusterId <- NULL
+
+      if (isS4(connectionObject)) {
+         maybeClusterId <- attributes(connectionObject)$cluster_id
+      } else {
+         # if we're unable to get the cluster id from the connectionObject,
+         # then the connectionsObject is malformed or is an object type we
+         # don't currently support, so we just return an empty string
+         maybeClusterId <- tryCatch(
+            connectionObject$cluster_id,
+            error = function(e) ""
+         )
+      }
+
+      if (length(maybeClusterId) == 1 && is.character(maybeClusterId))
+         return(maybeClusterId)
+   }
+   return("")
 })
 
 .rs.addFunction("connectionDisconnect", function(type, host) {
@@ -527,20 +557,27 @@ options(
    do.call(rbind, lapply(registryEntriesValue, function(e) data.frame(e, stringsAsFactors = FALSE)))
 })
 
-.rs.addFunction("connectionReadOdbcEntry", function(drivers, uniqueDriverNames, driver) {
+.rs.addFunction("connectionReadOdbcEntry", function(drivers, driver) {
    tryCatch({
-      currentDriver <- drivers[drivers$attribute == "Driver" & drivers$name == driver, ]
-      driverInstaller <- drivers[drivers$attribute == "Installer" & drivers$name == driver, ]
-      driverId <- gsub(.rs.connectionOdbcRStudioDriver(), "", driver)
+      currentDriver <- drivers[drivers$attribute == "Driver" & drivers$name == driver, ]$value
+      driverInstaller <- drivers[drivers$attribute == "Installer" & drivers$name == driver, ]$value
+      driverId <- .rs.connectionStripRStudioDriver(driver)
 
-      basePath <- sub(paste(tolower(driver), ".*$", sep = ""), "", currentDriver$value)
-      snippetsFile <- file.path(
-         basePath,
-         tolower(driver),
-         "snippets",
-         paste(tolower(driverId), ".R", sep = "")
-      )
-      
+      # Instead of assuming the location of the snippets directory, we instead
+      # walk up the directory tree to find the snippets directory
+      prevDir <- NULL
+      walkDir <- dirname(currentDriver)
+      while (!identical(walkDir, prevDir)) {
+         snippetsDir <- file.path(walkDir, "snippets")
+         if (dir.exists(snippetsDir)) {
+            break
+         }
+         prevDir <- walkDir
+         walkDir <- dirname(walkDir)
+      }
+
+      snippetsFile <- file.path(snippetsDir, paste(tolower(driverId), ".R", sep = ""))
+
       if (identical(file.exists(snippetsFile), TRUE)) {
          snippet <- paste(readLines(snippetsFile), collapse = "\n")
       }
@@ -552,13 +589,13 @@ options(
             sep = "")
       }
 
-      licenseFile <- file.path(dirname(currentDriver$value), "license.lock")
+      licenseFile <- file.path(dirname(currentDriver), "license.lock")
 
       iconData <- .Call("rs_connectionIcon", driverId)
       if (nchar(iconData) == 0)
          iconData <- .Call("rs_connectionIcon", "ODBC")
 
-      hasInstaller <- identical(driverInstaller$value, "RStudio")
+      hasInstaller <- identical(driverInstaller, "RStudio")
       warningMessage <- NULL
 
       if (hasInstaller) {
@@ -584,7 +621,7 @@ options(
          source = .rs.scalar("ODBC"),
          hasInstaller = .rs.scalar(hasInstaller),
          warning = .rs.scalar(warningMessage),
-         installer = .rs.scalar(driverInstaller$value)
+         installer = .rs.scalar(driverInstaller)
       )
    }, error = function(e) {
       warning(e$message)
@@ -607,7 +644,7 @@ options(
       uniqueDriverNames <- unique(drivers$name)
 
       lapply(uniqueDriverNames, function(driver) {
-         .rs.connectionReadOdbcEntry(drivers, uniqueDriverNames, driver)
+         .rs.connectionReadOdbcEntry(drivers, driver)
       })
    }
 })
@@ -696,7 +733,7 @@ options(
 
             snippet <- paste(
                "library(DBI)\n",
-               "con <- dbConnect(odbc::odbc(), \"${1:Data Source Name=", 
+               "con <- dbConnect(odbc::odbc(), dsn=\"${1:Data Source Name=",
                dataSource$name,
                "}\", timeout = 10)",
                sep = "")
@@ -749,18 +786,31 @@ options(
    })
 })
 
-.rs.addJsonRpcHandler("get_new_connection_context", function() {
-   connectionList <- c(
-      list(),
-      .rs.connectionReadSnippets(),         # add snippets to connections list
-      .rs.connectionReadDSN(),              # add ODBC DSNs to connections list
-      .rs.connectionReadPackages(),         # add packages to connections list
-      .rs.connectionReadOdbc(),             # add ODBC drivers to connections list
-      .rs.connectionReadInstallers(),       # add installers to connections list
-      .rs.connectionReadPackageInstallers() # add package installers to connection list
-   )
+.rs.addFunction("connectionListFilter", function(connectionList) {
+   # Function to filter and deduplicate entries in the connections list
+   # The list may include multiple entries that have the same name,
+   # which may be from the same source or from different sources altogether
+   #
+   # IMPORTANT: We reference and modify the connectionList entries in place,
+   # even though it is less readable so that returned entries are modified
    
    connectionList <- Filter(function(e) !is.null(e), connectionList)
+
+   # Installers that are managed by Pro Drivers or the RStudio IDE
+   pro_driver_installers <- c("RStudio Pro Drivers", "Posit Pro Drivers")
+   posit_installers <- c("RStudio", pro_driver_installers)
+   # Helpers for connection list deduplication
+   is_desktop_install <- function(entry) {
+      identical(as.character(entry$installer), "RStudio") ||
+      (
+         # set by connectionReadInstallers
+         identical(as.character(entry$type), "Install") &&
+         identical(as.character(entry$subtype), "Odbc")
+      )
+   }
+   is_pro_driver <- function(entry) {
+      toString(entry$installer) %in% pro_driver_installers
+   }
 
    # remove duplicate names, in order
    connectionNames <- list()
@@ -770,9 +820,9 @@ options(
          existingDriver <- connectionNames[[entryName]]
          withRStudioName <- paste(entryName, .rs.connectionOdbcRStudioDriver(), sep = "")
 
-         if (identical(as.character(connectionList[[i]]$type), "Install") &&
-             !identical(as.character(existingDriver$installer), "RStudio") &&
-             is.null(connectionNames[[withRStudioName]])) {
+         if (is.null(connectionNames[[withRStudioName]]) &&
+             !(toString(existingDriver$installer) %in% posit_installers) &&
+             (is_desktop_install(connectionList[[i]]) || is_pro_driver(connectionList[[i]]))) {
             connectionList[[i]]$name <- entryName <- .rs.scalar(withRStudioName)
          }
          else {
@@ -787,6 +837,23 @@ options(
    
    connectionList <- Filter(function(e) !identical(e$remove, TRUE), connectionList)
 
+   connectionList
+})
+
+.rs.addJsonRpcHandler("get_new_connection_context", function() {
+   connectionList <- c(
+      list(),
+      .rs.connectionReadSnippets(),         # add snippets to connections list
+      .rs.connectionReadDSN(),              # add ODBC DSNs to connections list
+      .rs.connectionReadPackages(),         # add packages to connections list
+      .rs.connectionReadOdbc(),             # add ODBC drivers to connections list
+      .rs.connectionReadInstallers(),       # add installers to connections list
+      .rs.connectionReadPackageInstallers() # add package installers to connection list
+   )
+   # Filter list to handle empty values and duplicate names
+   connectionList <- .rs.connectionListFilter(connectionList)
+
+   # Remove names before sending to the UI
    context <- list(
       connectionsList = unname(connectionList)
    )
@@ -795,6 +862,7 @@ options(
 })
 
 .rs.addJsonRpcHandler("get_new_odbc_connection_context", function(name, retries = 1) {
+   name <- .rs.connectionStripRStudioDriver(name)
    singleEntryFilter <- function(e) {
       identical(as.character(e$name), name)
    }
@@ -900,7 +968,7 @@ options(
    connectionContext <- Filter(function(e) {
       identical(
          as.character(e$name),
-         gsub(.rs.connectionOdbcRStudioDriver(), "", driverName)
+         .rs.connectionStripRStudioDriver(driverName)
       )
    }, .rs.connectionReadInstallers())[[1]]
 
@@ -955,6 +1023,7 @@ options(
 
 .rs.addJsonRpcHandler("uninstall_odbc_driver", function(driverName) {
    tryCatch({
+      driverName <- .rs.connectionStripRStudioDriver(driverName)
       defaultInstallPath <- file.path(.rs.connectionOdbcInstallPath(), tolower(driverName))
       defaultInstallExists <- dir.exists(defaultInstallPath)
 
@@ -1023,4 +1092,35 @@ options(
    list(
       warning = connectionsWarning
    )
+})
+
+###########
+# PRO-ONLY
+###########
+
+.rs.addJsonRpcHandler("get_new_connection_context_databricks", function() {
+   package <- "pysparklyr"
+   # name is provided in inst/rstudio/connections.dcf in https://github.com/mlverse/pysparklyr
+   name <- "Databricks Connect (DBR 13+)"
+
+   connectionsList <- .rs.rpc.get_new_connection_context()$connectionsList
+
+   filteredConnectionsList <- Filter(
+      function(e)
+        identical(as.character(e$package), as.character(package)) &
+        identical(as.character(e$name), as.character(name)),
+        connectionsList
+   )
+
+   if (length(filteredConnectionsList) != 1) {
+      return(.rs.error(
+         "Connection for package ", package, " and name ", name, " is not registered"
+      ))
+   }
+
+   context <- list(
+      connectionsList = unname(filteredConnectionsList)
+   )
+
+   context
 })

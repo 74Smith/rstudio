@@ -116,7 +116,10 @@ struct RProjectConfig
         pythonType(),
         pythonVersion(),
         pythonPath(),
-        spellingDictionary()
+        spellingDictionary(),
+        copilotEnabled(DefaultValue),
+        copilotIndexingEnabled(DefaultValue),
+        projectName()
    {
    }
 
@@ -162,6 +165,9 @@ struct RProjectConfig
    std::string pythonVersion;
    std::string pythonPath;
    std::string spellingDictionary;
+   int copilotEnabled;
+   int copilotIndexingEnabled;
+   std::string projectName;
 };
 
 Error findProjectFile(FilePath filePath,

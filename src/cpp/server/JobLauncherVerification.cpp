@@ -16,12 +16,14 @@
 #include <boost/algorithm/string.hpp>
 
 #include <core/FileSerializer.hpp>
+#include <core/gatekeeper/GateFeatures.hpp>
 #include <core/r_util/RActiveSessions.hpp>
 #include <core/system/Environment.hpp>
 #include <core/system/PosixUser.hpp>
 #include <core/system/Xdg.hpp>
 
 #include <server/DBActiveSessionsStorage.hpp>
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerObject.hpp>
@@ -94,16 +96,20 @@ void doJobLauncherOperations(boost::shared_ptr<boost::asio::io_service::work>& p
    s_ioService.reset();
 }
 
-void checkClusterType(const std::string& clustersConfig,
-                      const std::set<std::string>& allClusters,
-                      const std::string& clusterType,
-                      const std::string& clusterSetting,
-                      std::set<std::string>* pOutClusters)
+Error checkClusterType(const std::string& clustersConfig,
+                       const std::set<std::string>& allClusters,
+                       const std::string& clusterType,
+                       const std::string& clusterSetting,
+                       std::set<std::string>* pOutClusters)
 {
    if (clustersConfig.empty())
    {
+      std::string supportedClusters =
+         gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, false) ?
+                                       "all" : "local";
       std::cout << clusterSetting <<
-                   " is empty - all clusters may be used to launch " << clusterType << " jobs" << std::endl;
+                   " is empty - " << supportedClusters << " clusters may be used to launch " <<
+                   clusterType << " jobs" << std::endl;
       *pOutClusters = allClusters;
    }
    else
@@ -122,12 +128,22 @@ void checkClusterType(const std::string& clustersConfig,
          }
          else
          {
+            if (!boost::algorithm::equals(clusterType, "Local"))
+            {
+               Error error;
+               if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
+                   &error))
+               {
+                  return error;
+               }
+            }
             std::cout << "Cluster " << definedCluster <<
                          " is configured to support " << clusterType << " jobs" << std::endl;
             pOutClusters->insert(definedCluster);
          }
       }
    }
+   return Success();
 }
 
 Error ensureServerUserIsLauncherAdmin()
@@ -197,14 +213,22 @@ Error fetchClusters(std::set<std::string>* pClusters,
           const json::Object& cluster = val.getObject();
 
           std::string name;
+          std::string type;
           bool supportsContainers;
           Error err = json::readObject(cluster,
                                        "name", name,
+                                       "type", type,
                                        "supportsContainers", supportsContainers);
           if (err)
           {
              error = err;
              return;
+          }
+          if (type != "Local" &&
+              !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &err))
+          {
+            error = err;
+            return;
           }
 
           pClusters->insert(name);
@@ -541,11 +565,6 @@ Error launchAdhocJob(const std::string& cluster,
    Error error = Success();
    auto workItem = createJobLauncherWork();
 
-   // create a simple adhoc job to ensure R is installed
-   rstudio::job_launcher::impls::Container container;
-   container.image = image;
-   container.runAsGroupId = s_userInfo.getGroupId();
-   container.runAsUserId = s_userInfo.getUserId();
 
    rstudio::job_launcher::impls::Job job;
    job.exe = "/bin/bash";
@@ -553,7 +572,16 @@ Error launchAdhocJob(const std::string& cluster,
    job.name = "Adhoc Test Job";
    job.cluster = cluster;
    job.args = {"R", "--slave", "--no-save", "--no-restore", "-f", script.getAbsolutePath()};
-   job.container = container;
+
+   if (!image.empty())
+   {
+      // create a simple adhoc job to ensure R is installed
+      rstudio::job_launcher::impls::Container container;
+      container.image = image;
+      container.runAsGroupId = s_userInfo.getGroupId();
+      container.runAsUserId = s_userInfo.getUserId();
+      job.container = container;
+   }
 
    error = job_launcher::submitJob(s_userInfo.getUsername(), job, true, s_launcherClient,
     [workItem, &ppJob](const rstudio::job_launcher::impls::JobPtr& pJob)
@@ -977,7 +1005,7 @@ Error verifyJupyterSession(const std::string& cluster,
 
          // Log warning, but don't fail the verification
          std::string errMsg = "Jupyter sessions are enabled, but no valid Jupyter installation was found. \
-\nTo install Jupyter please follow the instructions here: https://docs.posit.co/rsw/integration/jupyter-standalone/.\
+\nTo install Jupyter please follow the instructions in the Administration Guide: https://docs.posit.co/ide/server-pro/integration/jupyter-standalone.html.\
 \nOr you can disable Jupyter sessions in jupyter.conf.";
          LOG_WARNING_MESSAGE(errMsg);
 
@@ -1327,8 +1355,15 @@ Error verifyJobLauncher(const std::string& test)
    std::set<std::string> adhocClusters, sessionClusters;
    std::string adhocClustersConf = getServerStringOption(kLauncherAdhocJobsClusters);
    std::string sessionClustersConf = getServerStringOption(kLauncherSessionsClusters);
-   checkClusterType(adhocClustersConf, clusters, "adhoc", kLauncherAdhocJobsClusters, &adhocClusters);
-   checkClusterType(sessionClustersConf, clusters, "session", kLauncherSessionsClusters, &sessionClusters);
+
+   error = checkClusterType(adhocClustersConf, clusters, "adhoc", kLauncherAdhocJobsClusters, &adhocClusters);
+   if (error)
+      return error;
+
+   error = checkClusterType(sessionClustersConf, clusters, "session", kLauncherSessionsClusters, &sessionClusters);
+   if (error)
+      return error;
+
 
    bool launcherSessionsEnabled = getServerBoolOption(kLauncherSessionsEnabled);
    if (launcherSessionsEnabled && sessionClusters.size() == 0)

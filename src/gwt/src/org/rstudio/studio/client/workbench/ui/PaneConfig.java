@@ -20,6 +20,7 @@ import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.js.JsUtil;
+import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
 
 import java.util.*;
@@ -66,6 +67,10 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       tabSet1.push(PaneManager.BUILD_PANE);
       tabSet1.push(PaneManager.VCS_PANE);
       tabSet1.push(PaneManager.TUTORIAL_PANE);
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled())
+      {
+         tabSet1.push(PaneManager.DATABRICKS_PANE);
+      }
       tabSet1.push(PaneManager.PRESENTATION_PANE);
       
       JsArrayString tabSet2 = createArray().cast();
@@ -101,15 +106,22 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       };
    }
 
+   //
    public static String[] getAllTabs()
    {
       // A list of all the tabs. Order matters; the Presentation tab must be the
       // last element in this array that's part of the first tabset (ts1)
-      return new String[] {PaneManager.ENVIRONMENT_PANE, PaneManager.HISTORY_PANE, PaneManager.FILES_PANE,
-                           PaneManager.PLOTS_PANE, PaneManager.CONNECTIONS_PANE,
-                           PaneManager.PACKAGES_PANE, PaneManager.HELP_PANE, PaneManager.BUILD_PANE,
-                           PaneManager.VCS_PANE, PaneManager.TUTORIAL_PANE, PaneManager.VIEWER_PANE,
-                           PaneManager.PRESENTATIONS_PANE, PaneManager.PRESENTATION_PANE};
+      List<String> allTabs = new ArrayList<>(Arrays.asList(PaneManager.ENVIRONMENT_PANE, PaneManager.HISTORY_PANE, PaneManager.FILES_PANE,
+              PaneManager.PLOTS_PANE, PaneManager.CONNECTIONS_PANE,
+              PaneManager.PACKAGES_PANE, PaneManager.HELP_PANE, PaneManager.BUILD_PANE,
+              PaneManager.VCS_PANE, PaneManager.TUTORIAL_PANE, PaneManager.VIEWER_PANE,
+              PaneManager.DATABRICKS_PANE, PaneManager.PRESENTATIONS_PANE,
+              PaneManager.PRESENTATION_PANE));
+      if (!RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled())
+      {
+         allTabs.remove(PaneManager.DATABRICKS_PANE);
+      }
+      return allTabs.toArray(new String[]{});
    }
 
    // Tabs that have been replaced by newer versions/replaceable supersets
@@ -201,6 +213,7 @@ public class PaneConfig extends UserPrefsAccessor.Panes
 
       JsArrayString ts1 = getTabSet1();
       JsArrayString ts2 = getTabSet2();
+      JsArrayString hidden = getHiddenTabSet();
 
       // Replace any obsoleted tabs in the config
       replaceObsoleteTabs(ts1);
@@ -229,11 +242,19 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       }
       
       // if we don't have Presentation2 then provide it 
-      if (!hasPresentation2(ts1) && !hasPresentation2(ts2))
+      if (!hasTab(ts1, PaneManager.PRESENTATIONS_PANE) && !hasTab(ts2, PaneManager.PRESENTATIONS_PANE))
       {
          ts2.set(ts2.length(), PaneManager.PRESENTATIONS_PANE);
       }
 
+      // if we don't have Databricks then provide it
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getDatabricksEnabled() &&
+          !hasTab(ts1, PaneManager.DATABRICKS_PANE) &&
+          !hasTab(hidden, PaneManager.DATABRICKS_PANE) &&
+          !hasTab(ts2, PaneManager.DATABRICKS_PANE))
+      {
+         ts1.set(ts1.length(), PaneManager.DATABRICKS_PANE);
+      }
 
       // Check for any unknown tabs
       Set<String> allTabs = makeSet(getAllTabs());
@@ -244,11 +265,11 @@ public class PaneConfig extends UserPrefsAccessor.Panes
       return true;
    }
    
-   private final boolean hasPresentation2(JsArrayString tabs)
+   private final boolean hasTab(JsArrayString tabs, String tab)
    {
       for (int idx = 0; idx < tabs.length(); idx++)
       {
-         if (tabs.get(idx).equals(PaneManager.PRESENTATIONS_PANE))
+         if (tabs.get(idx).equals(tab))
             return true;
       }
       return false;

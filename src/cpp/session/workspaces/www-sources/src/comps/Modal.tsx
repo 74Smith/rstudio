@@ -29,6 +29,8 @@ focusTrap.addEventListener('focus', () => {
   const dialogEls = document.querySelectorAll('.modal-dialog.visible');
   const dialogEl = Array.from(dialogEls.values()).at(-1);
   if (!dialogEl) { return; }
+
+  // attempt to focus an element with tabindex >= 0
   findFocus(dialogEl as HTMLElement, document.activeElement as HTMLElement, false);
 });
 
@@ -47,7 +49,7 @@ const changeModalsVisible = () => {
 };
 
 // recursively attempt to find focus by iterating through leaf children
-// until focus changes
+// until focus changes (but don't try to focus tabindex=-1 nodes)
 const findFocus = (parentEl: HTMLElement, focusedElement: HTMLElement | null, reversed = true): boolean => {
   const children = Array.from(parentEl.children) as HTMLElement[];
   if (reversed) { children.reverse(); }
@@ -56,7 +58,9 @@ const findFocus = (parentEl: HTMLElement, focusedElement: HTMLElement | null, re
 
     // first attempt to focus the current child, which might have
     // tabindex set on it
-    child.focus();
+    if (child.tabIndex >= 0) {
+      child.focus();
+    }
     if (document.activeElement !== focusedElement) { return true; }
 
     // otherwise proceed into child nodes
@@ -268,13 +272,14 @@ export default function Modal({
               <p>{ contents }</p>
               { prompt && prompt.length > 0 && (
                 <div className="form-group">
-                  <div>{ prompt }</div>
+                  <div id="modalInputLabel">{ prompt }</div>
                   <div className="input-group">
                     <input
                       className="form-control"
                       type="text"
                       ref={ inputRef }
                       name="prompt"
+                      aria-labelledby="modalInputLabel"
                       size={ 48 }
                       defaultValue={ input }
                       onChange={ updatePrompt }

@@ -13,6 +13,7 @@
 #include <boost/utility.hpp>
 
 #include <shared_core/FilePath.hpp>
+#include <core/LogOptions.hpp>
 
 #include <monitor/MonitorConstants.hpp>
 
@@ -53,6 +54,11 @@ public:
    core::FilePath logPath() const
    {
       return monitorDataPath().completeChildPath(kMonitorLogDir);
+   }
+
+   core::FilePath serverLogDir() const
+   {
+      return rstudio::core::log::LogOptions::defaultLogDirectory();
    }
 
    core::FilePath eventsPath() const

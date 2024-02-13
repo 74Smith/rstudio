@@ -1,0 +1,135 @@
+---
+title: Enable RStudio on SageMaker
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+These steps provide a quickstart for enabling an Amazon Web Services (AWS) SageMaker domain with RStudio.
+
+:::{.callout-note title="RStudio on SageMaker references"}
+RStudio on SageMaker is the implementation of Workbench within a SageMaker domain in which RStudio sessions are made available to SageMaker users.
+
+You may see references to RStudio Workbench or RStudio Server Pro in AWS documentation. These are previous names for Posit Workbench, and will be phased out as product and company rebranding updates are made in AWS documentation.
+:::
+
+## Requirements
+
+- [A Posit Workbench license available in AWS Licence Manager](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio-license.html)
+- [Create an IAM execution role to be associated with RStudio](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio-create-cli.html#rstudio-create-cli-domainexecution)
+
+
+## Step 1: Create a SageMaker domain with RStudio
+
+First, configure RStudio on SageMaker as part of the SageMaker domain creation process on the [AWS Management Console](http://aws.amazon.com/console). 
+
+To create your domain on the console, complete the following steps:
+
+1. Navigate to the **Amazon SageMaker** console and then to the **SageMaker Domain** page.
+1. From the **SageMaker Domain** page:
+    a. Select **Standard setup**.
+    a. Click **Configure**.
+    ![](images/sagemaker/aws-standard-setup.png)
+
+    The SageMaker Domain - Setup SageMaker Domain wizard displays.
+
+---
+
+**Setup SageMaker Domain - Step 1: General Settings:**
+
+1. For the Authentication method, based on the standard method for your AWS environment, select either:
+    - AWS SSO
+    - AWS IAM
+    ![](images/sagemaker/authentication.png)
+
+1. For the Permission configuration, choose or create a default IAM execution role for your SageMaker domain.
+![](images/sagemaker/permission.png)
+
+1. Select your preferred Network and Storage options.
+![](images/sagemaker/network-storage.png)
+
+1. Click **Next**.
+
+:::{.callout-note title="Add RStudio to an existing domain" collapse="true"}
+Additionally, you can add RStudio to an existing domain. The procedures to do this are available in the [Add RStudio support to an existing Domain](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio-add-existing.html) AWS documentation.
+:::
+
+---
+
+**Setup SageMaker Domain - Step 2: Studio Settings**
+
+{{< include ../_snippets/sagemaker-scope.qmd >}}
+
+---
+
+**Setup SageMaker Domain - Step 3: RStudio settings**
+
+1. In the **RStudio Workbench - optional** section, configure the following:
+    a. **License**: 
+        - SageMaker automatically detects a Workbench license after it has been added. The license is available to use after you accept and activate the grant in the AWS License Manager.
+    a. **Instance type**:
+        - You can choose the instance type for the Workbench server that is shared by all users.
+        ![](images/sagemaker/license-server.png)
+
+        This instance runs the Workbench server but not users' individual RStudio sessions. Each RStudio user in SageMaker is able to choose a different instance type to run their session on, which is covered in the [User profile](#step-2.-create-a-sagemaker-domain-user-profile) section below. Please review the [RStudio Architecture on SageMaker](https://solutions.posit.co/architecting/sagemaker/architecture/) diagram. If the default instance, t3.medium, is chosen, it does not incur cost in the AWS account.
+
+        For more information about Workbench instance types, please see the [RStudioServerPro instance type](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio-select-instance.html) documentation.
+
+
+1. In the **Permission** section, from the **RStudio Server execution role** drop-down menu, select the **IAM Execution role** that you created as part of the [Requirements](#requirements).
+  ![](images/sagemaker/permission-IAM.png)
+
+1. Optionally, you can configure the default Connect and Package Manager URLs for all user profiles at the domain level. For detailed instructions, see the [Configure RStudio on SageMaker to use Posit products](configure-sagemaker.qmd) documentation.
+    ![](images/sagemaker/rsc-rspm.png)
+1. Once you have input all of your configuration options, click **Next**.
+1. To create the domain, click **Submit**.
+
+## Step 2. Create a SageMaker domain user profile
+
+Creating a user in a SageMaker domain allows access to both Studio and RStudio on SageMaker. 
+
+To enable RStudio for a user via the console, complete the following steps:
+
+1. Navigate to the **Amazon SageMaker** console and then to the **SageMaker Domain** page.
+1. From the **SageMaker Domain** page, click **Add user**.
+  ![](images/sagemaker/add-user.png)
+
+    The SageMaker Domain - Add user profile wizard displays.
+
+---
+
+**Add user profile - Step 1: General Settings:**
+
+1. From the **Add user profile** page, do the following:
+    a. In the **Name** field, type a username.
+    a. From the **Default execution role** drop-down menu, choose an existing role or create a new one with specific access to [Amazon Simple Storage Server](http://aws.amazon.com/s3) (AWS) buckets.
+
+    a. Click **Next**.
+      ![](images/sagemaker/add-user-profile.png)
+
+:::{.callout-note title="Default execution role" collapse="true"}
+This role is used when the user launches RStudio sessions and defines AWS permissions available to that session, such as what EC2 instance types are available for sessions, and permissions available for accessing S3 buckets. See the [SageMaker Roles](https://docs.aws.amazon.com/sagemaker/latest/dg/sagemaker-roles.html) section of the Amazon SageMaker Developer Guide.
+:::
+
+---
+
+**Add user profile - Step 2: Studio Settings**
+
+{{< include ../_snippets/sagemaker-scope.qmd >}}
+
+---
+
+**Setup SageMaker Domain - Step 3: RStudio settings**
+
+1. From the **RStudio Workbench - optional** section, configure the following:
+    a. **License**: 
+    Studio automatically detects a Workbench license after it's been added and accepted by License Manager.
+    a. From the **License Authorization** drop-down menu, select either:
+        - RStudio Admin *or* 
+        - RStudio User *or*
+        - Unauthorized
+      Unauthorized users will not have access to RStudio through the SageMaker domain.
+    a. Click **Submit**.
+      ![](images/sagemaker/license-auth.png)
+
+## Additional information
+
+The [Get started with RStudio on Amazon SageMaker](https://aws.amazon.com/blogs/machine-learning/get-started-with-rstudio-on-amazon-sagemaker/) documentation provides additional information about the [Requirements](#requirements) and various ways to complete this setup.

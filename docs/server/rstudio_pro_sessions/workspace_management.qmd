@@ -98,7 +98,9 @@ session-quit-child-processes-on-exit=1
 
 Note that this setting is specified in the `rsession.conf` config file and takes effect the next time a user launches an RStudio Pro Session (rather than requiring a full restart of the server). Also, users can specifically override this setting in their project settings.
 
-#### Session timeout kill {.pro-header}
+#### Session timeout kill
+
+{{< tier Workbench >}}
 
 To configure the amount of time to wait before forcefully killing and destroying sessions you can use the `session-timeout-kill-hours` option in the `/etc/rstudio/rsession.conf` file. This allows you to specify how much time should pass before a session is automatically cleaned up. This is the length of time during which a session exists without user input (**regardless of computation status**) allowing you to automatically reclaim temporary disk space used by the session, and to stop its processes and children.
 

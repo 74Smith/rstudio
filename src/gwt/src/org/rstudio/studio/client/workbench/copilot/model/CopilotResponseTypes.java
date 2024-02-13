@@ -14,9 +14,13 @@
  */
 package org.rstudio.studio.client.workbench.copilot.model;
 
+import org.rstudio.core.client.jsonrpc.RpcError;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotTypes.CopilotCompletion;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotTypes.CopilotResponse;
+import org.rstudio.studio.client.workbench.copilot.CopilotUIConstants;
 
+import com.google.gwt.core.client.GWT;
+import elemental2.core.JsNumber;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 import jsinterop.base.JsArrayLike;
@@ -26,6 +30,50 @@ import jsinterop.base.JsArrayLike;
 // Class names should match method names from CopilotServerOperations.java.
 public class CopilotResponseTypes
 {
+   // This is extra metadata added by us; not part of typical Copilot return values.
+   // Used to communicate to the user why the Copilot Agent might not be running.
+   public static class CopilotAgentNotRunningReason
+   {
+      public static String reasonToString(int reason)
+      {
+         if (reason == Unknown)
+         {
+            return constants_.copilotUnknownError();
+         }
+         else if (reason == NotInstalled)
+         {
+            return constants_.copilotNotInstalledError();
+         }
+         else if (reason == DisabledByAdministrator)
+         {
+            return constants_.copilotDisabledByAdministratorError();
+         }
+         else if (reason == DisabledViaProjectPreferences)
+         {
+            return constants_.copilotDisabledViaProjectPreferencesError();
+         }
+         else if (reason == DisabledViaGlobalOptions)
+         {
+            return constants_.copilotDisabledViaGlobalOptionsError();
+         }
+         else if (reason == LaunchError)
+         {
+            return constants_.copilotLaunchError();
+         }
+         else
+         {
+            return constants_.copilotUnknownErrorShort();
+         }
+      }
+      
+      public static int Unknown = 0;
+      public static int NotInstalled = 1;
+      public static int DisabledByAdministrator = 2;
+      public static int DisabledViaProjectPreferences = 3;
+      public static int DisabledViaGlobalOptions = 4;
+      public static int LaunchError = 5;
+   }
+   
    @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
    public static class CopilotResponseMetadata
    {
@@ -87,6 +135,12 @@ public class CopilotResponseTypes
       public String jsonrpc;
       public String id;
       public CopilotStatusResponseResult result;
+      
+      // These aren't part of a normal Copilot status request; we append
+      // this extra information to help report agent launch errors.
+      public JsNumber reason;
+      public RpcError error;
+      public String output;
    }
    
    @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
@@ -108,4 +162,6 @@ public class CopilotResponseTypes
    public static class CopilotGenerateCompletionsResponse extends CopilotResponse
    {
    }
+
+   private static final CopilotUIConstants constants_ = GWT.create(CopilotUIConstants.class);
 }

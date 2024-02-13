@@ -18,15 +18,17 @@
 #include "ServerJobLauncherRpc.hpp"
 
 #include <boost/algorithm/string.hpp>
-
-#include <core/ExponentialBackoff.hpp>
-#include <core/http/AsyncClient.hpp>
-#include <core/http/HeaderCookieConstantsOverlay.hpp>
+#include <unordered_map>
 
 #include <core/DistributedEvents.hpp>
+#include <core/ExponentialBackoff.hpp>
 #include <core/SocketRpc.hpp>
+#include <core/http/AsyncClient.hpp>
+#include <core/http/HeaderCookieConstantsOverlay.hpp>
 #include <core/r_util/RVersionsPosix.hpp>
 #include <core/system/User.hpp>
+
+#include <core/gatekeeper/GateFeatures.hpp>
 #include <server_core/http/ConnectionContext.hpp>
 #include <server_core/sessions/SessionPidToContext.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
@@ -40,6 +42,7 @@
 #include <server/session/ServerSessionRpc.hpp>
 #include <server/session/ServerSessionProxyOverlay.hpp>
 
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 
@@ -79,6 +82,29 @@ typedef boost::function<void(const core::Error & error)> ValidateJobFailureCallb
 StreamMap s_jobStatusListeners;
 StreamMap s_jobOutputListeners;
 StreamMap s_jobResourceUtilizationListeners;
+
+std::unordered_map<std::string, std::string> s_clusterCache;
+boost::mutex s_clusterCacheMutex;
+
+Error getTypeForClusterName(std::string name, std::string& outType)
+{
+   s_clusterCacheMutex.lock();
+
+   Error err = Success();
+   try
+   {
+      outType = s_clusterCache.at(name);
+   }
+   catch(const std::exception& e)
+   {
+      err = Error("NotFound", 1, ERROR_LOCATION);
+      err.addProperty("description", e.what());
+   }
+   
+   s_clusterCacheMutex.unlock();
+
+   return err;
+}
 
 bool getRequestParams(const http::Request& request,
                       std::string* pRpcMethod,
@@ -560,12 +586,46 @@ void launchSession(const std::string& username,
    parseSessionUrl(sessionUrl, &scope, nullptr, nullptr);
    r_util::SessionContext context(username, scope);
 
-   // if we are load balanced, we want to attempt to balance the load based on the balance
-   // strategy specified within the load balancer config - for most clusters this will effectively
-   // do nothing as clusters themselves (like Kubernetes) balance the load automatically - however,
-   // the local plugin for example does not, so this helps to load balance when the plugin is not
-   // intelligent enough to do so itself
-   if (load_balancer::isLoadBalanced())
+   // Get cluster type for load balancing optimization
+   // Revert to attempting to load balance if anything goes wrong
+   bool shouldBalance = true;
+   LaunchParameters launchParams;
+   auto paramIter = jsonRequest.kwparams.find("launch_parameters");
+   if (paramIter != jsonRequest.kwparams.end() &&
+       (*paramIter).getValue().isObject())
+   {
+      error = LaunchParameters::fromJson((*paramIter).getValue().getObject(), &launchParams);
+      if (!error)
+      {
+         std::string clusterType;
+         error = getTypeForClusterName(launchParams.cluster(), clusterType);
+         if (error)
+         {
+            LOG_DEBUG_MESSAGE("Error getting cluster type from cache for cluster: " + launchParams.cluster() +
+                              ". " + error.asString());
+         }
+         else if (clusterType != "Local")
+         {
+            if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution,
+                                              &error))
+            {
+               // It should be impossible to get to this point, because we shouldn't have started up with an invalid configuration,
+               // but just in case we did, we'll log an error and return an error
+               error.addProperty("licenseError", json::errc::InvalidLicense);
+               LOG_ERROR(error);
+               json::setJsonRpcError(error, &response);
+               pConnection->writeResponse();
+               return;
+            }
+            shouldBalance = false;
+            LOG_DEBUG_MESSAGE("Sending job launcher request directly to cluster: " + launchParams.cluster());
+         }
+      }
+   }
+
+   // Clusters like Kubernetes can load balance themselves, so to save ourselves some work we
+   // only attempt to load balance the new session if we're about to use the Local plugin.
+   if (load_balancer::isLoadBalanced() && shouldBalance)
    {
       // load balance this session launch via configured balance strategy
       if (load_balancer::balanceRequest(pConnection, context))
@@ -2418,6 +2478,58 @@ void getSessionPassword(const std::string& username, boost::shared_ptr<core::htt
 }
 
 } // anonymous namespace
+
+void populateClusterCache(core::json::Array& clusters)
+{
+   s_clusterCacheMutex.lock();
+
+   s_clusterCache.clear();
+   for (const json::Value& val : clusters)
+   {
+      const json::Object& cluster = val.getObject();
+
+      std::string name;
+      std::string type;
+      Error err = json::readObject(cluster,
+                                 "name", name,
+                                 "type", type);
+      if (err)
+      {
+         LOG_DEBUG_MESSAGE("Failed to read cluster info for cache: " + err.asString());
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Inserting cluster " + name + " of type " + type + " into cache");
+         s_clusterCache.insert({name, type});
+
+         // This warning is logged in addition to the standard FeatureGate warning to provide
+         // additional context about the specific configuration causing the error
+         if (type != "Local" &&
+             !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution))
+            LOG_WARNING_MESSAGE("Cluster " + name + " of type " + type +
+                                " is not local, and your license does not support off-host"
+                                " execution.");
+      }
+   }
+
+   s_clusterCacheMutex.unlock();
+}
+
+bool hasOnlyLocalClusterType()
+{
+   s_clusterCacheMutex.lock();
+   bool onlyLocal = true;
+   for (const auto& cluster : s_clusterCache)
+   {
+      if (cluster.second != "Local")
+      {
+         onlyLocal = false;
+         break;
+      }
+   }
+   s_clusterCacheMutex.unlock();
+   return onlyLocal;
+}
 
 bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                         json::JsonRpcRequest* pOutRequest)

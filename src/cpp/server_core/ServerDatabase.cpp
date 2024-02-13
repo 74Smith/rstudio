@@ -28,6 +28,7 @@
 #include <core/RegexUtils.hpp>
 #include <core/Settings.hpp>
 #include <core/system/Environment.hpp>
+#include <core/system/PosixSystem.hpp>
 #include <core/system/Process.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Xdg.hpp>
@@ -66,9 +67,10 @@ constexpr const char* kConnectionPoolSize = "pool-size";
 // environment variables
 constexpr const char* kDatabaseMigrationsPathEnvVar = "RS_DB_MIGRATIONS_PATH";
 
-// misc constants
+// Choosing a modest pool size as the db usage of rserver is not high enough to
+// justify anything larger and with 20 a cluster of 5 nodes hits the postgres default limit of 100.
 constexpr const size_t kDefaultMinPoolSize = 4;
-constexpr const size_t kDefaultMaxPoolSize = 20;
+constexpr const size_t kDefaultMaxPoolSize = 6;
 constexpr const int kDefaultNodeCheckinMinutes = 5;
 constexpr const int kMinimumSupportedPostgreSqlMajorVersion = 11;
 
@@ -299,7 +301,7 @@ Error readOptions(const std::string& databaseConfigFile,
    if (optionsFile.exists() && checkConfFilePermissions)
    {
       // the database configuration file can potentially contain sensitive information
-      // log a warning if permissions are too lax
+      // attempt to update the permissions and log a warning if permissions are too lax
       FileMode fileMode;
       Error error = optionsFile.getFileMode(fileMode);
       if (error)
@@ -315,8 +317,33 @@ Error readOptions(const std::string& databaseConfigFile,
              fileMode != FileMode::USER_READ_WRITE)
          {
             LOG_WARNING_MESSAGE("The database configuration file " + optionsFile.getAbsolutePath() +
-                                " has unrestrictive permissions. Please ensure that the file has"
-                                " only user read/write permissions (600) if it contains sensitive information");
+                                " has unrestrictive permissions. Posit Workbench will attempt to"
+                                " change the file permissions to 600 to protect sensitive information");
+            // ensure the config file has root ownership and correct file permissions
+            error = optionsFile.changeFileMode(FileMode::USER_READ_WRITE);
+            if (error)
+               LOG_WARNING_MESSAGE("Unable to change the file permissions for " +
+                                   optionsFile.getAbsolutePath() + " - please ensure that the file has " +
+                                   "only user read/write permissions (600) if it contains sensitive information");
+         }
+
+         if (core::system::realUserIsRoot())
+         {
+            system::User rootUser;
+            error = system::User::getUserFromIdentifier(UidType(0), rootUser);
+            bool logOwnershipWarning = false;
+            if (error)
+               logOwnershipWarning = true;
+   
+            error = optionsFile.changeOwnership(rootUser);
+            if (error)
+               logOwnershipWarning = true;
+            
+            if (logOwnershipWarning)
+               LOG_WARNING_MESSAGE("Failed attempt to update ownership of database configuration file " +
+                                   optionsFile.getAbsolutePath() + " to root user: " + error.getMessage() +
+                                   " - please ensure that the file owner is root if it contains" +
+                                   " sensitive information");
          }
       }
    }

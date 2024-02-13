@@ -3,12 +3,14 @@
     "buttonOk": "OK",
     "buttonCancel": "Cancel",
     "buttonBrowse": "Browse...",
+    "buttonDownloadR": "Download R...",
     "unknownErrorOccurred": "An unknown error occurred.",
     "workingOnIt": "Working on it...",
     "buttonYes": "Yes",
     "buttonNo": "No",
     "buttonQuit": "Quit",
-    "noFileSelected": "No file selected"
+    "noFileSelected": "No file selected",
+    "allFiles": "All Files"
   },
   "imgAlt": {
     "dialogQuestion": "Question Mark Icon",
@@ -48,6 +50,17 @@
     "renderingEngineChangedMessage": "The rendering engine has been changed.\nPlease restart RStudio for these changes to take effect.",
     "rLaunchFailedTitle": "Error Loading R",
     "rLaunchFailedMessage": "An error occurred while attempting to load the selected version of R. Please select a different R installation."
+  },
+  "detectRosetta": {
+    "checkFailedTitle": "Rosetta Check Failed",
+    "checkFailedMessage": "Something went wrong while detecting your Rosetta installation.",
+    "checkFailedDetail": "Please reopen RStudio to try again.",
+    "installWarningTitle": "Rosetta is not Installed",
+    "installWarningMessage": "Rosetta is not installed on your machine. You may experience issues running RStudio.",
+    "installWarningDetail": "To avoid these issues, please install Rosetta and reopen RStudio.",
+    "installWarningMoreInfo": "More Information",
+    "installWarningRemindLater": "Remind Me Later",
+    "installWarningDoNotRemind": "Don't Remind Me Again"
   },
   "uiFolder": {
     "chooseRExecutable": "Choose R Executable",

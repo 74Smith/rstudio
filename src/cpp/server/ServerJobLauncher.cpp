@@ -47,6 +47,7 @@
 #include <core/SocketRpc.hpp>
 #include <server_core/launcher/LauncherConstants.hpp>
 
+#include <server/gatekeeper/FeatureGating.hpp>
 #include <server/jupyter/Jupyter.hpp>
 #include <server/vscode/VSCode.hpp>
 #include <server/ServerConstants.hpp>
@@ -77,6 +78,7 @@
 #include "ServerPyVersions.hpp"
 #include "openid_auth/TokenStore.hpp"
 #include "ServerMetrics.hpp"
+#include "server-config.h"
 
 #define kPrivateKey                "pk"
 #define kLauncherMountsFile        "launcher-mounts"
@@ -361,6 +363,7 @@ Error parseLauncherMount(int lineNumber,
                          JobTypeScope* pJobScope,
                          WorkbenchScope* pWorkbenchScope,
                          std::string* pCluster,
+                         std::vector<std::string>* groups,
                          rstudio::job_launcher::impls::Mount* pMount)
 {
    using namespace rstudio::job_launcher::impls;
@@ -409,6 +412,19 @@ Error parseLauncherMount(int lineNumber,
    pMount->mountPath = mountPath;
    pMount->readOnly = readOnly;
 
+   auto groupString = getField(fields, "Groups");
+   if (!groupString.empty())
+   {
+      // Split groups string into individual group names.
+      boost::split(*groups, groupString, boost::is_any_of(","));
+      // Trim off leading and trailing whitespace.
+      for (auto& grp : *groups) {
+         boost::algorithm::trim(grp);
+
+         std::sort(groups->begin(), groups->end()); // When we process this later it needs to be sorted.}
+      }
+   }
+
    if (boost::iequals(mountType, "host"))
    {
       std::string path = getField(fields, "Path");
@@ -418,6 +434,7 @@ Error parseLauncherMount(int lineNumber,
                             "Path must be specified for 'Host' mounts to indicate where the data source lives",
                             ERROR_LOCATION);
       }
+
       pMount->mountSource = MountSource(HostMount(path));
    }
    else if (boost::iequals(mountType, "nfs"))
@@ -570,12 +587,13 @@ Error parseLauncherMountsFile(const FilePath& mountsFile)
        WorkbenchScope workbenchScope;
        std::string cluster;
        Mount mount;
+       std::vector<std::string> groups;
 
-       Error error = parseLauncherMount(lineNumber, mountEntry, &jobScope, &workbenchScope, &cluster, &mount);
+       Error error = parseLauncherMount(lineNumber, mountEntry, &jobScope, &workbenchScope, &cluster, &groups, &mount);
        if (error)
           return error;
 
-       s_mounts.push_back({jobScope, workbenchScope, cluster, mount});
+       s_mounts.push_back({ jobScope, workbenchScope, cluster, mount, groups });
        return Success();
     });
 
@@ -1023,11 +1041,51 @@ void transformEnvVar(
 }
 
 
+Error validateGatedFeatureConfigurations()
+{
+   Error error;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+   {
+      // if off-host execution is not allowed, then the following options should not be set
+      bool invalidConfig = false;
+      if (!getServerStringOption(kLauncherSessionsContainerImage).empty())
+      {
+         LOG_WARNING_MESSAGE("The server is configured to use a session container image, but"
+                             " off-host execution is not supported by the license. "
+                             "Please remove the " kLauncherSessionsContainerImage
+                             " option from rserver.conf.");
+         invalidConfig = true;
+      }
+      if (getServerBoolOption(kLauncherSessionsContainerRunAsRoot))
+      {
+         LOG_WARNING_MESSAGE("The server is configured to run launcher session containers as root,"
+                             " but off-host execution is not supported by the license."
+                             " Please remove " kLauncherSessionsContainerRunAsRoot
+                             " from rserver.conf or set " kLauncherSessionsContainerRunAsRoot "=0");
+         invalidConfig = true;
+      }
+      if (invalidConfig)
+         return error;
+   }
+   return Success();
+}
+
 Error parseLauncherSessionsContainerImages()
 {
    std::string imagesStr = getServerStringOption(kLauncherSessionsContainerImages);
    if (!imagesStr.empty())
+   {
       boost::algorithm::split(s_sessionContainerImages, imagesStr, boost::is_any_of(","));
+      Error error;
+      if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+      {
+         LOG_WARNING_MESSAGE("The server is configured to run launcher session containers, but"
+                             " off-host execution is not supported by the license. "
+                             "Please remove the " kLauncherSessionsContainerImages
+                             " option from rserver.conf.");
+         return error;
+      }
+   }
    return Success();
 }
 
@@ -1035,7 +1093,12 @@ Error parseAdhocJobsContainerImages()
 {
    std::string imagesStr = getServerStringOption(kLauncherAdhocJobsContainerImages);
    if (!imagesStr.empty())
+   {
       boost::algorithm::split(s_adhocJobContainerImages, imagesStr, boost::is_any_of(","));
+      Error error;
+      if (!gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+         return error;
+   }
    return Success();
 }
 
@@ -1129,6 +1192,22 @@ void applyConfiguredMounts(JobTypeScope jobScope,
                            WorkbenchScope workbenchScope,
                            rstudio::job_launcher::impls::Job* pJob)
 {
+   // Look up groups for user submitting the job.
+   // Used to filter out host mounts based on group membership.
+   std::vector<group::Group> groups;
+   auto error = group::userGroups(pJob->user, &groups);
+   std::vector<std::string> groupNames;
+   if (!error)
+   {
+      std::transform(groups.begin(), groups.end(), std::back_inserter(groupNames), [](const group::Group& grp) {return grp.name;});
+      std::sort(groupNames.begin(), groupNames.end());
+   }
+   else
+   {
+      LOG_WARNING_MESSAGE("Unable to retrieve group membership for user " + pJob->user + ": " + error.asString() + ". "
+         + "Any launcher-mounts entry with Groups defined won't be configured for this user.");
+   }
+
    for (const auto& mountEntry : s_mounts)
    {
       JobTypeScope mountJobScope = mountEntry.jobScope;
@@ -1155,6 +1234,22 @@ void applyConfiguredMounts(JobTypeScope jobScope,
       // filter mount application based on cluster (if applicable)
       if (!cluster.empty() && pJob->cluster != cluster)
          continue;
+
+      // filter mount application based on user/group setting (if applicable)
+      if (!mountEntry.groups.empty())
+      {
+         // Look up which groups should get this mount against groups that the submitting user belongs to.
+         // If there's at least one overlap, continue processing this mount. Else skip to the next one.
+         // This assumes that both inputs are already sorted.
+         // MountEntry ones are sorted when reading from launcher-mounts at startup.
+         // Groupname ones are sorted above.
+         std::vector<std::string> matchedGroups;
+         std::set_intersection(groupNames.begin(), groupNames.end(), mountEntry.groups.begin(), mountEntry.groups.end(), std::back_inserter(matchedGroups));
+
+         if (matchedGroups.empty())
+            continue;
+
+      }
 
       rstudio::job_launcher::impls::Mount copy = mount;
       transformMount(pJob->user, &copy);
@@ -1480,6 +1575,17 @@ Error setProfile(const std::string& sessionUrl,
       }
 
       pProfile->config.args = args;
+
+      // Identify to Databricks that requests are coming from Jupyter on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT",
+                           "posit-workbench-jupyter/" RSTUDIO_VERSION));
+      }
+
       return Success();
    }
 
@@ -1581,6 +1687,16 @@ Error setProfile(const std::string& sessionUrl,
          boost::algorithm::to_lower(hashedPassword);
          LOG_DEBUG_MESSAGE("Providing vscode hashed password: " + hashedPassword + " for password: " + password);
          pProfile->config.environment.push_back({"HASHED_PASSWORD", hashedPassword});
+      }
+
+      // Identify to Databricks that requests are coming from VSCode on
+      // Workbench, not RStudio (the default) -- but only when there is no
+      // global user-agent set for all sessions.
+      if (system::getenv("SPARK_CONNECT_USER_AGENT").empty())
+      {
+         pProfile->config.environment.push_back(
+            std::make_pair("SPARK_CONNECT_USER_AGENT",
+                           "posit-workbench-vscode/" RSTUDIO_VERSION));
       }
 
       return Success();
@@ -1696,7 +1812,6 @@ void constructJob(const std::string& sessionUrl,
          std::string notebookName = sessionUrl.substr(pos + notebookUrl.size());
          pJob->tags.push_back(kLauncherJupyterNotebookTag ":" + notebookName);
       }
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = jupyter::options().jupyterExe();
       if (execCommand != "") {
@@ -1708,7 +1823,6 @@ void constructJob(const std::string& sessionUrl,
    {
       pJob->tags.push_back(kLauncherVSCodeSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
-      pJob->environment = profile.config.environment;
 
       std::string execCommand = vscode::options().exe();
       if (execCommand != "") {
@@ -1904,8 +2018,9 @@ void constructJob(const std::string& sessionUrl,
       }
    }
 
-   // Support for injecting AWS web identities into RStudio Pro sessions.
-   if (!launchParams.awsRoleArn().empty() && (!isJupyter && !isVSCode))
+   // Support for injecting AWS web identities into RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.awsRoleArn().empty() && !isJupyter)
    {
       // Enforce that this user actually has access to this role.
       json::Object identity;
@@ -1939,7 +2054,44 @@ void constructJob(const std::string& sessionUrl,
                                 " when launching session");
          }
       }
+   }
 
+   // Ensure that the RS_PORT_TOKEN environment variable (if set) is also
+   // written into the job's environment variables as we rely on looking it up
+   // when proxying Jupyter and VS Code content.
+   for (const auto& it : profile.config.environment)
+   {
+      if (it.first == kPortTokenEnvVar)
+      {
+         pJob->environment.push_back(std::make_pair(it.first, it.second));
+         break;
+      }
+   }
+
+   // Support for setting the Databricks instance for RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.databricksInstance().empty() && !isJupyter)
+   {
+      pJob->args.push_back("--databricks-instance");
+      pJob->args.push_back(launchParams.databricksInstance());
+   }
+
+   // Support for setting the Snowflake account for RStudio Pro and VS Code
+   // sessions.
+   if (!launchParams.snowflakeAccount().empty() && !isJupyter)
+   {
+      pJob->args.push_back("--snowflake-account");
+      pJob->args.push_back(launchParams.snowflakeAccount());
+      pJob->args.push_back("--snowflake-role");
+      pJob->args.push_back(launchParams.snowflakeRole());
+   }
+
+   // Some auth-related features write credential files into a "runtime"
+   // directory.
+   if (!launchParams.awsRoleArn().empty() ||
+       !launchParams.databricksInstance().empty() ||
+       !launchParams.snowflakeAccount().empty())
+   {
       pJob->args.push_back("--runtime-dir");
       pJob->args.push_back("/tmp/" + user.getUsername() + "/posit-workbench");
    }
@@ -2143,6 +2295,42 @@ std::string getEditorFromJob(const rstudio::job_launcher::impls::JobPtr& pJob)
       return "rstudio-pro";
 
    return "";
+}
+
+void initializeClusterCache(const std::string& username)
+{
+   auto onError = [](const Error& error)
+   {
+      LOG_DEBUG_MESSAGE("Error occurred getting cluster info: " + error.asString());
+   };
+   auto onComplete = [=](const json::Object& info)
+   {
+      json::Array clusters;
+      json::Object version;
+
+      Error error = json::readObject(info,
+                                     "clusters", clusters,
+                                     "version", version);
+      if (error)
+      {
+         onError(error);
+         return;
+      }
+
+      rpc::populateClusterCache(clusters);
+
+      if (!rpc::hasOnlyLocalClusterType() &&
+          !gatekeeper::isFeatureAllowed(core::gatekeeper::OffHostExecution, &error))
+      {
+         // because it's not possible to validate the cluster types until after the module has been
+         // initialized, we need to send a singal to kill the server here rather than returning an
+         // error
+         LOG_ERROR(error);
+         core::system::sendSignalToSelf(core::system::SigTerm);
+      }
+   };
+
+   launcherClient()->getInfo(username, onComplete, onError);
 }
 
 Error sendJobSessionRequest(const http::Request& request,
@@ -2437,6 +2625,11 @@ Error initialize()
       return error;
    }
 
+   // validate that we haven't configured any settings not supported by our license
+   error = validateGatedFeatureConfigurations();
+   if (error)
+      return error;
+
    // parse allowed container images
    error = parseLauncherSessionsContainerImages();
    if (error)
@@ -2467,6 +2660,8 @@ Error initialize()
       // and without it, various launcher features will not work correctly
       ensureServerUserIsLauncherAdmin();
    }
+
+   initializeClusterCache(options().serverUser());
 
    return Success();
 }

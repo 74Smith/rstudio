@@ -49,6 +49,22 @@
 
 #include "session-config.h"
 
+#ifdef _WIN32
+# define kPandocExe "pandoc.exe"
+#else
+# define kPandocExe "pandoc"
+#endif
+
+#if defined(_WIN32)
+# define kQuartoArch "x86_64"
+#elif defined(__aarch64__)
+# define kQuartoArch "aarch64"
+#elif defined(__amd64__)
+# define kQuartoArch "x86_64"
+#else
+# error "unknown or unsupported platform architecture"
+#endif
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -127,6 +143,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description git("git");
    options_description user("user");
    options_description copilot("copilot");
+   options_description databricks("databricks");
    options_description misc("misc");
    std::string saveActionDefault;
    int sameSite;
@@ -137,7 +154,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
                       &session, &allow, &r, &limits, &external, &git, &user, &copilot, &misc,
                       &saveActionDefault, &sameSite, &sessionPortRange);
 
-   addOverlayOptions(&misc, &www);
+   addOverlayOptions(&misc, &www, &databricks);
 
    optionsDesc.commandLine.add(verify);
    optionsDesc.commandLine.add(version);
@@ -155,6 +172,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.commandLine.add(git);
    optionsDesc.commandLine.add(user);
    optionsDesc.commandLine.add(copilot);
+   optionsDesc.commandLine.add(databricks);
    optionsDesc.commandLine.add(misc);
 
    // define groups included in config-file processing
@@ -169,6 +187,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    optionsDesc.configFile.add(external);
    optionsDesc.configFile.add(user);
    optionsDesc.configFile.add(copilot);
+   optionsDesc.configFile.add(databricks);
    optionsDesc.configFile.add(misc);
 
    // read configuration
@@ -199,10 +218,11 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
       return ProgramStatus::exitFailure();
    }
    
-#ifdef RSTUDIO_DESKTOP
    // allow copilot to be enabled by default in RStudio Desktop
-   copilotEnabled_ = true;
-#endif
+   if (programMode_ == kSessionProgramModeDesktop)
+   {
+      copilotEnabled_ = true;
+   }
 
    // compute program identity
    programIdentity_ = "rsession-" + userIdentity_;
@@ -651,12 +671,15 @@ void Options::resolvePandocPath(const FilePath& resourcePath,
 {
    if (*pPath == kDefaultPandocPath && programMode() == kSessionProgramModeDesktop)
    {
-      FilePath path = macBinaryPath(resourcePath, "quarto/bin/tools");
-      *pPath = path.getAbsolutePath();
+      FilePath toolsPath = macBinaryPath(resourcePath, "quarto/bin/tools");
+      FilePath archPath = toolsPath.completeChildPath(kQuartoArch);
+      *pPath = (archPath.exists() ? archPath : toolsPath).getAbsolutePath();
    }
    else
    {
-      resolvePath(resourcePath, pPath);
+      FilePath resolvedPath = resourcePath.completePath(*pPath);
+      FilePath archPath = resolvedPath.completeChildPath(kQuartoArch);
+      *pPath = (archPath.exists() ? archPath : resolvedPath).getAbsolutePath();
    }
 }
 
@@ -713,7 +736,12 @@ void Options::resolvePostbackPath(const FilePath& resourcePath,
 void Options::resolvePandocPath(const FilePath& resourcePath,
                                   std::string* pPath)
 {
-   resolvePath(resourcePath, pPath);
+   // pandoc might be an architecture-specific sub-directory, to handle that
+   FilePath resolvedPath = resourcePath.completePath(*pPath);
+   FilePath candidatePath = resolvedPath.completeChildPath(kQuartoArch).completeChildPath(kPandocExe);
+   if (!candidatePath.exists())
+      candidatePath = resolvedPath.completeChildPath(kPandocExe);
+   *pPath = candidatePath.getParent().getAbsolutePath();
 }
 
 void Options::resolveQuartoPath(const FilePath& resourcePath,
@@ -726,7 +754,7 @@ void Options::resolveNodePath(const FilePath& resourcePath,
                               std::string* pPath)
 {
 #if defined(__linux__) && !defined(RSTUDIO_PACKAGE_BUILD)
-   FilePath dependenciesPath = resourcePath.completePath("../../dependencies/common/node/16.14.0");
+   FilePath dependenciesPath = resourcePath.completePath("../../dependencies/common/node/18.18.2");
    resolvePath(dependenciesPath, pPath);
 #else
    resolvePath(resourcePath, pPath);

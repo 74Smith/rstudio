@@ -386,7 +386,7 @@ public interface UserPrefsAccessorConstants extends Constants {
    String codeCompletionEnum_never();
    @DefaultStringValue("When triggered ($, ::)")
    String codeCompletionEnum_triggered();
-   @DefaultStringValue("Manually (tab)")
+   @DefaultStringValue("Manually (Tab, Ctrl + Space)")
    String codeCompletionEnum_manual();
 
    /**
@@ -400,7 +400,7 @@ public interface UserPrefsAccessorConstants extends Constants {
    String codeCompletionOtherEnum_always();
    @DefaultStringValue("When triggered")
    String codeCompletionOtherEnum_triggered();
-   @DefaultStringValue("Manually (ctrl+space)")
+   @DefaultStringValue("Manually (Ctrl+Space)")
    String codeCompletionOtherEnum_manual();
 
    /**
@@ -434,6 +434,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String showFunctionSignatureTooltipsTitle();
    @DefaultStringValue("Whether to show function signature tooltips during autocompletion.")
    String showFunctionSignatureTooltipsDescription();
+
+   /**
+    * Whether a data preview is shown in the autocompletion help popup for datasets and values.
+    */
+   @DefaultStringValue("Show data preview in autocompletion help popup")
+   String showDataPreviewTitle();
+   @DefaultStringValue("Whether a data preview is shown in the autocompletion help popup for datasets and values.")
+   String showDataPreviewDescription();
 
    /**
     * Whether to show diagnostic messages (such as syntax and usage errors) for R code as you type.
@@ -814,6 +822,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String defaultProjectLocationTitle();
    @DefaultStringValue("The directory path under which to place new projects by default.")
    String defaultProjectLocationDescription();
+
+   /**
+    * The default directory to use in file dialogs when opening a project.
+    */
+   @DefaultStringValue("Default open project location")
+   String defaultOpenProjectLocationTitle();
+   @DefaultStringValue("The default directory to use in file dialogs when opening a project.")
+   String defaultOpenProjectLocationDescription();
 
    /**
     * Whether to echo R code when sourcing it.
@@ -1506,14 +1522,6 @@ public interface UserPrefsAccessorConstants extends Constants {
    String cleanBeforeInstallDescription();
 
    /**
-    * Whether to use Internet2 for networking on R for Windows.
-    */
-   @DefaultStringValue("")
-   String useInternet2Title();
-   @DefaultStringValue("Whether to use Internet2 for networking on R for Windows.")
-   String useInternet2Description();
-
-   /**
     * Whether to use secure downloads when fetching R packages.
     */
    @DefaultStringValue("Download R packages securely")
@@ -2008,6 +2016,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String uiLanguageDescription();
 
    /**
+    * Hide desktop menu bar until Alt key is pressed.
+    */
+   @DefaultStringValue("Auto hide menu bar")
+   String autohideMenubarTitle();
+   @DefaultStringValue("Hide desktop menu bar until Alt key is pressed.")
+   String autohideMenubarDescription();
+
+   /**
     * Whether RStudio Desktop will use the operating system's native File and Message dialog boxes.
     */
    @DefaultStringValue("Use native file and message dialog boxes")
@@ -2062,6 +2078,34 @@ public interface UserPrefsAccessorConstants extends Constants {
    String copilotCompletionsDelayTitle();
    @DefaultStringValue("The delay (in milliseconds) before GitHub Copilot completions are requested after the cursor position has changed.")
    String copilotCompletionsDelayDescription();
+
+   /**
+    * Control the behavior of the Tab key when both Copilot code suggestions and RStudio code completions are visible.
+    */
+   @DefaultStringValue("Pressing Tab key will prefer inserting:")
+   String copilotTabKeyBehaviorTitle();
+   @DefaultStringValue("Control the behavior of the Tab key when both Copilot code suggestions and RStudio code completions are visible.")
+   String copilotTabKeyBehaviorDescription();
+   @DefaultStringValue("Copilot Suggestion")
+   String copilotTabKeyBehaviorEnum_suggestion();
+   @DefaultStringValue("Code Completion")
+   String copilotTabKeyBehaviorEnum_completions();
+
+   /**
+    * When enabled, RStudio will index project files with GitHub Copilot.
+    */
+   @DefaultStringValue("Index project files with GitHub Copilot")
+   String copilotIndexingEnabledTitle();
+   @DefaultStringValue("When enabled, RStudio will index project files with GitHub Copilot.")
+   String copilotIndexingEnabledDescription();
+
+   /**
+    * User-provided name for the currently opened R project.
+    */
+   @DefaultStringValue("")
+   String projectNameTitle();
+   @DefaultStringValue("User-provided name for the currently opened R project.")
+   String projectNameDescription();
 
 
 

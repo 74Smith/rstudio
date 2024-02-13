@@ -16,10 +16,6 @@ package org.rstudio.core.client;
 
 import java.util.List;
 
-import com.google.gwt.user.client.Window;
-import com.google.gwt.user.client.ui.Focusable;
-
-import com.google.gwt.core.client.GWT;
 import org.rstudio.core.client.widget.CanFocus;
 import org.rstudio.core.client.widget.DialogBuilder;
 import org.rstudio.core.client.widget.FocusHelper;
@@ -28,6 +24,10 @@ import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.core.client.widget.ProgressOperation;
 import org.rstudio.core.client.widget.ProgressOperationWithInput;
 import org.rstudio.studio.client.common.GlobalDisplay;
+
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.user.client.Window;
+import com.google.gwt.user.client.ui.Focusable;
 
 public abstract class MessageDisplay
 {
@@ -129,11 +129,28 @@ public abstract class MessageDisplay
    protected abstract DialogBuilder createDialog(int type,
                                                  String caption,
                                                  String message);
+   
+   protected abstract DialogBuilder createDialog(int type,
+                                                 String caption,
+                                                 String message,
+                                                 DialogOptions options);
+   
 
-   public void showMessage(int type, String caption, String message)
+   public void showMessage(int type,
+                           String caption,
+                           String message)
    {
       createDialog(type, caption, message).showModal();
    }
+   
+   public void showMessage(int type,
+                           String caption,
+                           String message,
+                           DialogOptions options)
+   {
+      createDialog(type, caption, message, options).showModal();
+   }
+   
 
    public void showMessage(int type,
                            String caption,
@@ -179,6 +196,37 @@ public abstract class MessageDisplay
       .showModal();
    }
 
+   public void showMessage(int type,
+                           String caption,
+                           String message,
+                           String urlLabel,
+                           String url,
+                           Operation dismissed)
+   {
+      createDialog(type, caption, message)
+         .addLink(urlLabel, url)
+         .addButton(constants_.okayLabel(), ElementIds.DIALOG_OK_BUTTON, dismissed)
+         .showModal();
+   }
+ 
+   /**
+    * Show a messagebox with a clickable URL shown below the message text. The
+    * link will open in a new tab (e.g. target=_blank). 
+    *
+    * This mode is only supported for RStudio Server; on Desktop the link will not 
+    * be shown in the dialog.
+    */
+   public void showMessage(int type,
+                           String caption,
+                           String message,
+                           String urlLabel,
+                           String url)
+   {
+      createDialog(type, caption, message)
+         .addLink(urlLabel, url)
+         .showModal();
+   }
+ 
    public void showYesNoMessage(int type,
                                 String caption,
                                 String message,
@@ -307,6 +355,7 @@ public abstract class MessageDisplay
 
    public void showErrorMessage(String caption, String message)
    {
+      if (message.isEmpty()) { return; }
       createDialog(MSG_ERROR, caption, message).showModal();
    }
 
@@ -314,6 +363,11 @@ public abstract class MessageDisplay
                                 String message,
                                 Operation dismissed)
    {
+      if (message.isEmpty())
+      {
+         dismissed.execute();
+         return; 
+      }
       createDialog(MSG_ERROR, caption, message)
             .addButton(constants_.okayLabel(), ElementIds.DIALOG_OK_BUTTON, dismissed)
             .showModal();
@@ -323,6 +377,7 @@ public abstract class MessageDisplay
                                 String message,
                                 Focusable focusAfter)
    {
+      if (message.isEmpty()) { return; }
       showMessage(MSG_ERROR, caption, message, focusAfter);
    }
 
@@ -330,6 +385,7 @@ public abstract class MessageDisplay
                                 String message,
                                 CanFocus focusAfter)
    {
+      if (message.isEmpty()) { return; }
       showMessage(MSG_ERROR, caption, message, focusAfter);
    }
 

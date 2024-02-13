@@ -47,6 +47,7 @@ set(SERVER_SOURCE_FILES
    ServerREnvironment.cpp
    ServerXdgVars.cpp
    auth/ServerAuthHandler.cpp
+   auth/ServerAuthHandlerOverlay.cpp
    auth/ServerAuthCommon.cpp
    auth/ServerSecureUriHandler.cpp
    auth/ServerValidateUser.cpp
@@ -89,6 +90,19 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    ServerJobLauncherParams.cpp
    auth/ServerAuthHandlerOverlay.cpp
    auth/ServerLoginStateStore.cpp
+   databricks/ServerDatabricksAuth.cpp
+   databricks/DatabricksConfig.cpp
+   gatekeeper/FeatureGating.cpp
+   gatekeeper/Gatekeeper.cpp
+   gatekeeper/feature_gates/FeatureGate.cpp
+   gatekeeper/feature_gates/AuditRConsoleGate.cpp
+   gatekeeper/feature_gates/AuditRSessionsGate.cpp
+   gatekeeper/feature_gates/DatabricksGate.cpp
+   gatekeeper/feature_gates/DelegatedCredentialsGate.cpp
+   gatekeeper/feature_gates/GraphiteGate.cpp
+   gatekeeper/feature_gates/LoadBalancingGate.cpp
+   gatekeeper/feature_gates/MonitorGate.cpp
+   gatekeeper/feature_gates/OffHostExecutionGate.cpp
    google_auth/AccountsMapping.cpp
    google_auth/ServerGoogleOAuth.cpp
    job_launcher/Job.cpp
@@ -110,11 +124,14 @@ set(SERVER_SOURCE_FILES ${SERVER_SOURCE_FILES}
    openid_auth/OAuthUtils.cpp
    openid_auth/ServerOpenIDAuth.cpp
    openid_auth/TokenStore.cpp
+   snowflake/ServerSnowflakeAuth.cpp
    user_service/AuthTokenStore.cpp
    user_service/NssConfig.cpp
+   user_service/ScimClient.cpp
    user_service/UserService.cpp
    user_service/UserServiceProcessOptions.cpp
    user_service/UserServiceRpc.cpp
+   user_service/TokenFile.cpp
    saml_auth/ServerSAMLAuth.cpp
    vscode/VSCode.cpp
    vscode/VSCodeOptions.cpp
@@ -436,14 +453,18 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
      ServerDatabaseMigrationTests.cpp
      ServerEnvVarsTests.cpp
      auth/ServerLoginStateStoreTests.cpp
+     databricks/DatabricksConfigTests.cpp
+     gatekeeper/GatekeeperTests.cpp
      jupyter/JupyterTests.cpp
      openid_auth/OAuthRedirectHandlerTests.cpp
      openid_auth/OAuthUtilsTests.cpp
      openid_auth/TokenStoreTests.cpp
      user_service/AuthTokenStoreTests.cpp
      user_service/NssConfigTests.cpp
+     user_service/ScimClientTests.cpp
      user_service/UserServiceProcessOptionsTests.cpp
      user_service/UserServiceRpcTests.cpp
+     user_service/TokenFileTests.cpp
      vscode/VSCodeTests.cpp
   )
 

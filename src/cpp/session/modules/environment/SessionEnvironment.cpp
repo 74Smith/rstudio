@@ -18,11 +18,14 @@
 
 #include <algorithm>
 
+#include <boost/container/flat_map.hpp>
+
 #include <core/Exec.hpp>
 #include <core/RecursionGuard.hpp>
 #include <core/system/LibraryLoader.hpp>
 
 #define INTERNAL_R_FUNCTIONS
+#include <r/RHelpers.hpp>
 #include <r/RJson.hpp>
 #include <r/RSexp.hpp>
 #include <r/RExec.hpp>
@@ -55,6 +58,8 @@ namespace session {
 namespace modules { 
 namespace environment {
 
+namespace {
+
 // which language is currently active on the front-end? this state is
 // synchronized between client and server so that we can tell when to
 // active environment monitors for different languages
@@ -78,7 +83,12 @@ bool s_browserActive = false;
 // has undesirable side effects.
 bool s_monitoring = true;
 
-namespace {
+// whether or not the global environment can safely be serialized
+bool s_isGlobalEnvironmentSerializable = true;
+
+// whether or not particular objects can be safely serialized
+using SerializationCache = boost::container::flat_map<SEXP, bool>;
+SerializationCache s_serializationCache;
 
 // by default, use regular 'INTEGER' accessor; 'INTEGER_OR_NULL' will be loaded
 // if provided by this version of R
@@ -114,6 +124,119 @@ public:
 private:
    int& counter_;
 };
+
+bool isCompactRowNames(SEXP rowNamesInfoSEXP)
+{
+   return
+         TYPEOF(rowNamesInfoSEXP) == INTSXP &&
+         r::sexp::length(rowNamesInfoSEXP) == 2 &&
+         INTEGER(rowNamesInfoSEXP)[0] == NA_INTEGER;
+}
+
+bool isSerializableImpl(SEXP valueSEXP)
+{
+   // Check for SEXP types that we know can be safely serialized.
+   switch (TYPEOF(valueSEXP))
+   {
+   
+   // Assume that promises can be safely serialized.
+   // (We just want to avoid evaluating them here.)
+   case PROMSXP:
+      return true;
+      
+   // Assume that functions can be serialized.
+   // Technically, a function's closure _could_ contain arbitrary objects,
+   // which might not be serializable, but that should be exceedingly rare.
+   case CLOSXP:
+      return true;
+      
+   }
+   
+   // Check for SEXP types that we know cannot be safely serialized.
+   switch (TYPEOF(valueSEXP))
+   {
+   
+   // External pointers and weak references cannot be serialized.
+   case EXTPTRSXP:
+   case WEAKREFSXP:
+      return false;
+      
+   }
+   
+   // Assume base environments can be serialized.
+   if (valueSEXP == R_BaseEnv || valueSEXP == R_BaseNamespace)
+      return true;
+   
+   if (TYPEOF(valueSEXP) == ENVSXP)
+   {
+      // Assume package environments + namespaces can be serialized.
+      if (R_IsNamespaceEnv(valueSEXP) || R_IsPackageEnv(valueSEXP))
+         return true;
+   }
+   
+   // Check for 'known-safe' object classes.
+   auto safeClasses = { "data.frame", "grf", "igraph" };
+   for (auto&& safeClass : safeClasses)
+      if (Rf_inherits(valueSEXP, safeClass))
+         return true;
+   
+   // Check for 'known-unsafe' object classes.
+   auto unsafeClasses = { "ArrowObject", "DBIConnection", "python.builtin.object" };
+   for (auto&& unsafeClass : unsafeClasses)
+      if (Rf_inherits(valueSEXP, unsafeClass))
+         return false;
+   
+   // Assume other objects can be serialized.
+   return true;
+}
+
+bool isSerializable(SEXP valueSEXP)
+{
+   // An object is serializable if it is not, or does not contain, any non-serializable objects.
+   return !r::recursiveFind(valueSEXP, [&](SEXP elSEXP)
+   {
+      return !isSerializableImpl(elSEXP);
+   });
+}
+
+bool isGlobalEnvironmentSerializable()
+{
+   // Start building a new cache of serialized object state.
+   SerializationCache newCache;
+   
+   // Flag tracking whether we found an object which cannot be serialized.
+   bool allValuesSerializable = true;
+   
+   // Iterate over values in the global environment, and compute whether they can be serialized.
+   SEXP hashTableSEXP = HASHTAB(R_GlobalEnv);
+   R_xlen_t n = Rf_xlength(hashTableSEXP);
+   for (R_xlen_t i = 0; i < n; i++)
+   {
+      SEXP frameSEXP = VECTOR_ELT(hashTableSEXP, i);
+      for (; frameSEXP != R_NilValue; frameSEXP = CDR(frameSEXP))
+      {
+         // Compute whether the value can be serialized.
+         // If we already have a cached value from a prior computation, use it.
+         //
+         // TODO: If an R environment is updated in-place with a value that
+         // makes it no longer serializable, we would fail to detect this.
+         // Is this okay? Or should we avoid caching results for environments?
+         SEXP valueSEXP = CAR(frameSEXP);
+         bool canBeSerialized = s_serializationCache.contains(valueSEXP)
+               ? s_serializationCache.at(valueSEXP)
+               : isSerializable(valueSEXP);
+         newCache[valueSEXP] = canBeSerialized;
+         allValuesSerializable = allValuesSerializable && canBeSerialized;
+      }
+   }
+   
+   // Set the new cache.
+   s_serializationCache.clear();
+   s_serializationCache = newCache;
+   
+   // Return true only if all values can be serialized.
+   return allValuesSerializable;
+}
 
 bool isValidSrcref(SEXP srcref)
 {
@@ -421,18 +544,43 @@ SEXP rs_dim(SEXP objectSEXP)
          return R_NilValue;
       }
       
-      // Detect compact row names
-      if (TYPEOF(rowNamesInfoSEXP) == INTSXP && LENGTH(rowNamesInfoSEXP) == 2)
+      // Avoid materializing certain ALTREP representations.
+      //
+      // https://github.com/rstudio/rstudio/issues/13907
+      // https://github.com/rstudio/rstudio/pull/13544
+      bool canComputeRows = true;
+      if (isAltrep(rowNamesInfoSEXP))
       {
-         // Use INTEGER_OR_NULL to allow for ALTREP vectors
-         // https://github.com/rstudio/rstudio/pull/13544
-         const int* data = INTEGER_OR_NULL(rowNamesInfoSEXP);
-         if (data != nullptr && data[0] == NA_INTEGER)
-            numRows = abs(data[1]);
+         // This code makes use of some internal details about ALTREP class metadata.
+         // In particular, for an ALTREP object, the class information is stored as
+         // a raw vector as a TAG on the associated object. The attributes of that
+         // class give some metadata information about the ALTREP class.
+         //
+         // https://github.com/wch/r-source/blob/e26e3f02a5e4255c4aad0842a46e141c03eed379/src/main/altrep.c#L38-L42
+         //
+         // The second entry in the table is the name of the package providing the
+         // ALTREP class definition, as a symbol.
+         SEXP altrepClassSEXP = TAG(rowNamesInfoSEXP);
+         SEXP altrepAttribSEXP = ATTRIB(altrepClassSEXP);
+         if (TYPEOF(altrepAttribSEXP) == LISTSXP && r::sexp::length(altrepAttribSEXP) >= 2)
+         {
+            SEXP packageSEXP = CADR(altrepAttribSEXP);
+            if (packageSEXP == Rf_install("duckdb"))
+               canComputeRows = false;
+         }
       }
-      else
+      
+      // Detect compact row names.
+      if (canComputeRows)
       {
-         numRows = Rf_length(rowNamesInfoSEXP);
+         if (isCompactRowNames(rowNamesInfoSEXP))
+         {
+            numRows = abs(INTEGER(rowNamesInfoSEXP)[1]);
+         }
+         else
+         {
+            numRows = r::sexp::length(rowNamesInfoSEXP);
+         }
       }
       
       SEXP resultSEXP = Rf_allocVector(INTSXP, 2);
@@ -442,7 +590,6 @@ SEXP rs_dim(SEXP objectSEXP)
    }
    
    // Otherwise, just call 'dim()' directly
-   
    r::sexp::Protect protect;
    SEXP dimSEXP = R_NilValue;
    Error error = r::exec::RFunction("base:::dim")
@@ -458,6 +605,12 @@ SEXP rs_newTestExternalPointer(SEXP nullSEXP)
 {
    bool nullPtr = r::sexp::asLogical(nullSEXP);
    return r::sexp::makeExternalPtr(nullPtr ? nullptr : R_EmptyEnv, R_NilValue, R_NilValue);
+}
+
+SEXP rs_isSerializable(SEXP valueSEXP)
+{
+   bool result = isSerializable(valueSEXP);
+   return Rf_ScalarLogical(result);
 }
 
 // Construct a simulated source reference from a context containing a
@@ -1072,8 +1225,8 @@ void onDetectChanges(module_context::ChangeSource /* source */)
          LOG_ERROR(error);
    }
    
+   // Check active environment for changes
    s_pEnvironmentMonitor->checkForChanges();
-   
 }
 
 void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
@@ -1090,6 +1243,9 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
 
    // End debug output capture every time a console prompt occurs
    *pCapturingDebugOutput = false;
+   
+   // Update session suspendable state
+   s_isGlobalEnvironmentSerializable = isGlobalEnvironmentSerializable();
 
    // If we were debugging but there's no longer a browser on the context stack,
    // switch back to the top level; otherwise, examine the stack and find the
@@ -1108,7 +1264,7 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
       context = r::context::getFunctionContext(BROWSER_FUNCTION,
                                                &depth, &environmentTop);
    }
-
+   
    if (environmentTop != s_pEnvironmentMonitor->getMonitoredEnvironment() ||
        depth != *pContextDepth ||
        context != *pCurrentContext)
@@ -1135,6 +1291,7 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
       *pCurrentContext = context;
       enqueContextDepthChangedEvent(depth, pLineDebugState.get());
    }
+   
    // if we're debugging and stayed in the same frame, update the line number
    else if (depth > 0)
    {
@@ -1156,6 +1313,7 @@ void onConsolePrompt(boost::shared_ptr<int> pContextDepth,
          enqueBrowserLineChangedEvent(srcref);
       }
    }
+   
 }
 
 void onBeforeExecute()
@@ -1484,15 +1642,7 @@ SEXP rs_dumpContexts()
 
 bool isSuspendable()
 {
-   bool suspendable = false;
-   
-   Error error =
-         r::exec::RFunction(".rs.environment.isSuspendable")
-         .call(&suspendable);
-   if (error)
-      LOG_ERROR(error);
-   
-   return suspendable;
+   return s_isGlobalEnvironmentSerializable;
 }
 
 Error initialize()
@@ -1530,6 +1680,7 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_dim);
    RS_REGISTER_CALL_METHOD(rs_dumpContexts);
    RS_REGISTER_CALL_METHOD(rs_newTestExternalPointer);
+   RS_REGISTER_CALL_METHOD(rs_isSerializable);
 
    // subscribe to events
    using boost::bind;

@@ -207,7 +207,7 @@
                     "TabSet1",
                     "TabSet2",
                     "HiddenTabSet"],
-                "tabSet1": ["Environment", "History", "Connections", "Build", "VCS", "Tutorial", "Presentation"],
+                "tabSet1": ["Environment", "History", "Connections", "Build", "VCS", "Tutorial", "Databricks", "Presentation"],
                 "tabSet2": ["Files", "Plots", "Packages", "Help", "Viewer", "Presentations"],
                 "hiddenTabSet": [],
                 "console_left_on_top": false,
@@ -345,7 +345,7 @@
         "code_completion": {
             "type": "string",
             "enum": ["always", "never", "triggered", "manual"],
-            "enumReadable": ["Automatically", "Never", "When triggered ($, ::)", "Manually (tab)"],
+            "enumReadable": ["Automatically", "Never", "When triggered ($, ::)", "Manually (Tab, Ctrl + Space)"],
             "default": "always",
             "title": "Use code completion for R",
             "description": "When to use auto-completion for R code in the RStudio code editor."
@@ -353,7 +353,7 @@
         "code_completion_other": {
             "type": "string",
             "enum": ["always", "triggered", "manual"],
-            "enumReadable": ["Automatically", "When triggered", "Manually (ctrl+space)"],
+            "enumReadable": ["Automatically", "When triggered", "Manually (Ctrl+Space)"],
             "default": "always",
             "title": "Use code completion for other languages",
             "description": "When to use auto-completion for other languages (such as JavaScript and SQL) in the RStudio code editor."
@@ -381,6 +381,12 @@
             "default": true,
             "title": "Show function signature tooltips",
             "description": "Whether to show function signature tooltips during autocompletion."
+        },
+        "show_data_preview": {
+            "type": "boolean",
+            "default": true,
+            "title": "Show data preview in autocompletion help popup",
+            "description": "Whether a data preview is shown in the autocompletion help popup for datasets and values."
         },
         "show_diagnostics_r": {
             "type": "boolean",
@@ -666,6 +672,12 @@
             "default": "",
             "title": "Default new project location",
             "description": "The directory path under which to place new projects by default."
+        },
+        "default_open_project_location": {
+            "type": "string",
+            "default": "~",
+            "title": "Default open project location",
+            "description": "The default directory to use in file dialogs when opening a project."
         },
         "source_with_echo": {
             "type": "boolean",
@@ -1214,11 +1226,6 @@
             "title": "Always use --preclean when installing package",
             "description": "Always use --preclean when installing package."
         },
-        "use_internet2": {
-            "type": "boolean",
-            "default": true,
-            "description": "Whether to use Internet2 for networking on R for Windows."
-        },
         "use_secure_download": {
             "type": "boolean",
             "default": true,
@@ -1643,6 +1650,12 @@
             "title": "User Interface Language:",
             "description": "The IDE's user-interface language."
         },
+        "autohide_menubar": {
+            "type": "boolean",
+            "default": false,
+            "title": "Auto hide menu bar",
+            "description": "Hide desktop menu bar until Alt key is pressed."
+        },
         "native_file_dialogs": {
             "description": "Whether RStudio Desktop will use the operating system's native File and Message dialog boxes.",
             "title": "Use native file and message dialog boxes",
@@ -1685,6 +1698,25 @@
             "default": 300,
             "title": "GitHub Copilot completions delay",
             "description": "The delay (in milliseconds) before GitHub Copilot completions are requested after the cursor position has changed."
+        },
+        "copilot_tab_key_behavior": {
+            "type": "string",
+            "enum": ["suggestion", "completions"],
+            "enumReadable": ["Copilot Suggestion", "Code Completion"],
+            "default": "suggestion",
+            "title": "Pressing Tab key will prefer inserting:",
+            "description": "Control the behavior of the Tab key when both Copilot code suggestions and RStudio code completions are visible."
+        },
+        "copilot_indexing_enabled": {
+            "type": "boolean",
+            "default": false,
+            "title": "Index project files with GitHub Copilot",
+            "description": "When enabled, RStudio will index project files with GitHub Copilot."
+        },
+        "project_name": {
+            "description": "User-provided name for the currently opened R project.",
+            "type": "string",
+            "default": ""
         }
      }
 }

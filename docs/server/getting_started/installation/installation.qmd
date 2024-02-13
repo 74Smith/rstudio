@@ -1,0 +1,166 @@
+---
+title: "Install Posit Workbench"
+aliases:
+  - /index.html#installation
+format:
+    html:
+      toc-depth: 4
+      toc-expand: 4
+---
+
+These instructions describe how to install Workbench on a Linux server.
+
+{{< include ../../_snippets/install-paths.qmd >}}
+
+{{< include ../../_snippets/eula.qmd >}}
+
+## Prerequisites
+
+- Review and meet the [requirements](../requirements.qmd)
+  
+  :::{.callout-important}
+  We have several requirements, such as [Database Connectivity](../requirements.qmd#database-connectivity), that must be satisfied before installing Workbench. Please review the [Requirements](../requirements.qmd) page in its entirety before proceeding with the installation.
+  :::
+
+- Install R (required)
+- Install Python (optional, unless you wish to integrate Workbench with VS Code and/or Jupyter)
+
+
+## Step 1. Install R & Python {#install-r-python}
+
+### Install R
+
+*Installing R is required.*
+
+- Install a version of R on the server following the steps to [Install R](https://docs.posit.co/resources/install-r/).
+
+  :::{.callout-note}
+  Our recommended installation instructions for R allow you to make multiple versions of R available and avoid replacing existing versions of R when updating system packages.
+  :::
+
+### Install Python
+
+*Installing Python is optional unless you wish to integrate Workbench with VS Code and/or Jupyter.* 
+
+- Install a version of Python on the server following the steps to [Install Python](https://docs.posit.co/resources/install-python/).
+
+  :::{.callout-note}
+  RStudio Pro and VS Code do not require Python. However, we recommend installing Python to provide users with the most choice and the option to develop in Python and/or R.
+  :::
+
+## Step 2. Download and install {#download-and-install}
+
+:::{.callout-warning}
+## Multiple load-balanced instances of Workbench
+If you have multiple load-balanced instances of Workbench, a Postgres metadata database is required to upgrade to **version 1.4 or greater**. If you attempt to install/upgrade to version 1.4 or greater and do not have a Postgres metadata database configured, Workbench will not start. [Contact support](https://posit.co/support/) for assistance.
+<br><br>Additionally, Posit switched to a [calendar-based versioning scheme](https://posit.co/blog/calendar-versioning-for-commercial-rstudio-products/); all semantic versions were released prior to all calendar-based Workbench versions. For example, version 2021.09.1 is greater than version 1.4.
+:::
+
+- Download and install Workbench version {{< var version >}}:
+
+::: {.panel-tabset}
+## RHEL 9
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+```
+
+## RHEL 8
+```bash
+$ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+```
+
+## RHEL/CentOS 7 / Amazon Linux 2
+```bash
+$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
+```
+
+## Ubuntu 22 / Debian 12
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
+```
+
+## Ubuntu 20 / Debian 10/11
+```bash
+$ sudo apt-get install gdebi-core
+$ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
+$ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
+```
+
+## SUSE 15 SP5 / openSUSE 15.5
+```bash
+$ curl -O https://download2.rstudio.org/server/opensuse15/x86_64/rstudio-workbench-{{< var version >}}-x86_64.rpm
+$ sudo zypper install rstudio-workbench-{{< var version >}}-x86_64.rpm
+```
+:::
+
+Upon installation, Workbench configuration file (`/etc/rstudio/rserver.conf`) contains default configuration to run Workbench using local launcher sessions, without SSL enabled, listening on port 8787.
+
+For additional information, please see the [Workbench Administration Guide Appendix](../../reference/rserver_conf.qmd).
+
+## Step 3. Activate license {#activate-license}
+
+- Run the following command to determine the status of your license and verify
+that your evaluation license is active:
+    
+  ```bash
+  $ sudo rstudio-server license-manager status
+  ```
+
+  :::{.callout-note collapse="true"}
+  ## Using online activation
+  If you already have a license key and your server is in an online environment, you can activate the license using the following command:
+      
+    ```bash
+    $ sudo rstudio-server license-manager activate <LICENSE-KEY>
+    ```
+      
+  where `<LICENSE-KEY>` is the license key that was provided to you.
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using offline activation
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/connectivity_requirements.qmd#offline-activation).
+  :::
+
+  :::{.callout-note collapse="true"}
+  ## Using a floating license server
+  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/floating_licensing.qmd).
+  
+  For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](../../license_management/license_management.qmd).
+  :::
+
+## Step 4. Verify installation
+
+- Now, view Workbench in a browser at `http://<SERVER-ADDRESS>:8787`, replacing `<SERVER-ADDRESS>` with the DNS name or IP address of the server.
+
+## Next steps
+
+### IDE selection
+
+- RStudio Pro: Is installed and enabled by default.
+- VS Code: Is installed and enabled by default.
+- Jupyter: We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
+
+### Quarto
+
+[Quarto](https://quarto.org/) is an open-source scientific and technical publishing system built on Pandoc and is bundled with RStudio Pro. To use it with VS Code or JupyterLab, Quarto needs to be added to the `PATH`. See [Installing Quarto](https://docs.posit.co/resources/install-quarto/) for instructions on installing Quarto or symlinking it into a location on the `PATH` for those editors.
+
+## Additional information
+
+### Posit Launcher
+
+The Posit Job Launcher provides an extensible and reusable mechanism for Posit applications to start processes within various batch processing systems (e.g., SLURM) and container orchestration platforms (e.g., Kubernetes). Posit products integrate with the Job Launcher to allow you to utilize your existing cluster hardware for maximum process isolation and operations efficiency.
+
+We offer the following integration options:
+
+  - [Single Server (Local)](https://docs.rstudio.com/rsw/integration/jupyter-standalone/)
+  - [HA Cluster](https://docs.rstudio.com/rsw/integration/jupyter-ha/) 
+  - [Slurm](https://docs.rstudio.com/rsw/integration/jupyter-slurm/)
+  - [Multiple Python Versions](https://docs.rstudio.com/rsw/integration/jupyter-multiple-python-versions/)
+  
+See the Job Launcher Administration documentation [here](../../job_launcher/job_launcher.qmd).

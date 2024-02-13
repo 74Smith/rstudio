@@ -62,8 +62,6 @@ export class LicenseEngine extends EventEmitter {
 
   trialType: LicenseTrialType = LicenseTrialType.NONE;
 
-  //std::unique_ptr<License> pLicense_;
-
   /**
    * Kick off license-system initialization and detection; when this completes it will
    * do one of the following:
@@ -78,7 +76,7 @@ export class LicenseEngine extends EventEmitter {
   detectLicense() {
     this.licenseInvoker
       .runLicenseJSONCommand('get-verify')
-      .then(({ json, code }) => {
+      .then(({ json, message, code }) => {
         const licenseState = licenseStateFromJsonString(JSON.stringify(json));
         switch (code) {
           case LicError.OK:
@@ -89,7 +87,7 @@ export class LicenseEngine extends EventEmitter {
             this.checkForLicenseKey();
             break;
           default:
-            this.emitLaunchError();
+            this.emitLaunchError(message);
         }
       })
       .catch((err) => {
@@ -388,7 +386,7 @@ export class LicenseEngine extends EventEmitter {
   private checkForLicenseKey() {
     this.licenseInvoker
       .runLicenseJSONCommand('status-offline')
-      .then(({ json, code }) => {
+      .then(({ json, message, code }) => {
         this.licenseState = licenseStateFromJsonString(JSON.stringify(json));
         switch (code) {
           case LicError.OK: {
@@ -419,7 +417,7 @@ export class LicenseEngine extends EventEmitter {
             break;
           }
           default:
-            this.emitLaunchError();
+            this.emitLaunchError(message);
         }
       })
       .catch((err) => {

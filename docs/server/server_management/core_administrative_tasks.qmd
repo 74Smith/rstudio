@@ -6,44 +6,46 @@ aliases:
 
 ### Configuration files
 
-Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory. Configuration files and folders include:
+Posit Workbench uses several configuration files all located within the `/etc/rstudio` directory. 
 
-|                      |                                                    |
-| -------------------- | -------------------------------------------------- |
-| rserver.conf         | Core Workbench server settings |
-| rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
-| notifications.conf   | Notifications to be delivered to user sessions [Pro]{.pro-feature} |
-| logging.conf         | Configuration of the logging system including logger type, location, and level |
-| crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
-| database.conf        | Configuration of the database that Posit Workbench will store data in (see [Database](../database/database.qmd)) |
-| repos.conf          | Customize the location of user packages installed from CRAN as well as the default CRAN repo |
-| nginx.http.conf      | Extra HTTP configuration for nginx [Pro]{.pro-feature} |
-| nginx.server.conf    | Extra server configuration for nginx [Pro]{.pro-feature} |
-| nginx.site           | Extra site configuration for nginx [Pro]{.pro-feature} |
-| profiles             | User and group resource limits  [Pro]{.pro-feature} |
-| r-versions           | Manual specification of additional versions of R  [Pro]{.pro-feature} |
-| ip-rules             | IP access rules (allow or deny groups of IP addresses)  [Pro]{.pro-feature} |
-| load-balancer        | Load balancing configuration  [Pro]{.pro-feature} |
-| health-check         | Template for content to return for Workbench server process health checks  [Pro]{.pro-feature} |
-| google-accounts      | Mappings from Google accounts to local accounts  [Pro]{.pro-feature} |
-| launcher.conf        | Configuration of the Launcher [Pro]{.pro-feature} |
-| launcher.local.conf  | Configuration of the Local Launcher Plugin [Pro]{.pro-feature} |
-| launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
-| launcher.kubernetes.profiles.conf | Configuration of resource limits by user and group when using the Kubernetes Launcher Plugin [Pro]{.pro-feature} |
-| launcher.slurm.conf | Configuration of the Slurm Launcher Plugin [Pro]{.pro-feature} |
-| launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin [Pro]{.pro-feature} |
-| jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions [Pro]{.pro-feature} |
-| vscode.conf          | Configuration of VS Code sessions [Pro]{.pro-feature} |
-| file-locks           | Configuration for file locking |
-| env-vars             | Additional environment variables to set during the Workbench server process startup |
-| secure-cookie-key    | Private key used to sign authentication cookies |
-| login.html           | Custom HTML for login page |
-| themes/              | Custom editor color schemes |
-| fonts/               | Fonts for RStudio Desktop's / Pro's R console and code editor |
-| keybindings/         | Custom IDE keybindings |
-| snippets/            | Editor snippet files |
-| templates/           | Default templates for new files created in the IDE |
-| dictionaries/        | Custom spelling languages and dictionaries |
+|      |              |                                                        |
+| ---- | ------------ | ------------------------------------------------------ |
+|      | rserver.conf         | Core Workbench server settings |
+|      | rsession.conf        | Settings related to individual RStudio or RStudio Pro sessions |
+|      | logging.conf         | Configuration of the logging system including logger type, location, and level |
+|      | crash-handler.conf   | Configuration of the crash handling system (see [Automated Crash Reporting](automated_crash_reporting.qmd)) |
+|      | database.conf        | Configuration of the database that Posit Workbench will store data in (see [Database](../database/database.qmd)) |
+|      | repos.conf           | Customize the location of user packages installed from CRAN as well as the default CRAN repo |
+|      | file-locks           | Configuration for file locking |
+|      | env-vars             | Additional environment variables to set during the Workbench server process startup |
+|      | secure-cookie-key    | Private key used to sign authentication cookies |
+|      | login.html           | Custom HTML for login page |
+|      | themes/              | Custom editor color schemes |
+|      | fonts/               | Fonts for RStudio Desktop's / Pro's R console and code editor |
+|      | keybindings/         | Custom IDE keybindings |
+|      | snippets/            | Editor snippet files |
+|      | templates/           | Default templates for new files created in the IDE |
+|      | dictionaries/        | Custom spelling languages and dictionaries |
+| {{< tier Workbench >}} | notifications.conf   | Notifications to be delivered to user sessions |
+| {{< tier Workbench >}} | nginx.http.conf      | Extra HTTP configuration for nginx |
+| {{< tier Workbench >}} | nginx.server.conf    | Extra server configuration for nginx |
+| {{< tier Workbench >}} | nginx.site           | Extra site configuration for nginx |
+| {{< tier Workbench >}} | profiles             | User and group resource limits |
+| {{< tier Workbench >}} | r-versions           | Manual specification of additional versions of R |
+| {{< tier Workbench >}} | ip-rules             | IP access rules (allow or deny groups of IP addresses) |
+| {{< tier Workbench >}} | load-balancer        | Load balancing configuration |
+| {{< tier Workbench >}} | health-check         | Template for content to return for Workbench server process health checks |
+| {{< tier Workbench >}} | google-accounts      | Mappings from Google accounts to local accounts |
+| {{< tier Workbench >}} | google-accounts      | Mappings from Google accounts to local accounts |
+| {{< tier Workbench >}} | launcher.conf        | Configuration of the Launcher |
+| {{< tier Workbench >}} | launcher.local.conf  | Configuration of the Local Launcher Plugin |
+| {{< tier Workbench >}} | launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin |
+| {{< tier Workbench >}} | launcher.kubernetes.profiles.conf | Configuration of resource limits by user and group when using the Kubernetes Launcher Plugin |
+| {{< tier Workbench >}} | launcher.slurm.conf | Configuration of the Slurm Launcher Plugin |
+| {{< tier Workbench >}} | launcher.slurm.profiles.conf | Configuration of resource limits by user and group when using the Slurm Launcher Plugin |
+| {{< tier Workbench >}} | jupyter.conf         | Configuration of JupyterLab and Jupyter Notebook sessions |
+| {{< tier Workbench >}}  | vscode.conf          | Configuration of VS Code sessions |
+
 
 The `rserver.conf` and `rsession.conf` files are created by default during installation however the other config files are optional so need to be created explicitly. It should be noted that the `rsession.conf` file must be readable by each Workbench user, so it should be given appropriate permissions (e.g. 644).
 
@@ -245,7 +247,9 @@ $ sudo rstudio-server kill-all
 
 Note that these commands should be exclusively reserved for situations where suspending doesn't work as force killing a session can cause user data loss (e.g. unsaved source files or R workspace content). 
 
-### Listing users {.pro-header}
+### Listing Users
+
+{{< tier Workbench >}}
 
 You can list all of the users that have signed in to Posit Workbench by running the following command:
 
@@ -253,7 +257,9 @@ You can list all of the users that have signed in to Posit Workbench by running 
 $ sudo rstudio-server list-users
 ```
 
-### Adding users to the user database {.pro-header}
+### Adding users to the user database
+
+{{< tier Workbench >}}
 
 Normally, when users sign in to Posit Workbench for the first time, they are automatically added to the Posit Workbench user database. However, you can manually add them via script if you need to. This is useful for designating specific users as administrators to allow them access to the administration panel without requiring them to belong to the administration group. This can be done by running the following command:
 
@@ -267,7 +273,9 @@ Specifying a 0 in the above command will add the user without admin privilege; s
 Users set as administrators in this way will be `Admin Superusers`. See [Administrator superusers](administrative_dashboard.qmd#administrator-superusers).
 :::
 
-### Changing the admin status of a user {.pro-header}
+### Changing the admin status of a user
+
+{{< tier Workbench >}}
 
 You can also change the admin status of a particular existing user:
 
@@ -275,7 +283,9 @@ You can also change the admin status of a particular existing user:
 $ sudo rstudio-server set-admin <username> <0 or 1>
 ```
 
-### Locking and unlocking users {.pro-header}
+### Locking and unlocking users
+
+{{< tier Workbench >}}
 
 If you are using Posit Workbench under a named user license, you can lock and unlock specific users to disallow or re-allow access to Workbench. Locking a user will prevent them from signing in to Workbench, but will preserve their files. Locked users do not count against the named user limit on your license.
 

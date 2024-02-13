@@ -22,11 +22,15 @@ namespace rstudio {
 namespace admin {
 namespace logs {
 
+const char * const kUserQueryParam = "user";
+const char * const kLogFileNameQueryParam = "logFileName";
+
 class LogsDataTable : public DataTable<std::string>
 {
 public:
    explicit LogsDataTable(const std::string& username = std::string(),
-                          bool includeHeader = true);
+                          bool includeHeader = true,
+                          const std::string& logFileName = std::string());
 
 private:
    bool includeRow(const std::string& row, const std::string& term) const;
@@ -36,9 +40,14 @@ private:
 
 private:
    std::string username_;
+   std::string logFileName_;
 };
 
 core::Error initialize();
+
+core::FilePath getLogFilePath(const std::string& logFileName);
+
+void initLogFileVars(std::map<std::string,std::string>& vars, const std::string& logFileName);
 
 } // namespace logs
 } // namespace admin

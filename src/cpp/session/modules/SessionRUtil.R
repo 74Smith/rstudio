@@ -201,3 +201,14 @@
 {
    .Call("rs_utf8ToSystem", as.character(text), PACKAGE = "(embedding)")
 })
+
+.rs.addFunction("isSerializable", function(object)
+{
+   .Call("rs_isSerializable", object, PACKAGE = "(embedding)")
+})
+
+.rs.addFunction("reindexRange", function(range, offset = 1)
+{
+   if (is.list(range))
+      rapply(range, `+`, e2 = offset, how = "replace")
+})

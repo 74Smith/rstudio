@@ -61,6 +61,36 @@ core::Error maybeRegisterIdentity(const std::string& username,
                                   const core::json::Object& openIdResponse,
                                   boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
+core::Error registerOAuthToken(const std::string& username,
+                               const std::string& issuer,
+                               const std::string& scope,
+                               const std::string& accessToken,
+                               const boost::posix_time::ptime& expiry,
+                               const std::string& refreshToken,
+                               boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+core::Error oauthToken(const std::string& username,
+                       const std::string& issuer,
+                       std::string* scope,
+                       std::string* token,
+                       std::string* refreshToken,
+                       boost::posix_time::ptime* expiry,
+                       bool* pExists,
+                       boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+core::Error registerOAuthClient(const std::string& issuer,
+                                const std::string& tokenUrl,
+                                const std::string& clientId,
+                                const std::string& clientSecret,
+                                boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+core::Error oauthClient(const std::string& issuer,
+                        std::string* tokenUrl,
+                        std::string* clientId,
+                        std::string* clientSecret,
+                        bool* pExists,
+                        boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
 // RPC handler for querying a user's AWS roles, if any, from the homepage.
 void handleListAwsRoles(const std::string& username,
                         const core::http::Request& request,
@@ -86,6 +116,20 @@ void handleGetDelegatedAzureToken(const std::string& username,
                                   core::http::Response* pResponse,
                                   const std::string& tokenEndpoint = std::string(),
                                   boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+// RPC handler for completing the exchange portion of an OAuth 2.0 authorization
+// code flow on behalf of the frontend.
+void handleExchangeOAuthCode(const std::string& username,
+                             const core::http::Request& request,
+                             core::http::Response* pResponse,
+                             boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
+
+// RPC handler for retrieving an OAuth 2.0 token stored by Workbench on behalf
+// of the frontend.
+void handleGetOAuthToken(const std::string& username,
+                         const core::http::Request& request,
+                         core::http::Response* pResponse,
+                         boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 core::Error registerRpcHandlers();
 

@@ -56,6 +56,8 @@ namespace nginx {
 
 namespace {
 
+bool s_startedWithRoot = false;
+
 bool validateRule(const std::string& rule)
 {
    // split
@@ -255,7 +257,7 @@ Error writeNginxConfigFile()
    vars["headers"] = headers.str();
 
    vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
-   if (!options.serverUser().empty() && system::effectiveUserIsRoot())
+   if (!options.serverUser().empty() && s_startedWithRoot)
    {
       // default group name to username
       std::string groupName = options.serverUser();
@@ -324,14 +326,20 @@ Error writeNginxConfigFile()
       vars["access-log"] = "access_log " + path + " rstudio;";
    }
 
+   // error log - use the rserver log level and set the nginx one to match
+   std::string nginxLevel = getServerStringOption(kServerNginxErrorLogLevel);
+   vars["error-log"] = nginxLevel == "" || nginxLevel == "off" ? "error_log /dev/null crit;\n" : "error_log /var/log/rstudio/rstudio-server/rserver-http-error.log " + nginxLevel + ";";
+
    // user-override directives
    FilePath httpDirectivesFile = getServerPathOption(kServerNginxHttpDirectivesPathOption);
    FilePath serverDirectivesFile = getServerPathOption(kServerNginxServerDirectivesPathOption);
    FilePath siteDirectivesFile = getServerPathOption(kServerNginxSiteDirectivesPathOption);
+   FilePath workerConnectionsFile = getServerPathOption(kServerNginxWorkerConnectionsPathOption);
 
    vars["http-directives"] = "";
    vars["server-directives"] = "";
    vars["site-directives"] = "";
+   vars["worker-connections"] = "worker_processes 1;\n\nworker_rlimit_nofile 4096;\n\nevents {\n    worker_connections  2048;\n}";
 
    if (httpDirectivesFile.exists())
    {
@@ -364,6 +372,17 @@ Error writeNginxConfigFile()
          LOG_ERROR(error);
       else
          vars["site-directives"] = siteDirectives;
+   }
+
+   if (workerConnectionsFile.exists())
+   {
+      std::string workerConnections;
+      error = core::readStringFromFile(workerConnectionsFile,
+                                       &workerConnections);
+      if (error)
+         LOG_ERROR(error);
+      else
+         vars["worker-connections"] = workerConnections;
    }
 
    std::string nginxConfig;
@@ -430,6 +449,9 @@ Error initialize()
    // since this is merly a convenience
    if (core::system::effectiveUserIsRoot())
    {
+      // keep track of whether the first init is root since privs are lowered later
+      s_startedWithRoot = true;
+
       // create directories, and update their owner to the server user
       // only the log directory is recursively chowned because it only contains
       // files within the directory that should be updated - other directories

@@ -22,9 +22,9 @@ We have ensured the following server types can be proxied when using the extensi
 
 #### Requirements
 
--   Minimum dash version of 1.10.0 (earlier versions require the user to manually set the `port` variable in the `run_server` call)
+-   Minimum dash version of 1.10.0 (earlier versions require the user to manually set the `port` variable in the `run` call)
 
--   The server must be run with the debug argument set to `True` e.g. `app.run_server(debug=True)`
+-   The server must be run with the debug argument set to `True` e.g. `app.run(debug=True)`
 
 -   The `python-dotenv` package -- can be installed with `pip install python-dotenv`
 
@@ -44,10 +44,10 @@ import dash
 
 #### Manually setting a port number
 
-To force Workbench to use a specific port, set the desired port in the `run_server` call or add a comment to the top of the main app file containing the port number in the following format:
+To force Workbench to use a specific port, set the desired port in the `run` call or add a comment to the top of the main app file containing the port number in the following format:
 
 ``` python
-# .run_server(port = 'your_port_num_here').
+# .run(port = 'your_port_num_here').
 ```
 
 ### FastAPI
@@ -75,6 +75,10 @@ If this root path is not specified and a port has been passed to Uvicorn, the se
 ![](proxied-servers-alert.png){fig-alt="Screenshot of the Posit Workbench VS Code Extension Proxied Servers view with an alert next to a uvicorn server running on port 8050" fig-align="center"}
 
 You can access the server by clicking on it as normal, but all features may not work as expected.
+
+::: callout-note
+When accessing a running FastAPI application, it typically displays a JSON response by default. To get to the interactive API documentation, add `/docs` or `/redoc` to the end of the URL. For more information, see the [FastAPI: User Guide](https://fastapi.tiangolo.com/tutorial/first-steps/).
+:::
 
 ###### Import the Uvicorn module
 

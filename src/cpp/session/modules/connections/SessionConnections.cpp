@@ -59,12 +59,13 @@ SEXP rs_connectionOpened(SEXP connectionSEXP)
 {
    // read params -- note that these attributes are already guaranteed to
    // exist as we validate the S3 object on the R side
-   std::string type, host, connectCode, displayName, connectIcon;
+   std::string type, host, connectCode, displayName, connectIcon, clusterId;
    r::sexp::getNamedListElement(connectionSEXP, "type", &type);
    r::sexp::getNamedListElement(connectionSEXP, "host", &host);
    r::sexp::getNamedListElement(connectionSEXP, "connectCode", &connectCode);
    r::sexp::getNamedListElement(connectionSEXP, "displayName", &displayName);
    r::sexp::getNamedListElement(connectionSEXP, "icon", &connectIcon);
+   r::sexp::getNamedListElement(connectionSEXP, "clusterId", &clusterId);
 
    // extract actions -- marshal R list (presuming we have one, as some
    // connections won't) into internal representation
@@ -136,7 +137,8 @@ SEXP rs_connectionOpened(SEXP connectionSEXP)
    // create connection object
    Connection connection(ConnectionId(type, host), connectCode, displayName,
                          connectIcon, actions, objectTypes,
-                         date_time::millisecondsSinceEpoch());
+                         date_time::millisecondsSinceEpoch(),
+                         clusterId);
 
    // update connection history
    connectionHistory().update(connection);
@@ -655,13 +657,6 @@ Error installOdbcDriver(const json::JsonRpcRequest& request,
    std::vector<std::string> args;
    args.push_back("--vanilla");
    args.push_back("-s");
-
-   // for windows we need to forward setInternet2
-#ifdef _WIN32
-   if (!r::session::utils::isR3_3() && prefs::userPrefs().useInternet2())
-      args.push_back("--internet2");
-#endif
-
    args.push_back("-e");
    args.push_back(cmd);
 

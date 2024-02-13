@@ -94,23 +94,23 @@ class MockAsyncConnection : public core::http::AsyncConnection
    std::string empty_;
 };
 
-typedef std::function<bool(const std::string& plainTextToken,
-                           const std::string& name,
+typedef std::function<Result<std::string>(const std::string& name,
                            Scope scope,
                            boost::posix_time::ptime expiry,
+                           const std::string& plainTextToken,
                            bool shouldHash,
                            bool isEphemeral)>
     AddValidTokenHandler;
 
 typedef std::function<bool(const std::string& name)> RevokeTokenHandler;
 
-const auto defaultAddValidTokenHandler = [](const std::string& plainTextToken,
-                                            const std::string& name,
+const auto defaultAddValidTokenHandler = [](const std::string& name,
                                             Scope scope,
                                             boost::posix_time::ptime expiry,
+                                            const std::string& plainTextToken,
                                             bool shouldHash,
-                                            bool isEphemeral) -> bool
-{ return true; };
+                                            bool isEphemeral) -> Result<std::string>
+{ return plainTextToken; };
 
 const auto defaultRevokeTokenHandler = [](const std::string& name) -> bool
 { return true; };
@@ -133,20 +133,35 @@ class MockTokenStore : public IAuthTokenStore
       return true;
    }
 
-   virtual bool addValidToken(const std::string& plainTextToken,
-                              const std::string& name,
+   virtual Result<std::string> addValidToken(const std::string& name,
                               Scope scope,
                               boost::posix_time::ptime expiry,
+                              const std::string& plainTextToken = std::string(),
                               bool shouldHash = true,
-                              bool isEphemeral = false) override
+                              bool isEphemeral = false,
+                              const std::string& filePath = std::string()) override
    {
+      tokenMap_[name] =
+          Token{name,
+                plainTextToken,
+                plainTextToken,
+                filePath,
+                boost::posix_time::second_clock::universal_time(),
+                expiry,
+                boost::posix_time::second_clock::universal_time(),
+                scope,
+                shouldHash,
+                isEphemeral};
       return addValidTokenHandler_(
-          plainTextToken, name, scope, expiry, shouldHash, isEphemeral);
+          name, scope, expiry, plainTextToken, shouldHash, isEphemeral);
    }
 
    virtual bool isTokenEphemeral(const std::string& name) override
    {
-      return false;
+      auto findToken = tokenMap_.find(name);
+      if (findToken == tokenMap_.end())
+         return false;
+      return findToken->second.isEphemeral;
    }
 
    virtual bool revokeToken(const std::string& name) override
@@ -162,7 +177,7 @@ class MockTokenStore : public IAuthTokenStore
 };
 
 void validateErrorResponse(boost::shared_ptr<MockAsyncConnection> connection,
-                           json::errc::errc_t expectedError)
+                           int expectedError)
 {
    expect_true(connection->writeReponseCalled);
    json::JsonRpcResponse jsonRpcResponse;
@@ -171,7 +186,12 @@ void validateErrorResponse(boost::shared_ptr<MockAsyncConnection> connection,
    expect_true(result);
    expect_true(jsonRpcResponse.error().isObject());
    auto errorObject = jsonRpcResponse.error().getObject();
-   expect_true(errorObject["code"].getInt() == expectedError);
+   expect_true(errorObject["code"].getInt() == json::errc::ExecutionError);
+   expect_true(errorObject.hasMember("error"));
+   expect_true(errorObject["error"].isObject());
+   auto systemErrorObject = errorObject["error"].getObject();
+   expect_true(systemErrorObject.hasMember("code"));
+   expect_true(systemErrorObject["code"].getInt() == expectedError);
 }
 
 void validateTokenCreatedResponse(
@@ -219,35 +239,28 @@ void validateListTokensReponse(
                                               tokenObject["name"].getString();
                                           return name == tokenPair.second.name;
                                        });
-         if (expectedToken.isEphemeral)
-         {
-            expect_true(findToken == tokens.end());
-         }
-         else
-         {
-            expect_true(findToken != tokens.end());
-            expect_true((*findToken)["name"].getString() == expectedToken.name);
-            expect_true((*findToken)["token"].getString() ==
-                        expectedToken.identity +
-                            "****************************");
-            expect_true((*findToken)["permission"].getString() ==
-                        (expectedToken.scope.permission == Permission::READ
-                             ? "READ"
-                             : "WRITE"));
-            expect_true((*findToken)["access_level"].getString() ==
-                        (expectedToken.scope.accessLevel == AccessLevel::USER
-                             ? "USER"
-                             : "ADMIN"));
-            expect_true((*findToken)["created"].getString() ==
-                        date_time::format(expectedToken.created,
-                                          date_time::kIso8601Format));
-            expect_true((*findToken)["expires"].getString() ==
-                        date_time::format(expectedToken.expiry,
-                                          date_time::kIso8601Format));
-            expect_true((*findToken)["last_used"].getString() ==
-                        date_time::format(expectedToken.lastUsed,
-                                          date_time::kIso8601Format));
-         }
+         expect_true(findToken != tokens.end());
+         expect_true((*findToken)["name"].getString() == expectedToken.name);
+         expect_true((*findToken)["token"].getString() ==
+                     expectedToken.identity +
+                           "****************************");
+         expect_true((*findToken)["permission"].getString() ==
+                     (expectedToken.scope.permission == Permission::READ
+                           ? "READ"
+                           : "WRITE"));
+         expect_true((*findToken)["access_level"].getString() ==
+                     (expectedToken.scope.accessLevel == AccessLevel::USER
+                           ? "USER"
+                           : "ADMIN"));
+         expect_true((*findToken)["created"].getString() ==
+                     date_time::format(expectedToken.created,
+                                       date_time::kIso8601Format));
+         expect_true((*findToken)["expires"].getString() ==
+                     date_time::format(expectedToken.expiry,
+                                       date_time::kIso8601Format));
+         expect_true((*findToken)["last_used"].getString() ==
+                     date_time::format(expectedToken.lastUsed,
+                                       date_time::kIso8601Format));
       }
    }
 }
@@ -298,7 +311,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params is not an object")
@@ -309,7 +322,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object does not "
@@ -323,7 +336,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object does not "
@@ -336,7 +349,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object does not "
@@ -350,7 +363,7 @@ test_context("User Service RPC Tests")
       MockTokenStore tokenStore;
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object has "
@@ -366,7 +379,7 @@ test_context("User Service RPC Tests")
 
       expect_true(connection->writeReponseCalled);
       json::JsonRpcResponse response;
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if params object has "
@@ -382,7 +395,7 @@ test_context("User Service RPC Tests")
 
       expect_true(connection->writeReponseCalled);
       json::JsonRpcResponse response;
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("generateTokenHandler returns an error if token generation fails")
@@ -392,16 +405,21 @@ test_context("User Service RPC Tests")
                       "\"foo\",\"permission\":\"READ\",\"access_level\":"
                       "\"USER\",\"duration\":1}]}");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
-      MockTokenStore tokenStore([](const std::string& plainTextToken,
-                                   const std::string& name,
-                                   Scope scope,
-                                   boost::posix_time::ptime expiry,
-                                   bool shouldHash,
-                                   bool isEphemeral) -> bool { return false; });
+      MockTokenStore tokenStore(
+          [](const std::string& name,
+             Scope scope,
+             boost::posix_time::ptime expiry,
+             const std::string& plainTextToken,
+             bool shouldHash,
+             bool isEphemeral) -> Result<std::string>
+          {
+             return Unexpected(systemError(boost::system::errc::protocol_error,
+                                           ERROR_LOCATION));
+          });
 
       generateTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ExecutionError);
+      validateErrorResponse(connection, boost::system::errc::protocol_error);
    }
 
    test_that(
@@ -427,16 +445,16 @@ test_context("User Service RPC Tests")
                       "\"USER\",\"duration\":1}]}");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockTokenStore tokenStore(
-          [](const std::string& plainTextToken,
-             const std::string& name,
+          [](const std::string& name,
              Scope scope,
              boost::posix_time::ptime expiry,
+             const std::string& plainTextToken,
              bool shouldHash,
-             bool isEphemeral) -> bool
+             bool isEphemeral) -> Result<std::string>
           {
              expect_true(scope.permission == Permission::READ);
              expect_true(scope.accessLevel == AccessLevel::USER);
-             return true;
+             return plainTextToken;
           });
 
       generateTokenHandler(connection, tokenStore);
@@ -452,16 +470,16 @@ test_context("User Service RPC Tests")
                       "\"ADMIN\",\"duration\":1}]}");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockTokenStore tokenStore(
-          [](const std::string& plainTextToken,
-             const std::string& name,
+          [](const std::string& name,
              Scope scope,
              boost::posix_time::ptime expiry,
+             const std::string& plainTextToken,
              bool shouldHash,
-             bool isEphemeral) -> bool
+             bool isEphemeral) -> Result<std::string>
           {
              expect_true(scope.permission == Permission::WRITE);
              expect_true(scope.accessLevel == AccessLevel::ADMIN);
-             return true;
+             return plainTextToken;
           });
 
       generateTokenHandler(connection, tokenStore);
@@ -478,15 +496,15 @@ test_context("User Service RPC Tests")
                       "\"USER\",\"duration\":-1}]}");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockTokenStore tokenStore(
-          [](const std::string& plainTextToken,
-             const std::string& name,
+          [](const std::string& name,
              Scope scope,
              boost::posix_time::ptime expiry,
+             const std::string& plainTextToken,
              bool shouldHash,
-             bool isEphemeral) -> bool
+             bool isEphemeral) -> Result<std::string>
           {
              expect_true(expiry.is_not_a_date_time());
-             return true;
+             return plainTextToken;
           });
 
       generateTokenHandler(connection, tokenStore);
@@ -516,6 +534,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -527,6 +546,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -539,7 +559,7 @@ test_context("User Service RPC Tests")
       validateListTokensReponse(connection, tokenStore.tokenMap_);
    }
 
-   test_that("listTokensHandler does not return ephemeral tokens")
+   test_that("listTokensHandler returns ephemeral tokens")
    {
       http::Request request;
       request.setBody("{\"method\":\"listTokens\",\"params\":[]}");
@@ -549,6 +569,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -560,6 +581,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -583,7 +605,7 @@ test_context("User Service RPC Tests")
 
       revokeTokenHandler(connection, tokenStore);
 
-      validateErrorResponse(connection, json::errc::ParamInvalid);
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 
    test_that("revokeTokenHandler revokes all tokens if params is empty")
@@ -604,6 +626,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -615,6 +638,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -649,6 +673,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -660,6 +685,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -689,6 +715,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -742,6 +769,7 @@ test_context("User Service RPC Tests")
           Token{"foo",
                 "foo",
                 "foo",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -753,6 +781,7 @@ test_context("User Service RPC Tests")
           Token{"foo2",
                 "foo2",
                 "foo2",
+                "",
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
                 boost::posix_time::second_clock::universal_time(),
@@ -765,6 +794,50 @@ test_context("User Service RPC Tests")
       const std::vector<std::string> expectedRevokedTokens{"foo2"};
       validateRevokeTokenHandlerReponse(
           connection, expectedRevokedTokens, revokedTokens);
+   }
+
+   test_that("revokeTokenHandler returns an error if attempting to revoke an ephemeral token")
+   {
+      http::Request request;
+      request.setBody(
+          "{\"method\":\"revokeToken\",\"params\":[{\"name\":\"foo\"}]}");
+      auto connection = boost::make_shared<MockAsyncConnection>(request);
+      std::vector<std::string> revokedTokens;
+      MockTokenStore tokenStore(
+          defaultAddValidTokenHandler,
+          [&revokedTokens](const std::string& name) -> bool
+          {
+             revokedTokens.push_back(name);
+             return true;
+          });
+
+      tokenStore.tokenMap_["foo"] =
+          Token{"foo",
+                "foo",
+                "foo",
+                "",
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                {Permission::READ, AccessLevel::USER},
+                false,
+                true};
+
+      tokenStore.tokenMap_["foo2"] =
+          Token{"foo2",
+                "foo2",
+                "foo2",
+                "",
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                boost::posix_time::second_clock::universal_time(),
+                {Permission::WRITE, AccessLevel::ADMIN},
+                false,
+                false};
+
+      revokeTokenHandler(connection, tokenStore);
+
+      validateErrorResponse(connection, boost::system::errc::invalid_argument);
    }
 }
 

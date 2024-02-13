@@ -1,0 +1,88 @@
+---
+title: "Integrating Posit Workbench with Jupyter Notebook, Launcher, and Slurm"
+---
+{{< tier Workbench >}} | {{< tier Advanced >}}
+
+## Overview
+
+These steps describe how to integrate Posit Workbench with Jupyter Notebook running with Posit Launcher and Slurm.
+
+## Prerequisites
+
+This integration is intended to be performed on top of an installation of Workbench that has already been [configured with Launcher and Slurm](https://docs.posit.co/rsw/integration/launcher-slurm/).
+
+## Step 1. Ensure that Python is available on each node
+
+- Ensure that Python is available on each node in the Slurm cluster.
+  - If needed, you can install Python, `pip`, and `virtualenv` on each node following the steps to [Install Python](/resources/install-python).
+
+    ::: callout-note
+    Our recommended installation instructions for Python allow you to make multiple versions of Python available and avoid replacing existing versions of Python when updating system packages.
+    :::
+
+## Step 2. Install Jupyter Notebook, JupyterLab, and Python packages on each node
+
+- From the previous step, you should still have the `PYTHON_VERSION` environment variable defined with the version of Python that you installed.
+  - If not, you can define this environment variable before you proceed by running the following command and replacing `3.9.14` with the version of Python that you are using:
+
+    ``` {.bash filename="Terminal"}
+    $ export PYTHON_VERSION=3.9.14
+    ```
+
+- Install Jupyter Notebook, JupyterLab, and the notebook extensions for Workbench and Connect:
+
+  ``` {.bash filename="Terminal"}
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyter jupyterlab rsp_jupyter rsconnect_jupyter workbench_jupyterlab
+  ```
+
+- Install and enable the Jupyter Notebook extensions:
+
+  ``` {.bash filename="Terminal"}
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsp_jupyter   
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsp_jupyter   
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsconnect_jupyter   
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension enable --sys-prefix --py rsconnect_jupyter   
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-serverextension enable --sys-prefix --py rsconnect_jupyter
+  ```
+
+- (Optional) Install supplemental Python packages:
+
+  ``` {.bash filename="Terminal"}
+  $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install altair beautifulsoup4 \
+    cloudpickle cython dask gensim keras matplotlib nltk numpy pandas pillow \
+    pyarrow requests scipy scikit-image scikit-learn scrapy seaborn spacy \
+    sqlalchemy statsmodels tensorflow xgboost
+  ```
+
+## Step 3. Configure Launcher with Jupyter Notebook
+
+- Add the following lines to the Launcher Jupyter configuration file:
+
+  ``` {.ini filename="/etc/rstudio/jupyter.conf"}
+  jupyter-exe=/opt/python/3.9.14/bin/jupyter
+  notebooks-enabled=1
+  labs-enabled=1
+  default-session-cluster=Local
+  ```
+
+- If you installed a version other than Python 3.9.14, then you can replace `3.9.14` in the above `jupyter-exe` setting with the the version of Python that you installed.
+
+## Step 4. Restart Workbench and Launcher Services
+
+-  Restart the services:
+
+    ``` {.bash filename="Terminal"}
+    $ sudo rstudio-server restart   
+    $ sudo rstudio-launcher restart
+    ```
+
+## Step 5. Test Workbench with Launcher and Jupyter Notebooks
+
+{{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}}
+
+## Additional Documentation
+
+For more information on Workbench and Launcher, refer to the following reference documentation:
+
+-   [Job Launcher section](../job_launcher/job_launcher.qmd)
+-   [Jupyter Sessions section](../jupyter_sessions/jupyter_sessions.qmd)

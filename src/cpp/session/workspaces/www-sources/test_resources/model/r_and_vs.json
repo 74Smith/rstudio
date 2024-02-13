@@ -81,6 +81,14 @@
       "display_name": "VS Code Session",
       "formatted": {},
       "job_status": "Running",
+      "launch_parameters": {
+        "name": "VS Code Session",
+        "cluster": "Local",
+        "placement_constraints": [],
+        "resource_limits": [],
+        "queues": [],
+        "container_image": ""
+      },
       "jobs": [
         {
           "id": "TG9jYWw6UDNUOXJuNzdoMFNrOTFVUmpsWU51dz09",

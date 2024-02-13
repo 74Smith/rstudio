@@ -1,0 +1,2 @@
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20231103205514611476276', release_name = 'Ocean Storm';

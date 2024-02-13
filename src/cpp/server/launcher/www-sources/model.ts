@@ -98,6 +98,26 @@ interface ErrorResult {
    error: ServerError; 
 }
 
+interface OAuthClient {
+   startAuthCodeFlow(): Promise<string>;
+}
+
+interface DatabricksInstance {
+   name: string;
+   display_name?: string;
+   url: string;
+   authenticated: boolean;
+   oauth_client?: OAuthClient;
+}
+
+interface SnowflakeAccount {
+   accountId: string;
+   authenticated: boolean;
+   role: string;
+   display_name?: string;
+   oauth_client?: OAuthClient;
+}
+
 enum ShowClusterType {
    All = "all",
    Interactive = "interactive",
@@ -112,6 +132,11 @@ interface LaunchInput {
    show_workbenches: Boolean;
    aws_roles?: Array<string>;
    default_aws_role?: string | null;
+   databricks_instances?: Array<DatabricksInstance>;
+   default_databricks_instance?: string | null;
+   last_used_container_images?: Record<string, string>;
+   snowflake_accounts?: Array<SnowflakeAccount>;
+   default_snowflake_account?: string | null;
 }
 
 interface LaunchSpec {
@@ -125,6 +150,9 @@ interface LaunchSpec {
    resource_limits: Array<ResourceLimit>;
    resource_profile?: string;
    aws_role?: string;
+   databricks_instance?: string;
+   snowflake_account?: string;
+   snowflake_role?: string;
 }
 
 interface LauncherUIOptions {

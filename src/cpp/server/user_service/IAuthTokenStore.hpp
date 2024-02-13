@@ -21,6 +21,7 @@
 
 #include <boost/optional.hpp>
 
+#include <core/Result.hpp>
 #include <core/Database.hpp>
 #include <core/http/Request.hpp>
 #include <shared_core/Error.hpp>
@@ -86,8 +87,8 @@ enum TokenColumn
    CREATED,
    EXPIRES,
    LAST_USED,
+   ACCESS_LEVEL,
    PERMISSION,
-   ACCESS_LEVEL
 };
 
 /**
@@ -100,6 +101,7 @@ struct Token
    std::string key;
    std::string identity;
    std::string name;
+   std::string filePath;
    boost::posix_time::ptime expiry;
    boost::posix_time::ptime lastUsed;
    boost::posix_time::ptime created;
@@ -108,7 +110,8 @@ struct Token
    bool isEphemeral;
 };
 
-typedef std::function<boost::shared_ptr<core::database::IConnection>()> DatabaseConnectionFactory;
+typedef boost::shared_ptr<core::database::IConnection> DatabaseConnection;
+typedef std::function<DatabaseConnection()> DatabaseConnectionFactory;
 /* In memory cache a map of Tokens keyed on the hashed key of the token */
 typedef std::unordered_map<std::string, Token> TokenMap;
 /* In memory cache of Tokens to prevent running the hashing algorithm on every check, maps plain text keys to hashed keys */
@@ -134,25 +137,31 @@ class IAuthTokenStore
    /**
     * @brief Adds a valid token to the token store
     *
-    * @param plainTextToken The plain text token to add
-    * @param name The name of the token
+    * @param name The unique name of the token
     * @param scope The scope of the token
     * @param expiry The expiry of the token
-    * @param shouldHash Whether or not to hash the token
-    * @param isEphemeral Whether or not the token is ephemeral
-    * @return bool True if the token was added, false otherwise
+    * @param plainTextToken The plain text token to add. If empty, a token will
+    * be generated.
+    * @param shouldHash Whether to hash the token before adding it to the token
+    * store. If false, the token will be added as an unhashed token (only valid for ephemeral tokens).
+    * @param isEphemeral Whether the token is ephemeral or not.
+    * @param filePath The path to the file where the token is stored, if any.
+    * 
+    * @return core::Result<std::string> A Result object containing the token string or a core::Error.
+    * If the token already exists, the existing token will be returned in an error property named "token".
     *
     * Ephemeral tokens are not persisted to the database. They are only stored
     * in memory and are removed when the server is restarted. Non-ephermeral
     * tokens are not allowed to be added as unhashed tokens.
     *
     */
-   virtual bool addValidToken(const std::string& plainTextToken,
-                              const std::string& name,
-                              Scope scope,
-                              boost::posix_time::ptime expiry,
-                              bool shouldHash = true,
-                              bool isEphemeral = false) = 0;
+   virtual core::Result<std::string> addValidToken(const std::string& name,
+                                                   Scope scope,
+                                                   boost::posix_time::ptime expiry,
+                                                   const std::string& plainTextToken = std::string(),
+                                                   bool shouldHash = true,
+                                                   bool isEphemeral = false,
+                                                   const std::string& filePath = std::string()) = 0;
 
    /**
     * @brief Revokes a token

@@ -1,0 +1,34 @@
+# Purpose: keeps issue state in sync with issue status
+# Using https://github.com/dasmerlon/project-issue-state-sync
+# Also see https://github.com/orgs/community/discussions/7537
+
+name: IDE Project Issue State Sync
+
+on: 
+  schedule:
+    # At minute 0 every 2 hours
+    - cron: 0 0-23/2 * * *
+  
+  workflow_dispatch:
+    # Manual trigger
+
+jobs:
+  issue-state-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate a token
+        id: generate_token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          repositories: rstudio
+
+      - name: Sync issue states
+        uses: dasmerlon/project-issue-state-sync@v2
+        with:
+          github_token: ${{ steps.generate_token.outputs.token }}
+          owner: rstudio
+          project_number: 90
+          closed_statuses: "Done ✅"
+          open_statuses: "To Do 📋,Ready 🔖,In progress 🏗,Test 👀"

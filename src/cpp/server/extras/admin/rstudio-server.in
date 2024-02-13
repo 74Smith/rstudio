@@ -1,5 +1,32 @@
 #!/bin/bash
 
+getConfigDir() {
+  overConf="/etc/systemd/system/rstudio-server.service.d/override.conf"
+  if [ -r "$overConf" ] ; then
+     envVars=$(grep "^Environment=" $overConf | sed -e 's/Environment=//' | sed -e 's/"//g')
+     if [ "$envVars" != "" ] ; then
+        eval $envVars
+     fi
+  fi
+  resultDir="$RSTUDIO_CONFIG_DIR"
+  if [ "$resultDir" == "" ] ; then
+    # find where rstudio config lives in the XDG_CONFIG_DIRS list with /etc/rstudio as the default
+    configDirs="$XDG_CONFIG_DIRS:/etc"
+    origIFS=$IFS
+    IFS=':'; read -ra configDirList <<< "$configDirs"
+    for configDir in "$${EMPTY}{configDirList[@]}"
+    do
+       if test -e "$configDir/rstudio/rserver.conf"
+       then
+          resultDir="$configDir/rstudio"
+          break
+       fi
+    done
+    IFS=$origIFS
+  fi
+  echo $resultDir
+}
+
 daemonCmd() {
   INIT_SYSTEM=`cat /proc/1/comm 2>/dev/null`
   if test "$INIT_SYSTEM" = "systemd"
@@ -43,11 +70,19 @@ setAdmin() {
 }
 
 lockUser() {
-  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db lock-user $1
+  force="0"
+  if [ -n $2  ] && [ "$2" == "--force" ]; then
+    force="1"
+  fi
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db lock-user $1 --force=$force
 }
 
 unlockUser() {
-  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1
+  force="0"
+  if [ -n $2  ] && [ "$2" == "--force" ]; then
+    force="1"
+  fi
+  ${CMAKE_INSTALL_PREFIX}/bin/rserver-db unlock-user $1 --force=$force
 }
 
 getAwsRoleArns() {
@@ -91,7 +126,8 @@ deleteNode() {
 }
 
 encryptPass() {
-  secureCookieKey=$(sed -n /^secure-cookie-key-file=/s/^secure-cookie-key-file=//p /etc/rstudio/rserver.conf)
+  configDir=$(getConfigDir)
+  secureCookieKey=$(sed -n /^secure-cookie-key-file=/s/^secure-cookie-key-file=//p $configDir/rserver.conf)
   if [ -z "$secureCookieKey" ]; then
     secureCookieKey=""
   fi
@@ -111,7 +147,8 @@ installVSCodeExt() {
 }
 
 serverUser() {
-  userStr=$(sed -n /^server-user=/s/^server-user=//p /etc/rstudio/rserver.conf)
+  configDir=$(getConfigDir)
+  userStr=$(sed -n /^server-user=/s/^server-user=//p $configDir/rserver.conf)
   if [ -z "$userStr" ]; then
     userStr="rstudio-server"
   fi
@@ -120,7 +157,8 @@ serverUser() {
 }
 
 launcherSessionsEnabled() {
-  grep ^launcher-sessions-enabled=1 /etc/rstudio/rserver.conf &> /dev/null
+  configDir=$(getConfigDir)
+  grep ^launcher-sessions-enabled=1 $configDir/rserver.conf &> /dev/null
 }
 
 killLauncherSession() {
@@ -376,7 +414,7 @@ case "$1" in
         # If the server is currently running and the operation was successful,
         # then send it a SIGHUP to pick up the new licensing state (don't bother
         # in the case of a status/verify operation which doesn't change state)
-        if [ "$licenseResult" == "0" ] && [ isServerRunning ] ; then 
+        if [ "$licenseResult" == "0" ] && isServerRunning ; then
             if [ "$1" != "status" ] && [ "$1" != "verify" ]; then
                 kill -s SIGHUP `pidof rserver`
             fi
@@ -413,11 +451,11 @@ case "$1" in
         ;;
 
     lock-user)
-        lockUser $2
+        lockUser $2 $3
         ;;
 
     unlock-user)
-        unlockUser $2
+        unlockUser $2 $3
         ;;
 
     get-aws-role-arns)

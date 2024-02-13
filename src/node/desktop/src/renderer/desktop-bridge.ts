@@ -461,6 +461,10 @@ export function getDesktopBridge() {
       ipcRenderer.send('desktop_set_enable_accessibility', enable);
     },
 
+    setAutohideMenubar: (enable: boolean) => {
+      ipcRenderer.send('desktop_set_autohide_menubar', enable);
+    },
+
     setDisableRendererAccessibility: (disable: boolean) => {
       ipcRenderer.send('desktop_set_disable_renderer_accessibility', disable);
     },
@@ -688,6 +692,10 @@ export function getDesktopBridge() {
         .invoke('desktop_startup_error_info', varName)
         .then((info) => callback(info))
         .catch((error) => reportIpcError('getStartupErrorInfo', error));
+    },
+
+    detectRosetta: () => {
+      ipcRenderer.send('desktop_detect_rosetta');
     },
 
     // pro-only start

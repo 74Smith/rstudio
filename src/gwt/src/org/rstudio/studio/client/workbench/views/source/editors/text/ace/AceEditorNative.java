@@ -80,7 +80,11 @@ public class AceEditorNative extends JavaScriptObject
    public native final void setRelativeLineNumbers(boolean relative) /*-{
       this.setOption("relativeLineNumbers", relative);
    }-*/;
-   
+
+    public native final void setEnableKeyboardAccessibility(boolean keyboardAccessible) /*-{
+      this.setOption("enableKeyboardAccessibility", keyboardAccessible);
+   }-*/;
+
    public native final void setHighlightGutterLine(boolean highlight) /*-{
       this.setHighlightGutterLine(highlight);
    }-*/;
@@ -110,8 +114,8 @@ public class AceEditorNative extends JavaScriptObject
         enableBasicAutocompletion: enabled,
         enableSnippets: enabled && snippets,
         enableLiveAutocompletion: enabled && live,
-        completionCharacterThreshold: characterThreshold,
-        completionDelay: delayMilliseconds
+        liveAutocompletionThreshold: characterThreshold,
+        liveAutocompletionDelay: delayMilliseconds
       });
    }-*/;
    
@@ -697,8 +701,17 @@ public class AceEditorNative extends JavaScriptObject
       }
    }-*/;
    
+   public final native AceGhostText getGhostText() /*-{
+      return this.renderer.$ghostText;
+   }-*/;
+   
    public final native void setGhostText(String text) /*-{
       this.setGhostText(text);
+   }-*/;
+   
+   public final native void applyGhostText() /*-{
+      var ghostText = this.renderer.$ghostText;
+      
    }-*/;
    
    public final native boolean hasGhostText() /*-{
@@ -728,6 +741,7 @@ public class AceEditorNative extends JavaScriptObject
    // allows one to load themes that are bundled with Ace, but we instead
    // load and manage themes ourselves.
    public final native void setTheme(AceTheme theme) /*-{
+      theme = theme || { isDark: false };
       this.renderer.theme = theme;
    }-*/;
 

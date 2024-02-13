@@ -26,13 +26,13 @@ RUN curl -fsSL -o /tmp/quarto-${QUARTO_VERSION}-linux-amd64.deb -O "https://gith
     && sudo apt-get install -y "/tmp/quarto-${QUARTO_VERSION}-linux-amd64.deb"
 
 # Install python 3.7
-ARG PYTHON_VERSION="3.7.7"
+ARG PYTHON_VERSION="3.11.5"
 RUN mkdir /opt/python && curl -fsSL -o /opt/python/miniconda.sh https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh && chmod 755 /opt/python/miniconda.sh
 RUN bash /opt/python/miniconda.sh -b -p /opt/python/miniconda
 RUN /opt/python/miniconda/bin/conda create --quiet --yes \
     --prefix /opt/python/"${PYTHON_VERSION}" \
     --channel conda-forge \
-    python="${PYTHON_VERSION}"  "pip<20.1"
+    python="${PYTHON_VERSION}" 
 RUN /opt/python/"${PYTHON_VERSION}"/bin/pip install --upgrade pip setuptools twine wheel build jupyter-packaging jupyter jupyterlab virtualenv
 ENV PATH="/opt/python/${PYTHON_VERSION}/bin:$PATH"
 

@@ -17,10 +17,10 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 
 ### Supported x86-64 Linux distributions
 
-- RHEL 8 and 9
+- RHEL 7, 8, and 9
 - Ubuntu Linux 20 and 22
-- Debian Linux 10 and 11
-- SUSE Linux 15 SP4 / openSUSE 15.4
+- Debian Linux 10, 11, and 12
+- SUSE Linux 15 SP5 / openSUSE 15.5
 - Amazon Linux 2
 
 #### Linux systems and root privileges
@@ -36,9 +36,9 @@ When run on server, Posit's professional products typically install and run as `
 | Location | Permission requirements |
 | ------- | ----------------------------------------------- |
 | [Server](https://solutions.posit.co/architecting/architectures/pwb/) | Installation requires `root`, Workbench runs as `root`. Kubernetes Launcher must meet requirements[^1]. |
-| [Docker](https://github.com/rstudio/rstudio-docker-products) | Requires `root` in the container. The Local Launcher can run in [unprivileged mode](../job_launcher/local_plugin.html#configuration)<br/>Session containers (i.e., pods) run with Kubernetes Launcher do not require running in privileged mode.[^1] |
+| [Docker](https://github.com/rstudio/rstudio-docker-products) | Requires `root` in the container. The Local Launcher can run in [unprivileged mode](../job_launcher/local_plugin.qmd#configuration)<br/>Session containers (i.e., pods) run with Kubernetes Launcher do not require running in privileged mode.[^1] |
 
-[^1]: See [Kubernetes cluster requirements](../job_launcher/kubernetes_plugin.html#kubernetes-cluster-requirements) for the Kubernetes service account access requirements.
+[^1]: See [Kubernetes cluster requirements](../job_launcher/kubernetes_plugin.qmd#kubernetes-cluster-requirements) for the Kubernetes service account access requirements.
 
 ## Recommended system requirements
 

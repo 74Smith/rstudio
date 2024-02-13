@@ -13,7 +13,6 @@
  *
  */
 
-/* eslint-disable @typescript-eslint/no-implicit-any-catch */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 
 import { Callbacks, CallbackData } from './preload';
@@ -54,6 +53,7 @@ radioButtons.forEach((radioButton) => {
 const buttonOk = document.getElementById('button-ok') as HTMLButtonElement;
 const buttonCancel = document.getElementById('button-cancel') as HTMLButtonElement;
 const buttonBrowse = document.getElementById('button-browse') as HTMLButtonElement;
+const buttonDownload = document.getElementById('button-download') as HTMLButtonElement;
 
 // get reference to rendering engine select widget
 const renderingEngineSelect = document.getElementById('rendering-engine') as HTMLSelectElement;
@@ -97,6 +97,10 @@ buttonBrowse.addEventListener('click', async () => {
   }
 });
 
+buttonDownload.addEventListener('click', async () => {
+  window.callbacks.downloadR();
+});
+
 window.addEventListener('load', () => {
   window.addEventListener(
     'keyup',
@@ -118,11 +122,13 @@ window.addEventListener('load', () => {
   );
 
   checkForNewLanguage()
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .then(async (newLanguage: any) =>
       changeLanguage('' + newLanguage).then(() => {
         updateLabels();
       }),
     )
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .catch((err: any) => {
       console.error('An error happened when trying to fetch a new locale: ', err);
     });

@@ -19,6 +19,7 @@ import (
 	"crypto/rand"
 	"os/exec"
 	"strconv"
+	"strings"
 
 	"gopkg.in/check.v1"
 )
@@ -61,6 +62,29 @@ func (_ *CryptSuite) TestSHA512Crypt(c *check.C) {
 	// encountered by the crypto code but otherwise well-specified.
 	out := base64Crypt([]byte("xx"))
 	c.Check(string(out), check.Equals, "sV5")
+}
+
+// Integration test against OpenSSL's passwd utility with random salts. This
+// also serves as a regression test to catch an invalid cast in the original
+// implementation.
+func (_ *CryptSuite) TestAgainstOpenSSL(c *check.C) {
+	_, err := exec.LookPath("openssl")
+	if err != nil {
+		c.Skip("The 'openssl' utility is not available.")
+	}
+	password := []byte("supersecret")
+	for i := 0; i < 100; i++ {
+		got, err := GenerateSHA512CryptFromPassword(password)
+		c.Assert(err, check.IsNil)
+		// Parse salt from the output, e.g. $6$salt$hash.
+		salt := strings.Split(got, "$")[2]
+		cmd := exec.Command("openssl", "passwd", "-6", "-salt", salt,
+			string(password))
+		out, err := cmd.CombinedOutput()
+		c.Assert(err, check.IsNil)
+		outString := strings.TrimSpace(string(out))
+		c.Check(got, check.Equals, outString)
+	}
 }
 
 // Integration test against the mkpasswd utility, which is a direct frontend for

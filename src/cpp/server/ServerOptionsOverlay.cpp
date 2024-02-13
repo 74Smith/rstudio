@@ -26,6 +26,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 
+#include <core/system/Environment.hpp>
 #include <core/system/System.hpp>
 #include <core/system/Xdg.hpp>
 #include <core/SocketRpc.hpp>
@@ -44,8 +45,10 @@
 #include "saml_auth/SAMLConstants.hpp"
 #include "monitor/MonitorConstants.hpp"
 #include "load_balancer/LoadBalancer.hpp"
+#include "databricks/ServerDatabricksAuth.hpp"
 
 #include "ServerJobLauncher.hpp"
+#include "server-config.h"
 
 #include <server/vscode/VSCode.hpp>
 
@@ -818,7 +821,26 @@ void sessionProcessConfigOverlay(core::system::Options* pArgs,
             std::make_pair(kServerLocalSocketPathEnvVar, serverLocalSocketPath().getAbsolutePath()));
    pEnvironment->push_back(
             std::make_pair(kMonitorSocketPathEnvVar, monitorSocketPath().getAbsolutePath()));
-}
 
+   // Identify to Databricks that requests are coming from Workbench. This is
+   // overridden for non-RStudio IDEs later on, but set here as to apply to both
+   // Launcher and non-Laucher configurations.
+   //
+   // We also allow the hosting platform (e.g. Cloud) to set a global user
+   // agent, which we'll then faithfully pass on to the session.
+   std::string sparkUA = system::getenv("SPARK_CONNECT_USER_AGENT");
+   if (sparkUA.empty())
+   {
+      sparkUA = "posit-workbench-rstudio/" RSTUDIO_VERSION;
+   }
+   pEnvironment->push_back(std::make_pair("SPARK_CONNECT_USER_AGENT", sparkUA));
+
+   // Even though Workbench-managed Databricks credentials don't work in legacy
+   // "RStudio Server Pro" mode, we still want to defer to the server-wide
+   // databricks-enabled setting for both legacy and Launcher-backed RStudio Pro
+   // sessions.
+   pArgs->push_back(std::make_pair("--" kDatabricksEnabled,
+                                   databricks::enabled() ? "1" : "0"));
+}
 } // namespace server
 } // namespace rstudio

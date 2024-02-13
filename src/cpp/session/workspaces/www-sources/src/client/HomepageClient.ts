@@ -15,6 +15,7 @@
 
 import {
   IAwsRolesResult,
+  IDatabricksInstancesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -26,6 +27,7 @@ import {
   ISession,
   ISessionJobResult,
   ISessionPrimitive,
+  ISnowflakeAccountsResult,
   JSONPrimitive
 } from './Interface';
 
@@ -60,6 +62,7 @@ import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
+import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
 
 interface IErrorProperties {
   [propertyName: string]: string
@@ -85,6 +88,9 @@ const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
 const DEFAULT_AWS_ROLE = 'default-aws-role';
+const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
+const DEFAULT_SNOWFLAKE_ACCOUNT = 'default-snowflake-account';
+const LAST_USED_IMAGES = 'last-used-images';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
@@ -99,6 +105,14 @@ function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: IS
 
   if (currentState?.label) {
     result = result || previousState?.label !== currentState.label;
+  }
+
+  if (!result && previousState && currentState) {
+    // jupyter and vscode sessions don't have 'executing'
+    if (typeof currentState.executing !== 'undefined' &&
+        typeof previousState.executing !== 'undefined') {
+      result = previousState.executing !== currentState.executing;
+    }
   }
 
   return result;
@@ -134,6 +148,8 @@ export default class HomepageClient extends EventTarget {
 
   protected haltPolling = false;
 
+  protected statusChangePending = false;
+
   // store last-loaded job id list as a string for comparison between loads
   protected abnormalJobIds: string[] = JSON.parse(window.localStorage.getItem(ABNORMAL_EXITS) || '[]') as string[];
   
@@ -152,6 +168,15 @@ export default class HomepageClient extends EventTarget {
   // improve the experience when a user has several roles but we have no other
   // way to detect what might be a sensible default between them.
   protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
+
+  // Store the last Databricks instance select, if any, as the default.
+  protected defaultDatabricksInstance: string | null = window.localStorage.getItem(DEFAULT_DATABRICKS_INSTANCE);
+
+  // Store the last container image selected per cluster.
+  protected lastUsedImages: Record<string, string> = JSON.parse(window.localStorage.getItem(LAST_USED_IMAGES) || '{}') as Record<string, string>;
+
+  // Store the last Snowflake account select, if any, as the default.
+  protected defaultSnowflakeAccount: string | null = window.localStorage.getItem(DEFAULT_SNOWFLAKE_ACCOUNT);
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -700,7 +725,13 @@ export default class HomepageClient extends EventTarget {
       throw Error('There was an error parsing the response from the server');
     }
 
-    if (result.error) {
+    if (result.error?.error) {
+      if (result.error.error.code == 21)
+      {
+        // not allowed by license. Return empty array
+        return [];
+      }
+      
       throw Error(`Could not fetch AWS roles: ${result?.error.message}`);
     }
 
@@ -711,8 +742,162 @@ export default class HomepageClient extends EventTarget {
 
     const roles: string[] = result.role_arns ?? [];
     roles.sort((a:string, b:string) => a.localeCompare(b));
-    roles.push('None'); // Always give users a way to opt out.
     return roles;
+  }
+
+  public getDefaultDatabricksInstance() {
+    return this.defaultDatabricksInstance;
+  }
+
+  public setDefaultDatabricksInstance(url: string) {
+    this.defaultDatabricksInstance = url;
+    window.localStorage.setItem(DEFAULT_DATABRICKS_INSTANCE, url);
+  }
+
+  /**
+   * Populates available Databricks instances.
+   */
+  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
+    if (!this.csrfToken || this.csrfToken === '') {
+      return [];
+    }
+
+    // Query the Workbench server for available Databricks instances.
+    const response = await fetch(`${this.rpcUrlPrefix}databricks_instances`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'databricks_instances'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch Databricks instances. Request failed with status ${response.statusText}`);
+    }
+
+    let result: IDatabricksInstancesResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch Databricks instances: ${result.error?.message}`);
+    }
+
+    if (!result.result || !result.instances) {
+      // No Databricks instances configured.
+      return [];
+    }
+
+    const serverUrl = window.location.href.split('/s/')[0];
+    const instances: DatabricksInstance[] = [];
+    for (const entry of result.instances) {
+      const instance: DatabricksInstance = {
+        name: entry.name, display_name: entry.display_name, url: entry.url, authenticated: entry.authenticated
+      };
+      if (!instance.authenticated) {
+        // Create an OAuth client for instances that we aren't already signed in
+        // to.
+        const scopes = entry.scopes ?? [ 'all-apis', 'offline_access' ];
+        instance.oauth_client = new WorkbenchOAuthClient(
+          entry.client_id ?? '',
+          entry.auth_url,
+          entry.url + '/oidc',
+          scopes,
+          serverUrl,
+          this.csrfToken);
+      }
+      instances.push(instance);
+    }
+    return instances;
+  }
+
+  public getLastUsedImages(): Record<string, string> {
+    return this.lastUsedImages;
+  }
+
+  public setLastUsedImage(cluster: string, image: string) {
+    this.lastUsedImages[cluster] = image;
+    window.localStorage.setItem(LAST_USED_IMAGES, JSON.stringify(this.lastUsedImages));
+  }
+
+  public getDefaultSnowflakeAccount() {
+    return this.defaultSnowflakeAccount;
+  }
+
+  public setDefaultSnowflakeAccount(url: string) {
+    this.defaultSnowflakeAccount = url;
+    window.localStorage.setItem(DEFAULT_SNOWFLAKE_ACCOUNT, url);
+  }
+
+  /**
+   * Populates available Snowflake accounts.
+   */
+  public async fetchSnowflakeAccounts(): Promise<SnowflakeAccount[]> {
+    if (!this.csrfToken || this.csrfToken === '') {
+      return [];
+    }
+
+    // Query the Workbench server for available Snowflake accounts.
+    const response = await fetch(`${this.rpcUrlPrefix}snowflake_accounts`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'snowflake_accounts'
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not fetch Snowflake accounts. Request failed with status ${response.statusText}`);
+    }
+
+    let result: ISnowflakeAccountsResult;
+    try {
+      result = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (result.error) {
+      throw Error(`Could not fetch Snowflake accounts: ${result.error?.message}`);
+    }
+
+    if (!result.result || !result.accounts) {
+      // No Snowflake accounts configured.
+      return [];
+    }
+
+    const serverUrl = window.location.href.split('/s/')[0];
+    const accounts: SnowflakeAccount[] = [];
+    for (const entry of result.accounts) {
+      const account: SnowflakeAccount = {
+        accountId: entry.accountId,
+        authenticated: entry.authenticated,
+        role: entry.role,
+        display_name: entry.display_name
+      };
+      if (!account.authenticated) {
+        // Create an OAuth client for accounts that we aren't already signed in
+        // to.
+        account.oauth_client = new WorkbenchOAuthClient(
+          entry.client_id,
+          entry.auth_url,
+          entry.issuer,
+          [ 'refresh_token' ],
+          serverUrl,
+          this.csrfToken);
+      }
+      accounts.push(account);
+    }
+    return accounts;
   }
 
   /**
@@ -848,7 +1033,7 @@ export default class HomepageClient extends EventTarget {
       }
 
       if ((session.activity_state === 'running' || failed) &&
-          Notification.permission === 'granted' &&
+          typeof Notification !== 'undefined' && Notification.permission === 'granted' &&
           this.sessionsNeedingNotifications.delete(session.id)) {
         // Use the Workbench logo as the icon on the notification (this may not
         // work on all operating systems or browsers, but it's nice when it does).
@@ -873,6 +1058,7 @@ export default class HomepageClient extends EventTarget {
 
       if (!this.pendingAutoJoin) { continue; }
       if (session.id !== this.pendingAutoJoin.id) { continue; }
+      if (failed) { this.setPendingAutoJoin(); continue; }
 
       this.pendingAutoJoin.activity_state = session.activity_state;
       this.pendingAutoJoin.status_detail = session.status_detail ?? '';
@@ -1034,7 +1220,7 @@ export default class HomepageClient extends EventTarget {
 
     if (this.inProgressOp || this.haltPolling) {
       window.clearTimeout(this.retryTimer);
-      // console.log('Cancelling model return because of in progress op');
+      // console.log(new Date().toUTCString() + '- Cancelling model return because of in progress op');
       return;
     }
 
@@ -1287,20 +1473,16 @@ export default class HomepageClient extends EventTarget {
       this.csrfToken,
       (update: IJobStatusUpdate) => {
         if (update && this.displayModel) {
+          let sessionJobFound = false;
           for (const session of this.displayModel.model.sessions) {
             if (!session.jobs || !session.jobs.length) {
-              if (update.status === 'Running' || update.status === 'Pending') {
-                this.statusChangePending = true;
-                this.poll(0);
-                break;
-              }
-              else
-                continue;
+              continue;
             }
 
             const existingJob = session.jobs.find(job => job.id === update.jobId);
             if (!existingJob) { continue; }
 
+            sessionJobFound = true;
             if (existingJob.status !== update.status) {
               // add the session id to the newSessions list if the job transitions to running
               if (update.status === 'Running' && !this.newSessions.includes(session.id)) {
@@ -1314,12 +1496,18 @@ export default class HomepageClient extends EventTarget {
               this.statusChangePending = true;
               this.poll(0);
               break;
-            } 
-
+            }
+          }
+          // This may cause extra refreshes due to status events from workbench jobs but there's no way
+          // to ensure the current model has any reference to a new session job.
+          if (!sessionJobFound && update.status === 'Running') {
+            this.statusChangePending = true;
+            this.poll(0);
           }
         }
       },
       (error: string) => {
+        console.log('status stream error: ' + error);
         this.onError(error);
         this.dispatchEvent(new ErrorEvent(new Error(error)));
       }
@@ -1383,6 +1571,8 @@ export class OfflineModel extends HomepageClient {
   }
 
   public async fetchAwsRoles(): Promise<string[]> { return []; }
+
+  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 

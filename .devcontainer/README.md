@@ -10,6 +10,31 @@ This folder contains a collection of [VSCode Dev Containers](https://code.visual
 - [Access to our AWS ECR Registry](https://positpbc.atlassian.net/wiki/spaces/IDEWB/pages/287539395/AWS+Resources)
 - [jq](https://stedolan.github.io/jq/)
 
+## Architecture
+
+The following diagram shows the architecture of the dev containers.
+
+```mermaid
+%%{init: {"flowchart": {"htmlLabels": false}} }%%
+flowchart LR
+subgraph "Docker Container"
+    w(/workspace)
+    b(/build)
+    aws_c("/home/${USER}/.aws")
+    ssh_c("/home/${USER}/.ssh")
+end
+subgraph "Docker Volumes"
+    v("dev-pro-${OS-ARCH}_build_dir") -- "volume mount" --> b
+end
+subgraph "Local Machine"
+  a(local rstudio-pro repository) -- "bind mount" --> w
+  aws("~/.aws") -- "bind mount" --> aws_c
+  ssh("~/.ssh") -- "bind mount" --> ssh_c
+end
+```
+
+The dev containers are built using a bind mount to the local rstudio-pro repository. This allows the dev container to access the local repository and build Workbench from source. The dev container also has access to the local `.aws` and `.ssh` folders to allow access to AWS resources and SSH credentials. The build directory is mounted as a named volume to allow the build to persist between dev container sessions and improve performance (bind mounts are notoriously slower than named volumes on MacOS and Windows).
+
 ## Usage
 
 ### Generate Dev Containers
@@ -17,7 +42,7 @@ This folder contains a collection of [VSCode Dev Containers](https://code.visual
 To generate the dev containers, run the following command:
 
 ```bash
-./generate-dev-containers.sh
+python3 ./generate-dev-containers.py
 ```
 
 This will generate a `dev-*` folder for each of the platforms we build for. Each folder will contain a `devcontainer.json` file and a `docker-compose-vscode.yml` file that are used by VSCode to build and run the dev container.
@@ -46,28 +71,43 @@ aws sso login --profile RStudioMain-IDETeam
 Then login to the registry with the following command:
 
 ```bash
-aws ecr get-login-password --region us-east-1 --profile RStudioMain-IDETeam | docker login --username AWS --password-stdin 263245908434.dkr.ecr.us-east-1.amazonaws.com
+docker login -u AWS -p $(aws ecr get-login-password --region us-east-1 --profile RStudioMain-IDETeam) 263245908434.dkr.ecr.us-east-1.amazonaws.com
 ```
 
-Then you can pull whichever image you need with a command like this:
+Docker will now be able to pull images from the registry when building the dev containers.
 
-```bash
-docker pull 263245908434.dkr.ecr.us-east-1.amazonaws.com/jenkins/ide:pro-jammy-x86_64-desert-sunflower
-```
-
-*Note: Attempting to run a dev container without pulling the image first will result in an error.*
-
-#### Which base image should I use?
-
-The base build image you use will depend on what branch you are currently on and whether you are in OS (rstudio) or Pro (rstudio-pro). The following table shows which image you should use for each branch. For the flower name (e.g. desert-sunflower), you can check the `version/RELEASE` folder.
-
-When building the dev container, a `.env` folder is created in the dev folder that contains information about your current environment (e.g. branch, OS/Pro, flower name). This is used to determine which base image to use.
+*Note: Attempting to run a dev container without running `docker login` will result in an error.*
 
 #### Build Dev Containers
 
 To open your current workspace in a dev container, open the command palette (`Ctrl+Shift+P`) and select `Remote-Containers: Open Folder in Container`. Then select which container you'd like to open. This will build the container and open the workspace in the container.
 
 You can also use `Remote-Containers: Rebuild and Reopen in Container` to rebuild the container and reopen the workspace.
+
+## Running Workbench
+
+The dev containers are also configured to run Workbench when in the pro repository.
+
+### License file
+
+To run Workbench, a valid license file ending in `.lic` should be present in the `.devcontainer` folder. This file will be copied into the dev container when it is built.
+
+### Managing rserver and rstudio-launcher
+
+Typically `rstudio-server start`, `rstudio-launcher start`, and other similar commands would be used to manage the Workbench and launcher services. The dev containers, however, are set up to use `supervisord` since `systemd` is not available in docker containers. This means that the services are managed by `supervisord` and can be controlled using the `supervisorctl` command.
+
+For instance:
+
+```bash
+# See the status of the services
+supervisorctl status
+# Start Workbench
+supervisorctl start rstudio-workbench
+# Restart both services
+supervisorctl restart all
+# Stop launcher
+supervisorctl stop rstudio-launcher
+```
 
 ## Customizing Dev Containers
 
@@ -91,3 +131,9 @@ For example:
 ```
 
 This json file will be merged with the base dev container template and override any values that are present in the base template.
+
+### Customizing Workbench
+
+When the dev container runs, it will look in `conf` for configuration files. This folder is git ignored and can be used to customize the Workbench configuration. For example, you can add a `conf/etc/rstudio/rserver.conf` file to customize the file within the dev container. The container will attempt to merge the contents of each file if it is already present in the container. The following formats are currently supported for merging:
+
+- INI/conf

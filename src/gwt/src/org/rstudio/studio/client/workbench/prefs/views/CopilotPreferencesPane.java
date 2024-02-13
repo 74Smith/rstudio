@@ -1,7 +1,7 @@
 /*
  * CopilotPreferencesPane.java
  *
- * Copyright (C) 2022 by Posit Software, PBC
+ * Copyright (C) 2023 by Posit Software, PBC
  *
  * Unless you have received this program directly from Posit Software pursuant
  * to the terms of a commercial license agreement with Posit Software, then
@@ -19,19 +19,35 @@ import java.util.List;
 
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.DialogOptions;
 import org.rstudio.core.client.JSON;
+import org.rstudio.core.client.StringUtil;
+import org.rstudio.core.client.prefs.RestartRequirement;
 import org.rstudio.core.client.resources.ImageResource2x;
+import org.rstudio.core.client.widget.DialogBuilder;
+import org.rstudio.core.client.widget.SelectWidget;
 import org.rstudio.core.client.widget.SmallButton;
 import org.rstudio.studio.client.application.AriaLiveService;
+import org.rstudio.studio.client.application.events.EventBus;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.HelpLink;
+import org.rstudio.studio.client.common.dialog.WebDialogBuilderFactory;
+import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
+import org.rstudio.studio.client.projects.model.RProjectConfig;
+import org.rstudio.studio.client.projects.model.RProjectOptions;
 import org.rstudio.studio.client.server.ServerError;
 import org.rstudio.studio.client.server.ServerRequestCallback;
+import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.copilot.Copilot;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotConstants;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.CopilotStatusResponse;
 import org.rstudio.studio.client.workbench.copilot.server.CopilotServerOperations;
 import org.rstudio.studio.client.workbench.model.Session;
+import org.rstudio.studio.client.workbench.prefs.PrefsConstants;
 import org.rstudio.studio.client.workbench.prefs.model.UserPrefs;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessor;
+import org.rstudio.studio.client.workbench.prefs.model.UserPrefsAccessorConstants;
+import org.rstudio.studio.client.workbench.prefs.views.events.CopilotEnabledEvent;
 
 import com.google.gwt.aria.client.Roles;
 import com.google.gwt.core.client.GWT;
@@ -54,54 +70,98 @@ import com.google.inject.Inject;
 
 public class CopilotPreferencesPane extends PreferencesPane
 {
+   @Override
+   public RestartRequirement onApply(UserPrefs prefs)
+   {
+      prefs.copilotTabKeyBehavior().setGlobalValue(selCopilotTabKeyBehavior_.getValue());
+      
+      RestartRequirement requirement = super.onApply(prefs);
+      if (initialCopilotIndexingEnabled_ != prefs.copilotIndexingEnabled().getGlobalValue())
+         requirement.setSessionRestartRequired(true);
+      
+      return requirement;
+   }
+   
    @Inject
-   public CopilotPreferencesPane(Session session,
+   public CopilotPreferencesPane(EventBus events,
+                                 Session session,
                                  UserPrefs prefs,
+                                 Commands commands,
                                  AriaLiveService ariaLive,
                                  Copilot copilot,
-                                 CopilotServerOperations server)
+                                 CopilotServerOperations server,
+                                 ProjectsServerOperations projectServer)
    {
+      events_ = events;
       session_ = session;
       prefs_ = prefs;
+      commands_ = commands;
       copilot_ = copilot;
       server_ = server;
+      projectServer_ = projectServer;
       
-      cbCopilotEnabled_ = checkboxPref(prefs_.copilotEnabled(), true);
-      lblCopilotStatus_ = new Label("(Loading...)");
+      lblCopilotStatus_ = new Label(constants_.copilotLoadingMessage());
+      lblCopilotStatus_.addStyleName(RES.styles().copilotStatusLabel());
       
       statusButtons_ = new ArrayList<SmallButton>();
       
-      btnSignIn_ = new SmallButton("Sign In");
+      btnShowError_ = new SmallButton(constants_.copilotShowErrorLabel());
+      btnShowError_.addStyleName(RES.styles().button());
+      statusButtons_.add(btnShowError_);
+      
+      btnSignIn_ = new SmallButton(constants_.copilotSignInLabel());
       btnSignIn_.addStyleName(RES.styles().button());
       statusButtons_.add(btnSignIn_);
       
-      btnSignOut_ = new SmallButton("Sign Out");
+      btnSignOut_ = new SmallButton(constants_.copilotSignOutLabel());
       btnSignOut_.addStyleName(RES.styles().button());
       statusButtons_.add(btnSignOut_);
       
-      btnActivate_ = new SmallButton("Activate");
+      btnActivate_ = new SmallButton(constants_.copilotActivateLabel());
       Roles.getLinkRole().set(btnActivate_.getElement());
       btnActivate_.getElement().setPropertyString("href", "https://github.com/settings/copilot");
       btnActivate_.addStyleName(RES.styles().button());
       statusButtons_.add(btnActivate_);
       
-      btnRefresh_ = new SmallButton("Refresh");
+      btnRefresh_ = new SmallButton(constants_.copilotRefreshLabel());
       btnRefresh_.addStyleName(RES.styles().button());
       statusButtons_.add(btnRefresh_);
       
+      btnProjectOptions_ = new SmallButton(constants_.copilotProjectOptionsLabel());
+      btnProjectOptions_.addStyleName(RES.styles().button());
+      statusButtons_.add(btnProjectOptions_);
+      
+      cbCopilotEnabled_ = checkboxPref(prefs_.copilotEnabled(), true);
+      cbCopilotIndexingEnabled_ = checkboxPref(prefs_.copilotIndexingEnabled(), true);
+      
+      selCopilotTabKeyBehavior_ = new SelectWidget(
+            prefsConstants_.copilotTabKeyBehaviorTitle(),
+            new String[] {
+                  prefsConstants_.copilotTabKeyBehaviorEnum_suggestion(),
+                  prefsConstants_.copilotTabKeyBehaviorEnum_completions()
+            },
+            new String[] {
+                  UserPrefsAccessor.COPILOT_TAB_KEY_BEHAVIOR_SUGGESTION,
+                  UserPrefsAccessor.COPILOT_TAB_KEY_BEHAVIOR_COMPLETIONS
+            },
+            false,
+            true,
+            false);
+      
+      selCopilotTabKeyBehavior_.setValue(prefs_.copilotTabKeyBehavior().getGlobalValue());
+      
       linkCopilotTos_ = new HelpLink(
-            "GitHub Copilot: Terms of Service",
+            constants_.copilotTermsOfServiceLinkLabel(),
             "github-copilot-terms-of-service",
             false);
       
-      lblCopilotTos_ = new Label(
-            "By using GitHub Copilot, you agree to abide by the terms of service.");
+      lblCopilotTos_ = new Label(constants_.copilotTermsOfServiceLabel());
       lblCopilotTos_.addStyleName(RES.styles().copilotTosLabel());
    }
    
    private void initDisplay()
    {
-      add(headerLabel("GitHub Copilot"));
+      add(headerLabel(constants_.copilotDisplayName()));
       
       if (session_.getSessionInfo().getCopilotEnabled())
       {
@@ -109,17 +169,22 @@ public class CopilotPreferencesPane extends PreferencesPane
 
          HorizontalPanel statusPanel = new HorizontalPanel();
          statusPanel.add(lblCopilotStatus_);
-         statusPanel.add(btnSignIn_);
-         statusPanel.add(btnSignOut_);
-         statusPanel.add(btnActivate_);
+         for (SmallButton button : statusButtons_)
+            statusPanel.add(button);
          add(spaced(statusPanel));
+         
+         add(headerLabel(constants_.copilotIndexingHeader()));
+         add(spaced(cbCopilotIndexingEnabled_));
 
-         add(headerLabel("Copilot Completions"));
-         add(numericPref("Show code suggestions after keyboard idle (ms):", 10, 5000, prefs_.copilotCompletionsDelay()));
+         add(spacedBefore(headerLabel(constants_.copilotCompletionsHeader())));
+
+         // add(checkboxPref(prefs_.copilotAllowAutomaticCompletions()));
+         // add(selCopilotTabKeyBehavior_);
+         add(numericPref(constants_.copilotCompletionsDelayLabel(), 10, 5000, prefs_.copilotCompletionsDelay()));
       }
       else
       {
-         add(new Label("GitHub Copilot integration has been disabled by the administrator."));
+         add(new Label(constants_.copilotDisabledByAdmin()));
       }
       
       VerticalPanel bottomPanel = new VerticalPanel();
@@ -178,6 +243,30 @@ public class CopilotPreferencesPane extends PreferencesPane
          }
       });
       
+      btnShowError_.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent event)
+         {
+            DialogOptions options = new DialogOptions();
+            options.width = "auto";
+            options.height = "auto";
+            options.userSelect = "text";
+            
+            // Prefer using a web dialog even on Desktop, as we want to allow customization
+            // of how the UI is presented. In particular, we want to allow users to select
+            // and copy text if they need to.
+            WebDialogBuilderFactory builder = GWT.create(WebDialogBuilderFactory.class);
+            DialogBuilder dialog = builder.create(
+                  GlobalDisplay.MSG_INFO,
+                  constants_.copilotStatusDialogCaption(),
+                  copilotStartupError_,
+                  options);
+            
+            dialog.showModal();
+         }
+      });
+      
       btnSignIn_.addClickHandler(new ClickHandler()
       {
          @Override
@@ -206,6 +295,29 @@ public class CopilotPreferencesPane extends PreferencesPane
             Window.open(href, "_blank", "");
          }
       });
+      
+      btnRefresh_.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent event)
+         {
+            refresh();
+         }
+      });
+      
+      btnProjectOptions_.addClickHandler(new ClickHandler()
+      {
+         @Override
+         public void onClick(ClickEvent event)
+         {
+            commands_.projectOptions().execute();
+         }
+      });
+      
+      events_.addHandler(CopilotEnabledEvent.TYPE, (event) ->
+      {
+         refresh();
+      });
    }
    
    private void refresh()
@@ -221,39 +333,52 @@ public class CopilotPreferencesPane extends PreferencesPane
             
             if (response == null)
             {
-               if (prefs_.copilotEnabled().getValue())
+               lblCopilotStatus_.setText(constants_.copilotUnexpectedError());
+            }
+            else if (response.result == null)
+            {
+               if (response.error != null)
                {
-                  lblCopilotStatus_.setText("The GitHub Copilot agent is not currently running.");
+                  lblCopilotStatus_.setText(constants_.copilotStartupError());
+                  if (!StringUtil.isNullOrEmpty(response.output))
+                  {
+                     copilotStartupError_ = response.output;
+                     showButtons(btnShowError_);
+                  }
+               }
+               else if (projectOptions_ != null && projectOptions_.getCopilotOptions().copilot_enabled == RProjectConfig.NO_VALUE)
+               {
+                  lblCopilotStatus_.setText(constants_.copilotDisabledInProject());
+                  showButtons(btnProjectOptions_);
+               }
+               else if (prefs_.copilotEnabled().getValue())
+               {
+                  lblCopilotStatus_.setText(constants_.copilotAgentNotRunning());
                }
                else
                {
-                  lblCopilotStatus_.setText("The GitHub Copilot agent has not been enabled.");
+                  lblCopilotStatus_.setText(constants_.copilotAgentNotEnabled());
                }
             }
             else if (response.result.status == CopilotConstants.STATUS_OK ||
                      response.result.status == CopilotConstants.STATUS_ALREADY_SIGNED_IN)
             {
-               showButtons(btnSignOut_);
-               lblCopilotStatus_.setText("You are currently signed in as: " + response.result.user);
+               showButtons(btnSignOut_, btnRefresh_);
+               lblCopilotStatus_.setText(constants_.copilotSignedInAsLabel(response.result.user));
             }
             else if (response.result.status == CopilotConstants.STATUS_NOT_AUTHORIZED)
             {
-               showButtons(btnActivate_, btnRefresh_);
-               lblCopilotStatus_.setText(
-                     "You are currently signed in as " + response.result.user + ", but " +
-                     "you haven't yet activated your GitHub Copilot account.");
+               showButtons(btnActivate_, btnSignOut_, btnRefresh_);
+               lblCopilotStatus_.setText(constants_.copilotAccountNotActivated(response.result.user));
             }
             else if (response.result.status == CopilotConstants.STATUS_NOT_SIGNED_IN)
             {
-               showButtons(btnSignIn_);
-               lblCopilotStatus_.setText("You are not currently signed in.");
+               showButtons(btnSignIn_, btnRefresh_);
+               lblCopilotStatus_.setText(constants_.copilotNotSignedIn());
             }
             else
             {
-               String message =
-                     "RStudio received a Copilot response that it does not understand.\n" +
-                     JSON.stringify(response);
-               
+               String message = constants_.copilotUnknownResponse(JSON.stringify(response));
                lblCopilotStatus_.setText(message);
             }
          }
@@ -268,6 +393,7 @@ public class CopilotPreferencesPane extends PreferencesPane
 
    private void reset()
    {
+      copilotStartupError_ = null;
       hideButtons();
    }
    
@@ -280,11 +406,33 @@ public class CopilotPreferencesPane extends PreferencesPane
    @Override
    public String getName()
    {
-      return "Copilot";
+      return constants_.copilotPaneName();
    }
 
    @Override
    protected void initialize(UserPrefs prefs)
+   {
+      initialCopilotIndexingEnabled_ = prefs.copilotIndexingEnabled().getGlobalValue();
+      
+      projectServer_.readProjectOptions(new ServerRequestCallback<RProjectOptions>()
+      {
+         @Override
+         public void onResponseReceived(RProjectOptions options)
+         {
+            projectOptions_ = options;
+            init();
+         }
+
+         @Override
+         public void onError(ServerError error)
+         {
+            Debug.logError(error);
+            init();
+         }
+      });
+   }
+   
+   private void init()
    {
       initDisplay();
       initModel();
@@ -312,6 +460,7 @@ public class CopilotPreferencesPane extends PreferencesPane
    public interface Styles extends CssResource
    {
       String button();
+      String copilotStatusLabel();
       String copilotTosLabel();
    }
 
@@ -328,25 +477,42 @@ public class CopilotPreferencesPane extends PreferencesPane
       
    }
 
-   private static Resources RES = GWT.create(Resources.class);
+   public static Resources RES = GWT.create(Resources.class);
    static
    {
       RES.styles().ensureInjected();
    }
    
-   private final Session session_;
-   private final UserPrefs prefs_;
-   private final Copilot copilot_;
-   private final CopilotServerOperations server_;
-   private final CheckBox cbCopilotEnabled_;
+   // State
+   private String copilotStartupError_;
+   private boolean initialCopilotIndexingEnabled_;
+   private RProjectOptions projectOptions_;
+ 
+   // UI
    private final Label lblCopilotStatus_;
+   private final CheckBox cbCopilotEnabled_;
+   private final CheckBox cbCopilotIndexingEnabled_;
    private final List<SmallButton> statusButtons_;
+   private final SmallButton btnShowError_;
    private final SmallButton btnSignIn_;
    private final SmallButton btnSignOut_;
    private final SmallButton btnActivate_;
    private final SmallButton btnRefresh_;
+   private final SmallButton btnProjectOptions_;
+   private final SelectWidget selCopilotTabKeyBehavior_;
    private final HelpLink linkCopilotTos_;
    private final Label lblCopilotTos_;
-
+   
+   // Injected
+   private final EventBus events_;
+   private final Session session_;
+   private final UserPrefs prefs_;
+   private final Commands commands_;
+   private final Copilot copilot_;
+   private final CopilotServerOperations server_;
+   private final ProjectsServerOperations projectServer_;
+   
+   private static final UserPrefsAccessorConstants prefsConstants_ = GWT.create(UserPrefsAccessorConstants.class);
+   private static final PrefsConstants constants_ = GWT.create(PrefsConstants.class);
    
 }

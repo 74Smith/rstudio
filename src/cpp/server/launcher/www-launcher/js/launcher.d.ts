@@ -11,7 +11,8 @@ declare class ImageControl extends LauncherControl {
     readonly images: Array<Image>;
     readonly defaultImage: string;
     readonly allowUnknown: boolean;
-    constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean);
+    readonly lastUsedImage: string | undefined;
+    constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean, lastUsedImage: string | undefined);
     create(column: HTMLElement, group: HTMLElement): void;
     buildSelect(): void;
     showImageList(): void;
@@ -98,6 +99,23 @@ interface ServerError {
 interface ErrorResult {
     error: ServerError;
 }
+interface OAuthClient {
+    startAuthCodeFlow(): Promise<string>;
+}
+interface DatabricksInstance {
+    name: string;
+    display_name?: string;
+    url: string;
+    authenticated: boolean;
+    oauth_client?: OAuthClient;
+}
+interface SnowflakeAccount {
+    accountId: string;
+    authenticated: boolean;
+    role: string;
+    display_name?: string;
+    oauth_client?: OAuthClient;
+}
 declare enum ShowClusterType {
     All = "all",
     Interactive = "interactive",
@@ -111,6 +129,11 @@ interface LaunchInput {
     show_workbenches: Boolean;
     aws_roles?: Array<string>;
     default_aws_role?: string | null;
+    databricks_instances?: Array<DatabricksInstance>;
+    default_databricks_instance?: string | null;
+    last_used_container_images?: Record<string, string>;
+    snowflake_accounts?: Array<SnowflakeAccount>;
+    default_snowflake_account?: string | null;
 }
 interface LaunchSpec {
     cluster: string;
@@ -123,6 +146,9 @@ interface LaunchSpec {
     resource_limits: Array<ResourceLimit>;
     resource_profile?: string;
     aws_role?: string;
+    databricks_instance?: string;
+    snowflake_account?: string;
+    snowflake_role?: string;
 }
 interface LauncherUIOptions {
     fieldset_class: string;
@@ -213,6 +239,38 @@ declare class ResourceProfileControl extends LauncherControl {
     set(value: string): void;
     select: HTMLSelectElement;
 }
+declare class DatabricksInstanceControl {
+    readonly defaultInstance: string | null;
+    constructor(instances: DatabricksInstance[], defaultInstance: string | null);
+    make(options: LauncherUIOptions): HTMLElement;
+    isNone(): boolean;
+    instance(): DatabricksInstance | null;
+    private onTriggerSignIn;
+    private restyle;
+    private setError;
+    private instances;
+    private button;
+    private span;
+    private error;
+    private select;
+    onChange: () => void;
+}
+declare class SnowflakeAccountControl {
+    readonly defaultAccount: string | null;
+    constructor(accounts: SnowflakeAccount[], defaultAccount: string | null);
+    make(options: LauncherUIOptions): HTMLElement;
+    isNone(): boolean;
+    account(): SnowflakeAccount | null;
+    private onTriggerSignIn;
+    private restyle;
+    private setError;
+    private accounts;
+    private button;
+    private span;
+    private error;
+    private select;
+    onChange: () => void;
+}
 declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string | (() => Promise<string>);
@@ -220,7 +278,9 @@ declare class LauncherUI {
     uiOptions?: LauncherUIOptions;
     private onLaunchSpecModified;
     private onUiRender;
+    private sessionPrereqs;
     constructor(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions);
+    canStartSession(): boolean;
     initialize(): Promise<void>;
     setOnLaunchSpecModified(value: (spec: LaunchSpec) => void): void;
     setOnUiRender(value: (info: InfoResult, uiOptions: LauncherUIOptions) => void): void;
@@ -238,6 +298,8 @@ declare class LauncherUI {
     workbench: HTMLSelectElement;
     cluster: HTMLSelectElement;
     awsRole: HTMLSelectElement;
+    databricksInstance: DatabricksInstanceControl;
+    snowflakeAccount: SnowflakeAccountControl;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;
     constraints: Array<PlacementControl>;
@@ -248,6 +310,5 @@ declare class LauncherUI {
     resourceProfile: ResourceProfileControl;
     limitElements: Array<LimitInput>;
     constraintControls: Array<PlacementControl>;
-    canStartSession: boolean;
 }
 declare function launcherUi(host: HTMLElement, rpcUrlPrefix: string | (() => Promise<string>), input: LaunchInput, uiOptions?: LauncherUIOptions): LauncherUI;

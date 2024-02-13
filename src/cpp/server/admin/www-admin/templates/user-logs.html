@@ -2,6 +2,27 @@
 <div class="row-fluid"> 
 <div class="span12">
 
+<div class="admin-section-header">
+   Select log file
+</div>
+
+<form action="users" target="_self" method="GET">
+<input type="hidden" name="user" value="#username#">
+<input type="hidden" name="view" value="logs">
+<select name="logFileName" onchange="this.form.submit()">
+   <option value="monitor" #monitor_atts#>All errors</option>
+   <option value="rserver" #rserver_atts#>Main proxy: rserver</option>
+   <option value="rserver-launcher" #rserver-launcher_atts#>Local sessions</option>
+   <option value="rserver-http-access" #rserver-http-access_atts#>Http access</option>
+   <option value="rserver-acls" #rserver-acls_atts#>Project sharing acls</option>
+   <option value="rserver-pam" #rserver-pam_atts#>Login</option>
+   <option value="rserver-saml" #rserver-saml_atts#>SAML</option>
+   <option value="rserver-openid" #rserver-openid_atts#>OpenId</option>
+   <option value="rserver-admin" #rserver-admin_atts#>Admin server</option>
+   <option value="rserver-session-reaper" #rserver-session-reaper_atts#>Stale session</option>
+</select>
+</form>
+
 #!datatable#
 
 </div>

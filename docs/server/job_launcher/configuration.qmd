@@ -3,6 +3,7 @@ title: "Launcher Configuration"
 aliases:
   - /job-launcher.html#launcher-configuration
 ---
+{{< tier Workbench >}}
 
 By default, a fresh installation of Posit Workbench comes with the Job Launcher and the Local Plugin enabled. No additional configuration is necessary to enable the use of Launcher Sessions or Workbench Jobs with the Local Plugin. If you wish to enable another Launcher Plugin to integrate with a container orchestration system (e.g., Kubernetes) or a batch processing system (e.g., Slurm), configuration changes will be necessary. Additionally, if you wish to enable load balancing for your Posit Workbench installation there will be some extra configuration considerations. See the [Launcher Considerations section of the Load Balancing chapter](../load_balancing/configuration.html#launcher-considerations) for more information.
 
@@ -150,7 +151,7 @@ To do this, create a secure cookie key file on one of the nodes like so:
 
 ```bash
 # generate secure-cookie-key as a simple UUID
-sudo sh -c "echo `uuid` > /etc/rstudio/secure-cookie-key"
+sudo sh -c "echo `uuidgen` > /etc/rstudio/secure-cookie-key"
 
 # ensure that the cookie is only readable by root
 sudo chmod 0600 /etc/rstudio/secure-cookie-key
@@ -232,6 +233,7 @@ ReadOnly | Whether or not the mount is read only. Can be true or false. | **N** 
 JobType | What type of jobs the mount is applied to. Can be `session`, `adhoc`, or `any`. | **N** | any
 Workbench | What type of workbench the mount is applied to. Can be `rstudio`, `jupyterlab`, `jupyter notebook`, `vs code`, or `any`. | **N** | any
 Cluster | The specific cluster that this mount applies to. Applies to all clusters if not specified. | **N** |
+Groups | Comma-separated list of group names whose users will have this mount configured. | **N**
 
 Depending on the `MountType` specified above, different settings may be used to control the mount.
 

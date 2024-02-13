@@ -1,0 +1,19 @@
+/* Stores arbitrary OAuth2 clients */
+CREATE TABLE IF NOT EXISTS oauth2_clients(
+   /* The token issuer, which is a URL */
+   issuer TEXT NOT NULL,
+
+   /* The token endpoint for the issuer, which is also a URL */
+   token_url TEXT NOT NULL,
+
+   /* The OAuth2 access token */
+   client_id TEXT NOT NULL,
+
+   /* The OAuth2 scope for this access token */
+   client_secret TEXT NOT NULL,
+
+   UNIQUE (issuer)
+);
+
+/* Update the version to the latest after all alter statements are applied. */
+UPDATE schema_version SET current_version = '20231025191235766243579', release_name = 'Ocean Storm';

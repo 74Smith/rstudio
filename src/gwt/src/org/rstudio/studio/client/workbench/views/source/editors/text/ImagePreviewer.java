@@ -128,7 +128,7 @@ public class ImagePreviewer
                 endBraceIdx != -1 &&
                 endBraceIdx > startBraceIdx)
             {
-               attributes = line.substring(startBraceIdx + 2, endBraceIdx).trim();
+               attributes = StringUtil.substring(line, startBraceIdx + 2, endBraceIdx).trim();
             }
          }
          
@@ -409,7 +409,7 @@ public class ImagePreviewer
                         endBraceIdx != -1 &&
                         endBraceIdx > startBraceIdx)
                   {
-                     attributes = line.substring(startBraceIdx + 2, endBraceIdx).trim();
+                     attributes = StringUtil.substring(line, startBraceIdx + 2, endBraceIdx).trim();
                   }
                   
                   // if we have the same href as before, don't update
@@ -510,8 +510,12 @@ public class ImagePreviewer
 
    public static String imgSrcPathFromHref(String docDir, String href)
    {
+      // don't touch base64 data
+      if (href.startsWith("data:"))
+         return href;
+      
       // return paths that have a custom / external protocol as-is
-      Pattern reProtocol = Pattern.create("^\\w+://");
+      Pattern reProtocol = Pattern.create("^\\w+://", "");
       if (reProtocol.test(href))
          return href;
       

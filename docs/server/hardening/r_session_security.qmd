@@ -28,15 +28,19 @@ restrict-directory-view=1
 
 ### Limit the port range available to sessions
 
-RStudio Pro sessions communicate with the Workbench server on a random port chosen from `/proc/sys/net/ipv4/ip_local_port_range`. In cases where this range is too wide -- usually because there is a firewall between nodes in a load-balanced configuration or when launching sessions on Slurm -- you can limit it:
+RStudio Pro sessions communicate with the Workbench server on a random port chosen from `/proc/sys/net/ipv4/ip_local_port_range`. In cases where this range does not align with a firewall but modifying the kernel parameter itself is undesirable because of the impact on other applications, the port range used by RStudio Pro sessions can be limited directly:
 
 ```{.ini filename="/etc/rstudio/rsession.conf"}
 session-port-range=59000-59999
 ```
 
+A typical use case is to accommodate a firewall between the Workbench server and sessions running on another node. This may be useful when running Workbench in a load-balanced configuration, or when running sessions on compute nodes in a Slurm cluster.
+
 Note that this setting cannot be used whe launching sessions on Kubernetes, and sessions will fail to start when it is present.
 
-### Disable external publishing {.pro-header}
+### Disable external publishing
+
+{{< tier Workbench >}}
 
 RStudio Pro includes support for publishing to several external services, including RPubs and Shinyapps.io. If your users work with sensitive information, you should disable publishing to these services as follows:
 
@@ -44,7 +48,9 @@ RStudio Pro includes support for publishing to several external services, includ
 allow-external-publish=0
 ```
 
-### Disable other features {.pro-header}
+### Disable other features
+
+{{< tier Workbench >}}
 
 The are a few other features you should consider disabling. We have not included them in our [Example Secure Configuration](example_secure_configuration.qmd) because they can impede productivity for end users.
 

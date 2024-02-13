@@ -157,11 +157,11 @@ protected:
    {
       return "Preview: " + previewTarget_.getFilename();
    }
-
+   
    virtual std::vector<std::string> args()
    {
       // preview target file
-      std::vector<std::string> args({"preview"});
+      std::vector<std::string> args = { "preview" };
       if (!previewTarget_.isDirectory())
       {
          args.push_back(string_utils::utf8ToSystem(previewTarget_.getFilename()));
@@ -185,7 +185,7 @@ protected:
 
       return args;
    }
-
+   
    virtual void environment(core::system::Options* pEnv)
    {
       // set render token
@@ -259,7 +259,8 @@ private:
       }
 
       // detect browse directive
-      if (port_ == 0) {
+      if (port_ == 0)
+      {
          auto location = quartoServerLocationFromOutput(output);
          if (location.port > 0)
          {
@@ -374,10 +375,6 @@ private:
          if (isReveal)
          {
             std::string url = url_ports::mapUrlPorts(viewerUrl());
-            if (isFileInSessionQuartoProject(previewTarget_))
-            {
-               url = url + urlPathForQuartoProjectOutputFile(outputFile_);
-            }
 
             json::Object eventData;
             eventData["url"] = url;
@@ -390,12 +387,6 @@ private:
          else
          {
             std::string url = viewerUrl();
-
-            if (outputFile_.getExtensionLowerCase() != ".pdf")
-            {
-               if (isFileInSessionQuartoProject(previewTarget_))
-                  url = url + urlPathForQuartoProjectOutputFile(outputFile_);
-            }
 
             // if we are dealing with a binary output file then make sure nav is for the file
             // not the project (as would occur for epub, docx in book output)
@@ -435,12 +426,7 @@ private:
 
    std::string rstudioServerPreviewWindowUrl()
    {
-      std::string url = url_ports::mapUrlPorts(viewerUrl());
-      if (isFileInSessionQuartoProject(previewTarget_))
-      {
-         url = url + urlPathForQuartoProjectOutputFile(outputFile_);
-      }
-      return url;
+      return url_ports::mapUrlPorts(viewerUrl());
    }
 
    std::string viewerUrl()

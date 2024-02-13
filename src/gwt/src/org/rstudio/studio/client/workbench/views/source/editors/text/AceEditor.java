@@ -83,6 +83,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEdit
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEditorCommandEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceEditorNative;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceFold;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceGhostText;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceInputEditorPosition;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceKeyboardActivityEvent;
 import org.rstudio.studio.client.workbench.views.source.editors.text.ace.AceResources;
@@ -235,7 +236,7 @@ public class AceEditor implements DocDisplay,
 
          // ... or if there is nothing but whitespace between the start of the line and the cursor.
          String line = getSession().getLine(range.getStart().getRow());
-         return line.substring(0, col).trim().length() != 0;
+         return StringUtil.substring(line, 0, col).trim().length() != 0;
 
       }
    }
@@ -424,6 +425,7 @@ public class AceEditor implements DocDisplay,
       {
          fixVerticalOffsetBug();
          clearLineHighlight();
+         clearGhostText();
          lastCursorChangedTime_ = System.currentTimeMillis();
       });
 
@@ -432,6 +434,7 @@ public class AceEditor implements DocDisplay,
       {
          lastModifiedTime_ = System.currentTimeMillis();
          clearDebugLineHighlight();
+         clearGhostText();
       });
 
       widget_.addAttachHandler(event ->
@@ -473,6 +476,17 @@ public class AceEditor implements DocDisplay,
       });
 
       addFocusHandler((FocusEvent event) -> s_lastFocusedEditor = this);
+      
+      // https://github.com/rstudio/rstudio/issues/13118
+      setColorPreview(userPrefs_.colorPreview().getValue());
+      userPrefs_.colorPreview().addValueChangeHandler(new ValueChangeHandler<Boolean>()
+      {
+         @Override
+         public void onValueChange(ValueChangeEvent<Boolean> event)
+         {
+            setColorPreview(event.getValue());
+         }
+      });
 
       events_.addHandler(
             AceEditorCommandEvent.TYPE,
@@ -579,7 +593,7 @@ public class AceEditor implements DocDisplay,
       // if the cursor is already at the end of the line
       // (allowing for trailing whitespace), then eat the
       // newline as well; otherwise, just eat to end of line
-      String rest = line.substring(cursorPos.getColumn());
+      String rest = StringUtil.substring(line, cursorPos.getColumn());
       if (rest.trim().isEmpty())
       {
          yankRange = Range.fromPoints(
@@ -1175,14 +1189,15 @@ public class AceEditor implements DocDisplay,
       fireEvent(new ScrollYEvent(Position.create(getFirstVisibleRow(), 0)));
    }
 
+   public void insertCode(String code, boolean unused)
+   {
+      insertCode(code);
+   }
+   
    public void insertCode(String code)
    {
-      insertCode(code, false);
-   }
-
-   public void insertCode(String code, boolean blockMode)
-   {
-      widget_.getEditor().insert(StringUtil.normalizeNewLines(code));
+      String normalizedCode = StringUtil.normalizeNewLines(code);
+      widget_.getEditor().insert(normalizedCode);
    }
 
    public void applyChanges(TextChange[] changes)
@@ -2072,7 +2087,7 @@ public class AceEditor implements DocDisplay,
 
    public String getCurrentLineUpToCursor()
    {
-      return getCurrentLine().substring(0, getCursorPosition().getColumn());
+      return StringUtil.substring(getCurrentLine(), 0, getCursorPosition().getColumn());
    }
 
    public int getCurrentLineNum()
@@ -2330,7 +2345,7 @@ public class AceEditor implements DocDisplay,
          else
          {
             String firstLine = getSession().getLine(start.getRow());
-            if (firstLine.substring(0, start.getColumn()).trim().length() == 0)
+            if (StringUtil.substring(firstLine, 0, start.getColumn()).trim().length() == 0)
                newStart = Position.create(start.getRow(), 0);
          }
       }
@@ -2354,7 +2369,7 @@ public class AceEditor implements DocDisplay,
          while (newEnd.getRow() != newStart.getRow())
          {
             String line = getSession().getLine(newEnd.getRow());
-            if (line.substring(0, newEnd.getColumn()).trim().length() != 0)
+            if (StringUtil.substring(line, 0, newEnd.getColumn()).trim().length() != 0)
                break;
 
             int prevRow = newEnd.getRow() - 1;
@@ -2415,6 +2430,11 @@ public class AceEditor implements DocDisplay,
    public void setRelativeLineNumbers(boolean relative)
    {
       widget_.getEditor().setRelativeLineNumbers(relative);
+   }
+
+   public void setEnableKeyboardAccessibility(boolean keyboardAccessible)
+   {
+      widget_.getEditor().setEnableKeyboardAccessibility(keyboardAccessible);
    }
 
    public boolean getUseSoftTabs()
@@ -2788,7 +2808,7 @@ public class AceEditor implements DocDisplay,
       int row = cursorPosition.getRow();
       String state = getSession().getState(row);
 
-      String line = getCurrentLine().substring(
+      String line = StringUtil.substring(getCurrentLine(),
             0, cursorPosition.getColumn());
       String tab = session.getTabString();
       int tabSize = session.getTabSize();
@@ -3643,6 +3663,14 @@ public class AceEditor implements DocDisplay,
       {
          getSession().removeMarker(lineHighlightMarkerId_);
          lineHighlightMarkerId_ = null;
+      }
+   }
+   
+   private void clearGhostText()
+   {
+      if (widget_.getEditor().hasGhostText())
+      {
+         widget_.getEditor().removeGhostText();
       }
    }
 
@@ -4587,9 +4615,19 @@ public class AceEditor implements DocDisplay,
       s_lastFocusedEditor = null;
    }
    
+   public AceGhostText getGhostText()
+   {
+      return widget_.getEditor().getGhostText();
+   }
+   
    public void setGhostText(String text)
    {
       widget_.getEditor().setGhostText(text);
+   }
+   
+   public void applyGhostText()
+   {
+      widget_.getEditor().applyGhostText();
    }
    
    public boolean hasGhostText()

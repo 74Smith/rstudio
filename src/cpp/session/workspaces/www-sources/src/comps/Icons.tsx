@@ -26,25 +26,24 @@ export interface IconProps extends React.HTMLAttributes<HTMLButtonElement> {
   width?: number
   height?: number
   text?: string
-  focus?: boolean
   href: string
+  'data-active'?: boolean;
 }
 
-export default function Icon({
+const Icon = React.forwardRef<HTMLButtonElement, IconProps>(function Icon({
   width = 40,
   height = width,
   className = '',
   text,
   title,
-  focus = false,
   href,
   ...rest
-}: IconProps): JSX.Element {
+}: IconProps, ref): JSX.Element {
   return <button
+    ref={ ref }
     title={ title || text } 
     aria-label={ title || text }
     className={ `icon-container${ className ? ` ${className}` : ''}` }
-    { ...focus && { ref: (el: HTMLElement | null) => { el?.focus(); } } }
     { ...rest }
   >
     <img className="icon-image" src={ href } style= { { height, width } } role="presentation" alt=""/>
@@ -53,7 +52,9 @@ export default function Icon({
       <div className="icon-text">{ text }</div>
     }
   </button>;
-}
+});
+
+export default Icon;
 
 export type LogoProps = Omit<IconProps, 'href' | 'text'> & { text?: boolean }
 
@@ -62,38 +63,54 @@ const newSessionTitle = (text?: string) => {
   return `New ${text} session`;
 };
 
-export function RStudioLogo({ text, ...props }: LogoProps): JSX.Element {
+export const RStudioLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function RStudioLogo({
+  text,
+  ...props
+}: LogoProps, ref): JSX.Element {
   return <Icon 
+    ref={ ref }
     { ...props } 
     text={ text ? `${RStudio} Pro` : '' } 
     title={ newSessionTitle(`${RStudio} Pro`) } 
     href={ rstudioLogo } 
   />;
-}
+});
 
-export function JupyterLabLogo({ text, ...props }: LogoProps): JSX.Element {
+export const JupyterLabLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function JupyterLabLogo({
+  text,
+  ...props
+}: LogoProps, ref): JSX.Element {
   return <Icon 
+    ref={ ref }
     { ...props } 
     text={ text ? JupyterLab : '' } 
     title={ newSessionTitle(JupyterLab) }
     href={ jupyterLabLogo } 
   />;
-}
+});
 
-export function JupyterNotebookLogo({ text, ...props }: LogoProps): JSX.Element {
+export const JupyterNotebookLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function JupyterNotebookLogo({
+  text,
+  ...props
+}: LogoProps, ref): JSX.Element {
   return <Icon 
+    ref={ ref }
     { ...props } 
     text={ text ? JupyterNotebook : '' } 
     title={ newSessionTitle(JupyterNotebook) }
     href={ jupyterNotebookLogo } 
   />;
-}
+});
 
-export function VSCodeLogo({ text, ...props }: LogoProps): JSX.Element {
+export const VSCodeLogo = React.forwardRef<HTMLButtonElement, LogoProps>(function VSCodeLogo({
+  text,
+  ...props
+}: LogoProps, ref): JSX.Element {
   return <Icon 
+    ref={ ref }
     { ...props } 
     text={ text ? VSCode : '' } 
     title={ newSessionTitle(VSCode) }
     href={ vsCodeLogo } 
   />;
-}
+});

@@ -237,14 +237,19 @@ struct CachedFrame
 
       // cache list of column names
       r::sexp::Protect protect;
-      SEXP namesSEXP;
+      SEXP namesSEXP = R_NilValue;
       r::exec::RFunction("names", sexp).call(&namesSEXP, &protect);
-      if (namesSEXP != nullptr && TYPEOF(namesSEXP) != NILSXP 
-          && !Rf_isNull(namesSEXP))
+      if (!Rf_isNull(namesSEXP))
       {
          r::sexp::extract(namesSEXP, &colNames);
       }
 
+      // cache number of rows, but only for 'local' data
+      // (avoid potentially expensive queries for remote tables)
+      nrow = Rf_inherits(sexp, "data.frame") || Rf_inherits(sexp, "matrix")
+            ? safeDim(sexp, DIM_ROWS)
+            : -1;
+      
       // cache number of columns
       ncol = safeDim(sexp, DIM_COLS);
    };
@@ -255,10 +260,9 @@ struct CachedFrame
    std::string envName;
    std::string objName;
 
-   // The frame's columns; used to determine whether the shape of the frame has
-   // changed (necessitating a full reload of any displayed version of the
-   // frame)
-   int ncol;
+   // The number of rows and columns; used to determine whether the shape of the frame has changed
+   // (necessitating a full reload of any displayed version of the frame)
+   int nrow, ncol;
    std::vector<std::string> colNames;
 
    // The current search string and filter set
@@ -300,60 +304,55 @@ std::string viewerCacheDir()
       .getAbsolutePath();
 }
 
-SEXP findInNamedEnvir(const std::string& envir, const std::string& name)
+SEXP findInNamedEnvir(const std::string& environmentName,
+                      const std::string& objectName)
 {
-   SEXP env = nullptr;
    r::sexp::Protect protect;
 
    // shortcut for unbound environment
-   if (envir == kNoBoundEnv)
+   if (environmentName == kNoBoundEnv)
       return nullptr;
 
    // use the global environment or resolve environment name
-   if (envir.empty() || envir == "R_GlobalEnv")
-      env = R_GlobalEnv;
+   SEXP envirSEXP = R_NilValue;
+   if (environmentName.empty() || environmentName == "R_GlobalEnv")
+   {
+      envirSEXP = R_GlobalEnv;
+   }
    else 
-      r::exec::RFunction(".rs.safeAsEnvironment", envir).call(&env, &protect);
+   {
+      Error error = r::exec::RFunction(".rs.safeAsEnvironment")
+            .addParam(environmentName)
+            .call(&envirSEXP, &protect);
+      
+      if (error)
+      {
+         LOG_ERROR(error);
+         return nullptr;
+      }
+   }
 
    // if we failed to find an environment by name, return a null SEXP
-   if (env == nullptr || TYPEOF(env) == NILSXP || Rf_isNull(env))
+   bool lookupFailed = envirSEXP == nullptr || envirSEXP == R_NilValue;
+   if (lookupFailed)
       return nullptr;
-
+         
    // find the SEXP directly in the environment; return null if unbound
-   SEXP obj = r::sexp::findVar(name, env);
-   return obj == R_UnboundValue ? nullptr : obj;
-}
-
-SEXP getNamedEnvir(const std::string& envir)
-{
-   SEXP env = nullptr;
-   r::sexp::Protect protect;
-
-   // shortcut for unbound environment
-   if (envir == kNoBoundEnv)
+   SEXP objectSEXP = r::sexp::findVar(objectName, envirSEXP);
+   if (objectSEXP == R_UnboundValue)
       return nullptr;
-
-   // use the global environment or resolve environment name
-   if (envir.empty() || envir == "R_GlobalEnv")
-      return R_GlobalEnv;
    
-   r::exec::RFunction(".rs.safeAsEnvironment", envir).call(&env, &protect);
-
-   // if we failed to find an environment by name, return a null SEXP
-   if (env == nullptr || TYPEOF(env) == NILSXP || Rf_isNull(env))
-      return nullptr; 
-
-   return env;
+   return objectSEXP;
 }
 
 // data items are used both as the payload for the client event that opens an
 // editor viewer tab and as a server response when duplicating that tab's
 // contents
-json::Value makeDataItem(SEXP dataSEXP, 
-                         const std::string& expr,
-                         const std::string& caption, 
-                         const std::string& objName, const std::string& envName, 
-                         const std::string& cacheKey, int preview)
+json::Object makeDataItem(SEXP dataSEXP, 
+                          const std::string& expr,
+                          const std::string& caption, 
+                          const std::string& objName, const std::string& envName, 
+                          const std::string& cacheKey, int preview)
 {
    int nrow = safeDim(dataSEXP, DIM_ROWS);
    int ncol = safeDim(dataSEXP, DIM_COLS);
@@ -375,7 +374,7 @@ json::Value makeDataItem(SEXP dataSEXP,
       safe_convert::numberToString(prefs::userPrefs().dataViewerMaxColumns());
    dataItem["preview"] = preview;
 
-   return std::move(dataItem);
+   return dataItem;
 }
 
 SEXP rs_viewData(SEXP dataSEXP, SEXP exprSEXP, SEXP captionSEXP, SEXP nameSEXP, 
@@ -1075,63 +1074,63 @@ void onDetectChanges(module_context::ChangeSource source)
    for (auto i = s_cachedFrames.begin(); i != s_cachedFrames.end(); i++)
    {
       SEXP sexp = findInNamedEnvir(i->second.envName, i->second.objName);
-      if (sexp != i->second.observedSEXP) 
+      if (sexp == nullptr)
+         continue;
+      
+      // create a new frame object to capture the new state of the frame
+      CachedFrame newFrame(i->second.envName, i->second.objName, sexp);
+         
+      // clear working data for the object
+      r::exec::RFunction(".rs.removeWorkingData", i->first).call();
+         
+      // check for changes in the SEXP itself
+      bool sexpChanged = sexp != i->second.observedSEXP;
+      
+      // it's possible that the object was mutated in place;
+      // attempt to detect this as well
+      bool typeChanged = false;
+      if (i->second.observedSEXP != nullptr)
       {
-         // clear working data for the object
-         r::exec::RFunction(".rs.removeWorkingData", i->first).call();
-   
-         if (sexp != nullptr && Rf_inherits(sexp, "data.frame"))
-         {
-            // create a new frame object to capture the new state of the frame
-            CachedFrame newFrame(i->second.envName, i->second.objName, sexp);
+         SEXP oldClass = Rf_getAttrib(i->second.observedSEXP, R_ClassSymbol);
+         SEXP newClass = Rf_getAttrib(sexp, R_ClassSymbol);
+         typeChanged = !R_compute_identical(oldClass, newClass, 0);
+      }
 
-            // replace cached copy
-            r::exec::RFunction(".rs.assignCachedData", 
-                  i->first, sexp, i->second.objName).call();
+      bool structureChanged =
+            i->second.nrow != newFrame.nrow ||
+            i->second.ncol != newFrame.ncol ||
+            i->second.colNames != newFrame.colNames;
 
-            // emit client event
-            json::Object changed;
-            changed["cache_key"] = i->first;
-            changed["structure_changed"] = i->second.ncol != newFrame.ncol || 
-               i->second.colNames != newFrame.colNames;
-            changed["type_changed"] = false;
-            ClientEvent event(client_events::kDataViewChanged, changed);
-            module_context::enqueClientEvent(event);
+      if (sexpChanged || typeChanged || structureChanged)
+      {
+         // replace cached copy
+         r::exec::RFunction(".rs.assignCachedData")
+               .addParam(i->first)
+               .addParam(sexp)
+               .addParam(i->second.objName)
+               .call();
 
-            // replace old frame with new
-            s_cachedFrames[i->first] = newFrame;
-         }
-         else 
-         {
-            // emit client event to close the tab because the type has changed
-            json::Object changed;
-            changed["cache_key"] = i->first;
-            changed["type_changed"] = true;
-            changed["structure_changed"] = true;
-            ClientEvent event(client_events::kDataViewChanged, changed);
-            module_context::enqueClientEvent(event);
+         // figure out the object classes for this thing
+         std::vector<std::string> objectClass;
+         Error error = r::exec::RFunction("base:::class")
+               .addParam(sexp)
+               .call(&objectClass);
 
-            // then View() it again if there is something to View()
-            if (sexp != nullptr)
-            {
-               SEXP env = getNamedEnvir(i->second.envName);
-               if (env != nullptr)
-               {
-                  r::sexp::Protect protect;
-                  protect.add(env);
+         if (error)
+            LOG_ERROR(error);
 
-                  SEXP symbol = Rf_install(i->second.objName.c_str());
+         // emit client event
+         json::Object changed;
+         changed["cache_key"] = i->first;
+         changed["type_changed"] = typeChanged;
+         changed["structure_changed"] = structureChanged;
+         changed["object_exists"] = true;
+         changed["object_class"] = json::toJsonArray(objectClass);
+         ClientEvent event(client_events::kDataViewChanged, changed);
+         module_context::enqueClientEvent(event);
 
-                  Error error = r::exec::RFunction("View")
-                     .addParam(symbol)
-                     .call(env, true);
-                  if (error)
-                  {
-                     LOG_ERROR(error);
-                  }
-               }
-            }
-         }
+         // replace old frame with new
+         s_cachedFrames[i->first] = newFrame;
       }
    }
 }

@@ -53,7 +53,20 @@
 #include <sys/prctl.h>
 #include <sys/sysinfo.h>
 #include <linux/kernel.h>
+// Some data structures here don't compile on rhel8 due to 'private' being used as a symbol???
+// so defining them again here
+//#include <linux/keyctl.h>
+
+#define KEYCTL_JOIN_SESSION_KEYRING     1       /* join or start named session keyring */
+#define KEYCTL_LINK                     8       /* link a key into a keyring */
+
+#define KEY_SPEC_SESSION_KEYRING        -3      /* - key ID for session-specific keyring */
+#define KEY_SPEC_USER_KEYRING           -4      /* - key ID for UID-specific keyring */
+
 #include <dirent.h>
+#include <stdarg.h>
+#include <sys/syscall.h>
+
 #endif
 
 #include <boost/thread.hpp>
@@ -1633,7 +1646,8 @@ core::Error pidof(const std::string& process, std::vector<PidType>* pPids)
 Error processInfo(const std::string& process,
                   std::vector<ProcessInfo>* pInfo,
                   bool suppressErrors,
-                  ProcessFilter filter)
+                  ProcessFilter filter,
+                  bool populateUsername)
 {
    // clear the existing process info
    pInfo->clear();
@@ -1657,7 +1671,7 @@ Error processInfo(const std::string& process,
             continue;
 
          ProcessInfo info;
-         Error error = processInfo(safe_convert::stringTo<pid_t>(pDirent->d_name, -1), &info);
+         Error error = processInfo(safe_convert::stringTo<pid_t>(pDirent->d_name, -1), &info, populateUsername);
          if (error)
          {
             // only log the error if we were not told otherwise
@@ -1689,7 +1703,7 @@ Error processInfo(const std::string& process,
    return Success();
 }
 
-Error processInfo(pid_t pid, ProcessInfo* pInfo)
+Error processInfo(pid_t pid, ProcessInfo* pInfo, bool populateUsername)
 {
    std::string pidStr = safe_convert::numberToString(pid);
 
@@ -1735,11 +1749,15 @@ Error processInfo(pid_t pid, ProcessInfo* pInfo)
       return error;
    }
 
-   // get the username
    core::system::User user;
-   error = getUserFromUserId(st.st_uid, user);
-   if (error)
-      return error;
+
+   // get the username
+   if (populateUsername)
+   {
+      error = getUserFromUserId(st.st_uid, user);
+      if (error)
+         return error;
+   }
 
    // read the stat fields for other relevant process info
    std::string statStr;
@@ -1775,7 +1793,10 @@ Error processInfo(pid_t pid, ProcessInfo* pInfo)
    pInfo->pid = pid;
    pInfo->ppid = ppid;
    pInfo->pgrp = pgrp;
-   pInfo->username = user.getUsername();
+   if (populateUsername)
+      pInfo->username = user.getUsername();
+   pInfo->uid_ = st.st_uid;
+   pInfo->uidSet_ = true;
    pInfo->exe = FilePath(cmdline).getFilename();
    pInfo->state = state;
    pInfo->arguments = commandVector;
@@ -1897,7 +1918,7 @@ core::Error pidof(const std::string& process, std::vector<PidType>* pPids)
    return Success();
 }
 
-Error processInfo(const std::string& process, std::vector<ProcessInfo>* pInfo, bool suppressErrors, ProcessFilter filter)
+Error processInfo(const std::string& process, std::vector<ProcessInfo>* pInfo, bool suppressErrors, ProcessFilter filter, bool populateUsername)
 {
    // use ps to capture process info
    // output format
@@ -1931,12 +1952,14 @@ Error processInfo(const std::string& process, std::vector<ProcessInfo>* pInfo, b
 
       if (lineInfo.size() < 10)
       {
-         LOG_WARNING_MESSAGE("Exepcted 10 items from ps output but received: " + safe_convert::numberToString<size_t>(lineInfo.size()));
+         LOG_WARNING_MESSAGE("Expected 10 items from ps output but received: " + safe_convert::numberToString<size_t>(lineInfo.size()));
          continue;
       }
 
       ProcessInfo procInfo;
       procInfo.username = lineInfo[0];
+      //procInfo.uid_ = only used to get the username and not available here
+      procInfo.uidSet_ = false;
       procInfo.pid = safe_convert::stringTo<pid_t>(lineInfo[1], 0);
       procInfo.ppid = safe_convert::stringTo<pid_t>(lineInfo[2], 0);
       procInfo.pgrp = safe_convert::stringTo<pid_t>(lineInfo[3], 0);
@@ -1963,9 +1986,32 @@ Error ProcessInfo::creationTime(boost::posix_time::ptime* pCreationTime) const
 }
 #endif
 
-std::ostream& operator<<(std::ostream& os, const ProcessInfo& info)
+std::string ProcessInfo::getUsername() const
 {
-   os << info.pid << " - " << info.username;
+   if (username.empty())
+   {
+      if (uidSet_)
+      {
+         // get the username
+         core::system::User user;
+         Error error = getUserFromUserId(uid_, user);
+         if (error)
+         {
+            LOG_DEBUG_MESSAGE("Error resolving process owner: " + std::to_string(uid_) + " error: " + error.asString());
+            return "__user_" + std::to_string(uid_);
+         }
+         else
+            return user.getUsername();
+      }
+      else
+         LOG_ERROR_MESSAGE("No uid or username for ProcessInfo");
+   }
+   return username;
+}
+
+std::ostream& operator<<(std::ostream& os, ProcessInfo& info)
+{
+   os << info.pid << " - " << info.getUsername();
    return os;
 }
 
@@ -2290,7 +2336,19 @@ Error runProcess(const std::string& path,
    core::system::setenv(&env, "USER", user.getUsername());
    core::system::setenv(&env, "LOGNAME", user.getUsername());
    core::system::setenv(&env, "HOME", user.getHomePath().getAbsolutePath());
-   copyEnvironmentVar("SHELL", &env);
+
+   // forward SHELL if present, otherwise respect the user's setting (again, if
+   // present)
+   const std::string shell = core::system::getenv("SHELL");
+   const std::string userShell = user.getShell();
+   if (!shell.empty())
+   {
+      core::system::setenv(&env, "SHELL", shell);
+   }
+   else if (!userShell.empty())
+   {
+      core::system::setenv(&env, "SHELL", userShell);
+   }
 
    // apply config filter if we have one
    if (configFilter)
@@ -2350,20 +2408,21 @@ Error runProcess(const std::string& path,
    return error;
 }
 
-Error getChildProcesses(std::vector<ProcessInfo> *pOutProcesses)
+Error getChildProcesses(std::vector<ProcessInfo> *pOutProcesses, bool populateUsername)
 {
-   return getChildProcesses(::getpid(), pOutProcesses);
+   return getChildProcesses(::getpid(), pOutProcesses, populateUsername);
 }
 
 Error getChildProcesses(pid_t pid,
-                        std::vector<ProcessInfo> *pOutProcesses)
+                        std::vector<ProcessInfo> *pOutProcesses,
+                        bool populateUsername)
 {
    if (!pOutProcesses)
       return systemError(EINVAL, ERROR_LOCATION);
 
    // get all processes
    std::vector<ProcessInfo> processes;
-   Error error = processInfo("", &processes, true);
+   Error error = processInfo("", &processes, true, ProcessFilter(), populateUsername);
    if (error)
       return error;
 
@@ -2396,7 +2455,7 @@ Error terminateChildProcesses(pid_t pid,
                               int signal)
 {
    std::vector<ProcessInfo> childProcesses;
-   Error error = getChildProcesses(pid, &childProcesses);
+   Error error = getChildProcesses(pid, &childProcesses, false);
    if (error)
       return error;
 
@@ -2585,6 +2644,47 @@ Error restorePriv()
    return posix::restorePrivileges();
 }
 
+
+/*
+ * This logic mirrors the code in the PAM module: pam_keyinit.so
+ * It's needed to clean diassociate a child process in a "subtitute user" operation (i.e. su -l as opposed to su that
+ * preserves the keyring). It's needed to prevent users from inadvertently adding keys to the session keyring through
+ * commands like 'cifscred add' that are then shared with other users. Linux cleans up keys when the process exits.
+ * Use 'keyctl show' to see the keyrings of a session and 'cat /proc/keys' to see the keys on a system.
+ */
+void resetKeyring()
+{
+#ifdef __linux__
+   // just in case permanentlyDropPrivs was used to change back to root for some reason
+   if (realUserIsRoot())
+      return;
+   /*
+    * Create a new session keyring, replacing the one owned by root. When the name arg is NULL, an anonymous keyring
+    * is created and attached to the process.
+    */
+   int ret = syscall(__NR_keyctl,
+                     KEYCTL_JOIN_SESSION_KEYRING,
+                     NULL);
+   if (ret < 0)
+   {
+      LOG_ERROR_MESSAGE("Unable to create new session keyring - errno: " + std::to_string(errno));
+      return;
+   }
+
+   /* Now link the new session keyring to the current user's keyring */
+   ret = syscall(__NR_keyctl,
+                 KEYCTL_LINK,
+                 KEY_SPEC_USER_KEYRING,
+                 KEY_SPEC_SESSION_KEYRING);
+
+   if (ret < 0)
+   {
+      LOG_ERROR_MESSAGE("Unable to link new session keyring with the user keyring - errno: " + std::to_string(errno));
+      return;
+   }
+#endif
+}
+
 // privilege manipulation for systems that support setresuid/getresuid
 #if defined(HAVE_SETRESUID)
 
@@ -2595,6 +2695,8 @@ Error permanentlyDropPriv(const std::string& newUsername)
 
 Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
 {
+   bool isRootAtStart = realUserIsRoot();
+
    // get user info
    User user;
    Error error = getUserFromUsername(newUsername, user);
@@ -2661,6 +2763,10 @@ Error permanentlyDropPriv(const std::string& newUsername, const std::string& new
    if (ruid != user.getUserId() || euid != user.getUserId() || suid != user.getUserId())
       return systemError(EACCES, ERROR_LOCATION);
 
+   // just in case this method is ever called not as root
+   if (isRootAtStart)
+      resetKeyring();
+
    // success
    return Success();
 }
@@ -2675,6 +2781,8 @@ Error permanentlyDropPriv(const std::string& newUsername)
 
 Error permanentlyDropPriv(const std::string& newUsername, const std::string& newGroupname)
 {
+   bool isRootAtStart = realUserIsRoot();
+
    // clear error state
    errno = 0;
 
@@ -2729,6 +2837,10 @@ Error permanentlyDropPriv(const std::string& newUsername, const std::string& new
    // verify
    if (::getuid() != user.getUserId() || ::geteuid() != user.getUserId())
       return systemError(EACCES, ERROR_LOCATION);
+
+   // just in case this method is ever called not as root
+   if (isRootAtStart)
+      resetKeyring();
 
    // success
    return Success();

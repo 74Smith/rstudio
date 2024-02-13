@@ -30,7 +30,8 @@
 #include "ConsoleAudit.hpp"
 #include "TutorialApi.hpp"
 #include "JobLauncher.hpp"
-#include "AwsCredentials.hpp"
+#include "CloudCredentials.hpp"
+#include "SessionDatabricks.hpp"
 
 #include <monitor/MonitorClient.hpp>
 
@@ -91,7 +92,8 @@ Error initialize()
          (modules::audit::console::initialize)
          (modules::tutorial_api::initialize)
          (modules::job_launcher::initialize)
-         (modules::aws_credentials::initialize)
+         (modules::cloud_credentials::initialize)
+         (modules::databricks::initialize)
          (initializeDistributedEvents);
 
    return initialize.execute();

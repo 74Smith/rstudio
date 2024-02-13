@@ -53,15 +53,15 @@
                   "link_settings": {
                     "libraries": ["libcrypto", "libssl", "Crypt32", "WS2_32"],
                     "library_dirs": [
-                      "../../../dependencies/windows/openssl-1.1.1t/openssl-1.1.1t-release-64/lib", #
-                      "c:/rstudio-tools/dependencies/windows/openssl-1.1.1t/openssl-1.1.1t-release-64/lib", # build location
+                      "../../../dependencies/windows/openssl-3.1.4/openssl-3.1.4-release-64/lib", #
+                      "c:/rstudio-tools/dependencies/windows/openssl-3.1.4/openssl-3.1.4-release-64/lib", # build location
                     ]
                   },
                   "include_dirs": [
-                    "<(rstudio_dep_root)/boost-1.78.0-win-msvc142-release-static/boost64/include/boost-1_78",
-                    "<(rstudio_dep_root)/openssl-1.1.1t/openssl-1.1.1t-release-64/include", # dev location
-                    "c:/rstudio-tools/dependencies/windows/openssl-1.1.1t/openssl-1.1.1t-release-64/include", # build location for openssl
-                    "c:/rstudio-tools/dependencies/windows/boost-1.78.0-win-msvc142-release-static/boost64/include/boost-1_78", # build location for boost
+                    "<(rstudio_dep_root)/boost-1.83.0-win-msvc142-release-static/boost64/include/boost-1_83",
+                    "<(rstudio_dep_root)/openssl-3.1.4/openssl-3.1.4-release-64/include", # dev location
+                    "c:/rstudio-tools/dependencies/windows/openssl-3.1.4/openssl-3.1.4-release-64/include", # build location for openssl
+                    "c:/rstudio-tools/dependencies/windows/boost-1.83.0-win-msvc142-release-static/boost64/include/boost-1_83", # build location for boost
                   ],
                 },
                 'OS=="mac"',
@@ -71,9 +71,9 @@
                     "rstudio_dep_root%": "/opt/rstudio-tools/x86_64",
                   },
                   "include_dirs": [
-                    "<(rstudio_dep_root)/boost/boost_1_78_0/include", # dev location
+                    "<(rstudio_dep_root)/boost/boost_1_83_0/include", # dev location
                     "<!(echo $HOMEBREW_PREFIX)/opt/openssl@1.1/include",
-                    "<!(echo $RSTUDIO_TOOLS_ROOT)/boost/boost_1_78_0/include", # build location for boost
+                    "<!(echo $RSTUDIO_TOOLS_ROOT)/boost/boost_1_83_0/include", # build location for boost
                     "<!(echo $HOME)/homebrew/x86_64/opt/openssl@1.1/include", # build location for openssl
                   ],
                 },
@@ -83,7 +83,7 @@
                     "ldflags": ["-Wl,--no-as-needed", "-lssl", "-lcrypto"],
                   },
                   "include_dirs": [
-                    "<(rstudio_dep_root)/boost/boost_1_78_0/include",
+                    "<(rstudio_dep_root)/boost/boost_1_83_0/include",
                     "/usr/include",
                   ],
                   "conditions": [

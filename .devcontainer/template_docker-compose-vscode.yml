@@ -6,8 +6,8 @@ services:
             dockerfile: Dockerfile
             args: 
                 - USERNAME=${USER}
+                - UID=${UID}
                 - BRANCH_NAME=${BRANCH_NAME}
-                - IMAGE_PREFIX=${IMAGE_PREFIX}
                 - OS_ARCH=${OS_ARCH}
                 - AWS_ARCH=${AWS_ARCH}
         environment:
@@ -18,6 +18,9 @@ services:
         privileged: true
         volumes:
             - ../..:/workspace
-            - ~/:/userhome
-            - ~/.aws:/root/.aws
+            - build_dir:/build
+            - ~/.aws:/home/${USER}/.aws
+            - ~/.ssh:/home/${USER}/.ssh
             - /var/run/docker.sock:/var/run/docker.sock
+volumes:
+    build_dir:

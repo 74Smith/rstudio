@@ -16,9 +16,12 @@
 #include "NssConfig.hpp"
 
 #include <tuple>
+
 #include <boost/algorithm/string/trim.hpp>
 
 #include <core/http/URL.hpp>
+
+#include <shared_core/FilePath.hpp>
 
 using namespace rstudio::core;
 
@@ -28,19 +31,10 @@ namespace user_service {
 namespace nss {
 
 namespace {
-static constexpr const char* kNssConfOptionServerAddress =
-    "server-address";
-static constexpr const char* kNssConfigOptionAdminTokenPath = 
-      "admin-token-path";
-static constexpr const char* kNssConfigOptionUserTokenPath = 
-      "user-token-path";
-
-struct NssConfig
-{
-   std::string serverAddress;
-   std::string adminTokenPath;
-   std::string userTokenPath;
-};
+static constexpr const char* kNssConfOptionServerAddress = "server-address";
+static constexpr const char* kNssConfigOptionAdminTokenPath =
+    "admin-token-path";
+static constexpr const char* kNssConfigOptionUserTokenPath = "user-token-path";
 
 typedef std::tuple<NssConfig, Error> ConfigResult;
 
@@ -57,7 +51,7 @@ ConfigResult parseConfig(const std::string& config)
          continue;
 
       std::string::size_type pos = line.find("=");
-      if (pos == std::string::npos)
+      if (pos == std::string::npos || line.size() == 1)
          return std::make_tuple(
              nssConfig,
              systemError(boost::system::errc::not_supported,
@@ -69,15 +63,22 @@ ConfigResult parseConfig(const std::string& config)
       std::string value = line.substr(pos + 1);
       boost::algorithm::trim(value);
 
+      if (value.empty())
+         return std::make_tuple(
+             nssConfig,
+             systemError(boost::system::errc::not_supported,
+                         "Invalid configuration value for option: " + line,
+                         ERROR_LOCATION));
+
       if (key == kNssConfOptionServerAddress)
       {
          nssConfig.serverAddress = value;
       }
-      else if(key == kNssConfigOptionAdminTokenPath)
+      else if (key == kNssConfigOptionAdminTokenPath)
       {
          nssConfig.adminTokenPath = value;
       }
-      else if(key == kNssConfigOptionUserTokenPath)
+      else if (key == kNssConfigOptionUserTokenPath)
       {
          nssConfig.userTokenPath = value;
       }
@@ -93,11 +94,9 @@ ConfigResult parseConfig(const std::string& config)
 
    return std::make_tuple(nssConfig, Success());
 }
-} // namespace
 
-Error validateConfig(const std::string& config)
+Error validateNssConfigResult(const ConfigResult nssConfigResult)
 {
-   const ConfigResult nssConfigResult = parseConfig(config);
    Error error;
    NssConfig nssConfig;
    std::tie(nssConfig, error) = nssConfigResult;
@@ -108,10 +107,100 @@ Error validateConfig(const std::string& config)
    // validate URL
    http::URL url(nssConfig.serverAddress);
    if (!url.isValid())
-      return systemError(
-          boost::system::errc::invalid_argument,
-          "The server-address option must be a valid URL.",
-          ERROR_LOCATION);
+      return systemError(boost::system::errc::invalid_argument,
+                         "The server-address option must be a valid URL.",
+                         ERROR_LOCATION);
+
+   return Success();
+}
+
+} // namespace
+
+Error validateNsswitchConfig(const std::string& config)
+{
+
+   // config is the contents of /etc/nsswitch.conf file
+   // we need to check that the passwd, shadow, and group entries contain "pwb"
+   // entry
+
+   // for example:
+   // passwd:     files pwb
+   // shadow:     files pwb
+   // group:      files pwb
+
+   bool hasPwbPasswd = false;
+   bool hasPwbShadow = false;
+   bool hasPwbGroup = false;
+
+   std::istringstream iss(config);
+   std::string line;
+
+   while (std::getline(iss, line))
+   {
+      boost::algorithm::trim(line);
+      if (line.empty() || line[0] == '#')
+         continue;
+
+      if (line.find("passwd") != std::string::npos)
+      {
+         if (line.find("pwb") != std::string::npos)
+            hasPwbPasswd = true;
+      }
+      else if (line.find("shadow") != std::string::npos)
+      {
+         if (line.find("pwb") != std::string::npos)
+            hasPwbShadow = true;
+      }
+      else if (line.find("group") != std::string::npos)
+      {
+         if (line.find("pwb") != std::string::npos)
+            hasPwbGroup = true;
+      }
+   }
+
+   std::string errorString = "Invalid /etc/nsswitch.conf file:";
+   if (!hasPwbPasswd)
+      errorString += " The passwd database must contain a \"pwb\" entry.";
+
+   if (!hasPwbShadow)
+      errorString += " The shadow database must contain a \"pwb\" entry.";
+
+   if (!hasPwbGroup)
+      errorString += " The group database must contain a \"pwb\" entry.";
+
+   return hasPwbPasswd && hasPwbShadow && hasPwbGroup
+              ? Success()
+              : systemError(boost::system::errc::not_supported,
+                            errorString,
+                            ERROR_LOCATION);
+}
+
+Error validateWorkbenchConfig(const std::string& config)
+{
+   const ConfigResult nssConfigResult = parseConfig(config);
+   return validateNssConfigResult(nssConfigResult);
+}
+
+Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
+{
+   const ConfigResult nssConfigResult = parseConfig(config);
+   Error error = validateNssConfigResult(nssConfigResult);
+
+   if (error)
+      return error;
+   
+   NssConfig nssConfig;
+   std::tie(nssConfig, error) = nssConfigResult;
+
+   pNssConfig->serverAddress = nssConfig.serverAddress;
+
+   pNssConfig->adminTokenPath = nssConfig.adminTokenPath.empty()
+                                    ? kNssDefaultAdminTokenPath
+                                    : nssConfig.adminTokenPath;
+
+   pNssConfig->userTokenPath = nssConfig.userTokenPath.empty()
+                                   ? kNssDefaultUserTokenPath
+                                   : nssConfig.userTokenPath;
 
    return Success();
 }

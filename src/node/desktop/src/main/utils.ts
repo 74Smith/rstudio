@@ -17,7 +17,7 @@ import fs, { existsSync } from 'fs';
 import os from 'os';
 import path from 'path';
 import { sep } from 'path';
-import { app, BrowserWindow, dialog, FileFilter, MessageBoxOptions, WebContents, WebRequest } from 'electron';
+import { app, BrowserWindow, Cookie, dialog, FileFilter, MessageBoxOptions, shell, WebContents, WebRequest } from 'electron';
 
 import { Xdg } from '../core/xdg';
 import { getenv, setenv } from '../core/environment';
@@ -197,15 +197,19 @@ function findBuildRootImpl(rootDir: string): string {
     `${rootDir}/package/win32`,
   ];
 
-  // list all files + directories in root folder
+  // Look for build directories, and files within those build directories
+  // that get eagerly modified after a build.
   for (const buildDirParent of buildDirParents) {
     const buildDirFiles = fs.readdirSync(buildDirParent);
-    for (const file of buildDirFiles) {
-      if (file.startsWith('build') || file.startsWith('cmake-build-')) {
-        const path = `${buildDirParent}/${file}`;
-        const stat = fs.statSync(path);
-        if (stat.isDirectory()) {
-          buildDirs.push({ path: path, stat: stat });
+    for (const buildDirFile of buildDirFiles) {
+      if (buildDirFile.startsWith('build') || buildDirFile.startsWith('cmake-build-')) {
+        const buildDirPath = `${buildDirParent}/${buildDirFile}`;
+        for (const buildFile of ['.ninja_log', 'CMakeFiles']) {
+          const buildPath = `${buildDirPath}/${buildFile}`;
+          if (fs.existsSync(buildPath)) {
+            const stat = fs.statSync(buildPath);
+            buildDirs.push({ path: buildDirPath, stat: stat });
+          }
         }
       }
     }
@@ -216,7 +220,6 @@ function findBuildRootImpl(rootDir: string): string {
     return '';
   }
 
-  // sort build directories by last modified time
   buildDirs.sort((lhs, rhs) => {
     return rhs.stat.mtime.getTime() - lhs.stat.mtime.getTime();
   });
@@ -450,7 +453,7 @@ export async function createStandaloneErrorDialog(
     );
 
     if (options.shouldCloseWindow) window.close();
-    // eslint-disable-next-line @typescript-eslint/no-implicit-any-catch
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (error: any) {
     console.error('[utils.ts] [createStandaloneErrorDialog] Error when creating Standalone Error Dialog: ', error);
   }
@@ -484,8 +487,9 @@ export const handleLocaleCookies = async (window: BrowserWindow, isMainWindow = 
 
   await window.webContents.session.cookies
     .get({})
-    .then(async (cookies) => {
+    .then(async (cookies: Cookie[]) => {
       if (cookies.length === 0) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await updateLocaleFromCookie({ name: 'LOCALE', value: 'en' } as any, window);
       } else {
         cookies.forEach(async (cookie) => {
@@ -622,4 +626,12 @@ export function removeTrailingSlashes(str: string): string {
     return str.substring(0, trailingSlashesIndex);
   }
   return str;
+}
+
+/**
+ * Load the R website in the user's default browser.
+ */
+export function loadRWebsite() {
+  const rProjectUrl = 'https://www.rstudio.org/links/r-project';
+  void shell.openExternal(rProjectUrl);
 }

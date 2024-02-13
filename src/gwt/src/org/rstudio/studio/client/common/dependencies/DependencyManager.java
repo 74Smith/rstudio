@@ -22,6 +22,7 @@ import java.util.List;
 import org.rstudio.core.client.CommandWith2Args;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.JsArrayUtil;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.Version;
 import org.rstudio.core.client.widget.MessageDialog;
@@ -795,6 +796,23 @@ public class DependencyManager implements InstallShinyEvent.Handler,
             command);
    }
 
+   public void withDatabricksConnect(final Command installed, final Command dismissed)
+   {
+      withDependencies(
+            "Databricks Connect",
+            constants_.withDatabricksConnect(),
+            getFeatureDescription("databricks_connect"),
+            getFeatureDependencies("databricks_connect"),
+            true,
+            (Boolean succeeded) ->
+            {
+               if (succeeded)
+                  installed.execute();
+               else
+                  dismissed.execute();
+            });
+   }
+
    private ArrayList<Dependency> connectionPackageDependencies(
               String packageName,
               String packageVersion)
@@ -1037,7 +1055,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
                   {
                      // If the job succeeded, check to be sure our dependencies
                      // are now satisfied
-                     ifDependenciesSatisifed(dependencies,
+                     ifDependenciesSatisfied(dependencies,
                            silentEmbeddedUpdate,
                            onCompletion);
 
@@ -1069,7 +1087,7 @@ public class DependencyManager implements InstallShinyEvent.Handler,
          });
    }
 
-   private void ifDependenciesSatisifed(JsArray<Dependency> dependencies,
+   private void ifDependenciesSatisfied(JsArray<Dependency> dependencies,
                                 boolean silentEmbeddedUpdate,
                                 final CommandWithArg<Boolean> onComplete)
    {
@@ -1148,6 +1166,15 @@ public class DependencyManager implements InstallShinyEvent.Handler,
       for (int i = 0; i < dependencies.length(); i++)
          deps.add(dependencies.get(i).getName());
       return StringUtil.join(deps, ", ");
+   }
+
+   public void dependenciesSatisfied(String featureName, final CommandWithArg<Boolean> onComplete)
+   {
+      List<Dependency> dependencies = getFeatureDependencies(featureName);
+
+      ifDependenciesSatisfied(JsArrayUtil.toJsArray(dependencies),
+         true,
+         onComplete);
    }
 
    public void withUnsatisfiedDependencies(final Dependency dependency,
