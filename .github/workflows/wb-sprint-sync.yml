@@ -27,8 +27,8 @@ jobs:
         
       - name: Get project data
         env:
-          GITHUB_TOKEN: ${{ secrets.generate_token.outputs.token }}
-          GH_TOKEN: ${{ secrets.generate_token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
           ORGANIZATION: rstudio
           PROJECT_NUMBER: 92
         run: |
@@ -63,8 +63,8 @@ jobs:
           echo 'CURRENT_ITERATION_ID='$(jq ".data.organization.projectV2.fields.nodes[] | select(.name== \"Sprint\") | .configuration.iterations[] | select(.startDate<=\"$DATE\") |.id" project_data.json) >> $GITHUB_ENV
       - name: Get issue data
         env:
-            GITHUB_TOKEN: ${{ secrets.generate_token.outputs.token }}
-            GH_TOKEN: ${{ secrets.generate_token.outputs.token }}
+            GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+            GH_TOKEN: ${{ steps.generate_token.outputs.token }}
             ISSUE_ID: ${{ github.event.issue.node_id }}
         run: |
           gh api graphql -f query='
@@ -87,8 +87,8 @@ jobs:
       - name: Add iteration to issue
         if: ${{ env.ITEM_ID != '' }}
         env:
-          GH_TOKEN: ${{ secrets.generate_token.outputs.token }}
-          GITHUB_TOKEN: ${{ secrets.generate_token.outputs.token }}
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
         run: |
           CURRENT_ITERATION_ID_STR="${{ env.CURRENT_ITERATION_ID }}"
           gh project item-edit --id $ITEM_ID --project-id $PROJECT_ID --field-id $ITERATION_FIELD_ID --iteration-id $CURRENT_ITERATION_ID_STR
