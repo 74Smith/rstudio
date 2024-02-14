@@ -76,6 +76,22 @@ After enabling this option, Workbench should be restarted:
 $ sudo rstudio-server restart
 ```
 
+##### Configuration Options
+
+The following configuration options are available for user provisioning.
+
+###### Configuring the minimum starting UID for provisioned users
+
+By default, Workbench will start provisioning users with a minimum UID of `1000`. This can be changed by setting the configuration option `user-provisioning-start-uid` in the file `/etc/rstudio/rserver.conf`. For example, to start provisioning users with a minimum UID of `2000`, set the following configuration option in the file `/etc/rstudio/rserver.conf`:
+
+```{.ini filename="rserver.conf"}
+user-provisioning-start-uid=2000
+```
+
+After setting this option and restarting Workbench, new users will be provisioned with the next available UID, starting from the value specified in this configuration option.
+
+The minimum supported value for this configuration option is `1000`.
+
 ###### Root home directory
 
 For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories will be created. This option is only used when the configuration option `user-auto-provisioning-enabled` is enabled.
