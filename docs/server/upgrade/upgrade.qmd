@@ -184,9 +184,9 @@ There are additional configuration requirements that must be satisfied for a suc
 4.  Download and upgrade Workbench:
 
 ::: panel-tabset
-"RHEL 9"
+## RHEL 9
 
-```         
+``` bash        
 $ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
