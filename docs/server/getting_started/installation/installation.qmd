@@ -146,7 +146,7 @@ We recommend enabling JupyterLab and Jupyter Notebook to give your users the mos
 
 To enable Jupyter, follow the [Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server](../../integration/jupyter-standalone.qmd) procedures.
 
-Additionally, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation provides additional configuration options.
+Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation provides additional configuration options.
 
 ### IDE selection
 
