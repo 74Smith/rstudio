@@ -41,8 +41,9 @@ void run(boost::shared_ptr<IConnection> connection)
    const boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
       boost::posix_time::minutes(60);
 
-   connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                          "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+   connection->executeStr(
+       "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+       "VALUES ('nobody@test.com', 'nobody', '2023-02-14T19:10:20.030951Z')");
 
    GIVEN("An initialized database connection")
    {
@@ -527,8 +528,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       handleListAwsRoles("nobody", req, &resp, connection);
       REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
@@ -548,8 +551,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -586,13 +591,60 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       REQUIRE_FALSE(dbPath.removeIfExists());
    }
 
+   SECTION("Users with email username and registered AWS identities have AWS roles and tokens")
+      {
+      FilePath dbPath;
+      REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
+      boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
+
+      boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
+         boost::posix_time::minutes(60);
+      REQUIRE_FALSE(registerAwsWebIdentity("nobody@test.com",
+                                           "cf9075bca107d70217d97caa344c8db1",
+                                           {"arn:aws:iam::1234567890:role/test"},
+                                           "nobody@example.com",
+                                           expiry,
+                                           "d78f7c0635c66b4564d13278e5a38480",
+                                           connection));
+
+      handleListAwsRoles("nobody@test.com", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::vector<std::string> roleArns;
+      std::string roleSessionName;
+      CHECK_FALSE(rpcResponse.getField("role_arns", &roleArns));
+      CHECK_FALSE(rpcResponse.getField("role_session_name", &roleSessionName));
+      CHECK(roleSessionName == "nobody@example.com");
+      REQUIRE(roleArns.size() == 1);
+      CHECK(roleArns[0] == "arn:aws:iam::1234567890:role/test");
+
+      handleGetIdToken("nobody@test.com", req, &resp, connection);
+      REQUIRE(json::JsonRpcResponse::parse(resp.body(), &rpcResponse));
+      REQUIRE(rpcResponse.result().isBool());
+      CHECK(rpcResponse.result().getBool());
+      std::string token, expiryStr;
+      CHECK_FALSE(rpcResponse.getField("token", &token));
+      CHECK_FALSE(rpcResponse.getField("expiry", &expiryStr));
+      CHECK(token == "cf9075bca107d70217d97caa344c8db1");
+      CHECK(expiryStr == date_time::format(expiry, date_time::kIso8601Format));
+
+      REQUIRE_FALSE(dbPath.removeIfExists());
+   }
+
    SECTION("Users with only an OIDC token have no AWS roles but do have tokens")
    {
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -625,8 +677,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       json::Array roles, params;
       roles.push_back("arn:aws:iam::1234567890:role/test");
@@ -676,8 +730,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -706,8 +762,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       boost::posix_time::ptime expiry = boost::posix_time::second_clock::universal_time() +
          boost::posix_time::minutes(60);
@@ -773,9 +831,9 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       std::string username = "nobody";
       database::Query selectQuery = connection->query(
          "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
-         "FROM licensed_users WHERE user_name = :user_name "
+         "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
             "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
-            .withInput(username);
+            .withInput(username).withInput(username);
       Error error = connection->execute(selectQuery, rows);
       bool hasRows = false;
       for (const auto& row : rows)
@@ -797,8 +855,10 @@ TEST_CASE("Token Store (RPC Handlers)", "[rpc]")
       FilePath dbPath;
       REQUIRE_FALSE(FilePath::tempFilePath(".sqlite", dbPath));
       boost::shared_ptr<IConnection> connection = initializeSQLiteDatabase(dbPath);
-      connection->executeStr("INSERT INTO licensed_users (user_name, last_sign_in) "
-                             "VALUES ('nobody', '2023-02-14T19:10:20.030951Z')");
+      connection->executeStr(
+          "INSERT INTO licensed_users (user_name, posix_name, last_sign_in) "
+          "VALUES ('nobody@test.com', 'nobody', "
+          "'2023-02-14T19:10:20.030951Z')");
 
       json::Array params;
       params.push_back("https://storage.azure.com/");

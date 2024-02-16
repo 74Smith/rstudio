@@ -237,13 +237,16 @@ Error registerAwsRoles(const std::string& username,
       roleArnStr = boost::join(roleArns, "|");
    }
 
-   database::Query updateQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET aws_role_arn = :role_arn, aws_role_session_name = :role_session_name "
-      "WHERE user_name = :user_name")
-      .withInput(roleArnStr)
-      .withInput(roleSessionNameStr)
-      .withInput(username);
+   database::Query updateQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET aws_role_arn = :role_arn, aws_role_session_name = "
+                   ":role_session_name "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(roleArnStr)
+           .withInput(roleSessionNameStr)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(updateQuery);
    if (error)
    {
@@ -272,20 +275,22 @@ Error registerAwsWebIdentity(const std::string& username,
 
    std::string roleArnStr = boost::join(roleArns, "|");
    std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
-   database::Query updateQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET id_token = :id_token, "
-         "refresh_token = :refresh_token, "
-         "token_expiry = :token_expiry, "
-         "aws_role_arn = :aws_role_arn, "
-         "aws_role_session_name = :aws_role_session_name "
-      "WHERE user_name = :user_name")
-      .withInput(idToken)
-      .withInput(refreshToken)
-      .withInput(expiryStr)
-      .withInput(roleArnStr)
-      .withInput(roleSessionName)
-      .withInput(username);
+   database::Query updateQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET id_token = :id_token, "
+                   "refresh_token = :refresh_token, "
+                   "token_expiry = :token_expiry, "
+                   "aws_role_arn = :aws_role_arn, "
+                   "aws_role_session_name = :aws_role_session_name "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(idToken)
+           .withInput(refreshToken)
+           .withInput(expiryStr)
+           .withInput(roleArnStr)
+           .withInput(roleSessionName)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(updateQuery);
    if (error)
    {
@@ -311,9 +316,9 @@ Error awsWebIdentity(const std::string& username, json::Object* pIdentity,
    database::Rowset rows;
    database::Query selectQuery = connection->query(
       "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
-      "FROM licensed_users WHERE user_name = :user_name "
+      "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
          "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
-         .withInput(username);
+         .withInput(username).withInput(username);
    Error error = connection->execute(selectQuery, rows);
    if (error)
    {
@@ -373,16 +378,18 @@ Error registerIdentityToken(const std::string& username,
    }
 
    std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
-   database::Query updateQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET id_token = :id_token, "
-         "refresh_token = :refresh_token, "
-         "token_expiry = :token_expiry "
-      "WHERE user_name = :user_name")
-      .withInput(idToken)
-      .withInput(refreshToken)
-      .withInput(expiryStr)
-      .withInput(username);
+   database::Query updateQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET id_token = :id_token, "
+                   "refresh_token = :refresh_token, "
+                   "token_expiry = :token_expiry "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(idToken)
+           .withInput(refreshToken)
+           .withInput(expiryStr)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(updateQuery);
    if (error)
    {
@@ -406,10 +413,13 @@ Error identityToken(const std::string& username, json::Object* pIdentity,
    }
 
    database::Rowset rows;
-   database::Query selectQuery = connection->query(
-      "SELECT id_token, token_expiry, refresh_token "
-      "FROM licensed_users WHERE user_name = :user_name AND id_token IS NOT NULL")
-         .withInput(username);
+   database::Query selectQuery =
+       connection
+           ->query("SELECT id_token, token_expiry, refresh_token "
+                   "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
+                   "AND id_token IS NOT NULL")
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(selectQuery, rows);
    if (error)
    {
@@ -450,16 +460,18 @@ Error updateStoredToken(const std::string& username, const std::string& idToken,
    }
 
    std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
-   database::Query insertQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET id_token = :id_token, "
-         "refresh_token = :refresh_token, "
-         "token_expiry = :token_expiry "
-      "WHERE user_name = :user_name")
-      .withInput(idToken)
-      .withInput(refreshToken)
-      .withInput(expiryStr)
-      .withInput(username);
+   database::Query insertQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET id_token = :id_token, "
+                   "refresh_token = :refresh_token, "
+                   "token_expiry = :token_expiry "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(idToken)
+           .withInput(refreshToken)
+           .withInput(expiryStr)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(insertQuery);
    if (error)
    {
