@@ -34,10 +34,6 @@ RUN cd /tmp \
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
 ADD install-quarto /install-quarto
-# temporarily configure to cachebust Docker image layer using latest Quarto release
-# _prerelease.json = latest
-# _download.json = latest stable
-ADD https://quarto.org/docs/download/_prerelease.json quarto_releases
 RUN /install-quarto
 # chromium is needed for quarto diagram support, such as 'mermaid' diagrams
 # see https://quarto.org/docs/authoring/diagrams.html#chrome-install
