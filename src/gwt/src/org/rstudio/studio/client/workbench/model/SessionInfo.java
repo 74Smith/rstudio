@@ -697,5 +697,13 @@ public class SessionInfo extends JavaScriptObject
       return this.databricks_enabled;
    }-*/;
 
+   public final native String getAwsRoleArn() /*-{
+      return this.aws_role_arn;
+   }-*/;
+
+   public final native String getSnowflakeRole() /*-{
+      return this.snowflake_role;
+   }-*/;
+
    private static final ModelConstants constants_ = GWT.create(ModelConstants.class);
 }
