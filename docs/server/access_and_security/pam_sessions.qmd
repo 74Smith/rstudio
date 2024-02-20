@@ -167,7 +167,7 @@ To learn more about PAM profile configuration, the following are good resources:
 Managing Kerberos tickets in this manner requires:
 
 - Enabling [PAM-based password forwarding](#using-a-custom-profile-with-passwords).
-- You must also [create a custom profile](#using-a-custom-profile); the default `/etc/pam.d/su` profile will not work with Kerberos.
+- Creating and [Using a custom profile](#using-a-custom-profile); the default `/etc/pam.d/su` profile will not work with Kerberos.
 
 
 PAM sessions can be used in conjunction with SSSD and the [`pam_sss.so`](https://linux.die.net/man/8/pam_sss) module to grant Kerberos tickets for IDE sessions. Installation of these components varies depending on the platform. Additionally, other third-party PAM modules that grant Kerberos tickets can be made to work in the same general way, but this is out of the scope of this guide.
