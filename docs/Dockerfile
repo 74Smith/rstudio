@@ -37,7 +37,7 @@ ADD install-quarto /install-quarto
 RUN /install-quarto
 # chromium is needed for quarto diagram support, such as 'mermaid' diagrams
 # see https://quarto.org/docs/authoring/diagrams.html#chrome-install
-RUN quarto tools install chromium --quiet
+RUN quarto install chromium
 # additional chromium dependencies needed for quarto's use of puppeteer for diagrams
 # see https://github.com/puppeteer/puppeteer/blob/main/docs/troubleshooting.md#running-puppeteer-in-docker
 RUN apt-get update \
