@@ -322,7 +322,7 @@ var LimitInput = (function () {
         if (this.units === "GB") {
             parsed = parsed / 1024.0;
         }
-        return parsed.toString();
+        return Number(parsed.toFixed(2)).toString();
     };
     LimitInput.prototype.clearHint = function () {
         this.input.className = this.uiOptions.textbox_class;
