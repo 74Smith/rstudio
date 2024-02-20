@@ -542,14 +542,14 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
                 </>
                 : null
               }
-              { session.launch_parameters.aws_role ?
+              { session.launch_parameters?.aws_role ?
                 <>
                   <div className="job-summary-label">AWS&nbsp;Role:</div>
                   <div className="job-summary-value">{ session.launch_parameters.aws_role }</div>
                 </>
                 : null
               }
-              { session.launch_parameters.databricks_instance ?
+              { session.launch_parameters?.databricks_instance ?
                 <>
                   <div className="job-summary-label">Databricks Workspace:</div>
                   <div className="job-summary-value">{ session.launch_parameters.databricks_instance }</div>
