@@ -7,6 +7,7 @@ The items in this directory were originally authored by the [Connect team](https
 The scripts are in the `scripts/release` directory. They require some credentials, which can come from environment variables or from a file named `release.env` which you can create in the same directory.
 
 1. A GitHub personal access token. You can create this [here](https://github.com/settings/tokens) and it requires the following scopes: `admin:repo_hook`, `repo`, and `workflow`. GitHub tokens expire; you will need to occasionally update this token.
+  - Enable the SSO authentication after creating it. The token will have a "Configure SSO" option and requires authorizing for the `rstudio` organization.
 2. Your Jenkins username, which is your Posit email address.
 3. A Jenkins token. Go to Jenkins, click your username in the upper right, then click Configure on the left.
 
