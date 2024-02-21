@@ -336,9 +336,3 @@ quarto-tiers:
   Advanced:
     title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
     url: /license_management/license_management.html#product-tiers
-
-  pdf:
-    toc: false
-
-  docx:
-    toc: false

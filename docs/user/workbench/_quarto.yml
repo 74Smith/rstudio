@@ -174,10 +174,6 @@ format:
     toc: true
     code-overflow: scroll
     format-links: false
-  pdf:
-    toc: true
-  docx:
-    toc: true
 
 quarto-tiers:
   Enhanced:
