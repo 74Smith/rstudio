@@ -573,6 +573,7 @@ private:
          std::vector<std::string> fields = {
            "host",
            "resourceProfile",
+           "queue",
            "container",
            "lastUpdateTime",
            "name",
