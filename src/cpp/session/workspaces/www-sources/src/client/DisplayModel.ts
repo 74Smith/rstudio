@@ -332,6 +332,17 @@ export default class DisplayModel extends EventTarget {
         continue;
       }
 
+      // A genuine Workbench-managed job will always have at least one tag, so
+      // skip those that don't.
+      //
+      // Note: the Slurm Launcher plugin is known to return duplicate and/or
+      // incomplete job entries with no tags under some conditions; skipping
+      // those entries here avoids erroneously showing active jobs for pending
+      // sessions or completed ones for failed sessions.
+      if (job.tags.length === 0) {
+        continue;
+      }
+
       // sort into active/completed categories
       switch(job.status) {
       case 'Pending':
