@@ -15,8 +15,8 @@ import { JupyterFrontEnd, JupyterFrontEndPlugin } from '@jupyterlab/application'
 import { ICommandPalette } from '@jupyterlab/apputils';
 import { LabIcon } from '@jupyterlab/ui-components';
 import { ServerConnection } from '@jupyterlab/services';
-//import { heartbeat, stopHeartbeat } from './disconnectMonitor';
-//import { setupDisconnectNotification } from './disconnectAlert';
+import { heartbeat, stopHeartbeat } from './disconnectMonitor';
+import { setupDisconnectNotification } from './disconnectAlert';
 
 let homeUrl: string = '/home';
 
@@ -77,12 +77,12 @@ function activate(app: JupyterFrontEnd, palette: ICommandPalette) {
   registerCommands(app, palette);
   addPositIcon(app);
   addSideBar(app);
-  //heartbeat(returnHome);
-  //setupDisconnectNotification();
+  heartbeat(returnHome);
+  setupDisconnectNotification();
 }
 
 function deactivate() {
-  //stopHeartbeat();
+  stopHeartbeat();
 }
 
 /**

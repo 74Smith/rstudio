@@ -6,7 +6,20 @@ Specifically, this directory contains `workbench_jupyterlab 2.x.x` which is comp
 
 ## Development
 
-To install the extension for development, in an PWB environment with JupyterLab 4.x configured and `jupyter` on `PATH`, run the following commands in `./extensions`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
+This extension is composed of:
+- a Python package named `workbench_jupyterlab` for the server extension, and 
+- a NPM package named `workbench_jupyterlab` for the frontend extension.
+
+### Requirements
+
+- Python >= 3.12.0
+- Jupyter installed and on `PATH`
+- JupyterLab >= 4.0.0
+- NodeJS
+
+### Building the Extension
+
+To install the extension for development run the following commands in `./extensions/`.  You can install the extension for only the user you planning on testing with, or you can install it for all users by using `sudo`. If installing under `sudo` make sure your `sudo` user is using the same `python`/`pip`/`jupyter`/etc. dependencies that you will be developing/building with.
 
 ```
 # install dependencies and the server component
@@ -18,12 +31,42 @@ jupyter labextension develop --overwrite .
 # enable the server component
 jupyter server extension enable workbench_jupyterlab
 
-# Rebuild the extension Typescript
+# Rebuild the frontend Typescript
 jlpm run build
 ```
 This installs the extension's dependencies and creates a symlink from the JupyterLab source directory (likely `/usr/share/jupyter/labextensions`). 
 
-After running the above commands, you can iterate on the frontend of the extension with `jlpm run build` and on the server extension with `pip install -ve .`. Alternatively, you can iterate on the server extension without PWB integration, through VS Code, by following the instructions under [[### Debugging]].
+### Iterating on Builds
+
+After running the above commands, you can iterate on the extension in several ways
+
+#### Iterating Manually
+
+To rebuild the frontend re-run `jlpm run build`. 
+To rebuild the server extension re-run `pip install -ve .`. 
+
+#### Iterating with `watch`
+
+You can watch the source directory and run JupyterLab at the same time in different terminals to watch for changes in the extension's source and automatically rebuild the extension.
+
+```bash
+# Watch the source directory in one terminal, automatically rebuilding when needed
+jlpm watch
+# Run JupyterLab in another terminal
+jupyter lab
+```
+
+With the `watch` command running, every saved change will immediately be built locally and available in your running JupyterLab. Refresh JupyterLab to load the change in your browser (you may need to wait several seconds for the extension to be rebuilt).
+
+By default, the `jlpm run build` command generates the source maps for this extension to make it easier to debug using the browser dev tools. To also generate source maps for the JupyterLab core extensions, you can run the following command:
+
+```bash
+jupyter lab build --minimize=False
+```
+
+#### Iterating with VS Code
+
+You can iterate on the server extension without PWB integration, through VS Code, by following the instructions under [[### Debugging]].
 
 ### Debugging
 
@@ -32,6 +75,37 @@ The frontend portion of this extension can be debugged using the browser's devel
 To debug the server extension, you can use VS Code and VS Code's Python extension:
 * Create a symlink from `./tools/__main.py` to `./extensions/workbench_jupyterlab/.`
 * Open `__main.py` in VS Code and run the file with the debugger
+
+### Testing the extension
+
+#### Server tests
+
+This extension is using [Pytest](https://docs.pytest.org/) for Python code testing.
+
+Install test dependencies (needed only once):
+
+```sh
+pip install -e ".[test]"
+# Each time you install the Python package, you need to restore the front-end extension link
+jupyter labextension develop . --overwrite
+```
+
+To execute them, run:
+
+```sh
+pytest -vv -r ap --cov workbench_jupyterlab
+```
+
+#### Frontend tests
+
+This extension is using [Jest](https://jestjs.io/) for JavaScript code testing.
+
+To execute them, execute:
+
+```sh
+jlpm
+jlpm test
+```
 
 ### Packaging
 
