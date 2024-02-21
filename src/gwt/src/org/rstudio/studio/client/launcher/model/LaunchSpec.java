@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.launcher.model;
 
+import jsinterop.annotations.JsNullable;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
@@ -31,4 +32,5 @@ public class LaunchSpec
    public String[] queues;
    public String name;
    public ResourceLimit[] resource_limits;
+   @JsNullable public String resource_profile;
 }

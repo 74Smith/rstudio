@@ -169,6 +169,13 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
             sb.appendEscaped(sessionLaunchSpec.container_image);
             sb.appendHtmlConstant("</div>");
          }
+
+         if (!StringUtil.isNullOrEmpty(sessionLaunchSpec.resource_profile))
+         {
+            sb.appendHtmlConstant("<div>");
+            sb.appendEscaped("Resource Profile: " + sessionLaunchSpec.resource_profile);
+            sb.appendHtmlConstant("</div>");
+         }
       }
 
       sb.appendHtmlConstant("<div>");
@@ -259,6 +266,11 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       else
          jobSpec.args = new String[]{};
       
+      if (!StringUtil.isNullOrEmpty(launcherSpec.resource_profile))
+      {
+         jobSpec.resourceProfile = launcherSpec.resource_profile;
+      }
+
       return jobSpec;
    }
 
