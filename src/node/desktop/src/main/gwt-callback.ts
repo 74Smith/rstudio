@@ -48,7 +48,7 @@ import { MainWindow } from './main-window';
 import { openMinimalWindow } from './minimal-window';
 import { defaultFonts, ElectronDesktopOptions } from './preferences/electron-desktop-options';
 import {
-  filterFromQFileDialogFilter,
+  parseFilter,
   findRepoRoot,
   getAppPath,
   handleLocaleCookies,
@@ -165,7 +165,7 @@ export class GwtCallback extends EventEmitter {
         }
 
         if (filter) {
-          openDialogOptions.filters = filterFromQFileDialogFilter(filter);
+          openDialogOptions.filters = parseFilter(filter);
         }
 
         let focusedWindow = BrowserWindow.getFocusedWindow();
@@ -203,7 +203,7 @@ export class GwtCallback extends EventEmitter {
         const filters: FileFilter[] = [{ name: i18next.t('common.allFiles'), extensions: ['*'] }];
         if (defaultExtension) {
           const extension = defaultExtension.replace('.', '');
-          filters.push({ name: extension, extensions: [extension] });
+          filters.unshift({ name: extension, extensions: [extension] });
         }
         saveDialogOptions['filters'] = filters;
         let focusedWindow = BrowserWindow.getFocusedWindow();

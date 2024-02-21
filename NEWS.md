@@ -16,6 +16,9 @@
 - Show grey background instead of solid-white during Desktop startup (#13768)
 - The 'restartSession()' API method gains the 'clean' argument. (#2841)
 - 'dot' chunks in R Markdown documents are now executable (#14063)
+- (rstudioapi) Fixed an issue where selectFile() did not parse filter strings in a cross-platform way (#13994)
+- Show Quarto version information in the About dialog (#14263)
+- RStudio now reports repository validation errors (if any) when adding secondary repositories in the Global Options -> Packages pane. (#13842)
 
 #### Posit Workbench
 - Show custom project names on Workbench homepage (rstudio-pro#5589)
@@ -43,6 +46,9 @@
 - Fixed regression that caused extra whitespace at bottom of some popups (#14223)
 - Fix type dropdowns not working in dataset import when user-interface is in French (#14224)
 - Fixed an issue where RStudio failed to retrieve help for certain S3 methods (#14232)
+- Fixed a regression where the Data Viewer did not display 'variable.labels' for columns (#14265)
+- Fixed an issue where autocompletion help was not properly displayed for development help topics (#14273)
+- Fixed an issue where Shiny onSessionEnded callbacks could be interrupted when stopped in RStudio (#13394)
 
 #### Posit Workbench
 -

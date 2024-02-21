@@ -62,8 +62,6 @@ namespace user_service {
 
 namespace {
 
-static constexpr const char* kAuthTokenEnvVar = 
-    "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench-nss.conf";
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
@@ -78,6 +76,11 @@ static constexpr const char* kUserServiceRevokeTokenEndpoint =
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =
     "USER_SERVICE_ENABLE_PROFILING";
+static constexpr const char* kAuthTokenEnvVar = 
+    "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
+static  constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
+
+static const int minStartUid = 1000;
 
 IAuthTokenStore& tokenStore()
 {
@@ -121,6 +124,9 @@ Error registerUserServiceProcess()
    auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
    auto env = options.environment();
    env.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
+
+   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
+   env.push_back(std::make_pair(kStartUidEnvVar, std::to_string(startUid)));
 
    if (getServerBoolOption(kUserServiceProfiling))
    {
@@ -231,6 +237,15 @@ bool validateConfig(nss::NssConfig* pNssConfig)
       LOG_INFO_MESSAGE("Workbench is not configured to use SSL. SCIM requests "
                        "to the Workbench user service may contain user data "
                        "and should be secured with TLS if possible.");
+   }
+
+   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
+   if (startUid < minStartUid)
+   {
+      LOG_ERROR_MESSAGE(
+          "The user-provisioning-start-uid option must be a set to a value "
+          "greater or equal to " + std::to_string(minStartUid) + ".");
+      valid = false;
    }
 
    return valid;
