@@ -108,8 +108,16 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
          jobName = JobLauncherDialog.computeSelectionJobName(scriptPath.getPath());
       }
 
+      LaunchSpec sessionLaunchSpec = null;
+      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters() != null)
+      {
+         sessionLaunchSpec = AdaptObject.asLaunchSpec(
+            RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters());
+      }
+
       envControls_ = new JobLauncherEnvironmentControls(browseButtonDisabled, rVersionsInfo);
-      clusterControls_ = new JobLauncherClusterControls(jobName, rpcUrlPrefix);
+      clusterControls_ = new JobLauncherClusterControls(jobName, rpcUrlPrefix,
+                                                        sessionLaunchSpec);
 
       infoContainer_ = new SimplePanel();
       infoContainer_.getElement().getStyle().setOpacity(0.5);
@@ -128,14 +136,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
 
       setOkButtonCaption("Start");
 
-      LaunchSpec sessionLaunchSpec = null;
-      if (RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters() != null) 
-      {
-         sessionLaunchSpec = AdaptObject.asLaunchSpec(
-               RStudioGinjector.INSTANCE.getSession().getSessionInfo().getLaunchParameters()
-               );
-
-      }
       updateLaunchSpec(sessionLaunchSpec);
       
    }

@@ -14,8 +14,10 @@
  */
 package org.rstudio.studio.client.launcher.model;
 
+import jsinterop.annotations.JsNullable;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
+import jsinterop.base.JsPropertyMap;
 
 /**
  * Parameters loaded into launcher.ui control
@@ -27,4 +29,5 @@ public class LaunchInput
    public LaunchSpec launch_spec;
    public String show_clusters;
    public String[] workbenches;
+   @JsNullable public JsPropertyMap<String> last_used_container_images;
 }

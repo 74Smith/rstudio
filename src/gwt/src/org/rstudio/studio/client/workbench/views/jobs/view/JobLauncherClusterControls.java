@@ -33,6 +33,9 @@ import org.rstudio.studio.client.launcher.model.LauncherUiOptions;
 import org.rstudio.studio.client.launcher.ui.LauncherUi;
 import org.rstudio.studio.client.workbench.views.jobs.events.LauncherJobScriptSelectedEvent;
 
+import jsinterop.base.Js;
+import jsinterop.base.JsPropertyMap;
+
 public class JobLauncherClusterControls extends Composite
    implements LauncherJobScriptSelectedEvent.Handler
 {
@@ -57,11 +60,12 @@ public class JobLauncherClusterControls extends Composite
 
    public JobLauncherClusterControls(String jobName)
    {
-      this(jobName, null);
+      this(jobName, null, null);
    }
 
    public JobLauncherClusterControls(String jobName,
-                                     String rpcUrlPrefix)
+                                     String rpcUrlPrefix,
+                                     LaunchSpec sessionLaunchSpec)
    {
       initialJobName_ = jobName;
 
@@ -74,6 +78,16 @@ public class JobLauncherClusterControls extends Composite
          input.launch_spec = null;
          input.show_clusters = "non-interactive";
          input.workbenches = new String[]{"RStudio"};
+
+         // If the current session is running in a container, use that container
+         // by default for downstream jobs.
+         if (sessionLaunchSpec != null &&
+             !StringUtil.isNullOrEmpty(sessionLaunchSpec.container_image))
+         {
+            input.last_used_container_images =
+               Js.cast(JsPropertyMap.of(sessionLaunchSpec.cluster,
+                                        sessionLaunchSpec.container_image));
+         }
 
          // override UI styles to match Gwt (versus default bootstrap)
          LauncherUiOptions options = new LauncherUiOptions();
