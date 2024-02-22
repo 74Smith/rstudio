@@ -22,6 +22,7 @@ import (
 	"testing"
 
 	"github.com/imulab/go-scim/pkg/v2/crud"
+	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"gopkg.in/check.v1"
 )
@@ -95,6 +96,71 @@ func (suite *DBSuite) TestInsertion(c *check.C) {
 		fmt.Sprintf("id eq \"%s\"", id))
 	c.Check(err, check.IsNil)
 	c.Check(count, check.Equals, 1)
+}
+
+func (suite *DBSuite) TestMinimalResourceFromJson(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@test.com"
+	}`
+	user := prop.NewResource(UserResourceType())
+	err := scimJson.Deserialize([]byte(userJson), user)
+	c.Assert(err, check.IsNil)
+	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string),
+		check.Equals, "test.user@test.com")
+	u, err := newUserFromResource(user)
+	c.Assert(err, check.IsNil)
+	c.Assert(u.UserName, check.Equals, "test.user@test.com")
+}
+
+func (suite *DBSuite) TestResourceFromJson(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@test.com",
+		"displayName": "Test User",
+		"active": true,
+		"emails": [
+			{
+				"value": "test@test.com",
+				"type": "work",
+				"primary": false
+			},
+			{
+				"value": "test.user@test.com",
+				"type": "work",
+				"primary": true
+			}
+		],
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User":
+		{
+			"posixUserId": 1001,
+			"admin": true,
+			"posixUserName": "test",
+			"homeDirectory": "/home/test"
+		}
+	}`
+	user := prop.NewResource(UserResourceType())
+	err := scimJson.Deserialize([]byte(userJson), user)
+	c.Assert(err, check.IsNil)
+	u, err := newUserFromResource(user)
+	c.Assert(err, check.IsNil)
+	c.Check(u.UserName, check.Equals, "test.user@test.com")
+	c.Check(*u.DisplayName, check.Equals, "Test User")
+	c.Check(u.Active, check.Equals, true)
+	c.Check(u.Email, check.Equals, "test.user@test.com")
+
+	r, err := u.Resource()
+	c.Assert(err, check.IsNil)
+	c.Check(r.Navigator().Dot("userName").Current().Raw().(string), check.Equals, u.UserName)
+	c.Check(r.Navigator().Dot("displayName").Current().Raw().(string), check.Equals, *u.DisplayName)
+	c.Check(r.Navigator().Dot("active").Current().Raw().(bool), check.Equals, u.Active)
+	c.Check(r.Navigator().Dot("emails").At(0).Dot("value").Current().Raw().(string), check.Equals, u.Email)
+	c.Check(r.Navigator().Dot("emails").At(0).Dot("primary").Current().Raw().(bool), check.Equals, true)
+	c.Check(r.Navigator().Dot("emails").At(0).Dot("type").Current().Raw().(string), check.Equals, "work")
+	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("posixUserId").Current().Raw().(int64), check.Equals, int64(1001))
+	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("admin").Current().Raw().(bool), check.Equals, true)
+	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("posixUserName").Current().Raw().(string), check.Equals, "test")
+	c.Check(r.Navigator().Dot("urn:rstudio:params:scim:schemas:extension:workbench:1.0:User").Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/test")
 }
 
 func (suite *DBSuite) BenchmarkInsertion(c *check.C) {

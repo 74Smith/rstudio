@@ -59,9 +59,7 @@ type sqlUser struct {
 	// layer that expect the user_name to also be a valid POSIX username.
 	// See: https://github.com/rstudio/rstudio-pro/issues/2714
 	UserName string `scim:"userName"`
-	// Email is a required field in SCIM's User schema, so we have to keep
-	// track of it.
-	Email string `scim:"emails[type eq \"work\" and primary eq true].value"`
+	Email    string
 	// DisplayName can be used to construct a meaningful GECOS field.
 	DisplayName *string `scim:"displayName"`
 	// Active is equivalent to "not locked" for Workbench.
@@ -83,6 +81,29 @@ func newUserFromResource(r *prop.Resource) (*sqlUser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("facade: %w", err)
 	}
+
+	// We need to extract the email from the emails attribute. The email
+	// is not captured by the facade because optional attributes that are using
+	// a filtered path will cause the import to panic.
+	nav := r.Navigator()
+	if nav.Dot("emails").HasError() {
+		return nil, nav.Error()
+	}
+	if !nav.Current().IsUnassigned() {
+		nav.ForEachChild(func(index int, child prop.Property) error {
+			emailMap, ok := child.Raw().(map[string]interface{})
+			if ok {
+				if emailMap["primary"] == true && emailMap["type"] == "work" {
+					email, ok := emailMap["value"].(string)
+					if ok {
+						u.Email = email
+					}
+				}
+			}
+			return nil
+		})
+	}
+
 	return &u, nil
 }
 
@@ -123,15 +144,40 @@ func (u *sqlUser) Resource() (*prop.Resource, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	nav := resource.Navigator()
+
+	// We need to set the emails attribute manually. The email
+	// is not exported by the facade because optional attributes that are using
+	// a filtered path will cause the import to panic.
+	nav.Retract()
+	nav.Retract()
+	if u.Email != "" {
+		if nav.Dot("emails").HasError() {
+			return nil, nav.Error()
+		}
+		emails := []interface{}{
+			map[string]interface{}{
+				"type":    "work",
+				"value":   u.Email,
+				"primary": true,
+			},
+		}
+		if nav.Replace(emails).HasError() {
+			return nil, nav.Error()
+		}
+	}
+	nav.Retract()
+
 	// We don't actually store the meta.location attribute in the database,
 	// we compute it when requested instead.
-	nav := resource.Navigator()
 	if nav.Dot("meta").HasError() {
 		return nil, nav.Error()
 	}
 	if nav.Dot("location").HasError() {
 		return nil, nav.Error()
 	}
+
 	location := userResourceType.Endpoint() + "/" + u.ID
 	return resource, nav.Replace(location).Error()
 }
@@ -474,16 +520,18 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	_, err = tx.ExecContext(ctx, `
 UPDATE licensed_users
 SET
-  locked = $1,
-  is_admin = $2,
-  email = $3,
-  posix_name = $4,
-  display_name = $5,
-  shadow = $6,
-  version = $7,
-	homedir = $8
+	user_name = $1,
+  locked = $2,
+  is_admin = $3,
+	user_id = $4,
+  email = $5,
+  posix_name = $6,
+  display_name = $7,
+  shadow = $8,
+  version = $9,
+	homedir = $10
 WHERE
-  id = $9`, !update.Active, update.Admin, update.Email, update.POSIXName,
+  id = $11`, update.UserName, !update.Active, update.Admin, update.UserID, update.Email, update.POSIXName,
 		update.DisplayName, update.Password, update.Version, update.HomeDirectory, current.ID)
 	if err != nil {
 		return err
