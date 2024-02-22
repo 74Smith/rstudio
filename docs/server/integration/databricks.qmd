@@ -6,16 +6,19 @@ title: "Integrate Workbench with Databricks"
 
 These instructions describe how to configure Databricks integration in Posit Workbench.
 
-Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a dedicated pane in the RStudio Pro IDE. For more information, review the [Databricks in RStudio Pro](../user/rstudio-pro/guide/databricks.html) guide.
+Posit Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a dedicated pane in the RStudio Pro IDE. For more information, review the [Databricks in RStudio Pro](https://docs.posit.co/ide/server-pro/user/rstudio-pro/guide/databricks.html) guide.
 
 
 Configuring the Databricks integration allows end users to sign into a Databricks workspace from the home page and be immediately granted access to data and compute resources using their existing identity. Workbench-managed credentials have several security and usability advantages over user-managed credentials, and we recommend them whenever possible:
 
 - Users arrive in a session to find that the Databricks CLI and most official SDKs and database drivers for Python and R work without needing a separate step to configure credentials. Anything that implements the Databricks client unified authentication standard will pick up the ambient credentials supplied by Workbench. <br>See the [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) documentation for additional information.
+
 - Users do not need to manage sensitive, long-lived Databricks personal access tokens (PATs) to have individually-scoped permissions.
 - Administrators can grant or revoke granular permissions for individuals directly through their Databricks account.
 
 Both Azure Databricks and Databricks on AWS are supported.
+
+[databricks link testing](https://docs.databricks.com/en/data-preparation/index.html)
 
 ### Requirements
 
