@@ -169,18 +169,23 @@ public class RpcRequest
                   String message = constants_.rpcErrorMessage(Integer.toString(status),
                           Desktop.isDesktop() ? constants_.rSessionMessage() : constants_.rStudioServerMessage(),
                           getMethod());
+
+                  int type = RpcError.TRANSMISSION_ERROR;
                   
                   // override error message for status code 0
                   if (status == 0)
                   {
                      message = constants_.rpcOverrideErrorMessage((Desktop.isDesktop() ? constants_.rSessionMessage() : constants_.rStudioServerMessage()), getMethod());
+
+                     if (!Desktop.isDesktop())
+                     {
+                        message = constants_.rpcOverrideErrorMessageServer(constants_.rStudioServerMessage());
+                     }
                   }
 
                   requestLogEntry_.logResponse(ResponseType.Unknown,
                                               message);
-                  RpcError error = RpcError.create(
-                                             RpcError.TRANSMISSION_ERROR,
-                                             message);
+                  RpcError error = RpcError.create(type, message);
                   requestCallback.onError(enclosingRequest, error);
                }
             }

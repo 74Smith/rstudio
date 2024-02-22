@@ -48,6 +48,7 @@ namespace workspaces {
 
 namespace {
 
+bool s_serverStopping = false;
 
 std::shared_ptr<r_util::IActiveSessionsStorage> activeSessionsStorage()
 {
@@ -883,10 +884,16 @@ Error Server::run(boost::function<void()> onBeforeStop)
 
 void Server::stopServer()
 {
+   s_serverStopping = true;
    if (onBeforeStop_)
       onBeforeStop_();
 
    httpServer_.stop();
+}
+
+bool Server::stopping()
+{
+   return s_serverStopping;
 }
 
 void Server::addTerminationSignal(int sig)
@@ -905,6 +912,7 @@ void Server::handleTerminationSignal(const boost::system::error_code& ec)
 {
    if (!ec)
    {
+      LOG_DEBUG_MESSAGE("Handling termination signal to stop server");
       stopServer();
    }
    else
@@ -920,6 +928,7 @@ bool Server::checkForTimeout()
 
    if ((lastRequestTime_ + options().timeout()) < now())
    {
+      LOG_DEBUG_MESSAGE("Stopping server due to timeout");
       stopServer();
       return false;
    }

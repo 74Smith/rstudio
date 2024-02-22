@@ -297,40 +297,6 @@ client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
       expect_true(it->scopes.count("offline_access") == 1);
    }
 
-   test_that("Can return serialized scopes for Azure instance")
-   {
-      std::string testConfig = R"(
-[azure]
-url=https://adb-1234567890.12.azuredatabricks.net
-client-id=9c17476e-93e3-4351-bf48-afdebf4f3327
-)";
-
-      DatabricksConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(!errors);
-      std::string scopes;
-      auto hasScopes = config.getInstanceScopes("https://adb-1234567890.12.azuredatabricks.net/oidc", &scopes);
-      expect_true(hasScopes);
-      expect_true(scopes == "2ff814a6-3304-4ab8-85cb-cd0e6f879c1d/user_impersonation");
-   }
-
-   test_that("Can return serialized scopes for non Azure instance")
-   {
-      std::string testConfig = R"(
-[aws]
-url=https://my-databricks-instance.com
-client-id=45e11c54-4ba1-44a9-8868-967ff7038d53
-)";
-
-      DatabricksConfig config;
-      const auto errors = config.load(testConfig);
-      expect_true(!errors);
-      std::string scopes;
-      auto hasScopes = config.getInstanceScopes("https://my-databricks-instance.com/oidc", &scopes);
-      expect_true(hasScopes);
-      expect_true(scopes == "all-apis offline_access");
-   }
-
    test_that("Can configure oidc endpoints for instance")
    {
       std::string testConfig = R"(

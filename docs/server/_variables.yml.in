@@ -6,3 +6,4 @@ rversion: 4.3.1
 jlabExtVersion: 1.1.315
 jupyterlabVersion: 3.6.5
 jupyterNotebookVersion: 6.5.6
+rsessionCompletePythonVersion: 3.9.14

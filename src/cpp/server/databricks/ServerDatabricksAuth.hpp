@@ -23,15 +23,15 @@ namespace rstudio {
 namespace server {
 namespace databricks {
 
+// Whether the feature is enabled.
+bool enabled();
+
 // RPC handler for querying available Databricks instances, if any, from the
 // homepage.
 void handleListDatabricksInstances(const std::string& username,
                                    const core::http::Request& request,
                                    core::http::Response* pResponse,
                                    boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
-
-bool getDatabricksInstanceScopes(const std::string& instanceUrl,
-                                 std::string* pScopes);
 
 core::Error initialize();
 bool reloadConfiguration();

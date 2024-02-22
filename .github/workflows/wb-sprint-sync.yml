@@ -21,13 +21,74 @@ jobs:
         with:
           app-id: ${{ secrets.APP_ID }}
           private-key: ${{ secrets.APP_PRIVATE_KEY }}
-
-      - name: Move to next iteration
-        uses: blombard/move-to-next-iteration@master
-        with:
-          token: ${{ steps.generate_token.outputs.token }}
-          owner: rstudio
-          number: 92
-          iteration-field: Sprint
-          iteration: last
-          new-iteration: current
+          
+      - name: Get date
+        run: echo "DATE=$(date +"%Y-%m-%d")" >> $GITHUB_ENV
+        
+      - name: Get project data
+        env:
+          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          ORGANIZATION: rstudio
+          PROJECT_NUMBER: 92
+        run: |
+          gh api graphql -f query='
+            query($org: String!, $number: Int!) {
+              organization(login: $org){
+                projectV2(number: $number) {
+                  id
+                  fields(first:20) {
+                    nodes {
+                      ... on ProjectV2Field {
+                        id
+                        name
+                      }
+                      ... on ProjectV2IterationField {
+                        id
+                        name
+                        configuration {
+                          iterations {
+                            startDate
+                            id
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }' -f org=$ORGANIZATION -F number=$PROJECT_NUMBER > project_data.json
+          echo 'PROJECT_ID='$(jq '.data.organization.projectV2.id' project_data.json) >> $GITHUB_ENV
+          echo 'ITERATION_FIELD_ID='$(jq '.data.organization.projectV2.fields.nodes[] | select(.name== "Sprint") | .id' project_data.json) >> $GITHUB_ENV
+          echo 'CURRENT_ITERATION_ID='$(jq ".data.organization.projectV2.fields.nodes[] | select(.name== \"Sprint\") | .configuration.iterations[] | select(.startDate<=\"$DATE\") |.id" project_data.json) >> $GITHUB_ENV
+      - name: Get issue data
+        env:
+            GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+            GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+            ISSUE_ID: ${{ github.event.issue.node_id }}
+        run: |
+          gh api graphql -f query='
+          query($id: ID!){
+            node(id: $id) {
+              ... on Issue {
+                projectItems(first: 10) {
+                  ... on ProjectV2ItemConnection {
+                    nodes {
+                      ... on ProjectV2Item {
+                        id
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }' -f id=$ISSUE_ID > issue_data.json
+          echo 'ITEM_ID='$(jq '.data.node.projectItems.nodes[] | .id' issue_data.json) >> $GITHUB_ENV          
+      - name: Add iteration to issue
+        if: ${{ env.ITEM_ID != '' }}
+        env:
+          GH_TOKEN: ${{ steps.generate_token.outputs.token }}
+          GITHUB_TOKEN: ${{ steps.generate_token.outputs.token }}
+        run: |
+          CURRENT_ITERATION_ID_STR="${{ env.CURRENT_ITERATION_ID }}"
+          gh project item-edit --id $ITEM_ID --project-id $PROJECT_ID --field-id $ITERATION_FIELD_ID --iteration-id $CURRENT_ITERATION_ID_STR

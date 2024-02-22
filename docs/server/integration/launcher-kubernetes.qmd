@@ -1,6 +1,7 @@
 ---
 title: Integrating with Kubernetes
 ---
+{{< tier Workbench >}} | {{< tier Advanced >}}
 
 ## Overview
 

@@ -18,6 +18,7 @@ import java.util.ArrayList;
 
 import org.rstudio.core.client.CoreClientConstants;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.DialogOptions;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.Point;
 import org.rstudio.core.client.StringUtil;
@@ -29,6 +30,7 @@ import org.rstudio.core.client.theme.res.ThemeStyles;
 import org.rstudio.studio.client.RStudioGinjector;
 import org.rstudio.studio.client.application.events.AriaLiveStatusEvent.Severity;
 import org.rstudio.studio.client.application.ui.RStudioThemes;
+import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.Timers;
 
 import com.google.gwt.animation.client.Animation;
@@ -83,6 +85,12 @@ public abstract class ModalDialogBase extends DialogBox
 
       // main panel used to host UI
       mainPanel_ = new VerticalPanel();
+
+      // panel to display an optional hyperlink; will be removed if it ends up empty
+      anchorPanel_ = new HorizontalPanel();
+      anchorPanel_.setStyleName(ThemeStyles.INSTANCE.dialogAnchorPanel());
+      anchorPanel_.setWidth("100%");
+
       bottomPanel_ = new HorizontalPanel();
       bottomPanel_.setStyleName(ThemeStyles.INSTANCE.dialogBottomPanel());
       bottomPanel_.setWidth("100%");
@@ -436,18 +444,31 @@ public abstract class ModalDialogBase extends DialogBox
       bottomPanel_.setCellHorizontalAlignment(buttonPanel_, alignment);
    }
 
+   protected void addAnchorWidget(Widget widget)
+   {
+      anchorPanel_.add(widget);
+      mainPanel_.insert(anchorPanel_, 0);
+   }
+
    protected ProgressIndicator addProgressIndicator()
    {
-      return addProgressIndicator(true, true);
+      return addProgressIndicator(true, true, null);
    }
 
    protected ProgressIndicator addProgressIndicator(final boolean closeOnCompleted)
    {
-      return addProgressIndicator(closeOnCompleted, true);
+      return addProgressIndicator(closeOnCompleted, true, null);
+   }
+ 
+   protected ProgressIndicator addProgressIndicator(final boolean closeOnCompleted,
+                                                    final boolean disableCancelOnProgress)
+   {
+      return addProgressIndicator(closeOnCompleted, disableCancelOnProgress, null);
    }
    
    protected ProgressIndicator addProgressIndicator(final boolean closeOnCompleted,
-                                                    final boolean disableCancelOnProgress)
+                                                    final boolean disableCancelOnProgress,
+                                                    final DialogOptions errorDialogOptions)
    {
       final SlideLabel label = new SlideLabel(true);
       Element labelEl = label.getElement();
@@ -499,8 +520,16 @@ public abstract class ModalDialogBase extends DialogBox
          public void onError(String message)
          {
             clearProgress();
-            RStudioGinjector.INSTANCE.getGlobalDisplay().showErrorMessage(
-                  constants_.errorCaption(), message);
+            
+            GlobalDisplay display = RStudioGinjector.INSTANCE.getGlobalDisplay();
+            if (errorDialogOptions == null)
+            {
+               display.showErrorMessage(constants_.errorCaption(), message);
+            }
+            else
+            {
+               display.showErrorMessage(constants_.errorCaption(), message, errorDialogOptions);
+            }
          }
 
          @Override
@@ -842,6 +871,7 @@ public abstract class ModalDialogBase extends DialogBox
    private boolean enterDisabled_ = false;
    private final SimplePanel containerPanel_;
    private final VerticalPanel mainPanel_;
+   private HorizontalPanel anchorPanel_;
    private final HorizontalPanel bottomPanel_;
    private final HorizontalPanel buttonPanel_;
    private final HorizontalPanel leftButtonPanel_;

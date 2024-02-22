@@ -35,6 +35,19 @@ pipeline {
 
   stages {
 
+    stage('Validate parameters') {
+      steps {
+        script {
+          if (params.JL_EXT_MAJOR < 0 || params.JL_EXT_MINOR < 0 || params.JL_EXT_PATCH < 0) {
+            error("Major, minor, and patch versions must be positive integers")
+          }
+          if (params.JL_EXT_MAJOR >= 2) {
+            error("Major version must be less than 2. Use the 'workbench-jupyterlab4' job to build later versions.")
+          }
+        }
+      }
+    }
+
     stage('Checkout') {
       steps {
         checkout scm

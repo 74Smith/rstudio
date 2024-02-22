@@ -21,6 +21,7 @@
 #include <core/json/JsonRpc.hpp>
 
 #include "AuthTokenStore.hpp"
+#include "NssConfig.hpp"
 
 using namespace rstudio::core;
 
@@ -35,8 +36,6 @@ struct GenerateTokenParams
    std::string name;
    Scope scope;
    int durationInDays;
-   bool shouldHash;
-   bool isEphemeral;
    bool force;
 };
 
@@ -71,8 +70,6 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
 
    if (!requestObject.hasMember("name") || !requestObject.hasMember("permission") || 
        !requestObject.hasMember("access_level") || !requestObject.hasMember("duration") ||
-       (requestObject.hasMember("should_hash") && !requestObject["should_hash"].isBool()) ||
-       (requestObject.hasMember("is_ephemeral") && !requestObject["is_ephemeral"].isBool()) ||
        (requestObject.hasMember("force") && !requestObject["force"].isBool()))
    {
       return boost::none;
@@ -125,20 +122,6 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
       return boost::none;
    }
 
-   // Tokens are hashed by default
-   bool shouldHash = true;
-   if (requestObject.hasMember("should_hash"))
-   {
-      shouldHash = requestObject["should_hash"].getBool();
-   }
-
-   // Tokens are non-ephemeral by default
-   bool isEphemeral = false;
-   if (requestObject.hasMember("is_ephemeral"))
-   {
-      isEphemeral = requestObject["is_ephemeral"].getBool();
-   }
-
    // Tokens are not forced by default
    bool force = false;
    if (requestObject.hasMember("force"))
@@ -146,7 +129,7 @@ boost::optional<GenerateTokenParams> validateGenerateTokenParams(
       force = requestObject["force"].getBool();
    }
 
-   return GenerateTokenParams{tokenName, scope, durationInDays, shouldHash, isEphemeral, force};
+   return GenerateTokenParams{tokenName, scope, durationInDays, force};
 }
 
 boost::optional<std::string> validateRevokeTokenParams(
@@ -180,6 +163,28 @@ boost::optional<std::string> validateRevokeTokenParams(
    return tokenValue.getString();
 }
 
+/**
+ * @brief Filters internal tokens out of the token store
+ *
+ * Workbench generates tokens for the NSS library which we do not
+ * want to display in the token list. This function filters out
+ * those tokens.
+ *
+ * @param tokenStore The token store to filter
+ * @return std::vector<Token> The filtered list of tokens.
+ */
+std::vector<Token> getFilteredTokens(IAuthTokenStore& tokenStore)
+{
+   std::vector<Token> tokens;
+   for (const auto& tokenPair : tokenStore.getTokens())
+   {
+      const auto& name = tokenPair.second.name;
+      if (name != nss::kNssAdminTokenName && name != nss::kNssUserTokenName)
+         tokens.push_back(tokenPair.second);
+   }
+   return tokens;
+}
+
 } // anonymous namespace
 
 void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore)
@@ -211,13 +216,6 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       tokenStore.revokeToken(params.name);
    }
 
-   std::string token;
-   error = AuthTokenStore::generateToken(&token);
-   if (error)
-   {
-      writeErrorResponse(pConnection, error);
-      return;
-   }
    boost::posix_time::ptime expiry;
    if (params.durationInDays == -1)
    {
@@ -228,16 +226,17 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
       const auto now = boost::posix_time::second_clock::universal_time();
       expiry = now + boost::posix_time::hours(params.durationInDays * 24);
    }
-   bool ret = tokenStore.addValidToken(token, params.name, params.scope, expiry, params.shouldHash, params.isEphemeral);
-   if (!ret)
+   const auto tokenResult = tokenStore.addValidToken(params.name, params.scope, expiry);
+   if (!tokenResult)
    {
-      error = core::Error(
-          boost::system::errc::protocol_error,
-          "Unable to add authentication token for the user service.",
-          ERROR_LOCATION);
+      error = systemError(boost::system::errc::protocol_error,
+                          "Unable to add authentication token for the user service.",
+                          tokenResult.error(),
+                          ERROR_LOCATION);
       writeErrorResponse(pConnection, error);
       return;
    }
+   const auto token = tokenResult.value();
 
    LOG_INFO_MESSAGE("Generated token for user service with name: " + params.name);
 
@@ -251,12 +250,7 @@ void generateTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnec
 
 void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnection, IAuthTokenStore& tokenStore)
 {
-   const auto tokenMap = tokenStore.getTokens();
-   std::vector<Token> tokens;
-   for(const auto& tokenPair : tokenMap)
-   {
-      tokens.push_back(tokenPair.second);
-   }
+   std::vector<Token> tokens = getFilteredTokens(tokenStore);
    std::sort(tokens.begin(), tokens.end(), [](const Token& lhs, const Token& rhs)
    {
       return lhs.created < rhs.created;
@@ -274,7 +268,6 @@ void listTokensHandler(boost::shared_ptr<core::http::AsyncConnection> pConnectio
       tokenObject["last_used"] = date_time::format(token.lastUsed, date_time::kIso8601Format);
       tokenObject["permission"] = token.scope.permission == Permission::READ ? "READ" : "WRITE";
       tokenObject["access_level"] = token.scope.accessLevel == AccessLevel::USER ? "USER" : "ADMIN";
-      tokenObject["is_ephemeral"] = token.isEphemeral;
       tokenObject["path"] = token.filePath;
       tokenArray.push_back(tokenObject);
    }
@@ -301,6 +294,7 @@ void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    }
    
    std::vector<std::string> tokensToRevoke;
+   std::vector<Token> tokens = getFilteredTokens(tokenStore);
 
    const auto paramsOptional = validateRevokeTokenParams(request.params, pConnection);
    if (!paramsOptional)
@@ -319,18 +313,20 @@ void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 
    if (!tokenName.empty())
    {
-      if (!tokenStore.isTokenEphemeral(tokenName))
+      auto tok = std::find_if(tokens.begin(),
+                              tokens.end(),
+                              [&tokenName](const Token& token)
+                              { return token.name == tokenName; });
+
+      if (tok != tokens.end())
       {
-         tokensToRevoke.push_back(tokenName);
-      }
-      else
-      {
-         auto tok = tokenStore.getTokens().find(tokenName);
-         if (tok != tokenStore.getTokens().end())
+         if (!tok->isEphemeral)
+            tokensToRevoke.push_back(tokenName);
+         else
          {
             Error error = core::Error(boost::system::errc::invalid_argument,
                                       "Unable to revoke token. Token file " +
-                                          tok->second.filePath +
+                                          tok->filePath +
                                           " should be removed instead.",
                                       ERROR_LOCATION);
             LOG_ERROR(error);
@@ -341,11 +337,10 @@ void revokeTokenHandler(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    }
    else
    {
-      const auto tokens = tokenStore.getTokens();
       for (const auto& token : tokens)
       {
-         if (!token.second.isEphemeral)
-            tokensToRevoke.push_back(token.second.name);
+         if (!token.isEphemeral)
+            tokensToRevoke.push_back(token.name);
       }
    }
 

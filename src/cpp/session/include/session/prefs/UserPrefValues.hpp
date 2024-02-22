@@ -316,7 +316,6 @@ namespace prefs {
 #define kSshKeyTypeRsa "rsa"
 #define kUseDevtools "use_devtools"
 #define kCleanBeforeInstall "clean_before_install"
-#define kUseInternet2 "use_internet2"
 #define kUseSecureDownload "use_secure_download"
 #define kCleanupAfterRCmdCheck "cleanup_after_r_cmd_check"
 #define kViewDirAfterRCmdCheck "view_dir_after_r_cmd_check"
@@ -432,6 +431,9 @@ namespace prefs {
 #define kCopilotTabKeyBehaviorCompletions "completions"
 #define kCopilotIndexingEnabled "copilot_indexing_enabled"
 #define kProjectName "project_name"
+#define kRunBackgroundJobDefaultWorkingDir "run_background_job_default_working_dir"
+#define kRunBackgroundJobDefaultWorkingDirProject "project"
+#define kRunBackgroundJobDefaultWorkingDirScript "script"
 
 class UserPrefValues: public Preferences
 {
@@ -1524,12 +1526,6 @@ public:
    core::Error setCleanBeforeInstall(bool val);
 
    /**
-    * Whether to use Internet2 for networking on R for Windows.
-    */
-   bool useInternet2();
-   core::Error setUseInternet2(bool val);
-
-   /**
     * Whether to use secure downloads when fetching R packages.
     */
    bool useSecureDownload();
@@ -1960,6 +1956,12 @@ public:
     */
    std::string projectName();
    core::Error setProjectName(std::string val);
+
+   /**
+    * Default working directory in background job dialog.
+    */
+   std::string runBackgroundJobDefaultWorkingDir();
+   core::Error setRunBackgroundJobDefaultWorkingDir(std::string val);
 
 };
 

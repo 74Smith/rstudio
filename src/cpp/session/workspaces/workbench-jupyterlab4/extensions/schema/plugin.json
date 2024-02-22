@@ -1,0 +1,8 @@
+{
+  "jupyter.lab.shortcuts": [],
+  "title": "workbench_jupyterlab",
+  "description": "workbench_jupyterlab settings.",
+  "type": "object",
+  "properties": {},
+  "additionalProperties": false
+}

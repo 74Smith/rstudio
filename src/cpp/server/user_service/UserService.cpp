@@ -50,7 +50,7 @@
 #include "UserServiceRpc.hpp"
 #include "IAuthTokenStore.hpp"
 #include "AuthTokenStore.hpp"
-#include "TokenFileReader.hpp"
+#include "TokenFile.hpp"
 #include "ScimClient.hpp"
 
 using namespace rstudio::core;
@@ -62,8 +62,6 @@ namespace user_service {
 
 namespace {
 
-static constexpr const char* kAuthTokenEnvVar = 
-    "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
 static constexpr const char* kWorkbenchNssConfigPath =
     "/etc/rstudio/workbench-nss.conf";
 static constexpr const char* kNsswitchConfigPath = "/etc/nsswitch.conf";
@@ -78,6 +76,11 @@ static constexpr const char* kUserServiceRevokeTokenEndpoint =
 static constexpr const char* kNamedUserLimitEnvVar = "WORKBENCH_NAMED_USER_LIMIT";
 static constexpr const char* kUserServiceEnableProfilingEnvVar =
     "USER_SERVICE_ENABLE_PROFILING";
+static constexpr const char* kAuthTokenEnvVar = 
+    "WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH";
+static  constexpr const char* kStartUidEnvVar = "WORKBENCH_MIN_USER_ID";
+
+static const int minStartUid = 1000;
 
 IAuthTokenStore& tokenStore()
 {
@@ -121,6 +124,9 @@ Error registerUserServiceProcess()
    auto namedUserLimit = auth::handler::overlay::getNamedUserLimit();
    auto env = options.environment();
    env.push_back(std::make_pair(kNamedUserLimitEnvVar, std::to_string(namedUserLimit)));
+
+   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
+   env.push_back(std::make_pair(kStartUidEnvVar, std::to_string(startUid)));
 
    if (getServerBoolOption(kUserServiceProfiling))
    {
@@ -233,6 +239,15 @@ bool validateConfig(nss::NssConfig* pNssConfig)
                        "and should be secured with TLS if possible.");
    }
 
+   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
+   if (startUid < minStartUid)
+   {
+      LOG_ERROR_MESSAGE(
+          "The user-provisioning-start-uid option must be a set to a value "
+          "greater or equal to " + std::to_string(minStartUid) + ".");
+      valid = false;
+   }
+
    return valid;
 }
 
@@ -244,14 +259,14 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
    std::string tokenPath = core::system::getenv(kAuthTokenEnvVar);
    if (!tokenPath.empty())
    {
-      LOG_INFO_MESSAGE(
-         "Reading User Provisioning authentication token from " + tokenPath);
-      
-      Error error = addToken(
-         tokenPath,
-         boost::filesystem::path(tokenPath).filename().string(),
-         {Permission::WRITE, AccessLevel::USER},
-         tokenStore());
+      LOG_INFO_MESSAGE("Reading User Provisioning authentication token from " +
+                       tokenPath);
+
+      Error error =
+          addToken(tokenPath,
+                   boost::filesystem::path(tokenPath).filename().string(),
+                   {Permission::WRITE, AccessLevel::USER},
+                   tokenStore());
 
       if (error)
       {
@@ -260,60 +275,64 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
       }
    }
 
-   // add nss admin token from config, if set
-   if (!nssConfig.adminTokenPath.empty())
+   const auto adminScope = Scope{Permission::READ, AccessLevel::ADMIN};
+   // We always attempt to add nss tokens, even if it already exists. The token store
+   // will return the existing token value in the error object, which we can then write
+   // to the token file. This may be necessary in load balanced environments where
+   // a different node may have already generated the token and added it to the database.
+   auto tokenResult =
+       tokenStore().addValidToken(nss::kNssAdminTokenName,
+                                  adminScope,
+                                  boost::posix_time::not_a_date_time,
+                                  "",
+                                  false);
+
+   std::string adminToken;
+   if (!tokenResult)
    {
-      LOG_INFO_MESSAGE(
-         "Reading User Provisioning NSS Admin token from " + nssConfig.adminTokenPath);
-
-      Error error = addToken(
-         nssConfig.adminTokenPath,
-         boost::filesystem::path(nssConfig.adminTokenPath).filename().string(),
-         {Permission::READ, AccessLevel::ADMIN},
-         tokenStore());
-
-      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
-      {
-         LOG_WARNING_MESSAGE(
-             "User Provisioning NSS Admin token file not found at " +
-             nssConfig.adminTokenPath +
-             ", User Provisioning may not function correctly. Please generate "
-             "this file using the rstudio-server generate-nss-tokens command "
-             "and restart Workbench.");
-      }
-      else if (error)
+      Error error = tokenResult.error();
+      if (error.getCode() != boost::system::errc::file_exists)
       {
          LOG_ERROR(error);
          isValid = false;
       }
+      else
+         adminToken = error.getProperty("token");
+   }
+   else
+      adminToken = tokenResult.value();
+
+   if (!adminToken.empty())
+   {
+      writeNewTokenFile(nssConfig.adminTokenPath, adminToken, adminScope, true);
    }
 
-   // add nss user token from config, if set
-   if (!nssConfig.userTokenPath.empty())
-   {
-      LOG_INFO_MESSAGE(
-         "Reading User Provisioning NSS User token from " + nssConfig.userTokenPath);
+   const auto userScope = Scope{Permission::READ, AccessLevel::USER};
+   tokenResult =
+       tokenStore().addValidToken(nss::kNssUserTokenName,
+                                  userScope,
+                                  boost::posix_time::not_a_date_time,
+                                  "",
+                                  false);
 
-      Error error = addToken(
-         nssConfig.userTokenPath,
-         boost::filesystem::path(nssConfig.userTokenPath).filename().string(),
-         {Permission::READ, AccessLevel::USER},
-         tokenStore());
-         
-      if (error.getCode() == boost::system::errc::no_such_file_or_directory)
-      {
-         LOG_WARNING_MESSAGE(
-             "User Provisioning NSS User token file not found at " +
-             nssConfig.userTokenPath +
-             ", User Provisioning may not function correctly. Please generate "
-             "this file using the rstudio-server generate-nss-tokens command "
-             "and restart Workbench.");
-      }
-      else if (error)
+   std::string userToken;
+   if (!tokenResult)
+   {
+      Error error = tokenResult.error();
+      if (error.getCode() != boost::system::errc::file_exists)
       {
          LOG_ERROR(error);
          isValid = false;
       }
+      else
+         userToken = error.getProperty("token");
+   }
+   else
+      userToken = tokenResult.value();
+
+   if (!userToken.empty())
+   {
+      writeNewTokenFile(nssConfig.userTokenPath, userToken, userScope, true);
    }
 
    return isValid;

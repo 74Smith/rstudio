@@ -39,3 +39,26 @@
   token$ext_expires_in <- NULL
   token
 })
+
+.rs.addApiFunction("getSnowflakeToken",
+                   function(account = Sys.getenv("SNOWFLAKE_ACCOUNT")) {
+  if (nchar(account) == 0) {
+    return(NULL)
+  }
+  # Check for a Workbench-managed Snowflake configuration file.
+  if (!grepl("workbench", Sys.getenv("SNOWFLAKE_HOME"), fixed = TRUE)) {
+    return(NULL)
+  }
+  cfg <- readLines(file.path(Sys.getenv("SNOWFLAKE_HOME"), "connections.toml"))
+  # Check that the configuration actually applies to this account.
+  if (!any(grepl(account, cfg, fixed = TRUE))) {
+    return(NULL)
+  }
+  line <- grepl("token = ", cfg, fixed = TRUE)
+  token <- gsub("token = ", "", cfg[line])
+  if (nchar(token) == 0) {
+    return(NULL)
+  }
+  # Drop enclosing quotes.
+  gsub("\"", "", token)
+})

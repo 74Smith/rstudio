@@ -28,173 +28,289 @@
  *
  * ***** END LICENSE BLOCK ***** */
 
-define("mode/yaml_highlight_rules", ["require", "exports", "module"], function(require, exports, module) {
+define("mode/yaml_highlight_rules", ["require", "exports", "module"], function (require, exports, module) {
 
-var oop = require("ace/lib/oop");
-var TextHighlightRules = require("ace/mode/text_highlight_rules").TextHighlightRules;
+   var oop = require("ace/lib/oop");
+   var TextHighlightRules = require("ace/mode/text_highlight_rules").TextHighlightRules;
 
-var YamlHighlightRules = function() {
+   var YamlHighlightRules = function () {
 
-    // regexp must not have capturing parentheses. Use (?:) instead.
-    // regexps are ordered -> the first match is used
-    this.$rules = {
+      var rules = {};
 
-        "start" : [
-            {
-                // NOTE: YAML inline comments must be preceded by whitespace
-                token : ["whitespace", "comment"],
-                regex : "(^|\\s+)(#.*)$"
-            }, {
-                token : "list.markup",
-                regex : /^(?:-{3}|\.{3})\s*(?=#|$)/
-            },  {
-                token : "list.markup",
-                regex : /^\s*[\-?](?:$|\s)/
-            }, {
-                token: "constant",
-                regex: "!![\\w//]+"
-            }, {
-                token: "constant.language",
-                regex: "[&\\*][a-zA-Z0-9-_]+"
-            }, {
-                token: ["meta.tag", "keyword", "meta.tag", "keyword"],
-                regex: /^(\s*[\w\-].*?)(:{2,3})(\s*[\w\-].*?)(:(?:\s+|$))/
-            }, {
-                token: ["meta.tag", "keyword"],
-                regex: /^(\s*[\w\-].*?)(:(?:\s+|$))/
-            }, {
-                token: ["meta.tag", "keyword"],
-                regex: /([\w\-]+?)(\s*:(?:\s+|$))/
-            }, {
-                token : "keyword.operator",
-                regex : "<<\\w*:\\w*"
-            }, {
-                token : "keyword.operator",
-                regex : "-\\s*(?=[{])"
-            }, {
-                token : "string", // single-line double-quoted string
-                regex : '["](?:(?:\\\\.)|(?:[^"\\\\]))*?["]'
-            }, {
-                token : "string", // single-line single-quoted string
-                regex : "['](?:(?:\\\\.)|(?:[^'\\\\]))*?[']"
-            }, {
-                token : "string",
-                regex : "'",
-                push  : "qstring"
-            }, {
-                token : "string",
-                regex : "\"",
-                push  : "qqstring"
-            }, {
-                token : "string", // multi line string start
-                regex : /[|>][-+\d\s]*$/,
-                onMatch: function(val, state, stack, line) {
+      var makeKeywordRule = function(suffix) {
+        return {
+            token: ["constant.language.boolean", "text"],
+            regex: `\\b(true|false|TRUE|FALSE|True|False|yes|no)(\\s*)${suffix}`
+        }
+      }
 
-                    // compute indent (allow for comment prefix for comment-embedded YAML)
-                    var indent = /^(?:#[|])?\s*/.exec(line)[0];
+      rules["#number"] = [
+         {
+            token: "constant.numeric",
+            regex: "[-+]?(?:(?:\\d+(?:\\.\\d*)?)|(?:\\.\\d+))(?:[eE][+-]?\\d*)?(?:$|(?![\\w.]))",
+         }
+      ];
 
-                    // save prior state + indent length
-                    stack = stack || [];
-                    stack.unshift(indent.length);
-                    stack.unshift(state);
+      rules["#string"] = [
+         {
+            token: "string",
+            regex: "'",
+            push: "qstring"
+         },
+         {
+            token: "string",
+            regex: "\"",
+            push: "qqstring"
+         }
+      ];
 
-                    return this.token;
-                },
-                next  : "multiline-string"
-            }, {
-                token : "constant.numeric", // float
-                regex : /(\b|[+\-\.])[\d_]+(?:(?:\.[\d_]*)?(?:[eE][+\-]?[\d_]+)?)/
-            }, {
-                token : "constant.numeric", // other number
-                regex : /[+\-]?\.inf\b|NaN\b|0x[\dA-Fa-f_]+|0b[10_]+/
-            }, {
-                token : "constant.language.boolean",
-                regex : "\\b(?:true|false|TRUE|FALSE|True|False|yes|no)\\b"
-            }, {
-                token : "paren.lparen",
-                regex : "[[({]"
-            }, {
-                token : "paren.rparen",
-                regex : "[\\])}]"
+      rules["start"] = [
+         {
+            token: "comment",
+            regex: "#.*"
+         },
+         {
+            token: "whitespace",
+            regex: "\\s+"
+         },
+         {
+            token: "list.markup",
+            regex: /^(?:-{3}|\.{3})\s*(?=#|$)/
+         },
+         {
+            token: "list.markup.keyword.operator",
+            regex: /[-?](?=$|\s)/
+         },
+         {
+            token: "constant",
+            regex: "!![\\w//]+"
+         },
+         {
+            token: "constant.language",
+            regex: "[&\\*][a-zA-Z0-9-_]+"
+         },
+         {
+            token: ["meta.tag", "keyword", "meta.tag", "keyword.operator"],
+            regex: /^(\s*[\w\-].*?)(:{2,3})(\s*[\w\-].*?)(:(?:\s+|$))/
+         },
+         {
+            token: ["meta.tag", "keyword.operator"],
+            regex: /^(\s*[\w\-].*?)(:(?:\s+|$))/
+         },
+         {
+            token: ["meta.tag", "keyword.operator"],
+            regex: /([\w\-]+?)(\s*:(?:\s+|$))/
+         },
+         {
+            token: "keyword.operator",
+            regex: "<<\\w*:\\w*"
+         },
+         {
+            token: "keyword.operator",
+            regex: "-\\s*(?=[{])"
+         },
+         {
+            include: "#string"
+         },
+         {
+            token: "string", // multi line string start
+            regex: /[|>][-+\d\s]*$/,
+            onMatch: function (val, state, stack, line, context) {
+
+               // compute indent (allow for comment prefix for comment-embedded YAML)
+               var match = /^(?:#[|])?(\s*)/.exec(line);
+               var indent = match[1];
+
+               // save prior state + indent length
+               context.yaml = context.yaml || {};
+               context.yaml.state = state;
+               context.yaml.indent = indent.length;
+
+               // return token
+               this.next = state.replace(/start$/, "multiline-string");
+               return this.token;
             }
-        ],
+         },
+         {
+            include: "#number"
+         },
 
+         makeKeywordRule("(?=$)"),
 
-        "qstring" : [
-            {
-                token : "constant.escape",
-                regex : "''",
-                next  : "qstring"
-            },
-            {
-                token : "string",
-                regex : "'",
-                next  : "pop"
-            },
-            {
-                token : "string",
-                regex : ".",
-                next  : "qstring"
+         {
+            token: "paren.lparen.keyword.operator",
+            regex: "\\[",
+            push: "list"
+         },
+         {
+            token: "paren.lparen.keyword.operator",
+            regex: "\\{",
+            push: "dictionary"
+         },
+         {
+            token: "paren.lparen",
+            regex: "[[({]"
+         },
+         {
+            token: "paren.rparen",
+            regex: "[\\])}]"
+         },
+         {
+            token: ["text", "whitespace", "comment"],
+            regex: "(.+?)(?:$|(\\s+)(#.*))",
+         }
+      ];
+
+      rules["list"] = [
+         {
+            token: "paren.rparen.keyword.operator",
+            regex: "\\]",
+            next: "pop"
+         },
+         {
+            token: "whitespace",
+            regex: "\\s+"
+         },
+         {
+            token: "punctuation.keyword.operator",
+            regex: ","
+         },
+         {
+            token: "paren.lparen.keyword.operator",
+            regex: "\\[",
+            push: "list"
+         },
+         {
+            token: "paren.lparen.keyword.operator",
+            regex: "\\{",
+            push: "dictionary"
+         },
+         {
+            include: "#string"
+         },
+         {
+            include: "#number"
+         },
+
+         makeKeywordRule("(?=$|[,\\]])"),
+
+         {
+            token: "text",
+            regex: "[^,\\]]+",
+         }
+      ];
+
+      rules["dictionary"] = [
+         {
+            token: "paren.rparen.keyword.operator",
+            regex: "\\}",
+            next: "pop"
+         },
+         {
+            token: "whitespace",
+            regex: "\\s+"
+         },
+         {
+            token: "punctuation.keyword.operator",
+            regex: "[:,]"
+         },
+         {
+            token: "paren.lparen.keyword.operator",
+            regex: "\\[",
+            push: "list"
+         },
+         {
+            token: "paren.lparen.keyword.operator",
+            regex: "\\{",
+            push: "dictionary"
+         },
+         {
+            include: "#string"
+         },
+         {
+            include: "#number"
+         },
+
+         makeKeywordRule("(?=$|[:,}])"),
+
+         {
+            token: "text",
+            regex: "[^:,]+",
+         }
+      ];
+
+      rules["qstring"] = [
+         {
+            token: "constant.language.escape",
+            regex: "''"
+         },
+         {
+            token: "string",
+            regex: "'",
+            next: "pop"
+         },
+         {
+            token: "string",
+            regex: "[^']+"
+         }
+      ];
+
+      rules["qqstring"] = [
+         {
+            token: "constant.language.escape",
+            regex: "\\\\."
+         },
+         {
+            token: "string",
+            regex: "\"",
+            next: "pop"
+         },
+         {
+            token: "string",
+            regex: "[^\\\\\"]+"
+         }
+      ];
+
+      rules["multiline-string"] = [
+         {
+            token: "string",
+            regex: /\s*/,
+            onMatch: function (value, state, stack, line, context) {
+
+               // skip blank lines (include Quarto comment prefixes)
+               if (/^\s*(?:#[|])?\s*$/.test(line)) {
+                  this.next = state;
+                  return this.token;
+               }
+
+               // if the indent has decreased relative to what
+               // was used to start the multiline string, then
+               // exit multiline string state
+               if (context.yaml.indent >= value.length) {
+                  this.next = context.yaml.state;
+               } else {
+                  this.next = state + "-rest";
+               }
+
+               return this.token;
             }
-        ],
+         }
+      ];
 
-        "qqstring" : [
-            {
-                token : "constant.escape",
-                regex : "\\\\.",
-                next  : "qqstring"
-            },
-            {
-                token : "string",
-                regex : "\"",
-                next  : "pop"
-            },
-            {
-                token : "string",
-                regex : ".",
-                next  : "qqstring"
-            }
-        ],
+      rules["multiline-string-rest"] = [
+         {
+            token: "string",
+            regex: ".+",
+            next: "multiline-string"
+         }
+      ];
 
-        "multiline-string" : [
-            {
-                token : "indent",
-                regex : /^\s*$/,
-                next  : "multiline-string"
-            }, {
-                token : "indent",
-                regex : /^\s*/,
-                onMatch: function(value, state, stack) {
+      this.$rules = rules;
+      this.normalizeRules();
 
-                    // if the indent has decreased relative to what
-                    // was used to start the multiline string, then
-                    // exit multiline string state
-                    var next = stack[0];
-                    var indent = stack[1];
+   };
 
-                    if (indent >= value.length) {
-                        this.next = next;
-                        stack.shift();
-                        stack.shift();
-                    } else {
-                        this.next = state;
-                    }
+   oop.inherits(YamlHighlightRules, TextHighlightRules);
 
-                    return this.token;
-                }
-            }, {
-                token : "string",
-                regex : ".+",
-                next  : "multiline-string"
-            }
-        ]
-    };
-
-    this.normalizeRules();
-
-};
-
-oop.inherits(YamlHighlightRules, TextHighlightRules);
-
-exports.YamlHighlightRules = YamlHighlightRules;
+   exports.YamlHighlightRules = YamlHighlightRules;
 });

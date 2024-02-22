@@ -196,6 +196,37 @@ public abstract class MessageDisplay
       .showModal();
    }
 
+   public void showMessage(int type,
+                           String caption,
+                           String message,
+                           String urlLabel,
+                           String url,
+                           Operation dismissed)
+   {
+      createDialog(type, caption, message)
+         .addLink(urlLabel, url)
+         .addButton(constants_.okayLabel(), ElementIds.DIALOG_OK_BUTTON, dismissed)
+         .showModal();
+   }
+ 
+   /**
+    * Show a messagebox with a clickable URL shown below the message text. The
+    * link will open in a new tab (e.g. target=_blank). 
+    *
+    * This mode is only supported for RStudio Server; on Desktop the link will not 
+    * be shown in the dialog.
+    */
+   public void showMessage(int type,
+                           String caption,
+                           String message,
+                           String urlLabel,
+                           String url)
+   {
+      createDialog(type, caption, message)
+         .addLink(urlLabel, url)
+         .showModal();
+   }
+ 
    public void showYesNoMessage(int type,
                                 String caption,
                                 String message,
@@ -324,13 +355,33 @@ public abstract class MessageDisplay
 
    public void showErrorMessage(String caption, String message)
    {
-      createDialog(MSG_ERROR, caption, message).showModal();
+      if (message.isEmpty())
+      {
+         DialogBuilder builder = createDialog(MSG_ERROR, caption, message);
+         builder.showModal();
+      }
+   }
+   
+   public void showErrorMessage(String caption,
+                                String message,
+                                DialogOptions options)
+   {
+      if (!message.isEmpty())
+      {
+         DialogBuilder builder = createDialog(MSG_ERROR, caption, message, options);
+         builder.showModal();
+      }
    }
 
    public void showErrorMessage(String caption,
                                 String message,
                                 Operation dismissed)
    {
+      if (message.isEmpty())
+      {
+         dismissed.execute();
+         return; 
+      }
       createDialog(MSG_ERROR, caption, message)
             .addButton(constants_.okayLabel(), ElementIds.DIALOG_OK_BUTTON, dismissed)
             .showModal();
@@ -340,6 +391,7 @@ public abstract class MessageDisplay
                                 String message,
                                 Focusable focusAfter)
    {
+      if (message.isEmpty()) { return; }
       showMessage(MSG_ERROR, caption, message, focusAfter);
    }
 
@@ -347,6 +399,7 @@ public abstract class MessageDisplay
                                 String message,
                                 CanFocus focusAfter)
    {
+      if (message.isEmpty()) { return; }
       showMessage(MSG_ERROR, caption, message, focusAfter);
    }
 

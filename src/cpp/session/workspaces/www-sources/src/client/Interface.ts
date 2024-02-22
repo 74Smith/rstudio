@@ -228,6 +228,23 @@ export interface IDatabricksInstancesResult {
   instances?: IDatabricksInstance[];
 }
 
+export interface ISnowflakeAccount {
+   accountId: string;
+   authenticated: boolean;
+   client_id: string;
+   issuer: string;
+   auth_url: string;
+   token_url: string;
+   role: string;
+   display_name?: string;
+}
+
+export interface ISnowflakeAccountsResult {
+  error?: IError;
+  result: boolean;
+  accounts?: ISnowflakeAccount[];
+}
+
 export interface IModel {
   username: string;
   systemUsername: string;

@@ -28,7 +28,7 @@ var __generator = (this && this.__generator) || function (thisArg, body) {
     function verb(n) { return function (v) { return step([n, v]); }; }
     function step(op) {
         if (f) throw new TypeError("Generator is already executing.");
-        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+        while (_) try {
             if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
             if (y = 0, t) op = [op[0] & 2, t.value];
             switch (op[0]) {
@@ -322,7 +322,7 @@ var LimitInput = (function () {
         if (this.units === "GB") {
             parsed = parsed / 1024.0;
         }
-        return parsed.toString();
+        return Number(parsed.toFixed(2)).toString();
     };
     LimitInput.prototype.clearHint = function () {
         this.input.className = this.uiOptions.textbox_class;
@@ -912,6 +912,151 @@ var DatabricksInstanceControl = (function () {
     };
     return DatabricksInstanceControl;
 }());
+var SnowflakeAccountControl = (function () {
+    function SnowflakeAccountControl(accounts, defaultAccount) {
+        this.defaultAccount = defaultAccount;
+        this.button = null;
+        this.span = null;
+        this.error = null;
+        this.select = null;
+        this.onChange = null;
+        this.accounts = accounts;
+    }
+    SnowflakeAccountControl.prototype.make = function (options) {
+        var _this = this;
+        var control = new LabeledFormControl(options, 'Snowflake Account');
+        var select = document.createElement('select');
+        select.className = options.select_class;
+        select.id = control.controlId;
+        for (var _i = 0, _a = this.accounts; _i < _a.length; _i++) {
+            var account = _a[_i];
+            var option_2 = document.createElement('option');
+            option_2.value = account.accountId;
+            option_2.text = account.display_name ?
+                (account.display_name + ' (' + account.accountId + ')') :
+                account.accountId;
+            select.add(option_2);
+        }
+        var option = document.createElement('option');
+        option.value = 'None';
+        option.text = 'None';
+        select.add(option);
+        if (this.defaultAccount !== null) {
+            select.value = this.defaultAccount || 'None';
+        }
+        var button = document.createElement('button');
+        button.className = 'btn btn-primary';
+        button.textContent = 'Sign In';
+        button.onclick = function (e) {
+            e.preventDefault();
+            _this.setError(null);
+            button.disabled = true;
+            button.textContent = 'Signing In...';
+            _this.onTriggerSignIn().catch(function (e) {
+                var _a;
+                button.disabled = false;
+                button.textContent = "Retry";
+                _this.setError(e);
+                (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this);
+            });
+        };
+        this.button = button;
+        var span = document.createElement('span');
+        span.className = 'input-group-text';
+        span.textContent = 'Signed In';
+        this.span = span;
+        var error = document.createElement('small');
+        error.className = 'input-error';
+        this.error = error;
+        this.setError(null);
+        select.addEventListener('change', function () {
+            var _a;
+            _this.setError(null);
+            (_a = _this.onChange) === null || _a === void 0 ? void 0 : _a.call(_this);
+            _this.restyle(_this.account());
+        });
+        this.select = select;
+        this.restyle(this.account());
+        var append = document.createElement('div');
+        append.className = "input-group-append";
+        append.appendChild(this.span);
+        append.appendChild(this.button);
+        var errorAppend = document.createElement('div');
+        errorAppend.className = "col-12 error-group-append";
+        errorAppend.appendChild(this.error);
+        var host = document.createElement('div');
+        host.className = "col-sm-6 input-group";
+        host.appendChild(this.select);
+        host.appendChild(append);
+        host.appendChild(errorAppend);
+        control.addControl(host);
+        return control.host;
+    };
+    SnowflakeAccountControl.prototype.isNone = function () {
+        var _a;
+        return ((_a = this.select) === null || _a === void 0 ? void 0 : _a.value) ? this.select.value === "None" : true;
+    };
+    SnowflakeAccountControl.prototype.account = function () {
+        var _this = this;
+        if (this.isNone()) {
+            return null;
+        }
+        var account = this.accounts.find(function (x) { var _a; return x.accountId === ((_a = _this.select) === null || _a === void 0 ? void 0 : _a.value); });
+        return account === undefined ? null : account;
+    };
+    SnowflakeAccountControl.prototype.onTriggerSignIn = function () {
+        var _a;
+        return __awaiter(this, void 0, void 0, function () {
+            var account, scope, role, _i, _b, s;
+            return __generator(this, function (_c) {
+                switch (_c.label) {
+                    case 0:
+                        account = this.account();
+                        if (!account) {
+                            return [2];
+                        }
+                        return [4, account.oauth_client.startAuthCodeFlow()];
+                    case 1:
+                        scope = _c.sent();
+                        role = '';
+                        for (_i = 0, _b = scope.split(' '); _i < _b.length; _i++) {
+                            s = _b[_i];
+                            if (s.startsWith('session:role:')) {
+                                role = s.replace('session:role:', '');
+                                break;
+                            }
+                        }
+                        account.authenticated = true;
+                        account.role = role;
+                        this.restyle(account);
+                        (_a = this.onChange) === null || _a === void 0 ? void 0 : _a.call(this);
+                        return [2];
+                }
+            });
+        });
+    };
+    SnowflakeAccountControl.prototype.restyle = function (account) {
+        if (account === null) {
+            this.button.style.display = 'none';
+            this.button.ariaHidden = 'true';
+            this.span.style.display = 'none';
+            this.span.ariaHidden = 'true';
+            return;
+        }
+        this.button.disabled = account.authenticated || !account.oauth_client;
+        this.button.textContent = 'Sign In';
+        this.button.style.display = account.authenticated ? 'none' : '';
+        this.button.ariaHidden = account.authenticated ? 'true' : 'false';
+        this.span.style.display = account.authenticated ? '' : 'none';
+        this.span.ariaHidden = account.authenticated ? 'false' : 'true';
+    };
+    SnowflakeAccountControl.prototype.setError = function (err) {
+        this.error.style.display = err ? '' : 'none';
+        this.error.ariaHidden = err ? 'false' : 'true';
+        this.error.textContent = err ? err.message : '';
+    };
+    return SnowflakeAccountControl;
+}());
 var LauncherUI = (function () {
     function LauncherUI(host, rpcUrlPrefix, input, uiOptions) {
         this.host = host;
@@ -920,7 +1065,8 @@ var LauncherUI = (function () {
         this.uiOptions = uiOptions;
         this.sessionPrereqs = {
             lang: true,
-            databricks: true
+            databricks: true,
+            snowflake: true
         };
     }
     LauncherUI.prototype.canStartSession = function () {
@@ -1034,7 +1180,7 @@ var LauncherUI = (function () {
     };
     LauncherUI.prototype.renderUI = function (info, uiOptions) {
         var _this = this;
-        var _a, _b, _c;
+        var _a, _b, _c, _d, _e;
         this.info = info;
         this.host.innerHTML = "";
         var form = document.createElement('form');
@@ -1122,12 +1268,12 @@ var LauncherUI = (function () {
                 var _a;
                 (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
             });
-            for (var _d = 0, _e = this.input.aws_roles; _d < _e.length; _d++) {
-                var role = _e[_d];
-                var option_2 = document.createElement('option');
-                option_2.value = role;
-                option_2.text = role;
-                this.awsRole.add(option_2);
+            for (var _f = 0, _g = this.input.aws_roles; _f < _g.length; _f++) {
+                var role = _g[_f];
+                var option_3 = document.createElement('option');
+                option_3.value = role;
+                option_3.text = role;
+                this.awsRole.add(option_3);
             }
             var option = document.createElement('option');
             option.value = 'None';
@@ -1191,13 +1337,55 @@ var LauncherUI = (function () {
             controlVisibility_1(true);
             this.workbench.addEventListener("change", function () { controlVisibility_1(); });
         }
+        if (this.input.snowflake_accounts && this.input.snowflake_accounts.length > 0) {
+            var snowflakeAccount_1 = new SnowflakeAccountControl(this.input.snowflake_accounts, this.input.default_snowflake_account);
+            var control_2 = snowflakeAccount_1.make(this.uiOptions);
+            form.appendChild(control_2);
+            var placeholder_2 = document.createElement('div');
+            this.sessionPrereqs.snowflake = (_d = (_c = snowflakeAccount_1.account()) === null || _c === void 0 ? void 0 : _c.authenticated) !== null && _d !== void 0 ? _d : true;
+            snowflakeAccount_1.onChange = function () {
+                var _a, _b;
+                var account = snowflakeAccount_1.account();
+                if (!account) {
+                    _this.sessionPrereqs.snowflake = true;
+                    (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+                    return;
+                }
+                _this.sessionPrereqs.snowflake = account.authenticated;
+                (_b = _this.onLaunchSpecModified) === null || _b === void 0 ? void 0 : _b.call(_this, _this.getLaunchSpec());
+            };
+            var controlVisibility_2 = function (noUpdate) {
+                var _a;
+                if (noUpdate === void 0) { noUpdate = false; }
+                var workbench = _this.input.workbenches[_this.workbench.selectedIndex];
+                var hide = workbench !== 'RStudio' && workbench !== 'VS Code';
+                try {
+                    form.replaceChild(hide ? placeholder_2 : control_2, hide ? control_2 : placeholder_2);
+                }
+                catch (e) { }
+                if (!hide) {
+                    if (!noUpdate) {
+                        snowflakeAccount_1.onChange();
+                    }
+                }
+                else {
+                    _this.sessionPrereqs.snowflake = true;
+                    if (!noUpdate) {
+                        (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
+                    }
+                }
+            };
+            controlVisibility_2(true);
+            this.snowflakeAccount = snowflakeAccount_1;
+            this.workbench.addEventListener("change", function () { return controlVisibility_2(); });
+        }
         this.options = document.createElement('fieldset');
         if (uiOptions.fieldset_class.length > 0)
             this.options.className = this.uiOptions.fieldset_class;
         form.appendChild(this.options);
         this.host.appendChild(form);
         this.showClusterOptions(this.cluster.selectedIndex);
-        (_c = this.onUiRender) === null || _c === void 0 ? void 0 : _c.call(this, info, uiOptions);
+        (_e = this.onUiRender) === null || _e === void 0 ? void 0 : _e.call(this, info, uiOptions);
     };
     LauncherUI.prototype.hasCollection = function (collection) {
         return typeof collection !== "undefined" &&
@@ -1321,10 +1509,10 @@ var LauncherUI = (function () {
             this.options.appendChild(legend);
         }
         if (this.hasCollection(cluster.resourceProfiles) && cluster.resourceProfiles.length > 0) {
-            var control_2 = new ResourceProfileControl(cluster.resourceProfiles);
-            control_2.onChange = function () {
+            var control_3 = new ResourceProfileControl(cluster.resourceProfiles);
+            control_3.onChange = function () {
                 var _a;
-                if (control_2.isCustom()) {
+                if (control_3.isCustom()) {
                     for (var _i = 0, _b = _this.limitElements; _i < _b.length; _i++) {
                         var elem = _b[_i];
                         elem.input.disabled = false;
@@ -1343,14 +1531,14 @@ var LauncherUI = (function () {
                     for (var _e = 0, _f = _this.limitElements; _e < _f.length; _e++) {
                         var elem = _f[_e];
                         elem.input.disabled = true;
-                        for (var _g = 0, _h = control_2.limits(); _g < _h.length; _g++) {
+                        for (var _g = 0, _h = control_3.limits(); _g < _h.length; _g++) {
                             var plimit = _h[_g];
                             if (elem.limit.type == plimit.type) {
                                 elem.set(plimit.value);
                             }
                         }
                     }
-                    var queue = control_2.queue();
+                    var queue = control_3.queue();
                     if (queue) {
                         _this.queue.select.disabled = true;
                         _this.queue.set(queue);
@@ -1371,14 +1559,14 @@ var LauncherUI = (function () {
                 }
                 (_a = _this.onLaunchSpecModified) === null || _a === void 0 ? void 0 : _a.call(_this, _this.getLaunchSpec());
             };
-            this.resourceProfile = control_2;
-            this.options.appendChild(control_2.make(this.uiOptions));
+            this.resourceProfile = control_3;
+            this.options.appendChild(control_3.make(this.uiOptions));
             if (this.resuming()) {
                 if (this.input.launch_spec.resource_profile) {
-                    control_2.set(this.input.launch_spec.resource_profile);
+                    control_3.set(this.input.launch_spec.resource_profile);
                 }
                 else if (this.input.launch_spec.resource_limits.length > 0) {
-                    control_2.set("custom");
+                    control_3.set("custom");
                 }
             }
         }
@@ -1547,6 +1735,10 @@ var LauncherUI = (function () {
         var workbenchValid = !!['VS Code', 'RStudio'].find(function (wb) { return wb === workbench; });
         if (workbenchValid && this.databricksInstance && !this.databricksInstance.isNone()) {
             spec.databricks_instance = this.databricksInstance.instance().url;
+        }
+        if (workbenchValid && this.snowflakeAccount && !this.snowflakeAccount.isNone()) {
+            spec.snowflake_account = this.snowflakeAccount.account().accountId;
+            spec.snowflake_role = this.snowflakeAccount.account().role;
         }
         if (this.resourceProfile) {
             spec.resource_profile = this.resourceProfile.profile();

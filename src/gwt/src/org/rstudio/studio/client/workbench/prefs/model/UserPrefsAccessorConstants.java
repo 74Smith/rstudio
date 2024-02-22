@@ -1522,14 +1522,6 @@ public interface UserPrefsAccessorConstants extends Constants {
    String cleanBeforeInstallDescription();
 
    /**
-    * Whether to use Internet2 for networking on R for Windows.
-    */
-   @DefaultStringValue("")
-   String useInternet2Title();
-   @DefaultStringValue("Whether to use Internet2 for networking on R for Windows.")
-   String useInternet2Description();
-
-   /**
     * Whether to use secure downloads when fetching R packages.
     */
    @DefaultStringValue("Download R packages securely")
@@ -2114,6 +2106,18 @@ public interface UserPrefsAccessorConstants extends Constants {
    String projectNameTitle();
    @DefaultStringValue("User-provided name for the currently opened R project.")
    String projectNameDescription();
+
+   /**
+    * Default working directory in background job dialog.
+    */
+   @DefaultStringValue("Default working directory for background jobs")
+   String runBackgroundJobDefaultWorkingDirTitle();
+   @DefaultStringValue("Default working directory in background job dialog.")
+   String runBackgroundJobDefaultWorkingDirDescription();
+   @DefaultStringValue("Project folder")
+   String runBackgroundJobDefaultWorkingDirEnum_project();
+   @DefaultStringValue("Script folder")
+   String runBackgroundJobDefaultWorkingDirEnum_script();
 
 
 

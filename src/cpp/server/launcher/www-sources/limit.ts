@@ -49,7 +49,8 @@ class LimitInput {
       if (this.units === "GB") {
          parsed = parsed / 1024.0;
       }
-      return parsed.toString();
+      // Format with *up to* -- but hopefully fewer than -- two decimal places.
+      return Number(parsed.toFixed(2)).toString();
    }
 
    clearHint(): void {

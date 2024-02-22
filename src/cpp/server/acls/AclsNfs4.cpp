@@ -300,6 +300,9 @@ Error Nfs4AclProvider::resetAcl(const core::FilePath& path) const
    // when a file on NFSv4 has its permissions manipulated via mode bits, it
    // loses its entire ACL. this differs from the POSIX ACL behavior, in which
    // the ACL is preserved but its mask is reset to neuter it. 
+
+   // when a file is moved on the same filesystem, neither nfs4 nor posix will update the acls so they also need
+   // to be reset in that situation from the parent directory.
    //
    // the outline of what we need to do to correct this behavior is as follows:
    //

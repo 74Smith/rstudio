@@ -42,6 +42,7 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "databricks/ServerDatabricksAuth.hpp"
+#include "snowflake/ServerSnowflakeAuth.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
@@ -254,6 +255,7 @@ Error initialize()
       (server::vscode::initialize)
       (metrics::initialize)
       (databricks::initialize)
+      (snowflake::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }

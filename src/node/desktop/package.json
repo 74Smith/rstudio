@@ -19,7 +19,8 @@
     "testwip": "electron-mocha -c -g WIP --config ./test/unit/mocharc.json",
     "format": "npx prettier --write . --ignore-path .gitignore",
     "postinstall": "npx electron-rebuild && ts-node scripts/generate.ts",
-    "generate": "ts-node scripts/generate.ts"
+    "generate": "ts-node scripts/generate.ts",
+    "install-fuses": "node scripts/install-fuses.mjs"
   },
   "config": {
     "forge": "./forge.config.js"
@@ -43,7 +44,7 @@
     "chai": "4.3.10",
     "copy-webpack-plugin": "11.0.0",
     "css-loader": "6.8.1",
-    "electron": "28.0.0",
+    "electron": "28.2.2",
     "electron-mocha": "12.2.0",
     "eslint": "8.55.0",
     "eslint-config-prettier": "9.1.0",
@@ -72,6 +73,7 @@
     "webpack": "5.89.0"
   },
   "dependencies": {
+    "@electron/fuses": "^1.7.0",
     "@vueuse/core": "10.7.0",
     "crc": "4.3.2",
     "electron-squirrel-startup": "1.0.0",

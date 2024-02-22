@@ -1,9 +1,0 @@
-[config]
-
-balancer = sessions
-
-[nodes]
-
-rsw-primary.vagrant.internal:8787
-rsw-balanced.vagrant.internal:8787
-

@@ -21,6 +21,7 @@
 
 #include <boost/optional.hpp>
 
+#include <core/Result.hpp>
 #include <core/Database.hpp>
 #include <core/http/Request.hpp>
 #include <shared_core/Error.hpp>
@@ -37,26 +38,24 @@ class AuthTokenStore : public IAuthTokenStore
    /**
     * @brief Generates a token
     * 
-    * @param out_token The token to generate
-    * @return core::Error An error if one occurred
+    * @return core::Result<std::string> The generated token or an error if one occurred
     * 
     * Generates a token and stores it in out_token.
    */
-   static core::Error generateToken(std::string* out_token);
+   static core::Result<std::string> generateToken();
 
    /**
     * @brief Hashes a token
     *
     * @param plainTextToken The token to hash
-    * @return boost::optional<std::string> The hashed token (boost::none if an
-    * error prevented the function from completing)
+    * @return core::Result<std::string> The hashed token or an error if one occurred
     * 
     * Hashes a token using the SHA256 algorithm. The hashed token is made up
     * of the key identifier (the first 4 characters of the plain text token) and
     * the hashed key (the SHA256 hash of the plain text token).
     * 
     */
-   static boost::optional<std::string> hashToken(const std::string& plainTextToken);
+   static core::Result<std::string> hashToken(const std::string& plainTextToken);
 
    /**
     * @brief Constructs a AuthTokenStore
@@ -68,13 +67,13 @@ class AuthTokenStore : public IAuthTokenStore
 
    virtual bool validateRequest(const core::http::Request& request) override;
 
-   virtual bool addValidToken(const std::string& plainTextToken,
-                      const std::string& name,
-                      Scope scope,
-                      boost::posix_time::ptime expiry,
-                      bool shouldHash = true,
-                      bool isEphemeral = false,
-                      const std::string& filePath = std::string()) override;
+   virtual core::Result<std::string> addValidToken(const std::string& name,
+                                                   Scope scope,
+                                                   boost::posix_time::ptime expiry,
+                                                   const std::string& plainTextToken = std::string(),
+                                                   bool shouldHash = true,
+                                                   bool isEphemeral = false,
+                                                   const std::string& filePath = std::string()) override;
 
    virtual bool revokeToken(const std::string& name) override;
 
@@ -83,12 +82,22 @@ class AuthTokenStore : public IAuthTokenStore
    virtual const TokenMap& getTokens() override;
 
  private:
+   enum class FindTokenBy
+   {
+      Name,
+      PlainTextToken
+   };
+
    static std::string getTokenIdentity(const std::string& token);
-   boost::optional<std::string> getTokenHash(const std::string& plainTextToken);
    boost::optional<Token&> findToken(const std::string& plainTextToken);
    boost::optional<Token&> findTokenByName(const std::string& name);
+   core::Result<Token>
+   findTokenInDatabase(FindTokenBy findTokenBy,
+                       const std::string& searchValue,
+                       DatabaseConnection connection = nullptr);
    bool validateToken(const std::string& plainTextToken, Scope scope);
    core::Error loadTokensFromConnection();
+   core::Error tokenExistsError(const Token& token);
    DatabaseConnectionFactory getConnection_;
    TokenMap validTokens_;
    TokenCacheMap checkedTokens_;

@@ -2604,18 +2604,6 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
-    * Whether to use Internet2 for networking on R for Windows.
-    */
-   public PrefValue<Boolean> useInternet2()
-   {
-      return bool(
-         "use_internet2",
-         _constants.useInternet2Title(), 
-         _constants.useInternet2Description(), 
-         true);
-   }
-
-   /**
     * Whether to use secure downloads when fetching R packages.
     */
    public PrefValue<Boolean> useSecureDownload()
@@ -3624,6 +3612,29 @@ public class UserPrefsAccessor extends Prefs
          "");
    }
 
+   /**
+    * Default working directory in background job dialog.
+    */
+   public PrefValue<String> runBackgroundJobDefaultWorkingDir()
+   {
+      return enumeration(
+         "run_background_job_default_working_dir",
+         _constants.runBackgroundJobDefaultWorkingDirTitle(), 
+         _constants.runBackgroundJobDefaultWorkingDirDescription(), 
+         new String[] {
+            RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_PROJECT,
+            RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_SCRIPT
+         },
+         "project",
+         new String[] {
+            _constants.runBackgroundJobDefaultWorkingDirEnum_project(),
+            _constants.runBackgroundJobDefaultWorkingDirEnum_script()
+         });
+   }
+
+   public final static String RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_PROJECT = "project";
+   public final static String RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_SCRIPT = "script";
+
    public void syncPrefs(String layer, JsObject source)
    {
       if (source.hasKey("run_rprofile_on_resume"))
@@ -3988,8 +3999,6 @@ public class UserPrefsAccessor extends Prefs
          useDevtools().setValue(layer, source.getBool("use_devtools"));
       if (source.hasKey("clean_before_install"))
          cleanBeforeInstall().setValue(layer, source.getBool("clean_before_install"));
-      if (source.hasKey("use_internet2"))
-         useInternet2().setValue(layer, source.getBool("use_internet2"));
       if (source.hasKey("use_secure_download"))
          useSecureDownload().setValue(layer, source.getBool("use_secure_download"));
       if (source.hasKey("cleanup_after_r_cmd_check"))
@@ -4134,6 +4143,8 @@ public class UserPrefsAccessor extends Prefs
          copilotIndexingEnabled().setValue(layer, source.getBool("copilot_indexing_enabled"));
       if (source.hasKey("project_name"))
          projectName().setValue(layer, source.getString("project_name"));
+      if (source.hasKey("run_background_job_default_working_dir"))
+         runBackgroundJobDefaultWorkingDir().setValue(layer, source.getString("run_background_job_default_working_dir"));
    }
    public List<PrefValue<?>> allPrefs()
    {
@@ -4319,7 +4330,6 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(sshKeyType());
       prefs.add(useDevtools());
       prefs.add(cleanBeforeInstall());
-      prefs.add(useInternet2());
       prefs.add(useSecureDownload());
       prefs.add(cleanupAfterRCmdCheck());
       prefs.add(viewDirAfterRCmdCheck());
@@ -4392,6 +4402,7 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(copilotTabKeyBehavior());
       prefs.add(copilotIndexingEnabled());
       prefs.add(projectName());
+      prefs.add(runBackgroundJobDefaultWorkingDir());
       return prefs;
    }
    

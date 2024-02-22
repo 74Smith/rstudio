@@ -836,14 +836,14 @@ test('test that the Databricks widget is hidden when no instances are available'
 
 
 class FailingOAuthClient {
-  async startAuthCodeFlow() {
+  async startAuthCodeFlow() : Promise<string> {
     throw Error('Sign-in is not supported');
   }
 }
 
 class SucceedingOAuthClient {
-  async startAuthCodeFlow() {
-    return;
+  async startAuthCodeFlow() : Promise<string> {
+    return 'scope';
   }
 }
 

@@ -138,9 +138,3 @@ format:
     include-before-body: _ga-body-tag.html
     toc: true
     code-overflow: scroll
-
-  # pdf:
-  #   toc: true
-  # 
-  # docx:
-  #   toc: true

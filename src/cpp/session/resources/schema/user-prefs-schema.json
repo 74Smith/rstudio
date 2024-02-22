@@ -1226,11 +1226,6 @@
             "title": "Always use --preclean when installing package",
             "description": "Always use --preclean when installing package."
         },
-        "use_internet2": {
-            "type": "boolean",
-            "default": true,
-            "description": "Whether to use Internet2 for networking on R for Windows."
-        },
         "use_secure_download": {
             "type": "boolean",
             "default": true,
@@ -1722,6 +1717,14 @@
             "description": "User-provided name for the currently opened R project.",
             "type": "string",
             "default": ""
+        },
+        "run_background_job_default_working_dir": {
+            "type": "string",
+            "enum": ["project", "script"],
+            "enumReadable": ["Project folder", "Script folder"],
+            "default": "project",
+            "title": "Default working directory for background jobs",
+            "description": "Default working directory in background job dialog."
         }
-     }
+      }
 }

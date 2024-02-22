@@ -28,8 +28,6 @@
 #include "ServerOpenIDAuth.hpp"
 #include "TokenStore.hpp"
 
-#include "../databricks/ServerDatabricksAuth.hpp"
-
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -239,13 +237,16 @@ Error registerAwsRoles(const std::string& username,
       roleArnStr = boost::join(roleArns, "|");
    }
 
-   database::Query updateQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET aws_role_arn = :role_arn, aws_role_session_name = :role_session_name "
-      "WHERE user_name = :user_name")
-      .withInput(roleArnStr)
-      .withInput(roleSessionNameStr)
-      .withInput(username);
+   database::Query updateQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET aws_role_arn = :role_arn, aws_role_session_name = "
+                   ":role_session_name "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(roleArnStr)
+           .withInput(roleSessionNameStr)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(updateQuery);
    if (error)
    {
@@ -274,20 +275,22 @@ Error registerAwsWebIdentity(const std::string& username,
 
    std::string roleArnStr = boost::join(roleArns, "|");
    std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
-   database::Query updateQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET id_token = :id_token, "
-         "refresh_token = :refresh_token, "
-         "token_expiry = :token_expiry, "
-         "aws_role_arn = :aws_role_arn, "
-         "aws_role_session_name = :aws_role_session_name "
-      "WHERE user_name = :user_name")
-      .withInput(idToken)
-      .withInput(refreshToken)
-      .withInput(expiryStr)
-      .withInput(roleArnStr)
-      .withInput(roleSessionName)
-      .withInput(username);
+   database::Query updateQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET id_token = :id_token, "
+                   "refresh_token = :refresh_token, "
+                   "token_expiry = :token_expiry, "
+                   "aws_role_arn = :aws_role_arn, "
+                   "aws_role_session_name = :aws_role_session_name "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(idToken)
+           .withInput(refreshToken)
+           .withInput(expiryStr)
+           .withInput(roleArnStr)
+           .withInput(roleSessionName)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(updateQuery);
    if (error)
    {
@@ -313,9 +316,9 @@ Error awsWebIdentity(const std::string& username, json::Object* pIdentity,
    database::Rowset rows;
    database::Query selectQuery = connection->query(
       "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
-      "FROM licensed_users WHERE user_name = :user_name "
+      "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
          "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
-         .withInput(username);
+         .withInput(username).withInput(username);
    Error error = connection->execute(selectQuery, rows);
    if (error)
    {
@@ -375,16 +378,18 @@ Error registerIdentityToken(const std::string& username,
    }
 
    std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
-   database::Query updateQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET id_token = :id_token, "
-         "refresh_token = :refresh_token, "
-         "token_expiry = :token_expiry "
-      "WHERE user_name = :user_name")
-      .withInput(idToken)
-      .withInput(refreshToken)
-      .withInput(expiryStr)
-      .withInput(username);
+   database::Query updateQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET id_token = :id_token, "
+                   "refresh_token = :refresh_token, "
+                   "token_expiry = :token_expiry "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(idToken)
+           .withInput(refreshToken)
+           .withInput(expiryStr)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(updateQuery);
    if (error)
    {
@@ -408,10 +413,13 @@ Error identityToken(const std::string& username, json::Object* pIdentity,
    }
 
    database::Rowset rows;
-   database::Query selectQuery = connection->query(
-      "SELECT id_token, token_expiry, refresh_token "
-      "FROM licensed_users WHERE user_name = :user_name AND id_token IS NOT NULL")
-         .withInput(username);
+   database::Query selectQuery =
+       connection
+           ->query("SELECT id_token, token_expiry, refresh_token "
+                   "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
+                   "AND id_token IS NOT NULL")
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(selectQuery, rows);
    if (error)
    {
@@ -452,16 +460,18 @@ Error updateStoredToken(const std::string& username, const std::string& idToken,
    }
 
    std::string expiryStr = date_time::format(expiry, date_time::kIso8601Format);
-   database::Query insertQuery = connection->query(
-      "UPDATE licensed_users "
-      "SET id_token = :id_token, "
-         "refresh_token = :refresh_token, "
-         "token_expiry = :token_expiry "
-      "WHERE user_name = :user_name")
-      .withInput(idToken)
-      .withInput(refreshToken)
-      .withInput(expiryStr)
-      .withInput(username);
+   database::Query insertQuery =
+       connection
+           ->query("UPDATE licensed_users "
+                   "SET id_token = :id_token, "
+                   "refresh_token = :refresh_token, "
+                   "token_expiry = :token_expiry "
+                   "WHERE user_name = :un OR posix_name = :pn")
+           .withInput(idToken)
+           .withInput(refreshToken)
+           .withInput(expiryStr)
+           .withInput(username)
+           .withInput(username);
    Error error = connection->execute(insertQuery);
    if (error)
    {
@@ -668,7 +678,7 @@ Error registerOAuthToken(const std::string& username,
 
 Error oauthToken(const std::string& username,
                  const std::string& issuer,
-                 const std::string& scope,
+                 std::string* scope,
                  std::string* token,
                  std::string* refreshToken,
                  boost::posix_time::ptime* expiry,
@@ -682,21 +692,23 @@ Error oauthToken(const std::string& username,
                          ERROR_LOCATION);
    }
 
-   // When sessions are requesting databricks tokens, they may
-   // not know the exact scope of the token, so we ask for
-   // the scopes for the instance from the databricks config
-   std::string queryScope;
-   if (!databricks::getDatabricksInstanceScopes(issuer, &queryScope))
-      queryScope = scope;
-
    database::Rowset rows;
-
    database::Query query = connection->query(
-      "SELECT access_token, token_expiry, refresh_token FROM oauth2_tokens "
-      "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
+      "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
+      "WHERE user_name = :user_name AND issuer = :issuer")
       .withInput(username)
-      .withInput(issuer)
-      .withInput(queryScope);
+      .withInput(issuer);
+
+   if (!scope->empty())
+   {
+      query = connection->query(
+         "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
+         "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(*scope);
+   }
+
    Error error = connection->execute(query, rows);
    if (error)
    {
@@ -712,6 +724,7 @@ Error oauthToken(const std::string& username,
 
       *token = row.get<std::string>(0);
       *refreshToken = row.get<std::string>(2);
+      *scope = row.get<std::string>(3);
       *pExists = true;
 
       return Success();
@@ -1265,6 +1278,7 @@ void handleExchangeOAuthCode(const std::string& username,
 
    json::JsonRpcResponse response;
    response.setResult(true);
+   response.setField("scope", scope);
    json::setJsonRpcResponse(response, pResponse);
 }
 
@@ -1299,12 +1313,12 @@ void handleGetOAuthToken(const std::string& username,
    }
 
    const std::string issuer = rpcRequest.params[0].getString();
-   const std::string scope = rpcRequest.params[1].getString();
+   std::string scope = rpcRequest.params[1].getString();
 
    std::string token, refreshToken;
    boost::posix_time::ptime expiry;
    bool exists;
-   error = oauthToken(username, issuer, scope, &token, &refreshToken, &expiry,
+   error = oauthToken(username, issuer, &scope, &token, &refreshToken, &expiry,
                       &exists, connection);
    if (error)
    {
@@ -1373,7 +1387,8 @@ void handleGetOAuthToken(const std::string& username,
    {
       json::readObject(result, "refresh_token", refreshToken);
    }
-   std::string refreshScope;
+   // If we don't get a scope back, we defensively assume the original scope.
+   std::string refreshScope = scope;
    // Per the OAuth2 spec for refresh tokens:
    //    scope
    //       OPTIONAL. The scope of the access request as described by
@@ -1390,11 +1405,6 @@ void handleGetOAuthToken(const std::string& username,
    if (result.hasMember("scope"))
    {
       refreshScope = result["scope"].getString();
-   }
-   // If we don't get a scope back, we defensively assume the original scope.
-   else if (!databricks::getDatabricksInstanceScopes(issuer, &refreshScope))
-   {
-      refreshScope = scope;
    }
    expiry = getTokenExpiry(result);
 

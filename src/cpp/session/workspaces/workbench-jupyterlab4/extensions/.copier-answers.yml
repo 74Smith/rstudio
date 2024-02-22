@@ -1,0 +1,14 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v4.2.5
+_src_path: https://github.com/jupyterlab/extension-template
+author_email: ''
+author_name: Posit Software, PBC
+has_binder: false
+has_settings: true
+kind: server
+labextension_name: workbench_jupyterlab
+project_short_description: Enhance experience of running JupyterLab in Posit Workbench.
+python_name: workbench_jupyterlab
+repository: https://github.com/rstudio/rstudio-pro/tree/main/src/cpp/session/workspaces/workbench-jupyterlab4/extensions
+test: true
+

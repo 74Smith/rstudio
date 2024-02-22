@@ -64,6 +64,24 @@ core::Error parseDiscoverTokenEndpointResponse(const core::http::Response& respo
 core::Error parseTokenResponse(const core::http::Response& response,
                                core::json::Object* pResult);
 
+// A general-purpose OAuth client.
+struct OAuthClient
+{
+   std::string id;
+   std::string secret;
+   std::string issuer;
+   std::string authUrl;
+   std::string tokenUrl;
+
+   OAuthClient(
+      const std::string& clientId = std::string(),
+      const std::string& clientSecret = std::string())
+      : id(clientId),
+        secret(clientSecret)
+   {
+   }
+};
+
 } // namespace openid_auth
 } // namespace server
 } // namespace rstudio

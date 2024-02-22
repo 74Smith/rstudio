@@ -142,11 +142,19 @@ that your evaluation license is active:
 
 ## Next steps
 
+### Enable Jupyter
+
+We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. 
+
+To enable Jupyter, follow the [Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server](../../integration/jupyter-standalone.qmd) procedures.
+
+Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation provides additional configuration options.
+
 ### IDE selection
 
 - RStudio Pro: Is installed and enabled by default.
 - VS Code: Is installed and enabled by default.
-- Jupyter: We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
+- Jupyter: See [Enable Jupyter](#enable-jupyter) section above.
 
 ### Quarto
 

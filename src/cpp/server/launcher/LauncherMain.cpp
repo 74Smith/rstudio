@@ -778,6 +778,26 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                      "workbench");
    }
 
+   // Set up any requested Snowflake environment variables.
+   if (!options().snowflakeAccount().empty())
+   {
+      system::setenv(&profile.config.environment, "SNOWFLAKE_ACCOUNT",
+                     options().snowflakeAccount());
+
+      // This is a nonstandard environment variable, but we need some way to
+      // indicate what role existing Snowflake tokens are for, otherwise we
+      // can't request the correct scopes.
+      system::setenv(&profile.config.environment, "SNOWFLAKE_ROLE",
+                     options().snowflakeRole());
+
+      // Use a session-scoped subdirectory to prevent Snowflake credentials
+      // from different sessions from clobbering one another.
+      const FilePath home = options().runtimeDir()
+        .completePath(profile.context.scope.sessionId());
+      system::setenv(&profile.config.environment, "SNOWFLAKE_HOME",
+                     home.getAbsolutePath());
+   }
+
    // replace this executable with the session itself
    // there is no point in keeping this process around as the parent of the session
    // since the role of this Launcher process in the Job Spawning pipeline is simply

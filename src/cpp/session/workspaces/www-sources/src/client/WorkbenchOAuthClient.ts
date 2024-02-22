@@ -28,7 +28,7 @@ export class WorkbenchOAuthClient {
               readonly csrfToken: string) {}
 
   // Satisfies the OAuthClient interface required by the launcher.js client.
-  async startAuthCodeFlow() {
+  async startAuthCodeFlow() : Promise<string> {
     const { state, codeVerifier, params } = await generateOAuthParamsWithPKCE();
     params.set('scope', this.scope.join(' '));
     params.set('client_id', this.clientId);
@@ -76,7 +76,7 @@ export class WorkbenchOAuthClient {
 
     // Ask Workbench to exchange the code for an access token and store it on
     // the backend.
-    await this.exchangeAuthCode(code, codeVerifier);
+    return await this.exchangeAuthCode(code, codeVerifier);
   }
 
   private async fetchAuthCode(state: string): Promise<string> {
@@ -115,7 +115,7 @@ export class WorkbenchOAuthClient {
     throw Error('Timed out waiting for OAuth2 authorization code flow to finish');
   }
 
-  private async exchangeAuthCode(code: string, codeVerifier: string) {
+  private async exchangeAuthCode(code: string, codeVerifier: string) : Promise<string> {
     const codeEndpoint = `${this.serverUrl}/oauth_exchange`;
     const response = await fetch(codeEndpoint, {
       method: 'POST',
@@ -136,16 +136,16 @@ export class WorkbenchOAuthClient {
     if (response.status !== 200) {
       throw Error(`Failed to exchange authorization code: ${response.statusText}`);
     }
-    let result: ErrorResult;
+    let result: IOAuthExchangeResult;
     try {
       result = await response.json();
     } catch (err) {
       throw Error('Failed to parse authorization code exchange response from the Workbench server');
     }
-    if (!result.hasOwnProperty('error')) {
-      return;
+    if (!result.error) {
+      return result.scope ?? '';
     }
-    throw Error(`Error ${(<ErrorResult> result).error.code}: ${(<ErrorResult> result).error.message}`);
+    throw Error(`Error ${result.error?.code}: ${result.error?.message}`);
   }
 }
 
@@ -185,4 +185,10 @@ const base64UrlEncode = (buf: Uint8Array) => {
 
 async function wait(delaySeconds: number) {
   return new Promise(resolve => window.setTimeout(resolve, delaySeconds * 1000));
+}
+
+interface IOAuthExchangeResult {
+  error?: ServerError;
+  result: boolean;
+  scope?: string;
 }

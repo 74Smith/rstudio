@@ -25,6 +25,8 @@ namespace nss {
 
 static constexpr const char* kNssDefaultAdminTokenPath = "/etc/rstudio/admin-token";
 static constexpr const char* kNssDefaultUserTokenPath = "/etc/rstudio/user-token";
+static constexpr const char* kNssAdminTokenName = "nss-admin-token";
+static constexpr const char* kNssUserTokenName = "nss-user-token";
 
 struct NssConfig
 {
