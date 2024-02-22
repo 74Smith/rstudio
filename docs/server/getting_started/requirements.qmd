@@ -48,18 +48,24 @@ When run on server, Posit's professional products typically install and run as `
 
 Information provided from our licensing vendor, Linux hardware should be from within the past 8-10 years. Hardware outside of that range may not be supported and therefore, none of the RStudio/Posit licensed products will work on older CPUs. Additional information is provided [here](https://wyday.com/forum/t/5033/invalid-opcode-crash-in-libturboactivate-so/).
 
-## Network
-
-{{< include ../_snippets/default-ports.qmd >}}
-
-For additional information, such as configuring a custom port, see the [Network Port and Address](../access_and_security/network_port_and_address.qmd) section.
-
 ## Browser requirements
 
 - Microsoft Edge
 - Chrome
 - Safari
 - Firefox
+
+## Network
+
+{{< include ../_snippets/default-ports.qmd >}}
+
+For additional information, such as configuring a custom port, see the [Network Port and Address](../access_and_security/network_port_and_address.qmd) section.
+
+### Internet access requirements
+
+If you are using VS Code, extensions cannot be installed without outbound access to:
+
+- https://open-vsx.org
 
 ## R & Python
 
