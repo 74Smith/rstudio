@@ -3,8 +3,6 @@ title: Integrating with Slurm
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
-## Overview
-
 These steps describe how to integrate Posit Workbench with Launcher and
 Slurm.
 

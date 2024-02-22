@@ -3,8 +3,6 @@ title: Integrating with Kubernetes
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
-## Overview
-
 These steps describe how to set up Workbench installed outside a Kubernetes cluster to launch sessions/jobs into a Kubernetes cluster.
 
 ::: {.callout-note}

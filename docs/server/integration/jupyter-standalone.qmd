@@ -3,8 +3,6 @@ title: Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Serv
 ---
 {{< tier Workbench >}}
 
-## Overview
-
 These steps describe how to integrate Jupyter Notebook and Jupyterlab with Posit Workbench
 running on a single server.
 
