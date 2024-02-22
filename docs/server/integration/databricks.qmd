@@ -24,7 +24,7 @@ Both Azure Databricks and Databricks on AWS are supported.
 
 {{< include ../_snippets/rstudiopro-vscode-sessions.qmd >}}
 
-You must:
+Before you begin, you must:
 
 - Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. For additional information, see the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation.
 - Have the Job Launcher enabled and the `launcher-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
@@ -37,52 +37,52 @@ Workbench requires a dedicated OAuth client on the Databricks platform to manage
 
 #### Azure Databricks
 
-For Azure Databricks:
+For Azure Databricks, you need to:
 
-- Follow the [Microsoft - Manage service principals](https://learn.microsoft.com/en-us/azure/databricks/administration-guide/users-groups/service-principals#what-is-a-service-principal) documentation on registering an app in Entra ID to use as a service principal in Azure Databricks.
+- Register an app in Entra ID to use as a service principal in Azure Databricks by following the [Microsoft - Manage service principals](https://learn.microsoft.com/en-us/azure/databricks/administration-guide/users-groups/service-principals#what-is-a-service-principal) documentation.
 - Configure that same app with API permissions to access Azure Databricks using the [Microsoft - Configure an app in Azure portal](https://learn.microsoft.com/en-us/azure/databricks/dev-tools/app-aad-token#configure-an-app-in-azure-portal) documentation.
-
-Record the client ID and secret during this process and ensure that the Entra ID app's redirect URLs include: `https://<my-workbench-url>/oauth_redirect_callback`
+- Record the client ID and secret during this process and ensure that the Entra ID app's redirect URLs include: `https://<my-workbench-url>/oauth_redirect_callback`
 
 #### Databricks on AWS
 
-For Databricks on AWS:
+For Databricks on AWS, before you begin:
 
-- A Databricks administrator will need to register a custom OAuth app integration for Workbench. Reference the [Create Custom OAuth App Integration](https://docs.databricks.com/api/account/customappintegration/create) Databricks API documentation.
+- A Databricks administrator needs to register a custom OAuth app integration for Workbench. Reference the [Create Custom OAuth App Integration](https://docs.databricks.com/api/account/customappintegration/create) Databricks API documentation.
 - Currently, there is no Databricks UI for this. You must use the Databricks CLI. Follow the official guides to:
     - [Install the Databricks CLI](https://docs.databricks.com/en/dev-tools/cli/install.html). 
     - [Set up authentication between the Databricks CLI and your Databricks account](https://docs.databricks.com/en/dev-tools/cli/authentication.html).
 
-When ready, use the CLI to create the integration:
+After you've completed the steps above:
 
-```{.bash filename="Terminal"}
-$ databricks account custom-app-integration create \
-  --json '{"name":"posit-workbench", "redirect_urls":["https://<my-workbench-url>/oauth_redirect_callback"], "scopes":["all-apis","offline_access"]}'
-```
+- Use the CLI to create the integration:
 
-The output should be similar to the following:
+  ```{.bash filename="Terminal"}
+  $ databricks account custom-app-integration create \
+    --json '{"name":"posit-workbench", "redirect_urls":["https://<my-workbench-url>/oauth_redirect_callback"], "scopes":["all-apis","offline_access"]}'
+  ```
 
-``` bash
-{"integration_id":"<integration-id>","client_id":"<client-id>","client_secret":"<client-secret>"}
-```
+  The output should be similar to the following:
 
-Record the client ID and secret (which may be empty).
+  ``` bash
+  {"integration_id":"<integration-id>","client_id":"<client-id>","client_secret":"<client-secret>"}
+  ```
 
-Should you need to delete or disable this integration in the future, use the Databricks CLI as follows:
+- Record the client ID and secret (which may be empty).
+- Should you need to delete or disable this integration in the future, use the Databricks CLI as follows:
 
-```{.bash filename="Terminal"}
-$ databricks account custom-app-integration delete <integration-id>
-```
+  ```{.bash filename="Terminal"}
+  $ databricks account custom-app-integration delete <integration-id>
+  ```
 
 ### Workbench configuration
 
-By default, all Databricks integrations are disabled and must be enabled by adding the following to `rserver.conf`:
+- By default, all Databricks integrations are disabled and must be enabled by adding the following to `rserver.conf`:
 
-```{.ini filename="/etc/rstudio/rserver.conf"}
-databricks-enabled=1
-```
+  ```{.ini filename="/etc/rstudio/rserver.conf"}
+  databricks-enabled=1
+  ```
 
-Any running sessions need to be restarted for this change to take effect.
+- Restart any running sessions for this change to take effect.
 
 Workbench supports connecting to multiple Databricks workspaces, across multiple cloud providers. Many organizations will have only one Databricks workspace, but others may have production and non-production workspaces, or workspaces dedicated to a specific line of business.
 
@@ -122,19 +122,19 @@ Each `[header]` names a section with the following properties:
 | `name`          | string | An optional user-friendly name for this Databricks workspace. If not specified, Workbench will use the section header. | No         |
 : {.striped .bordered}
 
-<br>
+::: {.callout-important}
+The `client-secret` key is required for all Azure Databricks configurations and for Databricks on AWS if the custom OAuth app integration was created with the [`confidential`](https://docs.databricks.com/api/account/customappintegration/create#confidential) flag.
+:::
 
-The `client-secret` is required for all Azure Databricks configurations and for Databricks on AWS if the custom OAuth app integration was created with the [`confidential`](https://docs.databricks.com/api/account/customappintegration/create#confidential) flag.
+- Reload the Workbench service for the changes to take effect:
 
-Reload the Workbench service for the changes to take effect:
+  ```{.bash filename="Terminal"}
+  $ sudo rstudio-server reload
+  ```
 
-```{.bash filename="Terminal"}
-$ sudo rstudio-server reload
-```
+- Verify that the Databricks configuration has been picked up correctly by logging into the homepage and clicking **New Session.**
 
-Verify that the Databricks configuration has been picked up correctly by logging into the homepage and clicking **New Session.**
-
-![Databricks hosts in session launcher dialog](/images/databricks_session_launch.png)
+  ![Databricks hosts in session launcher dialog](/images/databricks_session_launch.png)
 
 Workbench-managed credentials are refreshed automatically when sessions are actively using them.
 
