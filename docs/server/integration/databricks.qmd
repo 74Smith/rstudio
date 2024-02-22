@@ -142,6 +142,10 @@ Workbench-managed credentials are refreshed automatically when sessions are acti
 
 ### Troubleshooting
 
+Permission errors:
+
 - This integration relies on a properly-configured OAuth client to work. When encountering permissions errors during the Databricks Sign-in flow from the home page, verify that the redirect URL is correct (and includes the schema) on the Databricks side and that the `client-id` and `client-secret` (if applicable) set in the `databricks.conf` file have been correctly copied [from the OAuth app](#databricks-configuration).
+
+Databricks-related environment variables:
 
 - End users who configure Databricks-related environment variables themselves for a session may override or interfere with Workbench-managed credentials. We suggest that users who need to manage their own credentials select the `None` option for the Databricks workspace when launching sessions from the home page, which disables Workbench-managed credentials for that session.
