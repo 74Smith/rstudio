@@ -6,7 +6,7 @@ title: "Integrate Workbench and Jupyter with PySpark"
 This documentation describes the steps to use Posit Workbench to connect to a
 Spark cluster using Jupyter Notebooks and PySpark.
 
-## Prerequisites
+## Requirements
 
 - [Workbench configured with Jupyter Notebooks on a Single Server](./jupyter-standalone.qmd)
 - Hadoop cluster configured with Spark and YARN

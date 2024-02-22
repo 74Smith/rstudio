@@ -11,7 +11,7 @@ These steps describe how to set up Workbench installed outside a Kubernetes clus
 When possible, we recommend following our [Kubernetes Installation](../getting_started/installation/kubernetes_installation.qmd) instructions to run both Workbench and the associated sessions and jobs entirely in a Kubernetes cluster. If it is not possible to use [Helm](https://helm.sh/), this section describes how to integrate with Kubernetes manually.
 :::
 
-## Prerequisites
+## Requirements
 
 This integration is intended to be performed on top of a base installation of Workbench.
 
