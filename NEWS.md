@@ -18,7 +18,8 @@
 - 'dot' chunks in R Markdown documents are now executable (#14063)
 - (rstudioapi) Fixed an issue where selectFile() did not parse filter strings in a cross-platform way (#13994)
 - Show Quarto version information in the About dialog (#14263)
-- RStudio now reports repository validation errors (if any) when adding secondary repositories in the Global Options -> Packages pane. (#13842)
+- RStudio now reports repository validation errors (if any) when adding secondary repositories in the Global Options -> Packages pane (#13842)
+- The working directory of a background job now defaults to the .Rproj location when a project is open (#12600)
 
 #### Posit Workbench
 - Show custom project names on Workbench homepage (rstudio-pro#5589)
@@ -49,6 +50,7 @@
 - Fixed a regression where the Data Viewer did not display 'variable.labels' for columns (#14265)
 - Fixed an issue where autocompletion help was not properly displayed for development help topics (#14273)
 - Fixed an issue where Shiny onSessionEnded callbacks could be interrupted when stopped in RStudio (#13394)
+- Fixed mis-encoded Hunspell dictionaries (#8147)
 
 #### Posit Workbench
 -
