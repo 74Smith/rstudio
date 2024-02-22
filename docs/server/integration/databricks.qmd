@@ -6,7 +6,7 @@ title: "Integrate Workbench with Databricks"
 
 These instructions describe how to configure the Databricks integration in Posit Workbench.
 
-## Advantages of Workbench's native integration for Databricks
+## Advantages of Workbench's integration for Databricks
 
 Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a dedicated pane in the RStudio Pro IDE. For more information, review the [Databricks in RStudio Pro](https://docs.posit.co/ide/server-pro/user/rstudio-pro/guide/databricks.html) guide.
 
