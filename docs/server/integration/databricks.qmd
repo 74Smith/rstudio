@@ -6,6 +6,8 @@ title: "Integrate Workbench with Databricks"
 
 These instructions describe how to configure the Databricks integration in Posit Workbench.
 
+Both Azure Databricks and Databricks on AWS are supported.
+
 ## Advantages of Workbench's integration for Databricks
 
 Workbench has a native integration for [Databricks](https://www.databricks.com/) that includes support for managed Databricks OAuth credentials and a dedicated pane in the RStudio Pro IDE. For more information, review the [Databricks in RStudio Pro](https://docs.posit.co/ide/server-pro/user/rstudio-pro/guide/databricks.html) guide.
@@ -19,8 +21,6 @@ Workbench-managed credentials have several security and usability advantages ove
     - See the [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) documentation for additional information.
 - Users do not need to manage sensitive, long-lived Databricks personal access tokens (PATs) to have individually scoped permissions.
 - Administrators can grant or revoke granular permissions for individuals directly through their Databricks account.
-
-Both Azure Databricks and Databricks on AWS are supported.
 
 ### Requirements
 
