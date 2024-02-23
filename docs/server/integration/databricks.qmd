@@ -17,7 +17,7 @@ Workbench-managed credentials have several security and usability advantages ove
 - Users arrive in a session to find that the Databricks CLI and most official SDKs and database drivers for Python and R work without needing a separate step to configure credentials. 
     - Anything that implements the Databricks client unified authentication standard will pick up the ambient credentials supplied by Workbench.
     - See the [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) documentation for additional information.
-- Users do not need to manage sensitive, long-lived Databricks personal access tokens (PATs) to have individually-scoped permissions.
+- Users do not need to manage sensitive, long-lived Databricks personal access tokens (PATs) to have individually scoped permissions.
 - Administrators can grant or revoke granular permissions for individuals directly through their Databricks account.
 
 Both Azure Databricks and Databricks on AWS are supported.
@@ -29,7 +29,7 @@ Both Azure Databricks and Databricks on AWS are supported.
 Before you begin, you must:
 
 - Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. For additional information, see the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation.
-- Have the Job Launcher enabled and the `launcher-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
+- Enable the Job Launcher with the `launcher-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
 - For Databricks on AWS, have a Databricks administrator available to create a custom OAuth app integration for Workbench.
 - For Azure Databricks, have an Azure administrator available to create Azure EntraID resources and configure your Databricks instance.
 
@@ -50,7 +50,7 @@ For Azure Databricks, you need to:
 For Databricks on AWS, before you begin:
 
 - A Databricks administrator needs to register a custom OAuth app integration for Workbench. Reference the [Create Custom OAuth App Integration](https://docs.databricks.com/api/account/customappintegration/create) Databricks API documentation.
-- Currently, there is no Databricks UI for this. You must use the Databricks CLI. Follow the official guides to:
+- There is no Databricks UI for this, so you must use the Databricks CLI. Follow these official guides to:
     - [Install the Databricks CLI](https://docs.databricks.com/en/dev-tools/cli/install.html). 
     - [Set up authentication between the Databricks CLI and your Databricks account](https://docs.databricks.com/en/dev-tools/cli/authentication.html).
 
@@ -78,15 +78,17 @@ After you've completed the steps above:
 
 ### Workbench configuration
 
-- By default, all Databricks integrations are disabled and must be enabled by adding the following to `rserver.conf`:
+By default, all Databricks integrations are disabled and must be enabled.
 
-  ```{.ini filename="/etc/rstudio/rserver.conf"}
-  databricks-enabled=1
-  ```
+-  Enable Databricks integrations by adding the following to `rserver.conf`:
+
+   ```{.ini filename="/etc/rstudio/rserver.conf"}
+   databricks-enabled=1
+   ```
 
 - Restart any running sessions for this change to take effect.
 
-Workbench supports connecting to multiple Databricks workspaces, across multiple cloud providers. Many organizations will have only one Databricks workspace, but others may have production and non-production workspaces, or workspaces dedicated to a specific line of business.
+Workbench supports connecting to multiple Databricks workspaces, even across multiple cloud providers. Many organizations have only one Databricks workspace, but others may have production and non-production workspaces or workspaces dedicated to a specific line of business.
 
 Available Databricks workspaces are configured in the `/etc/rstudio/` directory in a `databricks.conf` file. Below is an example of what this file could contain:
 
