@@ -18,7 +18,7 @@ Workbench-managed credentials have several security and usability advantages ove
 
 - Users arrive in a session to find that the Databricks CLI and most official SDKs and database drivers for Python and R work without needing a separate step to configure credentials. 
     - Anything that implements the Databricks client unified authentication standard will pick up the ambient credentials supplied by Workbench.
-    - See the [Databricks client unified authentication](https://docs.databricks.com/en/dev-tools/auth/index.html#databricks-client-unified-authentication) documentation for additional information.
+    - See the [Databricks client unified authentication](https://pos.it/w9q) documentation for additional information.
 - Users do not need to manage sensitive, long-lived Databricks personal access tokens (PATs) to have individually scoped permissions.
 - Administrators can grant or revoke granular permissions for individuals directly through their Databricks account.
 
