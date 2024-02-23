@@ -322,5 +322,3 @@ reference documentation, see the [Launcher section](../job_launcher/job_launcher
 
 For additional information on troubleshooting Workbench with Launcher
 and Slurm, see the [Launcher Troubleshooting](../job_launcher/troubleshooting.qmd) section of the Workbench Admin Guide.
-
-something here for testing
