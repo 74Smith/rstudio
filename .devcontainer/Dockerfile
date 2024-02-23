@@ -59,10 +59,10 @@ RUN mkdir -p /home/${USERNAME} && chown ${USER_UID}:${USER_GID} /home/${USERNAME
 
 USER ${USERNAME}
 
+ENV CONTAINER_USER=${USERNAME}
+
 # Run the init-dev.sh script
 COPY --chown=${USERNAME}:${USERNAME} init-dev.sh /home/${USERNAME}/init-dev.sh
 RUN /home/${USERNAME}/init-dev.sh
-
-ENV USER=${USERNAME}
 
 ENTRYPOINT [ "python3", "/pwb/run.py" ]

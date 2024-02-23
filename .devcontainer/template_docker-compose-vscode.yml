@@ -1,6 +1,7 @@
 version: '3'
 services:
     vscode:
+        command: ["--cap-add=SYS_PTRACE"]
         build:
             context: ..
             dockerfile: Dockerfile
@@ -13,7 +14,7 @@ services:
         environment:
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
         ports:
-            - "8787"
+            - "8787:8787"
         tty: true
         privileged: true
         volumes:
