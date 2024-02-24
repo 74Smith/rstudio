@@ -97,7 +97,8 @@ export default class DisplayModel extends EventTarget {
       for (const notebook of model.notebooks) {
         model.projects.push({
           canonical_path: notebook.path,
-          id:             '',
+          // Use a unique id for react
+          id:             'notebook: ' + notebook.path + '/' + notebook.name,
           original_id:    '',
           is_shared:      false,
           last_used:      notebook.last_used,

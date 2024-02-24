@@ -479,6 +479,22 @@ Set to 1 to enable server load balancing, 0 to disable. When not set, the presen
 Type: string  
 Default: `<empty string>  `
   
+#### **max-streams-per-user** 
+{{< tier Workbench >}}
+  
+Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed.  
+  
+Type: int  
+Default: `3  `
+  
+#### **streaming-connection-timeout-seconds** 
+{{< tier Workbench >}}
+  
+Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.  
+  
+Type: int  
+Default: `300  `
+  
 
 ### *www* Settings
 

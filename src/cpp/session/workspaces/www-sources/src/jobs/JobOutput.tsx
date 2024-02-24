@@ -19,6 +19,8 @@ import React from 'react';
 interface IJobOutputProps {
    output: IJobOutput[];
    running: boolean;
+   reloading: boolean;
+   maxSizeReached: boolean;
 }
 
 /**
@@ -45,6 +47,8 @@ export default class JobOutput extends React.Component<IJobOutputProps> {
        <div className="job-output">
          <div ref={ this.console }>{ outputs }</div>
          { this.props.running && <div className="loader" /> }
+         { this.props.reloading && <div className="reloading">...reloading...</div> }
+         { this.props.maxSizeReached && <div className="maxSizeReached">...max size limit reached...</div> }
        </div>
      );
    }

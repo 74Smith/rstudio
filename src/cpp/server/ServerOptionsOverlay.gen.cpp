@@ -215,7 +215,13 @@ void Options::addOverlayOptions(
       "Indicates whether or not RStudio Pro Sessions can be started from the homepage.")
       (kLoadBalancingEnabled,
       value<std::string>(&overlayOptions_[kLoadBalancingEnabled])->default_value(""),
-      "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).");
+      "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).")
+      (kMaxStreamsPerUser,
+      value<std::string>(&overlayOptions_[kMaxStreamsPerUser])->default_value("3"),
+      "Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed.")
+      (kStreamingConnectionTimeoutSeconds,
+      value<std::string>(&overlayOptions_[kStreamingConnectionTimeoutSeconds])->default_value("300"),
+      "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.");
 
    pWww->add_options()
       (kSslEnabled,

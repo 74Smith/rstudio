@@ -23,15 +23,21 @@ import { JSONPrimitive } from './Interface';
 
 export default class HttpStream<Type> {
    private request: XMLHttpRequest;
+   private endpoint: string;
+   private idleTimeout = 0;
+   private lastUpdateTime = 0;
+   private closedExplicitly = false;
 
    constructor(
      endpoint: string,
      csrfToken: string | undefined,
      callback: (content: Type) => void,
-     error?: (error: string) => void
+     errorCallback?: (errorCallback: string) => void,
+     closeCallback? : () => void
    ) {
      let bytesSeen = 0;
 
+     this.endpoint = endpoint;
      this.request = new XMLHttpRequest();
      this.request.open('POST', endpoint);
      this.request.setRequestHeader('Content-Type', 'application/json');
@@ -40,15 +46,17 @@ export default class HttpStream<Type> {
      }
      this.request.addEventListener('progress', () => {
        // Ensure request is ongoing
-       if (this.request === null) {
+       if (this.request === null || this.closedExplicitly) {
          return;
        }
+
+       this.lastUpdateTime = Date.now();
 
        const contentType = this.request.getResponseHeader('Content-Type');
 
        // Don't attempt to parse non-JSON, or errors
        if (contentType !== null && contentType !== 'application/json') {
-         error?.(
+         errorCallback?.(
            'Unexpected JSON stream content type ' +
                   this.request.responseType +
                   ' (' +
@@ -68,6 +76,28 @@ export default class HttpStream<Type> {
        while (result.length > 0) {
          const pos = result.indexOf('\n');
          if (pos < 0) {
+           // streaming RPC may have returned a JSON error
+           if (result.length > 2 && result[0] == '{') {
+             this.close();
+             try {
+               const errorOuter = JSON.parse(result);
+               const errorInner = errorOuter.error;
+
+               let errorMsg;
+               if (errorInner) {
+                 if (errorInner.code === 3) // Job not found shouldn't trigger an actual error since this is normal
+                   break;
+                 errorMsg ='Json error from stream: ' + endpoint + ': ' + errorInner.code + ': ' + errorInner.message;
+               }
+               else
+                 errorMsg = 'Unrecognized error JSON: ' + result;
+               if (errorMsg)
+                 errors.push(errorMsg);
+             } catch (e) {
+               errors.push('Can\'t parse HTTP error JSON \'' + result + '\'');
+               console.error(e);
+             }
+           }
            // No more JSON to parse
            break;
          }
@@ -100,8 +130,15 @@ export default class HttpStream<Type> {
          if (update) { callback(update); }
        }
        if (errors.length) {
-         error?.(`Http Stream encountered parsing errors:\n${errors.join('\n')}`);
+         if (errors.length == 1)
+           errorCallback?.(errors[0]);
+         else
+           errorCallback?.(`Http Stream encountered errors:\n${errors.join('\n')}`);
        }
+     });
+
+     this.request.addEventListener('loadend', endEvent => {
+       closeCallback?.();
      });
    }
 
@@ -110,6 +147,7 @@ export default class HttpStream<Type> {
    }
 
    public close() {
+     this.closedExplicitly = true;
      this.request.abort();
    }
 
@@ -121,5 +159,35 @@ export default class HttpStream<Type> {
      return this.request.readyState === XMLHttpRequest.OPENED ||
             this.request.readyState === XMLHttpRequest.HEADERS_RECEIVED ||
             this.request.readyState === XMLHttpRequest.LOADING;
+   }
+
+   public getClosedExplicitly(): boolean {
+     return this.closedExplicitly;
+   }
+
+   private checkIdleTimeout(): boolean {
+     if (this.lastUpdateTime != 0) {
+       const delta = Date.now() - this.lastUpdateTime;
+       if (delta > this.idleTimeout) {
+         this.close(); // This will call closeCallback if set
+         return true;
+       }
+     }
+     return false;
+   }
+
+   public setIdleTimeout(timeoutMillis: number) {
+     if (this.idleTimeout == timeoutMillis)
+       return;
+
+     this.idleTimeout = timeoutMillis;
+     if (this.checkIdleTimeout())
+       return;
+
+     const idleTimeoutTimer = window.setInterval(() => {
+       if (this.checkIdleTimeout()) {
+         window.clearInterval(idleTimeoutTimer);
+       }
+     }, this.idleTimeout);
    }
 }

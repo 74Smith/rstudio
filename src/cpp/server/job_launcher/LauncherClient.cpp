@@ -965,6 +965,15 @@ Error LauncherClient::getJobResourceUtilization(const std::string& jobId,
        if (handleNotFoundResponse(jobId, response, ERROR_LOCATION, onError))
           return;
 
+       // Returned for JobNotRunning error by job launcher
+       if (response.statusCode() == http::status::Conflict)
+       {
+          onError(clientError(errc::ObjectNotFound,
+                          "Job " + jobId + " not running",
+                          ERROR_LOCATION));
+          return;
+       }
+
        onError(clientError(errc::InvalidResponse,
                            "Job resource utilization streaming endpoint returned non-stream: "
                               + response.statusMessage() + ": " + response.body(),
