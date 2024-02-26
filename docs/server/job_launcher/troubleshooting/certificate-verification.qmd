@@ -72,12 +72,11 @@ authority is misconfigured by skipping SSL certificate verification.
 For troubleshooting purposes, you can bypass SSL certificate verification that
 is used when Launcher communicates with the Kubernetes API.
 
-!!! warning
-    For production use, you should always have SSL verification enabled with
-    `verify-ssl-certs=1` (which is the default when this option is not present)
-    so that the communication between Launcher and the Kubernetes API is secure.
-    SSL verification should only be disabled for troubleshooting purposes as
-    described in this section.
+:::{.callout-caution}
+## Warning
+For production use, you should always have SSL verification enabled with `verify-ssl-certs=1` (which is the default when this option is not present) so that the communication between Launcher and the Kubernetes API is secure. SSL verification should only be disabled for troubleshooting purposes as
+described in this section.
+:::
 
 To skip SSL certificate verification when communicating with the Kubernetes API,
 add the following line to your Kubernetes plugin configuration:
