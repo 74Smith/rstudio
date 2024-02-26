@@ -164,7 +164,25 @@ TEST_CASE("Creating Groups")
    }
    cleanupGroup(groupCreationError, 10000);
 
+   test_that("We fail to create a group that already exists")
+   {
+      groupCreationError = createGroup("testgroup", 10000);
+      REQUIRE_FALSE(groupCreationError);
+
+      group::Group group;
+      Error error = group::groupFromName("testgroup", &group);
+      expect_false(error);
+      
+      expect_equal(group.groupId, 10000);
+      expect_equal(group.name, "testgroup");
+      expect_true(group.members.empty());
+
+      error = createGroup("testgroup", 10000);
+      expect_true(error);
+   }
+   cleanupGroup(groupCreationError, 10000);
 }
+
 
 } // namespace tests
 } // namespace user
