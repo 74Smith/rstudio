@@ -47,8 +47,17 @@ TEST_CASE("Creating Users")
       expect_equal(user.getUsername(), "testuser");
       expect_equal(user.getRealName(), "testuser");
 
+      // Note: home direcotries are not created by the createUser function
       FilePath homePath("/home/testuser");
       expect_equal(user.getHomePath(), homePath);
+      expect_false(homePath.exists());
+
+      // Delete the user
+      error = deleteUser(10000);
+      REQUIRE_FALSE(error);
+      error = deleteGroup(10000);
+      REQUIRE_FALSE(error);
+   }
    }
 } 
 
