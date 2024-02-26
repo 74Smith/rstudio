@@ -1,0 +1,101 @@
+---
+title: "Step 1. Check the log files"
+subtitle: "Log files & diagnostic tools"
+description: "Inspect the content of the RStudio
+Server Pro service, the Launcher service, the Kubernetes plugin, and individual
+sessions log files."
+---
+{{< tier Workbench >}}
+
+**[Return to Troubleshooting index](../troubleshooting.qmd)**
+
+
+## Logging
+
+By default, the Job Launcher and its plugins write logs to the system logger. If the service fails to start, check the system log to see if there are any errors, which should help you determine what is going wrong. In general, errors usually result from a misconfiguration of the Job Launcher or one of its plugins. When initially setting up the Launcher, it is sometimes helpful to run it directly from the command line, as opposed to running it via the service. See [Running the Launcher](../job_launcher/launcher_administration.qmd#running-the-launcher) for more information.
+
+When running into issues that you are unable to resolve, make sure to enable debug logging for the Job Launcher by adding the line `enable-debug-logging=1` to `/etc/rstudio/launcher.conf`. This will cause the Launcher and all of its plugins to emit debug output. This debug output can be seen on the console (if running the Job Launcher manually in the terminal), or in a debug log file located under the `/var/lib/rstudio-launcher` folder for the Job Launcher service, and under the plugin's subdirectory for plugin-specific logging.
+
+## Check Log Files
+
+Posit Workbench generates log files for each component, including the RStudio
+Server Pro service, the Launcher service, the Kubernetes plugin, and individual
+sessions.
+
+You can inspect the content of these log files for any relevant messages to help
+you determine the underlying cause of the error or issue that you are
+experiencing.
+
+### Server log files
+
+View the contents of the following log files on the server:
+
+* Workbench service:
+
+    `/var/lib/rstudio-server/monitor/log/rstudio-server.log`
+
+* Launcher service:
+
+    `/var/lib/rstudio-launcher/rstudio-launcher.log`
+
+* Kubernetes plugin:
+
+    `/var/lib/rstudio-launcher/Kubernetes/rstudio-kubernetes-launcher.log`
+
+### Session log files
+
+If you are able to start remote sessions in Kubernetes, you can also view the
+logs for individual sessions using the following steps:
+
+1. From the Workbench home page, click **+ New Session**:
+
+    <img class="img-border" src="images/session-logs-1a.png" alt="Workbench Home Page - New Session Button"/>
+
+2. Start a new session in Kubernetes (you may wish to clear **Join session when ready**):
+
+    <img class="img-border" src="images/session-logs-1b.png" alt="Workbench Home Page - New Session Dialog Box" width="500px" />
+
+3. Click the **Info** button next to the running session:
+
+    <img class="img-border" src="images/session-logs-2.png" alt="Workbench Home Page - Info Button" width="500px" />
+
+4. In the **Session Info** dialog box, select the **Launcher Diagnostics** tab:
+
+    <img class="img-border" src="images/session-logs-3.png" alt="Workbench Home Page - Launcher Diagnostics Tab in Session Info Dialog Box" width="500px" />
+
+5. In the **Launcher Diagnostics** tab, click the **Details** link:
+
+    <img class="img-border" src="images/session-logs-4.png" alt="Workbench Home Page - Details Link in Session Info Dialog Box" width="500px" />
+
+The resulting page includes the logs from the remote session in Kubernetes:
+
+![Workbench Home Page - Session Logs](images/session-logs-5.png)
+
+
+## Diagnostics report
+
+You can use the following command to generate a diagnostics report that includes
+logs for Workbench and Launcher as well as additional information about
+your system.
+
+```bash
+$ sudo rstudio-server run-diagnostics
+```
+
+The output of this command will show a location on disk where you can view the
+contents of the diagnostics report.
+
+## Restart services and test
+
+After reviewing the logs then identifying and correcting any issues, you can
+restart the Workbench and Launcher services:
+
+```bash
+$ sudo rstudio-server restart
+$ sudo rstudio-launcher restart
+```
+
+Verify that the services are running and try to start a new session from the Workbench home page.
+
+If the services are still not starting or you are still experiencing errors when
+starting a new session, then proceed to <br>[Step 2 - Verify Installation](verify-installation.qmd).

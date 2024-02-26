@@ -9,6 +9,7 @@ website:
   search:
     copy-button: true
     show-item-context: true
+  back-to-top-navigation: true
   navbar:
     pinned: true
     logo: images/posit-icon-fullcolor.svg
