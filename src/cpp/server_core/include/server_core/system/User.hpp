@@ -22,6 +22,10 @@ namespace user {
 
 #ifndef __APPLE__
 
+// Need to expose these for unit tests
+core::Error deleteUser(uint32_t uid);
+core::Error deleteGroup(uint32_t gid);
+
 core::Error createUser(const std::string& username,
                        uint32_t uid,
                        uint32_t gid,

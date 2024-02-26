@@ -527,6 +527,22 @@ Error deleteGroup(LibUser& libUser,
 
 } // anonymous namespace
 
+Error deleteUser(uint32_t uid) {
+   Error error = s_libUser.initialize();
+   if (error)
+      return error;
+
+   return deleteUser(s_libUser, uid);
+}
+
+Error deleteGroup(uint32_t gid) {
+   Error error = s_libUser.initialize();
+   if (error)
+      return error;
+
+   return deleteGroup(s_libUser, gid);
+}
+
 Error createUser(const std::string& username,
                  uint32_t uid,
                  uint32_t gid,
