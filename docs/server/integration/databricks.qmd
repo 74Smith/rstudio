@@ -29,7 +29,7 @@ Workbench-managed credentials have several security and usability advantages ove
 Before you begin, you must:
 
 - Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. For additional information, see the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation.
-- Enable the Job Launcher with the `launcher-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
+- Enable the Job Launcher with the `launcher-session-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
 - For Databricks on AWS, have a Databricks administrator available to create a custom OAuth app integration for Workbench.
 - For Azure Databricks, have an Azure administrator available to create Azure EntraID resources and configure your Databricks instance.
 
