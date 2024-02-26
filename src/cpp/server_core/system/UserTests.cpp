@@ -21,6 +21,8 @@
 #include <shared_core/FilePath.hpp>
 #include <shared_core/system/User.hpp>
 
+#include <iostream>
+
 using namespace rstudio::core;
 
 namespace rstudio {
@@ -28,16 +30,36 @@ namespace server_core {
 namespace system {
 namespace user {
 namespace tests {
-   
+
+namespace {
+void cleanupUser(const Error& creationError, uid_t uid, gid_t gid)
+{
+   if (creationError)
+      return;
+
+   Error error = deleteUser(uid);
+   if (error)
+   {
+      std::cerr << "Error deleting user: " << error.getMessage() << std::endl;
+   }
+   error = deleteGroup(gid);
+   if (error)
+   {
+      std::cerr << "Error deleting group: " << error.getMessage() << std::endl;
+   }
+}
+} // anonymous namespace
+
 TEST_CASE("Creating Users")
 {
+   Error userCreationError;
    test_that("We can create a user")
    {
-      Error error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      REQUIRE_FALSE(error);
+      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
+      REQUIRE_FALSE(userCreationError);
 
       core::system::User user;
-      error = user.getUserFromIdentifier("testuser", user);
+      Error error = core::system::User::getUserFromIdentifier("testuser", user);
       expect_false(error);
 
       expect_true(user.exists());
@@ -51,21 +73,17 @@ TEST_CASE("Creating Users")
       FilePath homePath("/home/testuser");
       expect_equal(user.getHomePath(), homePath);
       expect_false(homePath.exists());
-
-      // Delete the user
-      error = deleteUser(10000);
-      REQUIRE_FALSE(error);
-      error = deleteGroup(10000);
-      REQUIRE_FALSE(error);
    }
-   
+   cleanupUser(userCreationError, 10000, 10000);
+
+   userCreationError = Success();
    test_that("We fail to create a user that already exists")
    {
-      Error error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      REQUIRE_FALSE(error);
+      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
+      REQUIRE_FALSE(userCreationError);
 
       core::system::User user;
-      error = user.getUserFromIdentifier("testuser", user);
+      Error error = core::system::User::getUserFromIdentifier("testuser", user);
       expect_false(error);
       expect_true(user.exists()); 
       
@@ -78,6 +96,7 @@ TEST_CASE("Creating Users")
       error = deleteGroup(10000);
       REQUIRE_FALSE(error);
    }
+   cleanupUser(userCreationError, 10000, 10000);
 } 
 
 } // namespace tests
