@@ -97,6 +97,47 @@ TEST_CASE("Creating Users")
       REQUIRE_FALSE(error);
    }
    cleanupUser(userCreationError, 10000, 10000);
+
+   userCreationError = Success();
+   test_that("We can override a user that already exists")
+   {
+      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
+      REQUIRE_FALSE(userCreationError);
+
+      core::system::User userBefore;
+      Error error = core::system::User::getUserFromIdentifier("testuser", userBefore);
+      expect_false(error);
+
+      expect_true(userBefore.exists());
+      expect_equal(userBefore.getUserId(), 10000);
+      expect_equal(userBefore.getGroupId(), 10000);
+      expect_equal(userBefore.getShell(), "/bin/bash");
+      expect_equal(userBefore.getUsername(), "testuser");
+      expect_equal(userBefore.getRealName(), "testuser");
+
+      // Note: home direcotries are not created by the createUser function
+      FilePath homePathBefore("/home/testuser");
+      expect_equal(userBefore.getHomePath(), homePathBefore);
+      expect_false(homePathBefore.exists());
+      
+      error = createUser("testuser", 10000, 10000, "/mnt/home/testuser", "/bin/zsh", true);
+      expect_false(error);
+
+      core::system::User userAfter;
+      error = core::system::User::getUserFromIdentifier("testuser", userAfter);
+      expect_true(userAfter.exists());
+      expect_equal(userAfter.getUserId(), 10000);
+      expect_equal(userAfter.getGroupId(), 10000);
+      expect_equal(userAfter.getShell(), "/bin/zsh");
+      expect_equal(userAfter.getUsername(), "testuser");
+      expect_equal(userAfter.getRealName(), "testuser");
+
+      // Note: home direcotries are not created by the createUser function
+      FilePath homePathAfter("/mnt/home/testuser");
+      expect_equal(userAfter.getHomePath(), homePathAfter);
+      expect_false(homePathAfter.exists());
+   }
+   cleanupUser(userCreationError, 10000, 10000);
 } 
 
 } // namespace tests
