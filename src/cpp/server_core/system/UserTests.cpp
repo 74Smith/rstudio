@@ -58,6 +58,25 @@ TEST_CASE("Creating Users")
       error = deleteGroup(10000);
       REQUIRE_FALSE(error);
    }
+   
+   test_that("We fail to create a user that already exists")
+   {
+      Error error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
+      REQUIRE_FALSE(error);
+
+      core::system::User user;
+      error = user.getUserFromIdentifier("testuser", user);
+      expect_false(error);
+      expect_true(user.exists()); 
+      
+      error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
+      expect_true(error);
+
+      // Delete the user
+      error = deleteUser(10000);
+      REQUIRE_FALSE(error);
+      error = deleteGroup(10000);
+      REQUIRE_FALSE(error);
    }
 } 
 
