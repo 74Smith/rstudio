@@ -183,6 +183,43 @@ TEST_CASE("Creating Groups")
    cleanupGroup(groupCreationError, 10000);
 }
 
+TEST_CASE("Adding Users to Groups")
+{
+   Error userCreationError, groupCreationError;
+   test_that("We can add a user to a group")
+   {
+      groupCreationError = createGroup("testgroup", 12002);
+      REQUIRE_FALSE(groupCreationError);
+
+      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
+      REQUIRE_FALSE(groupCreationError);
+
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
+      expect_false(error);
+      expect_true(user.exists());
+      expect_equal(user.getUserId(), 10000);
+      expect_equal(user.getGroupId(), 10000);
+
+      // Check that the user only has its own group to start
+      std::vector<GidType> groupIdsBefore = group::userGroupIds(user);
+      expect_true(groupIdsBefore.size() == 1);
+      expect_true(groupIdsBefore[0] == 10000);
+
+      // Add the user to the test group
+      error = addUserToGroup("testuser", 12002);
+      expect_false(error);
+
+      // Check that the user is in both groups now. Clear the cache first to ensure we're not getting stale data.
+      group::removeUserFromGroupCache(user.getUsername());
+      std::vector<GidType> groupIdsAfter = group::userGroupIds(user);
+      expect_true(groupIdsAfter.size() == 2);
+      expect_true(std::find(groupIdsAfter.begin(), groupIdsAfter.end(), 10000) != groupIdsAfter.end());
+      expect_true(std::find(groupIdsAfter.begin(), groupIdsAfter.end(), 12002) != groupIdsAfter.end());
+   }
+   cleanupUser(userCreationError, 10000, 10000);
+   cleanupGroup(groupCreationError, 12002);
+}
 
 } // namespace tests
 } // namespace user
