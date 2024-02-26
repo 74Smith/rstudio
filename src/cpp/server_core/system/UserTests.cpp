@@ -34,6 +34,11 @@ namespace system {
 namespace user {
 namespace tests {
 
+
+// Forward declare these
+core::Error deleteUser(uint32_t uid);
+core::Error deleteGroup(uint32_t gid);
+
 namespace {
 
 void cleanupGroup(const Error& creationError, gid_t gid)
