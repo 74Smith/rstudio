@@ -17,6 +17,8 @@
 
 #include <server_core/system/User.hpp>
 
+#include <core/system/PosixGroup.hpp>
+
 #include <shared_core/Error.hpp>
 #include <shared_core/FilePath.hpp>
 #include <shared_core/system/User.hpp>
@@ -33,6 +35,19 @@ namespace user {
 namespace tests {
 
 namespace {
+
+void cleanupGroup(const Error& creationError, gid_t gid)
+{
+   if (creationError)
+      return;
+
+   Error error = deleteGroup(gid);
+   if (error)
+   {
+      std::cerr << "Error deleting group: " << error.getMessage() << std::endl;
+   }
+}
+
 void cleanupUser(const Error& creationError, uid_t uid, gid_t gid)
 {
    if (creationError)
@@ -43,13 +58,11 @@ void cleanupUser(const Error& creationError, uid_t uid, gid_t gid)
    {
       std::cerr << "Error deleting user: " << error.getMessage() << std::endl;
    }
-   error = deleteGroup(gid);
-   if (error)
-   {
-      std::cerr << "Error deleting group: " << error.getMessage() << std::endl;
-   }
+   
+   cleanupGroup(creationError, gid);
 }
-} // anonymous namespace
+
+}// anonymous namespace
 
 TEST_CASE("Creating Users")
 {
@@ -133,6 +146,25 @@ TEST_CASE("Creating Users")
    cleanupUser(userCreationError, 10000, 10000);
 }
 
+TEST_CASE("Creating Groups")
+{
+   Error groupCreationError;
+   test_that("We can create a group")
+   {
+      groupCreationError = createGroup("testgroup", 10000);
+      REQUIRE_FALSE(groupCreationError);
+
+      group::Group group;
+      Error error = group::groupFromId(10000, &group);
+      expect_false(error);
+
+      expect_equal(group.groupId, 10000);
+      expect_equal(group.name, "testgroup");
+      expect_true(group.members.empty());
+   }
+   cleanupGroup(groupCreationError, 10000);
+
+}
 
 } // namespace tests
 } // namespace user
