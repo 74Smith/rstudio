@@ -24,6 +24,7 @@
 #include <iostream>
 
 using namespace rstudio::core;
+using namespace rstudio::core::system;
 
 namespace rstudio {
 namespace server_core {
@@ -58,8 +59,8 @@ TEST_CASE("Creating Users")
       userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
       REQUIRE_FALSE(userCreationError);
 
-      core::system::User user;
-      Error error = core::system::User::getUserFromIdentifier("testuser", user);
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
 
       expect_true(user.exists());
@@ -76,36 +77,28 @@ TEST_CASE("Creating Users")
    }
    cleanupUser(userCreationError, 10000, 10000);
 
-   userCreationError = Success();
    test_that("We fail to create a user that already exists")
    {
       userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
       REQUIRE_FALSE(userCreationError);
 
-      core::system::User user;
-      Error error = core::system::User::getUserFromIdentifier("testuser", user);
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
       expect_true(user.exists()); 
       
       error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
       expect_true(error);
-
-      // Delete the user
-      error = deleteUser(10000);
-      REQUIRE_FALSE(error);
-      error = deleteGroup(10000);
-      REQUIRE_FALSE(error);
    }
    cleanupUser(userCreationError, 10000, 10000);
 
-   userCreationError = Success();
    test_that("We can override a user that already exists")
    {
       userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
       REQUIRE_FALSE(userCreationError);
 
-      core::system::User userBefore;
-      Error error = core::system::User::getUserFromIdentifier("testuser", userBefore);
+      User userBefore;
+      Error error = User::getUserFromIdentifier("testuser", userBefore);
       expect_false(error);
 
       expect_true(userBefore.exists());
@@ -138,7 +131,8 @@ TEST_CASE("Creating Users")
       expect_false(homePathAfter.exists());
    }
    cleanupUser(userCreationError, 10000, 10000);
-} 
+}
+
 
 } // namespace tests
 } // namespace user
