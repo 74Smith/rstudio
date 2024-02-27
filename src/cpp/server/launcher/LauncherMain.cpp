@@ -658,11 +658,6 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
          }
          else
             return error;
-
-         // When we are done, unloading the libUser library so the child process doesn't inherit it.
-         // Originally this was done in the createUser call so want to avoid introducing another dependency
-         // on the session that we start that might conflict
-         server_core::system::user::closeUserLibrary();
       }
    }
 
