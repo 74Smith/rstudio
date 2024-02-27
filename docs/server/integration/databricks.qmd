@@ -70,7 +70,8 @@ After you've completed the steps above:
   ```
 
 - Record the client ID and secret (which may be empty).
-- Should you need to delete or disable this integration in the future, use the Databricks CLI as follows:
+
+Should you need to delete or disable this integration in the future, use the Databricks CLI as follows:
 
   ```{.bash filename="Terminal"}
   $ databricks account custom-app-integration delete <integration-id>
