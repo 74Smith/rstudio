@@ -16,7 +16,6 @@ Components are installed on all other Slurm nodes.
 
 - An existing Slurm cluster
 - Supported versions of Slurm are:
-  - 20.X
   - 21.X
   - 22.X
   - 23.X
