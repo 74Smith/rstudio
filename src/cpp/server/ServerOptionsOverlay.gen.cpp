@@ -213,7 +213,7 @@ void Options::addOverlayOptions(
       "Specifies a comma-separated list of available container images for launching ad hoc jobs (or all cluster images if empty). Only applicable for container-based job systems.")
       (kLauncherSessionsForwardContainerEnvironment,
       value<std::string>(&overlayOptions_[kLauncherSessionsForwardContainerEnvironment])->default_value("1"),
-      "Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems.")
+      "Used in previous versions to forward environment variables from the Kubernetes container spec to the session. Use the more general-purpose `launcher-sessions-forward-environment=0` setting to control this behavior instead.")
       (kLauncherSessionsContainerForwardGroups,
       value<std::string>(&overlayOptions_[kLauncherSessionsContainerForwardGroups])->default_value("1"),
       "Indicates whether or not to forward the user's supplemental groups to the container. Only applicable for container-based job systems.")
@@ -228,7 +228,10 @@ void Options::addOverlayOptions(
       "Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed.")
       (kStreamingConnectionTimeoutSeconds,
       value<std::string>(&overlayOptions_[kStreamingConnectionTimeoutSeconds])->default_value("300"),
-      "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.");
+      "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.")
+      (kLauncherSessionsForwardEnvironment,
+      value<std::string>(&overlayOptions_[kLauncherSessionsForwardEnvironment])->default_value("1"),
+      "Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.");
 
    pWww->add_options()
       (kSslEnabled,
