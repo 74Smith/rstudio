@@ -78,9 +78,13 @@ class Server:
         self.port = tcpInfo.port
 
     def transform_port(self, token, port):
-        cmd = f'/usr/lib/rstudio-server/bin/rserver-url {port} {token}'
-        proc = subprocess.run(cmd, stdout=subprocess.PIPE, shell=True)
-        return proc.stdout.decode('utf-8')
+        try:
+            cmd = f'/usr/lib/rstudio-server/bin/rserver-url {port} {token}'
+            proc = subprocess.run(cmd, stdout=subprocess.PIPE, shell=True)
+            return proc.stdout.decode('utf-8')
+        except:
+            print(f'Failed to transform port {port}, rserver-url not found')
+            return port
     
     def to_json(self):
         return f'{{ "pid": "{self.pid}", "label": "{self.label}", "secure_port": "{self.secure_port}", "ip": "{self.ip}", "port": "{self.port}" }}'

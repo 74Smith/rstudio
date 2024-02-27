@@ -50,7 +50,7 @@ export const ProxiedServersComponent = (props: ProxiedServersProps): JSX.Element
 
   return(
     <Fragment>
-      <TitleComponent title='Functional Proxied Servers'/>
+      <TitleComponent title='Proxied Servers'/>
       <div>
         <ul id='proxied_servers_list'>
           {serverItems}
