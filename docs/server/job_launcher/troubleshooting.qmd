@@ -7,6 +7,7 @@ listing:
   contents: "troubleshooting/*.qmd"
   type: table
   sort-ui: false
+  sort: title asc
   filter-ui: false
   fields: [title, subtitle, description]
   field-display-names: 

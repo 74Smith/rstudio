@@ -3,6 +3,7 @@ title: Step 9. Verify Kubernetes Certificate Configuration
 subtitle: Kubernetes plugin configuration issues
 description: You're unable to start new remote sessions in Kubernetes.
 ---
+{{< tier Workbench >}}
 
 **[Return to Troubleshooting index](../troubleshooting.qmd)**
 

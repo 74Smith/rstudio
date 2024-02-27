@@ -3,6 +3,7 @@ title: Step 4. Verify License Status
 subtitle: Launcher configuration issues
 description: Verify that your license is authorized to use Launcher.
 ---
+{{< tier Workbench >}}
 
 **[Return to Troubleshooting index](../troubleshooting.qmd)**
 

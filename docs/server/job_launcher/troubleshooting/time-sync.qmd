@@ -3,6 +3,7 @@ title: Step 5. Verify that clocks between the rserver node and Kubernetes cluste
 subtitle: Launcher configuration issues
 description: You're unable to start new remote sessions in Kubernetes.
 ---
+{{< tier Workbench >}}
 
 **[Return to Troubleshooting index](../troubleshooting.qmd)**
 

@@ -3,6 +3,7 @@ title: Step 10. Verify Kubernetes Token Configuration
 subtitle: Kubernetes plugin configuration issues
 description: You're unable to start new remote sessions in Kubernetes.
 ---
+{{< tier Workbench >}}
 
 **[Return to Troubleshooting index](../troubleshooting.qmd)**
 
@@ -96,6 +97,6 @@ $ sudo rstudio-launcher restart
 Verify that the services are running and try to start a new session from the Workbench home page.
 
 If the services are still not starting or you are still experiencing errors when
-starting a new session, then proceed to [Step 11 - Verify Kubernetes API Access](/troubleshooting/launcher-kubernetes/kubernetes-api-access/), which
+starting a new session, then proceed to [Step 11 - Verify Kubernetes API Access](kubernetes-api-access.qmd), which
 will verify that the service account token has access to the `rstudio` namespace
 on the Kubernetes cluster.

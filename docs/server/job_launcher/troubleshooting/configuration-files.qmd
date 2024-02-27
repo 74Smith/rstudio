@@ -3,6 +3,7 @@ title: Step 6. Verify Configuration Files
 subtitle: Launcher configuration issues
 description: You're unable to access the Workbench home page and/or unable to start new remote sessions in Kubernetes.
 ---
+{{< tier Workbench >}}
 
 **[Return to Troubleshooting index](../troubleshooting.qmd)**
 
@@ -105,8 +106,8 @@ default-cpus=1
 default-mem-mb=512
 max-cpus=2
 max-mem-mb=1024
-container-images=rstudio/r-session-complete:jammy-{{ vars.server_pro.rsp.versionNumber }}
-default-container-image=rstudio/r-session-complete:jammy-{{ vars.server_pro.rsp.versionNumber }}
+container-images=rstudio/r-session-complete:jammy-{{< var version >}}
+default-container-image=rstudio/r-session-complete:jammy-{{< var version >}}
 allow-unknown-images=1
 ```
 

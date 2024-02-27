@@ -3,6 +3,7 @@ title: Step 3. Check Service Status
 subtitle: Launcher configuration issues
 description: You're unable to access the Workbench home page unable to start new remote sessions in Kubernetes.
 ---
+{{< tier Workbench >}}
 
 **[Return to Troubleshooting index](../troubleshooting.qmd)**
 
