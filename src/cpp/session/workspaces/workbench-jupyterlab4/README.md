@@ -143,9 +143,14 @@ EXT_VERSION=2.99.999 node ./configure.mjs #optional if testing with custom versi
 jlpm install
 jlpm build
 python -m build
+sudo /opt/python/${PYTHON_VERSION}/bin/pip install ./dist/workbench_jupyterlab-2.99.99-py3-none-any.whl
+pytest --jenkins
+cd ui-tests
+jlpm install
+jlpm playwright test * playwright will hang when run outside of CI, it's ok to manually end this process locally
 ```
 
-When the build is successful, this creates a `dist/` directory with `workbench_jupyterlab-2.99.999.tar.gz` and `workbench_jupyterlab-2.99.999-py3-none-any.whl`.
+When the build is successful, this creates a `dist/` directory with `workbench_jupyterlab-2.99.999.tar.gz` and `workbench_jupyterlab-2.99.999-py3-none-any.whl`, and runs the `pytest` and `playwright` tests. All tests will pass or be skipped.
 
 ## Releasing
 
