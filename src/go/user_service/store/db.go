@@ -426,6 +426,7 @@ SELECT
 	user_id,
 	shadow,
 	posix_name,
+	homedir,
 	email
 FROM
 	licensed_users`
@@ -447,7 +448,7 @@ FROM
 	for rows.Next() {
 		err = rows.Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
-			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
+			&u.UserID, &u.Password, &u.POSIXName, &u.HomeDirectory, &u.Email)
 		if err != nil {
 			return count, err
 		}

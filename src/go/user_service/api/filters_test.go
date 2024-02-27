@@ -30,8 +30,7 @@ func (s *FiltersSuite) SetUpSuite(c *check.C) {
 	err = s.store.Bootstrap()
 	c.Assert(err, check.IsNil)
 	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "999")
-	rawDb := s.store.Raw()
-	s.filter = WorkbenchFilter(rawDb)
+	s.filter = WorkbenchFilter(s.store)
 }
 
 func (s *FiltersSuite) TearDownTest(c *check.C) {
@@ -225,6 +224,7 @@ func (s *FiltersSuite) TestFilterExistingPosixUserId(c *check.C) {
 func (s *FiltersSuite) TestFilterExistingHomeDirectory(c *check.C) {
 	// Tests the creation of a new user where the requested homeDirectory is already in use
 	userJson := `{
+		"id": "1",
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user@example.com",
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
@@ -237,6 +237,7 @@ func (s *FiltersSuite) TestFilterExistingHomeDirectory(c *check.C) {
 	s.store.Insert(ctx, user)
 
 	newUserJson := `{
+		"id": "2",
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user2@example.com",
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
@@ -504,7 +505,6 @@ func (s *FiltersSuite) TestFilterRefShadowEntry(c *check.C) {
 
 func TestFilters(t *testing.T) {
 	_ = check.Suite(&FiltersSuite{})
-	check.TestingT(t)
 }
 
 func userFromJson(userJson string) *prop.Resource {
