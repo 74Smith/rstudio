@@ -1,6 +1,7 @@
 ---
 title: Step 10. Verify Kubernetes Token Configuration
 subtitle: Kubernetes plugin configuration issues
+step: 10
 description: You're unable to start new remote sessions in Kubernetes.
 ---
 {{< tier Workbench >}}

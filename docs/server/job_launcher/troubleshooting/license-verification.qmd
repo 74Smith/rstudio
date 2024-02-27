@@ -1,6 +1,7 @@
 ---
 title: Step 4. Verify License Status
 subtitle: Launcher configuration issues
+step: 4
 description: Verify that your license is authorized to use Launcher.
 ---
 {{< tier Workbench >}}

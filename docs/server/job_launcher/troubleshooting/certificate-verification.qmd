@@ -1,6 +1,7 @@
 ---
 title: Step 7. Skip Certificate Verification
 subtitle: Kubernetes plugin configuration issues
+step: 7
 description: You're unable to start new remote sessions in Kubernetes.
 ---
 {{< tier Workbench >}}

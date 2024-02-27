@@ -1,6 +1,7 @@
 ---
 title: Step 5. Verify that clocks between the rserver node and Kubernetes cluster's clocks are synced
 subtitle: Launcher configuration issues
+step: 5
 description: You're unable to start new remote sessions in Kubernetes.
 ---
 {{< tier Workbench >}}

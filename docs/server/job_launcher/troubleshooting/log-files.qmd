@@ -1,6 +1,7 @@
 ---
 title: "Step 1. Check the log files"
 subtitle: "Log files & diagnostic tools"
+step: 1
 description: "Inspect the content of the RStudio
 Server Pro service, the Launcher service, the Kubernetes plugin, and individual
 sessions log files."
