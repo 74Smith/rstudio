@@ -196,12 +196,12 @@ const char* s_vscodePortRegex = "(?:[Ss]erver listening on|Web UI available at) 
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
 boost::regex s_vscodeKeyRegex("(?:No authentication|Password is ([\\w]+)\n)");
 
-boost::mutex s_mutex;
+boost::mutex s_mutex; // controls access to both these maps keyed off of clientInitId
 std::map<std::string, boost::shared_ptr<http::AsyncConnection>> s_connectionInfoConnections;
+std::map<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages;
 
 collection::LruCache<std::string, std::string> s_sessionProxyPortCache(2000);
 collection::LruCache<std::string, SessionJobInfo> s_sessionJobInfoCache(2000);
-collection::LruCache<std::string, boost::shared_ptr<ConnectionStatus>> s_connectionStatusMessages(2000);
 collection::LruCache<std::string, std::string> s_jupyterSessionTokens(2000);
 collection::LruCache<std::string, std::string> s_vscodeSessionKeys(2000);
 
@@ -241,13 +241,33 @@ void redirectToHomePage(const boost::shared_ptr<AsyncConnectionContext>& pContex
    pContext->connection()->writeResponse();
 }
 
-void removeConnectionStatusConnection(const std::string& clientInitId)
+int removeConnectionStatusConnection(const std::string& clientInitId)
 {
+   int numRemovedConns = 0;
    LOCK_MUTEX(s_mutex)
    {
-      s_connectionInfoConnections.erase(clientInitId);
+      numRemovedConns = s_connectionInfoConnections.erase(clientInitId);
+      s_connectionStatusMessages.erase(clientInitId);
    }
    END_LOCK_MUTEX
+   return numRemovedConns;
+}
+
+void writeRetryConnectionStatus(const std::string& clientInitId,
+                                const boost::shared_ptr<http::AsyncConnection>& pConnection)
+{
+   json::Object responseObj;
+   responseObj["id"] = 0;
+   responseObj["message"] = "Launching...";
+   responseObj["retryMillis"] = 100;
+
+   json::JsonRpcResponse response;
+   response.setResult(responseObj);
+   response.setField(kEventsPending, "false");
+
+   json::setJsonRpcResponse(response, &pConnection->response());
+   pConnection->writeResponse();
+
 }
 
 void writeConnectionStatusToConnection(const std::string& clientInitId,
@@ -280,33 +300,38 @@ void emitConnectionStatusInfo(const boost::shared_ptr<AsyncConnectionContext>& p
       return;
 
    boost::shared_ptr<ConnectionStatus> pStatus;
+   boost::shared_ptr<http::AsyncConnection> pConnection;
 
-   if (s_connectionStatusMessages.get(clientInitId, &pStatus))
+   LOCK_MUTEX(s_mutex)
    {
-      if (pStatus)
+      auto statusIter = s_connectionStatusMessages.find(clientInitId);
+      if (statusIter != s_connectionStatusMessages.end())
       {
-         pStatus->setMessage(message);
+         pStatus = statusIter->second;
+         if (pStatus)
+         {
+            pStatus->setMessage(message);
+         }
+         else
+         {
+            pStatus.reset(new ConnectionStatus(message));
+         }
       }
       else
       {
          pStatus.reset(new ConnectionStatus(message));
+         s_connectionStatusMessages[clientInitId] = pStatus;
       }
-   }
-   else
-   {
-      pStatus.reset(new ConnectionStatus(message));
-      s_connectionStatusMessages.insert(clientInitId, pStatus);
-   }
 
-   boost::shared_ptr<http::AsyncConnection> pConnection;
-   LOCK_MUTEX(s_mutex)
-   {
-      auto iter = s_connectionInfoConnections.find(clientInitId);
-      if (iter != s_connectionInfoConnections.end())
+      auto connIter = s_connectionInfoConnections.find(clientInitId);
+      if (connIter != s_connectionInfoConnections.end())
       {
-         pConnection = iter->second;
-         s_connectionInfoConnections.erase(iter);
+         pConnection = connIter->second;
+         s_connectionInfoConnections.erase(connIter);
       }
+      // The empty status is a signal that client_init has just responded
+      if (message.empty() && statusIter != s_connectionStatusMessages.end())
+         s_connectionStatusMessages.erase(statusIter);
    }
    END_LOCK_MUTEX
 
@@ -1169,6 +1194,38 @@ void writeRpcError(const Error& error,
    pConnection->writeResponse();
 }
 
+bool checkConnectionStatus(const boost::shared_ptr<http::AsyncConnection>& pConnection,
+                           const std::string& clientInitId,
+                           const std::string& msgId,
+                           boost::shared_ptr<ConnectionStatus>& pStatus)
+{
+   bool hasReply = false;
+   LOCK_MUTEX(s_mutex)
+   {
+      // get the current message (if any) for the associated client_init request
+      auto iter = s_connectionStatusMessages.find(clientInitId);
+      if (iter != s_connectionStatusMessages.end())
+      {
+         pStatus = iter->second;
+
+         if (pStatus)
+         {
+            std::pair<std::string, std::string> connectionInfo = pStatus->message();
+            if (msgId != connectionInfo.first)
+                hasReply = true;
+         }
+         if (!hasReply)
+         {
+            // save this connection so that any future updates will notify the client
+            // with the connection status updates
+            s_connectionInfoConnections[clientInitId] = pConnection;
+         }
+      }
+   }
+   END_LOCK_MUTEX
+   return hasReply;
+}
+
 void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& pRequest,
                                   const boost::shared_ptr<http::AsyncConnection>& pConnection,
                                   const std::string& sessionIdentifier,
@@ -1199,33 +1256,25 @@ void handleGetJobConnectionStatus(const boost::shared_ptr<const http::Request>& 
       }
    }
 
-   // get the current message (if any) for the associated client_init request
    boost::shared_ptr<ConnectionStatus> pStatus;
-   bool replied = false;
-   if (s_connectionStatusMessages.get(clientInitId, &pStatus))
-   {
-      if (pStatus)
-      {
-         std::pair<std::string, std::string> connectionInfo = pStatus->message();
-         if (msgId != connectionInfo.first)
-         {
-            writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
-            replied = true;
-         }
-      }
-   }
-   if (!replied)
-   {
-      // save this connection so that any future updates will notify the client
-      // with the connection status updates
-      LOCK_MUTEX(s_mutex)
-      {
-         s_connectionInfoConnections[clientInitId] = pConnection;
-      }
-      END_LOCK_MUTEX
+   // If there's no immediate reply, this also adds pConnection for clientInitId
+   bool hasReply = checkConnectionStatus(pConnection, clientInitId, msgId, pStatus);
 
-      LOG_DEBUG_MESSAGE("getJobConnectionStatus - waiting for status of: " + sessionIdentifier + " clientInitId: " + clientInitId + " for user: " + username);
+   // There's a client_init pending and it's already supplied a status
+   if (hasReply)
+   {
+      writeConnectionStatusToConnection(clientInitId, pStatus, pConnection);
    }
+   // If there's no client_init pending pConnection gets stored in a table by clientInitId
+   else if (!pStatus)
+   {
+      writeRetryConnectionStatus(clientInitId, pConnection);
+
+      LOG_DEBUG_MESSAGE("No client_init found - sending retry response: " + pRequest->debugInfo());
+   }
+   // else - there is a client init pending that will send the status and remove it when it's done
+   else
+      LOG_DEBUG_MESSAGE("getJobConnectionStatus - waiting for status of: " + sessionIdentifier + " clientInitId: " + clientInitId + " for user: " + username);
 }
 
 void proxyRequestToSession(boost::shared_ptr<AsyncConnectionContext> pContext,

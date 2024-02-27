@@ -398,6 +398,18 @@
             "type": "string",
             "defaultValue": "",
             "description": "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit)."
+         },
+         {
+            "name": {"constant": "kMaxStreamsPerUser", "value": "max-streams-per-user"},
+            "type": "int",
+            "defaultValue": 3,
+            "description": "Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed."
+         },
+         {
+            "name": {"constant": "kStreamingConnectionTimeoutSeconds", "value": "streaming-connection-timeout-seconds"},
+            "type": "int",
+            "defaultValue": 300,
+            "description": "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout."
          }
       ],
       "www": [

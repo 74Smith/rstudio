@@ -26,9 +26,10 @@ class AppRoute extends React.Component {
     const resumeSession = searchParams.get('resumeSession');
     const projectId = searchParams.get('projectId');
 
-    if (window.location.search) {
-      // strip off the url search parameters now that we have parsed them
+    if (window.location.search && job === null) {
+      // strip off the url search parameters like resumeSession now that we have parsed them
       // this prevents potential navigation loops later from redirects
+      // for the job details page, leave the job query param so refresh on that page works.
       //
       // if a page performs a "go back" navigation, it will land on the homepage
       // with no search parameters, which will stop it from attempting to navigate

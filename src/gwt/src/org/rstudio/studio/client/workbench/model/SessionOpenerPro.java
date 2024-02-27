@@ -28,6 +28,7 @@ import org.rstudio.studio.client.application.model.ApplicationServerOperations;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.SessionScope;
 import org.rstudio.studio.client.common.GlobalDisplay;
+import org.rstudio.studio.client.common.Timers;
 import org.rstudio.studio.client.launcher.NotifyNoSessionJob;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
@@ -316,12 +317,8 @@ public class SessionOpenerPro extends SessionOpener
       });
    }
 
-   @Override
-   public void getJobConnectionStatus(final ServerRequestCallback<String> connectionStatusCallback)
+   private void doGetJobConnectionStatus(final ServerRequestCallback<String> connectionStatusCallback)
    {
-      if (!ApplicationAction.isLauncherSession())
-         return;
-
       pServer_.get().getJobConnectionStatus(new ServerRequestCallback<String>() {
          @Override
          public void onResponseReceived(String message)
@@ -330,8 +327,15 @@ public class SessionOpenerPro extends SessionOpener
 
             if (!message.isEmpty())
             {
+               if (numStatusRetries_ >= MAX_STATUS_RETRIES)
+               {
+                  Debug.logToConsole("Exceeded maximum retries for get_job_connection_status - giving up");
+                  return;
+               }
+               numStatusRetries_++;
+
                // keep making the request to continue getting status updates
-               pServer_.get().getJobConnectionStatus(this);
+               getJobConnectionStatus(connectionStatusCallback);
             }
          }
          @Override
@@ -340,6 +344,32 @@ public class SessionOpenerPro extends SessionOpener
             connectionStatusCallback.onError(error);
          }
       });
+   }
+
+   @Override
+   public void getJobConnectionStatus(final ServerRequestCallback<String> connectionStatusCallback)
+   {
+      if (!ApplicationAction.isLauncherSession())
+         return;
+
+      // Stop as soon as a response or error came back from client_init
+      if (!serverPro().isInitInProgress())
+         return;
+
+      /*
+       * Run this call with a delay for two reasons:
+       *   1. On the first call, need to ensure the server has received the client_init call since
+       * this api monitors the status of that operation. If they are sent at the same time, this one
+       * may arrive first and set up a tricky situation on the server.
+       *   2. If the get_job_connection_status gets load balanced to a different node than the client_init,
+       * it returns immediately. Try again in hopes of finding the client_init on another node,
+       * but not so rapidly as to cause performance problems.
+       */
+      Timers.singleShot(100, () ->
+         {
+            doGetJobConnectionStatus(connectionStatusCallback);
+         }
+      );
    }
    
    private static String appendLauncherParams(String url)
@@ -374,4 +404,7 @@ public class SessionOpenerPro extends SessionOpener
    {
       return RStudioGinjector.INSTANCE.getSession().getSessionInfo().getSessionId();
    }
+
+   private static final int MAX_STATUS_RETRIES = 10;
+   private int numStatusRetries_ = 0;
 }

@@ -92,6 +92,8 @@
 #define kLauncherSessionsContainerForwardGroups      "launcher-sessions-container-forward-groups"
 #define kRStudioProSessionsEnabled                   "rstudio-pro-sessions-enabled"
 #define kLoadBalancingEnabled                        "load-balancing-enabled"
+#define kMaxStreamsPerUser                           "max-streams-per-user"
+#define kStreamingConnectionTimeoutSeconds           "streaming-connection-timeout-seconds"
 #define kSslEnabled                                  "ssl-enabled"
 #define kSslCertificate                              "ssl-certificate"
 #define kSslCertificateKey                           "ssl-certificate-key"

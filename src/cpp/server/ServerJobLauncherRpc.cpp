@@ -73,8 +73,12 @@ namespace rpc {
 
 namespace {
 
-boost::mutex s_mutex;
+boost::mutex s_mutex;     // for dist streams and s_job*Listeners
+boost::mutex s_httpMutex; // for http streams and s_job*HttpConns
 
+unsigned int s_maxStreamsPerUser = 3; // set via kMaxStreamsPerUser option
+
+// Tracks DistEvtStream requests
 typedef std::map<std::string, rstudio::job_launcher::client::StreamHandlePtr> StreamMap;
 typedef boost::function<void(const rstudio::job_launcher::impls::JobPtr& job)> ValidateJobSuccessCallback;
 typedef boost::function<void(const core::Error & error)> ValidateJobFailureCallback;
@@ -82,6 +86,15 @@ typedef boost::function<void(const core::Error & error)> ValidateJobFailureCallb
 StreamMap s_jobStatusListeners;
 StreamMap s_jobOutputListeners;
 StreamMap s_jobResourceUtilizationListeners;
+
+// Tracks HttpStream requests
+typedef boost::shared_ptr<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>> HttpConnList;
+typedef std::map<std::string, HttpConnList> HttpConnMap;
+
+
+HttpConnMap s_jobStatusHttpConns;
+HttpConnMap s_jobOutputHttpConns;
+HttpConnMap s_jobResourceUtilizationHttpConns;
 
 std::unordered_map<std::string, std::string> s_clusterCache;
 boost::mutex s_clusterCacheMutex;
@@ -313,12 +326,11 @@ bool handleLicenseError(
 void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnection,
                        const Error& error)
 {
-   LOG_ERROR_MESSAGE("Launcher rpc error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
-
    json::setJsonRpcError(error, &pConnection->response());
 
    if (error.getCode() == rstudio::job_launcher::client::errc::InvalidStatusCode)
    {
+      LOG_ERROR_MESSAGE("Launcher rpc invalid status code error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
       // invalid status code from job launcher upstream - stamp the request status code
       // to flow error information to caller
       std::string statusCodeStr = error.getProperty("statusCode");
@@ -327,11 +339,13 @@ void onLauncherRpcError(boost::shared_ptr<core::http::AsyncConnection> pConnecti
    }
    else if (error.getCode() == rstudio::job_launcher::client::errc::ObjectNotFound)
    {
-      // not found error (maps to 404)
+      LOG_DEBUG_MESSAGE("Launcher rpc not found response: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
+      // not found error (maps to 404), e.g. getJobResourceUtilization when job is not running
       pConnection->response().setStatusCode(http::status::NotFound);
    }
    else if (!handleLicenseError(pConnection, error))
    {
+      LOG_ERROR_MESSAGE("Launcher rpc error: " + error.asString() + " for: " + pConnection->request().debugInfoFinal());
       // generic error indicating that the job launcher is not properly accessible
       // (parse errors / communication errors)
       pConnection->response().setStatusCode(http::status::ServiceUnavailable);
@@ -1777,6 +1791,120 @@ void cancelStreamListener(StreamMap& streamMap,
    END_LOCK_MUTEX
 }
 
+// Since these responses use chunked encoding, sending an empty status here to close the stream.
+void sendHttpStreamFinalResponse(boost::shared_ptr<server_core::http::ConnectionContext> pContext)
+{
+   // This will free up the launcher client's stream handle to close it's side of the connection
+   pContext->connection()->setData(boost::any());
+
+   // Since the client now will retry the connection if it's closed (after waiting a bit to keep from retrying
+   // too fast, there's no info encoded in the final message.
+   pContext->endStream();
+}
+
+
+boost::shared_ptr<server_core::http::ConnectionContext>
+    initConnectionContext(boost::shared_ptr<core::http::AsyncConnection> pConnection,
+                          const std::string& username,
+                          StreamType streamType,
+                          HttpConnMap& httpConnMap,
+                          const std::string& opName)
+{
+   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+
+   if (streamType == HttpStream)
+   {
+      boost::shared_ptr<server_core::http::ConnectionContext> pOldContext;
+      int listSize = -1;
+      LOCK_MUTEX(s_httpMutex)
+      {
+         auto mapIter = httpConnMap.find(username);
+         HttpConnList pCtxList;
+         if (mapIter == httpConnMap.end())
+         {
+            pCtxList = boost::make_shared<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>>();
+
+            httpConnMap[username] = pCtxList;
+         }
+         else
+         {
+            pCtxList = mapIter->second;
+         }
+
+         if (pCtxList->size() >= s_maxStreamsPerUser)
+         {
+            auto listIter = pCtxList->begin();
+            pOldContext = *listIter;
+            pCtxList->erase(listIter);
+         }
+         pCtxList->push_back(pContext);
+
+         listSize = pCtxList->size();
+      }
+      END_LOCK_MUTEX
+
+      if (pOldContext)
+      {
+         LOG_DEBUG_MESSAGE("Replacing stream connection: " +
+                           pOldContext->connection()->request().debugInfoFinal() +
+                           " " + std::to_string(listSize) + " streams remain for this user, with: " +
+                           pConnection->request().debugInfo());
+         sendHttpStreamFinalResponse(pOldContext);
+      }
+   }
+
+   return pContext;
+}
+
+bool removeConnectionContext(boost::shared_ptr<server_core::http::ConnectionContext> pContext,
+                             const std::string& username,
+                             StreamType streamType,
+                             HttpConnMap& httpConnMap,
+                             const std::string& opName)
+{
+   if (streamType == HttpStream)
+   {
+      bool foundInList = false;
+      int newMapSize = -1;
+      int newListSize = -1;
+
+      LOCK_MUTEX(s_httpMutex)
+      {
+         auto mapIter = httpConnMap.find(username);
+         if (mapIter != httpConnMap.end())
+         {
+            HttpConnList pCtxList = mapIter->second;
+            auto ctxIt = std::find(pCtxList->begin(), pCtxList->end(), pContext);
+            if (ctxIt != pCtxList->end())
+            {
+               pCtxList->erase(ctxIt);
+               newListSize = pCtxList->size();
+               if (newListSize == 0)
+               {
+                  httpConnMap.erase(mapIter);
+               }
+               foundInList = true;
+            }
+         }
+         newMapSize = httpConnMap.size();
+      }
+      END_LOCK_MUTEX
+
+      if (!foundInList)
+      {
+         LOG_DEBUG_MESSAGE("Streaming context not found on remove: " + opName + " request: " +
+                           pContext->connection()->request().debugInfoFinal());
+      }
+      else
+         LOG_DEBUG_MESSAGE("Removed connection context for: " + pContext->connection()->request().debugInfoFinal() +
+                           " with: " + std::to_string(newMapSize) + " remaining" + " and: " + std::to_string(newListSize) + " remaining for this user");
+      return foundInList;
+   }
+   else
+      return true;
+}
+
+
 void sendStreamOperationSuccess(boost::shared_ptr<core::http::AsyncConnection> pConnection)
 {
    json::JsonRpcResponse response;
@@ -1795,6 +1923,9 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
+      LOG_DEBUG_MESSAGE("Starting multi job status stream: " + sessionId + ":" + username + ":" +
+                        (streamType == HttpStream ? "http" : "dist"));
+
       auto onError = [=](const Error& error)
       {
          LOG_ERROR_MESSAGE("Error occurred while streaming job status");
@@ -1808,7 +1939,9 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
          }
          else
          {
-            onLauncherRpcError(pContext->connection(), error);
+            // Make sure no one already responded to this connection
+            if (removeConnectionContext(pContext, username, streamType, s_jobStatusHttpConns, "job status"))
+               onLauncherRpcError(pContext->connection(), error);
          }
       };
 
@@ -1860,6 +1993,10 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
 
             // write the job update to the chunk stream
             pContext->writeStreamResponse(payload, http::status::Ok);
+
+            // If the write detects the stream is closed, it's ok to stop tracking it
+            if (pContext->isClosed())
+               removeConnectionContext(pContext, username, streamType, s_jobStatusHttpConns, "job status");
          }
 
          return !pContext->isClosed();
@@ -1869,7 +2006,9 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
       rstudio::job_launcher::client::StreamHandlePtr pStreamHandle;
       Error error = launcherClient()->getJobsStatus(username, onJobStatus, onError, &pStreamHandle);
       if (error)
+      {
          onError(error);
+      }
 
       if (streamType == DistEvtStream)
       {
@@ -1902,6 +2041,10 @@ void startMultiJobStatusStream(boost::shared_ptr<server_core::http::ConnectionCo
       pContext->setConnectionClosedCallback(
          [=]()
          {
+            if (removeConnectionContext(pContext, username, streamType, s_jobStatusHttpConns, "job status"))
+               LOG_DEBUG_MESSAGE("Client closed jobs stream for: " + pContext->connection()->request().debugInfoFinal());
+            else
+               LOG_DEBUG_MESSAGE("Connection timed out for job stream: " + pContext->connection()->request().debugInfoFinal());
             // dispose of the launcher stream to clean up the connection
             pContext->connection()->setData(boost::any());
          });
@@ -1927,20 +2070,25 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
 
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
+      LOG_DEBUG_MESSAGE("Starting job status stream: " + sessionId + ":" + jobId + ":" + username + ":" +
+                        (streamType == HttpStream ? "http" : "dist"));
+
       auto onError = [=](const Error& error)
       {
-         LOG_ERROR_MESSAGE("Error occurred while streaming job status");
-
          if (pSentSuccess->load())
          {
-            LOG_ERROR(error);
+            Error newError = error;
+            newError.addProperty("description", "failed to start job status stream - retrying");
+            LOG_ERROR(newError);
 
             // retry the stream
             pBackoff->next();
          }
          else
          {
-            onLauncherRpcError(pContext->connection(), error);
+            // Make sure no one already responded to this connection
+            if (removeConnectionContext(pContext, username, streamType, s_jobStatusHttpConns, "job status single"))
+               onLauncherRpcError(pContext->connection(), error);
          }
       };
 
@@ -1976,6 +2124,10 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
          {
             // write the job status update to the chunk stream
             pContext->writeStreamResponse(payload, http::status::Ok);
+
+            // If the write detects the stream is closed, it's ok to stop tracking it
+            if (pContext->isClosed())
+               removeConnectionContext(pContext, username, streamType, s_jobStatusHttpConns, "job status single");
          }
 
          return !pContext->isClosed();
@@ -2018,6 +2170,10 @@ void startSingleJobStatusStream(boost::shared_ptr<server_core::http::ConnectionC
       pContext->setConnectionClosedCallback(
          [=]()
          {
+            if (removeConnectionContext(pContext, username, streamType, s_jobStatusHttpConns, "job status single"))
+               LOG_DEBUG_MESSAGE("Client side closed single job stream: " + pContext->connection()->request().debugInfoFinal());
+            else
+               LOG_DEBUG_MESSAGE("Connection timed out for single job stream: " + pContext->connection()->request().debugInfoFinal());
             // dispose of the launcher stream to clean up the connection
             pContext->connection()->setData(boost::any());
          });
@@ -2050,8 +2206,8 @@ void startJobStatusStream(const std::string& username,
    }
 
    // start a new connection context
-   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
-   
+   auto pContext = initConnectionContext(pConnection, username, streamType, s_jobStatusHttpConns, "job status");
+
    if (!jobId.empty() && jobId != "*")
    {
       startSingleJobStatusStream(pContext, sessionId, jobId, username, streamType);
@@ -2123,17 +2279,20 @@ void startJobOutputStream(const std::string& username,
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    // start a new connection context
-   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+   auto pContext = initConnectionContext(pConnection, username, streamType, s_jobOutputHttpConns, "job output");
 
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
+      LOG_DEBUG_MESSAGE("Starting output stream for: " + pContext->connection()->request().debugInfo());
+
       auto onError = [=](const Error& error)
       {
-         LOG_ERROR_MESSAGE("Error occurred while streaming job output");
-
          if (pSentSuccess->load())
          {
-            LOG_ERROR(error);
+            Error newError = error;
+            newError.addProperty("op", "Interrupted output_stream - retrying");
+
+            LOG_ERROR(newError);
 
             // retry the stream
             pBackoff->next();
@@ -2185,6 +2344,10 @@ void startJobOutputStream(const std::string& username,
          else if (streamType == HttpStream)
          {
             pContext->writeStreamResponse(payload, http::status::Ok);
+
+            if (pContext->isClosed()) {
+               removeConnectionContext(pContext, username, streamType, s_jobOutputHttpConns, "job output");
+            }
          }
 
          return !cancel && !pContext->isClosed();
@@ -2217,6 +2380,10 @@ void startJobOutputStream(const std::string& username,
       pContext->setConnectionClosedCallback(
          [=]()
          {
+            if (removeConnectionContext(pContext, username, streamType, s_jobOutputHttpConns, "job output"))
+               LOG_DEBUG_MESSAGE("Client closed job output stream for: " + pContext->connection()->request().debugInfoFinal());
+            else
+               LOG_DEBUG_MESSAGE("Connection timed out for job output stream: " + pContext->connection()->request().debugInfoFinal());
             // dispose of the launcher stream to clean up the connection
             pContext->connection()->setData(boost::any());
          });
@@ -2251,14 +2418,12 @@ void startJobResourceUtilizationStream(const std::string& username,
    boost::shared_ptr<std::atomic_bool> pSentSuccess = boost::make_shared<std::atomic_bool>(false);
 
    // start a new connection context
-   auto pContext = boost::make_shared<server_core::http::ConnectionContext>(pConnection);
+   auto pContext = initConnectionContext(pConnection, username, streamType, s_jobResourceUtilizationHttpConns, "job resource util");
 
    auto startStream = [=](ExponentialBackoffPtr pBackoff)
    {
       auto onError = [=](const Error& error)
       {
-         LOG_ERROR_MESSAGE("Error occurred while streaming job status");
-
          if (pSentSuccess->load())
          {
             LOG_ERROR(error);
@@ -2300,6 +2465,9 @@ void startJobResourceUtilizationStream(const std::string& username,
          else
          {
             pContext->writeStreamResponse(payload, http::status::Ok);
+
+            if (pContext->isClosed())
+               removeConnectionContext(pContext, username, streamType, s_jobResourceUtilizationHttpConns, "job resource util");
          }
 
          return !cancel && !pContext->isClosed();
@@ -2342,6 +2510,10 @@ void startJobResourceUtilizationStream(const std::string& username,
       pContext->setConnectionClosedCallback(
          [=]()
          {
+            if (removeConnectionContext(pContext, username, streamType, s_jobResourceUtilizationHttpConns, "job resource util"))
+               LOG_DEBUG_MESSAGE("Client closed resource util stream for: " + pContext->connection()->request().debugInfoFinal());
+            else
+               LOG_DEBUG_MESSAGE("Connection timed out for resource util stream: " + pContext->connection()->request().debugInfoFinal());
             // dispose of the launcher stream to clean up the connection
             pContext->connection()->setData(boost::any());
          });
@@ -2377,6 +2549,8 @@ void getSessionResourceUtilization(const std::string& username,
 
    auto onResourceOutput = [=](const json::Object& resourceUtil)
    {
+      LOG_DEBUG_MESSAGE("Sending session resource response: " + resourceUtil.writeFormatted());
+
       pConnection->response().setBody(resourceUtil.write());
       pConnection->writeResponse();
 
@@ -2389,6 +2563,8 @@ void getSessionResourceUtilization(const std::string& username,
    error = launcherClient()->getSessionJob(sessionId, requestUsername, false, false,
     [=](const rstudio::job_launcher::impls::JobPtr& pJob)
     {
+       LOG_DEBUG_MESSAGE("Getting job resource response for: " + sessionId);
+
        // start the stream
        Error error = launcherClient()->getJobResourceUtilization(pJob->id, requestUsername, onResourceOutput, onError);
        if (error)
@@ -2475,6 +2651,66 @@ void getSessionPassword(const std::string& username, boost::shared_ptr<core::htt
    }
    json::setJsonRpcResponse(response, &pConnection->response());
    pConnection->writeResponse();
+}
+
+int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, int& numCulled)
+{
+   std::vector<boost::shared_ptr<server_core::http::ConnectionContext>> toRemoveList;
+
+   int timeoutSecs = getServerIntOption(kStreamingConnectionTimeoutSeconds, 300);
+
+   int size = 0;
+   int total = 0;
+   LOCK_MUTEX(s_httpMutex)
+   {
+      size = httpConnMap.size();
+      if (size == 0)
+      {
+         return 0;
+      }
+
+      boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
+
+      for (auto mapIter = httpConnMap.begin(); mapIter != httpConnMap.end() ; )
+      {
+         bool mapEntRemoved = false;
+         //const std::string& username = mapIter->first;
+         HttpConnList pCtxList = mapIter->second;
+         for (auto listIter = pCtxList->begin(); listIter != pCtxList->end(); )
+         {
+            boost::shared_ptr<server_core::http::ConnectionContext> connectionContext = *listIter;
+            boost::posix_time::time_duration streamDuration = now - connectionContext->connection()->request().startTime();
+            if (streamDuration.seconds() > timeoutSecs)
+            {
+               toRemoveList.push_back(connectionContext);
+               pCtxList->erase(listIter);
+               numCulled++;
+
+               if (pCtxList->size() == 0)
+               {
+                  mapIter = httpConnMap.erase(mapIter);
+                  mapEntRemoved = true;
+               }
+            }
+            else
+            {
+               ++listIter;
+               total++;
+            }
+         }
+         if (!mapEntRemoved)
+            ++mapIter;
+      }
+   }
+   END_LOCK_MUTEX
+
+   for (boost::shared_ptr<server_core::http::ConnectionContext> pToRemove : toRemoveList)
+   {
+      LOG_DEBUG_MESSAGE("Closing idle: " + opName + " stream connection: " + pToRemove->connection()->request().debugInfoFinal());
+
+      sendHttpStreamFinalResponse(pToRemove);
+   }
+   return total;
 }
 
 } // anonymous namespace
@@ -2625,7 +2861,26 @@ Error initialize()
    session_rpc::addHttpProxyHandler("/job_launcher_rpc/test",
                                     boost::bind(&sendStreamOperationSuccess, _2));
 
+   s_maxStreamsPerUser = getServerIntOption(kMaxStreamsPerUser, 3);
+
    return Success();
+}
+
+bool deleteStaleStreams()
+{
+   int numStatusCulled = 0, numOutputCulled = 0, numResourceCulled = 0;
+
+   int numStatusTotal = doDeleteStaleStreams(s_jobStatusHttpConns, "job status", numStatusCulled);
+   int numOutputTotal = doDeleteStaleStreams(s_jobOutputHttpConns, "job output", numOutputCulled);
+   int numResourceTotal = doDeleteStaleStreams(s_jobResourceUtilizationHttpConns, "job resource util", numResourceCulled);
+
+   if (numStatusTotal || numOutputTotal || numResourceTotal || numStatusCulled || numOutputCulled || numResourceCulled)
+      LOG_DEBUG_MESSAGE("Http stream connections: closed/total for: job status: " +
+                        std::to_string(numStatusCulled) + "/" + std::to_string(numStatusTotal) +
+                        ", job output: " + std::to_string(numOutputCulled) + "/" + std::to_string(numOutputTotal) +
+                        ", resource util: " + std::to_string(numResourceCulled) + "/" + std::to_string(numResourceTotal));
+
+   return true;
 }
 
 } // namespace rpc
