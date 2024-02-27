@@ -1513,7 +1513,6 @@ export default class HomepageClient extends EventTarget {
 
     if (this.inProgressOp || this.haltPolling) {
       window.clearTimeout(this.retryTimer);
-      console.log(new Date().toUTCString() + '- Cancelling model return because of in progress op');
       return;
     }
 

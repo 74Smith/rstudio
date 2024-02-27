@@ -77,7 +77,7 @@ export default class HttpStream<Type> {
          const pos = result.indexOf('\n');
          if (pos < 0) {
            // streaming RPC may have returned a JSON error
-           if (result.length > 2 && result[0] == '{') {
+           if (result.length > 2 && result[0] === '{') {
              this.close();
              try {
                const errorOuter = JSON.parse(result);
@@ -166,7 +166,7 @@ export default class HttpStream<Type> {
    }
 
    private checkIdleTimeout(): boolean {
-     if (this.lastUpdateTime != 0) {
+     if (this.lastUpdateTime !== 0) {
        const delta = Date.now() - this.lastUpdateTime;
        if (delta > this.idleTimeout) {
          this.close(); // This will call closeCallback if set
@@ -177,7 +177,7 @@ export default class HttpStream<Type> {
    }
 
    public setIdleTimeout(timeoutMillis: number) {
-     if (this.idleTimeout == timeoutMillis)
+     if (this.idleTimeout === timeoutMillis)
        return;
 
      this.idleTimeout = timeoutMillis;
