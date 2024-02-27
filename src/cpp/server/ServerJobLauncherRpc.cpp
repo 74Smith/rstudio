@@ -88,7 +88,9 @@ StreamMap s_jobOutputListeners;
 StreamMap s_jobResourceUtilizationListeners;
 
 // Tracks HttpStream requests
-typedef std::map<std::string, boost::shared_ptr<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>>> HttpConnMap;
+typedef boost::shared_ptr<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>> HttpConnList;
+typedef std::map<std::string, HttpConnList> HttpConnMap;
+
 
 HttpConnMap s_jobStatusHttpConns;
 HttpConnMap s_jobOutputHttpConns;
@@ -1817,7 +1819,7 @@ boost::shared_ptr<server_core::http::ConnectionContext>
       LOCK_MUTEX(s_httpMutex)
       {
          auto mapIter = httpConnMap.find(username);
-         boost::shared_ptr<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>> pCtxList;
+         HttpConnList pCtxList;
          if (mapIter == httpConnMap.end())
          {
             pCtxList = boost::make_shared<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>>();
@@ -1871,7 +1873,7 @@ bool removeConnectionContext(boost::shared_ptr<server_core::http::ConnectionCont
          auto mapIter = httpConnMap.find(username);
          if (mapIter != httpConnMap.end())
          {
-            boost::shared_ptr<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>> pCtxList = mapIter->second;
+            HttpConnList pCtxList = mapIter->second;
             auto ctxIt = std::find(pCtxList->begin(), pCtxList->end(), pContext);
             if (ctxIt != pCtxList->end())
             {
@@ -2673,7 +2675,7 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
       {
          bool mapEntRemoved = false;
          //const std::string& username = mapIter->first;
-         boost::shared_ptr<std::vector<boost::shared_ptr<server_core::http::ConnectionContext>>> pCtxList = mapIter->second;
+         HttpConnList pCtxList = mapIter->second;
          for (auto listIter = pCtxList->begin(); listIter != pCtxList->end(); )
          {
             boost::shared_ptr<server_core::http::ConnectionContext> connectionContext = *listIter;
