@@ -276,7 +276,7 @@ export default class HomepageClient extends EventTarget {
           this.cancelJobStreams();
         } else {
           // Don't poll for the job details page when the callback is not set
-          if (this.callback != null) {
+          if (this.callback !== null) {
             this.startStatusStream();
             this.poll(this.timestamp, true);
           }
@@ -643,8 +643,8 @@ export default class HomepageClient extends EventTarget {
    */
   public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void, closeCallback: () => void) {
     if (this.jobOutputStreamId !== null) {
-      if (this.jobOutputStream != null) {
-        if (this.jobOutputStreamId != jobId) {
+      if (this.jobOutputStream !== null) {
+        if (this.jobOutputStreamId !== jobId) {
           this.jobOutputStream.close();
           this.jobOutputStream = null;
           this.jobOutputStreamId = null;
@@ -704,7 +704,7 @@ export default class HomepageClient extends EventTarget {
   }
 
   public setOutputStreamIdleTimeout(idleMillis : number) {
-    if (this.jobOutputStream != null)
+    if (this.jobOutputStream !== null)
       this.jobOutputStream.setIdleTimeout(idleMillis);
   }
 
@@ -760,8 +760,8 @@ export default class HomepageClient extends EventTarget {
    */
   public startJobStatusStream(jobId: string, callback: ((update: IJobStatusUpdate) => void) | null) {
     if (this.jobStatusStreamId !== null) {
-      if (this.jobStatusStream != null && this.jobStatusStream.isStreaming()) {
-        if (this.jobStatusStreamId != jobId) {
+      if (this.jobStatusStream !== null && this.jobStatusStream.isStreaming()) {
+        if (this.jobStatusStreamId !== jobId) {
           this.jobStatusStream.close();
           this.jobStatusStream = null;
           this.jobStatusStreamId = null;
@@ -854,8 +854,8 @@ export default class HomepageClient extends EventTarget {
     callback: ((update: IJobResourceUtilization) => void) | null
   ) {
     if (this.jobResourceStreamId !== null) {
-      if (this.jobResourceStream != null && this.jobResourceStream.isStreaming()) {
-        if (this.jobResourceStreamId != jobId) {
+      if (this.jobResourceStream !== null && this.jobResourceStream.isStreaming()) {
+        if (this.jobResourceStreamId !== jobId) {
           this.jobResourceStream.close();
           this.jobResourceStream = null;
           this.jobResourceStreamId = null;
@@ -1707,15 +1707,15 @@ export default class HomepageClient extends EventTarget {
 
   // Leave the jobIds in place but stop streaming for when we go invisible
   private cancelJobStreams() {
-    if (this.jobStatusStream != null) {
+    if (this.jobStatusStream !== null) {
       this.jobStatusStream.close();
       this.jobStatusStream = null;
     }
-    if (this.jobResourceStream != null) {
+    if (this.jobResourceStream !== null) {
       this.jobResourceStream.close();
       this.jobResourceStream = null;
     }
-    if (this.jobOutputStream != null) {
+    if (this.jobOutputStream !== null) {
       this.jobOutputStream.close();
       this.jobOutputStream = null;
     }
