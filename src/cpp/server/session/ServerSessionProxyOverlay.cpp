@@ -1139,8 +1139,8 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
    ExponentialBackoffPtr exponentialBackoff =
          boost::make_shared<ExponentialBackoff>(pContext->connection()->ioService(),
-                                                boost::posix_time::milliseconds(50),
-                                                boost::posix_time::milliseconds(25000),
+                                                boost::posix_time::milliseconds(200),
+                                                boost::posix_time::seconds(getServerIntOption(kLauncherSessionsProxyTimeoutSeconds, 25)),
                                                 fetchEndpoints);
 
    exponentialBackoff->next();
@@ -1498,7 +1498,7 @@ void getLauncherSessionJobInfo(const std::string& sessionId,
    ExponentialBackoffPtr exponentialBackoff =
          boost::make_shared<ExponentialBackoff>(server::server()->ioService(),
                                                 boost::posix_time::milliseconds(500),
-                                                boost::posix_time::milliseconds(8000),
+                                                boost::posix_time::seconds(getServerIntOption(kLauncherSessionsProxyTimeoutSeconds, 25)),
                                                 fetchSessionJobInfo);
 
    exponentialBackoff->next();

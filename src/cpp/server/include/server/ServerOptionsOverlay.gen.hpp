@@ -84,6 +84,7 @@
 #define kLauncherSessionsContainerRunAsRoot          "launcher-sessions-container-run-as-root"
 #define kLauncherSessionsCreateContainerUser         "launcher-sessions-create-container-user"
 #define kLauncherSessionsConnectionTimeoutSeconds    "launcher-sessions-connection-timeout-seconds"
+#define kLauncherSessionsProxyTimeoutSeconds         "launcher-sessions-proxy-timeout-seconds"
 #define kLauncherSessionsClusters                    "launcher-sessions-clusters"
 #define kLauncherAdhocJobsClusters                   "launcher-adhoc-clusters"
 #define kLauncherSessionsContainerImages             "launcher-sessions-container-images"
