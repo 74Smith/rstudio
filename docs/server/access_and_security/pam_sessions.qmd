@@ -173,7 +173,7 @@ Managing Kerberos tickets in this manner requires:
 PAM sessions can be used in conjunction with SSSD and the [`pam_sss.so`](https://linux.die.net/man/8/pam_sss) module to grant Kerberos tickets for IDE sessions. Installation of these components varies depending on the platform. Additionally, other third-party PAM modules that grant Kerberos tickets can be made to work in the same general way, but this is out of the scope of this guide.
 
 ::: {.callout-note}
-In addition to the examples shown below, additional configuration entries for PAM sessions may be required for PAM sessions with Kerberos to be successful.
+Sometimes, additional configuration entries for PAM sessions may be required to be appended to the examples (shown below) for PAM sessions with Kerberos to be successful. However, the defaults created by OS tools are typically sufficient.
 :::
 
 As a prerequisite, you need entries similar to the following in your `rserver.conf` settings:
