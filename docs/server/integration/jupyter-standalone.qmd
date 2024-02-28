@@ -13,7 +13,7 @@ Jupyter Notebook and JupyterLab sessions on a single node without the use of an
 external resource manager.
 
 :::{.callout-important}
-As of the 2023.12.1 release, Posit Workbench supports Jupyter Lab 2.x and 3.x which are compatible with [supported versions of Python](https://devguide.python.org/versions/), with the exception of Python 3.12.
+Posit Workbench supports Jupyter Lab 2.x and 3.x which are compatible with [supported versions of Python](https://devguide.python.org/versions/), with the exception of Python 3.12.
 
 There are known issues when installing the full dependency tree for JupyterLab versions below 4.x in Python 3.12 at this time. As such, we do not expect JupyterLab 2.x or 3.x to work on Python 3.12. Posit Workbench will support JupyterLab 4.0 in a future release.
 
