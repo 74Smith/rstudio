@@ -30,7 +30,7 @@ Additional information on the supported versions is available in the [Jupyter ve
 :::{.callout-warning}
 ## Caution
 
-The procedures below have been tested against Python version `{{< var pythonversion >}}`. Python 3.12 does not support `jupyterlab <4.0`, so we recommend keeping your Python version below 3.12 since the following procedures will not work otherwise.
+The procedures below have been tested against Python version `{{< var pythonversion >}}`. Python 3.12 does not support `jupyterlab <4.0`, so you must keep your Python version below 3.12.
 :::
 
 - Use the [Install Python](../python/installing_python.qmd) steps to install the
