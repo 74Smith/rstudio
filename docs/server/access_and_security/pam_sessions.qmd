@@ -42,7 +42,7 @@ PAM sessions work slightly differently depending on how Posit Workbench is confi
 
 - When the Job Launcher is disabled (and consequently all IDEs except RStudio Pro), each RStudio Pro session will start its own PAM session, as will the user's home page. This configuration was the default in older versions of Workbench that did not support other IDEs, and is consistent with using PAM sessions for user provisioning and for filesystem-bound operations like remote mounts or Kerberos. In addition, when an Rstudio Pro session is forced to suspend by an administrator in this setup, it will also *close* its PAM session. This can be accomplished in one of two ways:
 
-  - Navigate to the[Administrative Dashboard](../server_management/administrative_dashboard.qmd). From the **Sessions** page, click the **Suspend** button.
+  - Navigate to the [Administrative Dashboard](../server_management/administrative_dashboard.qmd). From the **Sessions** page, click the **Suspend** button.
   - By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending sessions](../server_management/core_administrative_tasks.qmd#suspending-sessions).
 
 ::: {callout-note}
