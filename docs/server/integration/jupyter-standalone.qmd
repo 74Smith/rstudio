@@ -19,7 +19,6 @@ There are known issues when installing the full dependency tree for JupyterLab v
 
 To track progress on JupyterLab’s compatability for Python 3.12 please see:
 
-- https://github.com/jupyter-server/jupyter_server/pull/1282
 - https://github.com/jupyterlab/jupyterlab/issues/14507
 - https://github.com/jupyterlab/jupyterlab/issues/15332
 
