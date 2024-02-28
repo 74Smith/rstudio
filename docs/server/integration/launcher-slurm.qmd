@@ -3,8 +3,6 @@ title: Integrating with Slurm
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
-## Overview
-
 These steps describe how to integrate Posit Workbench with Launcher and
 Slurm.
 
@@ -12,7 +10,7 @@ In this configuration, the Workbench and Launcher services are
 installed to one node in the Slurm cluster, and the Workbench Session
 Components are installed on all other Slurm nodes.
 
-## Prerequisites
+## Requirements
 
 - An existing Slurm cluster
 - Supported versions of Slurm are:

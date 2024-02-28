@@ -3,13 +3,11 @@ title: "Using Multiple Python Versions and Environments with Posit Workbench and
 ---
 {{< tier Workbench >}}
 
-## Overview
-
 Posit Workbench includes the ability to use Jupyter Notebooks and JupyterLab.
 
 In addition to the Python version and environment that is used in the Posit Workbench configuration, you can configure additional Python versions and environments using the following steps.
 
-## Prerequisites
+## Requirements
 
 - Posit Workbench version `2021.09.4` or higher:
   - configured with Jupyter *and* 

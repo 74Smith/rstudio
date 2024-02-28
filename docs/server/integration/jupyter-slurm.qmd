@@ -3,11 +3,9 @@ title: "Integrating Posit Workbench with Jupyter Notebook, Launcher, and Slurm"
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
-## Overview
-
 These steps describe how to integrate Posit Workbench with Jupyter Notebook running with Posit Launcher and Slurm.
 
-## Prerequisites
+## Requirements
 
 This integration is intended to be performed on top of an installation of Workbench that has already been [configured with Launcher and Slurm](https://docs.posit.co/rsw/integration/launcher-slurm/).
 
