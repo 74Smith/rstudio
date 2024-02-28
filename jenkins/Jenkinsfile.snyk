@@ -24,7 +24,7 @@ pipeline {
       stage('Load Utils') {
         steps {
           script {
-            utils = load "${env.WORKSPACE}/utils.groovy"
+            utils = load "${env.WORKSPACE}/jenkins/utils.groovy"
             RSTUDIO_VERSION_FLOWER = utils.getFlower()
             BASE_IMAGE = "jenkins/ide:pro-jammy-x86_64-${RSTUDIO_VERSION_FLOWER}"
           }
