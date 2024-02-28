@@ -415,6 +415,14 @@ Specifies the connection timeout in seconds to use when establishing a connectio
 Type: int  
 Default: `3  `
   
+#### **launcher-sessions-proxy-timeout-seconds** 
+{{< tier Workbench >}}
+  
+Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.  
+  
+Type: int  
+Default: `25  `
+  
 #### **launcher-sessions-clusters** 
 {{< tier Workbench >}}
   
