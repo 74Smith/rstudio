@@ -352,6 +352,12 @@
             "description": "Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session."
          },
          {
+            "name": {"constant": "kLauncherSessionsProxyTimeoutSeconds", "value": "launcher-sessions-proxy-timeout-seconds"},
+            "type": "int",
+            "defaultValue": 25,
+            "description": "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request."
+         },
+         {
             "name": {"constant": "kLauncherSessionsClusters", "value": "launcher-sessions-clusters"},
             "type": "string",
             "defaultValue": "",

@@ -192,6 +192,9 @@ void Options::addOverlayOptions(
       (kLauncherSessionsConnectionTimeoutSeconds,
       value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])->default_value("3"),
       "Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session.")
+      (kLauncherSessionsProxyTimeoutSeconds,
+      value<std::string>(&overlayOptions_[kLauncherSessionsProxyTimeoutSeconds])->default_value("25"),
+      "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.")
       (kLauncherSessionsClusters,
       value<std::string>(&overlayOptions_[kLauncherSessionsClusters])->default_value(""),
       "Specifies a comma-separated list of available clusters for launching interactive sessions (or all Launcher clusters if empty).")
