@@ -25,7 +25,6 @@ To preview/test variables locally:
 
 1. Copy `_variables.yml.ini` to `_variables.yml`.
 2. Serve the project locally and review variables throughout the guide.
-3. Once testing is complete, delete the `_variables.yml` file before pushing up changes to `remote`.
 
 ## <a id="test-local"></a>Testing the CI build process locally
 
