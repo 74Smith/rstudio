@@ -24,7 +24,23 @@ After making your changes, it is recommended that you [test the build locally](#
 To preview/test variables locally:
 
 1. Copy `_variables.yml.ini` to `_variables.yml`.
-2. Serve the project locally and review variables throughout the guide.
+2. In the `_variables.yml` file, place the variable definitions with the value(s) that you want to preview. For example, replace:
+
+   ```shell
+   version: ${CPACK_PACKAGE_VERSION}
+   buildType: ${RSTUDIO_BUILD_TYPE}
+   revision: ${CPACK_DOCS_REVISION}
+   ```
+
+    with
+
+    ```shell
+    version: 2024.04.0
+    buildType: dev
+    revision: 9999
+    ```
+
+3. Serve the project locally and review variables throughout the guide.
 
 ## <a id="test-local"></a>Testing the CI build process locally
 
@@ -44,7 +60,7 @@ RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2023 RSTUDIO_VERSION_MINOR=09 RSTUD
 
 Note that the `cmake` command needs to be run in the `docs/server` folder.
 
-This command populates the version number that appears in the final docs. 
+This command populates the version number that appears in the final docs.
 Feel free to change the various `RSTUDIO_*` variables.
 The final version number will be made from these variables and will show up in `_variables.yml` and `_quarto.yml`.
 
