@@ -248,7 +248,7 @@ rm -f ./rsp-session-centos7-2023.12.1-402.pro1-x86_64.tar.gz
 ## Ubuntu 22
 
 ``` {.bash}
-sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser1-dev rrdtool
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser1-dev libpq5 rrdtool
 
 curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-2023.12.1-402.pro1-amd64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
@@ -261,7 +261,7 @@ rm -f ./rsp-session-jammy-2023.12.1-402.pro1-amd64.tar.gz
 ## Ubuntu 20 / Debian 10/11
 
 ``` {.bash}
-sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser libuser1-dev rrdtool
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser libuser1-dev libpq5 rrdtool
 
 curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-2023.12.1-402.pro1-amd64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
@@ -274,7 +274,7 @@ rm -f ./rsp-session-focal-2023.12.1-402.pro1-amd64.tar.gz
 ## SUSE 15 SP4 / openSUSE 15.4
 
 ``` {.bash}
-zypper install curl libsqlite3-0 
+zypper install curl libsqlite3-0 libpq5
 curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-2023.12.1-402.pro1-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
 sudo tar -zxvf ./rsp-session-opensuse15-2023.12.1-402.pro1-x86_64.tar.gz -C /usr/lib/rstudio-server/
