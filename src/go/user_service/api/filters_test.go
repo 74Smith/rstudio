@@ -8,7 +8,6 @@ import (
 	"os/exec"
 	"os/user"
 	"strconv"
-	"testing"
 
 	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
@@ -248,15 +247,6 @@ func (s *FiltersSuite) TestFilterExistingHomeDirectory(c *check.C) {
 	err := s.filter.Filter(ctx, newUser)
 	c.Assert(err, check.NotNil)
 }
-
-// Other tests:
-// Filter:
-// - User's shadow entry is generated correctly from password
-// FilterRef:
-// - Duplicate posix username on update (either local user or database, check both)
-// - Duplicate posix user id on update (either local user or database, check both)
-// - Duplicate home directory on update
-// - User's shadow entry is updated correctly from password
 
 func (s *FiltersSuite) TestFilterShadowEntry(c *check.C) {
 	// Tests that the shadow entry is generated correctly from the password
@@ -501,10 +491,6 @@ func (s *FiltersSuite) TestFilterRefShadowEntry(c *check.C) {
 	c.Assert(err, check.IsNil)
 
 	c.Assert(newUser.Navigator().Dot(store.UserExtURI).Dot("shadowPassword").Current().Raw().(string), check.Not(check.Equals), existingShadowPassword)
-}
-
-func TestFilters(t *testing.T) {
-	_ = check.Suite(&FiltersSuite{})
 }
 
 func userFromJson(userJson string) *prop.Resource {
