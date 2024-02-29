@@ -3,8 +3,6 @@ title: Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Serv
 ---
 {{< tier Workbench >}}
 
-## Overview
-
 These steps describe how to integrate Jupyter Notebook and Jupyterlab with Posit Workbench
 running on a single server.
 
@@ -12,17 +10,37 @@ This integration makes use of the Launcher in Workbench to spawn
 Jupyter Notebook and JupyterLab sessions on a single node without the use of an
 external resource manager.
 
+:::{.callout-important}
+Posit Workbench supports Jupyter Lab 2.x and 3.x which are compatible with [supported versions of Python](https://devguide.python.org/versions/), with the exception of Python 3.12.
+
+There are known issues when installing the full dependency tree for JupyterLab versions below 4.x in Python 3.12 at this time. As such, we do not expect JupyterLab 2.x or 3.x to work on Python 3.12. Posit Workbench will support JupyterLab 4.0 in a future release.
+
+To track progress on JupyterLab’s compatability for Python 3.12 please see:
+
+- https://github.com/jupyterlab/jupyterlab/issues/14507
+- https://github.com/jupyterlab/jupyterlab/issues/15332
+
+Additional information on the supported versions is available in the [Jupyter versions](../jupyter_sessions/configuration.html#jupyter-versions) section.
+:::
+
 ## Step 1. Install Python {#1-install-python}
+
+:::{.callout-warning}
+## Caution
+
+The procedures below have been tested against Python version `{{< var pythonversion >}}`. Python 3.12 does not support `jupyterlab <4.0`, so you must keep your Python version below 3.12.
+:::
 
 - Use the [Install Python](../python/installing_python.qmd) steps to install the
   following on the server:
     - Python, `pip`
 
-:::{.callout-note}
-Our recommended installation instructions for Python allow you to make
-multiple versions of Python available and avoid replacing existing versions
-of Python when updating system packages.
-:::
+      :::{.callout-note}
+      Our recommended installation instructions for Python allow you to make
+      multiple versions of Python available and avoid replacing existing versions
+      of Python when updating system packages.
+      :::
+
 
 ## Step 2. Install Jupyter Notebook, JupyterLab, and Python packages {#2-install-jupyter-notebook-jupyterlab-and-python-packages}
 
