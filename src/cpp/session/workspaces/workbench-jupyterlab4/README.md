@@ -143,7 +143,7 @@ EXT_VERSION=2.99.999 node ./configure.mjs #optional if testing with custom versi
 jlpm install
 jlpm build
 python -m build
-sudo /opt/python/${PYTHON_VERSION}/bin/pip install ./dist/workbench_jupyterlab-2.99.99-py3-none-any.whl
+pip install ./dist/workbench_jupyterlab-2.99.99-py3-none-any.whl
 pytest --jenkins
 cd ui-tests
 jlpm install

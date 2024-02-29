@@ -61,6 +61,7 @@
     "@jupyterlab/ui-components": "^4.0.11",
     "@lumino/signaling": "^2.0.0",
     "@lumino/widgets": "^2.0.1",
+    "ip": "2.0.1",
     "npm": "^10.4.0",
     "react": "^18.2.0"
   },
