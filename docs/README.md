@@ -2,22 +2,45 @@
 
 ## <a id="preview-local"></a>Preview the docs locally
 
-1. [Install Quarto](https://quarto.org/docs/getting-started/installation.html). 
+1. [Install Quarto](https://quarto.org/docs/getting-started/installation.html).
     * Download the CLI [here](https://github.com/quarto-dev/quarto-cli/releases/latest)
     * Install the Quarto R Package with `install.packages("quarto")`
 2. Clone [rstudio-pro](https://github.com/rstudio/rstudio-pro)
 3. Open up `rstudio-pro/docs/server` in your favorite IDE (or `rstudio-pro/docs/desktop` to work on the desktop admin guide). 
     * There is an Rproj file in `rstudio-pro/docs/server` and in `rstudio-pro/docs/desktop`. Also, the daily build of RStudio has nice support for developing in Quarto.
-4. Serve the project. 
+4. Serve the project.
     * From RStudio, enter `quarto::quarto_preview()`
     * From the command line, `quarto preview` from within the `rstudio-pro/docs/server` or `rstudio-pro/docs/desktop` directory
 
-This will serve the site to your web browser. Quarto will detect when you make changes to any of the `qmd` files and rerender that page. 
-An exception to this is if the page contains code - Quarto will not rerender this during `quarto serve`. 
-You need to render it manually with `quarto render file_name.qmd` (on the command line) or `quarto_render("file_name.qmd")` (in R). 
+This will serve the site to your web browser. Quarto will detect when you make changes to any of the `qmd` files and rerender that page.
+An exception to this is if the page contains code - Quarto will not rerender this during `quarto serve`.
+You need to render it manually with `quarto render file_name.qmd` (on the command line) or `quarto_render("file_name.qmd")` (in R).
 Note that you **do not** need to stop the server while doing this.
 
 After making your changes, it is recommended that you [test the build locally](#test-local) and visually inspect the results (either in the `_site` directory or the resulting `rstudio-server-pro*zip` folder) to make sure that your changes will show up in the final site. Additionally, if you've made changes that could impact the build process, it is also recommended you [test against the build server](#test-build-server).
+
+### <a id="preview-variables"></a>Preview `variables` locally
+
+To preview/test variables locally:
+
+1. Copy `_variables.yml.ini` to `_variables.yml`.
+2. In the `_variables.yml` file, place the variable definitions with the value(s) that you want to preview. For example, replace:
+
+   ```shell
+   version: ${CPACK_PACKAGE_VERSION}
+   buildType: ${RSTUDIO_BUILD_TYPE}
+   revision: ${CPACK_DOCS_REVISION}
+   ```
+
+    with
+
+    ```shell
+    version: 2024.04.0
+    buildType: dev
+    revision: 9999
+    ```
+
+3. Serve the project locally and review variables throughout the guide.
 
 ## <a id="test-local"></a>Testing the CI build process locally
 
@@ -37,7 +60,7 @@ RSTUDIO_BUILD_TYPE=Dev RSTUDIO_VERSION_MAJOR=2023 RSTUDIO_VERSION_MINOR=09 RSTUD
 
 Note that the `cmake` command needs to be run in the `docs/server` folder.
 
-This command populates the version number that appears in the final docs. 
+This command populates the version number that appears in the final docs.
 Feel free to change the various `RSTUDIO_*` variables.
 The final version number will be made from these variables and will show up in `_variables.yml` and `_quarto.yml`.
 
