@@ -28,4 +28,8 @@ export const MANAGED_PROJECTS: Project[] = [
     name: 'Quarto Panmirror',
     path: './src/gwt/lib/quarto/'
   },
+  {
+    name: 'Workbench User Service',
+    path: './src/go/user_service'
+  },
 ]
