@@ -24,7 +24,7 @@ After making your changes, it is recommended that you [test the build locally](#
 To preview/test variables locally:
 
 1. Copy `_variables.yml.ini` to `_variables.yml`.
-2. In the `_variables.yml` file, place the variable definitions with the value(s) that you want to preview. For example, replace:
+2. In the `_variables.yml` file, replace the variable definitions with the value(s) that you want to preview. For example, replace:
 
    ```shell
    version: ${CPACK_PACKAGE_VERSION}
