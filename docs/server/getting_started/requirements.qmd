@@ -19,7 +19,7 @@ We recommend viewing our [Platform Support](https://rstudio.com/about/platform-s
 
 - RHEL 7, 8, and 9
 - Ubuntu Linux 20 and 22
-- Debian Linux 10, 11, and 12
+- Debian Linux 11 and 12
 - SUSE Linux 15 SP5 / openSUSE 15.5
 - Amazon Linux 2
 
