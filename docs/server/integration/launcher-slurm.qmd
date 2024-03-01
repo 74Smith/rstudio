@@ -222,7 +222,7 @@ rm -f ./rsp-session-rhel9-2023.12.1-402.pro1-x86_64.tar.gz
 ## RHEL 8
 
 ``` {.bash}
-sudo yum install libcurl-devel openssl-devel rrdtool
+sudo yum install libcurl-devel libpq openssl-devel rrdtool
 
 curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-2023.12.1-402.pro1-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
@@ -235,7 +235,7 @@ rm -f ./rsp-session-rhel8-2023.12.1-402.pro1-x86_64.tar.gz
 ## RHEL 7 / CentOS 7
     
 ``` {.bash}
-sudo yum install libcurl-devel openssl-devel rrdtool
+sudo yum install libcurl-devel libpq openssl-devel rrdtool
 
 curl -O https://download1.rstudio.org/session/centos7/x86_64/rsp-session-centos7-2023.12.1-402.pro1-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
