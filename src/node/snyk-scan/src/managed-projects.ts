@@ -32,4 +32,8 @@ export const MANAGED_PROJECTS: Project[] = [
     name: 'Workbench User Service',
     path: './src/go/user_service'
   },
+  {
+    name: 'Workbench NSS Module',
+    path: './src/rust/user_service_nss'
+  }
 ]
