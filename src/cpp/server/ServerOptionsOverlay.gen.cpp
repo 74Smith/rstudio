@@ -72,6 +72,9 @@ void Options::addOverlayOptions(
       (kServerNginxWorkerConnectionsPathOption,
       value<std::string>(&overlayOptions_[kServerNginxWorkerConnectionsPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.worker.conf").getAbsolutePath()),
       "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.")
+      (kServerNginxStaticDirectivesPathOption,
+      value<std::string>(&overlayOptions_[kServerNginxStaticDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.static.conf").getAbsolutePath()),
+      "Specifies the path to custom nginx static directives file that replace the default optimization for offloading static file serving from rserver and rworkspaces.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
