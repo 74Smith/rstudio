@@ -163,7 +163,6 @@
 #define kUserProvisioningEnabled                     "user-provisioning-enabled"
 #define kUserServiceProfiling                        "user-service-profiling"
 #define kUserProvisioningHomeDirRoot                 "user-homedir-path"
-#define kUserProvisioningAllowPamAuth                "user-provisioning-allow-pam-auth"
 #define kUserProvisioningStartUid                    "user-provisioning-start-uid"
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"

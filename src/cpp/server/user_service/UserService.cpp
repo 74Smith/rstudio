@@ -218,36 +218,6 @@ bool validateConfig(nss::NssConfig* pNssConfig)
       }
    }
 
-   if(!getServerBoolOption(kUserProvisioningAllowPamAuth))
-   {
-      if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
-      {
-         LOG_ERROR_MESSAGE("Single Sign-on must be enabled and configured when User Provisioning is enabled.");
-         valid = false;
-      }
-   }
-   else
-      LOG_WARNING_MESSAGE(
-          "The user-provisioning-allow-pam-auth option is enabled, which "
-          "is intended for internal testing only and should not be used in "
-          "production environments.");
-
-   if(!getServerBoolOption(kSslEnabled))
-   {
-      LOG_INFO_MESSAGE("Workbench is not configured to use SSL. SCIM requests "
-                       "to the Workbench user service may contain user data "
-                       "and should be secured with TLS if possible.");
-   }
-
-   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
-   if (startUid < minStartUid)
-   {
-      LOG_ERROR_MESSAGE(
-          "The user-provisioning-start-uid option must be a set to a value "
-          "greater or equal to " + std::to_string(minStartUid) + ".");
-      valid = false;
-   }
-
    return valid;
 }
 
