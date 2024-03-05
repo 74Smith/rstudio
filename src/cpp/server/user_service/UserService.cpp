@@ -175,26 +175,46 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 bool validateConfig(nss::NssConfig* pNssConfig)
 {
+   Error error;
    auto valid = true;
 
    // validate the user service nss config
    const FilePath nssConfigPath(kWorkbenchNssConfigPath);
-   std::string nssConfigContents;
-   Error error = readStringFromFile(nssConfigPath, &nssConfigContents);
-   if (error)
+   if (nssConfigPath.exists())
    {
-      LOG_ERROR(error);
-      valid = false;
-   }
-
-   // Only attempt to validate the config if we didn't already get an error
-   if (!error)
-   {
-      error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
+      std::string nssConfigContents;
+      error = readStringFromFile(nssConfigPath, &nssConfigContents);
       if (error)
       {
          LOG_ERROR(error);
          valid = false;
+      }
+
+      // Only attempt to validate the config if we didn't already get an error
+      if (!error)
+      {
+         error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
+         if (error)
+         {
+            LOG_ERROR(error);
+            valid = false;
+         }
+      }
+   }
+   else
+   {
+      error = writeDefaultConfig(nssConfigPath, pNssConfig);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to generate default NSS configuration");
+         LOG_ERROR(error);
+         valid = false;
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("Generated default NSS configuration in " +
+                          nssConfigPath.getAbsolutePath());
       }
    }
 

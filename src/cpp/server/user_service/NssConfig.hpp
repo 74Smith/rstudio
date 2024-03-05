@@ -17,6 +17,7 @@
 #define NSS_CONFIG
 
 #include <shared_core/Error.hpp>
+#include <shared_core/FilePath.hpp>
 
 namespace rstudio {
 namespace server {
@@ -71,6 +72,33 @@ core::Error validateWorkbenchConfig(const std::string& config);
  */
 core::Error validateWorkbenchConfig(const std::string& config,
                                     NssConfig* pNssConfig);
+
+/**
+ * @brief Generate the default NSS configuration.
+ *
+ * @return A populated NssConfig.
+ */
+NssConfig defaultConfig();
+
+/**
+ * @brief Writes an NSS configuration to a file.
+ *
+ * @param path Path to the configuration file.
+ * @param config The configuration settings to write.
+ *
+ * @return core::Error An Error object indicating success or failure.
+ */
+core::Error writeConfig(const core::FilePath& path, const NssConfig& config);
+
+/**
+ * @brief Writes the default NSS configuration to a file.
+ *
+ * @param path Path to the configuration file.
+ * @param pNssConfig An NssConfig object to populate with the defaults.
+ *
+ * @return core::Error An Error object indicating success or failure.
+ */
+core::Error writeDefaultConfig(const core::FilePath& path, NssConfig* pNssConfig);
 
 } // namespace nss
 } // namespace user_service
