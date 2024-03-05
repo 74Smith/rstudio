@@ -311,9 +311,10 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	// check for duplicate user_id
 	var existingId int
 	var migrate bool
+	var locked bool
 	var posixName string
 	err = tx.QueryRowContext(ctx, `
-	SELECT id, posix_name FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&existingId, &posixName)
+	SELECT id, posix_name, locked FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&existingId, &posixName, &locked)
 	if err == nil {
 		log.Printf("DEBUG: Found existing user with uid %d and POSIX name %s", u.UserID, posixName)
 		if posixName == u.POSIXName {
@@ -328,8 +329,6 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 		return translateInsertError(err)
 	}
 
-	// pgx does not support LastInsertId() so we scan the RETURNING clause
-	// with QueryRowContext instead.
 	if migrate {
 		_, err = tx.ExecContext(ctx, `
 		UPDATE licensed_users
@@ -345,12 +344,14 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 			version = $9,
 			homedir = $10
 		WHERE
-			id = $11`, u.UserName, !u.Active, u.Admin, u.UserID, u.Email, u.POSIXName,
+			id = $11`, u.UserName, locked, u.Admin, u.UserID, u.Email, u.POSIXName,
 			u.DisplayName, u.Password, u.Version, u.HomeDirectory, id)
 		if err != nil {
 			return err
 		}
 	} else {
+		// pgx does not support LastInsertId() so we scan the RETURNING clause
+		// with QueryRowContext instead.
 		err = tx.QueryRowContext(ctx, `
 INSERT INTO licensed_users
   (user_name,

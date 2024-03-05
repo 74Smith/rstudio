@@ -119,7 +119,6 @@ func (suite *DBSuite) TestInsertMigration(c *check.C) {
 
 	migrationResource := migrationUser.MustResource()
 	c.Assert(suite.DB.Insert(context.TODO(), migrationResource), check.IsNil)
-
 }
 
 func (suite *DBSuite) TestMinimalResourceFromJson(c *check.C) {
