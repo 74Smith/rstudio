@@ -983,18 +983,11 @@
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
          },
          {
-            "name": {"constant": "kUserProvisioningAllowPamAuth", "value": "user-provisioning-allow-pam-auth"},
-            "type": "bool",
-            "defaultValue": false,
-            "isHidden": true,
-            "description": "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only)."
-         },
-         {
             "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},
             "type": "int",
             "defaultValue": 1000,
             "isHidden": true,
-            "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users."
+            "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000."
          }
       ]
    }
