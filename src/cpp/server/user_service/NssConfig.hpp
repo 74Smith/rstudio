@@ -33,6 +33,7 @@ struct NssConfig
    std::string serverAddress;
    std::string adminTokenPath;
    std::string userTokenPath;
+   bool verifyCerts;
 };
 
 /**

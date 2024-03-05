@@ -99,16 +99,35 @@ test_context("NssConfig Tests")
       expect_true(validateWorkbenchConfig(config));
    }
 
+   test_that("Verify certs defaults to true")
+   {
+      const auto config = "server-address=http://localhost";
+      NssConfig nssConfig;
+      expect_false(validateWorkbenchConfig(config, &nssConfig));
+      expect_true(nssConfig.verifyCerts);
+   }
+
+   test_that("Verify certs with whitespace")
+   {
+      const auto config = "server-address=http://localhost"
+                          "\nverify-ssl-certs= 1 ";
+      NssConfig nssConfig;
+      expect_false(validateWorkbenchConfig(config, &nssConfig));
+      expect_true(nssConfig.verifyCerts);
+   }
+
    test_that("NssConfig object is set")
    {
       const auto config = "server-address=http://localhost"
                           "\nadmin-token-path=/etc/rstudio/tokens/admin"
-                          "\nuser-token-path=/etc/rstudio/tokens/user";
+                          "\nuser-token-path=/etc/rstudio/tokens/user"
+                          "\nverify-ssl-certs=0";
       NssConfig nssConfig;
       expect_false(validateWorkbenchConfig(config, &nssConfig));
       expect_true(nssConfig.serverAddress == "http://localhost");
       expect_true(nssConfig.adminTokenPath == "/etc/rstudio/tokens/admin");
       expect_true(nssConfig.userTokenPath == "/etc/rstudio/tokens/user");
+      expect_false(nssConfig.verifyCerts);
    }
 
    test_that("NssConfig object given default token paths when not explicitly set")

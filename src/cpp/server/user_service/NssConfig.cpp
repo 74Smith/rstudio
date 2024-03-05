@@ -35,12 +35,14 @@ static constexpr const char* kNssConfOptionServerAddress = "server-address";
 static constexpr const char* kNssConfigOptionAdminTokenPath =
     "admin-token-path";
 static constexpr const char* kNssConfigOptionUserTokenPath = "user-token-path";
+static constexpr const char* kNssConfigOptionVerifyCerts = "verify-ssl-certs";
 
 typedef std::tuple<NssConfig, Error> ConfigResult;
 
 ConfigResult parseConfig(const std::string& config)
 {
    NssConfig nssConfig;
+   nssConfig.verifyCerts = true;
 
    std::istringstream iss(config);
    std::string line;
@@ -81,6 +83,10 @@ ConfigResult parseConfig(const std::string& config)
       else if (key == kNssConfigOptionUserTokenPath)
       {
          nssConfig.userTokenPath = value;
+      }
+      else if (key == kNssConfigOptionVerifyCerts)
+      {
+         nssConfig.verifyCerts = value == "1";
       }
       else
       {
@@ -193,6 +199,7 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
    std::tie(nssConfig, error) = nssConfigResult;
 
    pNssConfig->serverAddress = nssConfig.serverAddress;
+   pNssConfig->verifyCerts = nssConfig.verifyCerts;
 
    pNssConfig->adminTokenPath = nssConfig.adminTokenPath.empty()
                                     ? kNssDefaultAdminTokenPath
