@@ -343,16 +343,16 @@ impl ShadowHooks for PwbShadow {
 }
 
 fn make_req<T>(url: &Url) -> Result<serde_json::Value, Response<T>> {
-    let mut retry = false;
+    let mut retry = true;
     loop {
         if let Ok(resp) = AGENT.request_url("GET", &url).call() {
             // If we get a 401 Unauthorized, it's possible the token was changed. Try to get a new one.
-            if resp.status() == 401 && !retry {
+            if resp.status() == 401 && retry {
+                retry = false;
                 match TOKEN.try_write() {
                     Ok(mut t) => {
                         if let Some(token) = get_auth_token_from_files(&CONFIG, *IS_ROOT) {
                             *t = Some(token);
-                            retry = true;
                         }
                     }
                     Err(_) => (),
