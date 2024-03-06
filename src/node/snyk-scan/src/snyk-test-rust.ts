@@ -39,55 +39,47 @@ if (!ORG_ID) {
 // use the Snyk API to test them. This is because the snyk cli does not support cargo projects at this time.
 (async () => {
   const results = await Promise.all<ReturnType<JSON["parse"]>>(
-    MANAGED_PROJECTS.map(
-      (project) =>
-        new Promise(async (resolve) => {
-          if (!project.path.includes("src/rust")) {
-            return resolve({ ok: true, project: project.name, message: "Not a rust project" });
+    MANAGED_PROJECTS.map(async (project) => {
+      if (!project.path.includes("src/rust")) {
+        return { ok: true, project: project.name, message: "Not a rust project" };
+      }
+      const resolvedPackageDirectory = resolvePath(rootPath, project.path);
+      const cargoToml = fs.readFileSync(path.join(resolvedPackageDirectory, "Cargo.toml"), "utf8");
+      const parsed = toml.parse(cargoToml) as CargoProject;
+      const params = new URLSearchParams({
+        version: SNYK_API_VERSION,
+      });
+      if (parsed.dependencies) {
+        const deps = parsed.dependencies;
+        const results = Object.keys(parsed.dependencies).map(async (dep) => {
+          var version = deps[dep];
+          if (typeof version === "object") {
+            version = version.version;
           }
-          const resolvedPackageDirectory = resolvePath(rootPath, project.path);
-          const cargoToml = fs.readFileSync(
-            path.join(resolvedPackageDirectory, "Cargo.toml"),
-            "utf8"
+          const purl = encodeURIComponent(`pkg:cargo/${dep}@${version}`);
+          const response = await fetch(
+            `https://api.snyk.io/rest/orgs/${ORG_ID}/packages/${purl}/issues?${params.toString()}`,
+            {
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `token ${TOKEN}`,
+              },
+            }
           );
-          const parsed = toml.parse(cargoToml) as CargoProject;
-          const params = new URLSearchParams({
-            version: SNYK_API_VERSION,
-          });
-          if (parsed.dependencies) {
-            const deps = parsed.dependencies;
-            const results =
-              Object.keys(parsed.dependencies).map(async (dep) => {
-                var version = deps[dep];
-                if (typeof version === "object") {
-                  version = version.version;
-                }
-                const purl = encodeURIComponent(`pkg:cargo/${dep}@${version}`);
-                const response = await fetch(
-                  `https://api.snyk.io/rest/orgs/${ORG_ID}/packages/${purl}/issues?${params.toString()}`,
-                  {
-                    headers: {
-                      "Content-Type": "application/json",
-                      Authorization: `token ${TOKEN}`,
-                    },
-                  }
-                );
-                if (response.status !== 200) {
-                  return { ok: false, message: response.statusText };
-                } else {
-                return response.json();
-                }
-              });
-            const resolvedResults = await Promise.all(results);
-            resolve({ ok: true, project: project.name, results: resolvedResults });
+          if (response.status !== 200) {
+            return { ok: false, message: response.statusText };
           } else {
-            resolve({ ok: false, project: project.name, message: "no dependencies found" });
+            return response.json();
           }
-        })
-    )
+        });
+        const resolvedResults = await Promise.all(results);
+        return { ok: true, project: project.name, results: resolvedResults };
+      } else {
+        return { ok: false, project: project.name, message: "no dependencies found" };
+      }
+    })
   );
 
   // print results as json
   console.log(JSON.stringify(results, null, 2));
-
 })();
