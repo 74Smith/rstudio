@@ -1,10 +1,33 @@
 # workbench-jupyterlab
 
-This directory contains the JupyterLab plugins for integrating JupyterLab with various RSW functions. View `./extension/README.md` for detailed information about the plugin's features and requirements.
+<!--- 
+
+===============
+Developer Note: 
+===============
+
+This is the developer-only README for developing the extension. Any information that could be useful for an end-user should go in the public-facing extensions/README.md that's displayed on the extension's PyPI page.
+
+
+Q: What's the difference between pwb-jupyterlab and workbench-jupyterlab?
+
+Short Answer: pwb-jupyterlab is for JupyterLab 4 and Workbench. workbench-jupyterlab is for Jupyterlab 3 and Workbench
+
+Longer Answer: Normally the process for releasing a JupyterLab 4-compatible extension is to increment the major extension version. Unfortnunately, for our case, versions of Posit Workbench older than 2023.09 have a bug where a jupyter session will always download the most recent version of the jupyterlab extension. 
+
+This means if we release a 2.x version of workbench-jupyterlab specifically for Jupyterlab 4, then suddenly every customer with an older than 2023.09 and Jupyterlab 3 will have broken jupyterlab environments. Releasing patches for 3 (at the time of writing) previous versions of Workbench would be very expensive, so we opted to creating pwb-jupyterlab going forward. 
+
+workbench-jupyterlab can be deprecated in December 2024 once all the released versions with the bug have fallen out of support.
+
+--->
+
+This directory contains the JupyterLab plugins for integrating JupyterLab 3.x with various PWB functions. View `./extension/README.md` for public-facing information about the plugin's features and requirements.
+
+Developing for JupyterLab 4.x? You'll want to use the new Posit Workbench extension `pwb_jupyterlab` instead.
 
 ## Development
 
-To install the extension for development, in an RSW environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in `./extensions`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
+To install the extension for development, in an PWB environment with JupyterLab configured and `jupyter` on `PATH`, run the following commands in `./extensions`. You may need to run these with `sudo` to install the extension for all users. Alternatively, you can install them only for the user you planning on testing with.
 
 ```
 # install dependencies and the server component
@@ -21,7 +44,7 @@ jlpm run build
 ```
 This installs the extension's dependencies and creates a symlink from the JupyterLab source directory (likely `/usr/share/jupyter/labextensions`). 
 
-After running the above commands, you can iterate on the frontend of the extension with `jlpm run build` and on the server extension with `pip install -ve .`. Alternatively, you can iterate on the server extension without RSW integration, through VS Code, by following the instructions under [[### Debugging]].
+After running the above commands, you can iterate on the frontend of the extension with `jlpm run build` and on the server extension with `pip install -ve .`. Alternatively, you can iterate on the server extension without PWB integration, through VS Code, by following the instructions under [[### Debugging]].
 
 ### Debugging
 
