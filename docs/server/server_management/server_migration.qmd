@@ -1,0 +1,7 @@
+---
+title: "Server Migration"
+---
+
+You may need to migrate your Workbench installation when moving from one environment to another (e.g., physical to virtual or on-prem to cloud). 
+
+For server migrations, refer to the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
