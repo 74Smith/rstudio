@@ -23,7 +23,7 @@ setupEnvironment() {
 
    if [[ "$(echo "$versionOutput" | cut -d. -f1)" -ge 4 ]]; then
       export JLAB_EXT_NAME="pwb_jupyterlab"
-      export JLAB_EXT_VERSION="0.0"
+      export JLAB_EXT_VERSION="0.1"
    else
       export JLAB_EXT_NAME="workbench_jupyterlab"
       export JLAB_EXT_VERSION="1.1"
