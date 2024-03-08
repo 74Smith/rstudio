@@ -167,6 +167,14 @@ Specifies the path to custom nginx worker directives that replace the default op
 Type: string  
 Default: `The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.worker.conf if no XDG_CONFIG_DIRS are specified. If no nginx.worker.conf exists, default values of 1 worker_process, 2048 worker_connections, and 4096 for the nofile rlimit are used.  `
   
+#### **server-nginx-static-directives-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.  
+  
+Type: string  
+Default: `The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local nginx server handles most static file resource without proxying them to rserver.  `
+  
 #### **server-health-check-enabled** 
 {{< tier Workbench >}}
   
