@@ -342,7 +342,6 @@ Error writeNginxConfigFile()
    vars["site-directives"] = "";
    vars["worker-connections"] = "worker_processes 1;\n\nworker_rlimit_nofile 4096;\n\nevents {\n    worker_connections  2048;\n}";
 
-
    if (httpDirectivesFile.exists())
    {
       std::string httpDirectives;
