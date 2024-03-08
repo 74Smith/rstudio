@@ -136,9 +136,9 @@ pipeline {
           when { expression { params.PYPI_UPLOAD } }
           
           environment {
-            EXT_VERSION = $extVersion
+            EXT_VERSION="${extVersion}"
           }
-          
+
           steps {
             dir(srcDir) {
               withCredentials([usernamePassword(credentialsId: 'posit-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
