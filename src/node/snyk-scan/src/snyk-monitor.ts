@@ -18,8 +18,13 @@ import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
       buffer += chunk.toString('utf8') 
     })
     proc.on('close', () => {
-      console.info(`scanned: "${project.name}"`)
-      resolve(JSON.parse(buffer))
+      const result = JSON.parse(buffer)
+      if ('error' in result) {
+        console.error(`error monitoring ${project.name}: ${result.error}`)
+      } else {
+        console.info(`scanned: "${project.name}"`)
+        resolve(JSON.parse(buffer))
+      }
     })
   })))
 
