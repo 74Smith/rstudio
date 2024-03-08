@@ -213,8 +213,20 @@ if has-scope "core"; then
    fi
 
    if [ -e "@CMAKE_CURRENT_BINARY_DIR@/server_core/rstudio-server-core-tests" ]; then
-      section "Running 'server_core' tests"
-      runWatchdogProcess 5m false "@CMAKE_CURRENT_BINARY_DIR@/server_core/rstudio-server-core-tests"
+      if [ -z "${JENKINS_URL}" ]; then
+         ## If we're not in Jenkins, we need to run the server_core tests in a docker container.
+         ## In Jenkins, we're already running in a contianer.
+         if [ !-x "$(command -v docker)" ]; then
+            WARNING "Docker is required to run server_core tests outside of Jenkins."
+         else
+            section "Running 'server_core' tests"
+            runWatchdogProcess 5m false "docker run -v '@CMAKE_CURRENT_BINARY_DIR@/server_core/:/server_core' --entrypoint /server_core/rstudio-server-core-tests rstudio-server-core-tests"
+         fi
+
+      else
+         section "Running 'server_core' tests"
+         runWatchdogProcess 5m false "@CMAKE_CURRENT_BINARY_DIR@/server_core/rstudio-server-core-tests"
+      fi
    fi
 
    if [ -e "@CMAKE_CURRENT_BINARY_DIR@/shared_core/rstudio-shared-core-tests" ]; then
