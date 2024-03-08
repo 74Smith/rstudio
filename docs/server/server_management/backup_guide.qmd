@@ -31,7 +31,7 @@ The following is a list of the directories we recommend you include in your back
 
 -   `/var/log/rstudio/launcher/`
 
--   `~/.`, for each user
+-   `~/`, for each user
 
 ### Detailed instructions {#backup-details}
 
