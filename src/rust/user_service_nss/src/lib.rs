@@ -362,60 +362,40 @@ impl ShadowHooks for PwbShadow {
 fn make_req<T>(url: &Url) -> Result<serde_json::Value, Response<T>> {
     let mut retry = true;
     loop {
-        if let Ok(resp) = AGENT.request_url("GET", &url).call() {
-            // If we get a 401 Unauthorized, it's possible the token was changed. Try to get a new one.
-            if resp.status() == 401 && retry {
-                retry = false;
-                match TOKEN.try_write() {
-                    Ok(mut t) => {
-                        if let Some(token) = get_auth_token_from_files(&CONFIG, *IS_ROOT) {
-                            *t = Some(token);
+        let result = AGENT.request_url("GET", &url).call();
+        match result {
+            Ok(resp) => {
+                if resp.status() != 200 {
+                    return Err(Response::Unavail);
+                }
+                let decoded: serde_json::Value = resp.into_json().map_err(|_| Response::Unavail)?;
+                if decoded["totalResults"] == 0 {
+                    return Err(Response::NotFound);
+                }
+                return Ok(decoded);
+            }
+            Err(e) => {
+                if let Some(response) = e.into_response() {
+                    if response.status() == 401 && retry {
+                        retry = false;
+                        match TOKEN.try_write() {
+                            Ok(mut t) => {
+                                if let Some(token) = get_auth_token_from_files(&CONFIG, *IS_ROOT) {
+                                    *t = Some(token);
+                                    // Only retry if we get a new token.
+                                    continue;
+                                } else {
+                                    *t = None;
+                                }
+                            }
+                            Err(_) => (),
                         }
                     }
-                    Err(_) => (),
                 }
-                continue;
-            }
-            if resp.status() != 200 {
                 return Err(Response::Unavail);
             }
-            let decoded: serde_json::Value = resp.into_json().map_err(|_| Response::Unavail)?;
-            if decoded["totalResults"] == 0 {
-                return Err(Response::NotFound);
-            }
-            return Ok(decoded);
-        } else {
-            return Err(Response::Unavail);
         }
     }
-}
-
-fn to_passwd(resource: &serde_json::Value) -> Option<Passwd> {
-    let gecos = match &resource["displayName"] {
-        serde_json::Value::String(s) => s.clone(),
-        _ => "".to_string(),
-    };
-    let name = match &resource[SCHEMA]["posixUserName"] {
-        serde_json::Value::String(s) => s.clone(),
-        _ => return None,
-    };
-    let id = match &resource[SCHEMA]["posixUserId"] {
-        serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
-        _ => return None,
-    };
-    let homedir = match &resource[SCHEMA]["homeDirectory"] {
-        serde_json::Value::String(s) => s.clone(),
-        _ => format!("{}/{}", HOMEDIR, name),
-    };
-    Some(Passwd {
-        name: name,
-        passwd: "x".to_string(),
-        uid: id as u32,
-        gid: id as u32,
-        gecos: gecos,
-        dir: homedir,
-        shell: SHELL.to_string(),
-    })
 }
 
 fn to_group(resource: &serde_json::Value) -> Option<Group> {
