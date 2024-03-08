@@ -9,7 +9,7 @@ These instructions describe the configuration requirements and how to upgrade Po
 
 ::: callout-important 
 
-If you are running a version that is not supported, refer to the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
+These instructions only cover upgrading Posit Workbench on the same server and between [supported versions](https://posit.co/support/#supported-pro-versions). If you are planning on changing servers or you are upgrading from an older [unsupported version](https://posit.co/support/#supported-pro-versions), please see the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
 
 :::
 
