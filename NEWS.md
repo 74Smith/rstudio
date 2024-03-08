@@ -8,7 +8,10 @@
 - RStudio's auto-completion system now supports the display of the "label" attribute (#14242)
 - RStudio Desktop on Windows and Linux supports auto-hiding the menu bar (#8932)
 - RStudio Desktop on Windows and Linux supports full-screen mode via F11 (#3243)
+- RStudio Desktop now supports pasting of file paths for files copied to the clipboard (#14240)
 - R projects can be given a custom display name in Project Options (#1909)
+- The automatic display of Copilot code completions can now be controlled via a user preference. (#14033)
+- Copilot code suggestions can now be requested via the keyboard shortcut `Ctrl + \`.
 - RStudio now highlights and lints Quarto chunk options in Python code chunks
 - RStudio no longer highlights `\[ \]` and `\( \)` Mathjax equations; prefer `$$ $$` and `$ $` instead (#12862)
 - Added cmake option to build RStudio without the check for updates feature (#13236)
@@ -74,13 +77,13 @@
 - Fixed an issue where the Edit button in the Viewer pane could fail for Quarto documents (#14325)
 
 #### Posit Workbench
-
+- Fixed an issue where Professional Driver installation could fail on macOS (rstudio-pro#5168)
 - Fixed Copyright date ranges for Workbench Administrator Guide and Workbench User Guide (rstudio-pro#5865)
 - Fixed low-contrast text on Workbench pages [Accessibility] (rstudio-pro#4464)
 
 ### Dependencies
 - Updated Ace to version 1.32.5 (#14227; Desktop + Server)
-- Updated Electron to version 28.2.2 (#14055; Desktop)
+- Updated Electron to version 28.2.6 (#14055; Desktop)
 - Updated GWT to version 2.10.0 (#11505; Desktop + Server)
 - Updated NSIS to version 3.09 (#14123; Windows Desktop)
 - Updated OpenSSL to version 3.1.4 (Windows Desktop)
