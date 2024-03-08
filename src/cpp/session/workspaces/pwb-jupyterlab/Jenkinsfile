@@ -134,6 +134,9 @@ pipeline {
 
         stage('Publish to PyPI') {
           when { expression { params.PYPI_UPLOAD } }
+          environment {
+            EXT_VERSION = extVersion
+          }
           steps {
             dir(srcDir) {
               withCredentials([usernamePassword(credentialsId: 'posit-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
@@ -143,8 +146,8 @@ pipeline {
                     -H "Accept: application/vnd.github+json" \
                     -H "Authorization: Bearer ${GITHUB_PAT}" \
                     -H "X-GitHub-Api-Version: 2022-11-28" \
-                    https://api.github.com/repos/rstudio/rstudio-pro/actions/workflows/pwb-jupyterlab-publish/dispatches \
-                    -d '{"inputs":{"pwb_jupyterlab_version":"$extVersion"}}'
+                    https://api.github.com/repos/rstudio/rstudio-pro/actions/workflows/pwb-jupyterlab-publish.yml/dispatches \
+                    -d '{"inputs":{"pwb_jupyterlab_version":"${EXT_VERSION}"}}'
                     '''
                 }
               }
