@@ -9,7 +9,7 @@ pipeline {
   parameters {
     booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') 
     string name: 'JL_EXT_MAJOR', defaultValue: '0', description: 'Posit Workbench JupyterLab 4 Extension Major Version'
-    string name: 'JL_EXT_MINOR', defaultValue: '1', description: 'Posit Workbench JupyterLab 4 Extension Minor Version'
+    string name: 'JL_EXT_MINOR', defaultValue: '2', description: 'Posit Workbench JupyterLab 4 Extension Minor Version'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack Channel'
   }
 
