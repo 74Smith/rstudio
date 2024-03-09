@@ -283,7 +283,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       databricks_instances: dbInstances,
       default_databricks_instance: this.session.launch_parameters.databricks_instance ?? 'None',
       snowflake_accounts: snowflakeAccounts,
-      default_snowflake_account: this.session.launch_parameters.snowflake_account ?? 'None'
+      default_snowflake_account: this.session.launch_parameters.snowflake_account ?? 'None',
+      last_used_container_images: this.props.remote.getLastUsedImages()
     });
 
     resetSize(this.plugin.parentElement);
