@@ -10,8 +10,9 @@
 - RStudio Desktop on Windows and Linux supports full-screen mode via F11 (#3243)
 - RStudio Desktop now supports pasting of file paths for files copied to the clipboard (#14240)
 - R projects can be given a custom display name in Project Options (#1909)
-- The automatic display of Copilot code completions can now be controlled via a user preference. (#14033)
-- Copilot code suggestions can now be requested via the keyboard shortcut `Ctrl + \`.
+- The automatic display of Copilot code completions can now be controlled via a user preference (#14033)
+- Copilot code suggestions can now be requested via the keyboard shortcut `Ctrl + \`
+- The next word in a Copilot code suggestion can now be accepted via `Ctrl + Right` (`Cmd + Right` on macOS) (#14395)
 - RStudio now highlights and lints Quarto chunk options in Python code chunks
 - RStudio no longer highlights `\[ \]` and `\( \)` Mathjax equations; prefer `$$ $$` and `$ $` instead (#12862)
 - Added cmake option to build RStudio without the check for updates feature (#13236)
@@ -75,6 +76,7 @@
 - Fixed an issue where custom headers were not propagated to `available.packages()` when calling `install.packages()` (#14282)
 - Fixed an issue where code highlight in Sweave \Sexpr{} expressions was incorrectly handled (#14382)
 - Fixed an issue where the Edit button in the Viewer pane could fail for Quarto documents (#14325)
+- Fixed an issue where terminal history would show internal commands (#9833)
 
 #### Posit Workbench
 - Fixed an issue where Professional Driver installation could fail on macOS (rstudio-pro#5168)
@@ -87,4 +89,5 @@
 - Updated GWT to version 2.10.0 (#11505; Desktop + Server)
 - Updated NSIS to version 3.09 (#14123; Windows Desktop)
 - Updated OpenSSL to version 3.1.4 (Windows Desktop)
+- Updated node.js to version 18.19.1 (#14373)
 
