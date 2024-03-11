@@ -23,8 +23,8 @@ import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
         console.error(`error monitoring ${project.name}: ${result.error}`)
       } else {
         console.info(`scanned: "${project.name}"`)
-        resolve(JSON.parse(buffer))
       }
+      resolve(JSON.parse(buffer))
     })
   })))
 
@@ -35,6 +35,7 @@ import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
     if (typeof result['ok'] === 'undefined') {
       console.error('invalid format')
       console.error(result)
+      continue
     }
 
     const snapshotId = result['id']
