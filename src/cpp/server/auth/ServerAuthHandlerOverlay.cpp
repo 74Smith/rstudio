@@ -65,7 +65,7 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
 
    std::string queryStr =
        "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND "
-       "(last_sign_in > :exp OR (last_sign_in = '' AND created > :exp))";
+       "last_sign_in > :exp";
 
    if (connection->driver() == Driver::Sqlite)
    {
@@ -74,11 +74,6 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
    Query query = connection->query(queryStr)
                      .withInput(expiration);
 
-   if(connection->driver() == Driver::Postgresql)
-   {
-      // If we are using postgres, it is unhappy without a second bind argument
-      query.withInput(expiration);
-   }
    query.withOutput(numActive);
 
 
@@ -894,34 +889,8 @@ bool isUserActive(const boost::posix_time::ptime& lastSignin,
    auto year = boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
    if (lastSignin == boost::posix_time::not_a_date_time)
    {
-      // If the user has never signed in, use the creation time instead, which
-      // we need to get from the database
-      boost::shared_ptr<IConnection> connection;
-      if (!server_core::database::getConnection(
-              boost::posix_time::seconds(
-                  server::options().dbConnectionTimeout()),
-              &connection))
-      {
-         LOG_ERROR(dbUnavailableError(
-             "Cannot determine if user is active, database unavailable",
-             username,
-             ERROR_LOCATION));
-         return false;
-      }
-      std::string createdString;
-      Query query = connection->query(
-          "SELECT created FROM licensed_users WHERE posix_name = :user")
-                         .withInput(username)
-                         .withOutput(createdString);
-      Error error = connection->execute(query);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return false;
-      }
-      auto created = parseDateStr(createdString);
-
-      return (now - created < year);
+      // If the user has never signed in, they are not active
+      return false;
    }
    else
       return (now - lastSignin < year);
@@ -950,7 +919,7 @@ ActiveUsersResult getActiveUserCount(boost::shared_ptr<IConnection> connection)
 
 unsigned int getNamedUserLimit()
 {
-   return activation::users() * 2;
+   return 2;
 }
 
 void handleDistributedEvent(const DistributedEvent& event)

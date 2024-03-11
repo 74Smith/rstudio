@@ -1,0 +1,4 @@
+ALTER TABLE licensed_users
+   ADD COLUMN IF NOT EXISTS active BOOLEAN NOT NULL DEFAULT '1';
+
+UPDATE schema_version SET current_version = '20240311031137763108053', release_name = 'Chocolate Cosmos';

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"os/user"
 	"strconv"
+	"time"
 
 	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
@@ -28,7 +29,7 @@ func (s *FiltersSuite) SetUpSuite(c *check.C) {
 	c.Assert(err, check.IsNil)
 	err = s.store.Bootstrap()
 	c.Assert(err, check.IsNil)
-	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "999")
+	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "1")
 	s.filter = WorkbenchFilter(s.store)
 }
 
@@ -513,6 +514,141 @@ func (s *FiltersSuite) TestFilterRefShadowEntry(c *check.C) {
 	c.Assert(err, check.IsNil)
 
 	c.Assert(newUser.Navigator().Dot(store.UserExtURI).Dot("shadowPassword").Current().Raw().(string), check.Not(check.Equals), existingShadowPassword)
+}
+
+// Various tests around license limits and unlocking users:
+// For these tests, the license limit is set to 1 user
+// - User creation (filter) is always allowed regardless of license limits
+//   - User is not locked when created with active = true
+// - User update (filterRef):
+//    - User is auto-locked when active is set to false
+//    - User is auto-unlocked when active is set to true and the user can be unlocked
+//       - User can be unlocked if 1 of two conditions are met:
+//          - The license limits are not reached
+//          - The user is not active (i.e. the user's last_sign_in is over a year old or empty (the user has never signed in))
+//    - User is auto-locked when active is set to true but the license limit is reached
+
+func (s *FiltersSuite) TestFilterRLicenseLimits(c *check.C) {
+	// Tests that a user is created with active = true and is not locked
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	// verify user
+	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "test.user@okta.local")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+
+	// Create another user to surpass the license
+	userJson = `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user2@okta.local",
+		"active": true
+	}`
+	user = userFromJson(userJson)
+	err = s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	// verify user
+	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "test.user2@okta.local")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateActiveFalseSetsLocked(c *check.C) {
+	// Tests that a user is auto-locked when active is set to false
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+
+	userUpdate := user.Clone()
+	userUpdate.Navigator().Dot("active").Replace(false)
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateActiveTrueUnlocksUserNoSignIn(c *check.C) {
+	// Tests that a user is unlocked when active is set to true and the user has never signed in
+	// First create a user so that the license limit is reached
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	user2Json := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user2@okta.local",
+		"active": false
+	}`
+	user2 := userFromJson(user2Json)
+	err = s.filter.Filter(ctx, user2)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user2)
+
+	c.Assert(user2.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+
+	user2Update := user2.Clone()
+	user2Update.Navigator().Dot("active").Replace(true)
+	err = s.filter.FilterRef(ctx, user2Update, user2)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(user2Update.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateActiveTrueUnlocksUserSignIn(c *check.C) {
+	// Tests that a user is auto-unlocked when active is set to true and the user is considered active but the license limit is not reached
+	// create an ISO 8601 date string for the current date
+	now := time.Now().UTC()
+	nowString := now.Format("2006-01-02 15:04:05.000Z")
+
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": false,
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+			"lastSignIn": "` + nowString + `"
+		}
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Current().Raw().(string), check.Equals, nowString)
+
+	userUpdate := user.Clone()
+	userUpdate.Navigator().Dot("active").Replace(true)
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+
 }
 
 func userFromJson(userJson string) *prop.Resource {

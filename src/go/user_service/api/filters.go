@@ -17,7 +17,6 @@ package api
 
 import (
 	"context"
-	"database/sql"
 	"log"
 	"os/user"
 	"time"
@@ -48,9 +47,11 @@ var (
 )
 
 type workbenchAttributes struct {
+	Active        bool
 	UserId        int64
 	POSIXName     string
 	HomeDirectory string
+	Locked        bool
 }
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
@@ -88,27 +89,6 @@ func WorkbenchFilter(db db.DB) filter.ByResource {
 	return &workbenchFilter{nextId, limit, db}
 }
 
-func isUserLimitReached(db *sql.DB, limit int) (bool, error) {
-	if db == nil {
-		return false, nil
-	}
-
-	var numActiveUsers int
-	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
-	yearAgoStr := yearAgo.Format("2006-01-02 15:04:05.000000Z")
-
-	// The number of active users is the number of users that are not locked and have signed in within the last year, or, if they've never signed in, were created within the last year.
-	err := db.QueryRow("SELECT COUNT(*) FROM licensed_users WHERE locked = false AND (last_sign_in > $1 OR (last_sign_in = '' AND created > $1))", yearAgoStr).Scan(&numActiveUsers)
-	if err != nil {
-		return false, err
-	}
-	if numActiveUsers >= limit {
-		return true, nil
-	}
-
-	return false, nil
-}
-
 type workbenchFilter struct {
 	nextUserId      int
 	activeUserLimit int
@@ -116,17 +96,15 @@ type workbenchFilter struct {
 }
 
 func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) error {
-	licenseLimitReached, err := isUserLimitReached(getRawDb(f.db), f.activeUserLimit)
-	if err != nil {
-		return err
-	} else if licenseLimitReached {
-		return fmt.Errorf("%w: Unable to provision user, the maximum amount of users for the license has been reached", ErrLicenseLimit)
-	}
-
 	var username string
 	var id int
 	var password string
 	nav := resource.Navigator()
+	if nav.Dot("active").HasError() {
+		return nav.Error()
+	}
+	active, _ := nav.Current().Raw().(bool)
+	nav.Retract()
 	// Grab the password for later if present and encrypted.
 	if nav.Dot("password").HasError() {
 		return nav.Error()
@@ -226,6 +204,15 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 		return nav.Error()
 	}
 	nav.Retract()
+
+	if nav.Dot("locked").HasError() {
+		return nav.Error()
+	}
+	if nav.Replace(!active).HasError() {
+		return nav.Error()
+	}
+	nav.Retract()
+
 	// If a home directory was provided use that, otherwise generate one from the root
 	// directory and username.
 	if nav.Dot("homeDirectory").HasError() {
@@ -269,26 +256,6 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	updatedAttrs, err := extractAttributes(resource)
 	if err != nil {
 		return err
-	}
-
-	database := getRawDb(f.db)
-	if database != nil {
-		var locked bool
-		err := database.QueryRowContext(context.Background(), "SELECT locked FROM licensed_users WHERE user_id = $1", currentAttrs.UserId).Scan(&locked)
-		if err != nil {
-			if err == sql.ErrNoRows {
-				return fmt.Errorf("%w: user with id %d not found", spec.ErrNotFound, currentAttrs.UserId)
-			}
-			return err
-		}
-		if locked {
-			licenseLimitReached, err := isUserLimitReached(database, f.activeUserLimit)
-			if err != nil {
-				return err
-			} else if licenseLimitReached {
-				return fmt.Errorf("%w: Unable to unlock user, the maximum amount of users for the license has been reached", ErrLicenseLimit)
-			}
-		}
 	}
 
 	if updatedAttrs.UserId != currentAttrs.UserId {
@@ -350,8 +317,32 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 		}
 	}
 
-	// Support password updates.
+	// If the user is being activated or unlocked, check if we are able to unlock the user
+	if updatedAttrs.Active && currentAttrs.Locked {
+		err := f.checkUnlockUser(resource)
+		if err != nil {
+			return err
+		}
+	}
+
 	nav := resource.Navigator()
+
+	// If the user is being deactivated, lock the user
+	if !updatedAttrs.Active {
+		if nav.Dot(store.UserExtURI).HasError() {
+			return nav.Error()
+		}
+		if nav.Dot("locked").HasError() {
+			return nav.Error()
+		}
+		if nav.Replace(true).HasError() {
+			return nav.Error()
+		}
+		nav.Retract()
+		nav.Retract()
+	}
+
+	// Support password updates.
 	var password string
 	if nav.Dot("password").HasError() {
 		return nav.Error()
@@ -388,6 +379,87 @@ func (f *workbenchFilter) checkForHomeDirectoryUniqueness(posixName string, home
 		return fmt.Errorf("%w: homeDirectory '%s' is already taken", spec.ErrUniqueness, homeDirectory)
 	}
 	return nil
+}
+
+func (f *workbenchFilter) checkUnlockUser(user *prop.Resource) error {
+	// In this context, we already know the user is currently locked and we are trying to unlock it.
+	// We need to check if the user's last sign in is within the last year to see if they would be considered an active user
+	nav := user.Navigator()
+	if nav.Dot(store.UserExtURI).HasError() {
+		return nav.Error()
+	}
+	if nav.Dot("lastSignIn").HasError() {
+		return nav.Error()
+	}
+	lastSignIn := ""
+	if !nav.Current().IsUnassigned() {
+		lastSignIn = nav.Current().Raw().(string)
+	}
+	nav.Retract()
+	var lockTheUser bool
+	active, err := f.isUserActive(lastSignIn)
+	if err != nil {
+		return err
+	}
+	if active {
+		// We are OK to unlock the user since they won't count towards the license limit until they try and log in
+		// Set the user locked attribute to false
+		lockTheUser = false
+		if nav.Replace(false).HasError() {
+			return nav.Error()
+		}
+		return nil
+	} else {
+		// The user would be considered an active user, so we need to check if the active user limit has been reached
+		limitReached, err := f.isUserLimitReached()
+		if err != nil {
+			return err
+		}
+		if limitReached {
+			lockTheUser = true
+		} else {
+			lockTheUser = false
+		}
+	}
+
+	if nav.Dot("locked").HasError() {
+		return nav.Error()
+	}
+	if nav.Replace(lockTheUser).HasError() {
+		return nav.Error()
+	}
+	return nil
+}
+
+func (f *workbenchFilter) isUserActive(lastSignIn string) (bool, error) {
+	if lastSignIn == "" {
+		return false, nil
+	}
+	// A user is considered active if they have signed in within the last year
+	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
+	lastSignInTime, err := time.Parse("2006-01-02 15:04:05.000000Z", lastSignIn)
+	if err != nil {
+		return false, fmt.Errorf("%w: error parsing lastSignIn: %v", spec.ErrInternal, err)
+	}
+	return lastSignInTime.After(yearAgo), nil
+}
+
+func (f *workbenchFilter) isUserLimitReached() (bool, error) {
+	var numActiveUsers int
+	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
+	yearAgoStr := yearAgo.Format("2006-01-02 15:04:05.000000Z")
+
+	// The number of active users is the number of users that are not locked and have signed in within the last year
+	filter := fmt.Sprintf("%s:locked eq false and %s:lastSignIn gt \"%s\"", store.UserExtURI, store.UserExtURI, yearAgoStr)
+	numActiveUsers, err := f.db.Count(context.Background(), filter)
+	if err != nil {
+		return false, err
+	}
+	if numActiveUsers >= f.activeUserLimit {
+		return true, nil
+	}
+
+	return false, nil
 }
 
 func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Context) (int, error) {
@@ -429,17 +501,15 @@ func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Contex
 				f.nextUserId = id + 1
 				return id, nil
 			}
-			// first let's check the database to see if this uid is already taken,
+			// first let's check the database to see if this uid is already taken by a different user,
 			// in case the pwb nss module is not configured
-			database := getRawDb(f.db)
-			if database != nil {
-				err := database.QueryRowContext(ctx, "SELECT user_id FROM licensed_users WHERE user_id = $1", id).Scan(&id)
-				if err != nil {
-					if err == sql.ErrNoRows {
-						return useUid(id)
-					}
-				}
-			} else {
+			filter := fmt.Sprintf("%s:posixUserId eq %d and %s:posixUserName ne \"%s\"", store.UserExtURI, id, store.UserExtURI, username)
+			count, err := f.db.Count(ctx, filter)
+			if err != nil {
+				return id, fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
+			}
+			if count == 0 {
+				// if the uid is not taken, we can use it
 				return useUid(id)
 			}
 		}
@@ -472,6 +542,15 @@ func userNameFromResource(r *prop.Resource) (string, error) {
 func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
 	nav := r.Navigator()
 	var result workbenchAttributes
+	if nav.Dot("active").HasError() {
+		return result, nav.Error()
+	}
+	active, ok := nav.Current().Raw().(bool)
+	if !ok {
+		return result, fmt.Errorf("%w: active is not a bool", spec.ErrInternal)
+	}
+	result.Active = active
+	nav.Retract()
 	if nav.Dot(store.UserExtURI).HasError() {
 		return result, nav.Error()
 	}
@@ -501,5 +580,14 @@ func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
 		return result, fmt.Errorf("%w: homeDirectory is not a string", spec.ErrInternal)
 	}
 	result.HomeDirectory = homeDir
+	nav.Retract()
+	if nav.Dot("locked").HasError() {
+		return result, nav.Error()
+	}
+	locked, ok := nav.Current().Raw().(bool)
+	if !ok {
+		return result, fmt.Errorf("%w: locked is not a bool", spec.ErrInternal)
+	}
+	result.Locked = locked
 	return result, nil
 }

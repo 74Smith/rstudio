@@ -48,6 +48,27 @@
       "uniqueness": "global",
       "_index": 4,
       "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory"
+    },
+    {
+      "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:locked",
+      "name": "locked",
+      "type": "boolean",
+      "mutability": "readOnly",
+      "_index": 6,
+      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:locked",
+      "_annotations": {
+        "@ReadOnly": {
+          "reset": true,
+          "copy": true
+        }
+      }
+    },
+    {
+      "id": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:lastSignIn",
+      "name": "lastSignIn",
+      "type": "dateTime",
+      "_index": 7,
+      "_path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:lastSignIn"
     }
   ]
 }
