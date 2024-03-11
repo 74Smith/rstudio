@@ -405,8 +405,8 @@ Error writeNginxConfigFile()
    {
       const char* wwwPaths[] = {"images", "fonts", "css", "rstudio"};
       std::string staticDirectives = "            # Begin section for serving static files by nginx. Override with nginx.static.conf\n"
-                                     "            location /rstudio.css {\n"
-                                     "               root /usr/lib/rstudio-server/www;\n"
+                                     "            location ~ ^/rstudio.css$ {\n"
+                                     "               root /usr/lib/rstudio-server/www/;\n"
                                      "               try_files /rstudio.css =404 /rstudio.css;\n"
                                      "            }\n";
       bool first = true;
