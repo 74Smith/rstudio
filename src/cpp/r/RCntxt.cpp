@@ -189,14 +189,22 @@ bool RCntxt::operator==(const RCntxt& other) const
    // Equivalent if they refer to the same underlying object
    if (other.pCntxt_ == pCntxt_)
       return true;
+   
+   // Consider two null contexts to be equivalent
+   if (other.isNull() && isNull())
+      return true;
 
-   // Also equivalent if they refer to the same call at the same stack position and have the same
-   // source references
+   // Otherwise, check for matching fields in the context.
+   // Note that some fields, e.g. the source references,
+   // could change over time in a context (e.g. as a user
+   // steps through in a debugging session).
    if (other.isNull() == isNull() &&
        other.call() == call() &&
-       other.evaldepth() == evaldepth() &&
-       other.srcref() == srcref())
+       other.callflag() == callflag() &&
+       other.evaldepth() == evaldepth())
+   {
       return true;
+   }
 
    return false;
 }
@@ -221,9 +229,19 @@ bool RCntxt::isNull() const
    return pCntxt_ == nullptr;
 }
 
+SEXP RCntxt::promargs() const
+{
+   return pCntxt_ ? pCntxt_->promargs() : R_NilValue;
+}
+
 SEXP RCntxt::callfun() const
 {
    return pCntxt_ ? pCntxt_->callfun() : R_NilValue;
+}
+
+SEXP RCntxt::sysparent() const
+{
+   return pCntxt_ ? pCntxt_->sysparent() : R_NilValue;
 }
 
 int RCntxt::callflag() const
@@ -254,6 +272,30 @@ SEXP RCntxt::cloenv() const
 RCntxt RCntxt::nextcontext() const
 {
    return pCntxt_ ? pCntxt_->nextcontext() : RCntxt(nullptr);
+}
+
+SEXP RCntxt::dump() const
+{
+   r::sexp::Protect protect;
+   r::sexp::ListBuilder builder(&protect);
+   builder.add("callflag", callflag());
+   builder.add("evaldepth", evaldepth());
+   builder.add("promargs", promargs());
+   builder.add("callfun", callfun());
+   builder.add("sysparent", sysparent());
+   builder.add("call", call());
+   builder.add("cloenv", cloenv());
+   builder.add("srcref", srcref());
+   return r::sexp::create(builder, &protect);
+}
+
+SEXP dumpContexts()
+{
+   r::sexp::Protect protect;
+   r::sexp::ListBuilder builder(&protect);
+   for (auto it = RCntxt::begin(); it != RCntxt::end(); ++it)
+      builder.add(it->dump());
+   return r::sexp::create(builder, &protect);
 }
 
 } // namespace context

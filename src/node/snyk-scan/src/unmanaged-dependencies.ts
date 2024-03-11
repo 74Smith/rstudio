@@ -47,8 +47,8 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   },
   {
     name: 'yamlcpp',
-    path: '/opt/rstudio-tools/x86_64/yaml-cpp/0.6.3',
-    version: '0.6.3'
+    path: 'build/_deps/yaml-cpp-src',
+    version: '0.8.0'
   },
   {
     name: 'boost', 

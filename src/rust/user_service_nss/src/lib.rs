@@ -15,11 +15,12 @@
 
 #[macro_use]
 extern crate lazy_static;
+extern crate native_tls;
 
 mod config;
 
 use std::fs;
-use std::sync::RwLock;
+use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
 use config::Config;
@@ -43,11 +44,7 @@ const WORKBENCH_DEFAULT_USER_TOKEN_PATH: &str = "/etc/rstudio/user-token";
 
 lazy_static! {
     static ref BASE_URL: RwLock<Option<Url>> = RwLock::new(get_users_api_url(&CONFIG));
-    static ref AGENT: ureq::Agent = ureq::builder()
-        .middleware(auth_middleware)
-        .timeout(Duration::from_secs(3))
-        .user_agent("nss/0.1")
-        .build();
+    static ref AGENT: ureq::Agent = get_agent(&CONFIG);
     static ref CONFIG: Option<Config> = match fs::read_to_string(WORKBENCH_NSS_CONFIG_PATH) {
         Ok(contents) => match Config::new(&contents) {
             Ok(config) => Some(config),
@@ -58,6 +55,26 @@ lazy_static! {
     static ref IS_ROOT: bool = unsafe { libc::geteuid() == 0 };
     static ref TOKEN: RwLock<Option<String>> =
         RwLock::new(get_auth_token_from_files(&CONFIG, *IS_ROOT));
+}
+
+fn get_agent(config: &Option<Config>) -> ureq::Agent {
+    let mut builder = ureq::builder()
+        .middleware(auth_middleware)
+        .timeout(Duration::from_secs(3))
+        .user_agent("nss/0.1");
+
+    if let Some(config) = config {
+        if !config.verify_certs {
+            let connector = native_tls::TlsConnector::builder()
+                .danger_accept_invalid_certs(true)
+                .build()
+                .unwrap();
+
+            builder = builder.tls_connector(Arc::new(connector));
+        }
+    }
+
+    builder.build()
 }
 
 /// Get the users API URL from the config file.

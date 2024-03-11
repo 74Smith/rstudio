@@ -17,6 +17,7 @@ pub struct Config {
     pub workbench_server_address: String,
     pub admin_token_path: Option<String>,
     pub user_token_path: Option<String>,
+    pub verify_certs: bool,
 }
 
 /// Parse a config string into a Config struct
@@ -45,6 +46,7 @@ impl Config {
             workbench_server_address: String::new(),
             admin_token_path: None,
             user_token_path: None,
+            verify_certs: true,
         };
 
         for line in config_string.lines() {
@@ -62,6 +64,7 @@ impl Config {
                 "server-address" => config.workbench_server_address = value.to_string(),
                 "admin-token-path" => config.admin_token_path = Some(value.to_string()),
                 "user-token-path" => config.user_token_path = Some(value.to_string()),
+                "verify-ssl-certs" => config.verify_certs = value == "1",
                 _ => continue,
             }
         }
@@ -85,6 +88,7 @@ mod tests {
         assert_eq!(config.workbench_server_address, "https://localhost");
         assert_eq!(config.admin_token_path, None);
         assert_eq!(config.user_token_path, None);
+        assert_eq!(config.verify_certs, true);
     }
 
     #[test]
@@ -163,5 +167,19 @@ mod tests {
             config.user_token_path,
             Some("/path/to/user/token".to_string())
         );
+    }
+
+    #[test]
+    fn test_verify_certs() {
+        let config_string = "server-address=https://localhost\nverify-ssl-certs=1";
+        let config = Config::new(config_string).unwrap();
+        assert_eq!(config.verify_certs, true);
+    }
+
+    #[test]
+    fn test_no_verify_certs() {
+        let config_string = "server-address=https://localhost\nverify-ssl-certs=0";
+        let config = Config::new(config_string).unwrap();
+        assert_eq!(config.verify_certs, false);
     }
 }

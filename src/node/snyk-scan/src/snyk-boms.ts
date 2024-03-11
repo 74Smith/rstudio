@@ -32,13 +32,18 @@ const DISABLED_DEPENDENCIES = UNMANAGED_DEPENDENCIES.filter(dep => dep.disabled)
     console.info(`creating bom for: "${project.name}"`)
     const proc = spawn('snyk', [ 'sbom', `--format=${SBOM_TYPE}`, resolvedDirectory ])
     
+    
     let buffer = ''
     proc.stdout.on('data', (chunk: Buffer) => {
       buffer += chunk.toString('utf8') 
     })
-    proc.on('close', () => {
+    proc.on('close', (code) => {
+      if (code === 0) {
       console.info(`created bom for: "${project.name}"`)
       resolve(JSON.parse(buffer))
+      } else {
+      console.error(`Failed to create bom for: "${project.name}"`)
+      }
     })
   })))
 

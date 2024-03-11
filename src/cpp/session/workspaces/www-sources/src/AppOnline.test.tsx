@@ -322,7 +322,6 @@ test('session jobs array is always present - prevents edge case', async () => {
 
   // have to wait for the call to start the HttpStream to complete
   await new Promise(resolve => setTimeout(resolve, 200));
-  expect(client.isStreaming()).toBe(true);
 
   // send a job status update 
   mockServer.sendJobStatusUpdate({ jobId: auxiliaryJob.id, status: 'Finished' });

@@ -175,26 +175,46 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 bool validateConfig(nss::NssConfig* pNssConfig)
 {
+   Error error;
    auto valid = true;
 
    // validate the user service nss config
    const FilePath nssConfigPath(kWorkbenchNssConfigPath);
-   std::string nssConfigContents;
-   Error error = readStringFromFile(nssConfigPath, &nssConfigContents);
-   if (error)
+   if (nssConfigPath.exists())
    {
-      LOG_ERROR(error);
-      valid = false;
-   }
-
-   // Only attempt to validate the config if we didn't already get an error
-   if (!error)
-   {
-      error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
+      std::string nssConfigContents;
+      error = readStringFromFile(nssConfigPath, &nssConfigContents);
       if (error)
       {
          LOG_ERROR(error);
          valid = false;
+      }
+
+      // Only attempt to validate the config if we didn't already get an error
+      if (!error)
+      {
+         error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
+         if (error)
+         {
+            LOG_ERROR(error);
+            valid = false;
+         }
+      }
+   }
+   else
+   {
+      error = writeDefaultConfig(nssConfigPath, pNssConfig);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to generate default NSS configuration");
+         LOG_ERROR(error);
+         valid = false;
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("Generated default NSS configuration in " +
+                          nssConfigPath.getAbsolutePath());
       }
    }
 
@@ -216,36 +236,6 @@ bool validateConfig(nss::NssConfig* pNssConfig)
          LOG_ERROR(error);
          valid = false;
       }
-   }
-
-   if(!getServerBoolOption(kUserProvisioningAllowPamAuth))
-   {
-      if(!getServerBoolOption(kAuthSaml) && !getServerBoolOption(kAuthOpenId))
-      {
-         LOG_ERROR_MESSAGE("Single Sign-on must be enabled and configured when User Provisioning is enabled.");
-         valid = false;
-      }
-   }
-   else
-      LOG_WARNING_MESSAGE(
-          "The user-provisioning-allow-pam-auth option is enabled, which "
-          "is intended for internal testing only and should not be used in "
-          "production environments.");
-
-   if(!getServerBoolOption(kSslEnabled))
-   {
-      LOG_INFO_MESSAGE("Workbench is not configured to use SSL. SCIM requests "
-                       "to the Workbench user service may contain user data "
-                       "and should be secured with TLS if possible.");
-   }
-
-   int startUid = getServerIntOption(kUserProvisioningStartUid, minStartUid);
-   if (startUid < minStartUid)
-   {
-      LOG_ERROR_MESSAGE(
-          "The user-provisioning-start-uid option must be a set to a value "
-          "greater or equal to " + std::to_string(minStartUid) + ".");
-      valid = false;
    }
 
    return valid;

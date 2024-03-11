@@ -38,7 +38,7 @@
 .job-summary-label {
   margin-right: 1em;
   margin-left: 2px;
-  color: var(--grey50);
+  color: var(--grey40);
   border-left: 1px solid var(--status-col);
   padding-left: 0.5em;
   text-transform: uppercase;
