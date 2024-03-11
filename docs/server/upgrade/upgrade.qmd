@@ -22,10 +22,9 @@ Before upgrading to a newer version of Posit Workbench:
 - Schedule the upgrade during a low-activity period
 - Create a [backup](../../server_management/backup_guide.html)
 - Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html)
+- Review the [Workbench release notes](https://docs.posit.co/ide/news/), paying particular attention to deprecation notices and breaking changes. These may require alternations in your configuration upon upgrade
 
 ## Upgrade Procedures {#upgrade-procedures}
-
-
 
 
 1.  Check if there are any active sessions running:
