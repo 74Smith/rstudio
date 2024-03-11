@@ -12,7 +12,6 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-
 use super::*;
 
 extern crate serial_test;
@@ -295,26 +294,58 @@ lazy_static! {
     );
 }
 
-fn set_url(mock_server_base_url: String) {
-    let mut url = BASE_URL.write().unwrap();
-    *url = Some(Url::parse(&(mock_server_base_url + "/Users")).unwrap());
+pub struct MemoryTokenReader {
+    tokens: Vec<Option<String>>,
+    num_calls: Mutex<i32>,
+}
+impl MemoryTokenReader {
+    pub fn new(tokens: Vec<Option<String>>) -> MemoryTokenReader {
+        MemoryTokenReader {
+            tokens,
+            num_calls: Mutex::new(0),
+        }
+    }
+    pub fn new_with_token(token: Option<String>) -> MemoryTokenReader {
+        MemoryTokenReader {
+            tokens: vec![token],
+            num_calls: Mutex::new(0),
+        }
+    }
+}
+impl TokenReader for MemoryTokenReader {
+    fn get_token(&self) -> Option<String> {
+        let mut num_lock = self.num_calls.lock().unwrap();
+        if (self.tokens.len() as i32) > *num_lock {
+            let token = self.tokens[*num_lock as usize].clone();
+            *num_lock += 1;
+            token
+        } else {
+            None
+        }
+    }
 }
 
 #[test]
 #[serial]
 fn test_passwd_get_all_entries_valid_data() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
             .header("content-type", "application/json")
             .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+
+    let response = match pwb_nss.get_all_passwd_entries() {
         Response::Success(entries) => {
             assert_eq!(entries.len(), 2);
             let user = entries.iter().find(|e| e.name == "test.user").unwrap();
@@ -346,18 +377,23 @@ fn test_passwd_get_all_entries_valid_data() {
 #[test]
 #[serial]
 fn test_passwd_get_all_entries_empty_response() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
             .header("content-type", "application/json")
             .json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
 
@@ -369,16 +405,21 @@ fn test_passwd_get_all_entries_empty_response() {
 #[test]
 #[serial]
 fn test_passwd_get_all_entries_404_not_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
 
@@ -388,18 +429,164 @@ fn test_passwd_get_all_entries_404_not_found() {
 
 #[test]
 #[serial]
-fn test_passwd_get_entry_by_uid_found() {
+fn test_passwd_get_all_entries_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
+fn test_password_get_all_entries_invalid_token_retry_success() {
+    let tokens = vec![
+        Some("invalid_token".to_string()),
+        Some("valid_token".to_string()),
+    ];
+    let mock_server = MockServer::start();
+    let mock_request_unauthorized = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header(
+                "Authorization",
+                format!("Bearer {}", tokens[0].clone().unwrap()),
+            )
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(401);
+    });
+    let mock_request_valid = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header(
+                "Authorization",
+                format!("Bearer {}", tokens[1].clone().unwrap()),
+            )
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
+    });
+
+    let token_reader = Arc::new(MemoryTokenReader::new(tokens));
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let pwb_nss = PwbNss::new(&config, token_reader.clone());
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+
+    assert_eq!(response, NssStatus::Success);
+    mock_request_unauthorized.assert();
+    mock_request_valid.assert();
+    // once for the initial call, once for the retry
+    assert_eq!(*token_reader.num_calls.lock().unwrap(), 2);
+}
+
+#[test]
+#[serial]
+fn test_password_get_all_entries_none_token() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(200);
+    });
+
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+
+    assert_eq!(response, NssStatus::Unavail);
+    mock_request.assert_hits(0);
+}
+
+#[test]
+#[serial]
+fn test_password_get_all_entries_invalid_token_retry_fail() {
+    // should give up after 1 retry
+    let tokens = vec![
+        Some("invalid_token".to_string()),
+        Some("invalid_token".to_string()),
+    ];
+    let mock_server = MockServer::start();
+    let mock_request_unauthorized = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header(
+                "Authorization",
+                format!("Bearer {}", tokens[0].clone().unwrap()),
+            )
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(401);
+    });
+    let token_reader = Arc::new(MemoryTokenReader::new(tokens));
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let pwb_nss = PwbNss::new(&config, token_reader.clone());
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+
+    assert_eq!(response, NssStatus::Unavail);
+    mock_request_unauthorized.assert_hits(2);
+}
+
+#[test]
+#[serial]
+fn test_password_get_all_entries_invalid_token_then_none() {
+    let tokens = vec![Some("invalid_token".to_string()), None];
+    let mock_server = MockServer::start();
+    let mock_request_unauthorized = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header(
+                "Authorization",
+                format!("Bearer {}", tokens[0].clone().unwrap()),
+            )
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(401);
+    });
+    let token_reader = Arc::new(MemoryTokenReader::new(tokens));
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let pwb_nss = PwbNss::new(&config, token_reader.clone());
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+
+    assert_eq!(response, NssStatus::Unavail);
+    mock_request_unauthorized.assert_hits(1);
+}
+
+#[test]
+#[serial]
+fn test_passwd_get_entry_by_uid_found() {
+    let token = "test_token".to_string();
+    let mock_server = MockServer::start();
+    let mock_request = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA));
         then.status(200)
             .json_body(USER_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_entry_by_uid(1001) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
             assert_eq!(entry.passwd, "x");
@@ -420,16 +607,21 @@ fn test_passwd_get_entry_by_uid_found() {
 #[test]
 #[serial]
 fn test_passwd_get_entry_by_uid_empty_response() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", format!("{}:posixUserId eq 1002", SCHEMA));
         then.status(200).json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_entry_by_uid(1002) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_uid(1002) {
         response => response.to_status(),
     };
 
@@ -440,16 +632,21 @@ fn test_passwd_get_entry_by_uid_empty_response() {
 #[test]
 #[serial]
 fn test_passwd_get_entry_by_uid_404_not_found() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA));
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_entry_by_uid(1001) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         response => response.to_status(),
     };
 
@@ -459,31 +656,47 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
 
 #[test]
 #[serial]
+fn test_passwd_get_entry_by_uid_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
 fn test_passwd_get_entry_by_user_name_found() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", "userName eq \"test.user@okta.local\"");
         then.status(200)
             .json_body(USER_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response =
-        match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user@okta.local".to_owned()) {
-            Response::Success(entry) => {
-                assert_eq!(entry.name, "test.user");
-                assert_eq!(entry.passwd, "x");
-                assert_eq!(entry.uid, 1001);
-                assert_eq!(entry.gid, 1001);
-                assert_eq!(entry.gecos, "Test User");
-                assert_eq!(entry.dir, "/home/test.user");
-                assert_eq!(entry.shell, "/bin/bash");
-                NssStatus::Success
-            }
-            response => response.to_status(),
-        };
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
+        Response::Success(entry) => {
+            assert_eq!(entry.name, "test.user");
+            assert_eq!(entry.passwd, "x");
+            assert_eq!(entry.uid, 1001);
+            assert_eq!(entry.gid, 1001);
+            assert_eq!(entry.gecos, "Test User");
+            assert_eq!(entry.dir, "/home/test.user");
+            assert_eq!(entry.shell, "/bin/bash");
+            NssStatus::Success
+        }
+        response => response.to_status(),
+    };
 
     assert_eq!(response, NssStatus::Success);
     mock_request.assert();
@@ -492,19 +705,23 @@ fn test_passwd_get_entry_by_user_name_found() {
 #[test]
 #[serial]
 fn test_passwd_get_entry_by_user_name_empty_response() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", "userName eq \"test.user@okta.local\"");
         then.status(200).json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response =
-        match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user@okta.local".to_owned()) {
-            response => response.to_status(),
-        };
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
+        response => response.to_status(),
+    };
 
     assert_eq!(response, NssStatus::NotFound);
     mock_request.assert();
@@ -513,19 +730,23 @@ fn test_passwd_get_entry_by_user_name_empty_response() {
 #[test]
 #[serial]
 fn test_passwd_get_entry_by_user_name_404_not_found() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
             .query_param("filter", "userName eq \"test.user@okta.local\"");
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response =
-        match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user@okta.local".to_owned()) {
-            response => response.to_status(),
-        };
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
+        response => response.to_status(),
+    };
 
     assert_eq!(response, NssStatus::Unavail);
     mock_request.assert();
@@ -533,19 +754,38 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
 
 #[test]
 #[serial]
+fn test_passwd_get_entry_by_user_name_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
 fn test_passwd_get_entry_by_posix_name_found() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
-        when.method(GET).path("/Users").query_param(
-            "filter",
-            format!("{}:posixUserName eq \"test.user\"", SCHEMA),
-        );
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param(
+                "filter",
+                format!("{}:posixUserName eq \"test.user\"", SCHEMA),
+            );
         then.status(200)
             .json_body(USER_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
             assert_eq!(entry.passwd, "x");
@@ -566,17 +806,24 @@ fn test_passwd_get_entry_by_posix_name_found() {
 #[test]
 #[serial]
 fn test_passwd_get_entry_by_posix_name_empty_response() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
-        when.method(GET).path("/Users").query_param(
-            "filter",
-            format!("{}:posixUserName eq \"test.user\"", SCHEMA),
-        );
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param(
+                "filter",
+                format!("{}:posixUserName eq \"test.user\"", SCHEMA),
+            );
         then.status(200).json_body(USER_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
     };
 
@@ -587,17 +834,24 @@ fn test_passwd_get_entry_by_posix_name_empty_response() {
 #[test]
 #[serial]
 fn test_passwd_get_entry_by_posix_name_404_not_found() {
+    let token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
-        when.method(GET).path("/Users").query_param(
-            "filter",
-            SCHEMA.to_owned() + ":posixUserName eq \"test.user\"",
-        );
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", token))
+            .query_param(
+                "filter",
+                format!("{}:posixUserName eq \"test.user\"", SCHEMA),
+            );
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbPassword as PasswdHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
     };
 
@@ -608,21 +862,28 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
 #[test]
 #[serial]
 fn test_group_get_all_entries_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
             )
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
+            .header("content-type", "application/json")
             .json_body(GROUP_ALL_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+
+    let response = match pwb_nss.get_all_group_entries() {
         Response::Success(entries) => {
             assert_eq!(entries.len(), 2);
             let group1 = entries.iter().find(|e| e.name == "test.user").unwrap();
@@ -642,41 +903,51 @@ fn test_group_get_all_entries_found() {
     };
 
     assert_eq!(response, NssStatus::Success);
+
     mock_request.assert();
 }
 
 #[test]
 #[serial]
 fn test_group_get_all_entries_empty_response() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
             )
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
+            .header("content-type", "application/json")
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
 
-    mock_request.assert();
     assert_eq!(response, NssStatus::NotFound);
+
+    mock_request.assert();
 }
 
 #[test]
 #[serial]
 fn test_group_get_all_entries_404_not_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:posixUserId", SCHEMA, SCHEMA),
@@ -685,8 +956,11 @@ fn test_group_get_all_entries_404_not_found() {
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
 
@@ -696,11 +970,25 @@ fn test_group_get_all_entries_404_not_found() {
 
 #[test]
 #[serial]
+fn test_group_get_all_entries_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_group_entries() {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
 fn test_group_get_entry_by_gid_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA))
             .query_param(
                 "attributes",
@@ -710,8 +998,12 @@ fn test_group_get_entry_by_gid_found() {
             .json_body(GROUP_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_entry_by_gid(1001) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+
+    let response = match pwb_nss.get_group_entry_by_gid(1001) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
             assert_eq!(entry.gid, 1001);
@@ -729,10 +1021,12 @@ fn test_group_get_entry_by_gid_found() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_gid_empty_response() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA))
             .query_param(
                 "attributes",
@@ -742,8 +1036,11 @@ fn test_group_get_entry_by_gid_empty_response() {
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_entry_by_gid(1001) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
 
@@ -754,10 +1051,12 @@ fn test_group_get_entry_by_gid_empty_response() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_gid_404_not_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param("filter", format!("{}:posixUserId eq 1001", SCHEMA))
             .query_param(
                 "attributes",
@@ -766,8 +1065,11 @@ fn test_group_get_entry_by_gid_404_not_found() {
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_entry_by_gid(1001) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
 
@@ -777,11 +1079,25 @@ fn test_group_get_entry_by_gid_404_not_found() {
 
 #[test]
 #[serial]
+fn test_group_get_entry_by_gid_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_group_entry_by_gid(1001) {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
 fn test_group_get_entry_by_name_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -794,8 +1110,12 @@ fn test_group_get_entry_by_name_found() {
             .json_body(GROUP_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+
+    let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
             assert_eq!(entry.gid, 1001);
@@ -813,10 +1133,12 @@ fn test_group_get_entry_by_name_found() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_name_empty_response() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -829,8 +1151,11 @@ fn test_group_get_entry_by_name_empty_response() {
             .json_body(GROUP_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
 
@@ -841,10 +1166,12 @@ fn test_group_get_entry_by_name_empty_response() {
 #[test]
 #[serial]
 fn test_group_get_entry_by_name_404_not_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -856,8 +1183,11 @@ fn test_group_get_entry_by_name_404_not_found() {
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbGroup as GroupHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
 
@@ -867,22 +1197,40 @@ fn test_group_get_entry_by_name_404_not_found() {
 
 #[test]
 #[serial]
+fn test_group_get_entry_by_name_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
 fn test_shadow_get_all_entries_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
             )
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
+            .header("content-type", "application/json")
             .json_body(SHADOW_ALL_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbShadow as ShadowHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_shadow_entries() {
         Response::Success(entries) => {
             assert_eq!(entries.len(), 2);
             let shadow1 = entries.iter().find(|e| e.name == "test.user").unwrap();
@@ -917,21 +1265,27 @@ fn test_shadow_get_all_entries_found() {
 #[test]
 #[serial]
 fn test_shadow_get_all_entries_empty_response() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
             )
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
+            .header("content-type", "application/json")
             .json_body(SHADOW_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbShadow as ShadowHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
 
@@ -942,10 +1296,12 @@ fn test_shadow_get_all_entries_empty_response() {
 #[test]
 #[serial]
 fn test_shadow_get_all_entries_404_not_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "attributes",
                 format!("{}:posixUserName,{}:shadowPassword", SCHEMA, SCHEMA),
@@ -954,8 +1310,11 @@ fn test_shadow_get_all_entries_404_not_found() {
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbShadow as ShadowHooks>::get_all_entries() {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
 
@@ -965,11 +1324,25 @@ fn test_shadow_get_all_entries_404_not_found() {
 
 #[test]
 #[serial]
+fn test_shadow_get_all_entries_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_shadow_entries() {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
 fn test_shadow_get_entry_by_name_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -982,18 +1355,21 @@ fn test_shadow_get_entry_by_name_found() {
             .json_body(SHADOW_1001_RESPONSE_BODY_FOUND.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbShadow as ShadowHooks>::get_entry_by_name("test.user".to_owned()) {
-        Response::Success(shadow) => {
-            assert_eq!(shadow.name, "test.user");
-            assert_eq!(shadow.passwd, "$6$/dc1OxkCC7ZFn4D/$Dglw6wcqOGSiWi3TPCVfPY/oWgdRlUXJly0fxnBNwSgxoE9r3ko48.c47ALyEtkMCjr3sUSEMiWdIY4SIIQ2G/");
-            assert_eq!(shadow.last_change, 19046);
-            assert_eq!(shadow.change_min_days, 0);
-            assert_eq!(shadow.change_max_days, 99999);
-            assert_eq!(shadow.change_warn_days, 7);
-            assert_eq!(shadow.change_inactive_days, -1);
-            assert_eq!(shadow.expire_date, -1);
-            assert_eq!(shadow.reserved, u64::MAX);
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
+        Response::Success(entry) => {
+            assert_eq!(entry.name, "test.user");
+            assert_eq!(entry.passwd, "$6$/dc1OxkCC7ZFn4D/$Dglw6wcqOGSiWi3TPCVfPY/oWgdRlUXJly0fxnBNwSgxoE9r3ko48.c47ALyEtkMCjr3sUSEMiWdIY4SIIQ2G/");
+            assert_eq!(entry.last_change, 19046);
+            assert_eq!(entry.change_min_days, 0);
+            assert_eq!(entry.change_max_days, 99999);
+            assert_eq!(entry.change_warn_days, 7);
+            assert_eq!(entry.change_inactive_days, -1);
+            assert_eq!(entry.expire_date, -1);
+            assert_eq!(entry.reserved, u64::MAX);
             NssStatus::Success
         }
         response => response.to_status(),
@@ -1006,10 +1382,12 @@ fn test_shadow_get_entry_by_name_found() {
 #[test]
 #[serial]
 fn test_shadow_get_entry_by_name_empty_response() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1022,8 +1400,11 @@ fn test_shadow_get_entry_by_name_empty_response() {
             .json_body(SHADOW_RESPONSE_BODY_EMPTY.clone());
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbShadow as ShadowHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
 
@@ -1034,10 +1415,12 @@ fn test_shadow_get_entry_by_name_empty_response() {
 #[test]
 #[serial]
 fn test_shadow_get_entry_by_name_404_not_found() {
+    let test_token = "test_token".to_string();
     let mock_server = MockServer::start();
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
-            .path("/Users")
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param(
                 "filter",
                 format!("{}:posixUserName eq \"test.user\"", SCHEMA),
@@ -1049,8 +1432,11 @@ fn test_shadow_get_entry_by_name_404_not_found() {
         then.status(404);
     });
 
-    set_url(mock_server.base_url());
-    let response = match <PwbShadow as ShadowHooks>::get_entry_by_name("test.user".to_owned()) {
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
 
@@ -1060,164 +1446,12 @@ fn test_shadow_get_entry_by_name_404_not_found() {
 
 #[test]
 #[serial]
-fn test_get_users_api_url_no_file() {
-    assert_eq!(get_users_api_url(&None), None);
-}
-
-fn get_config(conf: &str) -> Option<config::Config> {
-    match config::Config::new(conf) {
-        Ok(config) => Some(config),
-        Err(_) => None,
-    }
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_invalid_url() {
-    let conf = get_config("invalid config");
-    assert_eq!(get_users_api_url(&conf), None)
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url() {
-    let conf = get_config("server-address=http://localhost");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "http://localhost/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url_with_trailing_slash() {
-    let conf = get_config("server-address=http://localhost/");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "http://localhost/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url_with_trailing_slashes() {
-    let conf = get_config("server-address = http://localhost///");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "http://localhost/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url_with_path() {
-    let conf = get_config("server-address=http://localhost/api");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "http://localhost/api/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url_with_path_and_trailing_slash() {
-    let conf = get_config("server-address=http://localhost/api/");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "http://localhost/api/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url_with_path_and_trailing_slashes() {
-    let conf = get_config("server-address=http://localhost/api///");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "http://localhost/api/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_invalid_url_with_empty_file() {
-    let conf = get_config("");
-    assert_eq!(get_users_api_url(&conf), None);
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url_with_https() {
-    let conf = get_config("server-address=https://localhost");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "https://localhost/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_users_api_url_valid_url_with_newlines() {
-    let conf = get_config("server-address=http://localhost\ninvalidkey=invalidvalue");
-    assert_eq!(
-        get_users_api_url(&conf).unwrap().as_str(),
-        "http://localhost/scim/v2/Users"
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_auth_token_none() {
-    assert_eq!(get_auth_token_from_files(&None, false), None);
-}
-
-const USER_TOKEN_TEST_PATH: &str = "/tmp/user-token";
-const ADMIN_TOKEN_TEST_PATH: &str = "/tmp/admin-token";
-
-#[test]
-#[serial]
-fn test_get_auth_token_empty() {
-    let conf = get_config("");
-    assert_eq!(get_auth_token_from_files(&conf, false), None);
-}
-
-#[test]
-#[serial]
-fn test_get_user_token() {
-    let conf = get_config("server-address=http://localhost\nuser-token-path=/tmp/user-token\nadmin-token-path=/tmp/admin-token");
-    let _ = std::fs::remove_file(ADMIN_TOKEN_TEST_PATH);
-    let _ = std::fs::write(ADMIN_TOKEN_TEST_PATH, "admin");
-    let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
-    let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
-    assert_eq!(
-        get_auth_token_from_files(&conf, false),
-        Some("user".to_owned())
-    );
-}
-
-#[test]
-#[serial]
-fn test_get_admin_token() {
-    let conf = get_config("server-address=http://localhost\nadmin-token-path=/tmp/admin-token");
-    let _ = std::fs::remove_file(ADMIN_TOKEN_TEST_PATH);
-    let _ = std::fs::write(ADMIN_TOKEN_TEST_PATH, "admin");
-    let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
-    let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
-    assert_eq!(
-        get_auth_token_from_files(&conf, true),
-        Some("admin".to_owned())
-    );
-}
-
-#[test]
-#[serial]
-fn test_user_token_returned_for_root_if_no_admin_token() {
-    let conf = get_config("server-address=http://localhost\nuser-token-path=/tmp/user-token");
-    let _ = std::fs::remove_file(ADMIN_TOKEN_TEST_PATH);
-    let _ = std::fs::remove_file(USER_TOKEN_TEST_PATH);
-    let _ = std::fs::write(USER_TOKEN_TEST_PATH, "user");
-    assert_eq!(
-        get_auth_token_from_files(&conf, true),
-        Some("user".to_owned())
-    );
+fn test_shadow_get_entry_by_name_invalid_url() {
+    let config = Config::new("server-address=invalid_url").unwrap();
+    let token_reader = MemoryTokenReader::new_with_token(None);
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
 }

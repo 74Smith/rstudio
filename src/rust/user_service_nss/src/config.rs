@@ -13,6 +13,7 @@
  *
  */
 /// Config struct that holds the config values
+#[derive(Clone)]
 pub struct Config {
     pub workbench_server_address: String,
     pub admin_token_path: Option<String>,
