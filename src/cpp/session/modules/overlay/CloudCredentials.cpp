@@ -207,10 +207,18 @@ void handleSnowflakeCredentialsResult(const FilePath& configFile,
 }
 
 FilePath s_awsTokenFile;
+std::string s_awsRoleArn;
 
 std::string s_snowflakeAccount;
 std::string s_snowflakeRole;
 FilePath s_snowflakeConfigFile;
+
+void onSessionInfo(json::Object* pSessionInfo)
+{
+   // These are blank if there are no Workbench-managed credentials.
+   (*pSessionInfo)["aws_role_arn"] = s_awsRoleArn;
+   (*pSessionInfo)["snowflake_role"] = s_snowflakeRole;
+}
 
 } // anonymous namespace
 
@@ -289,6 +297,8 @@ Error initialize()
    // gating occurs in the server during launch so we don't make any additional
    // checks here.
 
+   module_context::events().onSessionInfo.connect(onSessionInfo);
+
    Error error = module_context::sourceModuleRFile("CloudCredentials.R");
    if (error)
    {
@@ -305,6 +315,7 @@ Error initialize()
    if (awsTokenEnv.find("posit-workbench") != std::string::npos)
    {
       s_awsTokenFile = FilePath(awsTokenEnv);
+      s_awsRoleArn = system::getenv("AWS_ROLE_ARN");
 
       error = s_awsTokenFile.getParent().ensureDirectory();
       if (error)

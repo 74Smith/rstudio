@@ -59,9 +59,9 @@ type sqlUser struct {
 	// layer that expect the user_name to also be a valid POSIX username.
 	// See: https://github.com/rstudio/rstudio-pro/issues/2714
 	UserName string `scim:"userName"`
-	// Email is a required field in SCIM's User schema, so we have to keep
-	// track of it.
-	Email string `scim:"emails[type eq \"work\" and primary eq true].value"`
+	// The email attribute is handled manually in the Resource() and newUserFromResource() methods.
+	// This is because optional complex attributes with a filtered path can't be captured by the facade.
+	Email string
 	// DisplayName can be used to construct a meaningful GECOS field.
 	DisplayName *string `scim:"displayName"`
 	// Active is equivalent to "not locked" for Workbench.
@@ -83,6 +83,29 @@ func newUserFromResource(r *prop.Resource) (*sqlUser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("facade: %w", err)
 	}
+
+	// We need to extract the email from the emails attribute. The email
+	// is not captured by the facade because optional attributes that are using
+	// a filtered path will cause the import to panic.
+	nav := r.Navigator()
+	if nav.Dot("emails").HasError() {
+		return nil, nav.Error()
+	}
+	if !nav.Current().IsUnassigned() {
+		nav.ForEachChild(func(index int, child prop.Property) error {
+			emailMap, ok := child.Raw().(map[string]interface{})
+			if ok {
+				if emailMap["primary"] == true && emailMap["type"] == "work" {
+					email, ok := emailMap["value"].(string)
+					if ok {
+						u.Email = email
+					}
+				}
+			}
+			return nil
+		})
+	}
+
 	return &u, nil
 }
 
@@ -123,15 +146,40 @@ func (u *sqlUser) Resource() (*prop.Resource, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	nav := resource.Navigator()
+
+	// We need to set the emails attribute manually. The email
+	// is not exported by the facade because optional attributes that are using
+	// a filtered path will cause the import to panic.
+	nav.Retract()
+	nav.Retract()
+	if u.Email != "" {
+		if nav.Dot("emails").HasError() {
+			return nil, nav.Error()
+		}
+		emails := []interface{}{
+			map[string]interface{}{
+				"type":    "work",
+				"value":   u.Email,
+				"primary": true,
+			},
+		}
+		if nav.Replace(emails).HasError() {
+			return nil, nav.Error()
+		}
+	}
+	nav.Retract()
+
 	// We don't actually store the meta.location attribute in the database,
 	// we compute it when requested instead.
-	nav := resource.Navigator()
 	if nav.Dot("meta").HasError() {
 		return nil, nav.Error()
 	}
 	if nav.Dot("location").HasError() {
 		return nil, nav.Error()
 	}
+
 	location := userResourceType.Endpoint() + "/" + u.ID
 	return resource, nav.Replace(location).Error()
 }
@@ -261,19 +309,50 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	defer tx.Rollback()
 
 	// check for duplicate user_id
-	var count int
+	var existingId int
+	var migrate bool
+	var locked bool
+	var posixName string
 	err = tx.QueryRowContext(ctx, `
-	SELECT count(*) FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&count)
-	if err != nil {
+	SELECT id, posix_name, locked FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&existingId, &posixName, &locked)
+	if err == nil {
+		log.Printf("DEBUG: Found existing user with uid %d and POSIX name %s", u.UserID, posixName)
+		if posixName == u.POSIXName {
+			// We are in a migration path
+			// We need to update the existing database entry instead of creating a new one
+			migrate = true
+			id = strconv.Itoa(existingId)
+		} else {
+			return &RetryError{Err: fmt.Errorf("duplicate user_id")}
+		}
+	} else if !errors.Is(err, sql.ErrNoRows) {
 		return translateInsertError(err)
 	}
-	if count > 0 {
-		return &RetryError{Err: fmt.Errorf("duplicate user_id")}
-	}
 
-	// pgx does not support LastInsertId() so we scan the RETURNING clause
-	// with QueryRowContext instead.
-	err = tx.QueryRowContext(ctx, `
+	if migrate {
+		_, err = tx.ExecContext(ctx, `
+		UPDATE licensed_users
+		SET
+			user_name = $1,
+			locked = $2,
+			is_admin = $3,
+			user_id = $4,
+			email = $5,
+			posix_name = $6,
+			display_name = $7,
+			shadow = $8,
+			version = $9,
+			homedir = $10
+		WHERE
+			id = $11`, u.UserName, locked, u.Admin, u.UserID, u.Email, u.POSIXName,
+			u.DisplayName, u.Password, u.Version, u.HomeDirectory, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		// pgx does not support LastInsertId() so we scan the RETURNING clause
+		// with QueryRowContext instead.
+		err = tx.QueryRowContext(ctx, `
 INSERT INTO licensed_users
   (user_name,
   locked,
@@ -288,11 +367,12 @@ INSERT INTO licensed_users
 VALUES
   ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING id`,
-		u.UserName, !u.Active, "",
-		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
-		u.Password, u.HomeDirectory).Scan(&id)
-	if err != nil {
-		return translateInsertError(err)
+			u.UserName, !u.Active, "",
+			u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
+			u.Password, u.HomeDirectory).Scan(&id)
+		if err != nil {
+			return translateInsertError(err)
+		}
 	}
 
 	err = tx.Commit()
@@ -380,6 +460,7 @@ SELECT
 	user_id,
 	shadow,
 	posix_name,
+	homedir,
 	email
 FROM
 	licensed_users`
@@ -401,7 +482,7 @@ FROM
 	for rows.Next() {
 		err = rows.Scan(&u.ID, &created, &lastModified, &u.Version,
 			&u.UserName, &u.DisplayName, &u.Active, &u.Admin,
-			&u.UserID, &u.Password, &u.POSIXName, &u.Email)
+			&u.UserID, &u.Password, &u.POSIXName, &u.HomeDirectory, &u.Email)
 		if err != nil {
 			return count, err
 		}
@@ -474,16 +555,18 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	_, err = tx.ExecContext(ctx, `
 UPDATE licensed_users
 SET
-  locked = $1,
-  is_admin = $2,
-  email = $3,
-  posix_name = $4,
-  display_name = $5,
-  shadow = $6,
-  version = $7,
-	homedir = $8
+	user_name = $1,
+	locked = $2,
+	is_admin = $3,
+	user_id = $4,
+	email = $5,
+	posix_name = $6,
+	display_name = $7,
+	shadow = $8,
+	version = $9,
+	homedir = $10
 WHERE
-  id = $9`, !update.Active, update.Admin, update.Email, update.POSIXName,
+  id = $11`, update.UserName, !update.Active, update.Admin, update.UserID, update.Email, update.POSIXName,
 		update.DisplayName, update.Password, update.Version, update.HomeDirectory, current.ID)
 	if err != nil {
 		return err
