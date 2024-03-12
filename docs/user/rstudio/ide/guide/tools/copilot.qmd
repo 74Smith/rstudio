@@ -13,8 +13,8 @@ date-meta: 2023-08-25
 
 ## Setup
 
-::: {.callout-note title="Using GitHub Copilot with RStudio Server and RStudio Workbench"}
-With RStudio Server and RStudio Workbench, GitHub Copilot must first be explicitly enabled by a system administrator. This can be done by adding the line:
+::: {.callout-note title="Using GitHub Copilot with RStudio Server and Posit Workbench"}
+With RStudio Server and Posit Workbench, GitHub Copilot must first be explicitly enabled by a system administrator. This can be done by adding the line:
 
 ```         
 copilot-enabled=1
@@ -45,7 +45,7 @@ To disable GitHub Copilot either:
 
 ### Using GitHub Copilot with Proxy Servers
 
-If you are using RStudio in an environment with limited public internet access, you may need to first instruct the GitHub Copilot agent to use your enterprise's internal proxy server. For RStudio Server and RStudio Workbench, this can be done by a system administrator, by setting:
+If you are using RStudio in an environment with limited public internet access, you may need to first instruct the GitHub Copilot agent to use your enterprise's internal proxy server. For RStudio Server and Posit Workbench, this can be done by a system administrator, by setting:
 
 ```         
 copilot-proxy-url=<url>
@@ -61,7 +61,7 @@ in an appropriate R start-up file; for example, your own `~/.Renviron`, or in yo
 
 ### Using Custom Certificates with GitHub Copilot
 
-If you are using RStudio in an environment with custom SSL certificates, you may need to first instruct the GitHub Copilot agent to use your enterprise's custom SSL certificates. For RStudio Server and RStudio Workbench, this can be done by a system administrator, by setting:
+If you are using RStudio in an environment with custom SSL certificates, you may need to first instruct the GitHub Copilot agent to use your enterprise's custom SSL certificates. For RStudio Server and Posit Workbench, this can be done by a system administrator, by setting:
 
 ```         
 copilot-ssl-certificates-file=<path>
@@ -84,11 +84,11 @@ If you are having trouble setting up GitHub Copilot in an environment with limit
 
 The GitHub Copilot agent used by RStudio can also generate a diagnostics report. This report is accessible from the Copilot preferences pane, using the `Diagnostics` button:
 
-![](images/copilot-diagnostics-button.png)
+![](images/copilot-diagnostics-button.png){fig-alt="GitHub Copilot: Diagnostics button"}
 
 After clicking this button, you will be presented with a small diagnostics report produced by the Copilot Agent. For example:
 
-![](images/copilot-diagnostics-report.png)
+![](images/copilot-diagnostics-report.png){fig-alt="GitHub Copilot: Diagnostics report"}
 
 This report may be useful when diagnosing Copilot connectivity issues.
 
