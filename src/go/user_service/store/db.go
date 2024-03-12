@@ -408,6 +408,7 @@ SELECT
   display_name,
 	active = '1',
   locked = '1',
+	last_sign_in,
   is_admin,
   user_id,
   shadow,
@@ -418,7 +419,7 @@ FROM
   licensed_users
 WHERE id = $1`, id).
 		Scan(&u.ID, &created, &lastModified, &u.Version,
-			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.Admin,
+			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &u.HomeDirectory)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, fmt.Errorf("%w: user not found", spec.ErrNotFound)
@@ -562,16 +563,17 @@ SET
 	user_name = $1,
 	active = $2,
 	locked = $3,
-	is_admin = $4,
-	user_id = $5,
-	email = $6,
-	posix_name = $7,
-	display_name = $8,
-	shadow = $9,
-	version = $10,
-	homedir = $11
+	last_sign_in = $4,
+	is_admin = $5,
+	user_id = $6,
+	email = $7,
+	posix_name = $8,
+	display_name = $9,
+	shadow = $10,
+	version = $11,
+	homedir = $12
 WHERE
-  id = $112`, update.UserName, update.Active, update.Locked, update.Admin, update.UserID, update.Email, update.POSIXName,
+  id = $112`, update.UserName, update.Active, update.Locked, update.LastSignIn, update.Admin, update.UserID, update.Email, update.POSIXName,
 		update.DisplayName, update.Password, update.Version, update.HomeDirectory, current.ID)
 	if err != nil {
 		return err

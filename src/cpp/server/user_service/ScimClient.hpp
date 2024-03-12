@@ -29,19 +29,24 @@ namespace user_service {
 
 using SendRequestFunction = std::function<core::Error(const core::http::Request&, core::http::Response*)>;
 
+static constexpr const char* kUserExtSchema =
+    "urn:rstudio:params:scim:schemas:extension:"
+    "workbench:1.0:User";
+
 class ScimClient
 {
 public:
   ScimClient(SendRequestFunction sendRequest);
   ~ScimClient() = default;
 
-  core::Error lockUser(const std::string& username);
-  core::Error unlockUser(const std::string& username);
+  core::Error lockUser(const std::string& username) const;
+  core::Error unlockUser(const std::string& username) const;
+  core::Error updateLastSignIn(const std::string& username, const boost::posix_time::ptime& signInTime ) const;
 
 private:
-  void encodeFilter(std::string& filterString);
-  core::Error getUserId(const std::string& username, std::string& userId);
-  core::Error patchUser(const std::string& userId, const std::string& patch);
+  void encodeFilter(std::string& filterString) const;
+  core::Error getUserId(const std::string& username, std::string& userId) const;
+  core::Error patchUser(const std::string& userId, const std::string& patch) const;
   SendRequestFunction sendRequest_;
 
 };

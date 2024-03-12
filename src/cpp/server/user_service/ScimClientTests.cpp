@@ -12,8 +12,10 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-
+#include <algorithm>
 #include <tests/TestThat.hpp>
+
+#include <core/DateTime.hpp>
 
 #include "ScimClient.hpp"
 
@@ -83,10 +85,33 @@ static constexpr const char* responseBodyIncorrectUsername = R"(
   ]
 })";
 
-struct MockSendRequest
+std::string encodeFilter(std::string filterString)
 {
+   boost::replace_all(filterString, " ", "%20");
+   boost::replace_all(filterString, "\"", "%22");
+   return filterString;
+}
+
+class MockTransaction
+{
+ public:
+   MockTransaction& when(const http::Request& request)
+   {
+      request_.assign(request);
+      return *this;
+   }
+
+   void thenReturn(const http::Response& response)
+   {
+      response_.assign(response);
+   }
+
+ private:
+   http::Request request_;
    http::Response response_;
    Error error_;
+
+   friend class MockSendRequestSequence;
 };
 
 class MockSendRequestSequence
@@ -94,41 +119,139 @@ class MockSendRequestSequence
  public:
    Error sendRequest(const http::Request& request, http::Response* response)
    {
-      response->assign(mockSendRequest_[num]->response_);
-      return mockSendRequest_[num++]->error_;
+      if (mockTransactions_.empty())
+      {
+         return systemError(
+             boost::system::errc::not_supported,
+             "No mock transactions defined",
+             ERROR_LOCATION);
+      }
+      // get the expected request
+      const auto& expectedRequest = mockTransactions_[num]->request_;
+      if (!compare(expectedRequest, request))
+      {
+         return systemError(
+             boost::system::errc::not_supported,
+             "Unexpected request",
+             ERROR_LOCATION);
+      }
+      // get the response
+      response->assign(mockTransactions_[num++]->response_);
+      return Success();
    }
 
-   // function called expect for adding MockSendRequest that allows chaining
-   MockSendRequestSequence& expect(MockSendRequest* mockSendRequest)
+   bool compare(const http::Request& expected, const http::Request& actual)
    {
-      if (mockSendRequest != nullptr)
+      // iterate through headers to compare
+      const auto headersMatch =
+          std::all_of(expected.headers().begin(),
+                      expected.headers().end(),
+                      [&actual](const http::Header& header)
+                      {
+                        if (header.name == "Content-Length") return true; 
+                         return actual.containsHeader(header.name) &&
+                                actual.headerValue(header.name) == header.value;
+                      });
+      auto expectedBody = expected.body();
+      boost::replace_all(expectedBody, " ", "");
+      boost::replace_all(expectedBody, "\n", "");
+      auto actualBody = actual.body();
+      boost::replace_all(actualBody, " ", "");
+      boost::replace_all(actualBody, "\n", "");
+
+      return expected.method() == actual.method() &&
+             expected.uri() == actual.uri() &&
+             expectedBody == actualBody && headersMatch;
+   }
+
+
+   // function called expect for adding MockSendRequest that allows chaining
+   MockSendRequestSequence& expect(MockTransaction* mockTransaction)
+   {
+      if (mockTransaction != nullptr)
       {
-         mockSendRequest_.push_back(mockSendRequest);
+         mockTransactions_.push_back(mockTransaction);
       }
       return *this;
    }
 
  private:
-   std::vector<MockSendRequest*> mockSendRequest_;
+   std::vector<MockTransaction*> mockTransactions_;
    int num{0};
 };
+
+void expectedGetUserIdRequest(http::Request& expectedGetRequest) {
+   expectedGetRequest.setMethod("GET");
+   expectedGetRequest.setUri(encodeFilter("/Users?filter=" + std::string(kUserExtSchema) + ":posixUserName eq \"testuser\""));
+   expectedGetRequest.setHeader("Content-Type", "application/json");
+   expectedGetRequest.setHeader("Accept", "application/json");
+}
+
+void expectedLockPatchRequest(http::Request& expectedPatchRequest, const std::string& userId, const bool active) {
+   expectedPatchRequest.setMethod("PATCH");
+   expectedPatchRequest.setUri("/Users/" + userId);
+   expectedPatchRequest.setHeader("Content-Type", "application/json");
+   expectedPatchRequest.setHeader("Accept", "application/json");
+   const std::string activeString = active ? "true" : "false";
+   expectedPatchRequest.setBody(R"(
+{
+  "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+  "Operations": [
+    {
+      "op": "replace",
+      "value": {
+         "active" : )" + activeString + R"(
+      }
+    }
+  ]
+})");
+}
+
+void expectedLastSignInRequest(http::Request& expectedPatchRequest, const std::string& userId, const boost::posix_time::ptime& signInTime) {
+   expectedPatchRequest.setMethod("PATCH");
+   expectedPatchRequest.setUri("/Users/" + userId);
+   expectedPatchRequest.setHeader("Content-Type", "application/json");
+   expectedPatchRequest.setHeader("Accept", "application/json");
+   std::string time = date_time::format(signInTime, date_time::kIso8601Format);
+   expectedPatchRequest.setBody(R"(
+{
+  "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+  "Operations": [
+    {
+      "op": "replace",
+      "value": {
+         )" + std::string(kUserExtSchema) + R"(: {
+            "lastSignIn": ")" + time + R"("
+         }
+      }
+    }
+  ]
+})");
+}
 
 test_context("ScimClient Tests")
 {
    test_that("Lock user should succeed")
    {
-      MockSendRequest mockGetRequestReponse;
-      mockGetRequestReponse.response_.setBody(responseBody);
-      mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-      mockGetRequestReponse.error_ = Success();
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-      MockSendRequest mockPatchRequestResponse;
-      mockPatchRequestResponse.response_.setStatusCode(http::status::Ok);
-      mockPatchRequestResponse.error_ = Success();
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      http::Request expectedPatchRequest;
+      expectedLockPatchRequest(expectedPatchRequest, "4", false);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
 
       MockSendRequestSequence requestSequence;
-      requestSequence.expect(&mockGetRequestReponse)
-          .expect(&mockPatchRequestResponse);
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
 
       ScimClient scimClient(
           [&](const http::Request& request, http::Response* response)
@@ -138,318 +261,479 @@ test_context("ScimClient Tests")
       expect_true(!error);
    }
 
-    test_that("Unlock user should succeed")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+   test_that("Unlock user should succeed")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        MockSendRequest mockPatchRequestResponse;
-        mockPatchRequestResponse.response_.setStatusCode(http::status::Ok);
-        mockPatchRequestResponse.error_ = Success();
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse)
-            .expect(&mockPatchRequestResponse);
+      http::Request expectedPatchRequest;
+      expectedLockPatchRequest(expectedPatchRequest, "4", true);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::Ok);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
 
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(!error);
-    }
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
 
-    test_that("Unlock user not found should error")
-    { 
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(emptyResponseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse);
+      Error error = scimClient.unlockUser("testuser");
+      expect_true(!error);
+   }
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+   test_that("Unlock user empty result should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(emptyResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(error);
-    }
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-    test_that("Lock user not found should error")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(emptyResponseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
-        
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse);
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        Error error = scimClient.lockUser("testuser");
-        expect_true(error);
-    }
+      Error error = scimClient.unlockUser("testuser");
+      expect_true(error);
+   }
 
-    test_that("Unlock user multiple found should error")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(multipleResponseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+   test_that("Lock user empty result should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(emptyResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse);
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
 
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(error);
-    }
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-    test_that("Lock user multiple found should error")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(multipleResponseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      Error error = scimClient.lockUser("testuser");
+      expect_true(error);
+   }
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse);
+   test_that("Unlock user multiple results should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(multipleResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-        Error error = scimClient.lockUser("testuser");
-        expect_true(error);
-    }
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
 
-    test_that("Unlock user http status error should error")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        MockSendRequest mockPatchRequestResponse;
-        mockPatchRequestResponse.response_.setStatusCode(http::status::InternalServerError);
-        mockPatchRequestResponse.error_ = Success();
+      Error error = scimClient.unlockUser("testuser");
+      expect_true(error);
+   }
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse)
-            .expect(&mockPatchRequestResponse);
+   test_that("Lock user multiple results should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(multipleResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(error);
-    }
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
 
-    test_that("Lock user http status error should error")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        MockSendRequest mockPatchRequestResponse;
-        mockPatchRequestResponse.response_.setStatusCode(http::status::InternalServerError);
-        mockPatchRequestResponse.error_ = Success();
+      Error error = scimClient.lockUser("testuser");
+      expect_true(error);
+   }
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse)
-            .expect(&mockPatchRequestResponse);
+   test_that("Unlock user http status error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-        Error error = scimClient.lockUser("testuser");
-        expect_true(error);
-    }
-    
-    test_that("Unlock user 204 (No Content) should succeed")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      http::Request expectedPatchRequest;
+      expectedLockPatchRequest(expectedPatchRequest, "4", true);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::InternalServerError);
 
-        MockSendRequest mockPatchRequestResponse;
-        mockPatchRequestResponse.response_.setStatusCode(http::status::NoContent);
-        mockPatchRequestResponse.error_ = Success();
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse)
-            .expect(&mockPatchRequestResponse);
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(!error);
-    }
+      Error error = scimClient.unlockUser("testuser");
+      expect_true(error);
+   }
 
-    test_that("Lock user 204 (No Content) should succeed")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+   test_that("Lock user http status error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        MockSendRequest mockPatchRequestResponse;
-        mockPatchRequestResponse.response_.setStatusCode(http::status::NoContent);
-        mockPatchRequestResponse.error_ = Success();
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse)
-            .expect(&mockPatchRequestResponse);
+      http::Request expectedPatchRequest;
+      expectedLockPatchRequest(expectedPatchRequest, "4", false);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::InternalServerError);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
-        
-        Error error = scimClient.lockUser("testuser");
-        expect_true(!error);
-    }
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
 
-    test_that("Unlock user get request error should error")
-    {
-        MockSendRequest mockGetRequestResponse;
-        mockGetRequestResponse.error_ = systemError(
-            boost::system::errc::not_supported,
-            "Unable to lock user, SCIM response is malformed",
-            ERROR_LOCATION);
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestResponse);
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+      Error error = scimClient.lockUser("testuser");
+      expect_true(error);
+   }
 
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(error);
-    }
+   test_that("Unlock user 204 (No Content) succeeds")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-    test_that("Lock user get request error should error")
-    {
-        MockSendRequest mockGetRequestResponse;
-        mockGetRequestResponse.error_ = systemError(
-            boost::system::errc::not_supported,
-            "Unable to lock user, SCIM response is malformed",
-            ERROR_LOCATION);
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestResponse);
+      http::Request expectedPatchRequest;
+      expectedLockPatchRequest(expectedPatchRequest, "4", true);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::NoContent);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
-        
-        Error error = scimClient.lockUser("testuser");
-        expect_true(error);
-    }
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
 
-    test_that("Unlock user patch request error should error")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
 
-        MockSendRequest mockPatchRequestResponse;
-        mockPatchRequestResponse.response_.setStatusCode(http::status::InternalServerError);
-        mockPatchRequestResponse.error_ = systemError(
-            boost::system::errc::not_supported,
-            "Unable to lock user, SCIM response is malformed",
-            ERROR_LOCATION);
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse)
-            .expect(&mockPatchRequestResponse);
+      Error error = scimClient.unlockUser("testuser");
+      expect_true(!error);
+   }
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
+   test_that("Lock user 204 (No Content) succeeds")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
 
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(error);
-    }
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-    test_that("Lock user patch request error should error")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBody);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      http::Request expectedPatchRequest;
+      expectedLockPatchRequest(expectedPatchRequest, "4", false);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::NoContent);
 
-        MockSendRequest mockPatchRequestResponse;
-        mockPatchRequestResponse.response_.setStatusCode(http::status::InternalServerError);
-        mockPatchRequestResponse.error_ = systemError(
-            boost::system::errc::not_supported,
-            "Unable to lock user, SCIM response is malformed",
-            ERROR_LOCATION);
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse)
-            .expect(&mockPatchRequestResponse);
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
-        
-        Error error = scimClient.lockUser("testuser");
-        expect_true(error);
-    }
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-    test_that("Unlock user verifies correct username")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBodyIncorrectUsername);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      Error error = scimClient.lockUser("testuser");
+      expect_true(!error);
+   }
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse);
+   test_that("Unlock user get request error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setStatusCode(http::status::InternalServerError);
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
-        
-        Error error = scimClient.unlockUser("testuser");
-        expect_true(error);
-    }
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
 
-    test_that("Lock user verifies correct username")
-    {
-        MockSendRequest mockGetRequestReponse;
-        mockGetRequestReponse.response_.setBody(responseBodyIncorrectUsername);
-        mockGetRequestReponse.response_.setStatusCode(http::status::Ok);
-        mockGetRequestReponse.error_ = Success();
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
 
-        MockSendRequestSequence requestSequence;
-        requestSequence.expect(&mockGetRequestReponse);
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
 
-        ScimClient scimClient(
-            [&](const http::Request& request, http::Response* response)
-            { return requestSequence.sendRequest(request, response); });
-        
-        Error error = scimClient.lockUser("testuser");
-        expect_true(error);
-    }
+      Error error = scimClient.unlockUser("testuser");
+      expect_true(error);
+   }
+
+   test_that("Lock user get request error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.lockUser("testuser");
+      expect_true(error);
+   }
+
+   test_that("Unlock user verifies correct username")
+   {
+      MockTransaction mockGetTransaction;
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBodyIncorrectUsername);
+      getResponse.setStatusCode(http::status::Ok);
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.unlockUser("testuser");
+      expect_true(error);
+   }
+
+   test_that("Lock user verifies correct username")
+   {
+      MockTransaction mockGetTransaction;
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBodyIncorrectUsername);
+      getResponse.setStatusCode(http::status::Ok);
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.lockUser("testuser");
+      expect_true(error);
+   }
+
+   test_that("Update last sign in succeeds")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      http::Request expectedPatchRequest;
+      const auto signInTime = boost::posix_time::second_clock::universal_time();
+      expectedLastSignInRequest(expectedPatchRequest, "4", signInTime);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.updateLastSignIn("testuser", signInTime);
+      expect_true(!error);
+   }
+
+   test_that("Update last sign in empty result should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(emptyResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.updateLastSignIn(
+          "testuser", boost::posix_time::second_clock::universal_time());
+      expect_true(error);
+   }
+
+   test_that("Update last sign in multiple results should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(multipleResponseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.updateLastSignIn(
+          "testuser", boost::posix_time::second_clock::universal_time());
+      expect_true(error);
+   }
+
+   test_that("Update last sign in http status error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBody);
+      getResponse.setStatusCode(http::status::Ok);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      http::Request expectedPatchRequest;
+      const auto signInTime = boost::posix_time::second_clock::universal_time();
+      expectedLastSignInRequest(expectedPatchRequest, "4", signInTime);
+      http::Response patchResponse;
+      patchResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockPatchTransaction;
+      mockPatchTransaction.when(expectedPatchRequest).thenReturn(patchResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction).expect(&mockPatchTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.updateLastSignIn("testuser", signInTime);
+      expect_true(error);
+   }
+
+   test_that("Update last sign in get request error should error")
+   {
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setStatusCode(http::status::InternalServerError);
+
+      MockTransaction mockGetTransaction;
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.updateLastSignIn(
+          "testuser", boost::posix_time::second_clock::universal_time());
+      expect_true(error);
+   }
+
+   test_that("Update last sign in verifies correct username")
+   {
+      MockTransaction mockGetTransaction;
+      http::Request expectedGetRequest;
+      expectedGetUserIdRequest(expectedGetRequest);
+      http::Response getResponse;
+      getResponse.setBody(responseBodyIncorrectUsername);
+      getResponse.setStatusCode(http::status::Ok);
+      mockGetTransaction.when(expectedGetRequest).thenReturn(getResponse);
+
+      MockSendRequestSequence requestSequence;
+      requestSequence.expect(&mockGetTransaction);
+
+      ScimClient scimClient(
+          [&](const http::Request& request, http::Response* response)
+          { return requestSequence.sendRequest(request, response); });
+
+      Error error = scimClient.updateLastSignIn(
+          "testuser", boost::posix_time::second_clock::universal_time());
+      expect_true(error);
+   }
 }
 
 } // namespace user_service

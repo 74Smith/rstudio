@@ -15,6 +15,7 @@
 
 #include "ScimClient.hpp"
 
+#include <core/DateTime.hpp>
 #include <core/json/JsonRpc.hpp>
 #include <core/Log.hpp>
 
@@ -24,16 +25,12 @@ namespace rstudio {
 namespace server {
 namespace user_service {
 
-static constexpr const char* kUserExtSchema =
-    "urn:rstudio:params:scim:schemas:extension:"
-    "workbench:1.0:User";
-
 ScimClient::ScimClient(SendRequestFunction sendRequest)
     : sendRequest_(sendRequest)
 {
 }
 
-Error ScimClient::lockUser(const std::string& username)
+Error ScimClient::lockUser(const std::string& username) const
 {
    std::string userId;
    Error error = getUserId(username, userId);
@@ -61,7 +58,7 @@ Error ScimClient::lockUser(const std::string& username)
    return Success();
 }
 
-Error ScimClient::unlockUser(const std::string& username)
+Error ScimClient::unlockUser(const std::string& username) const
 {
    std::string userId;
    Error error = getUserId(username, userId);
@@ -89,13 +86,47 @@ Error ScimClient::unlockUser(const std::string& username)
    return Success();
 }
 
-void ScimClient::encodeFilter(std::string& filterString)
+Error ScimClient::updateLastSignIn(const std::string& username, const boost::posix_time::ptime& signInTime) const
+{
+   std::string userId;
+   Error error = getUserId(username, userId);
+   if (error)
+   {
+      return error;
+   }
+
+   std::string time = date_time::format(signInTime,
+                            date_time::kIso8601Format);
+
+   const auto requestBody = R"(
+{
+   "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+   "Operations": [{
+      "op": "replace",
+      "value": {
+         ")" + std::string(kUserExtSchema) + R"(": {
+            "lastSignIn": ")" + time + R"("
+         }
+      }
+   }]
+})";
+   LOG_DEBUG_MESSAGE("requestBody: " + requestBody);
+   error = patchUser(userId, requestBody);
+   if (error)
+   {
+      return error;
+   }
+
+   return Success();
+}
+
+void ScimClient::encodeFilter(std::string& filterString) const
 {
    boost::replace_all(filterString, " ", "%20");
    boost::replace_all(filterString, "\"", "%22");
 }
 
-Error ScimClient::getUserId(const std::string& username, std::string& userId)
+Error ScimClient::getUserId(const std::string& username, std::string& userId) const
 {
    http::Request getRequest;
    getRequest.setMethod("GET");
@@ -193,7 +224,7 @@ Error ScimClient::getUserId(const std::string& username, std::string& userId)
    return Success();
 }
 
-Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
+Error ScimClient::patchUser(const std::string& userId, const std::string& patch) const
 {
    http::Request patchRequest;
    http::Response response;
@@ -219,8 +250,8 @@ Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
       default:
          return systemError(
              boost::system::errc::not_supported,
-             "Unable to lock user, SCIM request failed with status " +
-                 std::to_string(response.statusCode()),
+             "Unable to patch user, SCIM request failed with status " +
+                 std::to_string(response.statusCode()) + " and body " + response.body(),
              ERROR_LOCATION);
    }
 }
