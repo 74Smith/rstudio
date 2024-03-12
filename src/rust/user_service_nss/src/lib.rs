@@ -19,7 +19,7 @@ extern crate native_tls;
 
 mod config;
 mod nss;
-mod token;
+mod token_reader;
 
 use std::fs;
 use std::sync::Arc;
@@ -41,7 +41,7 @@ lazy_static! {
         Ok(contents) => match Config::new(&contents) {
             Ok(config) => Some(PwbNss::new(
                 &config,
-                Arc::new(token::FileTokenReader::new(&config, unsafe {
+                Arc::new(token_reader::FileTokenReader::new(&config, unsafe {
                     libc::geteuid() == 0
                 }))
             )),

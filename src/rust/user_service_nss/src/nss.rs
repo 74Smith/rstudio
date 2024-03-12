@@ -14,7 +14,7 @@
  */
 
 use crate::config::Config;
-use crate::token::TokenReader;
+use crate::token_reader::TokenReader;
 use libnss::group::Group;
 use libnss::interop::Response;
 use libnss::passwd::Passwd;
@@ -28,6 +28,75 @@ const HOMEDIR: &str = "/home";
 const SHELL: &str = "/bin/bash";
 
 type Token = Arc<Mutex<Option<String>>>;
+
+fn to_passwd(resource: &serde_json::Value) -> Option<Passwd> {
+    let gecos = match &resource["displayName"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => "".to_string(),
+    };
+    let name = match &resource[SCHEMA]["posixUserName"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => return None,
+    };
+    let id = match &resource[SCHEMA]["posixUserId"] {
+        serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
+        _ => return None,
+    };
+    let homedir = match &resource[SCHEMA]["homeDirectory"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => format!("{}/{}", HOMEDIR, name),
+    };
+    Some(Passwd {
+        name: name,
+        passwd: "x".to_string(),
+        uid: id as u32,
+        gid: id as u32,
+        gecos: gecos,
+        dir: homedir,
+        shell: SHELL.to_string(),
+    })
+}
+
+fn to_group(resource: &serde_json::Value) -> Option<Group> {
+    let name = match &resource[SCHEMA]["posixUserName"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => return None,
+    };
+    let id = match &resource[SCHEMA]["posixUserId"] {
+        serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
+        _ => return None,
+    };
+    Some(Group {
+        name: name,
+        passwd: "x".to_string(),
+        gid: id as u32,
+        members: vec![],
+    })
+}
+
+fn to_shadow(resource: &serde_json::Value) -> Option<Shadow> {
+    let name = match &resource[SCHEMA]["posixUserName"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => return None,
+    };
+    let pwd = match &resource[SCHEMA]["shadowPassword"] {
+        serde_json::Value::String(s) => s.clone(),
+        _ => return None,
+    };
+    Some(Shadow {
+        name: name,
+        passwd: pwd,
+        // TODO: Compute this from meta.created.
+        last_change: 19046,
+        // The following imitates entries created by adduser.
+        change_min_days: 0,
+        change_max_days: 99999,
+        change_warn_days: 7,
+        change_inactive_days: -1,
+        expire_date: -1,
+        reserved: u64::MAX,
+    })
+}
 
 pub struct PwbNss {
     config: Config,
@@ -49,7 +118,7 @@ impl PwbNss {
             token_reader,
         };
         pwb_nss.setapi_url();
-        pwb_nss.agent = pwb_nss.getagent();
+        pwb_nss.agent = pwb_nss.get_agent();
         pwb_nss
     }
 
@@ -61,7 +130,7 @@ impl PwbNss {
                 Ok(resp) => {
                     if let serde_json::Value::Array(v) = &resp["Resources"] {
                         for elt in v {
-                            match self.to_passwd(elt) {
+                            match to_passwd(elt) {
                                 Some(entry) => entries.push(entry),
                                 None => (),
                             }
@@ -82,7 +151,7 @@ impl PwbNss {
         if let Some(mut url) = self.api_url.clone() {
             url.set_query(Some(&format!("filter={}:posixUserId eq {}", SCHEMA, uid)));
             match self.make_req::<Passwd>(&url) {
-                Ok(resp) => match self.to_passwd(&resp["Resources"][0]) {
+                Ok(resp) => match to_passwd(&resp["Resources"][0]) {
                     Some(p) => Response::Success(p),
                     None => Response::NotFound,
                 },
@@ -102,7 +171,7 @@ impl PwbNss {
             };
             url.set_query(Some(&query));
             match self.make_req::<Passwd>(&url) {
-                Ok(resp) => match self.to_passwd(&resp["Resources"][0]) {
+                Ok(resp) => match to_passwd(&resp["Resources"][0]) {
                     Some(p) => Response::Success(p),
                     None => Response::NotFound,
                 },
@@ -124,7 +193,7 @@ impl PwbNss {
                 Ok(resp) => {
                     if let serde_json::Value::Array(v) = &resp["Resources"] {
                         for elt in v {
-                            match self.to_group(elt) {
+                            match to_group(elt) {
                                 Some(entry) => entries.push(entry),
                                 None => (),
                             }
@@ -148,7 +217,7 @@ impl PwbNss {
                 SCHEMA, SCHEMA, SCHEMA, gid
             )));
             match self.make_req::<Group>(&url) {
-                Ok(resp) => match self.to_group(&resp["Resources"][0]) {
+                Ok(resp) => match to_group(&resp["Resources"][0]) {
                     Some(p) => Response::Success(p),
                     None => Response::NotFound,
                 },
@@ -166,7 +235,7 @@ impl PwbNss {
                 SCHEMA, SCHEMA, SCHEMA, name
             )));
             match self.make_req::<Group>(&url) {
-                Ok(resp) => match self.to_group(&resp["Resources"][0]) {
+                Ok(resp) => match to_group(&resp["Resources"][0]) {
                     Some(p) => Response::Success(p),
                     None => Response::NotFound,
                 },
@@ -188,7 +257,7 @@ impl PwbNss {
                 Ok(resp) => {
                     if let serde_json::Value::Array(v) = &resp["Resources"] {
                         for elt in v {
-                            match self.to_shadow(elt) {
+                            match to_shadow(elt) {
                                 Some(entry) => entries.push(entry),
                                 None => (),
                             }
@@ -220,7 +289,7 @@ impl PwbNss {
             };
             url.set_query(Some(&query));
             match self.make_req::<Shadow>(&url) {
-                Ok(resp) => match self.to_shadow(&resp["Resources"][0]) {
+                Ok(resp) => match to_shadow(&resp["Resources"][0]) {
                     Some(p) => Response::Success(p),
                     None => Response::NotFound,
                 },
@@ -231,7 +300,7 @@ impl PwbNss {
         }
     }
 
-    fn getagent(&self) -> ureq::Agent {
+    fn get_agent(&self) -> ureq::Agent {
         let token = self.token.clone();
         let token_reader = self.token_reader.clone();
 
@@ -256,10 +325,19 @@ impl PwbNss {
             next.handle(req)
         };
 
-        let builder = ureq::builder()
+        let mut builder = ureq::builder()
             .middleware(middleware)
             .timeout(Duration::from_secs(3))
             .user_agent("nss/0.1");
+
+        if !self.config.verify_certs {
+            let connector = native_tls::TlsConnector::builder()
+                .danger_accept_invalid_certs(true)
+                .build()
+                .unwrap();
+
+            builder = builder.tls_connector(Arc::new(connector));
+        }
 
         builder.build()
     }
@@ -330,76 +408,6 @@ impl PwbNss {
                 }
             }
         }
-    }
-
-    fn to_passwd(&self, resource: &serde_json::Value) -> Option<Passwd> {
-        let gecos = match &resource["displayName"] {
-            serde_json::Value::String(s) => s.clone(),
-            _ => "".to_string(),
-        };
-        let name = match &resource[SCHEMA]["posixUserName"] {
-            serde_json::Value::String(s) => s.clone(),
-            _ => return None,
-        };
-        let id = match &resource[SCHEMA]["posixUserId"] {
-            serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
-            _ => return None,
-        };
-        let homedir = match &resource[SCHEMA]["homeDirectory"] {
-            serde_json::Value::String(s) => s.clone(),
-            _ => format!("{}/{}", HOMEDIR, name),
-        };
-        Some(Passwd {
-            name: name,
-            passwd: "x".to_string(),
-            uid: id as u32,
-            gid: id as u32,
-            gecos: gecos,
-            dir: homedir,
-            shell: SHELL.to_string(),
-        })
-    }
-
-    fn to_group(&self, resource: &serde_json::Value) -> Option<Group> {
-        let name = match &resource[SCHEMA]["posixUserName"] {
-            serde_json::Value::String(s) => s.clone(),
-            _ => return None,
-        };
-        let id = match &resource[SCHEMA]["posixUserId"] {
-            serde_json::Value::Number(n) if n.as_i64() != Some(-1) => n.as_i64().unwrap(),
-            _ => return None,
-        };
-        Some(Group {
-            name: name,
-            passwd: "x".to_string(),
-            gid: id as u32,
-            members: vec![],
-        })
-    }
-
-    fn to_shadow(&self, resource: &serde_json::Value) -> Option<Shadow> {
-        let name = match &resource[SCHEMA]["posixUserName"] {
-            serde_json::Value::String(s) => s.clone(),
-            _ => return None,
-        };
-        let pwd = match &resource[SCHEMA]["shadowPassword"] {
-            serde_json::Value::String(s) => s.clone(),
-            // _ => "$2a$10$E8SbRjDekancFhrtwVe49.XBwTXmPu139HGaI8QV1F8HjzPAEAKve".to_string(),
-            _ => return None,
-        };
-        Some(Shadow {
-            name: name,
-            passwd: pwd,
-            // TODO: Compute this from meta.created.
-            last_change: 19046,
-            // The following imitates entries created by adduser.
-            change_min_days: 0,
-            change_max_days: 99999,
-            change_warn_days: 7,
-            change_inactive_days: -1,
-            expire_date: -1,
-            reserved: u64::MAX,
-        })
     }
 }
 

@@ -12,7 +12,6 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-
 use crate::config::Config;
 
 const WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH: &str = "/etc/rstudio/admin-token";
@@ -58,74 +57,79 @@ impl TokenReader for FileTokenReader {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+
     use super::*;
-    use rand::Rng;
+    use tempfile::NamedTempFile;
 
     struct FileTokenReaderTest {
-        admin_token_path: String,
-        user_token_path: String,
+        admin_token_file: NamedTempFile,
+        user_token_file: NamedTempFile,
     }
+
+    const ADMIN_TOKEN: &str = "admin-token";
+    const USER_TOKEN: &str = "user-token";
 
     impl FileTokenReaderTest {
-        fn new(admin_token: String, user_token: String) -> FileTokenReaderTest {
+        fn new(admin_token: &str, user_token: &str) -> FileTokenReaderTest {
             // Generate random path for admin and user token in /tmp
-            let random_admin_token_path = format!("/tmp/{}", rand::thread_rng().gen::<u32>());
-            let random_user_token_path = format!("/tmp/{}", rand::thread_rng().gen::<u32>());
-            std::fs::write(&random_admin_token_path, admin_token).ok();
-            std::fs::write(&random_user_token_path, user_token).ok();
+            let mut random_admin_token_file = NamedTempFile::new().unwrap();
+            let mut random_user_token_file = NamedTempFile::new().unwrap();
+            random_admin_token_file.write(admin_token.as_bytes()).unwrap();
+            random_user_token_file.write(user_token.as_bytes()).unwrap();
             FileTokenReaderTest {
-                admin_token_path: random_admin_token_path,
-                user_token_path: random_user_token_path,
+                admin_token_file: random_admin_token_file,
+                user_token_file: random_user_token_file,
             }
         }
-    }
+        fn admin_token_path(&self) -> String {
+            self.admin_token_file.path().to_str().unwrap().to_string()
+        }
 
-    impl Drop for FileTokenReaderTest {
-        fn drop(&mut self) {
-            std::fs::remove_file(&self.admin_token_path).ok();
-            std::fs::remove_file(&self.user_token_path).ok();
+        fn user_token_path(&self) -> String {
+            self.user_token_file.path().to_str().unwrap().to_string()
         }
     }
 
     #[test]
     fn test_file_token_reader_user_token() {
-        let test = FileTokenReaderTest::new("admin-token".to_string(), "user-token".to_string());
+        let test = FileTokenReaderTest::new(ADMIN_TOKEN, USER_TOKEN);
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path, test.user_token_path
+                test.admin_token_path(), test.user_token_path()
             )
             .as_str(),
         )
         .unwrap();
         let reader = FileTokenReader::new(&config, false);
-        assert_eq!(reader.get_token(), Some("user-token".to_string()));
+        assert_eq!(reader.get_token(), Some(USER_TOKEN.to_string()));
     }
 
     #[test]
     fn test_file_token_reader_admin_token() {
-        let test = FileTokenReaderTest::new("admin-token".to_string(), "user-token".to_string());
+        let test = FileTokenReaderTest::new(ADMIN_TOKEN, USER_TOKEN);
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path, test.user_token_path
+                test.admin_token_path(), test.user_token_path()
             )
             .as_str(),
         )
         .unwrap();
         let reader = FileTokenReader::new(&config, true);
-        assert_eq!(reader.get_token(), Some("admin-token".to_string()));
+        assert_eq!(reader.get_token(), Some(ADMIN_TOKEN.to_string()));
     }
 
     #[test]
     fn test_file_token_reader_none_user_token() {
-        let test = FileTokenReaderTest::new("admin-token".to_string(), "user-token".to_string());
-        std::fs::remove_file(&test.user_token_path).ok();
-        std::fs::remove_file(&test.admin_token_path).ok();
+        let test = FileTokenReaderTest::new(ADMIN_TOKEN, USER_TOKEN);
+        std::fs::remove_file(&test.user_token_path()).ok();
+        std::fs::remove_file(&test.admin_token_path()).ok();
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path, test.user_token_path
+                test.admin_token_path(), test.user_token_path()
             )
             .as_str(),
         )
@@ -136,13 +140,13 @@ mod tests {
 
     #[test]
     fn test_file_token_reader_none_token_root() {
-        let test = FileTokenReaderTest::new("admin-token".to_string(), "user-token".to_string());
-        std::fs::remove_file(&test.user_token_path).ok();
-        std::fs::remove_file(&test.admin_token_path).ok();
+        let test = FileTokenReaderTest::new(ADMIN_TOKEN, USER_TOKEN);
+        std::fs::remove_file(&test.user_token_path()).ok();
+        std::fs::remove_file(&test.admin_token_path()).ok();
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path, test.user_token_path
+                test.admin_token_path(), test.user_token_path()
             )
             .as_str(),
         )
@@ -153,17 +157,17 @@ mod tests {
 
     #[test]
     fn test_file_token_reader_user_token_if_no_admin_token() {
-        let test = FileTokenReaderTest::new("admin-token".to_string(), "user-token".to_string());
-        std::fs::remove_file(&test.admin_token_path).ok();
+        let test = FileTokenReaderTest::new(ADMIN_TOKEN, USER_TOKEN);
+        std::fs::remove_file(&test.admin_token_path()).ok();
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path, test.user_token_path
+                test.admin_token_path(), test.user_token_path()
             )
             .as_str(),
         )
         .unwrap();
         let reader = FileTokenReader::new(&config, false);
-        assert_eq!(reader.get_token(), Some("user-token".to_string()));
+        assert_eq!(reader.get_token(), Some(USER_TOKEN.to_string()));
     }
 }

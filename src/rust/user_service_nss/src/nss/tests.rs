@@ -20,6 +20,8 @@ use httpmock::prelude::*;
 use libnss::interop::NssStatus;
 use serde_json::json;
 
+use std::sync::atomic::{AtomicUsize, Ordering};
+
 /*
 Using the parking_lot crate here because we need a mutex that
 doesn't poison when a thread panics, since we might expect unit
@@ -296,28 +298,27 @@ lazy_static! {
 
 pub struct MemoryTokenReader {
     tokens: Vec<Option<String>>,
-    num_calls: Mutex<i32>,
+    num_calls: AtomicUsize,
 }
 impl MemoryTokenReader {
     pub fn new(tokens: Vec<Option<String>>) -> MemoryTokenReader {
         MemoryTokenReader {
             tokens,
-            num_calls: Mutex::new(0),
+            num_calls: AtomicUsize::new(0),
         }
     }
     pub fn new_with_token(token: Option<String>) -> MemoryTokenReader {
         MemoryTokenReader {
             tokens: vec![token],
-            num_calls: Mutex::new(0),
+            num_calls: AtomicUsize::new(0),
         }
     }
 }
 impl TokenReader for MemoryTokenReader {
     fn get_token(&self) -> Option<String> {
-        let mut num_lock = self.num_calls.lock().unwrap();
-        if (self.tokens.len() as i32) > *num_lock {
-            let token = self.tokens[*num_lock as usize].clone();
-            *num_lock += 1;
+        let num = self.num_calls.fetch_add(1, Ordering::SeqCst);
+        if self.tokens.len() > num {
+            let token = self.tokens[num].clone();
             token
         } else {
             None
@@ -482,7 +483,7 @@ fn test_password_get_all_entries_invalid_token_retry_success() {
     mock_request_unauthorized.assert();
     mock_request_valid.assert();
     // once for the initial call, once for the retry
-    assert_eq!(*token_reader.num_calls.lock().unwrap(), 2);
+    assert_eq!(token_reader.num_calls.load(Ordering::SeqCst), 2);
 }
 
 #[test]
