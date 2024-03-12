@@ -59,7 +59,9 @@ type sqlUser struct {
 	// layer that expect the user_name to also be a valid POSIX username.
 	// See: https://github.com/rstudio/rstudio-pro/issues/2714
 	UserName string `scim:"userName"`
-	Email    string
+	// The email attribute is handled manually in the Resource() and newUserFromResource() methods.
+	// This is because optional complex attributes with a filtered path can't be captured by the facade.
+	Email string
 	// DisplayName can be used to construct a meaningful GECOS field.
 	DisplayName *string `scim:"displayName"`
 	// Active is equivalent to "not locked" for Workbench.
@@ -522,14 +524,14 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 UPDATE licensed_users
 SET
 	user_name = $1,
-  locked = $2,
-  is_admin = $3,
+	locked = $2,
+	is_admin = $3,
 	user_id = $4,
-  email = $5,
-  posix_name = $6,
-  display_name = $7,
-  shadow = $8,
-  version = $9,
+	email = $5,
+	posix_name = $6,
+	display_name = $7,
+	shadow = $8,
+	version = $9,
 	homedir = $10
 WHERE
   id = $11`, update.UserName, !update.Active, update.Admin, update.UserID, update.Email, update.POSIXName,

@@ -54,6 +54,28 @@ func (s *FiltersSuite) TestFilter(c *check.C) {
 	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/user")
 }
 
+func (s *FiltersSuite) TestFilterNonDefaults(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "user@example.com",
+		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
+			"posixUserName": "user2",
+			"homeDirectory": "/home/user2",
+			"admin": true
+		}
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "user@example.com")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Current().Raw().(string), check.Equals, "user2")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/user2")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("admin").Current().Raw().(bool), check.Equals, true)
+
+}
+
 func (s *FiltersSuite) TestFilterRef(c *check.C) {
 	// Tests Updating an existing user
 	userJson := `{

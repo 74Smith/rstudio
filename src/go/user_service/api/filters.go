@@ -19,12 +19,12 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"os/user"
 	"time"
 
 	"fmt"
 	"math"
 	"os"
-	"os/user"
 	"strconv"
 	"strings"
 	"sync"
@@ -46,6 +46,12 @@ var (
 	uidMu           sync.Mutex
 	ErrLicenseLimit = &spec.Error{Status: 403, Type: "limitReached"}
 )
+
+type workbenchAttributes struct {
+	UserId        int64
+	POSIXName     string
+	HomeDirectory string
+}
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
@@ -255,55 +261,23 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 }
 
 func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
-	currentNav := current.Navigator()
-	newNav := resource.Navigator()
-	if newNav.Dot(store.UserExtURI).HasError() {
-		return newNav.Error()
+	// FilterRef is called when updating a resource, where current is the existing resource and resource is the new resource.
+	currentAttrs, err := extractAttributes(current)
+	if err != nil {
+		return err
 	}
-	if currentNav.Dot(store.UserExtURI).HasError() {
-		return currentNav.Error()
+	updatedAttrs, err := extractAttributes(resource)
+	if err != nil {
+		return err
 	}
-	if newNav.Dot("posixUserId").HasError() {
-		return newNav.Error()
-	}
-	if currentNav.Dot("posixUserId").HasError() {
-		return currentNav.Error()
-	}
-	currentUserId := int(currentNav.Current().Raw().(int64))
-	newUserId := int(newNav.Current().Raw().(int64))
-	currentNav.Retract()
-	newNav.Retract()
-	if newNav.Dot("posixUserName").HasError() {
-		return newNav.Error()
-	}
-	if currentNav.Dot("posixUserName").HasError() {
-		return currentNav.Error()
-	}
-	currentUserName := currentNav.Current().Raw().(string)
-	newUserName := newNav.Current().Raw().(string)
-	currentNav.Retract()
-	newNav.Retract()
-
-	if newNav.Dot("homeDirectory").HasError() {
-		return newNav.Error()
-	}
-	if currentNav.Dot("homeDirectory").HasError() {
-		return currentNav.Error()
-	}
-	currentHomeDir := currentNav.Current().Raw().(string)
-	newHomeDir := newNav.Current().Raw().(string)
-	currentNav.Retract()
-	currentNav.Retract()
-	newNav.Retract()
-	newNav.Retract()
 
 	database := getRawDb(f.db)
 	if database != nil {
 		var locked bool
-		err := database.QueryRowContext(context.Background(), "SELECT locked FROM licensed_users WHERE user_id = $1", currentUserId).Scan(&locked)
+		err := database.QueryRowContext(context.Background(), "SELECT locked FROM licensed_users WHERE user_id = $1", currentAttrs.UserId).Scan(&locked)
 		if err != nil {
 			if err == sql.ErrNoRows {
-				return fmt.Errorf("%w: user with id %d not found", spec.ErrNotFound, currentUserId)
+				return fmt.Errorf("%w: user with id %d not found", spec.ErrNotFound, currentAttrs.UserId)
 			}
 			return err
 		}
@@ -317,38 +291,38 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 		}
 	}
 
-	if newUserId != currentUserId {
+	if updatedAttrs.UserId != currentAttrs.UserId {
 		// check if the new user id can be used
-		_, err := f.uidForUser(newUserName, newUserId, context.Background())
+		_, err := f.uidForUser(updatedAttrs.POSIXName, int(updatedAttrs.UserId), context.Background())
 		if err != nil {
 			return err
 		}
 		// We also need to check the database in case the pwb nss module is not configured
-		filter := fmt.Sprintf("%s:posixUserName ne \"%s\" and %s:posixUserId eq %d", store.UserExtURI, newUserName, store.UserExtURI, newUserId)
+		filter := fmt.Sprintf("%s:posixUserName ne \"%s\" and %s:posixUserId eq %d", store.UserExtURI, updatedAttrs.POSIXName, store.UserExtURI, updatedAttrs.UserId)
 		count, err := f.db.Count(context.Background(), filter)
 		if err != nil {
 			return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
 		}
 		if count > 0 {
-			return fmt.Errorf("%w: user ID %d is already taken", spec.ErrUniqueness, newUserId)
+			return fmt.Errorf("%w: user ID %d is already taken", spec.ErrUniqueness, updatedAttrs.UserId)
 		}
 	}
 
-	if newUserName != currentUserName {
+	if updatedAttrs.POSIXName != currentAttrs.POSIXName {
 		// check if the new user name can be used
-		u, _ := user.Lookup(newUserName)
+		u, _ := user.Lookup(updatedAttrs.POSIXName)
 
 		if u != nil {
 			existingUid, err := strconv.Atoi(u.Uid)
 			if err != nil {
 				return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
 			}
-			if existingUid != newUserId {
-				return fmt.Errorf("%w: user '%s' already exists with userId %d", spec.ErrUniqueness, newUserName, existingUid)
+			if existingUid != int(updatedAttrs.UserId) {
+				return fmt.Errorf("%w: user '%s' already exists with userId %d", spec.ErrUniqueness, updatedAttrs.POSIXName, existingUid)
 			}
 		}
 		// we also need to check the database to ensure that the posix name is unique
-		filter := fmt.Sprintf("%s:posixUserName eq \"%s\"", store.UserExtURI, newUserName)
+		filter := fmt.Sprintf("%s:posixUserName eq \"%s\"", store.UserExtURI, updatedAttrs.POSIXName)
 		q, err := f.db.Query(context.Background(), filter, nil, nil, nil)
 		if err != nil {
 			return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
@@ -362,43 +336,44 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 			if err != nil {
 				return err
 			}
-			if existingUserName != newUserName {
-				return fmt.Errorf("%w: user '%s' already exists", spec.ErrUniqueness, newUserName)
+			if existingUserName != updatedAttrs.POSIXName {
+				return fmt.Errorf("%w: user '%s' already exists", spec.ErrUniqueness, updatedAttrs.POSIXName)
 			}
 		}
 	}
 
-	if newHomeDir != currentHomeDir {
+	if updatedAttrs.HomeDirectory != currentAttrs.HomeDirectory {
 		// check if the new home directory can be used
-		err := f.checkForHomeDirectoryUniqueness(newUserName, newHomeDir)
+		err := f.checkForHomeDirectoryUniqueness(updatedAttrs.POSIXName, updatedAttrs.HomeDirectory)
 		if err != nil {
 			return err
 		}
 	}
 
 	// Support password updates.
+	nav := resource.Navigator()
 	var password string
-	if newNav.Dot("password").HasError() {
-		return newNav.Error()
+	if nav.Dot("password").HasError() {
+		return nav.Error()
 	}
-	if newNav.Current().IsUnassigned() {
+	if nav.Current().IsUnassigned() {
 		return nil
 	}
-	raw, _ := newNav.Current().Raw().(string)
+	raw, _ := nav.Current().Raw().(string)
 	hash, err := GenerateSHA512CryptFromPassword([]byte(raw))
 	if err != nil {
 		return err
 	}
 	password = hash
-	newNav.Retract()
-	if newNav.Dot(store.UserExtURI).HasError() {
-		return newNav.Error()
+	nav.Retract()
+	if nav.Dot(store.UserExtURI).HasError() {
+		return nav.Error()
 	}
-	if newNav.Dot("shadowPassword").HasError() {
-		return newNav.Error()
+	if nav.Dot("shadowPassword").HasError() {
+		return nav.Error()
 	}
-	if newNav.Replace(password).HasError() {
-		return newNav.Error()
+	if nav.Replace(password).HasError() {
+		return nav.Error()
 	}
 	return nil
 }
@@ -491,5 +466,40 @@ func userNameFromResource(r *prop.Resource) (string, error) {
 	if !ok {
 		return "", fmt.Errorf("%w: userName is not a string", spec.ErrInternal)
 	}
+	return result, nil
+}
+
+func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
+	nav := r.Navigator()
+	var result workbenchAttributes
+	if nav.Dot(store.UserExtURI).HasError() {
+		return result, nav.Error()
+	}
+	if nav.Dot("posixUserId").HasError() {
+		return result, nav.Error()
+	}
+	userId, ok := nav.Current().Raw().(int64)
+	if !ok {
+		return result, fmt.Errorf("%w: posixUserId is not an int64", spec.ErrInternal)
+	}
+	result.UserId = userId
+	nav.Retract()
+	if nav.Dot("posixUserName").HasError() {
+		return result, nav.Error()
+	}
+	posixName, ok := nav.Current().Raw().(string)
+	if !ok {
+		return result, fmt.Errorf("%w: posixUserName is not a string", spec.ErrInternal)
+	}
+	result.POSIXName = posixName
+	nav.Retract()
+	if nav.Dot("homeDirectory").HasError() {
+		return result, nav.Error()
+	}
+	homeDir, ok := nav.Current().Raw().(string)
+	if !ok {
+		return result, fmt.Errorf("%w: homeDirectory is not a string", spec.ErrInternal)
+	}
+	result.HomeDirectory = homeDir
 	return result, nil
 }
