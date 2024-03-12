@@ -19,16 +19,17 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"os/user"
 	"time"
 
 	"fmt"
 	"math"
 	"os"
-	"os/user"
 	"strconv"
 	"strings"
 	"sync"
 
+	"github.com/imulab/go-scim/pkg/v2/db"
 	"github.com/imulab/go-scim/pkg/v2/prop"
 	"github.com/imulab/go-scim/pkg/v2/service/filter"
 	"github.com/imulab/go-scim/pkg/v2/spec"
@@ -36,20 +37,26 @@ import (
 )
 
 const (
-    defaultMinUserId = 1000
-	maxUserId = math.MaxInt32
+	defaultMinUserId = 1000
+	maxUserId        = math.MaxInt32
 )
 
 var (
 	homeDirRoot     = os.Getenv("WORKBENCH_USER_SERVICE_HOME_DIR_ROOT")
 	uidMu           sync.Mutex
-	ErrLicenseLimit	= &spec.Error{Status: 403, Type: "limitReached"}
+	ErrLicenseLimit = &spec.Error{Status: 403, Type: "limitReached"}
 )
+
+type workbenchAttributes struct {
+	UserId        int64
+	POSIXName     string
+	HomeDirectory string
+}
 
 // WorkbenchFilter assigns and updates attributes from the Workbench user
 // extension. It generates valid POSIX usernames and IDs (if required) and
 // enforces their uniqueness on the local system.
-func WorkbenchFilter(db *sql.DB) filter.ByResource {
+func WorkbenchFilter(db db.DB) filter.ByResource {
 	// The minimum UID to use for new users. This is configurable so that
 	// we can avoid conflicts with existing users on the system. The default
 	// is 1000, which is the default for Linux.
@@ -66,9 +73,10 @@ func WorkbenchFilter(db *sql.DB) filter.ByResource {
 		}
 		return b
 	}
-	if db != nil {
+	database := getRawDb(db)
+	if database != nil {
 		var maxDbId int
-		err := db.QueryRow("SELECT MAX(user_id) FROM licensed_users").Scan(&maxDbId)
+		err := database.QueryRow("SELECT MAX(user_id) FROM licensed_users").Scan(&maxDbId)
 		if err == nil {
 			nextId = max(minUserId, maxDbId+1)
 		}
@@ -104,11 +112,11 @@ func isUserLimitReached(db *sql.DB, limit int) (bool, error) {
 type workbenchFilter struct {
 	nextUserId      int
 	activeUserLimit int
-	database        *sql.DB
+	db              db.DB
 }
 
 func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) error {
-	licenseLimitReached, err := isUserLimitReached(f.database, f.activeUserLimit)
+	licenseLimitReached, err := isUserLimitReached(getRawDb(f.db), f.activeUserLimit)
 	if err != nil {
 		return err
 	} else if licenseLimitReached {
@@ -163,18 +171,44 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	if nav.Dot("posixUserName").HasError() {
 		return nav.Error()
 	}
+	var posixName string
 	if !nav.Current().IsUnassigned() {
-		username = nav.Current().Raw().(string)
+		posixName = nav.Current().Raw().(string)
 	} else {
 		// If none is provided, create a POSIX username by dropping the
 		// @domain part of the email. This is what we do in Colorado,
 		// and seems like a sensible default. Customers that want to
 		// control this themselves will need to map the attribute in
 		// their identity provider.
-		username = strings.Split(username, "@")[0]
+		posixName = strings.Split(username, "@")[0]
 	}
+
+	// Enforce uniqueness for posix username. This is tricky because we need to
+	// check wether we are in a "migration" path, e.g. there is a local user
+	// that already exists with the same posix username. In that case, we
+	// need to check if the user is the same as the one we are trying to create.
+	// In the case of local users, posix_name will be the same as user_name.
+	filter := fmt.Sprintf(store.UserExtURI+":posixUserName eq \"%s\"", posixName)
+	queryResult, err := f.db.Query(ctx, filter, nil, nil, nil)
+	if err != nil {
+		return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
+	}
+	existingUser, err := resourceFromQueryResult(queryResult)
+	if err != nil {
+		return err
+	}
+	if existingUser != nil {
+		existingUserName, err := userNameFromResource(existingUser)
+		if err != nil {
+			return err
+		}
+		if existingUserName != posixName {
+			return fmt.Errorf("%w: posixUserName '%s' is already taken", spec.ErrUniqueness, posixName)
+		}
+	}
+
 	nav.Retract()
-	id, err = f.uidForUser(username, id, ctx)
+	id, err = f.uidForUser(posixName, id, ctx)
 	if err != nil {
 		return err
 	}
@@ -188,7 +222,7 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	if nav.Dot("posixUserName").HasError() {
 		return nav.Error()
 	}
-	if nav.Replace(username).HasError() {
+	if nav.Replace(posixName).HasError() {
 		return nav.Error()
 	}
 	nav.Retract()
@@ -197,15 +231,22 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	if nav.Dot("homeDirectory").HasError() {
 		return nav.Error()
 	}
+	// TODO: We could also check for an existing home directory here if
+	// we are in a migration path.
 	if nav.Current().IsUnassigned() {
 		if homeDirRoot == "" {
 			homeDirRoot = "/home"
 		}
-		if nav.Replace(homeDirRoot + "/" + username).HasError() {
+		if nav.Replace(homeDirRoot + "/" + posixName).HasError() {
 			return nav.Error()
 		}
 	}
+	homeDirectory := nav.Current().Raw().(string)
+	if err := f.checkForHomeDirectoryUniqueness(posixName, homeDirectory); err != nil {
+		return err
+	}
 	nav.Retract()
+
 	if password == "" {
 		return nil
 	}
@@ -220,28 +261,28 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 }
 
 func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
-	nav := current.Navigator()
-	if nav.Dot(store.UserExtURI).HasError() {
-		return nav.Error()
+	// FilterRef is called when updating a resource, where current is the existing resource and resource is the new resource.
+	currentAttrs, err := extractAttributes(current)
+	if err != nil {
+		return err
 	}
-	if nav.Dot("posixUserId").HasError() {
-		return nav.Error()
+	updatedAttrs, err := extractAttributes(resource)
+	if err != nil {
+		return err
 	}
-	id := int(nav.Current().Raw().(int64))
-	nav.Retract()
-	nav.Retract()
 
-	if f.database != nil {
+	database := getRawDb(f.db)
+	if database != nil {
 		var locked bool
-		err := f.database.QueryRowContext(context.Background(), "SELECT locked FROM licensed_users WHERE user_id = $1", id).Scan(&locked)
+		err := database.QueryRowContext(context.Background(), "SELECT locked FROM licensed_users WHERE user_id = $1", currentAttrs.UserId).Scan(&locked)
 		if err != nil {
 			if err == sql.ErrNoRows {
-				return fmt.Errorf("%w: user with id %d not found", spec.ErrNotFound, id)
+				return fmt.Errorf("%w: user with id %d not found", spec.ErrNotFound, currentAttrs.UserId)
 			}
 			return err
 		}
 		if locked {
-			licenseLimitReached, err := isUserLimitReached(f.database, f.activeUserLimit)
+			licenseLimitReached, err := isUserLimitReached(database, f.activeUserLimit)
 			if err != nil {
 				return err
 			} else if licenseLimitReached {
@@ -250,7 +291,67 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 		}
 	}
 
+	if updatedAttrs.UserId != currentAttrs.UserId {
+		// check if the new user id can be used
+		_, err := f.uidForUser(updatedAttrs.POSIXName, int(updatedAttrs.UserId), context.Background())
+		if err != nil {
+			return err
+		}
+		// We also need to check the database in case the pwb nss module is not configured
+		filter := fmt.Sprintf("%s:posixUserName ne \"%s\" and %s:posixUserId eq %d", store.UserExtURI, updatedAttrs.POSIXName, store.UserExtURI, updatedAttrs.UserId)
+		count, err := f.db.Count(context.Background(), filter)
+		if err != nil {
+			return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
+		}
+		if count > 0 {
+			return fmt.Errorf("%w: user ID %d is already taken", spec.ErrUniqueness, updatedAttrs.UserId)
+		}
+	}
+
+	if updatedAttrs.POSIXName != currentAttrs.POSIXName {
+		// check if the new user name can be used
+		u, _ := user.Lookup(updatedAttrs.POSIXName)
+
+		if u != nil {
+			existingUid, err := strconv.Atoi(u.Uid)
+			if err != nil {
+				return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
+			}
+			if existingUid != int(updatedAttrs.UserId) {
+				return fmt.Errorf("%w: user '%s' already exists with userId %d", spec.ErrUniqueness, updatedAttrs.POSIXName, existingUid)
+			}
+		}
+		// we also need to check the database to ensure that the posix name is unique
+		filter := fmt.Sprintf("%s:posixUserName eq \"%s\"", store.UserExtURI, updatedAttrs.POSIXName)
+		q, err := f.db.Query(context.Background(), filter, nil, nil, nil)
+		if err != nil {
+			return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
+		}
+		existingUser, err := resourceFromQueryResult(q)
+		if err != nil {
+			return err
+		}
+		if existingUser != nil {
+			existingUserName, err := userNameFromResource(existingUser)
+			if err != nil {
+				return err
+			}
+			if existingUserName != updatedAttrs.POSIXName {
+				return fmt.Errorf("%w: user '%s' already exists", spec.ErrUniqueness, updatedAttrs.POSIXName)
+			}
+		}
+	}
+
+	if updatedAttrs.HomeDirectory != currentAttrs.HomeDirectory {
+		// check if the new home directory can be used
+		err := f.checkForHomeDirectoryUniqueness(updatedAttrs.POSIXName, updatedAttrs.HomeDirectory)
+		if err != nil {
+			return err
+		}
+	}
+
 	// Support password updates.
+	nav := resource.Navigator()
 	var password string
 	if nav.Dot("password").HasError() {
 		return nav.Error()
@@ -273,6 +374,18 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	}
 	if nav.Replace(password).HasError() {
 		return nav.Error()
+	}
+	return nil
+}
+
+func (f *workbenchFilter) checkForHomeDirectoryUniqueness(posixName string, homeDirectory string) error {
+	filter := fmt.Sprintf("%s:posixUserName ne \"%s\" and %s:homeDirectory eq \"%s\"", store.UserExtURI, posixName, store.UserExtURI, homeDirectory)
+	count, err := f.db.Count(context.Background(), filter)
+	if err != nil {
+		return fmt.Errorf("%w: error checking for existing home directory: %v", spec.ErrInternal, err)
+	}
+	if count > 0 {
+		return fmt.Errorf("%w: homeDirectory '%s' is already taken", spec.ErrUniqueness, homeDirectory)
 	}
 	return nil
 }
@@ -318,8 +431,9 @@ func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Contex
 			}
 			// first let's check the database to see if this uid is already taken,
 			// in case the pwb nss module is not configured
-			if f.database != nil {
-				err := f.database.QueryRowContext(ctx, "SELECT user_id FROM licensed_users WHERE user_id = $1", id).Scan(&id)
+			database := getRawDb(f.db)
+			if database != nil {
+				err := database.QueryRowContext(ctx, "SELECT user_id FROM licensed_users WHERE user_id = $1", id).Scan(&id)
 				if err != nil {
 					if err == sql.ErrNoRows {
 						return useUid(id)
@@ -331,4 +445,61 @@ func (f *workbenchFilter) uidForUser(username string, id int, ctx context.Contex
 		}
 		id++
 	}
+}
+
+func resourceFromQueryResult(q []*prop.Resource) (*prop.Resource, error) {
+	if len(q) == 0 {
+		return nil, nil
+	}
+	if len(q) > 1 {
+		return nil, fmt.Errorf("%w: multiple users found", spec.ErrInternal)
+	}
+	return q[0], nil
+}
+
+func userNameFromResource(r *prop.Resource) (string, error) {
+	nav := r.Navigator()
+	if nav.Dot("userName").HasError() {
+		return "", nav.Error()
+	}
+	result, ok := nav.Current().Raw().(string)
+	if !ok {
+		return "", fmt.Errorf("%w: userName is not a string", spec.ErrInternal)
+	}
+	return result, nil
+}
+
+func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
+	nav := r.Navigator()
+	var result workbenchAttributes
+	if nav.Dot(store.UserExtURI).HasError() {
+		return result, nav.Error()
+	}
+	if nav.Dot("posixUserId").HasError() {
+		return result, nav.Error()
+	}
+	userId, ok := nav.Current().Raw().(int64)
+	if !ok {
+		return result, fmt.Errorf("%w: posixUserId is not an int64", spec.ErrInternal)
+	}
+	result.UserId = userId
+	nav.Retract()
+	if nav.Dot("posixUserName").HasError() {
+		return result, nav.Error()
+	}
+	posixName, ok := nav.Current().Raw().(string)
+	if !ok {
+		return result, fmt.Errorf("%w: posixUserName is not a string", spec.ErrInternal)
+	}
+	result.POSIXName = posixName
+	nav.Retract()
+	if nav.Dot("homeDirectory").HasError() {
+		return result, nav.Error()
+	}
+	homeDir, ok := nav.Current().Raw().(string)
+	if !ok {
+		return result, fmt.Errorf("%w: homeDirectory is not a string", spec.ErrInternal)
+	}
+	result.HomeDirectory = homeDir
+	return result, nil
 }
