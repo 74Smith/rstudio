@@ -68,6 +68,9 @@ RUN dnf install -y \
     xorg-x11-server-Xvfb \
     zlib-devel
 
+# Create libuser.conf for unit tests
+RUN touch /etc/libuser.conf
+
 # The latest redhat build of java-11-openjdk (11.0.20.0.8-2.el9) is missing a dependency on tzdata-java
 # https://bugzilla.redhat.com/show_bug.cgi?id=2225018 
 # use the workaround until they resolve the issue
