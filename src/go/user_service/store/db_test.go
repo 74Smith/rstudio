@@ -98,6 +98,29 @@ func (suite *DBSuite) TestInsertion(c *check.C) {
 	c.Check(count, check.Equals, 1)
 }
 
+func (suite *DBSuite) TestInsertMigration(c *check.C) {
+	// This mimics what a local user would look like in the database,
+	// with a UserName that matches the PosixName.
+	user := sqlUser{
+		UserName:  "test.user",
+		Active:    true,
+		UserID:    userId,
+		POSIXName: "test.user",
+	}
+	resource := user.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), resource), check.IsNil)
+
+	migrationUser := sqlUser{
+		UserName:  "test.user@okta.com",
+		Active:    true,
+		UserID:    userId,
+		POSIXName: "test.user",
+	}
+
+	migrationResource := migrationUser.MustResource()
+	c.Assert(suite.DB.Insert(context.TODO(), migrationResource), check.IsNil)
+}
+
 func (suite *DBSuite) TestMinimalResourceFromJson(c *check.C) {
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],

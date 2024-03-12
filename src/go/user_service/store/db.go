@@ -309,19 +309,50 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	defer tx.Rollback()
 
 	// check for duplicate user_id
-	var count int
+	var existingId int
+	var migrate bool
+	var locked bool
+	var posixName string
 	err = tx.QueryRowContext(ctx, `
-	SELECT count(*) FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&count)
-	if err != nil {
+	SELECT id, posix_name, locked FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&existingId, &posixName, &locked)
+	if err == nil {
+		log.Printf("DEBUG: Found existing user with uid %d and POSIX name %s", u.UserID, posixName)
+		if posixName == u.POSIXName {
+			// We are in a migration path
+			// We need to update the existing database entry instead of creating a new one
+			migrate = true
+			id = strconv.Itoa(existingId)
+		} else {
+			return &RetryError{Err: fmt.Errorf("duplicate user_id")}
+		}
+	} else if !errors.Is(err, sql.ErrNoRows) {
 		return translateInsertError(err)
 	}
-	if count > 0 {
-		return &RetryError{Err: fmt.Errorf("duplicate user_id")}
-	}
 
-	// pgx does not support LastInsertId() so we scan the RETURNING clause
-	// with QueryRowContext instead.
-	err = tx.QueryRowContext(ctx, `
+	if migrate {
+		_, err = tx.ExecContext(ctx, `
+		UPDATE licensed_users
+		SET
+			user_name = $1,
+			locked = $2,
+			is_admin = $3,
+			user_id = $4,
+			email = $5,
+			posix_name = $6,
+			display_name = $7,
+			shadow = $8,
+			version = $9,
+			homedir = $10
+		WHERE
+			id = $11`, u.UserName, locked, u.Admin, u.UserID, u.Email, u.POSIXName,
+			u.DisplayName, u.Password, u.Version, u.HomeDirectory, id)
+		if err != nil {
+			return err
+		}
+	} else {
+		// pgx does not support LastInsertId() so we scan the RETURNING clause
+		// with QueryRowContext instead.
+		err = tx.QueryRowContext(ctx, `
 INSERT INTO licensed_users
   (user_name,
   locked,
@@ -336,11 +367,12 @@ INSERT INTO licensed_users
 VALUES
   ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 RETURNING id`,
-		u.UserName, !u.Active, "",
-		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
-		u.Password, u.HomeDirectory).Scan(&id)
-	if err != nil {
-		return translateInsertError(err)
+			u.UserName, !u.Active, "",
+			u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
+			u.Password, u.HomeDirectory).Scan(&id)
+		if err != nil {
+			return translateInsertError(err)
+		}
 	}
 
 	err = tx.Commit()
