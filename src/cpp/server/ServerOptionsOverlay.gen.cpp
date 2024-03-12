@@ -72,6 +72,9 @@ void Options::addOverlayOptions(
       (kServerNginxWorkerConnectionsPathOption,
       value<std::string>(&overlayOptions_[kServerNginxWorkerConnectionsPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.worker.conf").getAbsolutePath()),
       "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.")
+      (kServerNginxStaticDirectivesPathOption,
+      value<std::string>(&overlayOptions_[kServerNginxStaticDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.static.conf").getAbsolutePath()),
+      "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
@@ -503,12 +506,9 @@ void Options::addOverlayOptions(
       (kUserProvisioningHomeDirRoot,
       value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
-      (kUserProvisioningAllowPamAuth,
-      value<std::string>(&overlayOptions_[kUserProvisioningAllowPamAuth])->default_value("0"),
-      "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only).")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
-      "Specifies the minimum value to use when assigning UIDs to newly provisioned users.");
+      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.");
 }
 
 } // namespace server

@@ -53,6 +53,7 @@
 #include <server/vscode/VSCode.hpp>
 
 #define kSessionSslCertAuthorityKey "session-ssl-cert-authority-key"
+#define kMinUserProvisioningUid 1000
 
 using namespace rstudio::core;
 
@@ -732,6 +733,28 @@ bool Options::validateOverlayOptions(std::string* pErrMsg,
                  "database when using load balancing - see "
                  "https://www.rstudio.org/links/rsp_upgrade_database for more information.";
       return false;
+   }
+
+   //  Warn when using user provisioning without SSO.
+   if (getServerBoolOption(kUserProvisioningEnabled) &&
+       !(getServerBoolOption(kAuthSaml) || getServerBoolOption(kAuthOpenId)))
+   {
+      LOG_WARNING_MESSAGE(
+         "The user-provisioning-enabled setting is intended for use with "
+         "auth-openid=1 or auth-saml=1 and a supported Single Sign-on provider. "
+         "Without a Single Sign-on provider in place, users will have to be "
+         "created using the SCIM API directly.");
+   }
+
+   // Prevent user provisioning from generating UIDs in the system range.
+   if (getServerIntOption(kUserProvisioningStartUid,
+                          kMinUserProvisioningUid) < kMinUserProvisioningUid)
+   {
+      LOG_WARNING_MESSAGE(
+         "The user-provisioning-start-uid option must be a set to a value "
+         "greater or equal to " + std::to_string(kMinUserProvisioningUid) +
+         ". Disabling user provisioning.");
+      overlayOptions_[kUserProvisioningEnabled] = "0";
    }
 
    return true;

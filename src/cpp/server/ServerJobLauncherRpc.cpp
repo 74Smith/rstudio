@@ -2680,7 +2680,7 @@ int doDeleteStaleStreams(HttpConnMap& httpConnMap, const std::string& opName, in
          {
             boost::shared_ptr<server_core::http::ConnectionContext> connectionContext = *listIter;
             boost::posix_time::time_duration streamDuration = now - connectionContext->connection()->request().startTime();
-            if (streamDuration.seconds() > timeoutSecs)
+            if (streamDuration.total_seconds() > timeoutSecs)
             {
                toRemoveList.push_back(connectionContext);
                pCtxList->erase(listIter);

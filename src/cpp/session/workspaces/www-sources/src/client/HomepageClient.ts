@@ -211,11 +211,9 @@ export default class HomepageClient extends EventTarget {
   private jobOutputStream: HttpStream<IJobOutput> | null = null;
   private jobOutputStreamCallback: ((update: IJobOutput) => void) | null = null;
   private jobOutputStreamCloseCallback: (() => void) | null = null;
-  private lastOutputStreamStart = 0;
-  private outputStreamScheduled = false;
   private lastJobOutputStreamStart = 0;
   private jobOutputStreamScheduled = false;
-  private jobOutputStreamTimer = 0;
+  private jobOutputStreamTimer = -1;
 
   // For job details page - a status stream request for the specific job
   private jobStatusStreamId: string | null = null;
@@ -223,15 +221,14 @@ export default class HomepageClient extends EventTarget {
   private jobStatusStreamCallback: ((update: IJobStatusUpdate) => void) | null = null;
   private lastJobStatusStreamStart = 0;
   private jobStatusStreamScheduled = false;
-  private jobStatusStreamTimer = 0;
+  private jobStatusStreamTimer = -1;
 
   private jobResourceStreamId: string | null = null;
   private jobResourceStream: HttpStream<IJobResourceUtilization> | null = null;
   private jobResourceStreamCallback: ((update: IJobResourceUtilization) => void) | null = null;
-
   private lastJobResourceStreamStart = 0;
   private jobResourceStreamScheduled = false;
-  private jobResourceStreamTimer = 0;
+  private jobResourceStreamTimer = -1;
 
   private retryCount = 0;
   private retryTimer = -1;
@@ -624,6 +621,8 @@ export default class HomepageClient extends EventTarget {
 
       const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
 
+      window.clearTimeout(this.jobOutputStreamTimer);
+
       this.jobOutputStreamTimer = window.setTimeout(() => {
         this.jobOutputStreamScheduled = false;
         this.lastJobOutputStreamStart = 0;
@@ -721,6 +720,8 @@ export default class HomepageClient extends EventTarget {
       this.jobStatusStreamScheduled = true;
 
       const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
+
+      window.clearTimeout(this.jobStatusStreamTimer);
 
       this.jobStatusStreamTimer = window.setTimeout(() => {
         this.jobStatusStreamScheduled = false;
@@ -833,6 +834,8 @@ export default class HomepageClient extends EventTarget {
       this.jobResourceStreamScheduled = true;
 
       const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
+
+      window.clearTimeout(this.jobResourceStreamTimer);
 
       this.jobResourceStreamTimer = window.setTimeout(() => {
         this.jobResourceStreamScheduled = false;
@@ -1786,6 +1789,8 @@ export default class HomepageClient extends EventTarget {
       this.statusStreamScheduled = true;
 
       const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
+
+      window.clearTimeout(this.statusStreamTimer);
 
       this.statusStreamTimer = window.setTimeout(() => {
         this.statusStreamScheduled = false;
