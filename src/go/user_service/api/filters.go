@@ -103,6 +103,9 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	if nav.Dot("active").HasError() {
 		return nav.Error()
 	}
+	if nav.Current().IsUnassigned() {
+		nav.Replace(false)
+	}
 	active, _ := nav.Current().Raw().(bool)
 	nav.Retract()
 	// Grab the password for later if present and encrypted.
@@ -317,7 +320,7 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 		}
 	}
 
-	// If the user is being activated or unlocked, check if we are able to unlock the user
+	// If the user is being activated and they are currently locked, check if we are able to unlock the user
 	if updatedAttrs.Active && currentAttrs.Locked {
 		err := f.checkUnlockUser(resource)
 		if err != nil {
@@ -402,14 +405,6 @@ func (f *workbenchFilter) checkUnlockUser(user *prop.Resource) error {
 		return err
 	}
 	if active {
-		// We are OK to unlock the user since they won't count towards the license limit until they try and log in
-		// Set the user locked attribute to false
-		lockTheUser = false
-		if nav.Replace(false).HasError() {
-			return nav.Error()
-		}
-		return nil
-	} else {
 		// The user would be considered an active user, so we need to check if the active user limit has been reached
 		limitReached, err := f.isUserLimitReached()
 		if err != nil {
@@ -420,6 +415,11 @@ func (f *workbenchFilter) checkUnlockUser(user *prop.Resource) error {
 		} else {
 			lockTheUser = false
 		}
+
+	} else {
+		// We are OK to unlock the user since they won't count towards the license limit until they try and log in
+		// Set the user locked attribute to false
+		lockTheUser = false
 	}
 
 	if nav.Dot("locked").HasError() {
@@ -437,7 +437,7 @@ func (f *workbenchFilter) isUserActive(lastSignIn string) (bool, error) {
 	}
 	// A user is considered active if they have signed in within the last year
 	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
-	lastSignInTime, err := time.Parse("2006-01-02 15:04:05.000000Z", lastSignIn)
+	lastSignInTime, err := time.Parse("2006-01-02T15:04:05.000000Z", lastSignIn)
 	if err != nil {
 		return false, fmt.Errorf("%w: error parsing lastSignIn: %v", spec.ErrInternal, err)
 	}
@@ -447,7 +447,7 @@ func (f *workbenchFilter) isUserActive(lastSignIn string) (bool, error) {
 func (f *workbenchFilter) isUserLimitReached() (bool, error) {
 	var numActiveUsers int
 	yearAgo := time.Now().UTC().AddDate(-1, 0, 0)
-	yearAgoStr := yearAgo.Format("2006-01-02 15:04:05.000000Z")
+	yearAgoStr := yearAgo.Format("2006-01-02T15:04:05.000000Z")
 
 	// The number of active users is the number of users that are not locked and have signed in within the last year
 	filter := fmt.Sprintf("%s:locked eq false and %s:lastSignIn gt \"%s\"", store.UserExtURI, store.UserExtURI, yearAgoStr)
@@ -458,7 +458,6 @@ func (f *workbenchFilter) isUserLimitReached() (bool, error) {
 	if numActiveUsers >= f.activeUserLimit {
 		return true, nil
 	}
-
 	return false, nil
 }
 

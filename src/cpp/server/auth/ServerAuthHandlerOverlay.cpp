@@ -919,7 +919,7 @@ ActiveUsersResult getActiveUserCount(boost::shared_ptr<IConnection> connection)
 
 unsigned int getNamedUserLimit()
 {
-   return 2;
+   return activation::users() * 2;
 }
 
 void handleDistributedEvent(const DistributedEvent& event)

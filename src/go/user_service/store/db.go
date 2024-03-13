@@ -67,13 +67,13 @@ type sqlUser struct {
 	// Active is equivalent to "not locked" for Workbench.
 	Active bool `scim:"active"`
 	// These are custom attributes for Workbench.
-	Admin         bool    `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin"`
-	UserID        int64   `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId"`
-	POSIXName     string  `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserName"`
-	Password      string  `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:shadowPassword"`
-	HomeDirectory string  `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory"`
-	Locked        bool    `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:locked"`
-	LastSignIn    *string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:lastSignIn"`
+	Admin         bool   `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin"`
+	UserID        int64  `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserId"`
+	POSIXName     string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUserName"`
+	Password      string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:shadowPassword"`
+	HomeDirectory string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory"`
+	Locked        bool   `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:locked"`
+	LastSignIn    string `scim:"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:lastSignIn"`
 	// Handle go-scim's Unix timestamp obsession.
 	CreatedInt      int64 `scim:"meta.created"`
 	LastModifiedInt int64 `scim:"meta.lastModified"`
@@ -313,10 +313,9 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 	// check for duplicate user_id
 	var existingId int
 	var migrate bool
-	var locked bool
 	var posixName string
 	err = tx.QueryRowContext(ctx, `
-	SELECT id, posix_name, locked FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&existingId, &posixName, &locked)
+	SELECT id, posix_name FROM licensed_users WHERE user_id = $1`, u.UserID).Scan(&existingId, &posixName)
 	if err == nil {
 		log.Printf("DEBUG: Found existing user with uid %d and POSIX name %s", u.UserID, posixName)
 		if posixName == u.POSIXName {
@@ -336,17 +335,17 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 		UPDATE licensed_users
 		SET
 			user_name = $1,
-			locked = $2,
-			is_admin = $3,
-			user_id = $4,
-			email = $5,
-			posix_name = $6,
-			display_name = $7,
-			shadow = $8,
-			version = $9,
-			homedir = $10
+			active = $2,
+			is_admin = $4,
+			user_id = $5,
+			email = $6,
+			posix_name = $7,
+			display_name = $8,
+			shadow = $9,
+			version = $10,
+			homedir = $11
 		WHERE
-			id = $11`, u.UserName, locked, u.Admin, u.UserID, u.Email, u.POSIXName,
+			id = $12`, u.UserName, u.Active, u.Admin, u.UserID, u.Email, u.POSIXName,
 			u.DisplayName, u.Password, u.Version, u.HomeDirectory, id)
 		if err != nil {
 			return err
@@ -370,11 +369,12 @@ INSERT INTO licensed_users
 VALUES
   ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING id`,
-		u.UserName, u.Active, u.Locked, "",
-		u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
-		u.Password, u.HomeDirectory).Scan(&id)
-	if err != nil {
-		return translateInsertError(err)
+			u.UserName, u.Active, u.Locked, "",
+			u.Admin, u.UserID, u.Email, u.POSIXName, u.DisplayName,
+			u.Password, u.HomeDirectory).Scan(&id)
+		if err != nil {
+			return translateInsertError(err)
+		}
 	}
 
 	err = tx.Commit()
@@ -407,7 +407,7 @@ SELECT
   user_name,
   display_name,
 	active = '1',
-  locked = '1',
+	locked = '1',
 	last_sign_in,
   is_admin,
   user_id,
@@ -461,6 +461,7 @@ SELECT
 	display_name,
 	active = '1',
 	locked = '1',
+	last_sign_in,
 	is_admin,
 	user_id,
 	shadow,
@@ -486,7 +487,7 @@ FROM
 	var lastModified string
 	for rows.Next() {
 		err = rows.Scan(&u.ID, &created, &lastModified, &u.Version,
-			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.Admin,
+			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.HomeDirectory, &u.Email)
 		if err != nil {
 			return count, err
@@ -573,7 +574,7 @@ SET
 	version = $11,
 	homedir = $12
 WHERE
-  id = $112`, update.UserName, update.Active, update.Locked, update.LastSignIn, update.Admin, update.UserID, update.Email, update.POSIXName,
+	id = $13`, update.UserName, update.Active, update.Locked, update.LastSignIn, update.Admin, update.UserID, update.Email, update.POSIXName,
 		update.DisplayName, update.Password, update.Version, update.HomeDirectory, current.ID)
 	if err != nil {
 		return err
@@ -630,6 +631,7 @@ SELECT * FROM (
 		display_name,
 		active = '1',
 		locked = '1',
+		last_sign_in,
 		is_admin,
 		user_id,
 		shadow,
@@ -659,7 +661,7 @@ WHERE
 	var row int // Ignored, used for the window function.
 	for rows.Next() {
 		err = rows.Scan(&row, &u.ID, &created, &lastModified, &u.Version,
-			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.Admin,
+			&u.UserName, &u.DisplayName, &u.Active, &u.Locked, &u.LastSignIn, &u.Admin,
 			&u.UserID, &u.Password, &u.POSIXName, &u.Email, &u.HomeDirectory)
 		if err != nil {
 			return nil, err

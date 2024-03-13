@@ -110,7 +110,6 @@ Error ScimClient::updateLastSignIn(const std::string& username, const boost::pos
       }
    }]
 })";
-   LOG_DEBUG_MESSAGE("requestBody: " + requestBody);
    error = patchUser(userId, requestBody);
    if (error)
    {
@@ -250,8 +249,8 @@ Error ScimClient::patchUser(const std::string& userId, const std::string& patch)
       default:
          return systemError(
              boost::system::errc::not_supported,
-             "Unable to patch user, SCIM request failed with status " +
-                 std::to_string(response.statusCode()) + " and body " + response.body(),
+             "Unable to patch user, SCIM request failed: Status " +
+                 std::to_string(response.statusCode()) + ": " + response.body(),
              ERROR_LOCATION);
    }
 }

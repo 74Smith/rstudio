@@ -165,7 +165,7 @@ class MockSendRequestSequence
    }
 
 
-   // function called expect for adding MockSendRequest that allows chaining
+   // function called expect for adding a MockTransaction that allows chaining
    MockSendRequestSequence& expect(MockTransaction* mockTransaction)
    {
       if (mockTransaction != nullptr)

@@ -1,4 +1,5 @@
 ALTER TABLE licensed_users
    ADD COLUMN active BOOLEAN NOT NULL DEFAULT 1;
 
+/* Update the version to the latest after all alter statements are applied. */
 UPDATE schema_version SET current_version = '20240311031137763108053', release_name = 'Chocolate Cosmos';
