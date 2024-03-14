@@ -220,7 +220,7 @@ void expectedLastSignInRequest(http::Request& expectedPatchRequest, const std::s
     {
       "op": "replace",
       "value": {
-         )" + std::string(kUserExtSchema) + R"(: {
+         ")" + std::string(kUserExtSchema) + R"(": {
             "lastSignIn": ")" + time + R"("
          }
       }
