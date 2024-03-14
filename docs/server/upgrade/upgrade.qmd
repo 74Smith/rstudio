@@ -37,72 +37,24 @@ Additionally:
 -   If you want to upgrade from Open Source to Workbench:
     -   Follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
 
+<!---
 ## Upgrade Behavior
 
 {{< include ../upgrade/includes/upgrade-behavior.qmd >}}
+--->
 
-## Upgrading to Version 2022.02.4 {#upgrading-to-version-2022.02.4}
+## Previous versions
 
-If you would like to upgrade to Workbench version 2022.02.4, there may be additional configuration updates required for your upgrade:
+If you are upgrading to a previous but currently supported version of Workbench, please review the following because additional requirements may be required depending on the version. 
 
--   Some systems with project sharing enabled may have Posit Workbench configured to manage shared files in the session rather than in RStudio Server or Posit Workbench.
-    -   This configuration is no longer supported and related options have been removed. Project Sharing is now coordinated by Posit Workbench rather than sessions.
--   If your system is configured in this manner, the following changes must be made to your system's configuration files to prior to updating to a new version of Workbench:
+Posit recommends that you upgrade to the latest version of Workbench.
 
-### Administrative requiremnts
+*Insert text from Katie about if you are upgrading from X to latest or unsupported OS - go to the new instructions and if you are at X version, continue to the Upgrade procedures below.*
 
-#### Server Configuration
+| Version | Additional requirements |
+| ------- | ----------------------- |
+| 2023.03.2 | None |
 
-In `rserver.conf`:
-
--   Remove `rsession-collab-server`
-
-#### Session Configuration
-
-In `rsession.conf`:
-
--   Remove `rsession-collab-server`
--   Remove `filebase-path`
-
-Once you have made any required updates, please continue to the next section.
-
-## Upgrading to Version 2022.07.2 {#upgrading-to-version-2022.07.2}
-
-There are no additional requirements to upgrade to version 2022.07.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrading to Version 2022.12.0 {#upgrading-to-version-2022.12.0}
-
-### VS Code
-
-Starting with Posit Workbench version 2022.12.0:
-
--   The components needed for VS Code sessions are installed automatically.
--   By default, VS Code session support is enabled for new installations.
-
-When upgrading an existing installation where `/etc/rstudio/vscode.conf` already exists:
-
--   Priorly configured VS Code settings are still applied, including the use of the previously installed versions of code-server.
--   Posit strongly recommends switching to the newer VS Code components bundled with Posit Workbench.
-
-To switch to the newer VS Code components:
-
-1.  Complete the [Upgrade Procedures](#upgrade-procedures) section below.
-
-2.  For reference, make a backup copy of the existing `/etc/rstudio/vscode.conf` file.
-
-3.  Then, run:
-
-    ``` bash
-    rstudio-server configure-vs-code
-    ```
-
-This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor.
-
-See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
-
-## Upgrading to Version 2023.03.2 {#upgrading-to-version-2023.03.2}
-
-There are no additional requirements to upgrade to version 2023.03.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 
 ## Upgrading to Version 2023.06.2 {#upgrading-to-version-2023.06.2}
 
