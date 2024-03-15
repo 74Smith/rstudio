@@ -38,13 +38,13 @@ If you are upgrading to a previous but currently supported version of Workbench,
 
 However, Posit recommends that you upgrade to the latest version of Workbench.
 
+::: {.callout-important collapse="true" appearance="simple"}
+## If your current version is prior to 2023.09.0
 
 ::: {.callout-important collapse="true" appearance="simple"}
-## If your current version is prior to 2022.12.0
+## Checklist - If you are upgrading from an **earlier version than 2022.12.0**, then review the following and make updates before reviewing the next checklist, if applicable:
 
-If you are upgrading from an **earlier version than 2022.12.0**, then review the following and make updates, if applicable:
-
-Starting with Posit Workbench version 2022.12.0:
+<br>Starting with Posit Workbench version 2022.12.0:
 
 -   The components needed for VS Code sessions are installed automatically.
 -   By default, VS Code session support is enabled for new installations.
@@ -71,11 +71,8 @@ This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bun
 See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
 :::
 
-
 ::: {.callout-important collapse="true" appearance="simple"}
-## If your current version is prior to 2023.09.0
-
-If you are upgrading from an **earlier version than 2023.09.0**, then review the following and make updates, if applicable:
+## Checklist - If you are upgrading from an **earlier version than 2023.09.0**, then review the following and make updates, if applicable:
 
 ::: callout-warning
 ## Breaking Change
@@ -83,8 +80,7 @@ If you are upgrading from an **earlier version than 2023.09.0**, then review the
 Workbench 2023.09 temporarily removed support for using an encrypted password in `database.conf` for PostgreSQL. 2023.09.1 added support SSL certificate authentication for database connections. In 2023.12 database password encryption has been restored. Both mechanisms are now supported.
 :::
 
-
-There are also some optional recommended configuration changes for Workbench 2023.09+
+There are also some optional recommended configuration changes for Workbench 2023.09+:
 
 **Increase Server Thread Pool Size**
 
@@ -112,6 +108,7 @@ A new configuration option, `load-balancing-enabled`, was added to `rserver.conf
 The option `delete-node-on-exit` was added to the `load-balancer` configuration file. If you are deploying a load-balanced configuration of Workbench in Kubernetes, we recommend setting this option to `1`. This removes the Workbench server's database entry on shutdown so that stale node entries are not left in the database.
 
 Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+:::
 :::
 
 ## Upgrade Procedures {#upgrade-procedures}
