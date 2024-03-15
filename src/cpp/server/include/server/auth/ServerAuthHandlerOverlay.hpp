@@ -84,7 +84,7 @@ OverlayResult addUser(boost::asio::io_service& ioService,
                       bool isAdmin = false);
 
 core::Error updateLastSignin(const boost::shared_ptr<core::database::IConnection>& connection,
-                       const core::system::User& user);
+                             const core::system::User& user);
 
 core::Error addUserToDatabase(const boost::shared_ptr<core::database::IConnection>& connection,
                               const core::system::User& user,

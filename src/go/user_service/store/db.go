@@ -400,20 +400,20 @@ func (s *UserStore) Get(ctx context.Context, id string, _ *crud.Projection) (*pr
 	var lastModified string
 	err := s.db.QueryRowContext(ctx, `
 SELECT
-  id,
-  created,
-  last_modified,
-  version,
-  user_name,
-  display_name,
+	id,
+	created,
+	last_modified,
+	version,
+	user_name,
+	display_name,
 	active = '1',
 	locked = '1',
 	last_sign_in,
-  is_admin,
-  user_id,
-  shadow,
-  posix_name,
-  email,
+	is_admin,
+	user_id,
+	shadow,
+	posix_name,
+	email,
 	homedir
 FROM
   licensed_users

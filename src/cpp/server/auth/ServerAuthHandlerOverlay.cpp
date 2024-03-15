@@ -733,9 +733,6 @@ OverlayResult addUser(boost::asio::io_service& ioService,
 Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
                        const core::system::User& user)
 {
-   LOG_DEBUG_MESSAGE("Updating last sign in for user via SCIM: " +
-                     user.getUsername());
-
    const std::string& username = user.getUsername();
    return user_service::userServiceClient().updateLastSignIn(
        username, boost::posix_time::microsec_clock::universal_time());
