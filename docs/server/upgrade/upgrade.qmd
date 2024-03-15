@@ -12,15 +12,11 @@ If you are planning on changing servers or you are upgrading from an older [unsu
 :::
 
 -  We recommend that you upgrade to the latest version of Workbench. Please review the [Release Notes](https://www.rstudio.com/products/rstudio/release-notes/) prior to performing an upgrade.
-- If you want to upgrade from Open Source to Workbench, follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
 - These upgrade procedures are not incremental, however, you if must upgrade to a previous supported version of Workbench, select your desired version below to verify that you are not using any deprecated configurations.
 
-## Previous versions
-
-If you are upgrading to a previous but currently supported version of Workbench, please review the following because additional requirements may be required depending on the version. 
-
-However, Posit recommends that you upgrade to the latest version of Workbench.
-
+To upgrade from Open Source to Workbench, follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
+  
+## Upgrade requirements
 
 ::: {.callout-warning collapse="true"}
 ## STOP! - If your version is less than RStudio Server Pro 1.4, contact support before continuing
@@ -38,6 +34,85 @@ Please forward this message to Solutions Engineering to schedule an architecture
 ```
 :::
 
+If you are upgrading to a previous but currently supported version of Workbench, please review the following because additional requirements may be required depending on the version. 
+
+However, Posit recommends that you upgrade to the latest version of Workbench.
+
+
+::: {.callout-important collapse="true" appearance="simple"}
+## Versions prior to 2022.12.0
+
+If you are upgrading from an **earlier version than 2022.12.0**, then review the following and make updates, if applicable:
+
+Starting with Posit Workbench version 2022.12.0:
+
+-   The components needed for VS Code sessions are installed automatically.
+-   By default, VS Code session support is enabled for new installations.
+
+When upgrading an existing installation where `/etc/rstudio/vscode.conf` already exists:
+
+-   Priorly configured VS Code settings are still applied, including the use of the previously installed versions of code-server.
+-   Posit strongly recommends switching to the newer VS Code components bundled with Posit Workbench.
+
+To switch to the newer VS Code components:
+
+1.  Complete the [Upgrade Procedures](#upgrade-procedures) section below.
+
+2.  For reference, make a backup copy of the existing `/etc/rstudio/vscode.conf` file.
+
+3.  Then, run:
+
+    ``` bash
+    rstudio-server configure-vs-code
+    ```
+
+This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor.
+
+See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
+:::
+
+
+::: {.callout-important collapse="true" appearance="simple"}
+## Versions prior to 2023.09.0
+
+If you are upgrading from an **earlier version than 2023.09.0**, then review the following and make updates, if applicable:
+
+::: callout-warning
+## Breaking Change
+
+Workbench 2023.09 temporarily removed support for using an encrypted password in `database.conf` for PostgreSQL. 2023.09.1 added support SSL certificate authentication for database connections. In 2023.12 database password encryption has been restored. Both mechanisms are now supported.
+:::
+
+
+There are also some optional recommended configuration changes for Workbench 2023.09+
+
+**Increase Server Thread Pool Size**
+
+For servers that manage sessions for more than a few users, set `www-thread-pool-size=8` in `rserver.conf`. The default value of `2` can reduce performance when the server is handling lots of requests at the same time.
+
+**Launcher Session Clusters**
+
+The following configuration settings have been deprecated from the `vscode.conf` and `jupyter.conf` configuration files:
+
+-   `session-clusters`
+-   `default-session-clusters`
+
+In previous versions of Posit Workbench, the following settings in `rserver.conf` exclusively applied to RStudio Pro Sessions, but will now apply to all sessions:
+
+-   `launcher-sessions-clusters`
+-   `launcher-adhoc-clusters`
+-   `launcher-default-cluster`
+
+When set, the VS Code and Jupyter session specific cluster configurations will continue to apply to those sessions, but we recommend updating your configuration to use the global settings instead.
+
+**Load Balancing**
+
+A new configuration option, `load-balancing-enabled`, was added to `rserver.conf`. When set to `0`, this option disables load-balancing. When set to `1`, load-balancing is enabled even without the presence of the `load-balancer` configuration file. If the option is not set, and the `load-balancer` configuration file is present, Workbench will enable load-balancing as in previous releases.
+
+The option `delete-node-on-exit` was added to the `load-balancer` configuration file. If you are deploying a load-balanced configuration of Workbench in Kubernetes, we recommend setting this option to `1`. This removes the Workbench server's database entry on shutdown so that stale node entries are not left in the database.
+
+Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
+:::
 
 ## Upgrade Procedures {#upgrade-procedures}
 
