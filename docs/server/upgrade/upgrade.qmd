@@ -40,7 +40,7 @@ However, Posit recommends that you upgrade to the latest version of Workbench.
 
 
 ::: {.callout-important collapse="true" appearance="simple"}
-## Versions prior to 2022.12.0
+## If your current version is prior to 2022.12.0
 
 If you are upgrading from an **earlier version than 2022.12.0**, then review the following and make updates, if applicable:
 
@@ -73,7 +73,7 @@ See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_
 
 
 ::: {.callout-important collapse="true" appearance="simple"}
-## Versions prior to 2023.09.0
+## If your current version is prior to 2023.09.0
 
 If you are upgrading from an **earlier version than 2023.09.0**, then review the following and make updates, if applicable:
 
@@ -115,7 +115,6 @@ Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 :::
 
 ## Upgrade Procedures {#upgrade-procedures}
-
 
 1.  Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).
 
