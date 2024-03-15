@@ -2,7 +2,10 @@
 title: "License Management"
 aliases:
   - /license-management.html
-  - /license-management/floating_licensing.html
+  - floating_licensing.html
+  - license_activation_and_details.qmd
+  - license_status.qmd
+  - userspace_licensing.qmd
 ---
 {{< tier Workbench >}}
 
@@ -35,13 +38,12 @@ This means you will continue to have full access to all of the features accordin
 
 ## License status 
 
-**How do I check the status of my current license?**
-
-To check the status of your current license, use the [license status command](license_status.qmd).
-
 Initially, Posit Workbench operates in evaluation mode and then subsequently requires activation for continued use. If you find that an automatic evaluation is not available on your system, speak to your dedicated Posit Customer Success contact or email Posit Support (<support@posit.co>) to speak about your evaluation.
 
-To determine the license status of your system, run the following command:
+**How do I check the status of my current license?**
+
+To check the status of your current license, use the license status command:
+
 
 ```bash
 $ sudo rstudio-server license-manager status
