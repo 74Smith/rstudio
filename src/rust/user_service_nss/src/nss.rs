@@ -117,7 +117,7 @@ impl PwbNss {
             token,
             token_reader,
         };
-        pwb_nss.setapi_url();
+        pwb_nss.set_api_url();
         pwb_nss.agent = pwb_nss.get_agent();
         pwb_nss
     }
@@ -302,25 +302,14 @@ impl PwbNss {
 
     fn get_agent(&self) -> ureq::Agent {
         let token = self.token.clone();
-        let token_reader = self.token_reader.clone();
-
         let middleware = move |req: ureq::Request, next: ureq::MiddlewareNext| {
-            // First, let's check if the static token has already been set
-            let mut t: Option<String> = None;
             match token.try_lock() {
-                Ok(mut token_lock) => {
-                    if token_lock.is_some() {
-                        t = token_lock.clone();
-                    } else {
-                        *token_lock = token_reader.get_token();
-                        t = token_lock.clone();
+                Ok(token) => {
+                    if let Some(token) = token.clone() {
+                        return next.handle(req.set("Authorization", &format!("Bearer {}", token)));
                     }
                 }
                 Err(_) => (),
-            }
-
-            if let Some(t) = t {
-                return next.handle(req.set("Authorization", &format!("Bearer {}", t)));
             }
             next.handle(req)
         };
@@ -342,7 +331,7 @@ impl PwbNss {
         builder.build()
     }
 
-    fn setapi_url(&mut self) {
+    fn set_api_url(&mut self) {
         match Url::parse(&format!(
             "{}/scim/v2/Users",
             self.config
@@ -358,9 +347,12 @@ impl PwbNss {
 
     fn make_req<T>(&self, url: &Url) -> Result<serde_json::Value, Response<T>> {
         match self.token.try_lock() {
-            Ok(token) => {
+            Ok(mut token) => {
                 if token.is_none() {
-                    return Err(Response::Unavail);
+                    *token = self.token_reader.get_token();
+                    if token.is_none() {
+                        return Err(Response::Unavail);
+                    }
                 }
             }
             Err(_) => (),

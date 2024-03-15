@@ -513,6 +513,40 @@ fn test_password_get_all_entries_none_token() {
 
 #[test]
 #[serial]
+fn test_password_get_all_entries_none_token_reload() {
+    let tokens = vec![None, None, Some("test_token".to_string())];
+    let mock_server = MockServer::start();
+    let mock_request = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", tokens[2].clone().unwrap()))
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
+    });
+
+    let token_reader = MemoryTokenReader::new(tokens);
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+    // Without a token, the request should not be made
+    mock_request.assert_hits(0);
+
+    // The second request should succeed when make_req reloads the token
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Success);
+    mock_request.assert_hits(1);
+}
+
+#[test]
+#[serial]
 fn test_password_get_all_entries_invalid_token_retry_fail() {
     // should give up after 1 retry
     let tokens = vec![
