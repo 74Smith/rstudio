@@ -23,7 +23,7 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   {
     name: 'zlib',
     path: 'src/cpp/core/zlib',
-    version: '1.2.13'
+    version: '1.3.1'
   },
   {
     name: 'nginx',
