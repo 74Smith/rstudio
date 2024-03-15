@@ -34,15 +34,10 @@ Please forward this message to Solutions Engineering to schedule an architecture
 ```
 :::
 
-If you are upgrading to a previous but currently supported version of Workbench, please review the following because additional requirements may be required depending on the version. 
+The following document covers adjustments that may need to be made to your configuration due breaking changes between versions. To use this document, select the version you are currently on, or start at the oldest version that is newer than your version from the list below, and then follow the instructions until the end of the page:
 
-However, Posit recommends that you upgrade to the latest version of Workbench.
-
-::: {.callout-important collapse="true" appearance="simple"}
-## If your current version is prior to 2023.09.0
-
-::: {.callout-important collapse="true" appearance="simple"}
-## Checklist - If you are upgrading from an **earlier version than 2022.12.0**, then review the following and make updates before reviewing the next checklist, if applicable:
+::: {.callout-note collapse="true" appearance="simple"}
+## 2022.12.0
 
 <br>Starting with Posit Workbench version 2022.12.0:
 
@@ -71,8 +66,8 @@ This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bun
 See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
 :::
 
-::: {.callout-important collapse="true" appearance="simple"}
-## Checklist - If you are upgrading from an **earlier version than 2023.09.0**, then review the following and make updates, if applicable:
+::: {.callout-note collapse="true" appearance="simple"}
+## 2023.09.0
 
 ::: callout-warning
 ## Breaking Change
@@ -109,6 +104,10 @@ The option `delete-node-on-exit` was added to the `load-balancer` configuration 
 
 Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 :::
+
+::: {.callout-note collapse="true" appearance="simple"}
+## 2023.12.0
+No changes required.
 :::
 
 ## Upgrade Procedures {#upgrade-procedures}
