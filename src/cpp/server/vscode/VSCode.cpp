@@ -290,7 +290,7 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
       versionMajor_ = safe_convert::stringTo(match[1], 0);
       versionMinor_ = safe_convert::stringTo(match[2], 0);
       versionPatch_ = safe_convert::stringTo(match[3], 0);
-      if (versionStr.find(" PWB "))
+      if (versionStr.find(" PWB ") != std::string::npos)
          pwbCodeServer_ = true;
    }
    else
