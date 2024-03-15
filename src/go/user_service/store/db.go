@@ -521,7 +521,12 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	if err != nil {
 		return err
 	}
-	tx, err := s.db.BeginTx(ctx, nil)
+	txOptions := sql.TxOptions{}
+	// if we're using postgres, we need to set the isolation level to serializable
+	if s.provider == "postgresql" {
+		txOptions = sql.TxOptions{Isolation: sql.LevelSerializable}
+	}
+	tx, err := s.db.BeginTx(ctx, &txOptions)
 	if err != nil {
 		return err
 	}
@@ -550,6 +555,17 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	}
 	if update.HomeDirectory == "" {
 		update.HomeDirectory = current.HomeDirectory
+	}
+
+	// Check for duplicate user_id
+	var count int
+	err = tx.QueryRowContext(ctx, `
+	SELECT COUNT(*) FROM licensed_users where user_id = $1 and user_name != $2`, update.UserID, update.UserName).Scan(&count)
+	if err != nil {
+		return err
+	}
+	if count > 0 {
+		return fmt.Errorf("%w: duplicate user_id", spec.ErrUniqueness)
 	}
 
 	_, err = tx.ExecContext(ctx, `

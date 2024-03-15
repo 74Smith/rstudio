@@ -237,6 +237,37 @@ func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
 	}
 }
 
+func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
+	// Insert a user with a specific user ID.
+	user1 := sqlUser{
+		UserName: "test.user",
+		Active:   true,
+		UserID:   1000,
+	}
+	resource1 := user1.MustResource()
+	c.Assert(suit.DB.Insert(context.TODO(), resource1), check.IsNil)
+
+	// Insert a user with the same user ID.
+	user2 := sqlUser{
+		UserName: "test.user2",
+		Active:   true,
+		UserID:   1001,
+	}
+
+	resource2 := user2.MustResource()
+	c.Assert(suit.DB.Insert(context.TODO(), resource2), check.IsNil)
+
+	// Replace the user with the same user ID.
+	user2Replacements := sqlUser{
+		UserName: "test.user2",
+		Active:   true,
+		UserID:   1000,
+	}
+
+	resource2Replacement := user2Replacements.MustResource()
+	c.Assert(suit.DB.Replace(context.TODO(), resource2, resource2Replacement), check.NotNil)
+}
+
 func (suite *DBSuite) TestDeletion(c *check.C) {
 	c.ExpectFailure("user deletion is not yet implemented")
 	sampleUser := getSampleUser()
