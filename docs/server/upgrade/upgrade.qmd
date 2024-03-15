@@ -21,6 +21,23 @@ If you are upgrading to a previous but currently supported version of Workbench,
 
 However, Posit recommends that you upgrade to the latest version of Workbench.
 
+
+::: {.callout-warning collapse="true"}
+## STOP! - If your version is less than RStudio Server Pro 1.4, contact support before continuing
+
+If you are running *RStudio Server Pro versions prior to 1.4*, then additional steps are required before continuing; the procedures below will not work for your environment.
+
+Please copy the text below into an email to <a href="support@posit.co">support@posit.co</a>. We will route your email appropriately once it has been received.
+
+```         
+This message is copy/pasted from the Posit Workbench Upgrade guide: docs.posit.co/ide/server-pro/upgrade/upgrade.html 
+
+I am a customer attempting to upgrade Posit Workbench from a version below 1.4.
+
+Please forward this message to Solutions Engineering to schedule an architecture call to discuss my migration.
+```
+:::
+
 ::: {.panel-tabset}
 ## 2023.12.1+
 
