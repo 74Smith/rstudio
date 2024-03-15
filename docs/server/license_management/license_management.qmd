@@ -124,7 +124,7 @@ $ sudo rstudio-server restart
 
 ### License key
 
-You can activate a license key locally or through a persistent server. This section describes local activation. Suppose you are stopping and starting Workbench instances frequently, for instance, because you are running them inside virtual machines or containers. In that case, you may use a persistent server and reference [Floating Licensing](./floating_licensing.qmd).
+You can activate a license key locally or through a persistent server. This section describes local activation. Suppose you are stopping and starting Workbench instances frequently, for instance, because you are running them inside virtual machines or containers. In that case, you may use a persistent server and reference [Floating Licensing](#floating-licensing).
 
 #### Online activation
 ##### Connectivity requirements
