@@ -90,6 +90,25 @@ target_link_libraries(
 
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)
+   # check if docker is available
+   find_program(DOCKER_EXECUTABLE docker)
+
+   if(DOCKER_EXECUTABLE)
+      if(UNAME_M STREQUAL aarch64 OR UNAME_M STREQUAL arm64)
+         set(DOCKER_PLATFORM "linux/arm64")
+      else()
+         set(DOCKER_PLATFORM "linux/amd64")
+      endif()
+
+      # add a custom target that builds the Dockerfile for the server core tests
+      add_custom_target(build_dockerfile ALL 
+         ${DOCKER_EXECUTABLE} build --build-arg PLATFORM='${DOCKER_PLATFORM}' -t rstudio-server-core-tests -f Dockerfile .
+         COMMENT "Building Dockerfile for server core tests."
+         WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+   else()
+      message(WARNING "Docker not found. Skipping build_dockerfile target.")
+   endif()
+
     file(GLOB_RECURSE SERVER_CORE_TEST_FILES "*Tests.cpp")
     add_executable(rstudio-server-core-tests
       TestMain.cpp

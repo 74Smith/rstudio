@@ -61,6 +61,9 @@ RUN yum install -y \
     xorg-x11-server-Xvfb \
     zlib-devel
 
+# Create libuser.conf for unit tests
+RUN touch /etc/libuser.conf
+
 # ant install triggers java 8 installation but we use java 11 for builds
 RUN JDK_11_PATH=$(dirname $(dirname $(readlink -f $(find /usr/lib/jvm/ -name javac | grep java-11)))) && \
     alternatives --set java $JDK_11_PATH/bin/java && \
