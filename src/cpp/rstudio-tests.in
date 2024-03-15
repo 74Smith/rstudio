@@ -229,7 +229,7 @@ if has-scope "core"; then
 
       else
          section "Running 'server_core' tests"
-         runWatchdogProcess 5m false "@CMAKE_CURRENT_BINARY_DIR@/server_core/rstudio-server-core-tests"
+         runWatchdogProcess 5m false "sudo @CMAKE_CURRENT_BINARY_DIR@/server_core/rstudio-server-core-tests"
       fi
    fi
 
