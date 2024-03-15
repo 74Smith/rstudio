@@ -290,6 +290,8 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
       versionMajor_ = safe_convert::stringTo(match[1], 0);
       versionMinor_ = safe_convert::stringTo(match[2], 0);
       versionPatch_ = safe_convert::stringTo(match[3], 0);
+      if (versionStr.find(" PWB "))
+         pwbCodeServer_ = true;
    }
    else
    {
@@ -357,7 +359,10 @@ void CodeServerVersion::initialize(const CodeServerVersionInfo& info)
 
 std::string CodeServerVersion::authKeyCookieName() const
 {
-   return *this > vscode::CodeServerVersion(4, 0, 0) ? "code-server-session" : "key";
+   if (isPWBCodeServer())
+      return "vscode-tkn"; // Use vscode's --connection-token - the ?tkn option 
+   else
+      return *this > vscode::CodeServerVersion(4, 0, 0) ? "code-server-session" : "key";
 }
 
 std::string CodeServerVersion::disableUpdateSwitch() const
@@ -377,7 +382,7 @@ bool CodeServerVersion::disableSSL() const
 {
    // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in
    // that version
-   return (*this <= vscode::CodeServerVersion(3, 9, 3));
+   return !isPWBCodeServer() && (*this <= vscode::CodeServerVersion(3, 9, 3));
 }
 
 CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
@@ -474,6 +479,14 @@ Error sessionPassword(const std::string& sessionId,
       return error;
    }
 
+   if (codeServerVersion().isPWBCodeServer())
+   {
+      // Tokens in connection-token options in vscode are limited to 0-9, a-z, A-Z, and -
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '/', '-');
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '=', 'e');
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '+', 'x');
+   }
+
    *pPassword = encryptedPassword;
    return Success();
 }
@@ -506,7 +519,7 @@ Error initialize()
                       ERROR_LOCATION);
       }
       
-      if (isValidInstall && (version < minCodeServerVersion()))
+      if (isValidInstall && !version.isPWBCodeServer() && (version < minCodeServerVersion()))
       {
          LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
             " is less than the required version " + minCodeServerVersion().toStr() +
@@ -522,9 +535,9 @@ Error initialize()
              ". Run 'rstudio-server install-vs-code-ext' to install the extension.");
       }
 
-      LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
+      LOG_INFO_MESSAGE("Detected VSCode " + version.codeServerName() + " version " + version.toStr());
 
-      if (isValidInstall && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
+      if (isValidInstall && !version.isPWBCodeServer() && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
          LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;

@@ -1617,28 +1617,34 @@ Error setProfile(const std::string& sessionUrl,
       std::string homeUrl = baseUrl+ session::workspaces::workspacesHomeUrlPath();
       pProfile->config.environment.push_back({kHomeUrlEnvVar, homeUrl});
 
-      if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
-          vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
+      if (!vscode::codeServerVersion().isPWBCodeServer())
       {
-         args.push_back({"--home=" + homeUrl, std::string()});
-      } 
-      else if (vscode::codeServerVersion() >= vscode::CodeServerVersion(4, 8, 2))
-      {
-         // disable Code Server's Get Started page override introduced in 4.8.2
-         args.push_back({"--disable-getting-started-override", std::string()});
+         if (vscode::codeServerVersion() >= vscode::CodeServerVersion(3, 8, 0) &&
+             vscode::codeServerVersion() < vscode::CodeServerVersion(3, 9, 2))
+         {
+            args.push_back({"--home=" + homeUrl, std::string()});
+         }
+         else if (vscode::codeServerVersion() >= vscode::CodeServerVersion(4, 8, 2))
+         {
+            // disable Code Server's Get Started page override introduced in 4.8.2
+            args.push_back({"--disable-getting-started-override", std::string()});
+         }
+
+         // disable automatic update prompt - due to versioning, the flag to use is different
+         // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
+         // update disable flag at all!
+         std::string disableUpdateSwitch = vscode::CodeServerVersion().disableUpdateSwitch();
+         if (!disableUpdateSwitch.empty())
+            args.push_back({disableUpdateSwitch, std::string()});
+
+         // disable telemetry
+         args.push_back({"--disable-telemetry", std::string()});
       }
-
-      // disable automatic update prompt - due to versioning, the flag to use is different
-      // depending on the version of code-server. note that versions 3.3.0 - 3.7.3 had no
-      // update disable flag at all!
-      std::string disableUpdateSwitch = vscode::CodeServerVersion().disableUpdateSwitch();
-      if (!disableUpdateSwitch.empty())
-         args.push_back({disableUpdateSwitch, std::string()});
-
-      // disable telemetry
-      args.push_back({"--disable-telemetry", std::string()});
-
-      pProfile->config.args = args;
+      else
+      {
+         args.push_back({"--telemetry-level", std::string()});
+         args.push_back({"off", std::string()});
+      }
 
       if (!vscode::globalExtensionsDir().isEmpty())
       {
@@ -1649,7 +1655,7 @@ Error setProfile(const std::string& sessionUrl,
             LOG_ERROR(error);
          if (!writeable)
          {
-            if (vscode::codeServerVersion() < vscode::CodeServerVersion(4, 0, 0))
+            if (!vscode::codeServerVersion().isPWBCodeServer() && vscode::codeServerVersion() < vscode::CodeServerVersion(4, 0, 0))
             {
                pProfile->config.environment.push_back({kCodeServerServiceUrlEnvVar, "-"});
                pProfile->config.environment.push_back({kCodeServerItemUrlEnvVar, "-"});
@@ -1668,26 +1674,37 @@ Error setProfile(const std::string& sessionUrl,
          pProfile->config.environment.push_back({kVSCodeUserExtensionConfigEnvVar, "1"});
       }
 
-      // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
-      // set, otherwise one is automatically generated as a file under the user's home directory
-      // Using HASHED_PASSWORD here with sha256 because otherwise, 3.11.0 and higher will use a different hash algorithm
-      // and the "key" cookie we set to authorize requests won't match
       std::string password;
       Error error = vscode::sessionPassword(sessionIdentifier, &password);
       if (error)
          LOG_ERROR(error);
 
-      std::string hashedPassword;
-      error = core::system::crypto::sha256(password, &hashedPassword);
-      if (error)
-         LOG_ERROR(error);
+      // For vscode's code-server, use this option to provide the password, then later set vscode-tkn cookie
+      if (vscode::codeServerVersion().isPWBCodeServer())
+      {
+         args.push_back({"--connection-token", std::string()});
+         args.push_back({password, std::string()});
+      }
       else
       {
-         hashedPassword = boost::algorithm::hex(hashedPassword);
-         boost::algorithm::to_lower(hashedPassword);
-         LOG_DEBUG_MESSAGE("Providing vscode hashed password: " + hashedPassword + " for password: " + password);
-         pProfile->config.environment.push_back({"HASHED_PASSWORD", hashedPassword});
+         // newer versions of code-server require the PASSWORD or HASHED_PASSWORD environment variable to be
+         // set, otherwise one is automatically generated as a file under the user's home directory
+         // Using HASHED_PASSWORD here with sha256 because otherwise, 3.11.0 and higher will use a different hash algorithm
+         // and the "key" cookie we set to authorize requests won't match
+         std::string hashedPassword;
+         error = core::system::crypto::sha256(password, &hashedPassword);
+         if (error)
+            LOG_ERROR(error);
+         else
+         {
+            hashedPassword = boost::algorithm::hex(hashedPassword);
+            boost::algorithm::to_lower(hashedPassword);
+            LOG_DEBUG_MESSAGE("Providing vscode hashed password: " + hashedPassword + " for password: " + password);
+            pProfile->config.environment.push_back({"HASHED_PASSWORD", hashedPassword});
+         }
       }
+
+      pProfile->config.args = args;
 
       // Identify to Databricks that requests are coming from VSCode on
       // Workbench, not RStudio (the default) -- but only when there is no
