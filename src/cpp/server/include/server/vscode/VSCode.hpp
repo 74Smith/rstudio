@@ -93,7 +93,7 @@ private:
    int versionMajor_;
    int versionMinor_;
    int versionPatch_;
-   bool pwbCodeServer_;
+   bool pwbCodeServer_ = false;
 };
 
 core::system::Options vscodeOptions();
