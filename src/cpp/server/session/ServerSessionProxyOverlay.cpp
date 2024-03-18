@@ -822,7 +822,7 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
             // stamp the auth key cookie on the request
             pContext->request()->addCookie(
-                vscode::codeServerVersion() > vscode::CodeServerVersion(4, 0, 0) ? "code-server-session" : "key", authKey);
+                vscode::codeServerVersion().authKeyCookieName(), authKey);
 
             // cache key for later quick retrieval
             s_vscodeSessionKeys.insert(pContext->sessionIdentifier(), authKey);
@@ -833,8 +833,9 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
 
          // we need to modify the request to ensure it has the correct auth key
          // we check the cache first, but if it's not available we will have to either
-         // 1. fetch it from the job's output (prior to code-server version 3.4.0)
-         // 2. or we will have to generate the password using the secure-cookie-key (code-server version 3.4.0+)
+         // 1. for pwb code server, use the password generated from the session id
+         // 2. for old code server versions, fetch it from the job's output (prior to code-server version 3.4.0)
+         // 3. or we will have to generate the password using the secure-cookie-key (code-server version 3.4.0+)
          std::string key;
          if (s_vscodeSessionKeys.get(pContext->sessionIdentifier(), &key))
          {
@@ -842,7 +843,19 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
          }
          else
          {
-            getSessionAuth(s_vscodeKeyRegex, proxySession);
+            if (vscode::codeServerVersion().isPWBCodeServer())
+            {
+               std::string password;
+               Error error = vscode::sessionPassword(pContext->sessionIdentifier(), &password);
+               if (error)
+                  LOG_ERROR(error);
+               else
+               {
+                  proxySession(password, false);
+               }
+            }
+            else
+               getSessionAuth(s_vscodeKeyRegex, proxySession);
          }
       }
       else
