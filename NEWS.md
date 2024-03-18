@@ -33,6 +33,9 @@
 - RStudio no longer includes spurious chunk markers from Copilot completion results (#13686)
 - Added new commands which toggle the maximized state of Console, Source, and Tab Group quadrants [Accessibility] (#7022)
 - RStudio now prints a warning if an overly-long line of console input is truncated when sending to R (#14420)
+- Updated zlib to 1.3.1 (rstudio/rstudio-pro#5971)
+- Vim: Fixed an issue where bracket highlight followed the bracket behind the cursor when in normal mode (#4152)
+- Updated nginx to 1.25.4 (rstudio/rstudio-pro#5970)
 
 #### Posit Workbench
 - Show custom project names on Workbench homepage (rstudio-pro#5589)
@@ -83,6 +86,7 @@
 - Fixed an issue where terminal history would show internal commands (#9833)
 - Fixed an issue where RStudio could fail to launch with Conda builds of R (#13184)
 - Fixed an issue where hovering over S4 class names in the Help pane could produce an R error (#13344)
+- Fixed an issue where defining custom viewer method was always produce an R error when View was called (#14439)
 
 #### Posit Workbench
 - Fixed an issue where Professional Driver installation could fail on macOS (rstudio-pro#5168)

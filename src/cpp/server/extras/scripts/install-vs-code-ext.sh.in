@@ -80,7 +80,7 @@ function getCodeServerVersion {
 			return 0
 		fi
 	fi
-	packageVersion=$(cat ${packageFile} | grep version | head -1 | awk -F= "{ print $2 }" | sed 's/[version:,\",]//g' | tr -d '[[:space:]]')
+	packageVersion=$(cat ${packageFile} | grep version | head -1 | awk -F= "{ print $2 }" | sed 's/[version:,\",]//g' | sed 's/ PWB.*$//' | tr -d '[[:space:]]')
 	printf $packageVersion
 }
 
@@ -131,7 +131,7 @@ then
       cs_exe=$VSCODE_EXEC_COMMAND
    fi
 else
-   cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+   cs_exe=$(grep "^[ \t]*exe" $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
    if [ -z "$cs_exe" ]; then
       # use the default; starting with Elsbeth Geranium we bundle code-server
       cs_exe="$server_bin_dir/code-server/bin/code-server"
@@ -161,19 +161,37 @@ if [ ! -z $ext_version ]; then
    mv "$download_name" "$ext_file"
 fi
 
-echo "Starting VS Code management process..."
+codeServerRoot="$(dirname $(dirname $cs_exe))"
 
-# Compare installed version of code-server with the recommended version
-latestCodeServerVersion=4.14.1
-latestCodeServerMajor=4
-latestCodeServerMinor=14
-latestCodeServerPatch=1
+if [ -r "$codeServerRoot/pwb-version" ] ; then 
+   echo "Checking Posit Workbench extension for PWB Code server: $(cat $codeServerRoot/pwb-version)"
 
-# compare installed version of code-server with the minimum required
-minCodeServerVersion=3.9.3
-minCodeServerMajor=3
-minCodeServerMinor=9
-minCodeServerPatch=3
+   # Compare installed version of code-server with the recommended version
+   latestCodeServerVersion=1.87.0
+   latestCodeServerMajor=1
+   latestCodeServerMinor=87
+   latestCodeServerPatch=0
+
+   # compare installed version of code-server with the minimum required
+   minCodeServerVersion=1.71.0
+   minCodeServerMajor=1
+   minCodeServerMinor=71
+   minCodeServerPatch=0
+else
+   echo "Checking Posit Workbench extension for Code Server"
+
+   # Compare installed version of code-server with the recommended version
+   latestCodeServerVersion=4.14.1
+   latestCodeServerMajor=4
+   latestCodeServerMinor=14
+   latestCodeServerPatch=1
+
+   # compare installed version of code-server with the minimum required
+   minCodeServerVersion=3.9.3
+   minCodeServerMajor=3
+   minCodeServerMinor=9
+   minCodeServerPatch=3
+fi
 
 # retrieve installed code-server version
 codeServerVersion=$(getCodeServerVersion "$cs_exe")
@@ -272,7 +290,7 @@ then
       mkdir -p ${user_vscode_extension_dir}
       echo "${version_to_install}" | tee "${user_version_file}"
    else
-      echo "Skipping extension install ..."
+      echo "Posit workbench extension installed: $installed_version"
    fi
 
    # install vscode.extensions.conf extensions
