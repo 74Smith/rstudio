@@ -6,6 +6,7 @@ aliases:
   - license_activation_and_details.qmd
   - license_status.qmd
   - userspace_licensing.qmd
+toc-depth: 6
 ---
 {{< tier Workbench >}}
 
@@ -16,7 +17,6 @@ Posit Workbench uses a built-in license management system:
 - A license controls the number of users that can connect to Workbench.
 - Activation of the Job Launcher feature and the number of concurrent sessions that can be run.  
 - Additionally, the license server supports named users as well as floating licenses.
-
 
 ### Product tiers
 
@@ -436,7 +436,7 @@ Next, disable the standard system-level licensing mode by deleting the "verify" 
 $ sudo rm /var/lib/rstudio-server/verify
 ```
 
-Initialize the license system in userspace mode. This command must **not** be run elevated, but as the Posit Workbench account (normally `rstudio-server`) as described in [Server account](../access_and_security/server_permissions.qmd#server-account).
+Initialize the license system in userspace mode. This command must *not* be run elevated, but as the Posit Workbench account (normally `rstudio-server`) as described in [Server account](../access_and_security/server_permissions.qmd#server-account).
 
 ```bash
 $ rstudio-server license-manager initialize --userspace
