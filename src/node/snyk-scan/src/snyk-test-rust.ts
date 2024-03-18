@@ -82,4 +82,13 @@ if (!ORG_ID) {
 
   // print results as json
   console.log(JSON.stringify(results, null, 2));
+
+  // exit with non-zero status if any project has a "data" array with len > 0 (indicates vulnerabilities)
+  results.forEach((result) => {
+    result.results?.forEach((res: { data: string | any[] }) => {
+      if (res.data && res.data.length > 0) {
+        process.exit(99);
+      }
+    });
+  });
 })();
