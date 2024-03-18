@@ -328,6 +328,64 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
    return isValid;
 }
 
+void revokeNSSTokens()
+{
+   tokenStore().revokeToken(nss::kNssAdminTokenName);
+   tokenStore().revokeToken(nss::kNssUserTokenName);
+
+   if (!FilePath(kWorkbenchNssConfigPath).exists())
+      return;
+
+   // If we have an existing config file but user provisioning has been turned
+   // off, make a best-effort attempt to clean up any NSS auth tokens left
+   // behind.
+   nss::NssConfig config;
+   std::string content;
+   Error error = readStringFromFile(FilePath(kWorkbenchNssConfigPath), &content);
+   if (error)
+   {
+      error.addProperty("description", "Failed to read NSS configuration");
+      LOG_ERROR(error);
+      return;
+   }
+
+   // Ignore malformed NSS configurations.
+   if (nss::validateWorkbenchConfig(content, &config))
+      return;
+
+   if (FilePath(config.adminTokenPath).exists())
+   {
+      error = FilePath(config.adminTokenPath).remove();
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to remove NSS auth token file");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Removed stale NSS auth token in " +
+                           config.adminTokenPath);
+      }
+   }
+
+   if (FilePath(config.userTokenPath).exists())
+   {
+      error = FilePath(config.userTokenPath).remove();
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to remove NSS auth token file");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Removed stale NSS auth token in " +
+                           config.userTokenPath);
+      }
+   }
+}
+
 } // anonymous namespace
 
 core::Error lockUser(const std::string& username)
@@ -394,6 +452,10 @@ Error initialize()
          return error;
 
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
+   }
+   else
+   {
+      revokeNSSTokens();
    }
 
    return Success();
