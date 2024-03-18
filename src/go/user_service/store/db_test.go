@@ -238,7 +238,6 @@ func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
 }
 
 func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
-	// Insert a user with a specific user ID.
 	user1 := sqlUser{
 		UserName: "test.user",
 		Active:   true,
@@ -247,7 +246,6 @@ func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 	resource1 := user1.MustResource()
 	c.Assert(suit.DB.Insert(context.TODO(), resource1), check.IsNil)
 
-	// Insert a user with the same user ID.
 	user2 := sqlUser{
 		UserName: "test.user2",
 		Active:   true,
@@ -257,7 +255,6 @@ func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 	resource2 := user2.MustResource()
 	c.Assert(suit.DB.Insert(context.TODO(), resource2), check.IsNil)
 
-	// Replace the user with the same user ID.
 	user2Replacements := sqlUser{
 		UserName: "test.user2",
 		Active:   true,
