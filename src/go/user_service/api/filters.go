@@ -262,19 +262,10 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 	}
 
 	if updatedAttrs.UserId != currentAttrs.UserId {
-		// check if the new user id can be used
-		_, err := f.uidForUser(updatedAttrs.POSIXName, int(updatedAttrs.UserId), context.Background())
-		if err != nil {
-			return err
-		}
-		// We also need to check the database in case the pwb nss module is not configured
-		filter := fmt.Sprintf("%s:posixUserName ne \"%s\" and %s:posixUserId eq %d", store.UserExtURI, updatedAttrs.POSIXName, store.UserExtURI, updatedAttrs.UserId)
-		count, err := f.db.Count(context.Background(), filter)
-		if err != nil {
-			return fmt.Errorf("%w: error checking for existing user: %v", spec.ErrInternal, err)
-		}
-		if count > 0 {
-			return fmt.Errorf("%w: user ID %d is already taken", spec.ErrUniqueness, updatedAttrs.UserId)
+		// check if the new user id can be used. db.go will enforce the uniqueness of the user id in the database
+		u, _ := user.LookupId(strconv.Itoa(int(updatedAttrs.UserId)))
+		if u != nil && u.Username != updatedAttrs.POSIXName {
+			return fmt.Errorf("%w: user ID %d is already taken by '%s'", spec.ErrUniqueness, updatedAttrs.UserId, u.Username)
 		}
 	}
 

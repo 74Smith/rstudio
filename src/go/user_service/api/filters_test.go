@@ -109,6 +109,29 @@ func (s *FiltersSuite) TestFilterRef(c *check.C) {
 	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/user2")
 }
 
+func (s *FiltersSuite) TestFilterRefUpdatePosixUserId(c *check.C) {
+	// Tests updating an existing user's posixUserId
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"id": "1",
+		"userName": "user@example.com",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	err = s.store.Insert(ctx, user)
+	c.Assert(err, check.IsNil)
+
+	// Update the user
+	userUpdate := user.Clone()
+	// Choose a high value, probably not in use
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(20000)
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+}
+
 func (s *FiltersSuite) TestFilterMigrateExistingPosixUserInDb(c *check.C) {
 	// Tests the "migration" of an existing local user
 
@@ -353,33 +376,6 @@ func (s *FiltersSuite) TestFilterRefDuplicateLocalPosixUsername(c *check.C) {
 	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace(randomUserName)
 	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.IsNil)
-}
-
-func (s *FiltersSuite) TestFilterRefDuplicatePosixUserId(c *check.C) {
-	// Tests that a duplicate posixUserId is caught on update
-	user1Json := `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user@example.com",
-		"active": true
-	}`
-	user2Json := `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user2@example.com",
-		"active": true
-	}`
-	ctx := context.Background()
-	user1 := userFromJson(user1Json)
-	user2 := userFromJson(user2Json)
-	s.filter.Filter(ctx, user1)
-	s.filter.Filter(ctx, user2)
-	s.store.Insert(ctx, user1)
-	s.store.Insert(ctx, user2)
-
-	user1, _ = s.store.Get(ctx, "1", nil)
-	user2Update, _ := s.store.Get(ctx, "2", nil)
-	user2Update.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(user1.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw())
-	err := s.filter.FilterRef(ctx, user2Update, user2)
-	c.Assert(err, check.NotNil)
 }
 
 func (s *FiltersSuite) TestFilterRefDuplicateLocalPosixUserId(c *check.C) {
