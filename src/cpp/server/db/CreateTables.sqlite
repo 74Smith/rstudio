@@ -107,7 +107,10 @@ CREATE TABLE licensed_users(
    shadow TEXT,
 
    /* The home directory for the user */
-   homedir TEXT
+   homedir TEXT,
+
+   /* The active status of the user */
+   active BOOLEAN NOT NULL DEFAULT 1
 );
 
 /* Automatically set the created, last_modified, and version columns when a user
@@ -306,4 +309,4 @@ CREATE TABLE oauth2_clients(
    UNIQUE (issuer)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20231103205514611476276', 'Ocean Storm');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240311031137763108053', 'Chocolate Cosmos');

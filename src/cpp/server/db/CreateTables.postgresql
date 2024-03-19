@@ -117,6 +117,9 @@ CREATE TABLE licensed_users(
    /* The home directory for the user */
    homedir TEXT,
 
+   /* The active status of the user */
+   active BOOLEAN NOT NULL DEFAULT '1',
+
    /* Add Primary Key */
    PRIMARY KEY(id)
 
@@ -386,4 +389,4 @@ CREATE TRIGGER licensed_users_updated
     FOR EACH STATEMENT
     EXECUTE PROCEDURE notify_licensed_users_updated();
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20231103205514611476276', 'Ocean Storm');
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240311031137763108053', 'Chocolate Cosmos');
