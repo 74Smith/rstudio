@@ -29,17 +29,16 @@ pub trait TokenReader: Sync + Send {
 
 impl FileTokenReader {
     pub fn new(config: &Config, is_root: bool) -> FileTokenReader {
+        
         FileTokenReader {
-            admin_token_path: config
-                .admin_token_path
-                .as_deref()
-                .unwrap_or(WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH)
-                .to_string(),
-            user_token_path: config
-                .user_token_path
-                .as_deref()
-                .unwrap_or(WORKBENCH_DEFAULT_USER_TOKEN_PATH)
-                .to_string(),
+            admin_token_path: match &config.admin_token_path {
+                Some(path) => path.to_owned(),
+                None => WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH.to_string(),
+            },
+            user_token_path: match &config.user_token_path {
+                Some(path) => path.to_owned(),
+                None => WORKBENCH_DEFAULT_USER_TOKEN_PATH.to_string(),
+            },
             is_root,
         }
     }
@@ -176,7 +175,7 @@ mod tests {
             .as_str(),
         )
         .unwrap();
-        let reader = FileTokenReader::new(&config, false);
+        let reader = FileTokenReader::new(&config, true);
         assert_eq!(reader.get_token(), Some(USER_TOKEN.to_string()));
     }
 }
