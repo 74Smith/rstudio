@@ -51,7 +51,6 @@
 #include "IAuthTokenStore.hpp"
 #include "AuthTokenStore.hpp"
 #include "TokenFile.hpp"
-#include "ScimClient.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -88,19 +87,6 @@ IAuthTokenStore& tokenStore()
    { return server_core::database::getConnection(); };
    static AuthTokenStore store(getConnection);
    return store;
-}
-
-ScimClient& scimClient()
-{
-   static ScimClient client(
-       [](const core::http::Request& request, core::http::Response* pResponse)
-       {
-          return core::http::sendRequest(
-              serverTmpDir().completeChildPath(kUserServiceSocket),
-              request,
-              pResponse);
-       });
-   return client;
 }
 
 Error registerUserServiceProcess()
@@ -388,14 +374,17 @@ void revokeNSSTokens()
 
 } // anonymous namespace
 
-core::Error lockUser(const std::string& username)
+const ScimClient& userServiceClient()
 {
-   return scimClient().lockUser(username);
-}
-
-core::Error unlockUser(const std::string& username)
-{
-   return scimClient().unlockUser(username);
+   static ScimClient client(
+       [](const core::http::Request& request, core::http::Response* pResponse)
+       {
+          return core::http::sendRequest(
+              serverTmpDir().completeChildPath(kUserServiceSocket),
+              request,
+              pResponse);
+       });
+   return client;
 }
 
 Error initialize()

@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"os/user"
 	"strconv"
+	"time"
 
 	scimJson "github.com/imulab/go-scim/pkg/v2/json"
 	"github.com/imulab/go-scim/pkg/v2/prop"
@@ -28,7 +29,7 @@ func (s *FiltersSuite) SetUpSuite(c *check.C) {
 	c.Assert(err, check.IsNil)
 	err = s.store.Bootstrap()
 	c.Assert(err, check.IsNil)
-	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "999")
+	os.Setenv("WORKBENCH_NAMED_USER_LIMIT", "1")
 	s.filter = WorkbenchFilter(s.store)
 }
 
@@ -40,7 +41,8 @@ func (s *FiltersSuite) TestFilter(c *check.C) {
 	// Tests creating a basic user with only a userName for input
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user@example.com"
+		"userName": "user@example.com",
+		"active": true
 	}`
 	user := userFromJson(userJson)
 	ctx := context.Background()
@@ -58,6 +60,7 @@ func (s *FiltersSuite) TestFilterNonDefaults(c *check.C) {
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user@example.com",
+		"active": true,
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
 			"posixUserName": "user2",
 			"homeDirectory": "/home/user2",
@@ -81,7 +84,8 @@ func (s *FiltersSuite) TestFilterRef(c *check.C) {
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"id": "1",
-		"userName": "user@example.com"
+		"userName": "user@example.com",
+		"active": true
 	}`
 	user := userFromJson(userJson)
 	ctx := context.Background()
@@ -89,25 +93,20 @@ func (s *FiltersSuite) TestFilterRef(c *check.C) {
 	c.Assert(err, check.IsNil)
 
 	// Update the user
-	userJson = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "1",
-		"userName": "user2@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserId": 2000,
-			"posixUserName": "user2",
-			"homeDirectory": "/home/user2"
-		}
-	}`
-	newUser := userFromJson(userJson)
-	err = s.filter.FilterRef(ctx, newUser, user)
+	userUpdate, err := s.store.Get(ctx, "1", nil)
+	c.Assert(err, check.IsNil)
+	userUpdate.Navigator().Dot("userName").Replace("user2@example.com")
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(2000)
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace("user2")
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Replace("/home/user2")
+	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.IsNil)
 
 	// check user values
-	c.Assert(newUser.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "user2@example.com")
-	c.Assert(newUser.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64), check.Equals, int64(2000))
-	c.Assert(newUser.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Current().Raw().(string), check.Equals, "user2")
-	c.Assert(newUser.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/user2")
+	c.Assert(userUpdate.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "user2@example.com")
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64), check.Equals, int64(2000))
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Current().Raw().(string), check.Equals, "user2")
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/user2")
 }
 
 func (s *FiltersSuite) TestFilterMigrateExistingPosixUserInDb(c *check.C) {
@@ -125,6 +124,7 @@ func (s *FiltersSuite) TestFilterMigrateExistingPosixUserInDb(c *check.C) {
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "` + randUserName + `",
+		"active": true,
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
 			"posixUserName": "` + randUserName + `"
 		}
@@ -136,7 +136,8 @@ func (s *FiltersSuite) TestFilterMigrateExistingPosixUserInDb(c *check.C) {
 
 	newUserJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "` + randUserName + `@example.com"
+		"userName": "` + randUserName + `@example.com",
+		"active": true
 	}`
 	newUser := userFromJson(newUserJson)
 	err := s.filter.Filter(ctx, newUser)
@@ -161,7 +162,8 @@ func (s *FiltersSuite) TestFilterMigrateExistingPosixUserNotInDb(c *check.C) {
 
 	newUserJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "` + randUserName + `@example.com"
+		"userName": "` + randUserName + `@example.com",
+		"active": true
 	}`
 	newUser := userFromJson(newUserJson)
 	err := s.filter.Filter(context.Background(), newUser)
@@ -187,6 +189,7 @@ func (s *FiltersSuite) TestFilterMigrateExistingPosixUserDifferentUid(c *check.C
 	newUserJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "` + randUserName + `@example.com",
+		"active": true,
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
 			"posixUserId": ` + strconv.Itoa(int(uid)+1) + `
 		}
@@ -200,6 +203,7 @@ func (s *FiltersSuite) TestFilterExistingPosixUserName(c *check.C) {
 	// mimics a user that has been provisioned via SCIM
 	user2Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"active": true,
 		"userName": "user2@example.com"
 	}`
 
@@ -233,6 +237,7 @@ func (s *FiltersSuite) TestFilterExistingPosixUserId(c *check.C) {
 	newUserJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user@example.com",
+		"active": true,
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
 			"posixUserId": ` + strconv.Itoa(int(uid)) + `
 		}
@@ -248,6 +253,7 @@ func (s *FiltersSuite) TestFilterExistingHomeDirectory(c *check.C) {
 		"id": "1",
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user@example.com",
+		"active": true,
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
 			"homeDirectory": "/home/user"
 		}
@@ -261,6 +267,7 @@ func (s *FiltersSuite) TestFilterExistingHomeDirectory(c *check.C) {
 		"id": "2",
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user2@example.com",
+		"active": true,
 		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
 			"homeDirectory": "/home/user"
 		}
@@ -275,6 +282,7 @@ func (s *FiltersSuite) TestFilterShadowEntry(c *check.C) {
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user@example.com",
+		"active": true,
 		"password": "supersecret"
 	}`
 	user := userFromJson(userJson)
@@ -291,11 +299,13 @@ func (s *FiltersSuite) TestFilterRefDuplicatePosixUserName(c *check.C) {
 	// Tests that a duplicate posixUserName is caught on update
 	user1Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user@example.com"
+		"userName": "user@example.com",
+		"active": true
 	}`
 	user2Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user2@example.com"
+		"userName": "user2@example.com",
+		"active": true
 	}`
 	ctx := context.Background()
 	user1 := userFromJson(user1Json)
@@ -305,18 +315,10 @@ func (s *FiltersSuite) TestFilterRefDuplicatePosixUserName(c *check.C) {
 	s.store.Insert(ctx, user1)
 	s.store.Insert(ctx, user2)
 
-	user2Json = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "2",
-		"userName": "user2@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserName": "user",
-			"posixUserId": ` + strconv.Itoa(int(user2.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64))) + `,
-			"homeDirectory": "/home/user2"
-		}
-	}`
-	newUser := userFromJson(user2Json)
-	err := s.filter.FilterRef(ctx, newUser, user2)
+	user2Update, err := s.store.Get(ctx, "2", nil)
+	c.Assert(err, check.IsNil)
+	user2Update.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace("user")
+	err = s.filter.FilterRef(ctx, user2Update, user2)
 	c.Assert(err, check.NotNil)
 }
 
@@ -331,40 +333,25 @@ func (s *FiltersSuite) TestFilterRefDuplicateLocalPosixUsername(c *check.C) {
 
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user@example.com"
+		"userName": "user@example.com",
+		"active": true
 	}`
 	ctx := context.Background()
 	user := userFromJson(userJson)
 	s.filter.Filter(ctx, user)
 	s.store.Insert(ctx, user)
 
-	userJson = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "2",
-		"userName": "user@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserName": "` + randomUserName + `",
-			"posixUserId": ` + strconv.Itoa(int(user.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64))) + `,
-			"homeDirectory": "/home/user2"
-		}
-	}`
-	newUser := userFromJson(userJson)
-	err := s.filter.FilterRef(ctx, newUser, user)
+	userUpdate, err := s.store.Get(ctx, "1", nil)
+	c.Assert(err, check.IsNil)
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace(randomUserName)
+	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.NotNil)
 
 	// now try, but matching the uid of the existing user
-	userJson = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "2",
-		"userName": "user@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserName": "` + randomUserName + `",
-			"posixUserId": ` + strconv.Itoa(int(uid)) + `,
-			"homeDirectory": "/home/user2"
-		}
-	}`
-	newUser = userFromJson(userJson)
-	err = s.filter.FilterRef(ctx, newUser, user)
+	userUpdate, _ = s.store.Get(ctx, "1", nil)
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(int(uid))
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace(randomUserName)
+	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.IsNil)
 }
 
@@ -372,11 +359,13 @@ func (s *FiltersSuite) TestFilterRefDuplicatePosixUserId(c *check.C) {
 	// Tests that a duplicate posixUserId is caught on update
 	user1Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user@example.com"
+		"userName": "user@example.com",
+		"active": true
 	}`
 	user2Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user2@example.com"
+		"userName": "user2@example.com",
+		"active": true
 	}`
 	ctx := context.Background()
 	user1 := userFromJson(user1Json)
@@ -386,18 +375,10 @@ func (s *FiltersSuite) TestFilterRefDuplicatePosixUserId(c *check.C) {
 	s.store.Insert(ctx, user1)
 	s.store.Insert(ctx, user2)
 
-	user2Json = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "2",
-		"userName": "user2@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserName": "user2",
-			"posixUserId": ` + strconv.Itoa(int(user1.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64))) + `,
-			"homeDirectory": "/home/user2"
-		}
-	}`
-	newUser := userFromJson(user2Json)
-	err := s.filter.FilterRef(ctx, newUser, user2)
+	user1, _ = s.store.Get(ctx, "1", nil)
+	user2Update, _ := s.store.Get(ctx, "2", nil)
+	user2Update.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(user1.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw())
+	err := s.filter.FilterRef(ctx, user2Update, user2)
 	c.Assert(err, check.NotNil)
 }
 
@@ -412,40 +393,24 @@ func (s *FiltersSuite) TestFilterRefDuplicateLocalPosixUserId(c *check.C) {
 
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user@example.com"
+		"userName": "user@example.com",
+		"active": true
 	}`
 	ctx := context.Background()
 	user := userFromJson(userJson)
 	s.filter.Filter(ctx, user)
 	s.store.Insert(ctx, user)
 
-	userJson = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "1",
-		"userName": "user@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserName": "user",
-			"posixUserId": ` + strconv.Itoa(int(uid)) + `,
-			"homeDirectory": "/home/user"
-		}
-	}`
-	newUser := userFromJson(userJson)
-	err := s.filter.FilterRef(ctx, newUser, user)
+	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(int(uid))
+	err := s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.NotNil)
 
 	// now try, but matching the posix username of the existing user
-	userJson = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "1",
-		"userName": "user@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserName": "user",
-			"posixUserId": ` + strconv.Itoa(int(uid)+1) + `,
-			"homeDirectory": "/home/user"
-		}
-	}`
-	newUser = userFromJson(userJson)
-	err = s.filter.FilterRef(ctx, newUser, user)
+	userUpdate, _ = s.store.Get(ctx, "1", nil)
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Replace(randomUserName)
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Replace(int(uid))
+	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.IsNil)
 }
 
@@ -453,11 +418,13 @@ func (s *FiltersSuite) TestFilterRefDuplicateHomeDirectory(c *check.C) {
 	// Tests that a duplicate homeDirectory is caught on update
 	user1Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user@example.com"
+		"userName": "user@example.com",
+		"active": true
 	}`
 	user2Json := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"userName": "user2@example.com"
+		"userName": "user2@example.com",
+		"active": true
 	}`
 	ctx := context.Background()
 	user1 := userFromJson(user1Json)
@@ -467,18 +434,9 @@ func (s *FiltersSuite) TestFilterRefDuplicateHomeDirectory(c *check.C) {
 	s.store.Insert(ctx, user1)
 	s.store.Insert(ctx, user2)
 
-	user2Json = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "2",
-		"userName": "user2@example.com",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserName": "user2",
-			"posixUserId": ` + strconv.Itoa(int(user2.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64))) + `,
-			"homeDirectory": "/home/user"
-		}
-	}`
-	newUser := userFromJson(user2Json)
-	err := s.filter.FilterRef(ctx, newUser, user2)
+	user2Update, _ := s.store.Get(ctx, "2", nil)
+	user2Update.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Replace("/home/user")
+	err := s.filter.FilterRef(ctx, user2Update, user2)
 	c.Assert(err, check.NotNil)
 }
 
@@ -487,6 +445,7 @@ func (s *FiltersSuite) TestFilterRefShadowEntry(c *check.C) {
 	userJson := `{
 		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
 		"userName": "user@example.com",
+		"active": true,
 		"password": "supersecret"
 	}`
 	user := userFromJson(userJson)
@@ -497,22 +456,177 @@ func (s *FiltersSuite) TestFilterRefShadowEntry(c *check.C) {
 
 	existingShadowPassword := user.Navigator().Dot(store.UserExtURI).Dot("shadowPassword").Current().Raw().(string)
 
-	userJson = `{
-		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
-		"id": "1",
-		"userName": "user@example.com",
-		"password": "supersecret2",
-		"urn:rstudio:params:scim:schemas:extension:workbench:1.0:User": {
-			"posixUserId": ` + strconv.Itoa(int(user.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64))) + `,
-			"posixUserName": "user",
-			"homeDirectory": "/home/user"
-		}
-	}`
-	newUser := userFromJson(userJson)
-	err = s.filter.FilterRef(ctx, newUser, user)
+	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	userUpdate.Navigator().Dot("password").Replace("newpassword")
+	err = s.filter.FilterRef(ctx, userUpdate, user)
 	c.Assert(err, check.IsNil)
 
-	c.Assert(newUser.Navigator().Dot(store.UserExtURI).Dot("shadowPassword").Current().Raw().(string), check.Not(check.Equals), existingShadowPassword)
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("shadowPassword").Current().Raw().(string), check.Not(check.Equals), existingShadowPassword)
+}
+
+func (s *FiltersSuite) TestFilterCanCreatePastLicenseLimit(c *check.C) {
+	// Tests that a user is created with active = true and is not locked
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	// verify user
+	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "test.user@okta.local")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+
+	// Create another user to surpass the license
+	userJson = `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user2@okta.local",
+		"active": true
+	}`
+	user = userFromJson(userJson)
+	err = s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	// verify user
+	c.Assert(user.Navigator().Dot("userName").Current().Raw().(string), check.Equals, "test.user2@okta.local")
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateActiveFalseSetsLocked(c *check.C) {
+	// Tests that a user is auto-locked when active is set to false
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+
+	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	userUpdate.Navigator().Dot("active").Replace(false)
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateActiveTrueUnlocksUserNoSignIn(c *check.C) {
+	// Tests that a user is unlocked when active is set to true and the user has never signed in
+	// First create a user so that the license limit is reached
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	user2Json := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user2@okta.local",
+		"active": false
+	}`
+	user2 := userFromJson(user2Json)
+	err = s.filter.Filter(ctx, user2)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user2)
+
+	c.Assert(user2.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+
+	user2Update, _ := s.store.Get(ctx, "2", nil)
+	user2Update.Navigator().Dot("active").Replace(true)
+	err = s.filter.FilterRef(ctx, user2Update, user2)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(user2Update.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateActiveTrueUnlocksUserSignIn(c *check.C) {
+	// Tests that a user is auto-unlocked when active is set to true and the user is considered active but the license limit is not reached
+	// create an ISO 8601 date string for the current date
+	now := time.Now().UTC()
+	nowString := now.Format("2006-01-02T15:04:05.000000Z")
+
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": false
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+	s.store.Insert(ctx, user)
+
+	userUpdateLastSignIn, _ := s.store.Get(ctx, "1", nil)
+	userUpdateLastSignIn.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Replace(nowString)
+	s.store.Replace(ctx, user, userUpdateLastSignIn)
+
+	userUpdate, _ := s.store.Get(ctx, "1", nil)
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Current().Raw().(string), check.Equals, nowString)
+	userUpdate.Navigator().Dot("active").Replace(true)
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateActiveTrueDoesNotUnlockUser(c *check.C) {
+	// Tests that a user is auto-locked when active is set to true but the license limit is reached
+	// First create a user so that the license limit is reached
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	now := time.Now().UTC()
+	nowString := now.Format("2006-01-02T15:04:05.000000Z")
+
+	user2Json := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"userName": "test.user2@okta.local",
+		"active": false
+	}`
+	user2 := userFromJson(user2Json)
+	err = s.filter.Filter(ctx, user2)
+	c.Assert(err, check.IsNil)
+	c.Assert(user2.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+	s.store.Insert(ctx, user2)
+	user1UpdateLastSignIn, _ := s.store.Get(ctx, "1", nil)
+	user1UpdateLastSignIn.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Replace(nowString)
+	s.store.Replace(ctx, user, user1UpdateLastSignIn)
+	user2UpdateLastSignIn, _ := s.store.Get(ctx, "2", nil)
+	user2UpdateLastSignIn.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Replace(nowString)
+	s.store.Replace(ctx, user2, user2UpdateLastSignIn)
+
+	user2Update, _ := s.store.Get(ctx, "2", nil)
+	c.Assert(user2Update.Navigator().Dot(store.UserExtURI).Dot("lastSignIn").Current().Raw().(string), check.Equals, nowString)
+	user2Update.Navigator().Dot("active").Replace(true)
+	err = s.filter.FilterRef(ctx, user2Update, user2)
+	c.Assert(err, check.IsNil)
+
+	c.Assert(user2Update.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, true)
+	c.Assert(user2Update.Navigator().Dot("active").Current().Raw().(bool), check.Equals, true)
 }
 
 func userFromJson(userJson string) *prop.Resource {
