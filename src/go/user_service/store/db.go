@@ -542,7 +542,7 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	// replacement operations), but that could be accomplished using WHERE
 	// version = ? in a later query. Its true purpose is to grab the ID
 	// column, which we don't otherwise have.
-	tx.QueryRowContext(ctx,
+	err = tx.QueryRowContext(ctx,
 		`SELECT version FROM licensed_users WHERE id = $1`,
 		current.ID).
 		Scan(&version)
