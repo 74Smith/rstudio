@@ -96,12 +96,12 @@ if [ -f $configFile ]
 then
    if [ $overwrite = "prompt" ]
    then
-      cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+      cs_exe=$(grep "^[ \t]*exe" $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
       if [ -z "$cs_exe" ]; then
-         cs_exe="/usr/lib/rstudio-server/bin/code-server/bin/code-server"
+         cs_exe="/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server"
       fi
       promptText1="The VSCode configuration file $configFile already exists"
-      if [[ $cs_exe != */rstudio-server/bin/code-server* ]]; then
+      if [[ $cs_exe != */rstudio-server/bin/pwb-code-server* ]]; then
          promptText2=" and is configured to use an older version of VS Code - do you wish to regenerate it to use the latest supported version (y or n)? "
       else
          promptText2=" - do you wish to regenerate it (y or n)?"
@@ -124,7 +124,7 @@ fi
 
 if [ "$GENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
-exe=/usr/lib/rstudio-server/bin/code-server/bin/code-server
+exe=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server
 args=--host=0.0.0.0 ${@}"
 
    echo "$configContents" > $configFile
