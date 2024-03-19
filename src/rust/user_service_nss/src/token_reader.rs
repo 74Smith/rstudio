@@ -29,7 +29,6 @@ pub trait TokenReader: Sync + Send {
 
 impl FileTokenReader {
     pub fn new(config: &Config, is_root: bool) -> FileTokenReader {
-        
         FileTokenReader {
             admin_token_path: match &config.admin_token_path {
                 Some(path) => path.to_owned(),
