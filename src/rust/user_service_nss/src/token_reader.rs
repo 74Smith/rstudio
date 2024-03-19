@@ -48,10 +48,12 @@ impl FileTokenReader {
 impl TokenReader for FileTokenReader {
     fn get_token(&self) -> Option<String> {
         if self.is_root {
-            std::fs::read_to_string(&self.admin_token_path).ok()
-        } else {
-            std::fs::read_to_string(&self.user_token_path).ok()
+            match std::fs::read_to_string(&self.admin_token_path) {
+                Ok(token) => return Some(token),
+                Err(_) => (),
+            };
         }
+        std::fs::read_to_string(&self.user_token_path).ok()
     }
 }
 
@@ -75,7 +77,9 @@ mod tests {
             // Generate random path for admin and user token in /tmp
             let mut random_admin_token_file = NamedTempFile::new().unwrap();
             let mut random_user_token_file = NamedTempFile::new().unwrap();
-            random_admin_token_file.write(admin_token.as_bytes()).unwrap();
+            random_admin_token_file
+                .write(admin_token.as_bytes())
+                .unwrap();
             random_user_token_file.write(user_token.as_bytes()).unwrap();
             FileTokenReaderTest {
                 admin_token_file: random_admin_token_file,
@@ -97,7 +101,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -112,7 +117,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -129,7 +135,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -146,7 +153,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -162,7 +170,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
