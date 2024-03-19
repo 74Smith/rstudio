@@ -519,7 +519,10 @@ fn test_password_get_all_entries_none_token_reload() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header("Authorization", format!("Bearer {}", tokens[2].clone().unwrap()))
+            .header(
+                "Authorization",
+                format!("Bearer {}", tokens[2].clone().unwrap()),
+            )
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
             .header("content-type", "application/json")

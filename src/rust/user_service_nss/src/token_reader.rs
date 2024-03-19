@@ -30,16 +30,14 @@ pub trait TokenReader: Sync + Send {
 impl FileTokenReader {
     pub fn new(config: &Config, is_root: bool) -> FileTokenReader {
         FileTokenReader {
-            admin_token_path: config
-                .admin_token_path
-                .as_deref()
-                .unwrap_or(WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH)
-                .to_string(),
-            user_token_path: config
-                .user_token_path
-                .as_deref()
-                .unwrap_or(WORKBENCH_DEFAULT_USER_TOKEN_PATH)
-                .to_string(),
+            admin_token_path: match &config.admin_token_path {
+                Some(path) => path.to_owned(),
+                None => WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH.to_string(),
+            },
+            user_token_path: match &config.user_token_path {
+                Some(path) => path.to_owned(),
+                None => WORKBENCH_DEFAULT_USER_TOKEN_PATH.to_string(),
+            },
             is_root,
         }
     }
@@ -48,10 +46,12 @@ impl FileTokenReader {
 impl TokenReader for FileTokenReader {
     fn get_token(&self) -> Option<String> {
         if self.is_root {
-            std::fs::read_to_string(&self.admin_token_path).ok()
-        } else {
-            std::fs::read_to_string(&self.user_token_path).ok()
+            match std::fs::read_to_string(&self.admin_token_path) {
+                Ok(token) => return Some(token),
+                Err(_) => (),
+            };
         }
+        std::fs::read_to_string(&self.user_token_path).ok()
     }
 }
 
@@ -75,7 +75,9 @@ mod tests {
             // Generate random path for admin and user token in /tmp
             let mut random_admin_token_file = NamedTempFile::new().unwrap();
             let mut random_user_token_file = NamedTempFile::new().unwrap();
-            random_admin_token_file.write(admin_token.as_bytes()).unwrap();
+            random_admin_token_file
+                .write(admin_token.as_bytes())
+                .unwrap();
             random_user_token_file.write(user_token.as_bytes()).unwrap();
             FileTokenReaderTest {
                 admin_token_file: random_admin_token_file,
@@ -97,7 +99,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -112,7 +115,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -129,7 +133,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -146,7 +151,8 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
@@ -162,12 +168,13 @@ mod tests {
         let config = Config::new(
             format!(
                 "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-                test.admin_token_path(), test.user_token_path()
+                test.admin_token_path(),
+                test.user_token_path()
             )
             .as_str(),
         )
         .unwrap();
-        let reader = FileTokenReader::new(&config, false);
+        let reader = FileTokenReader::new(&config, true);
         assert_eq!(reader.get_token(), Some(USER_TOKEN.to_string()));
     }
 }
