@@ -21,11 +21,9 @@ mod config;
 mod nss;
 mod token_reader;
 
-use std::fs;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use crate::nss::PwbNss;
-use config::Config;
 use libc;
 use libnss::group::{Group, GroupHooks};
 use libnss::interop::Response;
@@ -33,22 +31,15 @@ use libnss::passwd::{Passwd, PasswdHooks};
 use libnss::shadow::{Shadow, ShadowHooks};
 use libnss::{libnss_group_hooks, libnss_passwd_hooks, libnss_shadow_hooks}; // Import the module or crate where PwbNss is defined
 
-/// The extension schema containing passwd & shadow-related attributes.
 const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench-nss.conf";
 
 lazy_static! {
-    static ref PWB_NSS: Option<PwbNss> = match fs::read_to_string(WORKBENCH_NSS_CONFIG_PATH) {
-        Ok(contents) => match Config::new(&contents) {
-            Ok(config) => Some(PwbNss::new(
-                &config,
-                Arc::new(token_reader::FileTokenReader::new(&config, unsafe {
-                    libc::geteuid() == 0
-                }))
-            )),
-            Err(_) => None,
-        },
-        Err(_) => None,
-    };
+    static ref PWB_NSS: Mutex<PwbNss> = Mutex::new(PwbNss::new(
+        Arc::new(config::FileConfigReader::new(WORKBENCH_NSS_CONFIG_PATH)),
+        Arc::new(token_reader::FileTokenReader::new(unsafe {
+            libc::geteuid() == 0
+        }))
+    ));
 }
 
 struct PwbPassword;
@@ -56,26 +47,23 @@ libnss_passwd_hooks!(pwb, PwbPassword);
 
 impl PasswdHooks for PwbPassword {
     fn get_all_entries() -> Response<Vec<Passwd>> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_all_passwd_entries()
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_all_passwd_entries(),
+            Err(_) => Response::Unavail,
         }
     }
 
     fn get_entry_by_uid(uid: libc::uid_t) -> Response<Passwd> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_passwd_entry_by_uid(uid)
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_passwd_entry_by_uid(uid),
+            Err(_) => Response::Unavail,
         }
     }
 
     fn get_entry_by_name(name: String) -> Response<Passwd> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_passwd_entry_by_name(name)
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_passwd_entry_by_name(name),
+            Err(_) => Response::Unavail,
         }
     }
 }
@@ -85,26 +73,23 @@ libnss_group_hooks!(pwb, PwbGroup);
 
 impl GroupHooks for PwbGroup {
     fn get_all_entries() -> Response<Vec<Group>> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_all_group_entries()
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_all_group_entries(),
+            Err(_) => Response::Unavail,
         }
     }
 
     fn get_entry_by_gid(gid: libc::gid_t) -> Response<Group> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_group_entry_by_gid(gid)
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_group_entry_by_gid(gid),
+            Err(_) => Response::Unavail,
         }
     }
 
     fn get_entry_by_name(name: String) -> Response<Group> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_group_entry_by_name(name)
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_group_entry_by_name(name),
+            Err(_) => Response::Unavail,
         }
     }
 }
@@ -114,18 +99,16 @@ libnss_shadow_hooks!(pwb, PwbShadow);
 
 impl ShadowHooks for PwbShadow {
     fn get_all_entries() -> Response<Vec<Shadow>> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_all_shadow_entries()
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_all_shadow_entries(),
+            Err(_) => Response::Unavail,
         }
     }
 
     fn get_entry_by_name(name: String) -> Response<Shadow> {
-        if let Some(pwb_nss) = PWB_NSS.as_ref() {
-            pwb_nss.get_shadow_entry_by_name(name)
-        } else {
-            Response::Unavail
+        match PWB_NSS.lock() {
+            Ok(mut pwb_nss) => pwb_nss.get_shadow_entry_by_name(name),
+            Err(_) => Response::Unavail,
         }
     }
 }

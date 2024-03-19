@@ -12,6 +12,40 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
+
+use std::fs;
+
+pub trait ConfigReader: Sync + Send {
+    fn read_config(&self) -> Option<Config>;
+}
+
+pub struct FileConfigReader {
+    config_path: String,
+}
+
+impl FileConfigReader {
+    pub fn new<S: Into<String>>(config_path: S) -> FileConfigReader {
+        FileConfigReader {
+            config_path: config_path.into(),
+        }
+    }
+}
+
+impl ConfigReader for FileConfigReader {
+    fn read_config(&self) -> Option<Config> {
+        match fs::metadata(&self.config_path) {
+            Ok(_) => match fs::read_to_string(&self.config_path) {
+                Ok(contents) => match Config::new(&contents) {
+                    Ok(config) => Some(config),
+                    Err(_) => None,
+                },
+                Err(_) => None,
+            },
+            Err(_) => None,
+        }
+    }
+}
+
 /// Config struct that holds the config values
 #[derive(Clone)]
 pub struct Config {
@@ -80,7 +114,10 @@ impl Config {
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+
     use super::*;
+    use tempfile::NamedTempFile;
 
     #[test]
     fn test_config() {
@@ -182,5 +219,29 @@ mod tests {
         let config_string = "server-address=https://localhost\nverify-ssl-certs=0";
         let config = Config::new(config_string).unwrap();
         assert_eq!(config.verify_certs, false);
+    }
+
+    #[test]
+    fn test_config_reader_valid_file() {
+        let mut file = NamedTempFile::new().unwrap();
+        file.write(b"server-address=http://localhost").unwrap();
+        let reader = FileConfigReader::new(file.path().to_str().unwrap());
+        let config = reader.read_config();
+        assert!(config.is_some());
+    }
+
+    #[test]
+    fn test_config_reader_no_file() {
+        let reader = FileConfigReader::new("/path/to/nonexistent/config");
+        let config = reader.read_config();
+        assert!(config.is_none());
+    }
+
+    #[test]
+    fn test_config_reader_empty_file() {
+        let file = NamedTempFile::new().unwrap();
+        let reader = FileConfigReader::new(file.path().to_str().unwrap());
+        let config = reader.read_config();
+        assert!(config.is_none());
     }
 }
