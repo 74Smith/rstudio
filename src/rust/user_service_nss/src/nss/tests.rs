@@ -333,7 +333,10 @@ pub struct MemoryConfigReader {
 
 impl MemoryConfigReader {
     pub fn new(config: Option<Config>) -> MemoryConfigReader {
-        MemoryConfigReader { configs: vec![config], num_calls: AtomicUsize::new(0) }
+        MemoryConfigReader {
+            configs: vec![config],
+            num_calls: AtomicUsize::new(0),
+        }
     }
     pub fn new_with_configs(configs: Vec<Option<Config>>) -> MemoryConfigReader {
         MemoryConfigReader {
@@ -481,9 +484,7 @@ fn test_passwd_get_all_entries_reload_config() {
     let mock_request = mock_server.mock(|when, then| {
         when.method(GET)
             .path("/scim/v2/Users")
-            .header(
-                "Authorization", format!("Bearer {}", test_token),
-            )
+            .header("Authorization", format!("Bearer {}", test_token))
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(200)
             .header("content-type", "application/json")

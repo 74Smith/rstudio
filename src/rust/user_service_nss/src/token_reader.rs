@@ -12,7 +12,7 @@
  * AGPL (http://www.gnu.org/licenses/agpl-3.0.txt) for more details.
  *
  */
-use crate::config::{self, Config};
+use crate::config::Config;
 
 const WORKBENCH_DEFAULT_ADMIN_TOKEN_PATH: &str = "/etc/rstudio/admin-token";
 const WORKBENCH_DEFAULT_USER_TOKEN_PATH: &str = "/etc/rstudio/user-token";
@@ -158,4 +158,33 @@ mod tests {
             Config::new(
                 format!(
                     "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
-   
+                    test.admin_token_path(),
+                    test.user_token_path()
+                )
+                .as_str(),
+            )
+            .unwrap(),
+        );
+        let reader = FileTokenReader::new(true);
+        assert_eq!(reader.get_token(&config), None);
+    }
+
+    #[test]
+    fn test_file_token_reader_user_token_if_no_admin_token() {
+        let test = FileTokenReaderTest::new(ADMIN_TOKEN, USER_TOKEN);
+        std::fs::remove_file(&test.admin_token_path()).ok();
+        let config = Some(
+            Config::new(
+                format!(
+                    "server-address=https://localhost\nadmin-token-path={}\nuser-token-path={}",
+                    test.admin_token_path(),
+                    test.user_token_path()
+                )
+                .as_str(),
+            )
+            .unwrap(),
+        );
+        let reader = FileTokenReader::new(true);
+        assert_eq!(reader.get_token(&config), Some(USER_TOKEN.to_string()));
+    }
+}

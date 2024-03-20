@@ -14,6 +14,10 @@
  */
 
 use std::fs;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
+
+type LastRead = Arc<Mutex<Option<SystemTime>>>;
 
 pub trait ConfigReader: Sync + Send {
     fn read_config(&self) -> Option<Config>;
@@ -21,18 +25,37 @@ pub trait ConfigReader: Sync + Send {
 
 pub struct FileConfigReader {
     config_path: String,
+    last_read: LastRead,
+    timeout: Duration,
 }
 
 impl FileConfigReader {
-    pub fn new<S: Into<String>>(config_path: S) -> FileConfigReader {
+    pub fn new<S: Into<String>>(config_path: S, timeout: Duration) -> FileConfigReader {
         FileConfigReader {
             config_path: config_path.into(),
+            last_read: Arc::new(Mutex::new(None)),
+            timeout,
         }
     }
 }
 
 impl ConfigReader for FileConfigReader {
     fn read_config(&self) -> Option<Config> {
+        match self.last_read.lock() {
+            Ok(mut last_read) => {
+                if let Some(last_read) = *last_read {
+                    let elapsed = match last_read.elapsed() {
+                        Ok(elapsed) => elapsed,
+                        Err(_) => Duration::from_secs(0),
+                    };
+                    if elapsed < self.timeout {
+                        return None;
+                    }
+                }
+                *last_read = Some(SystemTime::now());
+            }
+            Err(_) => return None,
+        }
         match fs::metadata(&self.config_path) {
             Ok(_) => match fs::read_to_string(&self.config_path) {
                 Ok(contents) => match Config::new(&contents) {
@@ -225,14 +248,14 @@ mod tests {
     fn test_config_reader_valid_file() {
         let mut file = NamedTempFile::new().unwrap();
         file.write(b"server-address=http://localhost").unwrap();
-        let reader = FileConfigReader::new(file.path().to_str().unwrap());
+        let reader = FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_some());
     }
 
     #[test]
     fn test_config_reader_no_file() {
-        let reader = FileConfigReader::new("/path/to/nonexistent/config");
+        let reader = FileConfigReader::new("/path/to/nonexistent/config", Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_none());
     }
@@ -240,8 +263,32 @@ mod tests {
     #[test]
     fn test_config_reader_empty_file() {
         let file = NamedTempFile::new().unwrap();
-        let reader = FileConfigReader::new(file.path().to_str().unwrap());
+        let reader = FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(1));
         let config = reader.read_config();
         assert!(config.is_none());
     }
+
+    #[test]
+    fn test_config_reader_timeout_not_elapsed() {
+        let mut file = NamedTempFile::new().unwrap();
+        let reader = FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_secs(10));
+        let config = reader.read_config();
+        assert!(config.is_none());
+        file.write(b"server-address=http://localhost").unwrap();
+        let config = reader.read_config();
+        assert!(config.is_none());
+    }
+
+    #[test]
+    fn test_config_reader_timeout_elapsed() {
+        let mut file = NamedTempFile::new().unwrap();
+        let reader = FileConfigReader::new(file.path().to_str().unwrap(), Duration::from_millis(100));
+        let config = reader.read_config();
+        assert!(config.is_none());
+        file.write(b"server-address=http://localhost").unwrap();
+        std::thread::sleep(Duration::from_millis(200));
+        let config = reader.read_config();
+        assert!(config.is_some());
+    }
+    
 }

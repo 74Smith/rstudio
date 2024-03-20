@@ -32,10 +32,11 @@ use libnss::shadow::{Shadow, ShadowHooks};
 use libnss::{libnss_group_hooks, libnss_passwd_hooks, libnss_shadow_hooks}; // Import the module or crate where PwbNss is defined
 
 const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench-nss.conf";
+const CONFIG_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 lazy_static! {
     static ref PWB_NSS: Mutex<PwbNss> = Mutex::new(PwbNss::new(
-        Arc::new(config::FileConfigReader::new(WORKBENCH_NSS_CONFIG_PATH)),
+        Arc::new(config::FileConfigReader::new(WORKBENCH_NSS_CONFIG_PATH, CONFIG_READ_TIMEOUT)),
         Arc::new(token_reader::FileTokenReader::new(unsafe {
             libc::geteuid() == 0
         }))
