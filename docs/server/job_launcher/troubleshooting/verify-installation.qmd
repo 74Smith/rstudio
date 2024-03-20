@@ -21,7 +21,7 @@ be done using the following command:
 $ sudo rstudio-server stop
 ```
 
-Add the following lines to your Workbench configuration file so that the verification process uses these Docker images during the testing process (replace `<workbench version>` with your desired version of Workbench, including the build number).
+Add the following lines to your Workbench configuration file so that the verification process uses these Docker images during the testing process (replace `<workbench version>` with your desired version of Workbench including the build number, for example `rstudio-workbench-2023.12.1-XXX.proX`):
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 launcher-sessions-container-images=rstudio/r-session-complete:jammy-<workbench version>
@@ -63,7 +63,7 @@ Job transitioned to status Pending with status message: Created pod: session-038
 Job transitioned to status Pending with status message: 
 Successfully assigned rstudio/session-03872cfc78a316d15b716-rstudio---session-test-job-xkbfw2 to ip-172-31-30-139.us-east-2.compute.internal
 Job transitioned to status Pending with status message: containers with unready status: [50506d5573575359475966796a636c2b3342333574413d3d]
-Job transitioned to status Pending with status message: Container image "rstudio/r-session-complete:jammy-<workbench version" already present on machine
+Job transitioned to status Pending with status message: Container image "rstudio/r-session-complete:jammy-<workbench version>" already present on machine
 Job transitioned to status Pending with status message: Created container 50506d5573575359475966796a636c2b3342333574413d3d
 Job transitioned to status Pending with status message: Started container 50506d5573575359475966796a636c2b3342333574413d3d
 Job is running

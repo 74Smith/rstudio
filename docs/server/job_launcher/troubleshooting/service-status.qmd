@@ -18,7 +18,7 @@ description: You're unable to access the Workbench home page unable to start new
 When inspecting the log files for Workbench, Launcher, and Kubernetes,
 you might see errors similar to the following:
 
-```{.text filename="Workbench Home Page"}
+```{.ini filename="Workbench Home Page"}
 Job information unavailable. Sessions are read-only.
 Contact your administrator for help.
 
