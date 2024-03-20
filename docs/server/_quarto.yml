@@ -57,15 +57,8 @@ website:
           - getting_started/accessing_the_server.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
-      - section: "License Management"
-        contents:
-          - text: "Overview"
-            href: license_management/license_management.qmd
-          - text: "License Status"
-            href: license_management/license_status.qmd
-          - license_management/license_activation_and_details.qmd
-          - license_management/floating_licensing.qmd
-          - license_management/userspace_licensing.qmd
+      - text: "License Management"
+        href: license_management/license_management.qmd
       - section: "Upgrade"
         contents:
           - text: "Upgrade Workbench"
