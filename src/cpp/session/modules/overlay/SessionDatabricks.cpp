@@ -288,6 +288,41 @@ Error databricksGetConnections(const json::JsonRpcRequest& request, json::JsonRp
    return Success();
 }
 
+Error databricksGetUsername(std::string *pUsername)
+{
+   json::JsonRpcRequest request;
+   request.method = "databricks_request";
+   request.params.push_back(json::Value("api/2.0/preview/scim/v2/Me"));
+   request.params.push_back(json::Value("GET"));
+   request.params.push_back(json::Value(""));
+
+   json::JsonRpcResponse resp;
+   Error error = databricksGetRpc(request, &resp);
+   if (error)
+      return error;
+
+   if (!resp.result().isObject())
+      return Error(json::errc::ParseError, "Empty response", ERROR_LOCATION);
+
+   std::string body;
+   error = json::readObject(resp.result().getObject(), "response", body);
+   if (error)
+      return error;
+
+   json::Object response;
+   error = response.parse(body);
+   if (error)
+      return error;
+
+   std::string username;
+   error = json::readObject(response, "userName", username);
+   if (error)
+      return error;
+
+   *pUsername = username;
+   return Success();
+}
+
 Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
    core::json::Object authenticationState;
    std::string token = system::getenv("DATABRICKS_TOKEN");
@@ -295,6 +330,20 @@ Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json
    authenticationState["isOAuthConfigured"] = !s_databricksConfigFile.isEmpty();
    authenticationState["hasHost"] = !databricksHost.empty();
    authenticationState["hasToken"] = !token.empty();
+
+   std::string username;
+   if (!s_databricksConfigFile.isEmpty() || !token.empty())
+   {
+      // If we have credentials, look up the Databricks user who owns them.
+      Error error = databricksGetUsername(&username);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to determine the user's Databricks username");
+         LOG_ERROR(error);
+      }
+   }
+   authenticationState["userName"] = username;
 
    pResponse->setResult(authenticationState);
    return Success();

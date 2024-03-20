@@ -65,7 +65,7 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
 
    std::string queryStr =
        "SELECT COUNT(*) FROM licensed_users WHERE locked = false AND "
-       "(last_sign_in > :exp OR (last_sign_in = '' AND created > :exp))";
+       "last_sign_in > :exp";
 
    if (connection->driver() == Driver::Sqlite)
    {
@@ -74,11 +74,6 @@ Error getNumActiveUsers(const boost::shared_ptr<IConnection>& connection,
    Query query = connection->query(queryStr)
                      .withInput(expiration);
 
-   if(connection->driver() == Driver::Postgresql)
-   {
-      // If we are using postgres, it is unhappy without a second bind argument
-      query.withInput(expiration);
-   }
    query.withOutput(numActive);
 
 
@@ -508,7 +503,7 @@ Error lockUser(boost::asio::io_service& ioService,
       else
       {
          // forcibly lock user via SCIM API
-         Error error = user_service::lockUser(username);
+         Error error = user_service::userServiceClient().lockUser(username);
          if (error)
             return error;
       }
@@ -572,7 +567,7 @@ Error unlockUser(boost::asio::io_service& ioService,
       else
       {
          // forcibly unlock user via SCIM API
-         Error error = user_service::unlockUser(username);
+         Error error = user_service::userServiceClient().unlockUser(username);
          if (error)
             return error;
       }
@@ -718,18 +713,7 @@ Error setAdmin(rstudio_boost::asio::io_service &ioService,
    return connection->execute(query);
 }
 
-Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
-                       const std::string& username)
-{
-   std::string currentTime = date_time::format(boost::posix_time::microsec_clock::universal_time(),
-                                               date_time::kIso8601Format);
-   Query updateSignin =
-         connection->query("UPDATE licensed_users SET last_sign_in = :val WHERE posix_name = :user")
-            .withInput(currentTime)
-            .withInput(username);
 
-   return connection->execute(updateSignin);
-}
 
 OverlayResult addUser(boost::asio::io_service& ioService,
                       const std::string& username,
@@ -744,6 +728,14 @@ OverlayResult addUser(boost::asio::io_service& ioService,
    }
 
    return std::make_tuple(Success(), false);
+}
+
+Error updateLastSignin(const boost::shared_ptr<IConnection>& connection,
+                       const core::system::User& user)
+{
+   const std::string& username = user.getUsername();
+   return user_service::userServiceClient().updateLastSignIn(
+       username, boost::posix_time::microsec_clock::universal_time());
 }
 
 Error addUserToDatabase(const boost::shared_ptr<IConnection>& connection,
@@ -894,34 +886,8 @@ bool isUserActive(const boost::posix_time::ptime& lastSignin,
    auto year = boost::posix_time::time_duration(kHoursInOneYear, 0, 0);
    if (lastSignin == boost::posix_time::not_a_date_time)
    {
-      // If the user has never signed in, use the creation time instead, which
-      // we need to get from the database
-      boost::shared_ptr<IConnection> connection;
-      if (!server_core::database::getConnection(
-              boost::posix_time::seconds(
-                  server::options().dbConnectionTimeout()),
-              &connection))
-      {
-         LOG_ERROR(dbUnavailableError(
-             "Cannot determine if user is active, database unavailable",
-             username,
-             ERROR_LOCATION));
-         return false;
-      }
-      std::string createdString;
-      Query query = connection->query(
-          "SELECT created FROM licensed_users WHERE posix_name = :user")
-                         .withInput(username)
-                         .withOutput(createdString);
-      Error error = connection->execute(query);
-      if (error)
-      {
-         LOG_ERROR(error);
-         return false;
-      }
-      auto created = parseDateStr(createdString);
-
-      return (now - created < year);
+      // If the user has never signed in, they are not active
+      return false;
    }
    else
       return (now - lastSignin < year);

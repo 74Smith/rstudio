@@ -47,7 +47,7 @@ fi
 
 # get historical versions from AWS; this file is a CSV that
 # contains each commit and the patch version associated with it
-aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/version/$VERSION/ext-patch.csv /tmp/ext-patch.csv $EXTRA_CP_ARGS
+aws s3 cp s3://workbench-jupyterlab-extension/version/$VERSION/ext-patch.csv /tmp/ext-patch.csv $EXTRA_CP_ARGS
 
 
 COMMITS=($(git log --pretty=format:"%H" -n 100))

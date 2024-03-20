@@ -1,0 +1,3 @@
+::: {.callout-important}
+Currently, this feature is only supported for RStudio Pro and VS Code sessions.
+:::

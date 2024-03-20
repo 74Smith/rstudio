@@ -26,7 +26,8 @@
 #include "config.h"
 
 namespace rstudio {
-namespace unit_tests {
+namespace core {
+namespace tests {
 
 using namespace core;
 using namespace core::database;
@@ -575,5 +576,6 @@ TEST_CASE("Database", "[.database]")
    }
 }
 
-} // namespace unit_tests
+} // namespace tests
+} // namespace core
 } // namespace rstudio

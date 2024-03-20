@@ -43,6 +43,9 @@ var startUidTestCases = []struct {
 }
 
 func (s *minUidSuite) TestFilters(c *check.C) {
+	defer func() {
+		os.Unsetenv("WORKBENCH_MIN_USER_ID")
+	}()
 	for _, tc := range startUidTestCases {
 		os.Setenv("WORKBENCH_MIN_USER_ID", tc.startUid)
 		router, err := NewRouter(s.db)

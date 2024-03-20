@@ -572,8 +572,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                                              uid,
                                                              gid,
                                                              options().containerUserHomeDir(),
-                                                             options().containerUserShell(),
-                                                             true);
+                                                             options().containerUserShell());
          if (!error)
          {
             // run as the created user - when creating container users, we should have initially

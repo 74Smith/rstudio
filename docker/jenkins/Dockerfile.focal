@@ -63,6 +63,9 @@ RUN apt-get update && \
     xvfb \
     zlib1g-dev
 
+# Create libuser.conf for unit tests
+RUN touch /etc/libuser.conf
+
 # If ARCH=amd64, install gcc-multilib
 RUN if [ "$ARCH" = "amd64" ]; then \
     apt-get update && \

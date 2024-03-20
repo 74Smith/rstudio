@@ -24,6 +24,7 @@
 #include <boost/thread.hpp>
 #include <boost/regex.hpp>
 
+#include <core/FileSerializer.hpp>
 #include <core/Log.hpp>
 #include <core/RegexUtils.hpp>
 #include <core/Settings.hpp>
@@ -262,6 +263,32 @@ Error readOptions(const std::string& databaseConfigFile,
       options.secureKeyFileUsed = core::http::secure_cookie::getKeyFileUsed();
       options.secureKeyHash = core::http::secure_cookie::getKeyHash();
       options.poolSize = settings.getInt(kConnectionPoolSize, 0);
+
+      // Allow using environment variables for the Postgres password.
+      const std::string passwordEnv = system::getenv("WORKBENCH_POSTGRES_PASSWORD");
+      const std::string passwordFileEnv = system::getenv("WORKBENCH_POSTGRES_PASSWORD_FILE");
+      if (!passwordFileEnv.empty() && !passwordEnv.empty())
+      {
+         LOG_WARNING_MESSAGE("Both WORKBENCH_POSTGRES_PASSWORD and "
+                             "WORKBENCH_POSTGRES_PASSWORD_FILE are set. The "
+                             "former will take precedence.");
+      }
+      if (!passwordEnv.empty())
+      {
+         options.password = passwordEnv;
+      }
+      else if (!passwordFileEnv.empty())
+      {
+         error = readStringFromFile(FilePath(passwordFileEnv), &options.password);
+         if (error)
+         {
+            error.addProperty("description",
+                              "Failed to read Postgres database password file "
+                              "set via WORKBENCH_POSTGRES_PASSWORD_FILE");
+            return error;
+         }
+      }
+
       *pOptions = options;
 
       if (!options.connectionUri.empty() &&

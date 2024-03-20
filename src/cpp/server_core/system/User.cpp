@@ -494,45 +494,14 @@ GValueArrayPtr createGValueArrayId(const LibUser& lib,
    return pArray;
 }
 
-Error deleteUser(LibUser& libUser,
-                 uint32_t uid)
-{
-   LuEntPtr pExistingUserEntry = libUser.EntNew();
-   if (!pExistingUserEntry)
-      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
-
-   // check to see if user exists
-   // if so, delete the existing user before recreating
-   if (libUser.UserLookupId(uid, pExistingUserEntry))
-      return libUser.UserDelete(pExistingUserEntry);
-
-   // user does not exist - successful
-   return Success();
-}
-
-Error deleteGroup(LibUser& libUser,
-                  uint32_t gid)
-{
-   LuEntPtr pGroupEntry = libUser.EntNew();
-   if (!pGroupEntry)
-      return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
-
-   // check to see if we need to create the group
-   if (libUser.GroupLookupId(gid, pGroupEntry))
-      return libUser.GroupDelete(pGroupEntry);
-
-   // group does not exist - delete success
-   return Success();
-}
-
 } // anonymous namespace
+
 
 Error createUser(const std::string& username,
                  uint32_t uid,
                  uint32_t gid,
                  const std::string& homeDir,
-                 const std::string& shell,
-                 bool overrideExisting)
+                 const std::string& shell)
 {
    // initialize gtype - this must be called when running older versions of the library
    // in newer versions, it is called automatically, but some of our supported platforms
@@ -549,13 +518,6 @@ Error createUser(const std::string& username,
    if (!gUids || !gGids)
       return systemError(boost::system::errc::not_enough_memory, ERROR_LOCATION);
 
-   if (overrideExisting)
-   {
-      error = deleteGroup(s_libUser, gid);
-      if (error)
-         return error;
-   }
-
    // create group
    LuEntPtr pGroupEntry = s_libUser.EntNew();
    if (!pGroupEntry)
@@ -567,13 +529,6 @@ Error createUser(const std::string& username,
    error = s_libUser.GroupAdd(pGroupEntry);
    if (error)
       return error;
-
-   if (overrideExisting)
-   {
-      error = deleteUser(s_libUser, uid);
-      if (error)
-         return error;
-   }
 
    // create user
    LuEntPtr pUserEntry = s_libUser.EntNew();

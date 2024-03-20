@@ -3,8 +3,6 @@ title: Integrating with Slurm
 ---
 {{< tier Workbench >}} | {{< tier Advanced >}}
 
-## Overview
-
 These steps describe how to integrate Posit Workbench with Launcher and
 Slurm.
 
@@ -12,11 +10,10 @@ In this configuration, the Workbench and Launcher services are
 installed to one node in the Slurm cluster, and the Workbench Session
 Components are installed on all other Slurm nodes.
 
-## Prerequisites
+## Requirements
 
 - An existing Slurm cluster
 - Supported versions of Slurm are:
-  - 20.X
   - 21.X
   - 22.X
   - 23.X
@@ -212,78 +209,78 @@ on each Slurm compute node:
 ## RHEL 9
 
 ``` {.bash}
-sudo yum install libcurl-devel libuser-devel openssl-devel rrdtool
+sudo yum install libcurl-devel libuser-devel libpq openssl-devel rrdtool
 
-curl -O https://download1.rstudio.org/session/rhel9/x86_64/rsp-session-rhel9-2023.12.0-369.pro3-x86_64.tar.gz
+curl -O https://download1.rstudio.org/session/rhel9/x86_64/rsp-session-rhel9-2023.12.1-402.pro1-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-rhel9-2023.12.0-369.pro3-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-rhel9-2023.12.1-402.pro1-x86-64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-rhel9-2023.12.0-369.pro3-x86_64.tar.gz
+rm -f ./rsp-session-rhel9-2023.12.1-402.pro1-x86_64.tar.gz
 ```
 
 ## RHEL 8
 
 ``` {.bash}
-sudo yum install libcurl-devel openssl-devel rrdtool
+sudo yum install libcurl-devel libpq openssl-devel rrdtool
 
-curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-2023.12.0-369.pro3-x86_64.tar.gz
+curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-2023.12.1-402.pro1-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-rhel8-2023.12.0-369.pro3-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-rhel8-2023.12.1-402.pro1-x86-64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-rhel8-2023.12.0-369.pro3-x86_64.tar.gz
+rm -f ./rsp-session-rhel8-2023.12.1-402.pro1-x86_64.tar.gz
 ```
 
 ## RHEL 7 / CentOS 7
     
 ``` {.bash}
-sudo yum install libcurl-devel openssl-devel rrdtool
+sudo yum install libcurl-devel libpq openssl-devel rrdtool
 
-curl -O https://download1.rstudio.org/session/centos7/x86_64/rsp-session-centos7-2023.12.0-369.pro3-x86_64.tar.gz
+curl -O https://download1.rstudio.org/session/centos7/x86_64/rsp-session-centos7-2023.12.1-402.pro1-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-centos7-2023.12.0-369.pro3-x86_64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-centos7-2023.12.1-402.pro1-x86_64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-centos7-2023.12.0-369.pro3-x86_64.tar.gz
+rm -f ./rsp-session-centos7-2023.12.1-402.pro1-x86_64.tar.gz
 ```
 
 ## Ubuntu 22
 
 ``` {.bash}
-sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser1-dev rrdtool
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser1-dev libpq5 rrdtool
 
-curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-2023.12.0-369.pro3-amd64.tar.gz
+curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-2023.12.1-402.pro1-amd64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-jammy-2023.12.0-369.pro3-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-jammy-2023.12.1-402.pro1-amd64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-jammy-2023.12.0-369.pro3-amd64.tar.gz
+rm -f ./rsp-session-jammy-2023.12.1-402.pro1-amd64.tar.gz
 ```
 
-## Ubuntu 20 / Debian 10/11
+## Ubuntu 20 / Debian 11
 
 ``` {.bash}
-sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser libuser1-dev rrdtool
+sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libuser libuser1-dev libpq5 rrdtool
 
-curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-2023.12.0-369.pro3-amd64.tar.gz
+curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-2023.12.1-402.pro1-amd64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-focal-2023.12.0-369.pro3-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-focal-2023.12.1-402.pro1-amd64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-focal-2023.12.0-369.pro3-amd64.tar.gz
+rm -f ./rsp-session-focal-2023.12.1-402.pro1-amd64.tar.gz
 ```
 
 ## SUSE 15 SP4 / openSUSE 15.4
 
 ``` {.bash}
-zypper install curl libsqlite3-0 
-curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-2023.12.0-369.pro3-x86_64.tar.gz
+zypper install curl libsqlite3-0 libpq5
+curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-2023.12.1-402.pro1-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-opensuse15-2023.12.0-369.pro3-x86_64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-opensuse15-2023.12.1-402.pro1-x86_64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-opensuse15-2023.12.0-369.pro3-x86_64.tar.gz
+rm -f ./rsp-session-opensuse15-2023.12.1-402.pro1-x86_64.tar.gz
 ```
 
 :::

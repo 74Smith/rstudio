@@ -31,6 +31,7 @@ For help with any other topology or deployment options, please contact your Posi
   - [Helm v3](https://helm.sh/docs/): The Kubernetes package manager
 - [PostgreSQL](../../database/configuration.qmd#postgresql) database
 - [StorageClass](#create-a-storageclass-with-readwritemany-access) backed by POSIX-compliant `PersistentVolume` storage that supports symlinks and `ReadWriteMany` access
+  -   `PersistentVolume` storage backed by AWS EFS must be statically provisioned.
 
 ## Planning
 
@@ -59,7 +60,7 @@ When running Workbench in Kubernetes, shared storage is required to persist data
 
 ### Posit Workbench license validation
 
-A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you use an existing Posit Workbench license, you must also confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../../license_management/license_activation_and_details.qmd). If you have questions, reach out to your Posit Customer Success representative before proceeding.
+A valid Posit Workbench license is required to run Posit Workbench in Kubernetes. If you use an existing Posit Workbench license, you must also confirm that you have enough license activations available. Check your license status using the steps outlined in the [Licensing Management guide](../../license_management/license_management.qmd#license-activation). If you have questions, reach out to your Posit Customer Success representative before proceeding.
 
 To request a separate evaluation license, you can email Customer Success or sales@posit.co and specify that you are trialing this feature.
 
@@ -82,6 +83,8 @@ kubectl config set-context --current --namespace=posit-workbench
 ### Create a `StorageClass` with `ReadWriteMany` access
 
 Your cluster must have a [`StorageClass`](https://kubernetes.io/docs/concepts/storage/storage-classes/) backed by POSIX-compliant `PersistentVolume` (`PV`) storage that supports symlinks and `ReadWriteMany` access. This storage class is used by `PersistentVolumeClaim` (`PVC`) objects to either dynamically provision `PV` objects or use static `PV` objects for user home directory storage, and Workbench shared storage.
+
+Additionally, `PersistentVolume` storage backed by AWS EFS must be statically provisioned. For more information, review the [aws-efs-csi-driver: Static Provisioning](https://github.com/kubernetes-sigs/aws-efs-csi-driver/blob/master/examples/kubernetes/static_provisioning/README.md) documentation.
 
 ## Configure Helm chart values
 

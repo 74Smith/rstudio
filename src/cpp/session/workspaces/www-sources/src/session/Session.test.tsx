@@ -84,3 +84,77 @@ test('test that title link can be clicked and causes a navigation, middle click 
   };
   model.beginPoll(callback);
 });
+
+test('session displays all available info for current active job', done => {
+  const newModelData = JSON.parse(JSON.stringify(modelData[0])) as typeof modelData[0];
+
+  newModelData.sessions[0].jobs[0].status = 'running';
+  newModelData.sessions[0].jobs[0].cluster = 'Kubernetes';
+  newModelData.sessions[0].jobs[0].queues = [ 'queue' ];
+  newModelData.sessions[0].jobs[0].host = 'host';
+  newModelData.sessions[0].jobs[0].resourceProfile = 'resource-profile';
+  newModelData.sessions[0].jobs[0].container = { image: 'image' };
+  newModelData.sessions[0].launch_parameters.aws_role = 'aws-role';
+  newModelData.sessions[0].launch_parameters.databricks_instance = 'datbricks-instance';
+  newModelData.sessions[0].launch_parameters.snowflake_role = 'snowflake-role';
+
+  const model = new OfflineModel('', newModelData);
+  const callback = async (display: DisplayModel) => {
+    try {
+
+      const session = display.model.sessions[0];
+
+      // session must have activity_state = 'running' in order for middle click to work
+      session.activity_state = 'running';
+
+      const onQuit = jest.fn();
+      const onNavigate = jest.fn();
+      const onSuspend = jest.fn();
+      const onRelabel = jest.fn();
+      const onInfo = jest.fn();
+      const output = render(<Session
+        session={ session }
+        key={ session.id }
+        remote={ model }
+        launcher={ true }
+        onQuit={ onQuit }
+        onNavigate={ onNavigate }
+        onSuspend={ onSuspend }
+        onRelabel={ onRelabel }
+        onInfo={ onInfo }
+      />);
+
+      const labels = Array.from(output.container.querySelectorAll('.job-summary-label'))
+        .map(el => el.textContent?.replaceAll(String.fromCharCode(160), ' '));
+      const values = Array.from(output.container.querySelectorAll('.job-summary-value'));
+      expect(labels.length).toBeGreaterThanOrEqual(8);
+      expect(values.length).toBeGreaterThanOrEqual(8);
+
+      const expectedLabels = [
+        'Cluster:',
+        'Job ID:',
+        'Queue:',
+        'Host:',
+        'Image:',
+        'AWS Role:',
+        'Databricks Workspace:',
+        'Snowflake Role:',
+        'Resource Profile:'
+      ];
+
+      for (const expectedLabel of expectedLabels) {
+        try {
+          expect(labels.find(lbl => lbl?.startsWith(expectedLabel))).toBeDefined();
+        } catch (err) {
+          new Error(`\x1b[031mlabel for "${expectedLabel}" not found\x1b[0m\n${(err as Error).message}`);
+        }
+      }
+
+      done();
+    } catch (err) {
+      done(err);
+    }
+
+  };
+  model.beginPoll(callback);
+});

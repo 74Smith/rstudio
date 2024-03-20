@@ -87,7 +87,7 @@ install.packages("languageserver")
 
 ### [Databricks](https://open-vsx.org/extension/databricks/databricks)
 
-The Databricks extension for VS Code allows you to remotely interact with the Databricks platform. This VS Code extension can make use of [Databricks delegated credentials](../../posit-workbench/guide/databricks.qmd) if it is available and enabled for your Workbench instance.
+The Databricks extension for VS Code allows you to remotely interact with the Databricks platform. This VS Code extension can make use of Workbench-managed Databricks credentials if it is available and enabled for your Workbench instance. See the [Workbench-managed Databricks Credentials](../../posit-workbench/guide/databricks.qmd) section for more information.
 
 ### [Code Spell Checker](https://open-vsx.org/extension/streetsidesoftware/code-spell-checker)
 

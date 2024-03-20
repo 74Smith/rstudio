@@ -42,8 +42,7 @@ PAM sessions work slightly differently depending on how Posit Workbench is confi
 
 - When the Job Launcher is disabled (and consequently all IDEs except RStudio Pro), each RStudio Pro session will start its own PAM session, as will the user's home page. This configuration was the default in older versions of Workbench that did not support other IDEs, and is consistent with using PAM sessions for user provisioning and for filesystem-bound operations like remote mounts or Kerberos. In addition, when an Rstudio Pro session is forced to suspend by an administrator in this setup, it will also *close* its PAM session. This can be accomplished in one of two ways:
 
-  - By pressing the **Suspend** button on the *Sessions* page of the [Administrative Dashboard](../server_management/administrative_dashboard.qmd).
-
+  - Navigate to the [Administrative Dashboard](../server_management/administrative_dashboard.qmd). From the **Sessions** page, click the **Suspend** button.
   - By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending sessions](../server_management/core_administrative_tasks.qmd#suspending-sessions).
 
 ::: {callout-note}
@@ -165,11 +164,17 @@ To learn more about PAM profile configuration, the following are good resources:
 
 ### PAM sessions with Kerberos
 
-::: {.callout-important}
-Managing Kerberos tickets in this manner requires enabling [PAM-based password forwarding](#using-a-custom-profile-with-passwords). You must also [create a custom profile](#using-a-custom-profile); the default `/etc/pam.d/su` profile will not work with Kerberos.
-:::
+Managing Kerberos tickets in this manner requires:
+
+- Enabling [PAM-based password forwarding](#using-a-custom-profile-with-passwords).
+- Creating and [Using a custom profile](#using-a-custom-profile); the default `/etc/pam.d/su` profile will not work with Kerberos.
+
 
 PAM sessions can be used in conjunction with SSSD and the [`pam_sss.so`](https://linux.die.net/man/8/pam_sss) module to grant Kerberos tickets for IDE sessions. Installation of these components varies depending on the platform. Additionally, other third-party PAM modules that grant Kerberos tickets can be made to work in the same general way, but this is out of the scope of this guide.
+
+::: {.callout-note}
+Sometimes, additional configuration entries for PAM sessions may be required to be appended to the examples (shown below) for PAM sessions with Kerberos to be successful. However, the defaults created by OS tools are typically sufficient.
+:::
 
 As a prerequisite, you need entries similar to the following in your `rserver.conf` settings:
 
@@ -193,7 +198,7 @@ If you are migrating your Kerberos settings from the now-deprecated `pam_krb5` t
 :::
 
 ::: {.callout-important}
-The PAM profile for sessions **must not include a `pam_rootok.so` directive** -- you need to ensure that authentication is done by Kerberos using an explicit password.
+The PAM profile for sessions **must not include a `pam_rootok.so` directive**. Ensure that authentication is done by Kerberos using an explicit password.
 :::
 
 Finally, configure SSSD itself to work with your Kerberos environment:

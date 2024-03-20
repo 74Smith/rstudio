@@ -21,13 +21,11 @@ namespace system {
 namespace user {
 
 #ifndef __APPLE__
-
 core::Error createUser(const std::string& username,
                        uint32_t uid,
                        uint32_t gid,
                        const std::string& homeDir,
-                       const std::string& shell,
-                       bool overrideExisting = false);
+                       const std::string& shell);
 
 core::Error createGroup(const std::string& groupname,
                         const uint32_t gid);

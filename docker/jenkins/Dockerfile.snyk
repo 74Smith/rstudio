@@ -8,3 +8,6 @@ RUN apt-get install -y nodejs
 
 # install snyk
 RUN npm install -g snyk
+
+# Set GO env vars needed for scanning go module
+ENV PATH="${PATH}:/opt/rstudio-tools/dependencies/common/overlay/go/bin"
