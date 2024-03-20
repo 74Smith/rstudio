@@ -37,7 +37,7 @@ which should return output similar to the following if you have already
 activated your license:
 
 ``` txt
-Posit License Manager {{< var version >}}
+Posit License Manager <workbench version>
 
 -- Local license status --
 
@@ -64,7 +64,7 @@ team at support@posit.co for more information.
 If you see output similar to:
 
 ``` txt
-Posit License Manager {{< var version >}}
+Posit License Manager <workbench version>
 
 -- Local license status --
 

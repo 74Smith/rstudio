@@ -19,7 +19,7 @@ description: You're unable to access the Workbench home page and/or unable to st
 When inspecting the log files for Workbench, Launcher, and Kubernetes,
 you might see errors similar to the following:
 
-```{.text filename="Workbench Home Page"}
+```{.ini filename="Workbench Home Page"}
 Job information unavailable. Sessions are read-only.
 Contact your administrator for help.
 
@@ -101,14 +101,16 @@ type=Kubernetes
 
 ## Example configuration: `launcher.kubernetes.profiles.conf`
 
+Replace `<workbench version>` with your desired version of Workbench (including the build number, for example `rstudio-workbench-2023.12.1-XXX.proX`).
+
 ```{.cfg filename="File: /etc/rstudio/launcher.kubernetes.profiles.conf"}
 [*]
 default-cpus=1
 default-mem-mb=512
 max-cpus=2
 max-mem-mb=1024
-container-images=rstudio/r-session-complete:jammy-{{< var version >}}
-default-container-image=rstudio/r-session-complete:jammy-{{< var version >}}
+container-images=rstudio/r-session-complete:jammy-<workbench version>
+default-container-image=rstudio/r-session-complete:jammy-<workbench version>
 allow-unknown-images=1
 ```
 

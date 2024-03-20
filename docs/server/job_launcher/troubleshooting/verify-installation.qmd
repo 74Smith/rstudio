@@ -21,12 +21,11 @@ be done using the following command:
 $ sudo rstudio-server stop
 ```
 
-Add the following lines to your Workbench configuration file so that the
-verification process will use these Docker images during the testing process:
+Add the following lines to your Workbench configuration file so that the verification process uses these Docker images during the testing process (replace `<workbench version>` with your desired version of Workbench, including the build number).
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
-launcher-sessions-container-images=rstudio/r-session-complete:jammy-{{< var version >}}
-launcher-adhoc-container-images=rstudio/r-session-complete:jammy-{{< var version >}}
+launcher-sessions-container-images=rstudio/r-session-complete:jammy-<workbench version>
+launcher-adhoc-container-images=rstudio/r-session-complete:jammy-<workbench version>
 ```
 
 You can then start the Launcher verification process by using the following
@@ -57,14 +56,14 @@ It has automatically been disabled for session 03872cfc78a316d15b716; LOGGED FRO
 void rstudio::server::job_launcher::setProfile(const string&, const string&, const string&, const string&, 
 bool, rstudio::core::r_util::SessionLaunchProfile*)
 /var/lib/jenkins/workspace/IDE/pro-pipeline/v1.2-patch/src/cpp/server/ServerJobLauncher.cpp:107
-Launched R session job for cluster Kubernetes and image rstudio/r-session-complete:jammy-{{< var version >}}
+Launched R session job for cluster Kubernetes and image rstudio/r-session-complete:jammy-<workbench version>
 Waiting for job to run...
 Job transitioned to status Pending
 Job transitioned to status Pending with status message: Created pod: session-03872cfc78a316d15b716-rstudio---session-test-job-xkbfw2
 Job transitioned to status Pending with status message: 
 Successfully assigned rstudio/session-03872cfc78a316d15b716-rstudio---session-test-job-xkbfw2 to ip-172-31-30-139.us-east-2.compute.internal
 Job transitioned to status Pending with status message: containers with unready status: [50506d5573575359475966796a636c2b3342333574413d3d]
-Job transitioned to status Pending with status message: Container image "rstudio/r-session-complete:jammy-{{< var version >}}" already present on machine
+Job transitioned to status Pending with status message: Container image "rstudio/r-session-complete:jammy-<workbench version" already present on machine
 Job transitioned to status Pending with status message: Created container 50506d5573575359475966796a636c2b3342333574413d3d
 Job transitioned to status Pending with status message: Started container 50506d5573575359475966796a636c2b3342333574413d3d
 Job is running
@@ -82,7 +81,7 @@ Job is running
 Waiting for job to finish...
 Job has finished running
 Job exited successfully
-Launched adhoc job for cluster Kubernetes and image rstudio/r-session-complete:jammy-{{< var version >}}
+Launched adhoc job for cluster Kubernetes and image rstudio/r-session-complete:jammy-<workbench version>
 Waiting for job to run...
 Job transitioned to status Pending
 Job transitioned to status Pending with status message: Created pod: adhoc-test-job-lz77v-s85b6
@@ -90,7 +89,7 @@ Job transitioned to status Pending
 Job transitioned to status Pending with status message: Successfully assigned rstudio/adhoc-test-job-lz77v-s85b6 
 to ip-172-31-30-139.us-east-2.compute.internal
 Job transitioned to status Pending with status message: containers with unready status: [4d74786b6474446a546d51476a6b657843335a444b513d3d]
-Job transitioned to status Pending with status message: Container image "rstudio/r-session-complete:jammy-{{< var version >}}" already present on machine
+Job transitioned to status Pending with status message: Container image "rstudio/r-session-complete:jammy-<workbench version>" already present on machine
 Job transitioned to status Pending with status message: Created container 4d74786b6474446a546d51476a6b657843335a444b513d3d
 Job transitioned to status Pending with status message: Started container 4d74786b6474446a546d51476a6b657843335a444b513d3d
 Job has finished running
