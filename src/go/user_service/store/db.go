@@ -566,12 +566,12 @@ func (s *UserStore) Replace(ctx context.Context, ref *prop.Resource, replacement
 	// Check for duplicate user_id
 	var count int
 	err = tx.QueryRowContext(ctx, `
-	SELECT COUNT(*) FROM licensed_users where user_id = $1 and user_name != $2`, update.UserID, update.UserName).Scan(&count)
+	SELECT COUNT(*) FROM licensed_users where user_id = $1 and posix_name != $2`, update.UserID, current.POSIXName).Scan(&count)
 	if err != nil {
 		return err
 	}
 	if count > 0 {
-		return fmt.Errorf("%w: duplicate user_id", spec.ErrUniqueness)
+		return fmt.Errorf("%w: User %s has user_id %d", spec.ErrUniqueness, current.POSIXName, update.UserID)
 	}
 
 	_, err = tx.ExecContext(ctx, `
