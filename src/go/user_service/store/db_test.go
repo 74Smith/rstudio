@@ -239,30 +239,43 @@ func (suite *DBSuite) BenchmarkReplacement(c *check.C) {
 
 func (suit *DBSuite) TestReplacementDuplicateUserId(c *check.C) {
 	user1 := sqlUser{
-		UserName: "test.user",
-		Active:   true,
-		UserID:   1000,
+		UserName:  "test.user@okta.local",
+		POSIXName: "test.user",
+		Active:    true,
+		UserID:    20000,
 	}
 	resource1 := user1.MustResource()
 	c.Assert(suit.DB.Insert(context.TODO(), resource1), check.IsNil)
 
 	user2 := sqlUser{
-		UserName: "test.user2",
-		Active:   true,
-		UserID:   1001,
+		UserName:  "test.user2@okta.local",
+		POSIXName: "test.user2",
+		Active:    true,
+		UserID:    20001,
 	}
 
 	resource2 := user2.MustResource()
 	c.Assert(suit.DB.Insert(context.TODO(), resource2), check.IsNil)
 
-	user2Replacements := sqlUser{
-		UserName: "test.user2",
-		Active:   true,
-		UserID:   1000,
+	user2Replacement := sqlUser{
+		UserName:  "test.user2@okta.local",
+		POSIXName: "test.user2",
+		Active:    true,
+		UserID:    20000,
 	}
 
-	resource2Replacement := user2Replacements.MustResource()
+	resource2Replacement := user2Replacement.MustResource()
 	c.Assert(suit.DB.Replace(context.TODO(), resource2, resource2Replacement), check.NotNil)
+
+	user2Replacement = sqlUser{
+		UserName:  "test.user2@okta.local",
+		POSIXName: "test.user2",
+		Active:    true,
+		UserID:    20002,
+	}
+
+	resource2Replacement = user2Replacement.MustResource()
+	c.Assert(suit.DB.Replace(context.TODO(), resource2, resource2Replacement), check.IsNil)
 }
 
 func (suite *DBSuite) TestDeletion(c *check.C) {
