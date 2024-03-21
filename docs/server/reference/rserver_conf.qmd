@@ -1117,8 +1117,7 @@ Default: `<empty string>  `
 #### **auth-pam-sessions-enabled** 
 {{< tier Workbench >}}
   
-Enables or disables PAM sessions when new sessions are started. This setting is ok to enable for launcher sessions when pam_rootok is available or auth-pam-sessions-use-password=1 is also enabled. See the [PAM Sessions](../access_and_security/pam_sessions.qmd) section of the guide for more info.
-  
+
 Type: bool  
 Default: `Disabled if using Launcher sessions. Enabled otherwise.  `
   
