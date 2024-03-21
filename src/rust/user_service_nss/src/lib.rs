@@ -21,23 +21,26 @@ mod config;
 mod nss;
 mod token_reader;
 
-use std::sync::{Arc, Mutex};
-
 use crate::nss::PwbNss;
 use libc;
 use libnss::group::{Group, GroupHooks};
 use libnss::interop::Response;
 use libnss::passwd::{Passwd, PasswdHooks};
 use libnss::shadow::{Shadow, ShadowHooks};
-use libnss::{libnss_group_hooks, libnss_passwd_hooks, libnss_shadow_hooks}; // Import the module or crate where PwbNss is defined
+use libnss::{libnss_group_hooks, libnss_passwd_hooks, libnss_shadow_hooks};
+use std::boxed::Box;
+use std::sync::Mutex;
 
 const WORKBENCH_NSS_CONFIG_PATH: &str = "/etc/rstudio/workbench-nss.conf";
 const CONFIG_READ_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 lazy_static! {
     static ref PWB_NSS: Mutex<PwbNss> = Mutex::new(PwbNss::new(
-        Arc::new(config::FileConfigReader::new(WORKBENCH_NSS_CONFIG_PATH, CONFIG_READ_TIMEOUT)),
-        Arc::new(token_reader::FileTokenReader::new(unsafe {
+        Box::new(config::FileConfigReader::new(
+            WORKBENCH_NSS_CONFIG_PATH,
+            CONFIG_READ_TIMEOUT
+        )),
+        Box::new(token_reader::FileTokenReader::new(unsafe {
             libc::geteuid() == 0
         }))
     ));

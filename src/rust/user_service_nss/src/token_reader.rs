@@ -21,7 +21,7 @@ pub struct FileTokenReader {
     is_root: bool,
 }
 
-pub trait TokenReader: Sync + Send {
+pub trait TokenReader: Send {
     fn get_token(&self, config: &Option<Config>) -> Option<String>;
 }
 

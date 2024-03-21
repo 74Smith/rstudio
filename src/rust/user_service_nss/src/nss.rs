@@ -100,16 +100,19 @@ fn to_shadow(resource: &serde_json::Value) -> Option<Shadow> {
 
 pub struct PwbNss {
     config: Option<Config>,
-    config_reader: Arc<dyn ConfigReader>,
+    config_reader: Box<dyn ConfigReader>,
     api_url: Option<Url>,
     agent: ureq::Agent,
     token: Token,
-    token_reader: Arc<dyn TokenReader>,
+    token_reader: Box<dyn TokenReader>,
 }
 
 impl PwbNss {
     // config should be passed in as a dependency
-    pub fn new(config_reader: Arc<dyn ConfigReader>, token_reader: Arc<dyn TokenReader>) -> PwbNss {
+    pub fn new(
+        mut config_reader: Box<dyn ConfigReader>,
+        token_reader: Box<dyn TokenReader>,
+    ) -> PwbNss {
         let config = config_reader.read_config();
         let token = Arc::new(Mutex::new(token_reader.get_token(&config)));
         let mut pwb_nss = PwbNss {
