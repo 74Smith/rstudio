@@ -820,6 +820,12 @@ void proxyToLauncherSession(const boost::shared_ptr<AsyncConnectionContext>& pCo
                }
             }
 
+            // Remove to replace auth key cookie if header contains a different value
+            if (pContext->request()->cookieValue(vscode::codeServerVersion().authKeyCookieName()) != authKey)
+            {
+               pContext->request()->removeCookie(vscode::codeServerVersion().authKeyCookieName());
+            }
+
             // stamp the auth key cookie on the request
             pContext->request()->addCookie(
                 vscode::codeServerVersion().authKeyCookieName(), authKey);
