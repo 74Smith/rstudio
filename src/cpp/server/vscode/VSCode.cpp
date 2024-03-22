@@ -45,7 +45,8 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-const std::string CodeServerVersion::DEFAULT_VERSION = "4.14.1";
+const std::string CodeServerVersion::DEFAULT_VERSION = "2024.04.7 PWB with Code: 1.87.0";
+
 namespace errc {
 
 enum errc_t
@@ -310,6 +311,9 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
 
 void CodeServerVersion::initialize(const CodeServerVersionInfo& info)
 {
+   // Could not find code server
+   if (info.codeServerExe == "")
+      return;
    isValid_ = true;
    versionMajor_ = versionMinor_ = versionPatch_ = 0;
 
@@ -410,6 +414,8 @@ std::string getExe()
    {
       return kVSCodePathDefault;
    }
+   else
+      LOG_WARNING_MESSAGE("The pwb-code-server install not found at expected path: " kVSCodePathDefault);
 
    // use PATH
    FilePath vscodeOnPath;
@@ -481,10 +487,11 @@ Error sessionPassword(const std::string& sessionId,
 
    if (codeServerVersion().isPWBCodeServer())
    {
-      // Tokens in connection-token options in vscode are limited to 0-9, a-z, A-Z, and -
-      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '/', '-');
+      // Tokens in connection-token options in vscode are limited to 0-9, a-z, A-Z, and - 
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '/', 's');
       std::replace( encryptedPassword.begin(), encryptedPassword.end(), '=', 'e');
       std::replace( encryptedPassword.begin(), encryptedPassword.end(), '+', 'x');
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '-', 'd');
    }
 
    *pPassword = encryptedPassword;

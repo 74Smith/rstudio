@@ -115,7 +115,7 @@ ProgramStatus Options::read(int argc, char * const argv[])
           value<std::string>(&vscodeEnabled_)->default_value("0"),
           "whether or not vscode sessions are enabled")
          ("code-server-user-data-dir",
-          value<std::string>(&codeServerUserDataDir)->default_value("~/.local/share/code-server"),
+          value<std::string>(&codeServerUserDataDir)->default_value("~/.vscode-server/data"),
           "path to code-server user data directory")
          ("session-use-file-storage",
           value<std::string>(&sessionUseFileStorage_)->default_value("1"),
