@@ -409,7 +409,7 @@ Error writeNginxConfigFile()
                                      "               root " + options.wwwLocalPath() + "/rstudio/;\n"
                                      "               add_header Pragma no-cache;\n"
                                      "               add_header Cache-Control \"no-cache, no-store, max-age=0, must-revalidate\";\n"
-                                     "               try_files /rstudio.nocache.js =404 /rstudio.nocache.js;\n            }\n";
+                                     "               try_files /rstudio.nocache.js =404 /rstudio.nocache.js;\n"
                                      "            }\n\n"
                                      "            location ~ ^/rstudio.css$ {\n"
                                      "               root " + options.wwwLocalPath() + "/;\n"
