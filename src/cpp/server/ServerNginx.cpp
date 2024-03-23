@@ -405,14 +405,14 @@ Error writeNginxConfigFile()
    {
       const char* wwwPaths[] = {"images", "fonts", "css", "rstudio"};
       std::string staticDirectives = "            # Begin section for serving static files by nginx. Override with nginx.static.conf\n"
-                                     "            location ~ ^/rstudio/.+\\.nocache\\..+$ {\n"
-                                     "               root /usr/lib/rstudio-server/www/;\n"
+                                     "            location ~ ^/rstudio/rstudio.nocache.js$ {\n"
+                                     "               root " + options.wwwLocalPath() + "/rstudio/;\n"
                                      "               add_header Pragma no-cache;\n"
                                      "               add_header Cache-Control \"no-cache, no-store, max-age=0, must-revalidate\";\n"
-                                     "               try_files /rstudio.css =404 /rstudio.css;\n"
+                                     "               try_files /rstudio.nocache.js =404 /rstudio.nocache.js;\n            }\n";
                                      "            }\n\n"
                                      "            location ~ ^/rstudio.css$ {\n"
-                                     "               root /usr/lib/rstudio-server/www/;\n"
+                                     "               root " + options.wwwLocalPath() + "/;\n"
                                      "               try_files /rstudio.css =404 /rstudio.css;\n"
                                      "            }\n\n";
 
