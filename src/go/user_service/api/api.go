@@ -402,6 +402,7 @@ func patchHandler(config *spec.ServiceProviderConfig, database db.DB, propFilter
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
+		WorkbenchFilter(database),
 	}
 	svc := service.PatchService(config, database, nil, filters)
 	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
