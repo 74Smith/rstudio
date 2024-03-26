@@ -20,6 +20,7 @@
 
 #ifndef __APPLE__
 #include <pwd.h>
+#include <grp.h>
 #endif
 
 namespace rstudio {
@@ -48,6 +49,10 @@ Error createUser(const std::string& username,
    pwd = getpwnam(username.c_str());
    if (pwd != nullptr)
       return systemError(boost::system::errc::file_exists, "User already exists: " + username, ERROR_LOCATION);
+
+   error = createGroup(username, gid);
+   if (error)
+      return error;
 
    newUserPwd.pw_name = const_cast<char*>(username.c_str());
    newUserPwd.pw_uid = uid;
@@ -81,7 +86,43 @@ Error createUser(const std::string& username,
 Error createGroup(const std::string& groupname,
                   const uint32_t gid)
 {
-   return systemError(boost::system::errc::not_supported, "createGroup not supported on this platform", ERROR_LOCATION);
+   static const char pwd = 'x';
+   Error error = Success();
+
+   struct group* grp = getgrent();
+   struct group newGroup;
+
+   grp = getgrnam(groupname.c_str());
+   if (grp != nullptr)
+      return systemError(boost::system::errc::file_exists, "Group already exists: " + groupname, ERROR_LOCATION);
+   
+   grp = getgrgid(gid);
+   if (grp != nullptr)
+      return systemError(boost::system::errc::file_exists, "Group already exists with gid: " + std::to_string(gid), ERROR_LOCATION);
+
+   newGroup.gr_name = const_cast<char*>(groupname.c_str());
+   newGroup.gr_passwd = const_cast<char*>(&pwd);
+   newGroup.gr_gid = gid;
+   newGroup.gr_mem = nullptr;
+
+   FILE* pGroupFile = fopen("/etc/group", "a");
+   if (pGroupFile == nullptr)
+      return systemError(boost::system::errc::no_such_file_or_directory, "Failed to open /etc/group", ERROR_LOCATION);
+
+   if (putgrent(&newGroup, pGroupFile) != 0)
+   {
+      int localErrno = errno;
+      error = systemError(
+         boost::system::errc::io_error,
+         "Failed to write to /etc/group with error: (" +
+            std::to_string(localErrno) +
+            ") " +
+            strerror(localErrno),
+         ERROR_LOCATION);
+   }
+
+   fclose(pGroupFile);
+   return error;
 }
 
 Error addUserToGroup(const std::string &username,
