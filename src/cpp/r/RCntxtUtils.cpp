@@ -34,7 +34,9 @@ RCntxtVersion contextVersion()
    if (s_rCntxtVersion == RVersionUnknown)
    {
       // use current R version to divine the memory layout 
-      if (r::util::hasRequiredVersion("4.0"))
+      if (r::util::hasRequiredVersion("4.4"))
+         s_rCntxtVersion = RVersion44;
+      else if (r::util::hasRequiredVersion("4.0"))
          s_rCntxtVersion = RVersion40;
       else if (r::util::hasRequiredVersion("3.4"))
          s_rCntxtVersion = RVersion34;
@@ -49,16 +51,6 @@ RCntxtVersion contextVersion()
 RCntxt globalContext()
 {
    return RCntxt(R_GlobalContext);
-}
-
-RCntxt firstFunctionContext()
-{
-   RCntxt::iterator firstFunContext = RCntxt::begin();
-   while ((firstFunContext->callfun() == nullptr ||
-           firstFunContext->callfun() == R_NilValue) &&
-          firstFunContext->callflag())
-      firstFunContext++;
-   return *firstFunContext;
 }
 
 RCntxt getFunctionContext(const int depth,
@@ -77,9 +69,11 @@ RCntxt getFunctionContext(const int depth,
       {
          browseEnv = ctxt->cloenv();
       }
+      
       if (ctxt->callflag() & CTXT_FUNCTION)
       {
          currentDepth++;
+         
          if (depth == BROWSER_FUNCTION && ctxt->cloenv() == browseEnv)
          {
             foundDepth = currentDepth;
@@ -103,12 +97,14 @@ RCntxt getFunctionContext(const int depth,
    {
       *pFoundDepth = foundDepth;
    }
+   
    if (pEnvironment)
    {
       *pEnvironment = (foundDepth == 0 || foundContext.isNull()) ?
          R_GlobalEnv : 
          foundContext.cloenv();
    }
+   
    return foundContext;
 }
 

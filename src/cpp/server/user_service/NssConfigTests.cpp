@@ -99,16 +99,35 @@ test_context("NssConfig Tests")
       expect_true(validateWorkbenchConfig(config));
    }
 
+   test_that("Verify certs defaults to true")
+   {
+      const auto config = "server-address=http://localhost";
+      NssConfig nssConfig;
+      expect_false(validateWorkbenchConfig(config, &nssConfig));
+      expect_true(nssConfig.verifyCerts);
+   }
+
+   test_that("Verify certs with whitespace")
+   {
+      const auto config = "server-address=http://localhost"
+                          "\nverify-ssl-certs= 1 ";
+      NssConfig nssConfig;
+      expect_false(validateWorkbenchConfig(config, &nssConfig));
+      expect_true(nssConfig.verifyCerts);
+   }
+
    test_that("NssConfig object is set")
    {
       const auto config = "server-address=http://localhost"
                           "\nadmin-token-path=/etc/rstudio/tokens/admin"
-                          "\nuser-token-path=/etc/rstudio/tokens/user";
+                          "\nuser-token-path=/etc/rstudio/tokens/user"
+                          "\nverify-ssl-certs=0";
       NssConfig nssConfig;
       expect_false(validateWorkbenchConfig(config, &nssConfig));
       expect_true(nssConfig.serverAddress == "http://localhost");
       expect_true(nssConfig.adminTokenPath == "/etc/rstudio/tokens/admin");
       expect_true(nssConfig.userTokenPath == "/etc/rstudio/tokens/user");
+      expect_false(nssConfig.verifyCerts);
    }
 
    test_that("NssConfig object given default token paths when not explicitly set")
@@ -121,6 +140,35 @@ test_context("NssConfig Tests")
       expect_true(nssConfig.userTokenPath == kNssDefaultUserTokenPath);
    }
    
+   test_that("NssConfig serialization works as expected")
+   {
+      core::FilePath tmp;
+      expect_false(core::FilePath::tempFilePath(".config", tmp));
+
+      NssConfig nssConfig;
+      nssConfig.serverAddress = "http://localhost";
+      nssConfig.adminTokenPath = "/var/lib/rstudio-server/t1";
+      nssConfig.userTokenPath = "/var/lib/rstudio-server/t2";
+      nssConfig.verifyCerts = false;
+      expect_false(writeConfig(tmp, nssConfig));
+
+      const auto expected = "server-address=http://localhost\n"
+                            "admin-token-path=/var/lib/rstudio-server/t1\n"
+                            "user-token-path=/var/lib/rstudio-server/t2\n"
+                            "verify-ssl-certs=0\n";
+
+      std::string contents;
+      expect_false(core::readStringFromFile(tmp, &contents));
+      expect_true(contents == expected);
+
+      NssConfig serialized;
+      expect_false(validateWorkbenchConfig(contents, &serialized));
+      expect_true(serialized.serverAddress == nssConfig.serverAddress);
+      expect_true(serialized.adminTokenPath == nssConfig.adminTokenPath);
+      expect_true(serialized.userTokenPath == nssConfig.userTokenPath);
+      expect_true(serialized.verifyCerts == nssConfig.verifyCerts);
+   }
+
    test_that("nsswitch config is valid")
    {
       const auto config = "passwd: files pwb\n"

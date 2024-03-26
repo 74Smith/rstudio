@@ -28,6 +28,20 @@
 using namespace rstudio::core;
 using namespace rstudio::core::system;
 
+
+namespace rstudio {
+namespace core {
+namespace system {
+namespace group {
+namespace tests {
+
+void clearGroupCache();
+} // namespace tests
+} // namespace group
+} // namespace system
+} // namespace core
+} // namespace rstudio
+
 namespace rstudio {
 namespace server_core {
 namespace system {
@@ -35,50 +49,16 @@ namespace user {
 namespace tests {
 
 
-// Forward declare these
-core::Error deleteUser(uint32_t uid);
-core::Error deleteGroup(uint32_t gid);
-
-namespace {
-
-void cleanupGroup(const Error& creationError, gid_t gid)
-{
-   if (creationError)
-      return;
-
-   Error error = deleteGroup(gid);
-   if (error)
-   {
-      std::cerr << "Error deleting group: " << error.getMessage() << std::endl;
-   }
-}
-
-void cleanupUser(const Error& creationError, uid_t uid, gid_t gid)
-{
-   if (creationError)
-      return;
-
-   Error error = deleteUser(uid);
-   if (error)
-   {
-      std::cerr << "Error deleting user: " << error.getMessage() << std::endl;
-   }
-   
-   cleanupGroup(creationError, gid);
-}
-
-}// anonymous namespace
 
 TEST_CASE("Creating Users")
 {
-   Error userCreationError;
    test_that("We can create a user")
    {
-      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      REQUIRE_FALSE(userCreationError);
+      Error error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
+      REQUIRE_FALSE(error);
 
       User user;
-      Error error = User::getUserFromIdentifier("testuser", user);
+      error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
 
       expect_true(user.exists());
@@ -88,18 +68,23 @@ TEST_CASE("Creating Users")
       expect_equal(user.getUsername(), "testuser");
       expect_equal(user.getRealName(), "testuser");
 
-      // Note: home direcotries are not created by the createUser function
+   // Note: home direcotries are not created by the createUser function
       FilePath homePath("/home/testuser");
       expect_equal(user.getHomePath(), homePath);
       expect_false(homePath.exists());
+
+      // For some reason, the user is not in the group, even though the user
+      // has this group as its primary group. This matches how users are created
+      // with useradd.
+      group::Group group;
+      error = group::groupFromId(10000, &group);
+      expect_false(error);
+      expect_equal(group.name, "testuser");
+      expect_true(group.members.empty());
    }
-   cleanupUser(userCreationError, 10000, 10000);
 
    test_that("We fail to create a user that already exists")
    {
-      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      REQUIRE_FALSE(userCreationError);
-
       User user;
       Error error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
@@ -108,97 +93,43 @@ TEST_CASE("Creating Users")
       error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
       expect_true(error);
    }
-   cleanupUser(userCreationError, 10000, 10000);
-
-   test_that("We can override a user that already exists")
-   {
-      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      REQUIRE_FALSE(userCreationError);
-
-      User userBefore;
-      Error error = User::getUserFromIdentifier("testuser", userBefore);
-      expect_false(error);
-
-      expect_true(userBefore.exists());
-      expect_equal(userBefore.getUserId(), 10000);
-      expect_equal(userBefore.getGroupId(), 10000);
-      expect_equal(userBefore.getShell(), "/bin/bash");
-      expect_equal(userBefore.getUsername(), "testuser");
-      expect_equal(userBefore.getRealName(), "testuser");
-
-      // Note: home direcotries are not created by the createUser function
-      FilePath homePathBefore("/home/testuser");
-      expect_equal(userBefore.getHomePath(), homePathBefore);
-      expect_false(homePathBefore.exists());
-      
-      error = createUser("testuser", 10000, 10000, "/mnt/home/testuser", "/bin/zsh", true);
-      expect_false(error);
-
-      core::system::User userAfter;
-      error = core::system::User::getUserFromIdentifier("testuser", userAfter);
-      expect_true(userAfter.exists());
-      expect_equal(userAfter.getUserId(), 10000);
-      expect_equal(userAfter.getGroupId(), 10000);
-      expect_equal(userAfter.getShell(), "/bin/zsh");
-      expect_equal(userAfter.getUsername(), "testuser");
-      expect_equal(userAfter.getRealName(), "testuser");
-
-      // Note: home direcotries are not created by the createUser function
-      FilePath homePathAfter("/mnt/home/testuser");
-      expect_equal(userAfter.getHomePath(), homePathAfter);
-      expect_false(homePathAfter.exists());
-   }
-   cleanupUser(userCreationError, 10000, 10000);
 }
 
 TEST_CASE("Creating Groups")
 {
-   Error groupCreationError;
    test_that("We can create a group")
    {
-      groupCreationError = createGroup("testgroup", 10000);
-      REQUIRE_FALSE(groupCreationError);
+      Error error = createGroup("testgroup", 12002);
+      REQUIRE_FALSE(error);
 
       group::Group group;
-      Error error = group::groupFromId(10000, &group);
+      error = group::groupFromId(12002, &group);
       expect_false(error);
 
-      expect_equal(group.groupId, 10000);
+      expect_equal(group.groupId, 12002);
       expect_equal(group.name, "testgroup");
       expect_true(group.members.empty());
    }
-   cleanupGroup(groupCreationError, 10000);
 
    test_that("We fail to create a group that already exists")
    {
-      groupCreationError = createGroup("testgroup", 10000);
-      REQUIRE_FALSE(groupCreationError);
-
       group::Group group;
       Error error = group::groupFromName("testgroup", &group);
       expect_false(error);
       
-      expect_equal(group.groupId, 10000);
+      expect_equal(group.groupId, 12002);
       expect_equal(group.name, "testgroup");
       expect_true(group.members.empty());
 
-      error = createGroup("testgroup", 10000);
+      error = createGroup("testgroup", 12002);
       expect_true(error);
    }
-   cleanupGroup(groupCreationError, 10000);
 }
 
 TEST_CASE("Adding Users to Groups")
 {
-   Error userCreationError, groupCreationError;
    test_that("We can add a user to a group")
    {
-      groupCreationError = createGroup("testgroup", 12002);
-      REQUIRE_FALSE(groupCreationError);
-
-      userCreationError = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      REQUIRE_FALSE(groupCreationError);
-
       User user;
       Error error = User::getUserFromIdentifier("testuser", user);
       expect_false(error);
@@ -221,9 +152,15 @@ TEST_CASE("Adding Users to Groups")
       expect_true(groupIdsAfter.size() == 2);
       expect_true(std::find(groupIdsAfter.begin(), groupIdsAfter.end(), 10000) != groupIdsAfter.end());
       expect_true(std::find(groupIdsAfter.begin(), groupIdsAfter.end(), 12002) != groupIdsAfter.end());
+
+      rstudio::core::system::group::tests::clearGroupCache();
+      group::Group testGroup;
+      error = group::groupFromId(12002, &testGroup);
+      expect_false(error);
+      expect_true(testGroup.members.size() == 1);
+      if (testGroup.members.size() == 1)
+         expect_true(testGroup.members[0] == "testuser");
    }
-   cleanupUser(userCreationError, 10000, 10000);
-   cleanupGroup(groupCreationError, 12002);
 }
 
 } // namespace tests

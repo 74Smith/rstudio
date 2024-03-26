@@ -4,6 +4,8 @@ title: "Integrate Workbench with `reticulate` and Python"
 
 These instructions describe how to use the `reticulate` R package with Posit Workbench to interface with Python.
 
+## Advantages of using `reticulate`
+
 Once you configure Python and `reticulate` with  Workbench, users are able to develop mixed R and Python content with Shiny apps, R Markdown
 reports, and Plumber APIs that call out to Python code using the
 [reticulate](https://rstudio.github.io/reticulate/) package.
@@ -43,22 +45,22 @@ you you can use the following command:
 
 ## Step 3. (Optional) Configure `reticulate` with a default Python environment for all users {#configure-reticulate-with-python-for-all-users}
 
+::: {.callout-note}
+This step is optional. If it is skipped, the first time each individual user uses reticulate, they will be prompted to create a default virtual environment.
+:::
+
 Normally, users will be responsible for the selection and creation of the Python environments they wish to use with reticulate.
 However, if you'd like to initialize a default Python environment for your users, you can do so with the following steps.
 
-    ```bash
-    # Get the list of users from rstudio-server and iterate over them
-    sudo rstudio-server list-users | while read -r user; do
-        echo "Creating virtual environment for user: $user"
-        # Run the Rscript command as the specified user
-        sudo -u "$user" /opt/R/{{< var rversion >}}/bin/Rscript -e \
-          'reticulate::virtualenv_create("r-reticulate", version = "{{< var pythonversion >}}")'
-    done
-    ```
-
-    ::: {.callout-note}
-    This step is optional. If it is skipped, then each individual user will be prompted to create a default virtual environment the first time they use reticulate.
-    :::
+```bash
+# Get the list of users from rstudio-server and iterate over them
+sudo rstudio-server list-users | while read -r user; do
+    echo "Creating virtual environment for user: $user"
+    # Run the Rscript command as the specified user
+    sudo -u "$user" /opt/R/{{< var rversion >}}/bin/Rscript -e \
+      'reticulate::virtualenv_create("r-reticulate", version = "{{< var pythonversion >}}")'
+done
+```
 
 ## Next Steps
 

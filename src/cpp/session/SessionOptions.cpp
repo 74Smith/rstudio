@@ -145,6 +145,7 @@ core::ProgramStatus Options::read(int argc, char * const argv[], std::ostream& o
    options_description copilot("copilot");
    options_description databricks("databricks");
    options_description misc("misc");
+   
    std::string saveActionDefault;
    int sameSite;
    std::string sessionPortRange;

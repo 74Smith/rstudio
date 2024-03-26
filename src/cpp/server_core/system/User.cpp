@@ -35,22 +35,11 @@ namespace {
 } // anonymous namespace
 
 
-namespace tests {
-Error deleteUser(uint32_t uid) {
-   return systemError(boost::system::errc::not_supported, "deleteGroup not supported on this platform", ERROR_LOCATION);
-}
-
-Error deleteGroup(uint32_t gid) {
-   return systemError(boost::system::errc::not_supported, "deleteGroup not supported on this platform", ERROR_LOCATION);
-}
-}
-
 Error createUser(const std::string& username,
                  uint32_t uid,
                  uint32_t gid,
                  const std::string& homeDir,
-                 const std::string& shell,
-                 bool overrideExisting)
+                 const std::string& shell)
 {
    Error error = Success();
    struct passwd* pwd = getpwent();
@@ -58,12 +47,7 @@ Error createUser(const std::string& username,
 
    pwd = getpwnam(username.c_str());
    if (pwd != nullptr)
-   {
-      if (!overrideExisting)
-         return systemError(boost::system::errc::file_exists, "User already exists: " + username, ERROR_LOCATION);
-
-      // TODO: delete the user here.
-   }
+      return systemError(boost::system::errc::file_exists, "User already exists: " + username, ERROR_LOCATION);
 
    newUserPwd.pw_name = const_cast<char*>(username.c_str());
    newUserPwd.pw_uid = uid;

@@ -3,8 +3,9 @@
   "version": "1.0.0",
   "description": "Reusable launcher UI",
   "main": "launcher.js",
-  "dependencies": {},
-  "devDependencies": {},
+  "devDependencies": {
+    "typescript": "^5.4.2"
+  },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
   },

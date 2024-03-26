@@ -18,6 +18,8 @@
 
 #include <string>
 
+#include "ScimClient.hpp"
+
 namespace rstudio {
 namespace core {
    class Error;
@@ -27,9 +29,7 @@ namespace core {
 namespace rstudio {
 namespace server {
 namespace user_service {
-
-core::Error lockUser(const std::string& username);
-core::Error unlockUser(const std::string& username);
+const ScimClient& userServiceClient();
 core::Error initialize();
 
 } // namespace user_service

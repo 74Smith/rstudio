@@ -41,6 +41,7 @@ import org.rstudio.studio.client.projects.model.ProjectsServerOperations;
 import org.rstudio.studio.client.workbench.commands.Commands;
 import org.rstudio.studio.client.workbench.model.Session;
 import org.rstudio.studio.client.workbench.model.SessionInfo;
+import org.rstudio.studio.client.workbench.views.databricks.model.DatabricksServerOperations;
 
 import com.google.gwt.core.client.GWT;
 import com.google.gwt.core.client.JsArray;
@@ -86,12 +87,14 @@ public class WebApplicationHeaderOverlay
    public void initialize(Commands commands,
                           ApplicationServerOperations server,
                           ProjectsServerOperations projectsServer,
+                          DatabricksServerOperations databricksServer,
                           GlobalDisplay globalDisplay,
                           Provider<Session> pSession,
                           EventBus eventBus)
    {
       commands_ = commands;
       server_ = server;
+      databricksServer_ = databricksServer;
       globalDisplay_ = globalDisplay;
       pSession_ = pSession;
       eventBus_ = eventBus;
@@ -233,6 +236,7 @@ public class WebApplicationHeaderOverlay
       context.addLeftCommand(userList_, "100%");
 
       addRVersionsToolbar(context);
+      addCredentialsToolbar(context);
    }
 
    public void setGlobalToolbarVisible(Context context, boolean visible)
@@ -250,6 +254,24 @@ public class WebApplicationHeaderOverlay
       }
    }
    
+   public void addCredentialsToolbar(Context context)
+   {
+      if (!pSession_.get().getSessionInfo().getAllowFullUI())
+         return;
+
+      CredentialsPopupMenu menu = new CredentialsPopupMenu(
+            pSession_.get().getSessionInfo(),
+            databricksServer_,
+            context.addProjectRightCommandSeparator());
+
+      ToolbarButton btn = menu.getToolbarButton();
+
+      // Pad the toolbar button from the edge of the toolbar.
+      btn.getElement().getStyle().setMarginRight(8, Unit.PX);
+
+      context.addProjectRightCommand(btn);
+   }
+
    private boolean isProject()
    {
       return pSession_.get().getSessionInfo().getActiveProjectFile() != null;
@@ -306,6 +328,7 @@ public class WebApplicationHeaderOverlay
    private Commands commands_;
    
    private ApplicationServerOperations server_;
+   private DatabricksServerOperations databricksServer_;
    private GlobalDisplay globalDisplay_;
    private EventBus eventBus_;
    private Provider<Session> pSession_;

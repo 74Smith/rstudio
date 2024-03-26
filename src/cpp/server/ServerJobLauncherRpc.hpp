@@ -32,6 +32,8 @@ bool validateRpcRequest(boost::shared_ptr<core::http::AsyncConnection> pConnecti
 
 core::Error initialize();
 
+bool deleteStaleStreams();
+
 } // namespace rpc
 } // namespace launcher
 } // namespace server

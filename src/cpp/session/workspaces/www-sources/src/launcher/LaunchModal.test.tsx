@@ -116,6 +116,54 @@ beforeAll(async () => {
 
 });
 
+beforeEach(() => {
+  window.localStorage.clear();
+});
+
+test('test that launcherUi correctly selects image if default_image and last_used are the same', done => {
+  
+  const defaultImage = 'test-image1';
+  const modifiedModel = JSON.parse(JSON.stringify(modelData[0])) as IModel;
+  modifiedModel.sessions[0].launch_parameters.container_image = defaultImage;
+  modifiedModel.sessions[0].launch_parameters.default_image = defaultImage;
+  const remote = new OfflineModel('', modifiedModel);
+  remote.getLastUsedImages = () => {
+    return {
+      'Kubernetes': defaultImage
+    };
+  };
+
+  testModal({
+    remote,
+    rpcUrlPrefix: async () => {
+      const launchParams = JSON.parse(await loadLauncherGetInfo('r_and_vs_kubernetes.json')()) as InfoResult;
+      launchParams.clusters[0].defaultImage = defaultImage;
+      return JSON.stringify(launchParams);
+    },
+    onLauncherUiRendered: async () => { 
+      // need to click on one of the workbench buttons to continue with the rest of the UI
+      act(() => {
+        document.querySelector<HTMLButtonElement>('button[title="New RStudio Pro session"]')?.click();
+      });
+
+      const imageField = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+      if (!imageField) {
+        done('no image field found');
+        return;
+      }
+
+      try {
+        // there is no (current) when creating a new session
+        // the image field should select this image and append (default) to it
+        expect(imageField.value).toBe(defaultImage);
+        done();
+      } catch (err) {
+        done(err);
+      }
+    }
+  });
+});
+
 test('test that launcherUi uses container_image instead of default_image, container_image at index 0', done => {
   testModal({
     remote: new OfflineModel('', modelData[0]),
@@ -167,16 +215,20 @@ test('test that launcherUi uses default_image when unknown images are not allowe
       try {
         // for unknown images not allowed, the "test-image3" is not included,
         // so it SHOULD be null when queried
-        expect(document.querySelector('#rstudio_label_image > option[value="test-image3"]')).toBe(null);
+        expect(document.querySelector('#rstudio_label_image option[value="test-image3"]')).toBe(null);
 
         const defaultImageValue = info.clusters[0].defaultImage;
 
         // the first item in the list should be the default image for 
         // the only cluster in this get_info result
-        expect((imageField.children[0] as HTMLOptionElement).value).toBe(defaultImageValue);
+        // the update that groups images into opt groups requires an extra query
+        const firstOption = imageField.querySelector<HTMLOptionElement>('optgroup > option');
+        expect(firstOption?.value).toBe(defaultImageValue);
 
-        // a (current) hint should be appended to the display of this option
-        expect((imageField.children[0] as HTMLOptionElement).textContent).toBe(`${defaultImageValue} (default)`);
+        // images now have their prefixes stripped in the textContent:
+        // rstudio/r-session-complete-preview:centos7-2022.02.0-443.pro2 -> r-session-complete-preview:centos7-2022.02.0-443.pro2
+        // a (default) hint should be appended to the display of this option
+        expect(firstOption?.textContent).toBe(`${defaultImageValue.replace(/^\w+\//, '')} (default)`);
         expect(imageField.value).toBe(defaultImageValue);
         done();
       } catch (err) {
@@ -537,7 +589,7 @@ test('test that using resource profiles changes the behaviour of resource inputs
 
         // switch to a non-custom profile, which should disable resource inputs
         userEvent.selectOptions(profileSelect, 'default');
-        expect(memoryInput.value).toBe('4096');
+        expect(memoryInput.value).toBe('4');
         expect(cpuInput.value).toBe('1');
         expect(memoryInput.disabled).toBe(true);
         expect(cpuInput.disabled).toBe(true);
@@ -555,7 +607,7 @@ test('test that using resource profiles changes the behaviour of resource inputs
 
         // switch out of the custom profile, which should revert the modification
         userEvent.selectOptions(profileSelect, 'default');
-        expect(memoryInput.value).toBe('4096');
+        expect(memoryInput.value).toBe('4');
 
         done();
       } catch (err) {

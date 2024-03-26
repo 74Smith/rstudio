@@ -292,12 +292,11 @@ func getRawDb(database db.DB) *sql.DB {
 }
 
 func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
-	rawDb := getRawDb(database)
 	filters := []filter.ByResource{
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
-		WorkbenchFilter(rawDb),
+		WorkbenchFilter(database),
 	}
 	svc := service.CreateService(rt, database, filters)
 	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
@@ -363,12 +362,11 @@ func createHandler(rt *spec.ResourceType, database db.DB, propFilters ...filter.
 }
 
 func replaceHandler(config *spec.ServiceProviderConfig, rt *spec.ResourceType, database db.DB, propFilters ...filter.ByProperty) httprouter.Handle {
-	rawDb := getRawDb(database)
 	filters := []filter.ByResource{
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
-		WorkbenchFilter(rawDb),
+		WorkbenchFilter(database),
 	}
 	svc := service.ReplaceService(config, rt, database, filters)
 	return logMiddleware(func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {
@@ -404,6 +402,7 @@ func patchHandler(config *spec.ServiceProviderConfig, database db.DB, propFilter
 		filter.ByPropertyToByResource(propFilters...),
 		filter.MetaFilter(),
 		filter.ByPropertyToByResource(filter.ValidationFilter(database)),
+		WorkbenchFilter(database),
 	}
 	svc := service.PatchService(config, database, nil, filters)
 	return func(res http.ResponseWriter, req *http.Request, params httprouter.Params) {

@@ -323,6 +323,20 @@ bool getGroupIdsFromUserGroupCache(const std::string& username, std::vector<GidT
 
 } // anonymous namespace
 
+namespace tests {
+
+void clearGroupCache() {
+   LOCK_MUTEX(s_groupCacheMutex)
+   {
+      s_groupNameCache.clear();
+      s_groupIdCache.clear();
+      s_userGroupCache.clear();
+   }
+   END_LOCK_MUTEX
+}
+
+} // namespace tests
+
 Error groupFromName(const std::string& name, Group* pGroup)
 {
    bool expired;

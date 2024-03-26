@@ -167,6 +167,14 @@ Specifies the path to custom nginx worker directives that replace the default op
 Type: string  
 Default: `The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.worker.conf if no XDG_CONFIG_DIRS are specified. If no nginx.worker.conf exists, default values of 1 worker_process, 2048 worker_connections, and 4096 for the nofile rlimit are used.  `
   
+#### **server-nginx-static-directives-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.  
+  
+Type: string  
+Default: `The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local nginx server handles most static file resource without proxying them to rserver.  `
+  
 #### **server-health-check-enabled** 
 {{< tier Workbench >}}
   
@@ -415,6 +423,14 @@ Specifies the connection timeout in seconds to use when establishing a connectio
 Type: int  
 Default: `3  `
   
+#### **launcher-sessions-proxy-timeout-seconds** 
+{{< tier Workbench >}}
+  
+Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.  
+  
+Type: int  
+Default: `25  `
+  
 #### **launcher-sessions-clusters** 
 {{< tier Workbench >}}
   
@@ -478,6 +494,22 @@ Set to 1 to enable server load balancing, 0 to disable. When not set, the presen
   
 Type: string  
 Default: `<empty string>  `
+  
+#### **max-streams-per-user** 
+{{< tier Workbench >}}
+  
+Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed.  
+  
+Type: int  
+Default: `3  `
+  
+#### **streaming-connection-timeout-seconds** 
+{{< tier Workbench >}}
+  
+Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.  
+  
+Type: int  
+Default: `300  `
   
 
 ### *www* Settings

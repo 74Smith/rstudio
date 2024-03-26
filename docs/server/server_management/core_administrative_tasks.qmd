@@ -36,7 +36,6 @@ Posit Workbench uses several configuration files all located within the `/etc/rs
 | {{< tier Workbench >}} | load-balancer        | Load balancing configuration |
 | {{< tier Workbench >}} | health-check         | Template for content to return for Workbench server process health checks |
 | {{< tier Workbench >}} | google-accounts      | Mappings from Google accounts to local accounts |
-| {{< tier Workbench >}} | google-accounts      | Mappings from Google accounts to local accounts |
 | {{< tier Workbench >}} | launcher.conf        | Configuration of the Launcher |
 | {{< tier Workbench >}} | launcher.local.conf  | Configuration of the Local Launcher Plugin |
 | {{< tier Workbench >}} | launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin |

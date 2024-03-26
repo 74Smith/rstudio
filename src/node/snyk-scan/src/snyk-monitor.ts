@@ -18,7 +18,12 @@ import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
       buffer += chunk.toString('utf8') 
     })
     proc.on('close', () => {
-      console.info(`scanned: "${project.name}"`)
+      const result = JSON.parse(buffer)
+      if ('error' in result) {
+        console.error(`error monitoring ${project.name}: ${result.error}`)
+      } else {
+        console.info(`scanned: "${project.name}"`)
+      }
       resolve(JSON.parse(buffer))
     })
   })))
@@ -30,6 +35,7 @@ import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
     if (typeof result['ok'] === 'undefined') {
       console.error('invalid format')
       console.error(result)
+      continue
     }
 
     const snapshotId = result['id']

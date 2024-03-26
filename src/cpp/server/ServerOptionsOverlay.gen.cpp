@@ -72,6 +72,9 @@ void Options::addOverlayOptions(
       (kServerNginxWorkerConnectionsPathOption,
       value<std::string>(&overlayOptions_[kServerNginxWorkerConnectionsPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.worker.conf").getAbsolutePath()),
       "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.")
+      (kServerNginxStaticDirectivesPathOption,
+      value<std::string>(&overlayOptions_[kServerNginxStaticDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.static.conf").getAbsolutePath()),
+      "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
@@ -192,6 +195,9 @@ void Options::addOverlayOptions(
       (kLauncherSessionsConnectionTimeoutSeconds,
       value<std::string>(&overlayOptions_[kLauncherSessionsConnectionTimeoutSeconds])->default_value("3"),
       "Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session.")
+      (kLauncherSessionsProxyTimeoutSeconds,
+      value<std::string>(&overlayOptions_[kLauncherSessionsProxyTimeoutSeconds])->default_value("25"),
+      "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.")
       (kLauncherSessionsClusters,
       value<std::string>(&overlayOptions_[kLauncherSessionsClusters])->default_value(""),
       "Specifies a comma-separated list of available clusters for launching interactive sessions (or all Launcher clusters if empty).")
@@ -215,7 +221,13 @@ void Options::addOverlayOptions(
       "Indicates whether or not RStudio Pro Sessions can be started from the homepage.")
       (kLoadBalancingEnabled,
       value<std::string>(&overlayOptions_[kLoadBalancingEnabled])->default_value(""),
-      "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).");
+      "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit).")
+      (kMaxStreamsPerUser,
+      value<std::string>(&overlayOptions_[kMaxStreamsPerUser])->default_value("3"),
+      "Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed.")
+      (kStreamingConnectionTimeoutSeconds,
+      value<std::string>(&overlayOptions_[kStreamingConnectionTimeoutSeconds])->default_value("300"),
+      "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.");
 
    pWww->add_options()
       (kSslEnabled,
@@ -494,12 +506,9 @@ void Options::addOverlayOptions(
       (kUserProvisioningHomeDirRoot,
       value<std::string>(&overlayOptions_[kUserProvisioningHomeDirRoot])->default_value("/home"),
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
-      (kUserProvisioningAllowPamAuth,
-      value<std::string>(&overlayOptions_[kUserProvisioningAllowPamAuth])->default_value("0"),
-      "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only).")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
-      "Specifies the minimum value to use when assigning UIDs to newly provisioned users.");
+      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.");
 }
 
 } // namespace server

@@ -22,3 +22,5 @@ _site/
 /.quarto/
 .bash_history
 .cache/*
+
+/.luarc.json

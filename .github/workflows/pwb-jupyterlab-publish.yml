@@ -1,0 +1,45 @@
+# This workflow will upload a Python Package using Twine when a release is created
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-python#publishing-to-package-registries
+
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+name: Upload pwb_jupyterlab to PyPI
+
+on:
+  workflow_dispatch:
+    inputs:
+      pwb_jupyterlab_version:
+        description: 'X.Y.Z Version of PWB JupyterLab in S3 to publish'
+        required: true
+        type: string
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    environment:
+      name: production
+      url: https://pypi.org/p/pwb-jupyterlab
+    
+    permissions:
+      id-token: write  # Write permission is mandatory for OIDC and Trusted Publishing
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v3
+        with:
+          role-to-assume: ${{ secrets.PYPI_PUBLISH_AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ secrets.PYPI_PUBLISH_AWS_REGION }}
+
+      - name: Download tarball from S3
+        run: |
+          aws s3 cp s3://pwb-jupyterlab-extension/pwb_jupyterlab-${{ github.event.inputs.pwb_jupyterlab_version }}.tar.gz dist/
+          aws s3 cp s3://pwb-jupyterlab-extension/pwb_jupyterlab-${{ github.event.inputs.pwb_jupyterlab_version }}-py3-none-any.whl dist/
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          distribution: dist/pwb_jupyterlab-${{ github.event.inputs.pwb_jupyterlab_version }}.tar.gz
