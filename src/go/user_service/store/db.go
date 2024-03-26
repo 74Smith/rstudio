@@ -336,16 +336,16 @@ func (s *UserStore) Insert(ctx context.Context, resource *prop.Resource) error {
 		SET
 			user_name = $1,
 			active = $2,
-			is_admin = $4,
-			user_id = $5,
-			email = $6,
-			posix_name = $7,
-			display_name = $8,
-			shadow = $9,
-			version = $10,
-			homedir = $11
+			is_admin = $3,
+			user_id = $4,
+			email = $5,
+			posix_name = $6,
+			display_name = $7,
+			shadow = $8,
+			version = $9,
+			homedir = $10
 		WHERE
-			id = $12`, u.UserName, u.Active, u.Admin, u.UserID, u.Email, u.POSIXName,
+			id = $11`, u.UserName, u.Active, u.Admin, u.UserID, u.Email, u.POSIXName,
 			u.DisplayName, u.Password, u.Version, u.HomeDirectory, id)
 		if err != nil {
 			return err
