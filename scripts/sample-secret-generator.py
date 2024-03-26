@@ -24,9 +24,13 @@ class RSG:
       charSet = 4 if lowerCase else 3
       return "%s-%s-%s-%s-%s" % (RSG.Generate(8, charSet), RSG.Generate(4, charSet), RSG.Generate(4, charSet), RSG.Generate(4, charSet), RSG.Generate(12, charSet))
 
+   @staticmethod
    def GenerateSessionId():
       return (RSG.Generate(13, 4), RSG.Generate(8, 4))
 
+   @staticmethod
+   def GenerateKubernetesAPIKey():
+      return "%s.%s.%s" % (RSG.Generate(32, 1), RSG.Generate(486, 1), RSG.Generate(342, 6))
    @staticmethod
    def CharacterSetCount():
       return len(RSG.__CHAR_SETS__)
@@ -58,7 +62,8 @@ def __main__():
    parser.add_argument("-g", "--guid", action='store_true', help="Generate an uppercase GUID. Other options are ignored when this is present.")
    parser.add_argument('-gl', "--guidlower", action='store_true', help="Generate a lowercase GUID. Other options are ignored when this is present.")
    parser.add_argument('-s', "--sessionid", action='store_true', help="Generate a session ID. Other options are ignored when this is present.")
-   
+   parser.add_argument('-k', "--kubernetesapikey", action='store_true', help="Generate a Kubernetes API key. Other options are ignored when this is present.")
+
    args = parser.parse_args()
    numChars = args.num_chars
 
@@ -77,6 +82,10 @@ def __main__():
    if (args.sessionid):
       (userId, projId) = RSG.GenerateSessionId()
       print("%s %s %s%s" % (userId, projId, userId, projId))
+      return
+
+   if (args.kubernetesapikey):
+      print(RSG.GenerateKubernetesAPIKey())
       return
 
    if (numChars < 1):
