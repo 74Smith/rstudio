@@ -31,6 +31,13 @@ class RSG:
    @staticmethod
    def GenerateKubernetesAPIKey():
       return "%s.%s.%s" % (RSG.Generate(32, 1), RSG.Generate(486, 1), RSG.Generate(342, 6))
+   
+   @staticmethod
+   def GenereatePemContent():
+      length = random.randint(1000, 2000)
+      padding = random.randint(1, 3)
+      return "%s%s" % (RSG.Generate(length, 1), "=" * padding)
+
    @staticmethod
    def CharacterSetCount():
       return len(RSG.__CHAR_SETS__)
@@ -63,6 +70,7 @@ def __main__():
    parser.add_argument('-gl', "--guidlower", action='store_true', help="Generate a lowercase GUID. Other options are ignored when this is present.")
    parser.add_argument('-s', "--sessionid", action='store_true', help="Generate a session ID. Other options are ignored when this is present.")
    parser.add_argument('-k', "--kubernetesapikey", action='store_true', help="Generate a Kubernetes API key. Other options are ignored when this is present.")
+   parser.add_argument('-p', "--pemcontent", action='store_true', help="Generate a PEM content. Other options are ignored when this is present.")
 
    args = parser.parse_args()
    numChars = args.num_chars
@@ -86,6 +94,10 @@ def __main__():
 
    if (args.kubernetesapikey):
       print(RSG.GenerateKubernetesAPIKey())
+      return
+   
+   if (args.pemcontent):
+      print(RSG.GenereatePemContent())
       return
 
    if (numChars < 1):
