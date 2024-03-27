@@ -498,7 +498,7 @@ The *fsGroup* parameter is required to ensure that the secret IAM temporary cred
 
 Though a hypothetical mapping script was used for this example, you could use a more robust approach, such as calling out to a service that maintains a mapping, or by managing the mappings in LDAP or some other user database.
 
-##### Azure AD tokens for AKS service accounts (Azure Workload Identity)
+##### Microsoft Entra ID tokens for AKS service accounts (Azure Workload Identity)
 
 Similar to the [previous example](#iam-aws-eks) on AWS IAM roles, Azure provides *Azure Workload Identity* to allow access of Azure resources within AKS pods. The setup within Azure requires the following:
 
