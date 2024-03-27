@@ -30,22 +30,17 @@
 
 using namespace rstudio::core;
 
-namespace rstudio
-{
-namespace server
-{
-namespace openid_auth
-{
+namespace rstudio {
+namespace server {
+namespace openid_auth {
 
-namespace
-{
+namespace {
 
-bool getConnectionWithTimeout(
-    boost::shared_ptr<database::IConnection>* pConnection)
+bool getConnectionWithTimeout(boost::shared_ptr<database::IConnection>* pConnection)
 {
    return server_core::database::getConnection(
-       boost::posix_time::seconds(server::options().dbConnectionTimeout()),
-       pConnection);
+      boost::posix_time::seconds(server::options().dbConnectionTimeout()),
+      pConnection);
 }
 
 std::string getTokenEndpoint()
@@ -84,10 +79,8 @@ std::string getTokenEndpoint()
    return tokenEndpoint;
 }
 
-void maybeRefreshIdentity(const std::string& username,
-                          json::Object* pIdentity,
-                          boost::shared_ptr<database::IConnection> connection =
-                              boost::shared_ptr<database::IConnection>())
+void maybeRefreshIdentity(const std::string& username, json::Object* pIdentity,
+                          boost::shared_ptr<database::IConnection> connection = boost::shared_ptr<database::IConnection>())
 {
    json::Object identity = *pIdentity;
    std::string refreshToken;
@@ -100,8 +93,7 @@ void maybeRefreshIdentity(const std::string& username,
 
    std::string expiryStr;
    json::readObject(identity, "expiry", expiryStr);
-   boost::posix_time::ptime now =
-       boost::posix_time::second_clock::universal_time();
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
    boost::posix_time::ptime expiry;
    if (date_time::parseUtcTimeFromIso8601String(expiryStr, &expiry) &&
        expiry - now > boost::posix_time::minutes(6))
@@ -122,17 +114,14 @@ void maybeRefreshIdentity(const std::string& username,
 
    json::Object result;
    std::string idToken;
-   Error error = requestUpdatedToken(tokenEndpoint,
-                                     clientSecret().id,
-                                     clientSecret().secret,
-                                     refreshToken,
+   Error error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
+                                     clientSecret().secret, refreshToken,
                                      &result);
 
    // It might be a valid response but have no expiry or updated ID token, in
    // which case it's useless to us and must be a configuration error on the
    // provider side.
-   if (!error &&
-       (!result.hasMember("id_token") || !result.hasMember("expires_in")))
+   if (!error && (!result.hasMember("id_token") || !result.hasMember("expires_in")))
    {
       error = systemError(boost::system::errc::protocol_error,
                           "Cannot refresh token: received no \"id_token\" or "
@@ -192,7 +181,7 @@ void setRestrictedFeatureResponse(http::Response* pResponse)
    response.setResult(false);
    response.setField("detail",
                      gatekeeper::getLicenseTierSimpleWarning(
-                         core::gatekeeper::DelegatedCredentials));
+                        core::gatekeeper::DelegatedCredentials));
    json::setJsonRpcResponse(response, pResponse);
 }
 
@@ -203,7 +192,7 @@ void setRestrictedFeatureResponse(http::Response* pResponse, Error* pError)
    response.setResult(false);
    response.setField("detail",
                      gatekeeper::getLicenseTierSimpleWarning(
-                         core::gatekeeper::DelegatedCredentials));
+                        core::gatekeeper::DelegatedCredentials));
    json::setJsonRpcResponse(response, pResponse);
 }
 
@@ -223,7 +212,7 @@ boost::posix_time::ptime getTokenExpiry(json::Object& result)
       expiresIn = 3600;
    }
    return boost::posix_time::second_clock::universal_time() +
-          boost::posix_time::seconds(expiresIn);
+            boost::posix_time::seconds(expiresIn);
 }
 
 } // anonymous namespace
@@ -269,14 +258,13 @@ Error registerAwsRoles(const std::string& username,
    return Success();
 }
 
-Error registerAwsWebIdentity(
-    const std::string& username,
-    const std::string& idToken,
-    const std::vector<std::string>& roleArns,
-    const std::string& roleSessionName,
-    const boost::posix_time::ptime& expiry,
-    const std::string& refreshToken,
-    boost::shared_ptr<database::IConnection> connection)
+Error registerAwsWebIdentity(const std::string& username,
+                             const std::string& idToken,
+                             const std::vector<std::string>& roleArns,
+                             const std::string& roleSessionName,
+                             const boost::posix_time::ptime& expiry,
+                             const std::string& refreshToken,
+                             boost::shared_ptr<database::IConnection> connection)
 {
    if (!connection && !getConnectionWithTimeout(&connection))
    {
@@ -306,17 +294,15 @@ Error registerAwsWebIdentity(
    Error error = connection->execute(updateQuery);
    if (error)
    {
-      error.addProperty(
-          "description",
-          "Could not insert an AWS web identity into the database");
+      error.addProperty("description",
+                        "Could not insert an AWS web identity into the database");
       return error;
    }
 
    return Success();
 }
 
-Error awsWebIdentity(const std::string& username,
-                     json::Object* pIdentity,
+Error awsWebIdentity(const std::string& username, json::Object* pIdentity,
                      bool* pExists,
                      boost::shared_ptr<database::IConnection> connection)
 {
@@ -328,15 +314,11 @@ Error awsWebIdentity(const std::string& username,
    }
 
    database::Rowset rows;
-   database::Query selectQuery =
-       connection
-           ->query("SELECT id_token, token_expiry, refresh_token, "
-                   "aws_role_arn, aws_role_session_name "
-                   "FROM licensed_users WHERE (user_name = :un OR posix_name = "
-                   ":pn) "
-                   "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
-           .withInput(username)
-           .withInput(username);
+   database::Query selectQuery = connection->query(
+      "SELECT id_token, token_expiry, refresh_token, aws_role_arn, aws_role_session_name "
+      "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
+         "AND aws_role_arn IS NOT NULL AND id_token IS NOT NULL")
+         .withInput(username).withInput(username);
    Error error = connection->execute(selectQuery, rows);
    if (error)
    {
@@ -419,8 +401,7 @@ Error registerIdentityToken(const std::string& username,
    return Success();
 }
 
-Error identityToken(const std::string& username,
-                    json::Object* pIdentity,
+Error identityToken(const std::string& username, json::Object* pIdentity,
                     bool* pExists,
                     boost::shared_ptr<database::IConnection> connection)
 {
@@ -435,8 +416,7 @@ Error identityToken(const std::string& username,
    database::Query selectQuery =
        connection
            ->query("SELECT id_token, token_expiry, refresh_token "
-                   "FROM licensed_users WHERE (user_name = :un OR posix_name = "
-                   ":pn) "
+                   "FROM licensed_users WHERE (user_name = :un OR posix_name = :pn) "
                    "AND id_token IS NOT NULL")
            .withInput(username)
            .withInput(username);
@@ -467,8 +447,7 @@ Error identityToken(const std::string& username,
    return Success();
 }
 
-Error updateStoredToken(const std::string& username,
-                        const std::string& idToken,
+Error updateStoredToken(const std::string& username, const std::string& idToken,
                         const boost::posix_time::ptime& expiry,
                         const std::string& refreshToken,
                         boost::shared_ptr<database::IConnection> connection)
@@ -513,8 +492,7 @@ Error maybeRegisterIdentity(const std::string& username,
    // HTTP handler to just return... nothing. Use readObject() defensively
    // instead.
 
-   static const char* malformedErrDesc =
-       "Unexpected JSON response from rserver-openid";
+   static const char* malformedErrDesc = "Unexpected JSON response from rserver-openid";
 
    json::Object claims;
    Error error = json::readObject(openIdResponse, "claims", claims);
@@ -560,9 +538,7 @@ Error maybeRegisterIdentity(const std::string& username,
    {
       // No AWS claims -- store just the ID token anyway so that AWS roles can
       // be provided later by the /set_aws_roles RPC mechanism.
-      return registerIdentityToken(username,
-                                   idToken,
-                                   expiry,
+      return registerIdentityToken(username, idToken, expiry,
                                    refreshToken ? *refreshToken : "",
                                    connection);
    }
@@ -598,11 +574,8 @@ Error maybeRegisterIdentity(const std::string& username,
       return error;
    }
 
-   return registerAwsWebIdentity(username,
-                                 idToken,
-                                 roleArns,
-                                 roleSessionName ? *roleSessionName : "",
-                                 expiry,
+   return registerAwsWebIdentity(username, idToken, roleArns,
+                                 roleSessionName ? *roleSessionName : "", expiry,
                                  refreshToken ? *refreshToken : "",
                                  connection);
 }
@@ -632,14 +605,12 @@ Error registerOAuthToken(const std::string& username,
 #if SQLITE_VERSION_NUMBER < 3024000
    if (connection->driverName() == database::SQLITE_DRIVER)
    {
-      database::Query query =
-          connection
-              ->query("DELETE FROM oauth2_tokens "
-                      "WHERE user_name = :user_name AND issuer = :issuer AND "
-                      "token_scope = :token_scope")
-              .withInput(username)
-              .withInput(issuer)
-              .withInput(scope);
+      database::Query query = connection->query(
+         "DELETE FROM oauth2_tokens "
+         "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :token_scope")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(scope);
       error = connection->execute(query);
       if (error)
       {
@@ -648,59 +619,50 @@ Error registerOAuthToken(const std::string& username,
          return error;
       }
 
-      query =
-          connection
-              ->query("INSERT INTO oauth2_tokens (user_name, issuer, "
-                      "access_token, token_scope, token_expiry, refresh_token) "
-                      "VALUES (:user_name, :issuer, :access_token, "
-                      ":token_scope, :token_expiry, :refresh_token)")
-              .withInput(username)
-              .withInput(issuer)
-              .withInput(accessToken)
-              .withInput(scope)
-              .withInput(expiryStr)
-              .withInput(refreshToken);
+      query = connection->query(
+         "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
+         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token)")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(accessToken)
+         .withInput(scope)
+         .withInput(expiryStr)
+         .withInput(refreshToken);
       error = connection->execute(query);
    }
    else
    {
-      database::Query query =
-          connection
-              ->query("INSERT INTO oauth2_tokens (user_name, issuer, "
-                      "access_token, token_scope, token_expiry, refresh_token) "
-                      "VALUES (:user_name, :issuer, :access_token, "
-                      ":token_scope, :token_expiry, :refresh_token) "
-                      "ON CONFLICT (user_name, issuer, token_scope) "
-                      "DO UPDATE SET "
-                      "access_token = EXCLUDED.access_token, "
-                      "token_expiry = EXCLUDED.token_expiry, "
-                      "refresh_token = EXCLUDED.refresh_token")
-              .withInput(username)
-              .withInput(issuer)
-              .withInput(accessToken)
-              .withInput(scope)
-              .withInput(expiryStr)
-              .withInput(refreshToken);
+      database::Query query = connection->query(
+         "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
+         "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token) "
+         "ON CONFLICT (user_name, issuer, token_scope) "
+         "DO UPDATE SET "
+           "access_token = EXCLUDED.access_token, "
+           "token_expiry = EXCLUDED.token_expiry, "
+           "refresh_token = EXCLUDED.refresh_token")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(accessToken)
+         .withInput(scope)
+         .withInput(expiryStr)
+         .withInput(refreshToken);
       error = connection->execute(query);
    }
 #else
-   database::Query query =
-       connection
-           ->query("INSERT INTO oauth2_tokens (user_name, issuer, "
-                   "access_token, token_scope, token_expiry, refresh_token) "
-                   "VALUES (:user_name, :issuer, :access_token, :token_scope, "
-                   ":token_expiry, :refresh_token) "
-                   "ON CONFLICT (user_name, issuer, token_scope) "
-                   "DO UPDATE SET "
-                   "access_token = EXCLUDED.access_token, "
-                   "token_expiry = EXCLUDED.token_expiry, "
-                   "refresh_token = EXCLUDED.refresh_token")
-           .withInput(username)
-           .withInput(issuer)
-           .withInput(accessToken)
-           .withInput(scope)
-           .withInput(expiryStr)
-           .withInput(refreshToken);
+   database::Query query = connection->query(
+      "INSERT INTO oauth2_tokens (user_name, issuer, access_token, token_scope, token_expiry, refresh_token) "
+      "VALUES (:user_name, :issuer, :access_token, :token_scope, :token_expiry, :refresh_token) "
+      "ON CONFLICT (user_name, issuer, token_scope) "
+      "DO UPDATE SET "
+        "access_token = EXCLUDED.access_token, "
+        "token_expiry = EXCLUDED.token_expiry, "
+        "refresh_token = EXCLUDED.refresh_token")
+      .withInput(username)
+      .withInput(issuer)
+      .withInput(accessToken)
+      .withInput(scope)
+      .withInput(expiryStr)
+      .withInput(refreshToken);
    error = connection->execute(query);
 #endif
 
@@ -731,24 +693,20 @@ Error oauthToken(const std::string& username,
    }
 
    database::Rowset rows;
-   database::Query query =
-       connection
-           ->query("SELECT access_token, token_expiry, refresh_token, "
-                   "token_scope FROM oauth2_tokens "
-                   "WHERE user_name = :user_name AND issuer = :issuer")
-           .withInput(username)
-           .withInput(issuer);
+   database::Query query = connection->query(
+      "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
+      "WHERE user_name = :user_name AND issuer = :issuer")
+      .withInput(username)
+      .withInput(issuer);
 
    if (!scope->empty())
    {
-      query = connection
-                  ->query("SELECT access_token, token_expiry, refresh_token, "
-                          "token_scope FROM oauth2_tokens "
-                          "WHERE user_name = :user_name AND issuer = :issuer "
-                          "AND token_scope = :scope")
-                  .withInput(username)
-                  .withInput(issuer)
-                  .withInput(*scope);
+      query = connection->query(
+         "SELECT access_token, token_expiry, refresh_token, token_scope FROM oauth2_tokens "
+         "WHERE user_name = :user_name AND issuer = :issuer AND token_scope = :scope")
+         .withInput(username)
+         .withInput(issuer)
+         .withInput(*scope);
    }
 
    Error error = connection->execute(query, rows);
@@ -798,9 +756,9 @@ Error registerOAuthClient(const std::string& issuer,
 #if SQLITE_VERSION_NUMBER < 3024000
    if (connection->driverName() == database::SQLITE_DRIVER)
    {
-      database::Query query =
-          connection->query("DELETE FROM oauth2_clients WHERE issuer = :issuer")
-              .withInput(issuer);
+      database::Query query = connection->query(
+         "DELETE FROM oauth2_clients WHERE issuer = :issuer")
+         .withInput(issuer);
       error = connection->execute(query);
       if (error)
       {
@@ -809,52 +767,44 @@ Error registerOAuthClient(const std::string& issuer,
          return error;
       }
 
-      query =
-          connection
-              ->query(
-                  "INSERT INTO oauth2_clients (issuer, token_url, client_id, "
-                  "client_secret) "
-                  "VALUES (:issuer, :token_url, :client_id, :client_secret)")
-              .withInput(issuer)
-              .withInput(tokenUrl)
-              .withInput(clientId)
-              .withInput(clientSecret);
+      query = connection->query(
+         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret) "
+         "VALUES (:issuer, :token_url, :client_id, :client_secret)")
+         .withInput(issuer)
+         .withInput(tokenUrl)
+         .withInput(clientId)
+         .withInput(clientSecret);
       error = connection->execute(query);
    }
    else
    {
-      database::Query query =
-          connection
-              ->query(
-                  "INSERT INTO oauth2_clients (issuer, token_url, client_id, "
-                  "client_secret) "
-                  "VALUES (:issuer, :token_url, :client_id, :client_secret) "
-                  "ON CONFLICT (issuer) "
-                  "DO UPDATE SET "
-                  "token_url = EXCLUDED.token_url, "
-                  "client_id = EXCLUDED.client_id, "
-                  "client_secret = EXCLUDED.client_secret")
-              .withInput(issuer)
-              .withInput(tokenUrl)
-              .withInput(clientId)
-              .withInput(clientSecret);
+      database::Query query = connection->query(
+         "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret) "
+         "VALUES (:issuer, :token_url, :client_id, :client_secret) "
+         "ON CONFLICT (issuer) "
+         "DO UPDATE SET "
+           "token_url = EXCLUDED.token_url, "
+           "client_id = EXCLUDED.client_id, "
+           "client_secret = EXCLUDED.client_secret")
+         .withInput(issuer)
+         .withInput(tokenUrl)
+         .withInput(clientId)
+         .withInput(clientSecret);
       error = connection->execute(query);
    }
 #else
-   database::Query query =
-       connection
-           ->query("INSERT INTO oauth2_clients (issuer, token_url, client_id, "
-                   "client_secret) "
-                   "VALUES (:issuer, :token_url, :client_id, :client_secret) "
-                   "ON CONFLICT (issuer) "
-                   "DO UPDATE SET "
-                   "token_url = EXCLUDED.token_url, "
-                   "client_id = EXCLUDED.client_id, "
-                   "client_secret = EXCLUDED.client_secret")
-           .withInput(issuer)
-           .withInput(tokenUrl)
-           .withInput(clientId)
-           .withInput(clientSecret);
+   database::Query query = connection->query(
+      "INSERT INTO oauth2_clients (issuer, token_url, client_id, client_secret) "
+      "VALUES (:issuer, :token_url, :client_id, :client_secret) "
+      "ON CONFLICT (issuer) "
+      "DO UPDATE SET "
+        "token_url = EXCLUDED.token_url, "
+        "client_id = EXCLUDED.client_id, "
+        "client_secret = EXCLUDED.client_secret")
+      .withInput(issuer)
+      .withInput(tokenUrl)
+      .withInput(clientId)
+      .withInput(clientSecret);
    error = connection->execute(query);
 #endif
 
@@ -883,12 +833,10 @@ Error oauthClient(const std::string& issuer,
    }
 
    database::Rowset rows;
-   database::Query query =
-       connection
-           ->query(
-               "SELECT token_url, client_id, client_secret FROM oauth2_clients "
-               "WHERE issuer = :issuer")
-           .withInput(issuer);
+   database::Query query = connection->query(
+      "SELECT token_url, client_id, client_secret FROM oauth2_clients "
+      "WHERE issuer = :issuer")
+      .withInput(issuer);
    Error error = connection->execute(query, rows);
    if (error)
    {
@@ -923,15 +871,14 @@ void handleListAwsRoles(const std::string& username,
    {
       error.addProperty("user", username);
       error.addProperty("body", body);
-      error.addOrUpdateProperty(
-          "description", "Failed to parse AWS Roles RPC request: " + body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse AWS Roles RPC request: " + body);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
    }
 
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials,
-                                     &error))
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error))
    {
       setRestrictedFeatureResponse(pResponse, &error);
       return;
@@ -944,8 +891,7 @@ void handleListAwsRoles(const std::string& username,
       if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
       {
          error = systemError(boost::system::errc::protocol_error,
-                             "Missing or invalid RPC parameters",
-                             ERROR_LOCATION);
+                             "Missing or invalid RPC parameters", ERROR_LOCATION);
          error.addProperty("user", username);
          json::setJsonRpcError(error, pResponse, true);
          LOG_ERROR(error);
@@ -992,33 +938,30 @@ void handleSetAwsRoles(const std::string& username,
    {
       error.addProperty("user", username);
       error.addProperty("body", body);
-      error.addOrUpdateProperty(
-          "description", "Failed to parse Set AWS Roles RPC request: " + body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse Set AWS Roles RPC request: " + body);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
    }
 
    std::vector<std::string> roleArns;
-   if (rpcRequest.params.getSize() != 2 || !rpcRequest.params[0].isString() ||
+   if (rpcRequest.params.getSize() != 2 ||
+       !rpcRequest.params[0].isString() ||
        !rpcRequest.params[1].isArray() ||
        !rpcRequest.params[1].getArray().toVectorString(roleArns))
    {
       error = systemError(boost::system::errc::protocol_error,
-                          "Missing or invalid RPC parameters",
-                          ERROR_LOCATION);
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
    }
 
-   // If roleArns is empty, then we're clearing the AWS roles for this user,
-   // which we always allow the admin to do, even if the feature isn't supported
-   // by license
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials,
-                                     &error) &&
-       !roleArns.empty())
+   // If roleArns is empty, then we're clearing the AWS roles for this user, which we always
+   // allow the admin to do, even if the feature isn't supported by license
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials, &error) && !roleArns.empty())
    {
       setRestrictedFeatureResponse(pResponse, &error);
       return;
@@ -1051,8 +994,8 @@ void handleGetIdToken(const std::string& username,
    {
       error.addProperty("user", username);
       error.addProperty("body", body);
-      error.addOrUpdateProperty(
-          "description", "Failed to parse ID Token RPC request: " + body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse ID Token RPC request: " + body);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
@@ -1092,12 +1035,11 @@ void handleGetIdToken(const std::string& username,
    json::setJsonRpcResponse(response, pResponse);
 }
 
-void handleGetDelegatedAzureToken(
-    const std::string& username,
-    const http::Request& request,
-    http::Response* pResponse,
-    const std::string& tokenEndpoint,
-    boost::shared_ptr<database::IConnection> connection)
+void handleGetDelegatedAzureToken(const std::string& username,
+                                  const http::Request& request,
+                                  http::Response* pResponse,
+                                  const std::string& tokenEndpoint,
+                                  boost::shared_ptr<database::IConnection> connection)
 {
    const std::string& body = request.body();
    json::JsonRpcRequest rpcRequest;
@@ -1106,8 +1048,8 @@ void handleGetDelegatedAzureToken(
    {
       error.addProperty("user", username);
       error.addProperty("body", body);
-      error.addOrUpdateProperty(
-          "description", "Failed to parse ID Token RPC request: " + body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse ID Token RPC request: " + body);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
@@ -1122,8 +1064,7 @@ void handleGetDelegatedAzureToken(
    if (rpcRequest.params.getSize() != 1 || !rpcRequest.params[0].isString())
    {
       error = systemError(boost::system::errc::protocol_error,
-                          "Missing or invalid RPC parameters",
-                          ERROR_LOCATION);
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
@@ -1146,8 +1087,8 @@ void handleGetDelegatedAzureToken(
    if (!exists)
    {
       response.setResult(false);
-      response.setField(
-          "detail", "Workbench is not configured to use Azure AD for sign-in.");
+      response.setField("detail",
+                        "Workbench is not configured to use Entra ID for sign-in.");
       json::setJsonRpcResponse(response, pResponse);
       return;
    }
@@ -1158,12 +1099,11 @@ void handleGetDelegatedAzureToken(
    {
       // Nothing to refresh with.
       response.setResult(false);
-      response.setField(
-          "detail",
-          "Workbench is not configured to request Azure AD tokens "
-          "with the 'offline_access' scope during sign-in, so "
-          "delegated tokens are not available. You will need to "
-          "contact an administrator to remedy this.");
+      response.setField("detail",
+                        "Workbench is not configured to request Entra ID tokens "
+                        "with the 'offline_access' scope during sign-in, so "
+                        "delegated tokens are not available. You will need to "
+                        "contact an administrator to remedy this.");
       json::setJsonRpcResponse(response, pResponse);
       return;
    }
@@ -1171,19 +1111,18 @@ void handleGetDelegatedAzureToken(
    std::string scope = rpcRequest.params[0].getString();
    if (boost::algorithm::ends_with(scope, "/"))
    {
-      scope += ".default";
+      scope +=  ".default";
    }
    else
    {
-      scope += "/.default";
+      scope +=  "/.default";
    }
 
    if (tokenEndpoint.empty())
    {
       // No endpoint to refresh against. Mostly for unit testing.
       error = systemError(boost::system::errc::protocol_error,
-                          "No token endpoint provided",
-                          ERROR_LOCATION);
+                          "No token endpoint provided", ERROR_LOCATION);
       error.addProperty("user", username);
       error.addProperty("scope", scope);
       json::setJsonRpcError(error, pResponse, true);
@@ -1191,12 +1130,9 @@ void handleGetDelegatedAzureToken(
    }
 
    json::Object result;
-   error = requestUpdatedToken(tokenEndpoint,
-                               clientSecret().id,
-                               clientSecret().secret,
-                               refreshToken,
-                               &result,
-                               scope);
+   error = requestUpdatedToken(tokenEndpoint, clientSecret().id,
+                               clientSecret().secret, refreshToken,
+                               &result, scope);
    if (error)
    {
       // Treat OAuth2-level errors differently: allow them to be passed down to
@@ -1212,13 +1148,13 @@ void handleGetDelegatedAzureToken(
       }
 
       // Use a simple heuristic to detect the case of "using SSO but not using
-      // Azure AD", which is otherwise difficult to catch. This works because
-      // Azure AD does not (to my knowledge) return this error code for this
+      // Entra ID", which is otherwise difficult to catch. This works because
+      // Entra ID does not (to my knowledge) return this error code for this
       // flow, but other OIDC providers usually will.
       if (error.getProperty("oauth2_error_code") == "access_denied")
       {
-         response.setField(
-             "detail", "Are you sure Workbench is using Azure AD for sign-in?");
+         response.setField("detail",
+                           "Are you sure Workbench is using Entra ID for sign-in?");
       }
 
       json::Object body;
@@ -1241,11 +1177,10 @@ void handleGetDelegatedAzureToken(
    json::setJsonRpcResponse(response, pResponse);
 }
 
-void handleExchangeOAuthCode(
-    const std::string& username,
-    const http::Request& request,
-    http::Response* pResponse,
-    boost::shared_ptr<database::IConnection> connection)
+void handleExchangeOAuthCode(const std::string& username,
+                             const http::Request& request,
+                             http::Response* pResponse,
+                             boost::shared_ptr<database::IConnection> connection)
 {
    const std::string& body = request.body();
    json::JsonRpcRequest rpcRequest;
@@ -1254,9 +1189,8 @@ void handleExchangeOAuthCode(
    {
       error.addProperty("user", username);
       error.addProperty("body", body);
-      error.addOrUpdateProperty(
-          "description",
-          "Failed to parse exchange OAuth code RPC request: " + body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse exchange OAuth code RPC request: " + body);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
@@ -1273,8 +1207,7 @@ void handleExchangeOAuthCode(
        !rpcRequest.kwparams["issuer"].isString())
    {
       error = systemError(boost::system::errc::protocol_error,
-                          "Missing or invalid RPC parameters",
-                          ERROR_LOCATION);
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
       error.addProperty("user", username);
       error.addProperty("kwparams", rpcRequest.kwparams.write());
       json::setJsonRpcError(error, pResponse, true);
@@ -1283,17 +1216,15 @@ void handleExchangeOAuthCode(
    }
 
    const std::string code = rpcRequest.kwparams["code"].getString();
-   const std::string codeVerifier =
-       rpcRequest.kwparams["code_verifier"].getString();
-   const std::string redirectUri =
-       rpcRequest.kwparams["redirect_uri"].getString();
+   const std::string codeVerifier = rpcRequest.kwparams["code_verifier"].getString();
+   const std::string redirectUri = rpcRequest.kwparams["redirect_uri"].getString();
    const std::string issuer = rpcRequest.kwparams["issuer"].getString();
 
    // Look up the internal OAuth2 client credentials for this issuer.
    std::string endpoint, clientId, clientSecret;
    bool exists;
-   error = oauthClient(
-       issuer, &endpoint, &clientId, &clientSecret, &exists, connection);
+   error = oauthClient(issuer, &endpoint, &clientId, &clientSecret, &exists,
+                       connection);
    if (error)
    {
       error.addProperty("user", username);
@@ -1312,13 +1243,8 @@ void handleExchangeOAuthCode(
    }
 
    json::Object result;
-   error = exchangeCodeForToken(endpoint,
-                                clientId,
-                                clientSecret,
-                                redirectUri,
-                                code,
-                                codeVerifier,
-                                &result);
+   error = exchangeCodeForToken(endpoint, clientId, clientSecret, redirectUri,
+                                code, codeVerifier, &result);
    if (error)
    {
       error.addProperty("user", username);
@@ -1340,8 +1266,8 @@ void handleExchangeOAuthCode(
       scope = result["scope"].getString();
    }
 
-   error = registerOAuthToken(
-       username, issuer, scope, accessToken, expiry, refreshToken, connection);
+   error = registerOAuthToken(username, issuer, scope, accessToken, expiry,
+                              refreshToken, connection);
    if (error)
    {
       error.addProperty("user", username);
@@ -1368,8 +1294,8 @@ void handleGetOAuthToken(const std::string& username,
    {
       error.addProperty("user", username);
       error.addProperty("body", body);
-      error.addOrUpdateProperty(
-          "description", "Failed to parse OAuth token RPC request: " + body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse OAuth token RPC request: " + body);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
       return;
@@ -1379,8 +1305,7 @@ void handleGetOAuthToken(const std::string& username,
        !rpcRequest.params[1].isString())
    {
       error = systemError(boost::system::errc::protocol_error,
-                          "Missing or invalid RPC parameters",
-                          ERROR_LOCATION);
+                          "Missing or invalid RPC parameters", ERROR_LOCATION);
       error.addProperty("user", username);
       json::setJsonRpcError(error, pResponse, true);
       LOG_ERROR(error);
@@ -1393,14 +1318,8 @@ void handleGetOAuthToken(const std::string& username,
    std::string token, refreshToken;
    boost::posix_time::ptime expiry;
    bool exists;
-   error = oauthToken(username,
-                      issuer,
-                      &scope,
-                      &token,
-                      &refreshToken,
-                      &expiry,
-                      &exists,
-                      connection);
+   error = oauthToken(username, issuer, &scope, &token, &refreshToken, &expiry,
+                      &exists, connection);
    if (error)
    {
       error.addProperty("user", username);
@@ -1420,8 +1339,7 @@ void handleGetOAuthToken(const std::string& username,
    }
 
    response.setField("access_token", token);
-   response.setField("expiry",
-                     date_time::format(expiry, date_time::kIso8601Format));
+   response.setField("expiry", date_time::format(expiry, date_time::kIso8601Format));
    json::setJsonRpcResponse(response, pResponse);
 
    // If there's no refresh token, we can't even attempt to refresh and the
@@ -1432,8 +1350,7 @@ void handleGetOAuthToken(const std::string& username,
    }
 
    // Only refresh tokens when they are close to expiring.
-   boost::posix_time::ptime now =
-       boost::posix_time::second_clock::universal_time();
+   boost::posix_time::ptime now = boost::posix_time::second_clock::universal_time();
    if (expiry - now > boost::posix_time::minutes(6))
    {
       return;
@@ -1441,8 +1358,8 @@ void handleGetOAuthToken(const std::string& username,
 
    // Attempt to refresh the token with the upstream OAuth provider.
    std::string tokenEndpoint, clientId, clientSecret;
-   error = oauthClient(
-       issuer, &tokenEndpoint, &clientId, &clientSecret, &exists, connection);
+   error = oauthClient(issuer, &tokenEndpoint, &clientId, &clientSecret,
+                       &exists, connection);
    if (error)
    {
       error.addProperty("description", "Could not refresh OAuth token");
@@ -1456,8 +1373,8 @@ void handleGetOAuthToken(const std::string& username,
    }
 
    json::Object result;
-   error = requestUpdatedToken(
-       tokenEndpoint, clientId, clientSecret, refreshToken, &result);
+   error = requestUpdatedToken(tokenEndpoint, clientId, clientSecret,
+                               refreshToken, &result);
    if (error)
    {
       error.addProperty("description", "Could not refresh OAuth token");
@@ -1492,8 +1409,8 @@ void handleGetOAuthToken(const std::string& username,
    expiry = getTokenExpiry(result);
 
    // Write the updated token into the database.
-   error = registerOAuthToken(
-       username, issuer, refreshScope, token, expiry, refreshToken, connection);
+   error = registerOAuthToken(username, issuer, refreshScope, token, expiry,
+                              refreshToken, connection);
    if (error)
    {
       error.addProperty("description", "Could not refresh OAuth token");
@@ -1505,8 +1422,7 @@ void handleGetOAuthToken(const std::string& username,
    }
 
    response.setField("access_token", token);
-   response.setField("expiry",
-                     date_time::format(expiry, date_time::kIso8601Format));
+   response.setField("expiry", date_time::format(expiry, date_time::kIso8601Format));
    json::setJsonRpcResponse(response, pResponse);
 
    LOG_DEBUG_MESSAGE("Refreshed OAuth token for user '" + username +
@@ -1516,8 +1432,7 @@ void handleGetOAuthToken(const std::string& username,
 Error registerRpcHandlers()
 {
    // For use from the Homepage, no auth cookie required.
-   auto listAwsRoles = [](const std::string& username,
-                          boost::shared_ptr<http::AsyncConnection> pConn)
+   auto listAwsRoles = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
       handleListAwsRoles(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
@@ -1525,42 +1440,35 @@ Error registerRpcHandlers()
    session_rpc::addHttpProxyHandler("/aws_roles", listAwsRoles);
 
    // Admin-only endpoint to modify users' AWS roles.
-   auto setAwsRoles = [](const std::string& username,
-                         boost::shared_ptr<http::AsyncConnection> pConn)
+   auto setAwsRoles = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
       handleSetAwsRoles(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
    };
    session_rpc::addHandler("/set_aws_roles", setAwsRoles, false);
 
-   auto getIdToken = [](const std::string& username,
-                        boost::shared_ptr<http::AsyncConnection> pConn)
+   auto getIdToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
       handleGetIdToken(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
    };
    session_rpc::addHandler("/id_token", getIdToken);
 
-   auto getDelegatedAzureToken =
-       [](const std::string& username,
-          boost::shared_ptr<http::AsyncConnection> pConn)
+   auto getDelegatedAzureToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
-      handleGetDelegatedAzureToken(
-          username, pConn->request(), &pConn->response(), getTokenEndpoint());
+      handleGetDelegatedAzureToken(username, pConn->request(), &pConn->response(), getTokenEndpoint());
       pConn->writeResponse();
    };
    session_rpc::addHandler("/delegated_azure_token", getDelegatedAzureToken);
 
-   auto oauthExchange = [](const std::string& username,
-                           boost::shared_ptr<http::AsyncConnection> pConn)
+   auto oauthExchange = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
       handleExchangeOAuthCode(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
    };
    session_rpc::addHttpProxyHandler("/oauth_exchange", oauthExchange);
 
-   auto getOAuthToken = [](const std::string& username,
-                           boost::shared_ptr<http::AsyncConnection> pConn)
+   auto getOAuthToken = [](const std::string& username, boost::shared_ptr<http::AsyncConnection> pConn)
    {
       handleGetOAuthToken(username, pConn->request(), &pConn->response());
       pConn->writeResponse();

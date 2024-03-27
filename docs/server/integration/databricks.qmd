@@ -31,7 +31,7 @@ Before you begin, you must:
 - Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. For additional information, see the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation.
 - Enable the Job Launcher with the `launcher-session-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
 - For Databricks on AWS, have a Databricks administrator available to create a custom OAuth app integration for Workbench.
-- For Azure Databricks, have an Azure administrator available to create Microsoft EntraID resources and configure your Databricks instance.
+- For Azure Databricks, have an Azure administrator available to create Microsoft Entra ID resources and configure your Databricks instance.
 
 ### Databricks configuration {#databricks-configuration}
 
