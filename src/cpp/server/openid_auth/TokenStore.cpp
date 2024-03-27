@@ -1088,7 +1088,7 @@ void handleGetDelegatedAzureToken(const std::string& username,
    {
       response.setResult(false);
       response.setField("detail",
-                        "Workbench is not configured to use Azure AD for sign-in.");
+                        "Workbench is not configured to use Entra ID for sign-in.");
       json::setJsonRpcResponse(response, pResponse);
       return;
    }
@@ -1100,7 +1100,7 @@ void handleGetDelegatedAzureToken(const std::string& username,
       // Nothing to refresh with.
       response.setResult(false);
       response.setField("detail",
-                        "Workbench is not configured to request Azure AD tokens "
+                        "Workbench is not configured to request Entra ID tokens "
                         "with the 'offline_access' scope during sign-in, so "
                         "delegated tokens are not available. You will need to "
                         "contact an administrator to remedy this.");
@@ -1148,13 +1148,13 @@ void handleGetDelegatedAzureToken(const std::string& username,
       }
 
       // Use a simple heuristic to detect the case of "using SSO but not using
-      // Azure AD", which is otherwise difficult to catch. This works because
-      // Azure AD does not (to my knowledge) return this error code for this
+      // Entra ID", which is otherwise difficult to catch. This works because
+      // Entra ID does not (to my knowledge) return this error code for this
       // flow, but other OIDC providers usually will.
       if (error.getProperty("oauth2_error_code") == "access_denied")
       {
          response.setField("detail",
-                           "Are you sure Workbench is using Azure AD for sign-in?");
+                           "Are you sure Workbench is using Entra ID for sign-in?");
       }
 
       json::Object body;
