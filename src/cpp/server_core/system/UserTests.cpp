@@ -48,14 +48,20 @@ namespace system {
 namespace user {
 namespace tests {
 
-
+namespace {
+template<typename T>
+bool contains(std::vector<T>& collection, const T& value)
+{
+   return std::find(collection.begin(), collection.end(), value) != collection.end();
+}
+} // anonymous namespace
 
 TEST_CASE("Creating Users")
 {
    test_that("We can create a user")
    {
       Error error = createUser("testuser", 10000, 10000, "/home/testuser", "/bin/bash");
-      REQUIRE_FALSE(error);
+      expect_false(error);
 
       User user;
       error = User::getUserFromIdentifier("testuser", user);
@@ -83,6 +89,68 @@ TEST_CASE("Creating Users")
       expect_true(group.members.empty());
    }
 
+   test_that("We can create a user with less standard values") 
+   {
+      Error error = createUser("testuser2", 10001, 10010, "/mnt/home/tu2", "/bin/zsh");
+      expect_false(error);
+
+      User user;
+      error = User::getUserFromIdentifier("testuser2", user);
+      expect_false(error);
+
+      expect_true(user.exists());
+      expect_equal(user.getUserId(), 10001);
+      expect_equal(user.getGroupId(), 10010);
+      expect_equal(user.getShell(), "/bin/zsh");
+      expect_equal(user.getUsername(), "testuser2");
+      expect_equal(user.getRealName(), "testuser2");
+
+      // Note: home direcotries are not created by the createUser function
+      FilePath homePath("/mnt/home/tu2");
+      expect_equal(user.getHomePath(), homePath);
+      expect_false(homePath.exists());
+
+      // For some reason, the user is not in the group, even though the user
+      // has this group as its primary group. This matches how users are created
+      // with useradd.
+      group::Group group;
+      error = group::groupFromId(10010, &group);
+      expect_false(error);
+      expect_equal(group.name, "testuser2");
+      expect_true(group.members.empty());
+   }
+
+   test_that("We can create a user with an email address as a username")
+   {
+      Error error = createUser("testuser3@posit.co", 10003, 10003, "/home/testuser3@posit.co", "/bin/sh");
+      expect_false(error);
+
+      User user;
+      error = User::getUserFromIdentifier("testuser3@posit.co", user);
+      expect_false(error);
+
+      expect_true(user.exists());
+      expect_equal(user.getUserId(), 10003);
+      expect_equal(user.getGroupId(), 10003);
+      expect_equal(user.getShell(), "/bin/sh");
+      expect_equal(user.getUsername(), "testuser3@posit.co");
+      expect_equal(user.getRealName(), "testuser3@posit.co");
+
+      // Note: home direcotries are not created by the createUser function
+      FilePath homePath("/home/testuser3@posit.co");
+      expect_equal(user.getHomePath(), homePath);
+      expect_false(homePath.exists());
+
+      // For some reason, the user is not in the group, even though the user
+      // has this group as its primary group. This matches how users are created
+      // with useradd.
+      group::Group group;
+      error = group::groupFromId(10003, &group);
+      expect_false(error);
+      expect_equal(group.name, "testuser3@posit.co");
+      expect_true(group.members.empty());
+   }
+
    test_that("We fail to create a user that already exists")
    {
       User user;
@@ -100,7 +168,7 @@ TEST_CASE("Creating Groups")
    test_that("We can create a group")
    {
       Error error = createGroup("testgroup", 12002);
-      REQUIRE_FALSE(error);
+      expect_false(error);
 
       group::Group group;
       error = group::groupFromId(12002, &group);
@@ -140,7 +208,56 @@ TEST_CASE("Adding Users to Groups")
       // Check that the user only has its own group to start
       std::vector<GidType> groupIdsBefore = group::userGroupIds(user);
       expect_true(groupIdsBefore.size() == 1);
-      expect_true(groupIdsBefore[0] == 10000);
+      expect_true(contains<GidType>(groupIdsBefore, 10000));
+
+      // Add the user to the test group
+      error = addUserToGroup("testuser", 12002);
+      expect_false(error);
+
+      // Check that the user is in both groups now. Clear the cache first to ensure we're not getting stale data.
+      std::vector<GidType> groupIdsAfter = group::userGroupIds(user);
+      expect_true(groupIdsAfter.size() == 2);
+      expect_true(contains<GidType>(groupIdsAfter, 10000));
+      expect_true(contains<GidType>(groupIdsAfter, 12002));
+
+      rstudio::core::system::group::tests::clearGroupCache();
+      group::Group testGroup;
+      error = group::groupFromId(12002, &testGroup);
+      expect_false(error);
+      expect_true(testGroup.members.size() == 1);
+      if (testGroup.members.size() == 1)
+         expect_true(testGroup.members[0] == "testuser");
+   }
+
+   test_that("We can't add a user to a group that doesn't exist")
+   {
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
+      expect_false(error);
+
+      group::Group group;
+      error = group::groupFromId(12003, &group);
+      expect_true(error);
+
+      error = addUserToGroup("testuser", 12003);
+      expect_true(error);
+   }
+
+   test_that("We can add a user to a group mutliple times correctly")
+   {
+
+      User user;
+      Error error = User::getUserFromIdentifier("testuser", user);
+      expect_false(error);
+      expect_true(user.exists());
+      expect_equal(user.getUserId(), 10000);
+      expect_equal(user.getGroupId(), 10000);
+
+      // Check that the user is in the group to start
+      std::vector<GidType> groupIdsBefore = group::userGroupIds(user);
+      expect_true(groupIdsBefore.size() == 2);
+      expect_true(contains<GidType>(groupIdsBefore, 10000));
+      expect_true(contains<GidType>(groupIdsBefore, 12002));
 
       // Add the user to the test group
       error = addUserToGroup("testuser", 12002);
@@ -150,8 +267,8 @@ TEST_CASE("Adding Users to Groups")
       group::removeUserFromGroupCache(user.getUsername());
       std::vector<GidType> groupIdsAfter = group::userGroupIds(user);
       expect_true(groupIdsAfter.size() == 2);
-      expect_true(std::find(groupIdsAfter.begin(), groupIdsAfter.end(), 10000) != groupIdsAfter.end());
-      expect_true(std::find(groupIdsAfter.begin(), groupIdsAfter.end(), 12002) != groupIdsAfter.end());
+      expect_true(contains<GidType>(groupIdsAfter, 10000));
+      expect_true(contains<GidType>(groupIdsAfter, 12002));
 
       rstudio::core::system::group::tests::clearGroupCache();
       group::Group testGroup;
@@ -160,6 +277,56 @@ TEST_CASE("Adding Users to Groups")
       expect_true(testGroup.members.size() == 1);
       if (testGroup.members.size() == 1)
          expect_true(testGroup.members[0] == "testuser");
+   }
+
+   test_that("We can add a second and third user to a group")
+   {
+      User user1;
+      Error error = User::getUserFromIdentifier("testuser", user1);
+      expect_false(error);
+
+      User user2;
+      error = User::getUserFromIdentifier("testuser2", user2);
+      expect_false(error);
+
+      User user3;
+      error = User::getUserFromIdentifier("testuser3@posit.co", user3);
+      expect_false(error);
+
+      // To start with the group should only have one member
+      rstudio::core::system::group::tests::clearGroupCache();
+      group::Group testGroupBefore;
+      error = group::groupFromId(12002, &testGroupBefore);
+      expect_false(error);
+      expect_true(testGroupBefore.members.size() == 1);
+      expect_true(contains(testGroupBefore.members, user1.getUsername()));
+
+      // Add the second user to the group
+      error = addUserToGroup("testuser2", 12002);
+      expect_false(error);
+
+      // The group should now have two members
+      rstudio::core::system::group::tests::clearGroupCache();
+      group::Group testGroupMiddle;
+      error = group::groupFromId(12002, &testGroupMiddle);
+      expect_false(error);
+      expect_true(testGroupMiddle.members.size() == 2);
+      expect_true(contains(testGroupMiddle.members, user1.getUsername()));
+      expect_true(contains(testGroupMiddle.members, user2.getUsername()));
+
+      // Add the third user to the group
+      error = addUserToGroup("testuser3@posit.co", 12002);
+      expect_false(error);
+
+      // The group should now have three members
+      rstudio::core::system::group::tests::clearGroupCache();
+      group::Group testGroupAfter;
+      error = group::groupFromId(12002, &testGroupAfter);
+      expect_false(error);
+      expect_true(testGroupAfter.members.size() == 3);
+      expect_true(contains(testGroupAfter.members, user1.getUsername()));
+      expect_true(contains(testGroupAfter.members, user2.getUsername()));
+      expect_true(contains(testGroupAfter.members, user3.getUsername()));
    }
 }
 
