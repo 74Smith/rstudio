@@ -147,22 +147,18 @@ Error addUserToGroup(const std::string& username,
    if (grp == nullptr)
       return systemError(boost::system::errc::no_such_file_or_directory, "Unable to add user to group because group does not exist: " + std::to_string(gid), ERROR_LOCATION);
 
-   // Count the group size and check if the user is already in the group
-   size_t groupSize = 0;
+   std::vector<char*> newMembers;
    for (char** member = grp->gr_mem; *member != nullptr; member++)
    {
-      groupSize++;
-
       if (strcmp(*member, username.c_str()) == 0)
          return Success();
+
+      
+      newMembers.push_back(*member);
    }
 
-   std::vector<char*> newMembers(groupSize + 2);
-   for (size_t i = 0; i < groupSize; i++)
-      newMembers.emplace_back(grp->gr_mem[i]);
-
-   newMembers[groupSize] = const_cast<char*>(username.c_str());
-   newMembers[groupSize + 1] = nullptr;
+   newMembers.push_back(const_cast<char*>(username.c_str()));
+   newMembers.push_back(nullptr);
 
    grp->gr_mem = &newMembers[0];
 
