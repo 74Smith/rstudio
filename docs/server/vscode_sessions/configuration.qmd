@@ -102,7 +102,6 @@ When running VS Code sessions in containers, such as by using the Kubernetes Job
 1)  `code-server` 3.9.3 binary
 2)  the Posit Workbench VS Code extension
 3)  Posit Workbench session binaries
-4)  If creating container users (see [Server configuration](../job_launcher/configuration.qmd#server-configuration)), you must have the `libuser1-dev` or `libuser-devel` packages, depending on your platform to install the libuser library and development tools.
 
 For ease of use, it is recommended that you use the [`r-session-complete` Docker image](https://hub.docker.com/r/rstudio/r-session-complete) as a base for any VS Code session images you intend to create.
 

@@ -22,7 +22,6 @@ RUN yum install -y \
     which \
     wget \
     zlib-devel \
-    libuser-devel
 
 # add scl repo and install additional dependencies
 RUN yum install -y \

@@ -45,7 +45,6 @@ RUN apt-get update && \
     libssl-dev \
     libssh2-1-dev \
     libtiff5-dev\
-    libuser1-dev \
     libxml2-dev \
     libxslt1-dev \
     lsof \
@@ -62,9 +61,6 @@ RUN apt-get update && \
     wget \
     xvfb \
     zlib1g-dev
-
-# Create libuser.conf for unit tests
-RUN touch /etc/libuser.conf
 
 # If ARCH=amd64, install gcc-multilib
 RUN if [ "$ARCH" = "amd64" ]; then \

@@ -23,7 +23,6 @@ RUN apt-get update && \
     libpq-dev \
     libsqlite3-dev \
     libssl-dev \
-    libuser1-dev \
     sudo \
     uuid-dev \
     wget \
