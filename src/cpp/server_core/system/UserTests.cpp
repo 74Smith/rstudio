@@ -215,6 +215,7 @@ TEST_CASE("Adding Users to Groups")
       expect_false(error);
 
       // Check that the user is in both groups now. Clear the cache first to ensure we're not getting stale data.
+      group::removeUserFromGroupCache(user.getUsername());
       std::vector<GidType> groupIdsAfter = group::userGroupIds(user);
       expect_true(groupIdsAfter.size() == 2);
       expect_true(contains<GidType>(groupIdsAfter, 10000));
