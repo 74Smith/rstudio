@@ -15,6 +15,12 @@
 
 #include <server_core/system/User.hpp>
 
+#include <core/FileUtils.hpp>
+#include <shared_core/FilePath.hpp>
+
+#include <boost/algorithm/string_regex.hpp>
+#include <boost/regex.hpp>
+
 #include <cstring>
 #include <memory>
 
@@ -22,6 +28,8 @@
 #include <pwd.h>
 #include <grp.h>
 #endif
+
+using namespace rstudio::core;
 
 namespace rstudio {
 namespace server_core {
@@ -125,11 +133,70 @@ Error createGroup(const std::string& groupname,
    return error;
 }
 
-Error addUserToGroup(const std::string &username,
+Error addUserToGroup(const std::string& username,
                      const uint32_t gid)
 {
+   Error error = Success();
 
-   return systemError(boost::system::errc::not_supported, "createGroup not supported on this platform", ERROR_LOCATION);
+   // Check that the user exists first
+   struct passwd* pwd = getpwnam(username.c_str());
+   if (pwd == nullptr)
+      return systemError(boost::system::errc::no_such_file_or_directory, "Unable to add user to group because user does not exist: " + username, ERROR_LOCATION);
+
+   struct group* grp = getgrgid(gid);
+   if (grp == nullptr)
+      return systemError(boost::system::errc::no_such_file_or_directory, "Unable to add user to group because group does not exist: " + std::to_string(gid), ERROR_LOCATION);
+
+   // Count the group size and check if the user is already in the group
+   size_t groupSize = 0;
+   for (char** member = grp->gr_mem; *member != nullptr; member++)
+   {
+      groupSize++;
+
+      if (strcmp(*member, username.c_str()) == 0)
+         return Success();
+   }
+
+   std::vector<char*> newMembers(groupSize + 2);
+   for (size_t i = 0; i < groupSize; i++)
+      newMembers.emplace_back(grp->gr_mem[i]);
+
+   newMembers[groupSize] = const_cast<char*>(username.c_str());
+   newMembers[groupSize + 1] = nullptr;
+
+   grp->gr_mem = &newMembers[0];
+
+   // Now delete the old group entry
+   std::string groupMatch = grp->gr_name;
+   groupMatch += ":" + std::string(grp->gr_passwd) + ":" + std::to_string(grp->gr_gid) + ":[^\\n]*\\n";
+   std::string groupFile = file_utils::readFile(FilePath("/etc/group"));
+   std::vector<std::string> groupSplit;
+   boost::algorithm::split_regex(groupSplit, groupFile, boost::regex(groupMatch));
+   if (groupSplit.size() != 2)
+      return systemError(boost::system::errc::io_error, "Failed to find group entry in /etc/group", ERROR_LOCATION);
+
+   groupFile = groupSplit[0] + groupSplit[1];
+   file_utils::writeFile(FilePath("/etc/group"), groupFile);
+
+   // Now add the new entry
+   FILE* pGroupFile = fopen("/etc/group", "a");
+   if (pGroupFile == nullptr)
+      return systemError(boost::system::errc::no_such_file_or_directory, "Failed to open /etc/group", ERROR_LOCATION);
+
+   if (putgrent(grp, pGroupFile) != 0)
+   {
+      int localErrno = errno;
+      error = systemError(
+         boost::system::errc::io_error,
+         "Failed to write to /etc/group with error: (" +
+            std::to_string(localErrno) +
+            ") " +
+            strerror(localErrno),
+         ERROR_LOCATION);
+   }
+
+   fclose(pGroupFile);
+   return error;
 }
 
 #endif //!__APPLE__
