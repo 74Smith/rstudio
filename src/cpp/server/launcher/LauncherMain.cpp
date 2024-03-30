@@ -397,7 +397,8 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    }
    if (profile.context.scope.isVSCode())
    {
-      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, kVSCodePathDefault, &profile.config.environment);
+      std::string defaultPath = core::FilePath(kVSCodePathDefault).exists() ? kVSCodePathDefault : kVSCodePathDefaultAlt;
+      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, defaultPath, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())

@@ -105,9 +105,18 @@ if [ -n "$ARCH" ]; then
 fi
 OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
+if [ -d "./install/bin/pwb-code-server" ] ; then
+   CODE_SERVER_DIR=pwb-code-server
+else if [ -d "./install/bin/code-server" ] ; then
+   CODE_SERVER_DIR=code-server
+else
+   echo "Failed to find code-server for session package install"
+   exit 1
+fi
+
 # make output directories
 mkdir -p ${OUTPUT_FOLDER}/bin
-mkdir -p ${OUTPUT_FOLDER}/bin/pwb-code-server
+mkdir -p ${OUTPUT_FOLDER}/bin/${CODE_SERVER_DIR}
 mkdir -p ${OUTPUT_FOLDER}/bin/vscode-workbench-ext
 mkdir -p ${OUTPUT_FOLDER}/resources
 mkdir -p ${OUTPUT_FOLDER}/www
@@ -155,7 +164,7 @@ cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scrip
 cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 
 # copy VS Code files
-cp -Rp ./install/bin/pwb-code-server/* ${OUTPUT_FOLDER}/bin/pwb-code-server/
+cp -Rp ./install/bin/${CODE_SERVER_DIR}/* ${OUTPUT_FOLDER}/bin/${CODE_SERVER_DIR}/
 cp ./install/bin/vscode-workbench-ext/rstudio-workbench.vsix ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 cp ./install/bin/vscode-workbench-ext/.version ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 

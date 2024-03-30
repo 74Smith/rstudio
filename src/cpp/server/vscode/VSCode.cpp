@@ -414,6 +414,10 @@ std::string getExe()
    {
       return kVSCodePathDefault;
    }
+   else if (FilePath(kVSCodePathDefaultAlt).exists())
+   {
+      return kVSCodePathDefaultAlt;
+   }
    else
       LOG_WARNING_MESSAGE("The pwb-code-server install not found at expected path: " kVSCodePathDefault);
 
