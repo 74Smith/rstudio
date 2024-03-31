@@ -107,7 +107,7 @@ OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
 if [ -d "./install/bin/pwb-code-server" ] ; then
    CODE_SERVER_DIR=pwb-code-server
-else if [ -d "./install/bin/code-server" ] ; then
+elif [ -d "./install/bin/code-server" ] ; then
    CODE_SERVER_DIR=code-server
 else
    echo "Failed to find code-server for session package install"
