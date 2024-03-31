@@ -105,18 +105,8 @@ if [ -n "$ARCH" ]; then
 fi
 OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 
-if [ -d "./install/bin/pwb-code-server" ] ; then
-   CODE_SERVER_DIR=pwb-code-server
-elif [ -d "./install/bin/code-server" ] ; then
-   CODE_SERVER_DIR=code-server
-else
-   echo "Failed to find code-server for session package install"
-   exit 1
-fi
-
 # make output directories
 mkdir -p ${OUTPUT_FOLDER}/bin
-mkdir -p ${OUTPUT_FOLDER}/bin/${CODE_SERVER_DIR}
 mkdir -p ${OUTPUT_FOLDER}/bin/vscode-workbench-ext
 mkdir -p ${OUTPUT_FOLDER}/resources
 mkdir -p ${OUTPUT_FOLDER}/www
@@ -126,6 +116,15 @@ mkdir -p ${OUTPUT_FOLDER}/extras/scripts
 
 # have make copy the installation files for our convenience to our package dir
 cmake --build . --target install -- ${MAKEFLAGS}
+
+if [ -d "./install/bin/pwb-code-server" ] ; then
+   CODE_SERVER_DIR=pwb-code-server
+elif [ -d "./install/bin/code-server" ] ; then
+   CODE_SERVER_DIR=code-server
+else
+   echo "Failed to find code-server for session package install"
+   exit 1
+fi
 
 # copy binaries
 cp ./install/bin/rsandbox ${OUTPUT_FOLDER}/bin/
