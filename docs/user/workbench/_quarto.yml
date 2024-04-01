@@ -75,6 +75,8 @@ website:
             href: rstudio-pro/guide/workbench-jobs.qmd
           - text: Databricks
             href: rstudio-pro/guide/databricks.qmd
+          - text: AWS Credentials
+            href: rstudio-pro/guide/aws-credentials.qmd
       - section: "Reference"
         contents:
           - text: FAQ
@@ -104,6 +106,8 @@ website:
             href: vs-code/guide/git.qmd
           - text: Python Environments
             href: vs-code/guide/python-environments.qmd
+          - text: AWS Credentials
+            href: vs-code/guide/aws-credentials.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"
