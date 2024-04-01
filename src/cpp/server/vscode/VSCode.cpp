@@ -414,6 +414,10 @@ std::string getExe()
    {
       return kVSCodePathDefault;
    }
+   else if (FilePath(kVSCodePathDefaultAlt).exists())
+   {
+      return kVSCodePathDefaultAlt;
+   }
    else
       LOG_WARNING_MESSAGE("The pwb-code-server install not found at expected path: " kVSCodePathDefault);
 
@@ -546,6 +550,10 @@ Error initialize()
 
       if (isValidInstall && !version.isPWBCodeServer() && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
          LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
+
+      // Set default option value based on isPWBCodeServer
+      if (options().userDataDir().empty())
+         options().setUserDataDir(version.isPWBCodeServer() ? "~/.vscode-server" : "~/.local/share/code-server");
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,

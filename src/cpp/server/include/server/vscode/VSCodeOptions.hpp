@@ -59,6 +59,8 @@ public:
 
    bool sessionNoProfile() const { return sessionNoProfile_; }
 
+   void setUserDataDir(const std::string& userDataDir) { userDataDir_ = userDataDir; }
+
 private:
    bool enabled_;
 
