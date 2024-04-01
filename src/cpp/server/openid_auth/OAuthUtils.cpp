@@ -280,8 +280,11 @@ Error parseTokenResponse(const http::Response& response, json::Object* pResult)
    if (response.contentType().find("application/json") == std::string::npos)
    {
       return systemError(boost::system::errc::protocol_error,
-                         "Received non-JSON response from OAuth server: " +
-                         response.contentType(),
+                         "Received non-JSON response from OAuth server with "
+                         "content type '" + response.contentType() +
+                         "' and status " +
+                         std::to_string(response.statusCode()) + " (" +
+                         response.statusMessage() + "): " + response.body(),
                          ERROR_LOCATION);
    }
 
