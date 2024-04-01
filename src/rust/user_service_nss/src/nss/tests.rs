@@ -315,11 +315,42 @@ impl MemoryTokenReader {
     }
 }
 impl TokenReader for MemoryTokenReader {
-    fn get_token(&self) -> Option<String> {
+    fn get_token(&self, _: &Option<Config>) -> Option<String> {
         let num = self.num_calls.fetch_add(1, Ordering::SeqCst);
         if self.tokens.len() > num {
             let token = self.tokens[num].clone();
             token
+        } else {
+            None
+        }
+    }
+}
+
+pub struct MemoryConfigReader {
+    configs: Vec<Option<Config>>,
+    num_calls: AtomicUsize,
+}
+
+impl MemoryConfigReader {
+    pub fn new(config: Option<Config>) -> MemoryConfigReader {
+        MemoryConfigReader {
+            configs: vec![config],
+            num_calls: AtomicUsize::new(0),
+        }
+    }
+    pub fn new_with_configs(configs: Vec<Option<Config>>) -> MemoryConfigReader {
+        MemoryConfigReader {
+            configs,
+            num_calls: AtomicUsize::new(0),
+        }
+    }
+}
+
+impl ConfigReader for MemoryConfigReader {
+    fn read_config(&mut self) -> Option<Config> {
+        let num = self.num_calls.fetch_add(1, Ordering::SeqCst);
+        if self.configs.len() > num {
+            self.configs[num].clone()
         } else {
             None
         }
@@ -344,7 +375,8 @@ fn test_passwd_get_all_entries_valid_data() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
 
     let response = match pwb_nss.get_all_passwd_entries() {
         Response::Success(entries) => {
@@ -393,7 +425,8 @@ fn test_passwd_get_all_entries_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -419,7 +452,8 @@ fn test_passwd_get_all_entries_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -433,11 +467,45 @@ fn test_passwd_get_all_entries_404_not_found() {
 fn test_passwd_get_all_entries_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
     assert_eq!(response, NssStatus::Unavail);
+}
+
+#[test]
+#[serial]
+fn test_passwd_get_all_entries_reload_config() {
+    // tests that an empty config returns Unavail, and subsequent calls attempt to reload the config
+    let test_token = "test_token".to_string();
+    let mock_server = MockServer::start();
+    let mock_request = mock_server.mock(|when, then| {
+        when.method(GET)
+            .path("/scim/v2/Users")
+            .header("Authorization", format!("Bearer {}", test_token))
+            .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
+        then.status(200)
+            .header("content-type", "application/json")
+            .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
+    });
+
+    let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
+    let config =
+        Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
+    let config_reader = MemoryConfigReader::new_with_configs(vec![None, None, Some(config)]);
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Unavail);
+
+    let response = match pwb_nss.get_all_passwd_entries() {
+        response => response.to_status(),
+    };
+    assert_eq!(response, NssStatus::Success);
+    mock_request.assert_hits(1);
 }
 
 #[test]
@@ -471,10 +539,12 @@ fn test_password_get_all_entries_invalid_token_retry_success() {
             .json_body(USERS_ALL_RESPONSE_BODY_FOUND.clone());
     });
 
-    let token_reader = Arc::new(MemoryTokenReader::new(tokens));
+    let token_reader = Box::new(MemoryTokenReader::new(tokens));
+    let token_reader_raw: *const MemoryTokenReader = (&*token_reader) as *const _;
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let pwb_nss = PwbNss::new(&config, token_reader.clone());
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), token_reader);
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -483,7 +553,9 @@ fn test_password_get_all_entries_invalid_token_retry_success() {
     mock_request_unauthorized.assert();
     mock_request_valid.assert();
     // once for the initial call, once for the retry
-    assert_eq!(token_reader.num_calls.load(Ordering::SeqCst), 2);
+    unsafe {
+        assert_eq!((*token_reader_raw).num_calls.load(Ordering::SeqCst), 2);
+    }
 }
 
 #[test]
@@ -502,7 +574,8 @@ fn test_password_get_all_entries_none_token() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -532,7 +605,8 @@ fn test_password_get_all_entries_none_token_reload() {
     let token_reader = MemoryTokenReader::new(tokens);
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -567,10 +641,11 @@ fn test_password_get_all_entries_invalid_token_retry_fail() {
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(401);
     });
-    let token_reader = Arc::new(MemoryTokenReader::new(tokens));
+    let token_reader = MemoryTokenReader::new(tokens);
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let pwb_nss = PwbNss::new(&config, token_reader.clone());
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -594,10 +669,11 @@ fn test_password_get_all_entries_invalid_token_then_none() {
             .query_param("filter", format!("{}:posixUserId ne -1", SCHEMA));
         then.status(401);
     });
-    let token_reader = Arc::new(MemoryTokenReader::new(tokens));
+    let token_reader = MemoryTokenReader::new(tokens);
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
-    let pwb_nss = PwbNss::new(&config, token_reader.clone());
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_passwd_entries() {
         response => response.to_status(),
     };
@@ -623,7 +699,8 @@ fn test_passwd_get_entry_by_uid_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -658,7 +735,8 @@ fn test_passwd_get_entry_by_uid_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_uid(1002) {
         response => response.to_status(),
     };
@@ -683,7 +761,8 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         response => response.to_status(),
     };
@@ -697,7 +776,8 @@ fn test_passwd_get_entry_by_uid_404_not_found() {
 fn test_passwd_get_entry_by_uid_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_uid(1001) {
         response => response.to_status(),
     };
@@ -721,7 +801,8 @@ fn test_passwd_get_entry_by_user_name_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -756,7 +837,8 @@ fn test_passwd_get_entry_by_user_name_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
     };
@@ -781,7 +863,8 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
     };
@@ -795,7 +878,8 @@ fn test_passwd_get_entry_by_user_name_404_not_found() {
 fn test_passwd_get_entry_by_user_name_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user@okta.local".to_string()) {
         response => response.to_status(),
     };
@@ -822,7 +906,8 @@ fn test_passwd_get_entry_by_posix_name_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -860,7 +945,8 @@ fn test_passwd_get_entry_by_posix_name_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
     };
@@ -888,7 +974,8 @@ fn test_passwd_get_entry_by_posix_name_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_passwd_entry_by_name("test.user".to_string()) {
         response => response.to_status(),
     };
@@ -919,7 +1006,8 @@ fn test_group_get_all_entries_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
 
     let response = match pwb_nss.get_all_group_entries() {
         Response::Success(entries) => {
@@ -967,7 +1055,8 @@ fn test_group_get_all_entries_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
@@ -997,7 +1086,8 @@ fn test_group_get_all_entries_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
@@ -1011,7 +1101,8 @@ fn test_group_get_all_entries_404_not_found() {
 fn test_group_get_all_entries_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_group_entries() {
         response => response.to_status(),
     };
@@ -1039,7 +1130,8 @@ fn test_group_get_entry_by_gid_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
 
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         Response::Success(entry) => {
@@ -1077,7 +1169,8 @@ fn test_group_get_entry_by_gid_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
@@ -1106,7 +1199,8 @@ fn test_group_get_entry_by_gid_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
@@ -1120,7 +1214,8 @@ fn test_group_get_entry_by_gid_404_not_found() {
 fn test_group_get_entry_by_gid_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_group_entry_by_gid(1001) {
         response => response.to_status(),
     };
@@ -1151,7 +1246,8 @@ fn test_group_get_entry_by_name_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
 
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         Response::Success(entry) => {
@@ -1192,7 +1288,8 @@ fn test_group_get_entry_by_name_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1224,7 +1321,8 @@ fn test_group_get_entry_by_name_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1238,7 +1336,8 @@ fn test_group_get_entry_by_name_404_not_found() {
 fn test_group_get_entry_by_name_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_group_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1267,7 +1366,8 @@ fn test_shadow_get_all_entries_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_shadow_entries() {
         Response::Success(entries) => {
             assert_eq!(entries.len(), 2);
@@ -1322,7 +1422,8 @@ fn test_shadow_get_all_entries_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
@@ -1351,7 +1452,8 @@ fn test_shadow_get_all_entries_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
@@ -1365,7 +1467,8 @@ fn test_shadow_get_all_entries_404_not_found() {
 fn test_shadow_get_all_entries_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_all_shadow_entries() {
         response => response.to_status(),
     };
@@ -1396,7 +1499,8 @@ fn test_shadow_get_entry_by_name_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         Response::Success(entry) => {
             assert_eq!(entry.name, "test.user");
@@ -1441,7 +1545,8 @@ fn test_shadow_get_entry_by_name_empty_response() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1473,7 +1578,8 @@ fn test_shadow_get_entry_by_name_404_not_found() {
     let config =
         Config::new(format!("server-address={}", mock_server.base_url()).as_str()).unwrap();
     let token_reader = MemoryTokenReader::new_with_token(Some(test_token));
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
@@ -1487,7 +1593,8 @@ fn test_shadow_get_entry_by_name_404_not_found() {
 fn test_shadow_get_entry_by_name_invalid_url() {
     let config = Config::new("server-address=invalid_url").unwrap();
     let token_reader = MemoryTokenReader::new_with_token(None);
-    let pwb_nss = PwbNss::new(&config, Arc::new(token_reader));
+    let config_reader = MemoryConfigReader::new(Some(config));
+    let mut pwb_nss = PwbNss::new(Box::new(config_reader), Box::new(token_reader));
     let response = match pwb_nss.get_shadow_entry_by_name("test.user".to_owned()) {
         response => response.to_status(),
     };
