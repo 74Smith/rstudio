@@ -377,7 +377,7 @@ TEST_CASE("OAuth Utils", "[http]")
       error = parseTokenResponse(resp, &result);
       REQUIRE(error);
       CHECK(error.getCode() == boost::system::errc::protocol_error);
-      CHECK(error.getProperty("description") == "Received non-JSON response from OAuth server: text/html");
+      CHECK(error.getProperty("description") == "Received non-JSON response from OAuth server with content type 'text/html' and status 200 (OK): ");
 
       // No body.
       resp.setStatusCode(200);
