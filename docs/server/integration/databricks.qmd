@@ -79,17 +79,6 @@ Should you need to delete or disable this integration in the future, use the Dat
 
 ### Workbench configuration
 
-Workbench supports connecting to multiple Databricks workspaces, even across multiple cloud providers. Many organizations will have only one Databricks workspace, but others may have production and non-production workspaces, or workspaces dedicated to a specific line of business.
-By default, all Databricks integrations are disabled and must be enabled.
-
--  Enable Databricks integrations by adding the following to `rserver.conf`:
-
-   ```{.ini filename="/etc/rstudio/rserver.conf"}
-   databricks-enabled=1
-   ```
-
-- Restart any running sessions for this change to take effect.
-
 Workbench supports connecting to multiple Databricks workspaces, even across multiple cloud providers. Many organizations have only one Databricks workspace, but others may have production and non-production workspaces or workspaces dedicated to a specific line of business.
 
 Configure available Databricks workspaces in the `/etc/rstudio/` directory in a `databricks.conf` file. Below is an example of what this file could contain:
