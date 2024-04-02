@@ -41,7 +41,7 @@ View the contents of the following log files on the server:
 
 * Kubernetes plugin:
 
-    `/var/log/rstudio/launcher/Kubernetes/rstudio-kubernetes-launcher.log`
+    `/var/log/rstudio/launcher/rstudio-kubernetes-launcher.log`
 
 ### Session log files
 
