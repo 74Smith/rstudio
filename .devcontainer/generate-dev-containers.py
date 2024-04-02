@@ -1,9 +1,11 @@
+#!/usr/bin/env python3
+
 import os
 import subprocess
 import shutil
 import json
 
-platforms = ["Jammy-arm64", "Jammy-x86_64", "Bionic-x86_64", "Centos7-x86_64", "openSUSE15-x86_64", "RHEL8-x86_64", "RHEL9-arm64", "RHEL9-x86_64"]
+platforms = ["Jammy-arm64", "Jammy-x86_64", "Focal-x86_64", "Focal-arm64", "Centos7-x86_64", "openSUSE15-x86_64", "RHEL8-x86_64", "RHEL9-arm64", "RHEL9-x86_64"]
 
 # remove existing dev-* directories
 for item in os.listdir("."):

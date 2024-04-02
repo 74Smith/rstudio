@@ -109,10 +109,8 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
       message(WARNING "Docker not found. Skipping build_dockerfile target.")
    endif()
 
-    # Skipping system/UserTests.cpp as they are failing now on rhel8 due to not dyn-loading libuser.so
-    #file(GLOB_RECURSE SERVER_CORE_TEST_FILES "*Tests.cpp")
-    file(GLOB SERVER_CORE_TEST_FILES "*Tests.cpp")
-    add_executable(rstudio-server-core-tests
+   file(GLOB_RECURSE SERVER_CORE_TEST_FILES "*Tests.cpp")
+   add_executable(rstudio-server-core-tests
       TestMain.cpp
       ${SERVER_CORE_TEST_FILES}
       ${SERVER_CORE_HEADER_FILES}

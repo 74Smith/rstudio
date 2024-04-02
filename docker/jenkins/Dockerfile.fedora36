@@ -12,7 +12,6 @@ RUN dnf install -y \
     gcc \
     gcc-c++ \
     git \
-    libuser-devel \
     libuuid-devel \
     make \
     openssl-devel \
@@ -24,9 +23,6 @@ RUN dnf install -y \
     sudo \
     wget \
     zlib-devel
-
-# Create libuser.conf for unit tests
-RUN touch /etc/libuser.conf
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)
 RUN mkdir -p /tools
