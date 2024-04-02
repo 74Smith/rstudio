@@ -33,7 +33,7 @@ View the contents of the following log files on the server:
 
 * Workbench service:
 
-    `/var/log/rstudio-server/monitor/log/rstudio-server.log`
+    `/var/log/rstudio/rstudio-server/rstudio-server.log`
 
 * Launcher service:
 
