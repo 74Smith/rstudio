@@ -3,7 +3,7 @@ project:
 
 website:
   title: "Administration Guide"
-  favicon: "images/favicon.svg"
+  # favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/server-pro/
   search:
@@ -11,8 +11,8 @@ website:
     show-item-context: true
   back-to-top-navigation: true
   navbar:
-    pinned: true
-    logo: images/posit-icon-fullcolor.svg
+    # pinned: true
+    # logo: images/posit-icon-fullcolor.svg
     title: "Posit Workbench Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
@@ -37,9 +37,9 @@ website:
 
   sidebar:
     style: "docked"
-    collapse-level: 1
-    search: true
-    pinned: false
+    # collapse-level: 1
+    # search: true
+    # pinned: false
     contents:
       - text: "Introduction"
         href: index.qmd
@@ -304,7 +304,7 @@ format:
     include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
     format-links: false
-
+ 
 version-badge:
   version: 1.4
   type: pre-release
