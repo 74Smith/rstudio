@@ -1,5 +1,5 @@
 project:
-  type: website
+  type: posit-docs
 
 website:
   title: "Administration Guide"
@@ -28,12 +28,12 @@ website:
             url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/"
-      - icon: book
-        url: https://docs.posit.co/
-        aria-label: Posit Documentation website
-      - icon: question-circle
-        url: https://support.rstudio.com/
-        aria-label: Posit Professional Support
+      - icon: "list"
+        menu:
+          - text: "docs.posit.co"
+            href: "https://docs.posit.co"
+          - text: "Posit Support"
+            href: "https://support.posit.co/hc/en-us/"
 
   sidebar:
     style: "docked"
@@ -288,33 +288,28 @@ website:
       - text: "Support"
         href: getting_started/support.qmd
   page-footer:
-    left: |
+    left: |          
       Copyright © 2009-2024 Posit Software, PBC. All Rights Reserved.
+    center: |
+      <Posit Product version - replace in project> 
     right:
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
       - icon: lightbulb-fill
         href: https://solutions.posit.co
-      - icon: twitter
-        href: https://twitter.com/posit_pbc
-      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
-        url: "https://posit.co"
-
+      - text: "<img src='/images/posit-guide-ltmd.svg' id='footer-right-logo'>"
+        href: https://docs.posit.co
+      - text: "<img src='/images/posit-logo-black-TM.svg' id='footer-right-posit-logo'>"
+        href: "https://posit.co"
 
 format:
-  html:
-    # Controls whether external links open in new windows
-    link-external-newwindow: true
-    # Controls whether an icon adorns external links (either true or the bootstrap icon name)
-    link-external-icon: true
-    number-sections: false
+  posit-docs-html:
     theme:
-      - cosmo
       - styles/styles.scss
+    number-sections: false
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
     include-after-body: _cross-link-rewrite.html
-    toc: true
     code-overflow: scroll
     format-links: false
 
