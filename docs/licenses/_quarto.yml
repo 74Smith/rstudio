@@ -1,5 +1,5 @@
 project:
-  type: website
+  type: posit-docs
 
 website:
   title: "Licenses"
@@ -27,11 +27,12 @@ website:
       - text: "Release Notes"
         url: "https://docs.posit.co/ide/news/"
       - icon: book
-        url: https://docs.posit.co/
-        aria-label: Posit Documentation website
-      - icon: question-circle
-        url: https://support.rstudio.com/
-        aria-label: Posit Professional Support
+      - icon: "list"
+        menu:
+          - text: "docs.posit.co"
+            href: "https://docs.posit.co"
+          - text: "Posit Support"
+            href: "https://support.posit.co/hc/en-us/"
 
   sidebar:
     style: "docked"
@@ -41,31 +42,17 @@ website:
   
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC. All Rights Reserved.
-    right:
-      - icon: question-circle-fill
-        href: https://support.posit.co/hc/en-us
-      - icon: lightbulb-fill
-        href: https://solutions.posit.co
-      - icon: twitter
-        href: https://twitter.com/posit_pbc
-      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
-        url: "https://posit.co"
-
+      Copyright © 2022-2024 Posit Software, PBC. All Rights Reserved.
+    center: |
+      Posit Workbench Licenses {{< var buildType >}} {{< var version >}}
 
 format:
-  html:
-    # Controls whether external links open in new windows
-    link-external-newwindow: true
-    # Controls whether an icon adorns external links (either true or the bootstrap icon name)
-    link-external-icon: true
-    number-sections: false
+  posit-docs-html:
     theme:
-      - cosmo
       - styles/styles.scss
+    number-sections: false
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
     include-after-body: _cross-link-rewrite.html
-    toc: true
     code-overflow: scroll
     format-links: false
