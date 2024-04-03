@@ -291,7 +291,7 @@ website:
     left: |          
       Copyright © 2009-2024 Posit Software, PBC. All Rights Reserved.
     center: |
-      <Posit Product version - replace in project> 
+      Posit Workbench {{< var buildType >}} {{< var version >}}
     right:
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
@@ -304,8 +304,6 @@ website:
 
 format:
   posit-docs-html:
-    theme:
-      - styles/styles.scss
     number-sections: false
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
