@@ -2,7 +2,7 @@ project:
   type: posit-docs
 website:
   title: "Posit Workbench User Guide"
-  favicon: "images/favicon.svg"
+  # favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/server-pro/user/
   search:
@@ -10,8 +10,8 @@ website:
     show-item-context: true
   back-to-top-navigation: true
   navbar:
-    pinned: true
-    logo: images/posit-icon-fullcolor.svg
+   # pinned: true
+   # logo: images/posit-icon-fullcolor.svg
     title: "Posit Workbench User Guide<br>{{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
@@ -36,10 +36,9 @@ website:
 
   sidebar:
     style: "docked"
-    collapse-level: 1
-    search: true
+    # collapse-level: 1
+    # search: true
     contents:
-      
       # Posit Workbench --------------------------------------------------------
       - text: "<b>Posit Workbench</b>"
       - text: "Getting Started"

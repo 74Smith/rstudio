@@ -3,15 +3,15 @@ project:
 
 website:
   title: "RStudio Desktop Administration Guide"
-  favicon: "images/RStudio-ball.svg"
+  # favicon: "images/RStudio-ball.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/desktop-pro/
   search:
     copy-button: true
     show-item-context: true
   navbar:
-    pinned: true
-    logo: images/RStudio-ball.svg
+    # pinned: true
+    # logo: images/RStudio-ball.svg
     title: "RStudio Desktop Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     right:
       - text: "Release Notes"
@@ -25,9 +25,9 @@ website:
   
   sidebar:
     style: "docked"
-    collapse-level: 1
-    search: true
-    pinned: false
+   # collapse-level: 1
+   # search: true
+   # pinned: false
     contents:
       - section: "Getting Started"
         contents:
