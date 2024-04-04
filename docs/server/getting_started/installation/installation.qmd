@@ -78,7 +78,7 @@ $ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## Debian
+## Ubuntu
 ###### Ubuntu 22 / Debian 12
 ```bash
 $ sudo apt-get install gdebi-core
@@ -86,7 +86,7 @@ $ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{<
 $ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
-## Ubuntu 20 / Debian 11
+###### Ubuntu 20 / Debian 11
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
