@@ -3,15 +3,12 @@ project:
 
 website:
   title: "RStudio Desktop Administration Guide"
-  # favicon: "images/RStudio-ball.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/desktop-pro/
   search:
     copy-button: true
     show-item-context: true
   navbar:
-    # pinned: true
-    # logo: images/RStudio-ball.svg
     title: "RStudio Desktop Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     right:
       - text: "Release Notes"
@@ -24,10 +21,6 @@ website:
             href: "https://support.posit.co/hc/en-us/"
   
   sidebar:
-   # style: "docked"
-   # collapse-level: 1
-   # search: true
-   # pinned: false
     contents:
       - section: "Getting Started"
         contents:
@@ -72,6 +65,12 @@ website:
         href: https://support.posit.co/hc/en-us
       - icon: lightbulb-fill
         href: https://solutions.posit.co
+      # Copy the posit-guide-ltmd.svg file into a directory in your project and then update the path below. Reference README for additional details.
+      - text: "<img src='/images/posit-guide-ltmd.svg' id='footer-right-logo'>"
+        href: https://docs.posit.co
+      # Copy the posit-logo-black-TM.svg file into a directory in your project and then update the path below. Reference README for additional details.
+      - text: "<img src='/images/posit-logo-black-TM.svg' id='footer-right-posit-logo'>"
+        href: "https://posit.co"
 
 format:
   posit-docs-html:
