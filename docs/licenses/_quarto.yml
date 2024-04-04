@@ -3,7 +3,7 @@ project:
 
 website:
   title: "Licenses"
-  favicon: "images/favicon.svg"
+  # favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/licenses/
   search:
@@ -11,8 +11,8 @@ website:
     show-item-context: true
   back-to-top-navigation: true
   navbar:
-    pinned: true
-    logo: images/posit-icon-fullcolor.svg
+  #  pinned: true
+   # logo: images/posit-icon-fullcolor.svg
     title: "Posit Workbench Licenses <br>{{< var buildType >}} {{< var version >}}"
     collapse: false
     right:
@@ -40,9 +40,9 @@ website:
 
   sidebar:
     style: "docked"
-    collapse-level: 1
-    search: true
-    pinned: false
+    # collapse-level: 1
+    # search: true
+    # pinned: false
   
   page-footer:
     left: |
