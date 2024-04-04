@@ -24,7 +24,7 @@ website:
             href: "https://support.posit.co/hc/en-us/"
   
   sidebar:
-    style: "docked"
+   # style: "docked"
    # collapse-level: 1
    # search: true
    # pinned: false
