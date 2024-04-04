@@ -3,7 +3,7 @@ title: "Install Posit Workbench"
 aliases:
   - /index.html#installation
 format:
-    html:
+    posit-docs-html:
       toc-depth: 4
       toc-expand: 4
 ---
