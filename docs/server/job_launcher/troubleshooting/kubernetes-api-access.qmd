@@ -6,7 +6,7 @@ description: You're unable to start new remote sessions in Kubernetes.
 ---
 {{< tier Workbench >}}
 
-**[Return to Troubleshooting index](../troubleshooting.qmd)**
+**[Return to Troubleshooting index](../troubleshooting-kubernetes.qmd)**
 
 ## Symptoms
 

@@ -1,8 +1,9 @@
 ---
-title: "Launcher Troubleshooting"
+title: "Troubleshooting Launcher and Kubernetes"
 aliases:
   - /job-launcher.html#launcher-troubleshooting
   - /job-launcher.html#job-launcher-troubleshooting
+  - /job_launcher/troubleshooting.qmd
 listing:
   contents: "troubleshooting/*.qmd"
   type: table

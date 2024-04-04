@@ -6,7 +6,7 @@ description: Run the verification process and identify any configuration issues 
 ---
 {{< tier Workbench >}}
 
-**[Return to Troubleshooting index](../troubleshooting.qmd)**
+**[Return to Troubleshooting index](../troubleshooting-kubernetes.qmd)**
 
 Posit Workbench includes an installation verification tool that attempts to launch sessions and jobs and provide diagnostic output for issues related to running Launcher sessions, ad hoc jobs, Jupyter sessions, or VS Code sessions.
 

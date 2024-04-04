@@ -8,7 +8,7 @@ sessions log files."
 ---
 {{< tier Workbench >}}
 
-**[Return to Troubleshooting index](../troubleshooting.qmd)**
+**[Return to Troubleshooting index](../troubleshooting-kubernetes.qmd)**
 
 
 ## Logging
