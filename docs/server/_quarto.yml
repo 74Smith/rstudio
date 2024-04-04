@@ -205,7 +205,8 @@ website:
           - job_launcher/kubernetes_plugin.qmd
           - job_launcher/slurm_plugin.qmd
           - job_launcher/creating_plugins.qmd
-          - job_launcher/troubleshooting.qmd
+          - text: "Troubleshooting"
+            href: job_launcher/troubleshooting-kubernetes.qmd
       - section: "Database"
         contents:
           - text: "Overview"
