@@ -224,10 +224,7 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 	// TODO: We could also check for an existing home directory here if
 	// we are in a migration path.
 	if nav.Current().IsUnassigned() {
-		if homeDirRoot == "" {
-			homeDirRoot = "/home"
-		}
-		if nav.Replace(homeDirRoot + "/" + posixName).HasError() {
+		if nav.Replace(defaultHomeDirectory(posixName)).HasError() {
 			return nav.Error()
 		}
 	}
@@ -252,11 +249,11 @@ func (f *workbenchFilter) Filter(ctx context.Context, resource *prop.Resource) e
 
 func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, current *prop.Resource) error {
 	// FilterRef is called when updating a resource, where current is the existing resource and resource is the new resource.
-	currentAttrs, err := extractAttributes(current)
+	currentAttrs, err := extractAttributes(current, nil)
 	if err != nil {
 		return err
 	}
-	updatedAttrs, err := extractAttributes(resource)
+	updatedAttrs, err := extractAttributes(resource, &currentAttrs)
 	if err != nil {
 		return err
 	}
@@ -297,7 +294,11 @@ func (f *workbenchFilter) FilterRef(_ context.Context, resource *prop.Resource, 
 			if err != nil {
 				return err
 			}
-			if existingUserName != updatedAttrs.POSIXName {
+			updateUserName, err := userNameFromResource(resource)
+			if err != nil {
+				return err
+			}
+			if existingUserName != updateUserName {
 				return fmt.Errorf("%w: user '%s' already exists", spec.ErrUniqueness, updatedAttrs.POSIXName)
 			}
 		}
@@ -529,7 +530,8 @@ func userNameFromResource(r *prop.Resource) (string, error) {
 	return result, nil
 }
 
-func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
+// ref will be used to replace any attributes that are missing
+func extractAttributes(r *prop.Resource, ref *workbenchAttributes) (workbenchAttributes, error) {
 	nav := r.Navigator()
 	var result workbenchAttributes
 	if nav.Dot("active").HasError() {
@@ -547,6 +549,11 @@ func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
 	if nav.Dot("posixUserId").HasError() {
 		return result, nav.Error()
 	}
+	if nav.Current().IsUnassigned() && ref != nil {
+		if nav.Replace(ref.UserId).HasError() {
+			return result, nav.Error()
+		}
+	}
 	userId, ok := nav.Current().Raw().(int64)
 	if !ok {
 		return result, fmt.Errorf("%w: posixUserId is not an int64", spec.ErrInternal)
@@ -555,6 +562,11 @@ func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
 	nav.Retract()
 	if nav.Dot("posixUserName").HasError() {
 		return result, nav.Error()
+	}
+	if nav.Current().IsUnassigned() && ref != nil {
+		if nav.Replace(ref.POSIXName).HasError() {
+			return result, nav.Error()
+		}
 	}
 	posixName, ok := nav.Current().Raw().(string)
 	if !ok {
@@ -565,6 +577,18 @@ func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
 	if nav.Dot("homeDirectory").HasError() {
 		return result, nav.Error()
 	}
+	if nav.Current().IsUnassigned() {
+		if ref != nil && ref.HomeDirectory != "" {
+			if nav.Replace(ref.HomeDirectory).HasError() {
+				return result, nav.Error()
+			}
+		} else {
+			// in certain migration scenarios, the home directory may be uninitialized
+			if nav.Replace(defaultHomeDirectory(posixName)).HasError() {
+				return result, nav.Error()
+			}
+		}
+	}
 	homeDir, ok := nav.Current().Raw().(string)
 	if !ok {
 		return result, fmt.Errorf("%w: homeDirectory is not a string", spec.ErrInternal)
@@ -574,10 +598,22 @@ func extractAttributes(r *prop.Resource) (workbenchAttributes, error) {
 	if nav.Dot("locked").HasError() {
 		return result, nav.Error()
 	}
+	if nav.Current().IsUnassigned() && ref != nil {
+		if nav.Replace(ref.Locked).HasError() {
+			return result, nav.Error()
+		}
+	}
 	locked, ok := nav.Current().Raw().(bool)
 	if !ok {
 		return result, fmt.Errorf("%w: locked is not a bool", spec.ErrInternal)
 	}
 	result.Locked = locked
 	return result, nil
+}
+
+func defaultHomeDirectory(posixName string) string {
+	if homeDirRoot == "" {
+		homeDirRoot = "/home"
+	}
+	return homeDirRoot + "/" + posixName
 }
