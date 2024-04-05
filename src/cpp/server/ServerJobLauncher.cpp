@@ -1586,6 +1586,11 @@ Error setProfile(const std::string& sessionUrl,
                            "posit-workbench-jupyter/" RSTUDIO_VERSION));
       }
 
+      // Identify to Snowflake that requests are coming from Jupyter on
+      // Workbench.
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_jupyter/" RSTUDIO_VERSION));
+
       return Success();
    }
 
@@ -1715,6 +1720,11 @@ Error setProfile(const std::string& sessionUrl,
             std::make_pair("SPARK_CONNECT_USER_AGENT",
                            "posit-workbench-vscode/" RSTUDIO_VERSION));
       }
+
+      // Identify to Snowflake that requests are coming from VSCode on
+      // Workbench.
+      pProfile->config.environment.push_back(
+         std::make_pair("SF_PARTNER", "posit_workbench_vscode/" RSTUDIO_VERSION));
 
       return Success();
    }
