@@ -667,7 +667,7 @@ export default class HomepageClient extends EventTarget {
       const stream = new HttpStream<IJobOutput>(
         `${this.rpcUrlPrefix}job_launcher_rpc/output_stream`,
         this.csrfToken,
-        callback!,
+        callback,
         (error: string) => {
           this.onError(error);
           this.dispatchEvent(new ErrorEvent(new Error(error)));
@@ -742,7 +742,7 @@ export default class HomepageClient extends EventTarget {
 
   private restartJobOutputStream() {
     if (this.jobOutputStreamId !== null && this.jobOutputStreamCallback && this.jobOutputStreamCloseCallback)
-      this.startJobOutputStream(this.jobOutputStreamId, this.jobOutputStreamCallback!, this.jobOutputStreamCloseCallback!);
+      this.startJobOutputStream(this.jobOutputStreamId, this.jobOutputStreamCallback, this.jobOutputStreamCloseCallback);
   }
 
   private restartJobResourceStream() {
@@ -776,15 +776,15 @@ export default class HomepageClient extends EventTarget {
     this.jobStatusStreamId = jobId;
     this.jobStatusStreamCallback = callback;
 
-    if (this.scheduleJobStatusStream())
-      return; // it will run later
+    if (!callback) { return; }
+    if (this.scheduleJobStatusStream()) { return; } // it will run later
 
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
       this.lastJobStatusStreamStart = Date.now();
       const stream = new HttpStream<IJobStatusUpdate>(
         `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
         this.csrfToken,
-        callback!,
+        callback,
         (error: string) => {
           this.onError(error);
           this.dispatchEvent(new ErrorEvent(new Error(error)));
@@ -873,15 +873,15 @@ export default class HomepageClient extends EventTarget {
     this.jobResourceStreamId = jobId;
     this.jobResourceStreamCallback = callback;
 
-    if (this.scheduleJobResourceStream())
-      return; // it will run later
+    if (!callback) { return; }
+    if (this.scheduleJobResourceStream()) { return; } // it will run later
 
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
       this.lastJobResourceStreamStart = Date.now();
       const stream = new HttpStream<IJobResourceUtilization>(
         `${this.rpcUrlPrefix}job_launcher_rpc/resource_utilization_stream`,
         this.csrfToken,
-        callback!,
+        callback,
         (error: string) => {
           this.onError(error);
           this.dispatchEvent(new ErrorEvent(new Error(error)));
