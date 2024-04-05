@@ -15,6 +15,8 @@ function help() {
 usage: install-vs-code-ext.sh [options]
 
 Install Posit's VS Code extension, which enables integration between VS Code and Posit Workbench.
+The VS Code binary pointed to by the exe line in vscode.conf or VSCODE_EXEC_COMMAND environment
+variable is the VS Code binary that the extension will be installed into.
 
 In normal usage, the extension that was installed with Posit Workbench is used.
 
@@ -40,7 +42,7 @@ Options
          installed with the product.
    
    -d
-         Allow VS Code to downgrade to an older extension version that the one currently installed.
+         Allow VS Code to downgrade to an older extension version than the one currently installed.
          Use in conjunction with -l and/or -f.
 
    -h
@@ -134,7 +136,7 @@ else
    cs_exe=$(grep "^[ \t]*exe" $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
    if [ -z "$cs_exe" ]; then
       # use the default; starting with Elsbeth Geranium we bundle code-server
-      cs_exe="$server_bin_dir/pwb-code-server/bin/code-server"
+      cs_exe="$server_bin_dir/code-server/bin/code-server"
    fi
    ext_dir=$(grep 'extensions-dir[= ]' $configFile | sed 's/.*\(extensions-dir[= ]\)\(.[^ ]*\).*/\2/')
    if [ ! -z "$ext_dir" ] && [ ! -d "$ext_dir" ]
@@ -186,9 +188,9 @@ else
    echo "Checking Posit Workbench extension for Code Server"
 
    # Compare installed version of code-server with the recommended version
-   latestCodeServerVersion=4.14.1
+   latestCodeServerVersion=4.22.1
    latestCodeServerMajor=4
-   latestCodeServerMinor=14
+   latestCodeServerMinor=22
    latestCodeServerPatch=1
 
    # compare installed version of code-server with the minimum required

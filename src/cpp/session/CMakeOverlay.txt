@@ -31,12 +31,11 @@ if (RSTUDIO_SERVER)
    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/vscode-session-run
            DESTINATION ${RSTUDIO_INSTALL_BIN})
 
-   # Only one or the other will be installed by the dependencies so both are optional
-   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server
-           DESTINATION ${RSTUDIO_INSTALL_BIN}
-           USE_SOURCE_PERMISSIONS
-           OPTIONAL)
+   # code-server is always installed, pwb-code-server isn't installed on centos7, so it's optional
    install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server
+           DESTINATION ${RSTUDIO_INSTALL_BIN}
+           USE_SOURCE_PERMISSIONS)
+   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server
            DESTINATION ${RSTUDIO_INSTALL_BIN}
            USE_SOURCE_PERMISSIONS
            OPTIONAL)
