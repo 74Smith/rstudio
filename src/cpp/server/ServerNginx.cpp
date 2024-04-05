@@ -436,7 +436,7 @@ Error writeNginxConfigFile()
                           "               try_files /$relFilePath =404 /$relFilePath;\n"
                           "            }\n\n"
                           "            location ~ ^/s/[0-9a-z]*/workspaces/static/?(?<relFilePath>.+)$ {\n"
-                          "               root /usr/lib/rstudio-server/www-workspaces/static/;\n"
+                          "               root " + getServerPathOption(kWorkspacesWwwPath).getAbsolutePath() + "/static/;\n"
                           "               try_files /$relFilePath =404 /$relFilePath;\n"
                           "            }\n"
                           "            # End static file section\n";
