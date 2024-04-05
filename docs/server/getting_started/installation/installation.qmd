@@ -126,12 +126,12 @@ that your evaluation license is active:
 
   :::{.callout-note collapse="true"}
   ## Using offline activation
-  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/connectivity_requirements.qmd#offline-activation).
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/license_management.html#offline-activation).
   :::
 
   :::{.callout-note collapse="true"}
   ## Using a floating license server
-  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../..//license_management/license_management.qmd#floating-licensing).
+  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/license_management.qmd#floating-licensing).
   
   For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](../../license_management/license_management.qmd).
   :::
