@@ -7,10 +7,6 @@ aliases:
 
 These instructions describe the configuration requirements and how to upgrade Posit Workbench from a [supported product version](https://posit.co/support/#supported-pro-versions) to the latest version.
 
-:::{.callout-important}
-If you are planning on changing servers or you are upgrading from an older [unsupported version](https://posit.co/support/#supported-pro-versions), please see the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
-:::
-
 -  We recommend that you upgrade to the latest version of Workbench. Please review the [Release Notes](https://www.rstudio.com/products/rstudio/release-notes/) prior to performing an upgrade.
 - These upgrade procedures are not incremental, however, you if must upgrade to a previous supported version of Workbench, select your desired version below to verify that you are not using any deprecated configurations.
 
