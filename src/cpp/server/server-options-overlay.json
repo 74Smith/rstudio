@@ -994,6 +994,18 @@
             "defaultValue": 1000,
             "isHidden": true,
             "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000."
+         },
+         {
+            "name": {"constant": "kMetricsEnabled", "value": "metrics-enabled" },
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to enable prometheus metrics collection."
+         },
+         {
+            "name": {"constant": "kMetricsPort", "value": "metrics-port" },
+            "type": "int",
+            "defaultValue": 8989,
+            "description": "Specifies the port to use for prometheus metrics collection."
          }
       ]
    }

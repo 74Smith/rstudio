@@ -1327,3 +1327,22 @@ Type: string
 Default: `auto  `
   
 
+### *userProvisioning* Settings
+
+#### **metrics-enabled** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to enable prometheus metrics collection.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **metrics-port** 
+{{< tier Workbench >}}
+  
+Specifies the port to use for prometheus metrics collection.  
+  
+Type: int  
+Default: `8989  `
+  
+

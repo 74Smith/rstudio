@@ -508,7 +508,13 @@ void Options::addOverlayOptions(
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
-      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.");
+      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.")
+      (kMetricsEnabled,
+      value<std::string>(&overlayOptions_[kMetricsEnabled])->default_value("0"),
+      "Indicates whether or not to enable prometheus metrics collection.")
+      (kMetricsPort,
+      value<std::string>(&overlayOptions_[kMetricsPort])->default_value("8989"),
+      "Specifies the port to use for prometheus metrics collection.");
 }
 
 } // namespace server

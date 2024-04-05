@@ -165,6 +165,8 @@
 #define kUserServiceProfiling                        "user-service-profiling"
 #define kUserProvisioningHomeDirRoot                 "user-homedir-path"
 #define kUserProvisioningStartUid                    "user-provisioning-start-uid"
+#define kMetricsEnabled                              "metrics-enabled"
+#define kMetricsPort                                 "metrics-port"
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kLicenseTypeLocal                            "local"
