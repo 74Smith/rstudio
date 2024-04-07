@@ -107,10 +107,10 @@ void proxyFailed(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                  boost::shared_ptr<core::http::Request> pRequest)
 {
    http::Response response;
-   LOG_DEBUG_MESSAGE("Proxy request to load balanced node failed: " + pRequest->uri());
+   LOG_DEBUG_MESSAGE("Proxy request to load balanced node failed: " + pRequest->debugInfo());
 
    response.setError(http::status::BadGateway,
-                     "Unable to reach RStudio Server: " + pRequest->uri());
+                     "Unable to reach RStudio Server: " + pRequest->debugInfo());
    ptrConnection->writeResponse(response);
 }
 
@@ -118,7 +118,7 @@ void proxyRejected(boost::shared_ptr<core::http::AsyncConnection> ptrConnection,
                  boost::shared_ptr<core::http::Request> pRequest)
 {
    http::Response response;
-   LOG_DEBUG_MESSAGE("Proxy request to load balanced node rejected - stale cached endpoint on sender: " + pRequest->uri());
+   LOG_DEBUG_MESSAGE("Proxy request to load balanced node rejected - stale cached endpoint on sender: " + pRequest->debugInfo());
 
    response.setError(kProxyRejectStatusCode, "Session not on this node");
    ptrConnection->writeResponse(response);
@@ -149,7 +149,7 @@ void handleSelectNodes(
                first = false;
          }
 
-         LOG_DEBUG_MESSAGE("Start new session with node list: " + nodesOut.str() + " for: " + pRequest->uri());
+         LOG_DEBUG_MESSAGE("Start new session with node list: " + nodesOut.str() + " for: " + pRequest->debugInfo());
       }
 
       SessionProxy::start(nodes,
@@ -165,7 +165,7 @@ void handleSelectNodes(
    else
    {
       DIAGNOSTICS("Unable to find any nodes to proxy to",
-                  pRequest->uri());
+                  pRequest->debugInfo());
 
       proxyFailed(ptrConnection, pRequest);
    }
@@ -188,7 +188,7 @@ void existingSessionFailed(
       boost::shared_ptr<core::http::Request> pRequest)
 {
    DIAGNOSTICS("Unable to locate session - checking node status for new session start",
-               pRequest->uri(),
+               pRequest->debugInfo(),
                context);
 
    // discover the current status of all of the nodes
@@ -229,7 +229,7 @@ void jobLauncherProxyRejected(
    }
    else
    {
-      LOG_ERROR_MESSAGE("Proxy to rserver cluster member rejecting proxy request " + pRequest->uri() + ": " + nodeDebug);
+      LOG_ERROR_MESSAGE("Proxy to rserver cluster member rejecting proxy request " + pRequest->debugInfo() + ": " + nodeDebug);
       proxyFailed(ptrConnection, pRequest);
    }
 }
@@ -292,7 +292,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
             std::vector<Node> nodes;
             if (jobInfo.endpoints.size() == 0)
             {
-                LOG_ERROR_MESSAGE("No endpoints found for job launcher session - rejecting request: " + pRequest->uri());
+                LOG_ERROR_MESSAGE("No endpoints found for job launcher session - rejecting request: " + pRequest->debugInfo());
                 proxyFailed(ptrConnection, pRequest);
                 return;
             }
@@ -318,7 +318,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
                }
                nodeDebug = (isLocalNode ? "loopback request to this node: " : "remote node job endpoint: ") + jobNode.host;
 
-               LOG_DEBUG_MESSAGE("Proxying job launcher session for a " + nodeDebug + " with uri: " + pRequest->uri());
+               LOG_DEBUG_MESSAGE("Proxying job launcher session for a " + nodeDebug + " with uri: " + pRequest->debugInfo());
             }
             else
             {
@@ -327,7 +327,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
 
                nodeDebug = "loopback proxy for non-cluster jobEndpoint: " + jobInfo.endpoints.front().host;
 
-               LOG_DEBUG_MESSAGE("Using " + nodeDebug + " for: " + pRequest->uri());
+               LOG_DEBUG_MESSAGE("Using " + nodeDebug + " for: " + pRequest->debugInfo());
             }
 
             // Proxy the request to the server node that is running the job
@@ -357,7 +357,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
             newError.addProperty("description", "Unable to get job endpoints for load balancer proxy");
             LOG_ERROR(newError);
             proxyFailed(ptrConnection, pRequest);
-         }, "load balancing proxy filter for: " + pRequest->uri());
+         }, "load balancing proxy filter for: " + pRequest->debugInfo());
 
        return true;
    }
@@ -365,7 +365,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
    // handle the request if proxied from another rserver in the cluster
    if (alreadyProxied)
    {
-      LOG_DEBUG_MESSAGE("Not proxying previously proxied request: " + pRequest->uri());
+      LOG_DEBUG_MESSAGE("Load balancing filter: local processing of previously balanced request: " + pRequest->debugInfo());
       return false;
    }
 
@@ -383,7 +383,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
          hostNode = std::string();
       }
       else
-         LOG_DEBUG_MESSAGE("Load balancing - explicit proxy of request: " + pRequest->uri() + ": to hostNode: " + hostNode);
+         LOG_DEBUG_MESSAGE("Load balancing - explicit proxy of request: " + pRequest->debugInfo() + ": to hostNode: " + hostNode);
    }
 
    bool fromCookie = false;
@@ -395,9 +395,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
       fromCookie = !route.empty();
 
       if (fromCookie)
-         LOG_DEBUG_MESSAGE("Load balancer route cookie: " + pRequest->uri() + ": " + route.host);
-      else
-         LOG_DEBUG_MESSAGE("Load balancer no route");
+         LOG_DEBUG_MESSAGE("Load balancer using route cookie: " + pRequest->debugInfo() + ": " + route.host);
 
       // get the list of nodes (with route ordered first)
       nodes = config().onlineNodes(true, route);
@@ -428,7 +426,7 @@ bool loadBalancerProxyFilter(boost::shared_ptr<core::http::AsyncConnection> ptrC
          }
       }
 
-      LOG_DEBUG_MESSAGE("Start load balanced proxy with node list: " + nodesOut.str() + " for: " + pRequest->uri());
+      LOG_DEBUG_MESSAGE("Start load balanced proxy with node list: " + nodesOut.str() + " for: " + pRequest->debugInfo());
    }
 
 
@@ -561,7 +559,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
 {
    if (jobInfo.endpoints.size() == 0)
    {
-      LOG_ERROR_MESSAGE("No endpoints found for proxy rpc request: " + pRequest->uri() + " for session: " + sessionId);
+      LOG_ERROR_MESSAGE("No endpoints found for proxy rpc request: " + pRequest->debugInfo() + " for session: " + sessionId);
       onError(systemError(boost::system::errc::connection_refused, ERROR_LOCATION));
       return;
    }
@@ -571,7 +569,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
    Node jobNode;
    //std::vector<Node> nodes;
 
-   LOG_DEBUG_MESSAGE("In onJobInfo for proxySessionRpc for: " + pRequest->uri() + " alreadyProxied: " + std::to_string(alreadyProxied));
+   LOG_DEBUG_MESSAGE("In onJobInfo for proxySessionRpc for: " + pRequest->debugInfo() + " alreadyProxied: " + std::to_string(alreadyProxied));
 
    if (config().findNodeForJobEndpoint(jobInfo, &jobNode))
    {
@@ -595,7 +593,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
       }
       nodeDebug = (isLocalNode ? "loopback request to this node: " : "remote node job endpoint: ") + jobNode.host;
 
-      LOG_DEBUG_MESSAGE("Proxying session rpc request for a " + nodeDebug + " with uri: " + pRequest->uri());
+      LOG_DEBUG_MESSAGE("Proxying session rpc request for a " + nodeDebug + " with uri: " + pRequest->debugInfo());
    }
    else
    {
@@ -604,7 +602,7 @@ void onJobInfoProxySessionRpc(const session_proxy::overlay::SessionJobInfo& jobI
 
       nodeDebug = "loopback proxy for non-cluster jobEndpoint: " + jobInfo.endpoints.front().host;
 
-      LOG_DEBUG_MESSAGE("Proxy session rpc: " + nodeDebug + " for: " + pRequest->uri());
+      LOG_DEBUG_MESSAGE("Proxy session rpc: " + nodeDebug + " for: " + pRequest->debugInfo());
    }
 
    // Proxy the request to the server node that is running the job
@@ -671,11 +669,11 @@ bool proxySessionRpcRequest(boost::shared_ptr<http::Request> pRequest,
    std::string via = pRequest->headerValue(kViaHeader);
    bool alreadyProxied = boost::algorithm::contains(via, kViaHeaderValue);
 
-   LOG_DEBUG_MESSAGE("In proxySessionRpcRequest for: " + sessionId + " proxied: " + std::to_string(alreadyProxied) + " for: " + pRequest->uri());
+   LOG_DEBUG_MESSAGE("In proxySessionRpcRequest for: " + sessionId + " proxied: " + std::to_string(alreadyProxied) + " for: " + pRequest->debugInfo());
 
    session_proxy::overlay::getLauncherSessionJobInfo(sessionId, username,
                boost::bind(onJobInfoProxySessionRpc, _1, _2, pRequest, alreadyProxied, sessionId, username, onResponse, onError),
-               onError, "proxySessionRpcRequest for: " + pRequest->uri());
+               onError, "proxySessionRpcRequest for: " + pRequest->debugInfo());
 
    return true;
 }
@@ -761,7 +759,7 @@ bool verifyRequest(const http::Request* pRequest, boost::shared_ptr<http::Respon
       start = matches[0].second;
    }
    LOG_ERROR_MESSAGE("Attempt to validate request with Forwarded header: " + originator + " to " +
-                     pRequest->uri() + " failed. The request's IP could not be verified." );
+                     pRequest->debugInfo() + " failed. The request's IP could not be verified." );
    unauthorizedNode(pResponse);
 
    return false;
@@ -887,6 +885,19 @@ bool reloadConfiguration()
    return !static_cast<bool>(error);
 }
 
+json::Array nodeListToJson(std::vector<Node> nodes, const std::string& protocol)
+{
+   json::Array jsonNodes;
+
+   for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
+   {
+      json::Object node = nodeAsJson(*it);
+      node["protocol"] = protocol;
+      jsonNodes.push_back(node);
+   }
+   return jsonNodes;
+}
+
 json::Array getAllNodes()
 {
    json::Array jsonNodes;
@@ -909,15 +920,10 @@ json::Array getAllNodes()
       if (error)
          LOG_ERROR(error);
 
-      std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
+       std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
+       std::string protocol = cluster.getProtocolAsString();
 
-      std::string protocol = cluster.getProtocolAsString();
-      for (std::vector<Node>::iterator it = nodes.begin(); it != nodes.end(); it++)
-      {
-         json::Object node = nodeAsJson(*it);
-         node["protocol"] = protocol;
-         jsonNodes.push_back(node);
-      }
+       jsonNodes = nodeListToJson(nodes, protocol);
    }
    return jsonNodes;
 }

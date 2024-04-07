@@ -210,7 +210,10 @@ LicenseState parseLicenseState(const std::string& output)
    json::Object statusJson;
    Error error = validateSignedMessage(output, &statusJson);
    if (error)
+   {
+      LOG_ERROR(error);
       return LicenseState::expired();
+   }
 
    // read licensee if it exists; this doesn't exist for all license types so its omission is not an
    // error

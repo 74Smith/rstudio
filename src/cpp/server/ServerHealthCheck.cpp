@@ -142,7 +142,10 @@ void writeResponse(const std::string& healthCheckTemplate,
    bool allowProductUsage = server::activation::allowProductUsage();
    vars["license-allow-product-usage"] = allowProductUsage ? "1" : "0";
    if (!allowProductUsage)
+   {
+      LOG_ERROR_MESSAGE("Health-check returning 500 error due to licensing problem: allowProductUsage = false");
       pResponse->setStatusCode(http::status::InternalServerError);
+   }
 
    // session info
    size_t numSessions = 0;
@@ -235,6 +238,7 @@ void updateIdleTime(size_t sessionCount)
       }
    }
    END_LOCK_MUTEX
+   LOG_DEBUG_MESSAGE("Health check finished with: " + std::to_string(sessionCount) + " active sessions");
 }
 
 // invoked every 10s; count the number of sessions and record the time at which
@@ -256,10 +260,12 @@ bool pollIdleSessions()
          updateIdleTime(0);
       };
 
+      LOG_DEBUG_MESSAGE("Health check start - getting job launcher sessions");
       job_launcher::getLauncherSessions("*", {"Status"}, {"Pending", "Running"}, onComplete, onError);
    }
    else
    {
+      LOG_DEBUG_MESSAGE("Health check start - getting local sessions");
       updateIdleTime(monitor::metrics::getActiveSessions().size());
    }
 
