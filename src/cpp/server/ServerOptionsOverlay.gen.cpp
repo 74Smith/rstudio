@@ -75,6 +75,9 @@ void Options::addOverlayOptions(
       (kServerNginxStaticDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxStaticDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.static.conf").getAbsolutePath()),
       "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.")
+      (kServerNginxMetricsDirectivesPathOption,
+      value<std::string>(&overlayOptions_[kServerNginxMetricsDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.metrics-server.conf").getAbsolutePath()),
+      "Specifies the path to custom nginx metrics server directives.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")

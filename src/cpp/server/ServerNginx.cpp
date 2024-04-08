@@ -220,16 +220,16 @@ Error writeNginxConfigFile()
       {
          std::ostringstream ostr;
          ostr << "server {" << std::endl
-                 << "   listen " << options.wwwAddress() << ":80;" << std::endl
-                 << "   return 308 https://$host$request_uri;" << std::endl
-                 << "}";
+                 << indent << "listen " << options.wwwAddress() << ":80;" << std::endl
+                 << indent << "return 308 https://$host$request_uri;" << std::endl
+                 << "    }";
          vars["ssl-redirect-http"] = ostr.str();
       }
 
       std::ostringstream ostr;
       ostr << "ssl_protocols " << getServerStringOption(kSslProtocols)
            << ";" << std::endl
-           << "ssl_certificate " << getServerPathOption(kSslCertificate)
+           << indent << "ssl_certificate " << getServerPathOption(kSslCertificate)
            << ";" << std::endl
            << indent << "ssl_certificate_key "
            << getServerPathOption(kSslCertificateKey)
@@ -244,7 +244,7 @@ Error writeNginxConfigFile()
       // Turn on HSTS if desired (ensures no HTTP access)
       if (getServerBoolOption(kSslHsts))
       {
-         headers << "add_header Strict-Transport-Security \"max-age="
+         headers << indent << "add_header Strict-Transport-Security \"max-age="
                  << getServerStringOption(kSslHstsMaxAge);
          if (getServerBoolOption(kSslHstsIncludeSubdomains))
          {
@@ -336,11 +336,13 @@ Error writeNginxConfigFile()
    FilePath siteDirectivesFile = getServerPathOption(kServerNginxSiteDirectivesPathOption);
    FilePath workerConnectionsFile = getServerPathOption(kServerNginxWorkerConnectionsPathOption);
    FilePath staticDirectivesFile = getServerPathOption(kServerNginxStaticDirectivesPathOption);
+   FilePath metricsServerFile = getServerPathOption(kServerNginxMetricsDirectivesPathOption);
 
    vars["http-directives"] = "";
    vars["server-directives"] = "";
    vars["site-directives"] = "";
    vars["worker-connections"] = "worker_processes 1;\n\nworker_rlimit_nofile 4096;\n\nevents {\n    worker_connections  2048;\n}";
+   vars["metrics-server"] = "";
 
    if (httpDirectivesFile.exists())
    {
@@ -384,6 +386,41 @@ Error writeNginxConfigFile()
          LOG_ERROR(error);
       else
          vars["worker-connections"] = workerConnections;
+   }
+
+   if (getServerBoolOption(kMetricsEnabled))
+   {
+      if (metricsServerFile.exists())
+      {
+         std::string metricsServer;
+         error = core::readStringFromFile(metricsServerFile,
+                                          &metricsServer);
+         if (error)
+            LOG_ERROR(error);
+         else
+            vars["metrics-server"] = metricsServer;
+      }
+      else
+      {
+         std::string metricsPort = std::to_string(getServerIntOption(kMetricsPort, 8989));
+
+         std::string metricsServer = "server {\n"
+                                    "        listen " + options.wwwAddress() + ":" + metricsPort + (sslEnabled ? " ssl" : "") + ";\n\n"
+                                    "        " + vars["ssl-directives"] + "\n"
+                                    "        location ^~ /metrics {\n"
+                                    "            proxy_pass " + vars["rserver-socket"] + "metrics/;\n"
+                                    "            proxy_set_header Host $http_host;\n" 
+                                    "            " + vars["headers"] + "\n"
+                                    "            proxy_redirect " + vars["rserver-socket"] + "metrics/ $scheme://$host:" + metricsPort + "/metrics/;\n"
+                                    "            proxy_http_version 1.1;\n"
+                                    "            proxy_set_header Upgrade $http_upgrade;\n"
+                                    "            proxy_set_header Connection $connection_upgrade;\n"
+                                    "            proxy_read_timeout 20d;\n"
+                                    "        }\n"
+                                    "    }\n";
+
+         vars["metrics-server"] = metricsServer;
+      }
    }
 
    bool staticDirectivesSet = false;

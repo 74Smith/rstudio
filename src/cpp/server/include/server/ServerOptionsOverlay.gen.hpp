@@ -45,6 +45,7 @@
 #define kServerNginxSiteDirectivesPathOption         "server-nginx-site-directives-path"
 #define kServerNginxWorkerConnectionsPathOption      "server-nginx-worker-connections-path"
 #define kServerNginxStaticDirectivesPathOption       "server-nginx-static-directives-path"
+#define kServerNginxMetricsDirectivesPathOption      "server-nginx-metrics-directives-path"
 #define kServerUpstreamVersionPathOption             "server-upstream-version-path"
 #define kServerHealthCheckEnabled                    "server-health-check-enabled"
 #define kServerLicenseManagerPath                    "server-license-manager-path"

@@ -109,6 +109,12 @@
             "description": "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces."
          },
          {
+            "name": {"constant": "kServerNginxMetricsDirectivesPathOption", "value": "server-nginx-metrics-directives-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.metrics-server.conf\").getAbsolutePath()",  "description": "The first nginx.metrics-server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.metrics-server.conf if no XDG_CONFIG_DIRS are specified."},
+            "description": "Specifies the path to custom nginx metrics server directives."
+         },
+         {
             "name": {"constant": "kServerUpstreamVersionPathOption", "value": "server-upstream-version-path"},
             "type": "string",
             "defaultValue": "UPSTREAM_VERSION",
