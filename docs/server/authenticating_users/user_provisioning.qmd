@@ -18,9 +18,7 @@ Workbench currently supports the following IdPs for user provisioning. Support f
 #### Prerequisites
 
 - Single Sign-On (SSO) must be configured in Workbench. Reference the [OpenID Connect Authentication](./openid_connect_authentication.qmd) or the [SAML Single Sign-On (SSO) Authentication](./saml_sso.qmd) sections of this guide for more information.
-<!-- TODO: I think we removed PAM sessions as a hard requirement, but did still want to document it "best practices" (?). Should these items be moved out of the prerequesits section? -->
-- PAM sessions must be enabled in Workbench in most cases. See the [PAM Sessions & Kerberos](../access_and_security/pam_sessions.qmd) section of this guide for more information on how Workbench can be configured to use PAM sessions.
-- The PAM module `pam_mkhomedir` must be installed and configured in the system. This module is used to create user home directories on the fly when a user logs in for the first time. See the [pam_mkhomedir](#pam_mkhomedir) section below for more information.
+- A mechanism for provisioning user home directories must be configured in the system. See the [Home directories](#home-directories) section below for more information.
 - Workbench, or an external proxy in front of Workbench, must be configured to use HTTPS with a Certificate Authority (CA) signed certificate. See the [Running with a Proxy](../access_and_security/running_with_a_proxy.qmd) section of this guide for more information on how to configure Workbench to use a proxy, and the [Set Up SSL](../hardening/set_up_ssl.qmd) section of this guide for more information on how to configure Workbench to use HTTPS.
 
 #### How it works
@@ -92,23 +90,9 @@ After setting this option and restarting Workbench, new users will be provisione
 
 The minimum supported value for this configuration option is `1000`.
 
-###### Root home directory
-
-For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories will be created. This option is only used when the configuration option `user-auto-provisioning-enabled` is enabled.
-
-```{.ini filename="rserver.conf"}
-user-homedir-path=/mnt/home
-```
-
 ##### workbench-nss.conf
 
-The NSS module requires a configuration file to be created at `/etc/rstudio/workbench-nss.conf`. This file must contain the following configuration option:
-
-```{.ini filename="workbench-nss.conf"}
-server-address=https://<workbench-hostname>
-```
-
-This configuration option specifies the URL of the Workbench server. The NSS module uses this URL to query the Workbench SCIM API. This file must be created on all nodes that require the use of the NSS library for accessing user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception to this is sessions running in containerized environments, as these sessions should be making use of the `launcher-sessions-create-container-user` option.
+Workbench will automatically generate the `workbench-nss.conf` configuration file required by the NSS module at `etc/rstudio/workbench-nss.conf`. This file must be created on all nodes that require the use of the NSS library for accessing user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception to this is sessions running in containerized environments, as these sessions should make use of the `launcher-sessions-create-container-user` option.
 
 ::: {.callout-note}
 The Workbench NSS module does not adhere to environment variables such as `XDG_CONFIG_DIRS` and `RSTUDIO_CONFIG_DIR`. This means that the configuration file must be created at `/etc/rstudio/workbench-nss.conf` and cannot be created anywhere else on the system.
@@ -122,15 +106,17 @@ XDG_CONFIG_DIRS=/etc:/shared/etc
 That way shared configuration files can be placed in `/shared/etc/rstudio` and `workbench-nss.conf`can be placed in `/etc/rstudio`.
 :::
 
-##### pam_mkhomedir
+This file may contain the following configuration options:
 
-The PAM module `pam_mkhomedir` must be installed and configured in the system. This module is used to create user home directories on the fly when a user logs in for the first time. Reference [pam_mkhomedir(8) - Linux man page](https://linux.die.net/man/8/pam_mkhomedir) for additonal information on this module.
-
-The following configuration must be added to the PAM profile that is used by Workbench users:
-
-```{.ini}
-session required pam_mkhomedir.so skel=/etc/skel umask=0022
+```{.ini filename="workbench-nss.conf"}
+server-address=https://<workbench-hostname>
+admin-token-path=/etc/rstudio/admin-token
+user-token-path=/etc/rstudio/user-token
 ```
+
+The `server-address` configuration option specifies the URL of the Workbench server that the NSS module will use to query the Workbench SCIM API. When generating the `workbench-nss.conf` file, Workbench will automatically set this option to the value from `launcher-sessions-callback-address` in `etc/rstudio/rserver.conf`.
+
+The `admin-token-path` and `user-token-path` options specify the locations of the authentication tokens used by the NSS module. When generating the `workbench-nss.conf` file, Workbench will automatically set these options to their default locations of `/etc/rstudio/admin-token` and `etc/rstudio/user-token`. For more information on these tokens, see the [NSS tokens](#nss-tokens) section below.
 
 ##### nsswitch.conf
 
@@ -167,6 +153,68 @@ You may also wish to make sure the `pam_oddjob_mkhomedir` module is present and 
 ```{.bash filename="terminal"}
 $ systemctl enable --now oddjobd.service
 ```
+
+##### Home directories
+
+Workbench user provisioning requires a mechanism for creating user home directories to be configured on the system. There are various ways to create home directories for users. One suggested method is to use the PAM module `pam_mkhomedir`.
+
+The `pam_mkhomedir` module can be used to create user home directories on the fly when a user logs in for the first time. It must be installed and configured in the system. Reference [pam_mkhomedir(8) - Linux man page](https://linux.die.net/man/8/pam_mkhomedir) for additonal information on this module.
+
+The following configuration must be added to the PAM profile that is used by Workbench users:
+
+```{.ini}
+session required pam_mkhomedir.so skel=/etc/skel umask=0022
+```
+
+PAM sessions must be enabled in Workbench in order to use this module in most cases. See the [PAM Sessions & Kerberos](../access_and_security/pam_sessions.qmd) section of this guide for more information on how Workbench can be configured to use PAM sessions.
+
+###### Root home directory
+
+For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories will be created. This option is only used when the configuration option `user-auto-provisioning-enabled` is enabled.
+
+```{.ini filename="rserver.conf"}
+user-homedir-path=/mnt/home
+```
+
+##### NSS tokens
+
+The NSS module requires two tokens to be generated and installed on the system. These tokens are used by the NSS module to authenticate requests to the Workbench SCIM API. When user provisioning is enabled, Workbench automatically generates these tokens on startup and installs them on the system. By default, the tokens are installed to `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. See the [Custom token paths](#custom-token-paths) section below for information on how to configure these paths.
+
+The admin token is used by the NSS module when the process that loaded the module is running effectively as the root user. The user token is used by the NSS module when the process that loaded the module is not running effectively as the root user. This controls access to the user's shadow entry.
+
+###### Custom token paths
+
+By default, the NSS module will look for the admin and user tokens in `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. If you wish to use a different location for these tokens, for instance to share them across multiple nodes, you can specify the token paths in the file `/etc/rstudio/workbench-nss.conf`:
+
+```{.ini filename="workbench-nss.conf"}
+server-address=https://<workbench-hostname>
+admin-token-path=/mnt/shared/admin-token
+user-token-path=/mnt/shared/user-token
+```
+
+##### Workbench session components for Slurm compute nodes
+
+If you are using Slurm compute nodes with Workbench, you must install and configure the NSS module on the compute nodes. This is required so that the NSS module can be used by the session components to retrieve user information.
+
+1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems.
+
+```{.bash filename="terminal"}
+$ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
+```
+
+2. Configure `pwb` as a NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:
+
+```{.ini filename="nsswitch.conf"}
+passwd:         files systemd pwb
+group:          files systemd pwb
+shadow:         files pwb
+```
+
+On RHEL systems, see the [nsswitch.conf](#nsswitch.conf) section above for more information on how to configure the NSS module.
+
+3. Create the `/etc/rstudio/workbench-nss.conf` file. See the [workbench-nss.conf](#workbench-nss.conf) section above for more information on how to configure this file.
+
+#### Integrating with your Identity Provider
 
 ##### Okta
 
@@ -231,43 +279,6 @@ Workbench supports the following custom fields in Okta:
 
 These fields can be added to the Okta user profile and set to the desired values when assigning users to the Workbench application in Okta. See the [Add custom attributes to an Okta user profile](https://help.okta.com/en-us/content/topics/users-groups-profiles/usgp-add-custom-user-attributes.htm) section of Okta's documentation for more information on adding custom user attributes in Okta.
 
-##### NSS tokens
-
-The NSS module requires two tokens to be generated and installed on the system. These tokens are used by the NSS module to authenticate requests to the Workbench SCIM API. When user provisioning is enabled, Workbench automatically generates these tokens on startup and installs them on the system. By default, the tokens are installed to `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. See the [Custom token paths](#custom-token-paths) section below for information on how to configure these paths. See the [Managing Tokens](#managing-tokens) section below for more information on managing Workbench user service tokens.
-
-The admin token is used by the NSS module when the process that loaded the module is running effectively as the root user. The user token is used by the NSS module when the process that loaded the module is not running effectively as the root user. This controls access to the user's shadow entry.
-
-###### Custom token paths
-
-By default, the NSS module will look for the admin and user tokens in `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. If you wish to use a different location for these tokens, for instance to share them across multiple nodes, you can specify the token paths in the file `/etc/rstudio/workbench-nss.conf`:
-
-```{.ini filename="workbench-nss.conf"}
-server-address=https://<workbench-hostname>
-admin-token-path=/mnt/shared/admin-token
-user-token-path=/mnt/shared/user-token
-```
-
-##### Workbench session components for Slurm compute nodes
-
-If you are using Slurm compute nodes with Workbench, you must install and configure the NSS module on the compute nodes. This is required so that the NSS module can be used by the session components to retrieve user information.
-
-1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems.
-
-```{.bash filename="terminal"}
-$ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
-```
-
-2. Configure `pwb` as a NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:
-
-```{.ini filename="nsswitch.conf"}
-passwd:         files systemd pwb
-group:          files systemd pwb
-shadow:         files pwb
-```
-
-On RHEL systems, see the [nsswitch.conf](#nsswitch.conf) section above for more information on how to configure the NSS module.
-
-3. Create the `/etc/rstudio/workbench-nss.conf` file. See the [workbench-nss.conf](#workbench-nss.conf) section above for more information on how to configure this file.
 
 #### Managing tokens
 
