@@ -18,15 +18,19 @@ setupEnvironment() {
       jupyterPath=$(setJupyterExecutable)
    fi
 
+   # set jupyterlab global variables
    local versionOutput
    versionOutput="$("$${EMPTY}{jupyterPath}" lab --version 2>&1)"
 
    if [[ "$(echo "$versionOutput" | cut -d. -f1)" -ge 4 ]]; then
       export JLAB_EXT_NAME="pwb_jupyterlab"
-      export JLAB_EXT_VERSION="0.1"
+      export JLAB_EXT_VERSION="1.0"
    else
       export JLAB_EXT_NAME="workbench_jupyterlab"
       export JLAB_EXT_VERSION="1.1"
    fi
    export JLAB_EXT_VERSION_STRING="$${EMPTY}{JLAB_EXT_NAME}~=$${EMPTY}{JLAB_EXT_VERSION}"
+
+   # set jupyter notebook global variables
+   export JNOTEBOOK_VERSION="$("$${EMPTY}{jupyterPath}" notebook --version 2>&1)"
 }

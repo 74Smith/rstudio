@@ -80,9 +80,10 @@ class ImageControl extends LauncherControl {
          this.select.add(def);
       }
 
+      const lastUsedInImages = !!this.images.find(i => i.image === this.lastUsedImage);
+
       // If the last-used image was a custom one, we add it to the list.
-      if (this.lastUsedImage !== undefined && this.allowUnknown &&
-          !this.images.find(i => i.image === this.lastUsedImage)) {
+      if (this.lastUsedImage !== undefined && this.allowUnknown && !lastUsedInImages) {
          const image: Image = { image: this.lastUsedImage, workbenches: new Map() };
          this.images.push(image);
       }
@@ -137,7 +138,7 @@ class ImageControl extends LauncherControl {
                option.selected = true;
             }
             if (image === this.defaultImage) {
-               option.selected = this.lastUsedImage === undefined;
+               option.selected = option.selected || !lastUsedInImages;
                option.text += " (default)";   // Indicate the default
                optgroup.insertBefore(option, optgroup.firstElementChild);
             } else {

@@ -18,14 +18,13 @@ import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
       buffer += chunk.toString('utf8') 
     })
     proc.on('close', () => {
-      // if the buffer is not valid json, don't return anything
       const result = JSON.parse(buffer)
       if ('error' in result) {
         console.error(`error scanning ${project.name}: ${result.error}`)
       } else {
         console.info(`scanned: "${project.name}"`)
-        resolve(result)
       }
+      resolve(result)
     })
   })))
 
@@ -37,6 +36,7 @@ import { rootPath, FILTERED_DEPENDENCIES, checkForSnyk } from './preflight'
     if (typeof result['vulnerabilities'] === 'undefined') {
       console.error('invalid format')
       console.error(result)
+      continue
     }
 
     const vulnCount = result['vulnerabilities'].length

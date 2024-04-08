@@ -78,7 +78,7 @@ $ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## Debian
+## Ubuntu
 ###### Ubuntu 22 / Debian 12
 ```bash
 $ sudo apt-get install gdebi-core
@@ -86,7 +86,7 @@ $ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{<
 $ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
-## Ubuntu 20 / Debian 11
+###### Ubuntu 20 / Debian 11
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
@@ -126,12 +126,12 @@ that your evaluation license is active:
 
   :::{.callout-note collapse="true"}
   ## Using offline activation
-  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/connectivity_requirements.qmd#offline-activation).
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/license_management.html#offline-activation).
   :::
 
   :::{.callout-note collapse="true"}
   ## Using a floating license server
-  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/floating_licensing.qmd).
+  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/license_management.qmd#floating-licensing).
   
   For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](../../license_management/license_management.qmd).
   :::

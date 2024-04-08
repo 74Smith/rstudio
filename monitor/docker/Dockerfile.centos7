@@ -21,8 +21,7 @@ RUN yum install -y \
     sudo \
     which \
     wget \
-    zlib-devel \
-    libuser-devel
+    zlib-devel
 
 # add scl repo and install additional dependencies
 RUN yum install -y \

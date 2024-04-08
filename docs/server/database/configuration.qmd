@@ -100,6 +100,21 @@ hostssl all            all            0.0.0.0/0                cert  map=posit-w
 
 For more information, see the [PostgreSQL User Name Maps documentation](https://www.postgresql.org/docs/current/auth-username-maps.html).
 
+#### Environment Variables
+
+For better integration with external secret management tools, the PostgreSQL password can be set in an environment variable instead:
+
+```ini
+WORKBENCH_POSTGRES_PASSWORD=test
+
+# Or, to read the password from a file on startup:
+WORKBENCH_POSTGRES_PASSWORD_FILE=/run/secrets/test
+```
+
+Environment variables take precedence over any settings in the `database.conf` file, and `WORKBENCH_POSTGRES_PASSWORD` takes precedence over `WORKBENCH_POSTGRES_PASSWORD_FILE` when both are set.
+
+See [Core Administrative Tasks](../server-management/core_administrative_tasks.qmd) for more information on setting environment variables.
+
 #### Schemas
 
 If you need to, you can tell Posit Workbench to restrict itself to keeping its tables within a specific schema. You control this by giving PostgreSQL a search path as part of the URL by adding `options=-csearch_path=<schema-name>` to the `connection-uri`. If it's the only item you're adding, separate it from the rest of the URL with ? (just like the sslmode item above). Otherwise, separate it from other items with '&'.

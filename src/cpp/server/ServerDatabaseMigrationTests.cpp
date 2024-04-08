@@ -19,6 +19,7 @@ namespace overlay {
     void overlayDatasetPath(std::map<DatasetVersion, std::map<DatasetType, std::string>>& datasetPath);
 }
 
+namespace tests {
 // When additional datasets are made available the following pieces
 // need to be updated: Add a DatasetVersion value to the enum in
 // ServerDatabaseDataset.hpp. Then add a version entry to the datasetPath,
@@ -301,6 +302,7 @@ TEST_CASE("Upgrading Postgres Database", "[database][integration][upgrade][.post
     }
 }
 
+} // namespace tests
 } // namespace db
 } // namespace server
 } // namespace rstudio

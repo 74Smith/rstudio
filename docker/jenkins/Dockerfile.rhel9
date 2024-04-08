@@ -41,7 +41,6 @@ RUN dnf install -y \
     libjpeg-turbo-devel \
     libpng-devel \
     libtiff-devel \
-    libuser-devel \
     libuuid-devel \
     llvm-devel \
     lsof \

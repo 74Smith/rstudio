@@ -51,7 +51,8 @@ public:
       isValid_(true),
       versionMajor_(major),
       versionMinor_(minor),
-      versionPatch_(patch)
+      versionPatch_(patch),
+      pwbCodeServer_(false)
    {
    }
 
@@ -74,11 +75,14 @@ public:
    int versionMajor() const { return versionMajor_; }
    int versionMinor() const { return versionMinor_; }
    int versionPatch() const { return versionPatch_; }
+   bool isPWBCodeServer() const { return pwbCodeServer_; }
 
    // helpers returning values that differ based on code-server version
    std::string authKeyCookieName() const;
    std::string disableUpdateSwitch() const;
    bool disableSSL() const;
+
+   std::string codeServerName() const { return isPWBCodeServer() ? "PWB code server" : "code server"; }
 
 private:
    void initialize(const CodeServerVersionInfo& info);
@@ -89,6 +93,7 @@ private:
    int versionMajor_;
    int versionMinor_;
    int versionPatch_;
+   bool pwbCodeServer_ = false;
 };
 
 core::system::Options vscodeOptions();
@@ -104,6 +109,8 @@ core::Error sessionPassword(const std::string& sessionId,
 bool validInstallation();
 
 CodeServerVersion codeServerVersion();
+
+std::string vscodeCookieName();
 
 core::Error initialize();
 

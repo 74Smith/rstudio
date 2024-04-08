@@ -32,7 +32,6 @@ RUN apt-get update && \
     uuid-dev \
     wget \
     zlib1g-dev \
-    libuser1-dev \
     libglib2.0-dev
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)

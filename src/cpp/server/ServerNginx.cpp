@@ -335,6 +335,7 @@ Error writeNginxConfigFile()
    FilePath serverDirectivesFile = getServerPathOption(kServerNginxServerDirectivesPathOption);
    FilePath siteDirectivesFile = getServerPathOption(kServerNginxSiteDirectivesPathOption);
    FilePath workerConnectionsFile = getServerPathOption(kServerNginxWorkerConnectionsPathOption);
+   FilePath staticDirectivesFile = getServerPathOption(kServerNginxStaticDirectivesPathOption);
 
    vars["http-directives"] = "";
    vars["server-directives"] = "";
@@ -383,6 +384,64 @@ Error writeNginxConfigFile()
          LOG_ERROR(error);
       else
          vars["worker-connections"] = workerConnections;
+   }
+
+   bool staticDirectivesSet = false;
+   if (staticDirectivesFile.exists())
+   {
+      std::string staticDirectives;
+      error = core::readStringFromFile(staticDirectivesFile, &staticDirectives);
+      if (error)
+         LOG_ERROR(error);
+      else
+      {
+         vars["static-directives"] = staticDirectives;
+         staticDirectivesSet = true;
+      }
+   }
+
+   // Generate nginx conf for directly serving static assets
+   if (!staticDirectivesSet)
+   {
+      const char* wwwPaths[] = {"images", "fonts", "css", "rstudio"};
+      std::string staticDirectives = "            # Begin section for serving static files by nginx. Override with nginx.static.conf\n"
+                                     "            location ~ ^/rstudio/rstudio.nocache.js$ {\n"
+                                     "               root " + options.wwwLocalPath() + "/rstudio/;\n"
+                                     "               add_header Pragma no-cache;\n"
+                                     "               add_header Cache-Control \"no-cache, no-store, max-age=0, must-revalidate\";\n"
+                                     "               try_files /rstudio.nocache.js =404 /rstudio.nocache.js;\n"
+                                     "            }\n\n"
+                                     "            location ~ ^/rstudio.css$ {\n"
+                                     "               root " + options.wwwLocalPath() + "/;\n"
+                                     "               try_files /rstudio.css =404 /rstudio.css;\n"
+                                     "            }\n\n";
+
+      bool first = true;
+      for (const char* path : wwwPaths)
+      {
+         if (!first)
+            staticDirectives += "\n";
+         else
+            first = false;
+
+         // Matches /<path>/* and looks for files in /www/<path>/*
+         staticDirectives += "            location ~ ^/" + std::string(path) + "/?(?<relFilePath>.+)$ {\n"
+                             "               root /usr/lib/rstudio-server/www/" + std::string(path) + "/;\n"
+                             "               try_files /$relFilePath =404 /$relFilePath;\n            }\n";
+      }
+      staticDirectives += "\n";
+
+      staticDirectives += "            location ~ ^/launcher/?(?<relFilePath>.+)$ {\n"
+                          "               root /usr/lib/rstudio-server/www-launcher/;\n"
+                          "               try_files /$relFilePath =404 /$relFilePath;\n"
+                          "            }\n\n"
+                          "            location ~ ^/s/[0-9a-z]*/workspaces/static/?(?<relFilePath>.+)$ {\n"
+                          "               root " + getServerPathOption(kWorkspacesWwwPath).getAbsolutePath() + "/static/;\n"
+                          "               try_files /$relFilePath =404 /$relFilePath;\n"
+                          "            }\n"
+                          "            # End static file section\n";
+
+      vars["static-directives"] = staticDirectives;
    }
 
    std::string nginxConfig;

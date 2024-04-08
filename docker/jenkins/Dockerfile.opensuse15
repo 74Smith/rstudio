@@ -33,7 +33,6 @@ RUN zypper --non-interactive --gpg-auto-import-keys refresh && \
     libopenssl-devel \
     libpng-devel  \
     libtiff-devel  \
-    libuser-devel \
     libuuid-devel \
     libxml2-devel \
     lsof \

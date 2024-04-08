@@ -18,45 +18,82 @@
 set -e
 
 source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
-section "Installing code-server"
 
-# Keep the code-server version number in VSCode.cpp in sync with this script.
-#
-# const std::string CodeServerVersion::DEFAULT_VERSION = "x.x.x";
-#
+install-code-server () {
+  if is-centos && [ "$MAJOR_VERSION" == "7" ] ; then
+    CODE_SERVER_DIR=code-server
+    VSCODE_VERSION=4.16.1
+    if [[ $(uname -m) == "aarch64" ]]; then
+        ARCH=linux-arm64
+    else
+        ARCH=linux-amd64
+    fi
+  fi
+  
+  section "Installing $VSCODE_PRODUCT: $VSCODE_VERSION for $PLATFORM $MAJOR_VERSION"
 
-# Use '.node-upgrade' to retrieve our patched version of code-server removing a node vulnerability
-CODE_SERVER_VERSION=4.14.1.node-upgrade
+  INSTALL_DIR=$(pwd)
+  S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
+  VSCODE_ARCHIVE="${CODE_SERVER_DIR}-${VSCODE_VERSION}-${ARCH}.tar.gz"
+  VSCODE_DIR="${INSTALL_DIR}/${CODE_SERVER_DIR}"
+
+  # Check for existing version; if found and version matches, we're done; otherwise delete
+  # existing folder before reinstalling.
+  if [ -e ${VSCODE_DIR} ]; then
+    if [ -e ${VSCODE_DIR}/package.json ]; then
+      if egrep -q "\"version\": \"${VSCODE_VERSION}\"" ${VSCODE_DIR}/package.json; then
+        echo "VSCode $VSCODE_PRODUCT version ${VSCODE_VERSION} already installed"
+        return
+      fi
+    fi
+    echo "Removing previously installed VSCode $VSCODE_PRODUCT at '${VSCODE_DIR}'"
+    rm -rf "${VSCODE_DIR}"
+  fi
+
+  # Download and extract
+  curl -L "${S3_BUCKET}/${CODE_SERVER_DIR}/${VSCODE_ARCHIVE}" -o "/tmp/${VSCODE_ARCHIVE}"
+  mkdir -p "${VSCODE_DIR}"
+  tar zxf "/tmp/${VSCODE_ARCHIVE}" --strip 1 -C "${VSCODE_DIR}"
+  rm "/tmp/${VSCODE_ARCHIVE}"
+
+  echo "${CODE_SERVER_DIR} (${VSCODE_VERSION}-${ARCH}) copied to ${VSCODE_DIR}"
+}
+
+# First install coder:code-server as the default code-server installation
+#
+# Note that for centos7 these values will be overwritten in install-code-server()
+# to install version 4.16.1
+VSCODE_PRODUCT="Code Server"
+VSCODE_VERSION=4.22.1
+PLATFORM=$(platform)
+MAJOR_VERSION=$(os-version-major)
+CODE_SERVER_DIR=code-server
+
+# choose which architecture to install
+if [[ $(uname -m) == "aarch64" ]]; then
+   ARCH=linux-arm64
+else
+   ARCH=linux-amd64
+fi
+
+install-code-server
+
+# Now specify the version of pwb-code-server to get from s3
+# Using 2024.04.<git-commit-distance>
+#
+# const std::string CodeServerVersion::DEFAULT_VERSION = "xxxx.xx.x";
+#
+# Note to switch to pwb-code-server change CODE_SERVER_DIR
+# and update ARCH to remove 'linux-' and change amd64 to x86_64
+VSCODE_PRODUCT="PWB Code Server"
+VSCODE_VERSION=2024.04.25
+CODE_SERVER_DIR=pwb-code-server
 
 # choose which architecture to install
 if [[ $(uname -m) == "aarch64" ]]; then
    ARCH=arm64
 else
-   ARCH=amd64
+   ARCH=x86_64
 fi
 
-INSTALL_DIR=$(pwd)
-S3_BUCKET=https://rsw-vscode-extension.s3.amazonaws.com
-CODE_SERVER_ARCHIVE="code-server-${CODE_SERVER_VERSION}-linux-${ARCH}.tar.gz"
-CODE_SERVER_DIR="${INSTALL_DIR}/code-server"
-
-# Check for existing version; if found and version matches, we're done; otherwise delete
-# existing folder before reinstalling.
-if [ -e ${CODE_SERVER_DIR} ]; then
-  if [ -e ${CODE_SERVER_DIR}/package.json ]; then
-    if egrep -q "\"version\": \"${CODE_SERVER_VERSION}\"" ${CODE_SERVER_DIR}/package.json; then
-      echo "VSCode version ${CODE_SERVER_VERSION} already installed"
-      exit 0
-    fi
-  fi
-  echo "Removing previously installed code-server at '${CODE_SERVER_DIR}'"
-  rm -rf "${CODE_SERVER_DIR}"
-fi
-
-# Download and extract
-curl -L "${S3_BUCKET}/code-server/${CODE_SERVER_ARCHIVE}" -o "/tmp/${CODE_SERVER_ARCHIVE}"
-mkdir -p "${CODE_SERVER_DIR}"
-tar zxf "/tmp/${CODE_SERVER_ARCHIVE}" --strip 1 -C "${CODE_SERVER_DIR}"
-rm "/tmp/${CODE_SERVER_ARCHIVE}"
-
-echo "code-server (${CODE_SERVER_VERSION}-${ARCH}) copied to ${CODE_SERVER_DIR}"
+install-code-server

@@ -1042,6 +1042,7 @@ assign(x = ".rs.acCompletionTypes",
             names(layerInfo$geom$default_aes),
             names(layerInfo$stat$default_aes)
          )
+         aesthetics <- aesthetics[!grepl("|", aesthetics, fixed = TRUE)]
          aesthetics <- aesthetics[!duplicated(aesthetics)]
          results <- .rs.selectFuzzyMatches(aesthetics, token)
          ggplotCompletions <- .rs.makeCompletions(
@@ -2759,7 +2760,7 @@ assign(x = ".rs.acCompletionTypes",
    }
    
    # options
-   else if (string[[1]] == "options" && context == .rs.acContextTypes$FUNCTION)
+   else if (string[[1]] == "options" && context[[1]] == .rs.acContextTypes$FUNCTION)
    {
       .rs.getCompletionsOptions(token)
    }
@@ -3106,6 +3107,7 @@ assign(x = ".rs.acCompletionTypes",
          )
          
          aestheticNames <- aesthetics[!duplicated(aesthetics)]
+         aestheticNames <- aestheticNames[!grepl("|", aestheticNames, fixed = TRUE)]
          aestheticSource <- geomName
       }
       

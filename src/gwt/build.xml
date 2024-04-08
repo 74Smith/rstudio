@@ -98,7 +98,7 @@
            property="npm.bin"
            value="${node.dir}/bin/npm"
            file="${node.dir}/bin/npm"/>
-   <condition property="npm.bin" value="${node.dir}/bin/npm">
+   <condition property="npm.bin" value="${node.dir}\npm.cmd">
       <os family="windows" />
    </condition>
    <!-- use npm from /opt/rstudio-tools if installed (typical for Docker) -->

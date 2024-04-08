@@ -72,7 +72,7 @@ If you are using VS Code, extensions cannot be installed without outbound access
 
 ### R
 
-- Workbench requires an installation of R version 3.3.0, or higher. 
+- Workbench requires an installation of R version 3.6.0, or higher. 
 - We recommend installing multiple versions of R:
   - Review the [Installing R](../r/installing_r.qmd) for information about installing R and why we recommend installing multiple versions of R.
 

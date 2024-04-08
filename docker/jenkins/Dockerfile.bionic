@@ -45,7 +45,6 @@ RUN apt-get update && \
     libssl-dev \
     libssh2-1-dev \
     libtiff5-dev\
-    libuser1-dev \
     libxml2-dev \
     libxslt1-dev \
     lsof \

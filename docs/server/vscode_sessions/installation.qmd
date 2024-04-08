@@ -80,7 +80,7 @@ These extension files must exist on the node where the session is launched, whic
 
 Each line of the file is passed directly to code-server's install extension command allowing any argument or format accepted by this command to be included. To test out your command, you can run the following (omitting `--extensions-dir` if not using a global extensions directory):
 
-    code-server --extension-dir=/opt/code-server/extensions --install-extension <test-line>
+    code-server --extensions-dir=/opt/code-server/extensions --install-extension <test-line>
 
 #### Installation
 

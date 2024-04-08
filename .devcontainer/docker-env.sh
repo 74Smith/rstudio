@@ -37,6 +37,9 @@ fi
 source dependencies/tools/rstudio-tools.sh
 RSTUDIO_NODE_PATH=/opt/rstudio-tools/dependencies/common/node/${RSTUDIO_NODE_VERSION}/bin
 
+# Set GO_PATH
+RSTUDIO_GO_PATH=/opt/rstudio-tools/dependencies/common/overlay/go/bin
+
 CONTAINER_PATH=dev-$OS_ARCH
 
 # Set variables for docker-compose.yml
@@ -46,3 +49,4 @@ echo "UID=$UID" >> .devcontainer/$CONTAINER_PATH/.env
 echo "OS_ARCH=$OS_ARCH" >> .devcontainer/$CONTAINER_PATH/.env
 echo "AWS_ARCH=$AWS_ARCH" >> .devcontainer/$CONTAINER_PATH/.env
 echo "RSTUDIO_NODE_PATH=$RSTUDIO_NODE_PATH" >> .devcontainer/$CONTAINER_PATH/.env
+echo "RSTUDIO_GO_PATH=$RSTUDIO_GO_PATH" >> .devcontainer/$CONTAINER_PATH/.env

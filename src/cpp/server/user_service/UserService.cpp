@@ -51,7 +51,6 @@
 #include "IAuthTokenStore.hpp"
 #include "AuthTokenStore.hpp"
 #include "TokenFile.hpp"
-#include "ScimClient.hpp"
 
 using namespace rstudio::core;
 using namespace boost::placeholders;
@@ -88,19 +87,6 @@ IAuthTokenStore& tokenStore()
    { return server_core::database::getConnection(); };
    static AuthTokenStore store(getConnection);
    return store;
-}
-
-ScimClient& scimClient()
-{
-   static ScimClient client(
-       [](const core::http::Request& request, core::http::Response* pResponse)
-       {
-          return core::http::sendRequest(
-              serverTmpDir().completeChildPath(kUserServiceSocket),
-              request,
-              pResponse);
-       });
-   return client;
 }
 
 Error registerUserServiceProcess()
@@ -175,26 +161,46 @@ void proxyScimRequest(boost::shared_ptr<http::AsyncConnection> ptrConnection)
 
 bool validateConfig(nss::NssConfig* pNssConfig)
 {
+   Error error;
    auto valid = true;
 
    // validate the user service nss config
    const FilePath nssConfigPath(kWorkbenchNssConfigPath);
-   std::string nssConfigContents;
-   Error error = readStringFromFile(nssConfigPath, &nssConfigContents);
-   if (error)
+   if (nssConfigPath.exists())
    {
-      LOG_ERROR(error);
-      valid = false;
-   }
-
-   // Only attempt to validate the config if we didn't already get an error
-   if (!error)
-   {
-      error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
+      std::string nssConfigContents;
+      error = readStringFromFile(nssConfigPath, &nssConfigContents);
       if (error)
       {
          LOG_ERROR(error);
          valid = false;
+      }
+
+      // Only attempt to validate the config if we didn't already get an error
+      if (!error)
+      {
+         error = nss::validateWorkbenchConfig(nssConfigContents, pNssConfig);
+         if (error)
+         {
+            LOG_ERROR(error);
+            valid = false;
+         }
+      }
+   }
+   else
+   {
+      error = writeDefaultConfig(nssConfigPath, pNssConfig);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to generate default NSS configuration");
+         LOG_ERROR(error);
+         valid = false;
+      }
+      else
+      {
+         LOG_INFO_MESSAGE("Generated default NSS configuration in " +
+                          nssConfigPath.getAbsolutePath());
       }
    }
 
@@ -308,16 +314,77 @@ bool registerAuthTokens(const nss::NssConfig& nssConfig)
    return isValid;
 }
 
-} // anonymous namespace
-
-core::Error lockUser(const std::string& username)
+void revokeNSSTokens()
 {
-   return scimClient().lockUser(username);
+   tokenStore().revokeToken(nss::kNssAdminTokenName);
+   tokenStore().revokeToken(nss::kNssUserTokenName);
+
+   if (!FilePath(kWorkbenchNssConfigPath).exists())
+      return;
+
+   // If we have an existing config file but user provisioning has been turned
+   // off, make a best-effort attempt to clean up any NSS auth tokens left
+   // behind.
+   nss::NssConfig config;
+   std::string content;
+   Error error = readStringFromFile(FilePath(kWorkbenchNssConfigPath), &content);
+   if (error)
+   {
+      error.addProperty("description", "Failed to read NSS configuration");
+      LOG_ERROR(error);
+      return;
+   }
+
+   // Ignore malformed NSS configurations.
+   if (nss::validateWorkbenchConfig(content, &config))
+      return;
+
+   if (FilePath(config.adminTokenPath).exists())
+   {
+      error = FilePath(config.adminTokenPath).remove();
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to remove NSS auth token file");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Removed stale NSS auth token in " +
+                           config.adminTokenPath);
+      }
+   }
+
+   if (FilePath(config.userTokenPath).exists())
+   {
+      error = FilePath(config.userTokenPath).remove();
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to remove NSS auth token file");
+         LOG_ERROR(error);
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("Removed stale NSS auth token in " +
+                           config.userTokenPath);
+      }
+   }
 }
 
-core::Error unlockUser(const std::string& username)
+} // anonymous namespace
+
+const ScimClient& userServiceClient()
 {
-   return scimClient().unlockUser(username);
+   static ScimClient client(
+       [](const core::http::Request& request, core::http::Response* pResponse)
+       {
+          return core::http::sendRequest(
+              serverTmpDir().completeChildPath(kUserServiceSocket),
+              request,
+              pResponse);
+       });
+   return client;
 }
 
 Error initialize()
@@ -374,6 +441,10 @@ Error initialize()
          return error;
 
       uri_handlers::add(kUserServiceUri, proxyScimRequest);
+   }
+   else
+   {
+      revokeNSSTokens();
    }
 
    return Success();

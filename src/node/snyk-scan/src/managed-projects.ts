@@ -13,6 +13,10 @@ export const MANAGED_PROJECTS: Project[] = [
     path: './src/cpp/session/workspaces/workbench-jupyterlab/extensions'
   },
   {
+    name: 'PWB JupyterLab',
+    path: './src/cpp/session/workspaces/pwb-jupyterlab/extensions'
+  },
+  {
     name: 'Launcher UI',
     path: './src/cpp/server/launcher/www-sources'
   },

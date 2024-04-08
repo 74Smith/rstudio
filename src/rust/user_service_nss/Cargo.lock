@@ -1168,6 +1168,7 @@ dependencies = [
  "paste",
  "serde_json",
  "serial_test",
+ "tempfile",
  "ureq",
  "url",
 ]

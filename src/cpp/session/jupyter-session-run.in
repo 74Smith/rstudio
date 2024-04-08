@@ -52,13 +52,12 @@ then
     exit 1
 fi
 
-if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
-   manage_jlab_script=$(dirname $(readlink -f $0))/../extras/scripts/manage-jlab-ext.sh
-   if [ -f "$manage_jlab_script" ]; then
-      source $${EMPTY}{manage_jlab_script}
-   
-      setupEnvironment $${EMPTY}{JUPYTER_EXEC_COMMAND}
+manage_jlab_script=$(dirname $(readlink -f $0))/../extras/scripts/manage-jlab-ext.sh
+if [ -f "$manage_jlab_script" ]; then
+   source $${EMPTY}{manage_jlab_script}
+   setupEnvironment $${EMPTY}{JUPYTER_EXEC_COMMAND}
 
+   if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
       # check if the expected version of the jupyterlab extension has been installed
       echo "Checking if the extension $${EMPTY}{JLAB_EXT_VERSION_STRING} is installed..."
    
@@ -86,8 +85,13 @@ if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
          echo "The extension $${EMPTY}{JLAB_EXT_VERSION_STRING} has already been installed"
       fi
    else
-      echo "Skipping JupyterLab extension updates because $manage_jlab_script was not found."
+      MAJOR_VERSION=$(echo "$${EMPTY}{JNOTEBOOK_VERSION}" | cut -d. -f1)
+      if [ "$${EMPTY}{MAJOR_VERSION}" -ge 7 ]; then
+         echo "WARNING: Jupyter Notebook sessions require Jupyter Notebook 6.x, but Jupyter Notebook $${EMPTY}{JNOTEBOOK_VERSION} was detected."
+      fi
    fi
+else
+   echo "Skipping Jupyter maintenance because $manage_jlab_script was not found."
 fi
 
 # run the session

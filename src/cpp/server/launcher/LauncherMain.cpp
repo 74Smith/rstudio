@@ -397,7 +397,8 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    }
    if (profile.context.scope.isVSCode())
    {
-      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, kVSCodePathDefault, &profile.config.environment);
+      std::string defaultPath = core::FilePath(kVSCodePathDefault).exists() ? kVSCodePathDefault : kVSCodePathDefaultAlt;
+      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, defaultPath, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())
@@ -572,8 +573,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                                              uid,
                                                              gid,
                                                              options().containerUserHomeDir(),
-                                                             options().containerUserShell(),
-                                                             true);
+                                                             options().containerUserShell());
          if (!error)
          {
             // run as the created user - when creating container users, we should have initially
@@ -658,11 +658,6 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
          }
          else
             return error;
-
-         // When we are done, unloading the libUser library so the child process doesn't inherit it.
-         // Originally this was done in the createUser call so want to avoid introducing another dependency
-         // on the session that we start that might conflict
-         server_core::system::user::closeUserLibrary();
       }
    }
 

@@ -30,7 +30,7 @@ RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o "aws
     rm -rf awscliv2.zip aws
 
 COPY *.lic /var/lib/rstudio-server/
-RUN chmod 600 /var/lib/rstudio-server/*.lic
+RUN if [[ -e /var/lib/rstudio-server/*.lic ]]; then chmod 600 /var/lib/rstudio-server/*.lic; fi
 
 COPY src/* /pwb/
 RUN chown -R ${USERNAME}:${USERNAME} /pwb
