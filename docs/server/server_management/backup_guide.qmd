@@ -4,7 +4,7 @@ aliases:
   - /server-management.html#backup-guide
 ---
 
-This section documents how to backup Posit Workbench state. You may wish to perform backups of Posit Workbench as part of your regular system backups or prior to upgrading your Posit Workbench installation.
+This section documents how to backup Posit Workbench state. You may wish to perform backups of Posit Workbench as part of your regular system backups or prior to upgrading or migrating your Posit Workbench installation.
 
 While Posit Workbench is running, it may be writing state to the database, any of the Workbench server state folders, or the user state folders. It is recommended that you stop Workbench before taking a backup. If you have multiple Workbench instances running in a load balanced cluster, each instance should be stopped prior to taking a backup.
 
@@ -31,7 +31,11 @@ The following is a list of the directories we recommend you include in your back
 
 -   `/var/log/rstudio/launcher/`
 
--   `~/`, for each user
+-   `~/.config/rstudio`, for each user
+
+-   `~/.local/share/rstudio`, for each user  
+
+-   `~/`, for each user (If performing a backup for server migration)
 
 ### Detailed instructions {#backup-details}
 
