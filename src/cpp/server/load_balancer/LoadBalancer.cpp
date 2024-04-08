@@ -920,10 +920,10 @@ json::Array getAllNodes()
       if (error)
          LOG_ERROR(error);
 
-       std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
-       std::string protocol = cluster.getProtocolAsString();
+      std::sort(nodes.begin(), nodes.end(), sortByOnlineStatusThenID);
+      std::string protocol = cluster.getProtocolAsString();
 
-       jsonNodes = nodeListToJson(nodes, protocol);
+      jsonNodes = nodeListToJson(nodes, protocol);
    }
    return jsonNodes;
 }
