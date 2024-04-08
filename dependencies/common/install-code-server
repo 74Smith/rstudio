@@ -86,7 +86,7 @@ install-code-server
 # Note to switch to pwb-code-server change CODE_SERVER_DIR
 # and update ARCH to remove 'linux-' and change amd64 to x86_64
 VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2024.04.25
+VSCODE_VERSION=2024.04.29
 CODE_SERVER_DIR=pwb-code-server
 
 # choose which architecture to install
