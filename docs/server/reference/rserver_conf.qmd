@@ -1327,3 +1327,30 @@ Type: string
 Default: `auto  `
   
 
+### *userProvisioning* Settings
+
+#### **user-provisioning-enabled** 
+{{< tier Workbench >}}
+  
+Enables or disables the auto user provisioning feature of Workbench.  
+  
+Type: string  
+Default: `0  `
+  
+#### **user-homedir-path** 
+{{< tier Workbench >}}
+  
+When user provisioning is enabled, this path will serve as the parent for user home directories.  
+  
+Type: string  
+Default: `/home  `
+  
+#### **user-provisioning-start-uid** 
+{{< tier Workbench >}}
+  
+Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.  
+  
+Type: int  
+Default: `1000  `
+  
+
