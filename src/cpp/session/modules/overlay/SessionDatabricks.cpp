@@ -504,10 +504,16 @@ void refreshCredentialsAsync()
          handleOAuthTokenRpcResult(s_databricksConfigFile, s_databricksHost,
                                    rpcResult);
       },
-      [](const Error& error)
+      [](const Error& e)
       {
          // Note: this handler is for errors in the RPC layer, not error RPC
          // responses. Not much we can do but log.
+         Error error = e;
+         error.addProperty("description",
+                           "Failed to retrieve Workbench-managed Databricks "
+                           "credentials, which may prevent authentication from "
+                           "working. Check that launcher-sessions-callback-address "
+                           "is configured correctly");
          LOG_ERROR(error);
       });
 }
@@ -565,20 +571,26 @@ core::Error initialize()
       params.push_back(kFeatureDatabricks);
       request.params = params;
 
-      server_rpc::invokeServerRpcAsync(method, request.toJsonObject(),
-                                       [=](const json::Value& rpcResult)
-                                       {
-                                          s_licenseTierChecked = true;
-                                          handleRpcResult(rpcResult);
-                                       },
-                                       [](const Error& error)
-                                       {
-                                          // Note: this handler is for errors in
-                                          // the RPC layer, not error RPC
-                                          // responses. Not much we can do but log.
-                                          s_licenseTierChecked = true;
-                                          LOG_ERROR(error);
-                                       });
+      server_rpc::invokeServerRpcAsync(
+         method, request.toJsonObject(),
+         [=](const json::Value& rpcResult)
+         {
+            s_licenseTierChecked = true;
+            handleRpcResult(rpcResult);
+         },
+         [](const Error& e)
+         {
+            // Note: this handler is for errors in the RPC layer, not error RPC
+            // responses. Not much we can do but log. In theory one could
+            // circumvent the license check for the Databricks pane by
+            // intentionally misconfiguring Workbench's
+            // launcher-callback-address setting, but this would break other
+            // advanced features so I'm not sure it's worth worrying about.
+            s_licenseTierChecked = true;
+            Error error = e;
+            error.addProperty("description", "Failed to verify license tier");
+            LOG_ERROR(error);
+         });
    }
 
    using namespace module_context;

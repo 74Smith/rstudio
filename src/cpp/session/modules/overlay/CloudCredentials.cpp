@@ -251,7 +251,8 @@ void refreshAwsCredentialsAsync()
          error.addProperty("description",
                            "Failed to retrieve Workbench-managed AWS "
                            "credentials, which may prevent authentication from "
-                           "working correctly");
+                           "working. Check that launcher-sessions-callback-address "
+                           "is configured correctly");
          LOG_ERROR(error);
       });
 }
@@ -290,7 +291,8 @@ void refreshSnowflakeCredentialsAsync()
          error.addProperty("description",
                            "Failed to retrieve Workbench-managed Snowflake "
                            "credentials, which may prevent authentication from "
-                           "working correctly");
+                           "working. Check that launcher-sessions-callback-address "
+                           "is configured correctly");
          LOG_ERROR(error);
       });
 }
