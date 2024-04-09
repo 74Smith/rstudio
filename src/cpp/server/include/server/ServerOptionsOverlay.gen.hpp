@@ -168,6 +168,7 @@
 #define kUserProvisioningStartUid                    "user-provisioning-start-uid"
 #define kMetricsEnabled                              "metrics-enabled"
 #define kMetricsPort                                 "metrics-port"
+#define kMetricsAddress                              "metrics-address"
 #define kServerLicenseType                           "server-license-type"
 #define kServerLicenseRetrySeconds                   "license-retry-seconds"
 #define kLicenseTypeLocal                            "local"

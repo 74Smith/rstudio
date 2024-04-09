@@ -517,7 +517,10 @@ void Options::addOverlayOptions(
       "Indicates whether or not to enable prometheus metrics collection.")
       (kMetricsPort,
       value<std::string>(&overlayOptions_[kMetricsPort])->default_value("8989"),
-      "Specifies the port to use for prometheus metrics collection.");
+      "Specifies the port to use for prometheus metrics collection.")
+      (kMetricsAddress,
+      value<std::string>(&overlayOptions_[kMetricsAddress])->default_value(""),
+      "Specifies the address to use for prometheus metrics collection. When not present, the value of www-address will be used.");
 }
 
 } // namespace server

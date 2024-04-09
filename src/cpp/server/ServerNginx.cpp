@@ -403,14 +403,34 @@ Error writeNginxConfigFile()
       }
       else
       {
+         int port = getServerIntOption(kMetricsPort, 8989);
+         std::string address = getServerStringOption(kMetricsAddress);
+         std::string ssl;
+         bool haveMetricAddress = !address.empty();
+         if (!haveMetricAddress)
+         {
+            address = options.wwwAddress();
+            ssl = sslEnabled ? " ssl" : "";
+         }
+         else
+         {
+            ssl = boost::algorithm::starts_with(address, "https") ? " ssl" : "";
+            boost::algorithm::replace_first(address, "https://", "");
+            boost::algorithm::replace_first(address, "http://", "");
+         }
+
          std::ostringstream metricsOstr;
          metricsOstr << "server {" << std::endl
-                     << indent << "listen " << options.wwwAddress() << ":" << options.wwwPort(sslEnabled) << (sslEnabled ? " ssl" : "") << ";" << std::endl
-                     << indent << "location ^~ /metrics {" << std::endl
+                     << indent << "listen " << address << ":" << port << ssl << ";" << std::endl;
+
+         if (!ssl.empty())
+            metricsOstr << std::endl << indent << vars["ssl-directives"] << std::endl << std::endl;
+
+         metricsOstr << indent << "location ^~ /metrics {" << std::endl
                      << indent << halfindent << "proxy_pass " << vars["rserver-socket"] << "metrics/;" << std::endl
                      << indent << halfindent << "proxy_set_header Host $http_host;" << std::endl
                      << indent << halfindent << vars["headers"] << std::endl
-                     << indent << halfindent << "proxy_redirect " << vars["rserver-socket"] << "metrics/ $scheme://$host:" << options.wwwPort(sslEnabled) << "/metrics/;" << std::endl
+                     << indent << halfindent << "proxy_redirect " << vars["rserver-socket"] << "metrics/ $scheme://$host:" << port << "/metrics/;" << std::endl
                      << indent << halfindent << "proxy_http_version 1.1;" << std::endl
                      << indent << halfindent << "proxy_set_header Upgrade $http_upgrade;" << std::endl
                      << indent << halfindent << "proxy_set_header Connection $connection_upgrade;" << std::endl

@@ -1012,7 +1012,14 @@
             "type": "int",
             "defaultValue": 8989,
             "description": "Specifies the port to use for prometheus metrics collection."
+         },
+         {
+            "name": {"constant": "kMetricsAddress", "value": "metrics-address" },
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the address to use for prometheus metrics collection. When not present, the value of www-address will be used."
          }
+
       ]
    }
 }
