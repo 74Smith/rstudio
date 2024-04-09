@@ -124,35 +124,35 @@ On most Linux distributions, the NSS module is installed and configured by defau
 
 1. Create a custom `authselect` profile. If you are currently using `sssd` for user provisioning, you can base the new profile on the `sssd` profile:
 
-```{.bash filename="terminal"} 
-$ sudo authselect create-profile pwb --base-on=sssd
-```
+    ```{.bash filename="terminal"} 
+    $ sudo authselect create-profile pwb --base-on=sssd
+    ```
 
-Otherwise, create the new profile based on the `minimal` profile:
+    Otherwise, create the new profile based on the `minimal` profile:
 
-```{.bash filename="terminal"}
-$ sudo authselect create-profile pwb --base-on=minimal
-```
+    ```{.bash filename="terminal"}
+    $ sudo authselect create-profile pwb --base-on=minimal
+    ```
 
 2. Enable the `pwb` module in the new profile. Edit the `/etc/authselect/custom/pwb/nsswitch.conf` file and add the `pwb` entry to the end of the `passwd`, `group`, and `shadow` databases, for example:
 
-```{.ini filename="nsswitch.conf"}
-passwd:     files {if "with-altfiles":altfiles }systemd pwb {exclude if "with-custom-passwd"}
-group:      files {if "with-altfiles":altfiles }systemd pwb {exclude if "with-custom-group"}
-shadow:     files pwb                                       {exclude if "with-custom-shadow"}
-```
+    ```{.ini filename="nsswitch.conf"}
+    passwd:     files {if "with-altfiles":altfiles }systemd pwb {exclude if "with-custom-passwd"}
+    group:      files {if "with-altfiles":altfiles }systemd pwb {exclude if "with-custom-group"}
+    shadow:     files pwb                                       {exclude if "with-custom-shadow"}
+    ```
 
 3. Enable the new profile. To enable the new profile, run the following command:
 
-```{.bash filename="terminal"}
-$ sudo authselect select pwb --with-mkhomedir
-```
+    ```{.bash filename="terminal"}
+    $ sudo authselect select pwb --with-mkhomedir
+    ```
 
-To make sure the `pam_oddjob_mkhomedir` module is present and `oddjobd` service is enabled and active:
+    To make sure the `pam_oddjob_mkhomedir` module is present and `oddjobd` service is enabled and active:
 
-```{.bash filename="terminal"}
-$ systemctl enable --now oddjobd.service
-```
+    ```{.bash filename="terminal"}
+    $ systemctl enable --now oddjobd.service
+    ```
 
 ##### Home directories
 
