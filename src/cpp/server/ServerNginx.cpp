@@ -426,8 +426,6 @@ Error writeNginxConfigFile()
          if (!ssl.empty())
             metricsOstr << std::endl << indent << vars["ssl-directives"] << std::endl << std::endl;
 
-
-
          metricsOstr << indent << "location = / {" << std::endl
                      << indent << halfindent << "return 301 /metrics/;" << std::endl
                      << indent << "}" << std::endl << std::endl
