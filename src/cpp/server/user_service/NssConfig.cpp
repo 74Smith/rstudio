@@ -220,8 +220,9 @@ NssConfig defaultConfig()
    std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
    if (addr.rfind("http", 0) != 0)
    {
-      // Add an HTTP prefix to bare hostnames and IP addresses.
-      addr = "http://" + addr;
+      // Add a scheme prefix to bare hostnames and IP addresses.
+      const bool useSsl = getServerBoolOption(kLauncherUseSsl);
+      addr = (useSsl ? "https://" : "http://") + addr;
    }
    if (!getServerBoolOption(kLauncherSessionsEnabled) || addr.empty())
    {
