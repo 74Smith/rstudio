@@ -134,7 +134,7 @@ On most Linux distributions, the NSS module is installed and configured by defau
     $ sudo authselect create-profile pwb --base-on=minimal
     ```
 
-2. Enable the `pwb` module in the new profile. Edit the `/etc/authselect/custom/pwb/nsswitch.conf` file and add the `pwb` entry to the end of the `passwd`, `group`, and `shadow` databases, for example:
+1. Enable the `pwb` module in the new profile. Edit the `/etc/authselect/custom/pwb/nsswitch.conf` file and add the `pwb` entry to the end of the `passwd`, `group`, and `shadow` databases, for example:
 
     ```{.ini filename="nsswitch.conf"}
     passwd:     files {if "with-altfiles":altfiles }systemd pwb {exclude if "with-custom-passwd"}
@@ -142,7 +142,7 @@ On most Linux distributions, the NSS module is installed and configured by defau
     shadow:     files pwb                                       {exclude if "with-custom-shadow"}
     ```
 
-3. Enable the new profile. To enable the new profile, run the following command:
+1. Enable the new profile. To enable the new profile, run the following command:
 
     ```{.bash filename="terminal"}
     $ sudo authselect select pwb --with-mkhomedir
@@ -198,21 +198,21 @@ If you are using Slurm compute nodes with Workbench, you must install and config
 
 1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems.
 
-```{.bash filename="terminal"}
-$ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
-```
+    ```{.bash filename="terminal"}
+    $ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
+    ```
 
-2. Configure `pwb` as a NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:
+1. Configure `pwb` as a NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:
 
-```{.ini filename="nsswitch.conf"}
-passwd:         files systemd pwb
-group:          files systemd pwb
-shadow:         files pwb
-```
+    ```{.ini filename="nsswitch.conf"}
+    passwd:         files systemd pwb
+    group:          files systemd pwb
+    shadow:         files pwb
+    ```
 
-On RHEL systems, see the [nsswitch.conf](#nsswitch.conf) section above for more information on how to configure the NSS module.
+    On RHEL systems, see the [nsswitch.conf](#nsswitch.conf) section above for more information on how to configure the NSS module.
 
-3. Create the `/etc/rstudio/workbench-nss.conf` file. See the [workbench-nss.conf](#workbench-nss.conf) section above for more information on how to configure this file.
+1. Create the `/etc/rstudio/workbench-nss.conf` file. See the [workbench-nss.conf](#workbench-nss.conf) section above for more information on how to configure this file.
 
 #### Integrating with your Identity Provider
 
@@ -231,9 +231,9 @@ Once your authentication application is configured in Okta, you can configure Ok
 
    This displays the **SCIM Connection** section.
 
-2. In the **SCIM Connection** section, click **Edit**.
+1. In the **SCIM Connection** section, click **Edit**.
     ![](images/user-prov/okta-provisioning-tab-edit.png){ width=75%}
-3. Do the following:
+1. Do the following:
     a. In the **SCIM connector Base URL** fields, type the URL of the SCIM API endpoint hosted by your Workbench instance. <br>For example: https://<workbench-hostname>/scim/v2
     a. In the **Unique identifier field for users** field, type "userName".
     a. For the **Supported provisioning actions** field, select the following: 
@@ -250,7 +250,7 @@ Once your authentication application is configured in Okta, you can configure Ok
     
     ![](images/user-prov/scim-connection-config.png){ width=85%}
 
-4. Workbench uses a bearer token to authenticate requests to the SCIM API. Run the following command on the Workbench server to generate an authentication token:
+1. Workbench uses a bearer token to authenticate requests to the SCIM API. Run the following command on the Workbench server to generate an authentication token:
 
    ```{.bash filename="terminal"}
    $ sudo rstudio-server user-service generate-token "Okta"
@@ -258,9 +258,9 @@ Once your authentication application is configured in Okta, you can configure Ok
 
    This generates a token that can be used to authenticate requests to the SCIM API. See the [Managing Tokens](#managing-tokens) section below for more information on managing Workbench user service tokens.
 
-5. Copy the token and paste it into the **Authorization** field in Okta. 
+1. Copy the token and paste it into the **Authorization** field in Okta. 
   ![](images/user-prov/auth-token.png)
-6. To trigger a test of the connection to Workbench, click **Test Connector Configuration**.
+1. To trigger a test of the connection to Workbench, click **Test Connector Configuration**.
   ![](images/user-prov/test-button.png)
   If the connection is successful, a similar message should display:
   <br>![](images/user-prov/okta-provisioning-test-success.png){width="75%"}
