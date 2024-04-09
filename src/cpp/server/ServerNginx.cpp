@@ -426,7 +426,12 @@ Error writeNginxConfigFile()
          if (!ssl.empty())
             metricsOstr << std::endl << indent << vars["ssl-directives"] << std::endl << std::endl;
 
-         metricsOstr << indent << "location ^~ /metrics {" << std::endl
+
+
+         metricsOstr << indent << "location = / {" << std::endl
+                     << indent << halfindent << "return 301 /metrics/;" << std::endl
+                     << indent << "}" << std::endl << std::endl
+                     << indent << "location ^~ /metrics {" << std::endl
                      << indent << halfindent << "proxy_pass " << vars["rserver-socket"] << "metrics/;" << std::endl
                      << indent << halfindent << "proxy_set_header Host $http_host;" << std::endl
                      << indent << halfindent << vars["headers"] << std::endl
