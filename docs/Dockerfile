@@ -25,6 +25,9 @@ RUN wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc |
     && apt-get update \
     && apt-get install -y r-base
 
+# needed for aws-credentials.qmd's use of python tags for some reason
+RUN apt-get install -y jupyter python3-yaml
+
 # install pandoc manually to a known good version
 RUN cd /tmp \
     && wget https://github.com/jgm/pandoc/releases/download/3.1.8/pandoc-3.1.8-1-amd64.deb \
