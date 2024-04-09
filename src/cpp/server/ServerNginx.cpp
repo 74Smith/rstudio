@@ -189,6 +189,7 @@ Error writeNginxConfigFile()
 
    // process the main config file template
    std::string indent(8, ' ');
+   std::string halfindent(4, ' ');
    const server::Options& options = server::options();
    std::map<std::string,std::string> vars;
    std::string rootPath = options.wwwRootPath();
@@ -222,7 +223,7 @@ Error writeNginxConfigFile()
          ostr << "server {" << std::endl
                  << indent << "listen " << options.wwwAddress() << ":80;" << std::endl
                  << indent << "return 308 https://$host$request_uri;" << std::endl
-                 << "    }";
+                 << halfindent << "}";
          vars["ssl-redirect-http"] = ostr.str();
       }
 
@@ -244,7 +245,7 @@ Error writeNginxConfigFile()
       // Turn on HSTS if desired (ensures no HTTP access)
       if (getServerBoolOption(kSslHsts))
       {
-         headers << indent << "add_header Strict-Transport-Security \"max-age="
+         headers << indent << halfindent << "add_header Strict-Transport-Security \"max-age="
                  << getServerStringOption(kSslHstsMaxAge);
          if (getServerBoolOption(kSslHstsIncludeSubdomains))
          {
@@ -402,24 +403,22 @@ Error writeNginxConfigFile()
       }
       else
       {
-         std::string metricsPort = std::to_string(getServerIntOption(kMetricsPort, 8989));
+         std::ostringstream metricsOstr;
+         metricsOstr << "server {" << std::endl
+                     << indent << "listen " << options.wwwAddress() << ":" << options.wwwPort(sslEnabled) << (sslEnabled ? " ssl" : "") << ";" << std::endl
+                     << indent << "location ^~ /metrics {" << std::endl
+                     << indent << halfindent << "proxy_pass " << vars["rserver-socket"] << "metrics/;" << std::endl
+                     << indent << halfindent << "proxy_set_header Host $http_host;" << std::endl
+                     << indent << halfindent << vars["headers"] << std::endl
+                     << indent << halfindent << "proxy_redirect " << vars["rserver-socket"] << "metrics/ $scheme://$host:" << options.wwwPort(sslEnabled) << "/metrics/;" << std::endl
+                     << indent << halfindent << "proxy_http_version 1.1;" << std::endl
+                     << indent << halfindent << "proxy_set_header Upgrade $http_upgrade;" << std::endl
+                     << indent << halfindent << "proxy_set_header Connection $connection_upgrade;" << std::endl
+                     << indent << halfindent << "proxy_read_timeout 20d;" << std::endl
+                     << indent << "}" << std::endl
+                     << halfindent << "}";
 
-         std::string metricsServer = "server {\n"
-                                    "        listen " + options.wwwAddress() + ":" + metricsPort + (sslEnabled ? " ssl" : "") + ";\n\n"
-                                    "        " + vars["ssl-directives"] + "\n"
-                                    "        location ^~ /metrics {\n"
-                                    "            proxy_pass " + vars["rserver-socket"] + "metrics/;\n"
-                                    "            proxy_set_header Host $http_host;\n" 
-                                    "            " + vars["headers"] + "\n"
-                                    "            proxy_redirect " + vars["rserver-socket"] + "metrics/ $scheme://$host:" + metricsPort + "/metrics/;\n"
-                                    "            proxy_http_version 1.1;\n"
-                                    "            proxy_set_header Upgrade $http_upgrade;\n"
-                                    "            proxy_set_header Connection $connection_upgrade;\n"
-                                    "            proxy_read_timeout 20d;\n"
-                                    "        }\n"
-                                    "    }\n";
-
-         vars["metrics-server"] = metricsServer;
+         vars["metrics-server"] = metricsOstr.str();
       }
    }
 
@@ -441,44 +440,46 @@ Error writeNginxConfigFile()
    if (!staticDirectivesSet)
    {
       const char* wwwPaths[] = {"images", "fonts", "css", "rstudio"};
-      std::string staticDirectives = "            # Begin section for serving static files by nginx. Override with nginx.static.conf\n"
-                                     "            location ~ ^/rstudio/rstudio.nocache.js$ {\n"
-                                     "               root " + options.wwwLocalPath() + "/rstudio/;\n"
-                                     "               add_header Pragma no-cache;\n"
-                                     "               add_header Cache-Control \"no-cache, no-store, max-age=0, must-revalidate\";\n"
-                                     "               try_files /rstudio.nocache.js =404 /rstudio.nocache.js;\n"
-                                     "            }\n\n"
-                                     "            location ~ ^/rstudio.css$ {\n"
-                                     "               root " + options.wwwLocalPath() + "/;\n"
-                                     "               try_files /rstudio.css =404 /rstudio.css;\n"
-                                     "            }\n\n";
+      std::ostringstream staticOstr;
+      staticOstr << indent << halfindent << "# Begin section for serving static files by nginx. Override with nginx.static.conf" << std::endl
+                 << indent << halfindent << "location ~ ^/rstudio/rstudio.nocache.js$ {" << std::endl
+                 << indent << indent << "root " << options.wwwLocalPath() << "/rstudio/;" << std::endl
+                 << indent << indent << "add_header Pragma no-cache;" << std::endl
+                 << indent << indent << "add_header Cache-Control \"no-cache, no-store, max-age=0, must-revalidate\";" << std::endl
+                 << indent << indent << "try_files /rstudio.nocache.js =404 /rstudio.nocache.js;" << std::endl
+                 << indent << halfindent << "}" << std::endl << std::endl
+                 << indent << halfindent << "location ~ ^/rstudio.css$ {" << std::endl
+                 << indent << indent << "root " << options.wwwLocalPath() << "/;" << std::endl
+                 << indent << indent << "try_files /rstudio.css =404 /rstudio.css;" << std::endl
+                 << indent << halfindent << "}" << std::endl << std::endl;
 
       bool first = true;
       for (const char* path : wwwPaths)
       {
          if (!first)
-            staticDirectives += "\n";
+            staticOstr << std::endl;
          else
             first = false;
 
          // Matches /<path>/* and looks for files in /www/<path>/*
-         staticDirectives += "            location ~ ^/" + std::string(path) + "/?(?<relFilePath>.+)$ {\n"
-                             "               root /usr/lib/rstudio-server/www/" + std::string(path) + "/;\n"
-                             "               try_files /$relFilePath =404 /$relFilePath;\n            }\n";
+         staticOstr << indent << halfindent << "location ~ ^/" << path << "/?(?<relFilePath>.+)$ {" << std::endl
+                    << indent << indent << "root /usr/lib/rstudio-server/www/" << path << "/;" << std::endl
+                    << indent << indent <<  "try_files /$relFilePath =404 /$relFilePath;" << std::endl 
+                    << indent << halfindent << "}" << std::endl;
       }
-      staticDirectives += "\n";
 
-      staticDirectives += "            location ~ ^/launcher/?(?<relFilePath>.+)$ {\n"
-                          "               root /usr/lib/rstudio-server/www-launcher/;\n"
-                          "               try_files /$relFilePath =404 /$relFilePath;\n"
-                          "            }\n\n"
-                          "            location ~ ^/s/[0-9a-z]*/workspaces/static/?(?<relFilePath>.+)$ {\n"
-                          "               root /usr/lib/rstudio-server/www-workspaces/static/;\n"
-                          "               try_files /$relFilePath =404 /$relFilePath;\n"
-                          "            }\n"
-                          "            # End static file section\n";
+      staticOstr << std::endl
+                 << indent << halfindent << "location ~ ^/launcher/?(?<relFilePath>.+)$ {" << std::endl
+                 << indent << indent << "root /usr/lib/rstudio-server/www-launcher/;" << std::endl
+                 << indent << indent << "try_files /$relFilePath =404 /$relFilePath;" << std::endl
+                 << indent << halfindent << "}" << std::endl << std::endl
+                 << indent << halfindent << "location ~ ^/s/[0-9a-z]*/workspaces/static/?(?<relFilePath>.+)$ {" << std::endl
+                 << indent << indent << "root /usr/lib/rstudio-server/www-workspaces/static/;" << std::endl
+                 << indent << indent << "try_files /$relFilePath =404 /$relFilePath;" << std::endl
+                 << indent << halfindent << "}" << std::endl
+                 << indent << halfindent << "# End static file section" << std::endl;    
 
-      vars["static-directives"] = staticDirectives;
+      vars["static-directives"] = staticOstr.str();
    }
 
    std::string nginxConfig;
