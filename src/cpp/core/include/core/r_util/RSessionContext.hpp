@@ -42,6 +42,7 @@
 #define kJupyterExecutableName     "jupyter"
 #define kVSCodeExecutableName      "code-server"
 #define kJupyterPathEnvVar         "WORKBENCH_JUPYTER_PATH"
+#define kVSCodePathDefaultAlt      "/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server"
 #define kVSCodePathDefault         "/usr/lib/rstudio-server/bin/code-server/bin/code-server"
 #define kVSCodePathEnvVar          "WORKBENCH_VSCODE_PATH"
 

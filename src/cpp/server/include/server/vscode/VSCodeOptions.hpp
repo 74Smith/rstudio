@@ -59,6 +59,11 @@ public:
 
    bool sessionNoProfile() const { return sessionNoProfile_; }
 
+   bool allowFileDownloads() const { return allowFileDownloads_; }
+   bool allowFileUploads() const { return allowFileUploads_; }
+
+   void setUserDataDir(const std::string& userDataDir) { userDataDir_ = userDataDir; }
+
 private:
    bool enabled_;
 
@@ -75,6 +80,9 @@ private:
 
    std::string vscodeSessionPath_;
    bool sessionNoProfile_;
+
+   bool allowFileDownloads_;
+   bool allowFileUploads_;
 };
 
 } // namespace vscode

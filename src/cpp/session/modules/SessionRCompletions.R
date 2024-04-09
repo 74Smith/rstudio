@@ -1031,7 +1031,7 @@ assign(x = ".rs.acCompletionTypes",
    # TODO: Should we include aesthetics for 'geom_*()' functions?
    # for 'geom_' functions, try to get aesthetic names
    ggplotCompletions <- NULL
-   if (grepl("^geom_", fguess))
+   if (grepl("(?:^|::)geom_", fguess))
    {
       .rs.tryCatch({
          geomFunc <- eval(as.symbol(fguess), envir = envir)
@@ -1042,6 +1042,7 @@ assign(x = ".rs.acCompletionTypes",
             names(layerInfo$geom$default_aes),
             names(layerInfo$stat$default_aes)
          )
+         aesthetics <- aesthetics[!grepl("|", aesthetics, fixed = TRUE)]
          aesthetics <- aesthetics[!duplicated(aesthetics)]
          results <- .rs.selectFuzzyMatches(aesthetics, token)
          ggplotCompletions <- .rs.makeCompletions(
@@ -2744,6 +2745,7 @@ assign(x = ".rs.acCompletionTypes",
    
    ## Other special cases (but we may still want completions from
    ## other contexts)
+   triedGgplot2Completions <- FALSE
    
    # attr
    completions <- if (string[[1]] == "attr")
@@ -2758,7 +2760,7 @@ assign(x = ".rs.acCompletionTypes",
    }
    
    # options
-   else if (string[[1]] == "options" && context == .rs.acContextTypes$FUNCTION)
+   else if (string[[1]] == "options" && context[[1]] == .rs.acContextTypes$FUNCTION)
    {
       .rs.getCompletionsOptions(token)
    }
@@ -2772,6 +2774,7 @@ assign(x = ".rs.acCompletionTypes",
          lhs <- as.character(lhs)
          if (lhs %in% c("aes") || grepl("^facet_", lhs))
          {
+            triedGgplot2Completions <- TRUE
             completions <- tryCatch(
                .rs.getCompletionsGgplot2(token, contextData, statementBounds, documentId, envir),
                error = function(e) .rs.emptyCompletions(token)
@@ -2833,6 +2836,16 @@ assign(x = ".rs.acCompletionTypes",
          
          if (stopGeneratingCompletions)
             break
+         
+         # Ignore completions from the 'aes()' function if we've
+         # already tried to retrieve more relevant aesthetics
+         skipFunctionCompletions <-
+            triedGgplot2Completions &&
+            context[[i]] == .rs.acContextTypes$FUNCTION &&
+            string[[i]] %in% "aes"
+         
+         if (skipFunctionCompletions)
+            next
          
          completions <- .rs.appendCompletions(
             completions,
@@ -2987,11 +3000,11 @@ assign(x = ".rs.acCompletionTypes",
    geomContext <- NULL
    for (i in seq_along(contextData))
    {
-      if (grepl("^facet_", contextData[[i]]$data))
+      if (grepl("(?:^|::)facet_", contextData[[i]]$data))
       {
          break
       }
-      else if (grepl("^geom_", contextData[[i]]$data))
+      else if (grepl("(?:^|::)geom_", contextData[[i]]$data))
       {
          geomContext <- contextData[[i]]
          break
@@ -3031,8 +3044,8 @@ assign(x = ".rs.acCompletionTypes",
       .rs.tryCatch({
          newlineIndex <- regexpr("\n", currentStatement, fixed = TRUE)
          firstLine <- substring(currentStatement, 1L, newlineIndex - 1L)
-         firstLine <- gsub("\\|\\>\\s*(?:#|$)", "", firstLine)
-         firstLine <- gsub("%[^%]+%\\s*(?:#|$)", "", firstLine)
+         firstLine <- gsub("\\|\\>\\s*(?:#|$)", "", firstLine, perl = TRUE)
+         firstLine <- gsub("%[^%]+%\\s*(?:#|$)", "", firstLine, perl = TRUE)
          firstCall <- parse(text = .rs.finishExpression(firstLine))[[1L]]
          if (is.call(firstCall) && length(firstCall) == 3L)
             firstCall <- firstCall[[2L]]
@@ -3070,8 +3083,15 @@ assign(x = ".rs.acCompletionTypes",
       }
       else
       {
-         ggplot2 <- asNamespace("ggplot2")
          geomName <- geomContext$data
+         parts <- strsplit(geomName, ":{2,3}")[[1L]]
+         if (length(parts) == 2L)
+         {
+            geomName <- parts[[2L]]
+            envir <- asNamespace(parts[[1L]])
+         }
+         
+         ggplot2 <- asNamespace("ggplot2")
          geomFunc <- if (exists(geomName, envir = envir))
             eval(as.symbol(geomName), envir = envir)
          else if (exists(geomName, envir = ggplot2))
@@ -3087,6 +3107,7 @@ assign(x = ".rs.acCompletionTypes",
          )
          
          aestheticNames <- aesthetics[!duplicated(aesthetics)]
+         aestheticNames <- aestheticNames[!grepl("|", aestheticNames, fixed = TRUE)]
          aestheticSource <- geomName
       }
       

@@ -23,12 +23,12 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   {
     name: 'zlib',
     path: 'src/cpp/core/zlib',
-    version: '1.2.13'
+    version: '1.3.1'
   },
   {
     name: 'nginx',
     path: 'build/src/cpp/server/nginx/build/src',
-    version: 'nginx-1.24.0'
+    version: 'nginx-1.25.4'
   },
   {
     name: 'pcre2',
@@ -47,8 +47,8 @@ export const UNMANAGED_DEPENDENCIES: Dependency[] = [
   },
   {
     name: 'yamlcpp',
-    path: '/opt/rstudio-tools/x86_64/yaml-cpp/0.6.3',
-    version: '0.6.3'
+    path: 'build/_deps/yaml-cpp-src',
+    version: '0.8.0'
   },
   {
     name: 'boost', 

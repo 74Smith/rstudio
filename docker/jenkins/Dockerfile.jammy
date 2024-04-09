@@ -45,7 +45,6 @@ RUN apt-get update && \
     libsqlite3-dev \
     libssl-dev \
     libtiff5-dev\
-    libuser1-dev \
     libxml2-dev \
     libxslt1-dev \
     lsof \

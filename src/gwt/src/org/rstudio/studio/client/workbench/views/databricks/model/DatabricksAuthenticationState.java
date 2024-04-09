@@ -17,4 +17,8 @@ public class DatabricksAuthenticationState extends JavaScriptObject {
     public final native boolean getOAuthConfigured() /*-{
         return this.isOAuthConfigured;
     }-*/;
+
+    public final native String getUsername() /*-{
+        return this.userName;
+    }-*/;
 }

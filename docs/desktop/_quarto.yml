@@ -6,6 +6,9 @@ website:
   favicon: "images/RStudio-ball.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/desktop-pro/
+  search:
+    copy-button: true
+    show-item-context: true
   navbar:
     pinned: true
     logo: images/RStudio-ball.svg
@@ -63,7 +66,7 @@ website:
 
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2018-2024 Posit Software, PBC. All Rights Reserved.
     right:
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
@@ -90,9 +93,3 @@ format:
     include-before-body: _ga-body-tag.html
     toc: true
     code-overflow: scroll
-    
-  pdf:
-    toc: true
-
-  docx:
-    toc: true

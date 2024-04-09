@@ -556,6 +556,13 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
                 </>
                 : null
               }
+              { session.launch_parameters?.snowflake_role ?
+                <>
+                  <div className="job-summary-label">Snowflake&nbsp;Role:</div>
+                  <div className="job-summary-value">{ session.launch_parameters.snowflake_role }</div>
+                </>
+                : null
+              }
               { /* Show resource profiles for supported plugins. */ }
               { (lastRunning.cluster !== 'Local' && lastRunning.resourceProfile) ?
                 <>

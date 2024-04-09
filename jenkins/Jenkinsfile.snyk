@@ -17,6 +17,9 @@ pipeline {
       GITHUB_LOGIN = credentials('posit-jenkins')
       RSTUDIO_VERSION_FLOWER = ""
       BASE_IMAGE = ""
+      SNYK_TOKEN = credentials('snyk-auth-token')
+      SNYK_ORG_ID = credentials('snyk-org-id')
+      OUTPUT_MESSAGE = ""
     }
 
     stages {
@@ -24,7 +27,7 @@ pipeline {
       stage('Load Utils') {
         steps {
           script {
-            utils = load "${env.WORKSPACE}/utils.groovy"
+            utils = load "${env.WORKSPACE}/jenkins/utils.groovy"
             RSTUDIO_VERSION_FLOWER = utils.getFlower()
             BASE_IMAGE = "jenkins/ide:pro-jammy-x86_64-${RSTUDIO_VERSION_FLOWER}"
           }
@@ -32,9 +35,6 @@ pipeline {
       }
 
       stage('Run Snyk') {
-        environment {
-          SNYK_TOKEN = credentials('snyk-auth-token')
-        }
         agent {
           dockerfile {
             filename 'docker/jenkins/Dockerfile.snyk'
@@ -51,11 +51,37 @@ pipeline {
         }
       }
 
+      stage('Run Cargo Scan') {
+        agent {
+          dockerfile {
+            filename 'docker/jenkins/Dockerfile.snyk'
+            registryCredentialsId 'ecr:us-east-1:aws-build-role'
+            registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
+            additionalBuildArgs "--build-arg BASE_IMAGE=${BASE_IMAGE}" + ' --build-arg GITHUB_LOGIN=${GITHUB_LOGIN}'
+            reuseNode true
+          }
+        }
+        steps {
+          dir('src/node/snyk-scan') {
+            script {
+              def result = sh(script: "npm ci && npm run test-rust", returnStatus: true)
+              if (result == 99) {
+                currentBuild.result = 'UNSTABLE'
+                OUTPUT_MESSAGE = "Vulnerabilities found in Rust code. Please review the build output and fix the vulnerabilities."
+              }
+              else if (result != 0) {
+                currentBuild.result = 'FAILURE'
+                error "Error running snyk scan for rust"
+              }
+            } 
+          }
+        }
+      }
     }
 
     post {
        always {
-          sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}> ${currentBuild.result ?: 'SUCCESS'}"
+          sendNotifications slack_channel: SLACK_CHANNEL, slack_message: "${env.JOB_NAME} build: <${env.BUILD_URL}|${env.BUILD_DISPLAY_NAME}> ${currentBuild.result ?: 'SUCCESS'} ${OUTPUT_MESSAGE}"
        }
     }
 }

@@ -30,7 +30,7 @@ RUN curl "https://awscli.amazonaws.com/awscli-exe-linux-${AWS_ARCH}.zip" -o "aws
     rm -rf awscliv2.zip aws
 
 COPY *.lic /var/lib/rstudio-server/
-RUN chmod 600 /var/lib/rstudio-server/*.lic
+RUN if [[ -e /var/lib/rstudio-server/*.lic ]]; then chmod 600 /var/lib/rstudio-server/*.lic; fi
 
 COPY src/* /pwb/
 RUN chown -R ${USERNAME}:${USERNAME} /pwb
@@ -59,10 +59,10 @@ RUN mkdir -p /home/${USERNAME} && chown ${USER_UID}:${USER_GID} /home/${USERNAME
 
 USER ${USERNAME}
 
+ENV CONTAINER_USER=${USERNAME}
+
 # Run the init-dev.sh script
 COPY --chown=${USERNAME}:${USERNAME} init-dev.sh /home/${USERNAME}/init-dev.sh
 RUN /home/${USERNAME}/init-dev.sh
-
-ENV USER=${USERNAME}
 
 ENTRYPOINT [ "python3", "/pwb/run.py" ]

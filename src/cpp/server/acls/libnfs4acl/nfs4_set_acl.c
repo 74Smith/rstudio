@@ -44,6 +44,8 @@ int nfs4_set_acl(struct nfs4_acl *acl, const char *path)
 
 	res = acl_nfs4_xattr_pack(acl, &xdrbuf);
 	if (res <= 0) {
+                // Using fprintf, not perror here to avoid changing errno since it's used
+                // by callers and the process may not have stderr open
 		fprintf(stderr, "Failed to populate xattr from nfs4acl\n");
 		goto out_free;
 	}
@@ -60,7 +62,7 @@ int nfs4_set_acl(struct nfs4_acl *acl, const char *path)
 		else if (errno == EREMOTEIO)
 			fprintf(stderr,"An NFS server error occurred.\n");
 		else
-			perror("Failed setxattr operation");
+			fprintf(stderr, "Failed setxattr operation");
 	}
 
 out_free:

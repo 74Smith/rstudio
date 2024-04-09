@@ -6,6 +6,10 @@ website:
   favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/server-pro/
+  search:
+    copy-button: true
+    show-item-context: true
+  back-to-top-navigation: true
   navbar:
     pinned: true
     logo: images/posit-icon-fullcolor.svg
@@ -54,15 +58,8 @@ website:
           - getting_started/accessing_the_server.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
-      - section: "License Management"
-        contents:
-          - text: "Overview"
-            href: license_management/license_management.qmd
-          - text: "License Status"
-            href: license_management/license_status.qmd
-          - license_management/license_activation_and_details.qmd
-          - license_management/floating_licensing.qmd
-          - license_management/userspace_licensing.qmd
+      - text: "License Management"
+        href: license_management/license_management.qmd
       - section: "Upgrade"
         contents:
           - text: "Upgrade Workbench"
@@ -208,7 +205,8 @@ website:
           - job_launcher/kubernetes_plugin.qmd
           - job_launcher/slurm_plugin.qmd
           - job_launcher/creating_plugins.qmd
-          - job_launcher/troubleshooting.qmd
+          - text: "Troubleshooting"
+            href: job_launcher/troubleshooting-kubernetes.qmd
       - section: "Database"
         contents:
           - text: "Overview"
@@ -240,7 +238,7 @@ website:
               - text: "Integrating with Kubernetes"
                 href: integration/launcher-kubernetes.qmd
               - integration/launcher-slurm.qmd
-          - section: "Jupyter Notebooks"
+          - section: "Jupyter"
             contents:
               - text: "Single Server"
                 href: integration/jupyter-standalone.qmd
@@ -292,7 +290,7 @@ website:
         href: getting_started/support.qmd
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2009-2024 Posit Software, PBC. All Rights Reserved.
     right:
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
@@ -336,9 +334,3 @@ quarto-tiers:
   Advanced:
     title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
     url: /license_management/license_management.html#product-tiers
-
-  pdf:
-    toc: false
-
-  docx:
-    toc: false

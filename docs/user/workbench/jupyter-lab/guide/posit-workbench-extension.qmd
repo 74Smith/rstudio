@@ -2,17 +2,21 @@
 title: "Posit Workbench Extension in JupyterLab"
 ---
 
-The [Posit Workbench Extension for JupyterLab](https://pypi.org/project/workbench-jupyterlab/) provides several useful tools when developing in JupyterLab sessions running on Posit Workbench.
+The Posit Workbench extension for JupyterLab provides several useful tools when developing in JupyterLab sessions running on Posit Workbench.
+
+JupyterLab 3 and JupyterLab 4 sessions require different extensions, but the functionality is the same. JupyterLab 4 requires [pwb_jupyterlab](https://pypi.org/project/pwb-jupyterlab/) and JupyterLab 3 requires [workbench-jupyterlab](https://pypi.org/project/workbench-jupyterlab/).
+
+::: callout-note
+If the Posit Workbench Extension for JupyterLab is not installed, please contact your administrator and have theme execute these  [installation instructions](https://docs.posit.co/ide/server-pro/jupyter_sessions/configuration.html#installing-the-jupyterlab-extension). Without the extension, JupyterLab sessions launch but without the additional features.
+:::
+
+The extension provides:
 
 - Quick access to the Posit Workbench home page from the **Posit logo** button in the Menu Bar at the top-left of the screen.
  - Quick access to the Posit Workbench home page from the Command Palette. Use **Cmd** + **Shift** + **C** for macOS or **Ctrl** + **Shift** + **C** for Windows to open the Command Palette. Then type "Return to Posit Workbench Home".
 - Proxied Servers view to securely proxy application and API web servers available from the **Posit logo** in the Sidebar on the left-hand side.
 
 ![](../../images/jupyterlab/jupyterlab-posit-workbench-extension-icon.png){fig-alt="JupyterLab Posit Workbench Extension icons"}
-
-::: callout-note
-If the Posit Workbench Extension for JupyterLab is not installed, please contact your administrator and refer them to these [installation instructions](https://docs.posit.co/ide/server-pro/jupyter_sessions/configuration.html#installing-the-jupyterlab-extension). Without the extension JupyterLab sessions will launch but without the additional features.
-:::
 
 ## Proxying web servers
 

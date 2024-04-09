@@ -103,6 +103,12 @@
             "description": "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes."
          },
          {
+            "name": {"constant": "kServerNginxStaticDirectivesPathOption", "value": "server-nginx-static-directives-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.static.conf\").getAbsolutePath()", "description": "The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local nginx server handles most static file resource without proxying them to rserver."},
+            "description": "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces."
+         },
+         {
             "name": {"constant": "kServerUpstreamVersionPathOption", "value": "server-upstream-version-path"},
             "type": "string",
             "defaultValue": "UPSTREAM_VERSION",
@@ -352,6 +358,12 @@
             "description": "Specifies the connection timeout in seconds to use when establishing a connection to a Launcher session."
          },
          {
+            "name": {"constant": "kLauncherSessionsProxyTimeoutSeconds", "value": "launcher-sessions-proxy-timeout-seconds"},
+            "type": "int",
+            "defaultValue": 25,
+            "description": "Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request."
+         },
+         {
             "name": {"constant": "kLauncherSessionsClusters", "value": "launcher-sessions-clusters"},
             "type": "string",
             "defaultValue": "",
@@ -398,6 +410,18 @@
             "type": "string",
             "defaultValue": "",
             "description": "Set to 1 to enable server load balancing, 0 to disable. When not set, the presence of the `load-balancer` configuration file enables server load balancing for compatibility (a warning is issued to make this choice explicit)."
+         },
+         {
+            "name": {"constant": "kMaxStreamsPerUser", "value": "max-streams-per-user"},
+            "type": "int",
+            "defaultValue": 3,
+            "description": "Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed."
+         },
+         {
+            "name": {"constant": "kStreamingConnectionTimeoutSeconds", "value": "streaming-connection-timeout-seconds"},
+            "type": "int",
+            "defaultValue": 300,
+            "description": "Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout."
          }
       ],
       "www": [
@@ -765,7 +789,8 @@
          {
             "name": {"constant": "kAuthPamSessionsEnabled", "value": "auth-pam-sessions-enabled"},
             "type": "bool",
-            "defaultValue": {"code": "kDefaultOptionValue", "description": "Disabled if using Launcher sessions. Enabled otherwise."},
+            "defaultValue": {"code": "kDefaultOptionValue", "description": "Enables or disables PAM sessions when new sessions are started. True by default when not using launcher sessions. To enable PAM sessions with launcher sessions auth-pam-sessions-enabled=1 explicitly. In that case, either the auth-pam-sessions-use-password=1 setting must also be enabled or pam_rootok must be available so workbench can perform the equivalent of the unix command `su` to start a session. See the [PAM Sessions](../access_and_security/pam_sessions.qmd) section of the guide for more info."
+         },
             "description": "Enables or disables PAM sessions when new sessions are started."
          },
          {
@@ -965,18 +990,11 @@
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
          },
          {
-            "name": {"constant": "kUserProvisioningAllowPamAuth", "value": "user-provisioning-allow-pam-auth"},
-            "type": "bool",
-            "defaultValue": false,
-            "isHidden": true,
-            "description": "Indicates whether or not to allow user provisioning to be enabled SSO configured (internal use only)."
-         },
-         {
             "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},
             "type": "int",
             "defaultValue": 1000,
             "isHidden": true,
-            "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users."
+            "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000."
          }
       ]
    }

@@ -52,17 +52,16 @@ then
     exit 1
 fi
 
-if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
-   manage_jlab_script=$(dirname $(readlink -f $0))/../extras/scripts/manage-jlab-ext.sh
-   if [ -f "$manage_jlab_script" ]; then
-      source $${EMPTY}{manage_jlab_script}
-   
-      testForOldExtension
+manage_jlab_script=$(dirname $(readlink -f $0))/../extras/scripts/manage-jlab-ext.sh
+if [ -f "$manage_jlab_script" ]; then
+   source $${EMPTY}{manage_jlab_script}
+   setupEnvironment $${EMPTY}{JUPYTER_EXEC_COMMAND}
 
+   if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
       # check if the expected version of the jupyterlab extension has been installed
-      echo "Checking if the extension $${EMPTY}{JLAB_EXT_NAME} v$${EMPTY}{JLAB_EXT_VERSION} is installed..."
+      echo "Checking if the extension $${EMPTY}{JLAB_EXT_VERSION_STRING} is installed..."
    
-      if [ "$(echo $($${EMPTY}{JUPYTER_EXEC_COMMAND} labextension list 2>&1) | grep -c $${EMPTY}{JLAB_EXT_NAME}.*$${EMPTY}{JLAB_EXT_VERSION})" -lt 1 ]; then
+      if [ "$(echo $($${EMPTY}{JUPYTER_EXEC_COMMAND} labextension list 2>&1) | grep -c $${EMPTY}{JLAB_EXT_NAME}[^0-9]*$${EMPTY}{JLAB_EXT_VERSION})" -lt 1 ]; then
          # locate pip from jupyter's path
          if [ "$${EMPTY}{JUPYTER_EXEC_COMMAND}" == "jupyter" ]; then
             # using the PATH
@@ -76,16 +75,23 @@ if [[ "$${EMPTY}{JUPYTER_ARGS}" == "lab"* ]]; then
          pip_path=$(dirname $${EMPTY}{JUPYTER_PATH})/pip
          if [ -f "$${EMPTY}{pip_path}" ]; then
             echo "Installing the Workbench JupyterLab extension..."
-            $${EMPTY}{pip_path} install $${EMPTY}{JLAB_EXT_NAME}==$${EMPTY}{JLAB_EXT_VERSION} --verbose || echo "ERROR: The Workbench JupyterLab extension could not be installed."
+            $${EMPTY}{pip_path} install $${EMPTY}{JLAB_EXT_VERSION_STRING} || echo "ERROR: pip failed to install $${EMPTY}{JLAB_EXT_VERSION_STRING}" 
          else
-            echo "Could not install the Workbench JupyterLab extension - could not locate pip from Jupyter path. To manually install the extension, run 'python -m pip install workbench_jupyterlab' using the same version of python that '$${EMPTY}{JUPYTER_EXEC_COMMAND}' relies on"
+            echo "Could not install the Workbench JupyterLab extension - could not locate pip from Jupyter path. \
+            To manually install the extension, run 'python -m pip install $${EMPTY}{JLAB_EXT_VERSION_STRING}' \
+            using the same version of python that '$${EMPTY}{JUPYTER_EXEC_COMMAND}' relies on"
          fi
       else
-         echo "The extension $${EMPTY}{JLAB_EXT_NAME} v$${EMPTY}{JLAB_EXT_VERSION} has already been installed"
+         echo "The extension $${EMPTY}{JLAB_EXT_VERSION_STRING} has already been installed"
       fi
    else
-      echo "Skipping JupyterLab extension updates because $manage_jlab_script was not found."
+      MAJOR_VERSION=$(echo "$${EMPTY}{JNOTEBOOK_VERSION}" | cut -d. -f1)
+      if [ "$${EMPTY}{MAJOR_VERSION}" -ge 7 ]; then
+         echo "WARNING: Jupyter Notebook sessions require Jupyter Notebook 6.x, but Jupyter Notebook $${EMPTY}{JNOTEBOOK_VERSION} was detected."
+      fi
    fi
+else
+   echo "Skipping Jupyter maintenance because $manage_jlab_script was not found."
 fi
 
 # run the session

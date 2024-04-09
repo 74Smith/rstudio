@@ -277,7 +277,7 @@ Error SessionManager::launchSession(boost::asio::io_service& ioService,
    END_LOCK_MUTEX
 
    if (numRemoved > 0)
-      LOG_DEBUG_MESSAGE("Found " + std::to_string(numRemoved) + " sessions launched, but not connected to from this server in 3 minutes");
+      LOG_DEBUG_MESSAGE("Found " + std::to_string(numRemoved) + " sessions launched, but not connected to from this server in 10 minutes");
 
    std::string processName = context.scope.isWorkspaces() ? "Homepage (rworkspaces)" : context.scope.workbench();
    LOG_DEBUG_MESSAGE("Launching " + processName + " session for: " + context.username + " id: " + context.scope.id());
@@ -479,7 +479,7 @@ int SessionManager::cleanStalePendingLaunches()
    int numRemoved = 0;
    while (it != pendingLaunches_.cend())
    {
-      if (now > (it->second + boost::posix_time::minutes(3)))
+      if (now > (it->second + boost::posix_time::minutes(10)))
       {
          pendingLaunches_.erase(it++);
          numRemoved++;

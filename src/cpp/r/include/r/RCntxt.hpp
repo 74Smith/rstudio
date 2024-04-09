@@ -52,7 +52,7 @@ public:
    {
       return pCntxt_ != nullptr;
    }
-
+   
    // utility/accessor functions
    bool hasSourceRefs() const;
    bool isDebugHidden() const;
@@ -81,13 +81,18 @@ public:
    // NOTE: 'srcref()' attribute may be set to <in-bc-interp>
    // symbol for contexts associated with bytecode evaluation!
    bool isNull() const;
-   SEXP callfun() const;
    int callflag() const;
    int evaldepth() const;
+   SEXP promargs() const;
+   SEXP callfun() const;
+   SEXP sysparent() const;
    SEXP call() const;
-   SEXP srcref() const;
    SEXP cloenv() const;
+   SEXP srcref() const;
    RCntxt nextcontext() const;
+   
+   // for debugging
+   SEXP dump() const;
 
    // define an iterator for easy traversal of the context stack
    template <class Value>
@@ -139,6 +144,9 @@ private:
    core::Error invokeFunctionOnCall(const char* rFunction, 
                                     std::string* pResult) const;
 };
+
+// for debugging
+SEXP dumpContexts();
 
 } // namespace context
 } // namespace r

@@ -19,9 +19,12 @@
 
 #include <boost/algorithm/string/trim.hpp>
 
+#include <core/FileSerializer.hpp>
 #include <core/http/URL.hpp>
 
 #include <shared_core/FilePath.hpp>
+
+#include <server/ServerOptionsOverlay.hpp>
 
 using namespace rstudio::core;
 
@@ -35,12 +38,14 @@ static constexpr const char* kNssConfOptionServerAddress = "server-address";
 static constexpr const char* kNssConfigOptionAdminTokenPath =
     "admin-token-path";
 static constexpr const char* kNssConfigOptionUserTokenPath = "user-token-path";
+static constexpr const char* kNssConfigOptionVerifyCerts = "verify-ssl-certs";
 
 typedef std::tuple<NssConfig, Error> ConfigResult;
 
 ConfigResult parseConfig(const std::string& config)
 {
    NssConfig nssConfig;
+   nssConfig.verifyCerts = true;
 
    std::istringstream iss(config);
    std::string line;
@@ -81,6 +86,10 @@ ConfigResult parseConfig(const std::string& config)
       else if (key == kNssConfigOptionUserTokenPath)
       {
          nssConfig.userTokenPath = value;
+      }
+      else if (key == kNssConfigOptionVerifyCerts)
+      {
+         nssConfig.verifyCerts = value == "1";
       }
       else
       {
@@ -193,6 +202,7 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
    std::tie(nssConfig, error) = nssConfigResult;
 
    pNssConfig->serverAddress = nssConfig.serverAddress;
+   pNssConfig->verifyCerts = nssConfig.verifyCerts;
 
    pNssConfig->adminTokenPath = nssConfig.adminTokenPath.empty()
                                     ? kNssDefaultAdminTokenPath
@@ -203,6 +213,46 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
                                    : nssConfig.userTokenPath;
 
    return Success();
+}
+
+NssConfig defaultConfig()
+{
+   std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
+   if (addr.rfind("http", 0) != 0)
+   {
+      // Add an HTTP prefix to bare hostnames and IP addresses.
+      addr = "http://" + addr;
+   }
+   if (!getServerBoolOption(kLauncherSessionsEnabled) || addr.empty())
+   {
+      addr = getServerBoolOption(kSslEnabled) ? "https://" : "http://";
+      addr += "localhost:" + getServerStringOption("www-port");
+   }
+
+   NssConfig config;
+   config.serverAddress = addr;
+   config.adminTokenPath = kNssDefaultAdminTokenPath;
+   config.userTokenPath = kNssDefaultUserTokenPath;
+   config.verifyCerts = true;
+   return config;
+}
+
+Error writeConfig(const FilePath& path, const NssConfig& config)
+{
+   std::ostringstream s;
+   s << kNssConfOptionServerAddress << "=" << config.serverAddress << "\n"
+     << kNssConfigOptionAdminTokenPath << "=" << config.adminTokenPath << "\n"
+     << kNssConfigOptionUserTokenPath << "=" << config.userTokenPath << "\n"
+     << kNssConfigOptionVerifyCerts << "=" << (config.verifyCerts ? "1" : "0")
+     << "\n";
+
+   return writeStringToFile(path, s.str());
+}
+
+Error writeDefaultConfig(const FilePath& path, NssConfig* pConfig)
+{
+   *pConfig = defaultConfig();
+   return writeConfig(path, *pConfig);
 }
 
 } // namespace nss

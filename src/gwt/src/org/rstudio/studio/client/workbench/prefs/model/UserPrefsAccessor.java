@@ -3554,6 +3554,29 @@ public class UserPrefsAccessor extends Prefs
    }
 
    /**
+    * Control when Copilot code suggestions are displayed in the editor.
+    */
+   public PrefValue<String> copilotCompletionsTrigger()
+   {
+      return enumeration(
+         "copilot_completions_trigger",
+         _constants.copilotCompletionsTriggerTitle(), 
+         _constants.copilotCompletionsTriggerDescription(), 
+         new String[] {
+            COPILOT_COMPLETIONS_TRIGGER_AUTO,
+            COPILOT_COMPLETIONS_TRIGGER_MANUAL
+         },
+         "auto",
+         new String[] {
+            _constants.copilotCompletionsTriggerEnum_auto(),
+            _constants.copilotCompletionsTriggerEnum_manual()
+         });
+   }
+
+   public final static String COPILOT_COMPLETIONS_TRIGGER_AUTO = "auto";
+   public final static String COPILOT_COMPLETIONS_TRIGGER_MANUAL = "manual";
+
+   /**
     * The delay (in milliseconds) before GitHub Copilot completions are requested after the cursor position has changed.
     */
    public PrefValue<Integer> copilotCompletionsDelay()
@@ -3611,6 +3634,29 @@ public class UserPrefsAccessor extends Prefs
          _constants.projectNameDescription(), 
          "");
    }
+
+   /**
+    * Default working directory in background job dialog.
+    */
+   public PrefValue<String> runBackgroundJobDefaultWorkingDir()
+   {
+      return enumeration(
+         "run_background_job_default_working_dir",
+         _constants.runBackgroundJobDefaultWorkingDirTitle(), 
+         _constants.runBackgroundJobDefaultWorkingDirDescription(), 
+         new String[] {
+            RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_PROJECT,
+            RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_SCRIPT
+         },
+         "project",
+         new String[] {
+            _constants.runBackgroundJobDefaultWorkingDirEnum_project(),
+            _constants.runBackgroundJobDefaultWorkingDirEnum_script()
+         });
+   }
+
+   public final static String RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_PROJECT = "project";
+   public final static String RUN_BACKGROUND_JOB_DEFAULT_WORKING_DIR_SCRIPT = "script";
 
    public void syncPrefs(String layer, JsObject source)
    {
@@ -4112,6 +4158,8 @@ public class UserPrefsAccessor extends Prefs
          disableRendererAccessibility().setValue(layer, source.getBool("disable_renderer_accessibility"));
       if (source.hasKey("copilot_enabled"))
          copilotEnabled().setValue(layer, source.getBool("copilot_enabled"));
+      if (source.hasKey("copilot_completions_trigger"))
+         copilotCompletionsTrigger().setValue(layer, source.getString("copilot_completions_trigger"));
       if (source.hasKey("copilot_completions_delay"))
          copilotCompletionsDelay().setValue(layer, source.getInteger("copilot_completions_delay"));
       if (source.hasKey("copilot_tab_key_behavior"))
@@ -4120,6 +4168,8 @@ public class UserPrefsAccessor extends Prefs
          copilotIndexingEnabled().setValue(layer, source.getBool("copilot_indexing_enabled"));
       if (source.hasKey("project_name"))
          projectName().setValue(layer, source.getString("project_name"));
+      if (source.hasKey("run_background_job_default_working_dir"))
+         runBackgroundJobDefaultWorkingDir().setValue(layer, source.getString("run_background_job_default_working_dir"));
    }
    public List<PrefValue<?>> allPrefs()
    {
@@ -4373,10 +4423,12 @@ public class UserPrefsAccessor extends Prefs
       prefs.add(textRendering());
       prefs.add(disableRendererAccessibility());
       prefs.add(copilotEnabled());
+      prefs.add(copilotCompletionsTrigger());
       prefs.add(copilotCompletionsDelay());
       prefs.add(copilotTabKeyBehavior());
       prefs.add(copilotIndexingEnabled());
       prefs.add(projectName());
+      prefs.add(runBackgroundJobDefaultWorkingDir());
       return prefs;
    }
    

@@ -6,7 +6,7 @@
   "shutdownAction": "stopCompose",
   "initializeCommand": ".devcontainer/docker-env.sh {PLATFORM_LOWERCASE}",
   "remoteEnv": {
-    "PATH": "${containerEnv:RSTUDIO_NODE_PATH}:${containerEnv:PATH}"
+    "PATH": "${containerEnv:RSTUDIO_NODE_PATH}:${containerEnv:RSTUDIO_GO_PATH}:${containerEnv:PATH}"
   },
   "overrideCommand": false,
   "workspaceFolder": "/workspace",
@@ -33,7 +33,9 @@
         "dbaeumer.vscode-eslint",
         "waderyan.nodejs-extension-pack",
         "rust-lang.rust-analyzer",
-        "golang.go"
+        "golang.go",
+        "ms-python.python",
+        "eamodio.gitlens"
       ]
     }
   }

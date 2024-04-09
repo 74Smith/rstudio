@@ -2072,6 +2072,18 @@ public interface UserPrefsAccessorConstants extends Constants {
    String copilotEnabledDescription();
 
    /**
+    * Control when Copilot code suggestions are displayed in the editor.
+    */
+   @DefaultStringValue("Show Copilot code suggestions:")
+   String copilotCompletionsTriggerTitle();
+   @DefaultStringValue("Control when Copilot code suggestions are displayed in the editor.")
+   String copilotCompletionsTriggerDescription();
+   @DefaultStringValue("Automatically")
+   String copilotCompletionsTriggerEnum_auto();
+   @DefaultStringValue("Manually (Ctrl + Backslash)")
+   String copilotCompletionsTriggerEnum_manual();
+
+   /**
     * The delay (in milliseconds) before GitHub Copilot completions are requested after the cursor position has changed.
     */
    @DefaultStringValue("GitHub Copilot completions delay")
@@ -2106,6 +2118,18 @@ public interface UserPrefsAccessorConstants extends Constants {
    String projectNameTitle();
    @DefaultStringValue("User-provided name for the currently opened R project.")
    String projectNameDescription();
+
+   /**
+    * Default working directory in background job dialog.
+    */
+   @DefaultStringValue("Default working directory for background jobs")
+   String runBackgroundJobDefaultWorkingDirTitle();
+   @DefaultStringValue("Default working directory in background job dialog.")
+   String runBackgroundJobDefaultWorkingDirDescription();
+   @DefaultStringValue("Project folder")
+   String runBackgroundJobDefaultWorkingDirEnum_project();
+   @DefaultStringValue("Script folder")
+   String runBackgroundJobDefaultWorkingDirEnum_script();
 
 
 

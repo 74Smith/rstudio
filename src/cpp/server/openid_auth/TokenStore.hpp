@@ -110,7 +110,7 @@ void handleGetIdToken(const std::string& username,
                       boost::shared_ptr<core::database::IConnection> connection = boost::shared_ptr<core::database::IConnection>());
 
 // RPC handler for retrieving an OAuth 2.0 token for an Azure service Workbench
-// has delegated permissions for via Azure AD.
+// has delegated permissions for via Entra ID.
 void handleGetDelegatedAzureToken(const std::string& username,
                                   const core::http::Request& request,
                                   core::http::Response* pResponse,

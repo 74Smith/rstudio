@@ -32,7 +32,6 @@ RUN apt-get update && \
     zlib1g-dev \
     gcc-4.8 \
     g++-4.8 \
-    libuser1-dev \
     libglib2.0-dev
 
 # copy RStudio tools (needed so that our other dependency scripts can find it)

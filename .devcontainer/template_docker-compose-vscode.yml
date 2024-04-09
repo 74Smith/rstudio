@@ -1,6 +1,7 @@
 version: '3'
 services:
     vscode:
+        command: ["--cap-add=SYS_PTRACE"]
         build:
             context: ..
             dockerfile: Dockerfile
@@ -12,8 +13,9 @@ services:
                 - AWS_ARCH=${AWS_ARCH}
         environment:
                 - RSTUDIO_NODE_PATH=${RSTUDIO_NODE_PATH}
+                - RSTUDIO_GO_PATH=${RSTUDIO_GO_PATH}
         ports:
-            - "8787"
+            - "8787:8787"
         tty: true
         privileged: true
         volumes:

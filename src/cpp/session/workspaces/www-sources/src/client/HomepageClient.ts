@@ -93,6 +93,8 @@ const DEFAULT_SNOWFLAKE_ACCOUNT = 'default-snowflake-account';
 const LAST_USED_IMAGES = 'last-used-images';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
+const MIN_STATUS_STREAM_MILLIS = 5000;
+
 function isSessionDifferent(previousState?: ISessionPrimitive, currentState?: ISessionPrimitive): boolean {
 
   if ((!previousState && currentState) || (previousState && !currentState)) { return true; }
@@ -128,6 +130,22 @@ function isJobDifferent(previousState?: IJob, currentState?: IJob): boolean {
   return result;
 }
 
+function isCompletedStatus(jobStatus: string) {
+  const status = jobStatus.toLowerCase();
+  return status === 'finished' || status === 'failed' || status === 'killed' || status === 'canceled';
+}
+
+function hasAnActiveJob(jobs: IJob[]): boolean {
+  if (jobs?.length) {
+    for (const job of jobs) {
+      if (!isCompletedStatus(job.status))
+        return true;
+    }
+  }
+  return false;
+}
+
+
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
@@ -136,6 +154,12 @@ export default class HomepageClient extends EventTarget {
   private timestamp: number;
   private activeUpdate: XMLHttpRequest | null;
   private statusStream: HttpStream<IJobStatusUpdate> | null;
+  private statusStreamTimer = 0;
+  private hasActiveJobs = false;
+  private newSessionLaunch = false;
+
+  private lastStatusStreamStart = 0;
+  private statusStreamScheduled = false;
   protected displayModel: DisplayModel | null;
   protected callback: ((model: DisplayModel, updatedSessions: string[]) => void) | null;
   private pendingAutoJoin: INewSession | null;
@@ -182,9 +206,34 @@ export default class HomepageClient extends EventTarget {
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
   protected sessionsNeedingNotifications = new Set();
 
+  // For job details page - the output for the session
+  private jobOutputStreamId: string | null = null;
+  private jobOutputStream: HttpStream<IJobOutput> | null = null;
+  private jobOutputStreamCallback: ((update: IJobOutput) => void) | null = null;
+  private jobOutputStreamCloseCallback: (() => void) | null = null;
+  private lastJobOutputStreamStart = 0;
+  private jobOutputStreamScheduled = false;
+  private jobOutputStreamTimer = -1;
+
+  // For job details page - a status stream request for the specific job
+  private jobStatusStreamId: string | null = null;
+  private jobStatusStream: HttpStream<IJobStatusUpdate> | null = null;
+  private jobStatusStreamCallback: ((update: IJobStatusUpdate) => void) | null = null;
+  private lastJobStatusStreamStart = 0;
+  private jobStatusStreamScheduled = false;
+  private jobStatusStreamTimer = -1;
+
+  private jobResourceStreamId: string | null = null;
+  private jobResourceStream: HttpStream<IJobResourceUtilization> | null = null;
+  private jobResourceStreamCallback: ((update: IJobResourceUtilization) => void) | null = null;
+  private lastJobResourceStreamStart = 0;
+  private jobResourceStreamScheduled = false;
+  private jobResourceStreamTimer = -1;
+
   private retryCount = 0;
   private retryTimer = -1;
   protected retryIntervals = [ 2, 2, 2, 2, 5, 5, 10, 20, 30 ];
+
 
   protected favoriteWorkbenches: FavoriteWorkbenches = JSON.parse(window.localStorage.getItem(FAVORITE_WORKBENCHES) || '{}') as FavoriteWorkbenches;
 
@@ -220,8 +269,15 @@ export default class HomepageClient extends EventTarget {
       () => {
         if (this.pageIsHidden() && !this.hasPendingNotifications()) {
           this.cancelActiveUpdate();
+          this.cancelStatusStream();
+          this.cancelJobStreams();
         } else {
-          this.poll(this.timestamp, true);
+          // Don't poll for the job details page when the callback is not set
+          if (this.callback !== null) {
+            this.startStatusStream();
+            this.poll(this.timestamp, true);
+          }
+          this.restartJobStreams();
         }
       },
       false
@@ -549,51 +605,248 @@ export default class HomepageClient extends EventTarget {
     this.pollIfNecessary();
   }
 
+
+  private scheduleJobOutputStream(): boolean {
+    if (this.jobOutputStreamScheduled)
+      return true;
+
+    const now = Date.now();
+    if (this.lastJobOutputStreamStart == 0) {
+      return false; // let caller start it right away
+    }
+
+    const delta = now - this.lastJobOutputStreamStart;
+    if (delta < MIN_STATUS_STREAM_MILLIS) {
+      this.jobOutputStreamScheduled = true;
+
+      const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
+
+      window.clearTimeout(this.jobOutputStreamTimer);
+
+      this.jobOutputStreamTimer = window.setTimeout(() => {
+        this.jobOutputStreamScheduled = false;
+        this.lastJobOutputStreamStart = 0;
+        this.restartJobOutputStream();
+      }, waitTime);
+      return true;
+    }
+    else {
+      return false;
+    }
+  }
+
+
   /**
    * Starts a long-running HTTP request for job output. This HTTP request remains open indefinitely
    * as the server emits new job output JSON entries into the response.
    */
-  public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void) {
-    const stream = new HttpStream<IJobOutput>(
-      `${this.rpcUrlPrefix}job_launcher_rpc/output_stream`,
-      this.csrfToken,
-      callback,
-      (error: string) => {
-        this.onError(error);
-        this.dispatchEvent(new ErrorEvent(new Error(error)));
+  public startJobOutputStream(jobId: string, callback: (output: IJobOutput) => void, closeCallback: () => void) {
+    if (this.jobOutputStreamId !== null) {
+      if (this.jobOutputStream !== null) {
+        if (this.jobOutputStreamId !== jobId) {
+          this.jobOutputStream.close();
+          this.jobOutputStream = null;
+          this.jobOutputStreamId = null;
+        }
+        else {
+          return;
+        }
       }
-    );
+    }
+    this.jobOutputStreamId = jobId;
+    this.jobOutputStreamCallback = callback;
+    this.jobOutputStreamCloseCallback = closeCallback;
 
-    stream.begin({
-      method: 'output_stream',
-      params: [
-        '', // no specific session
-        jobId // the job requested
-      ]
-    });
+    if (this.scheduleJobOutputStream())
+      return; // it will run later
+
+
+    if (!this.pageIsHidden() || this.hasPendingNotifications()) {
+      this.lastJobOutputStreamStart = Date.now();
+
+      const stream = new HttpStream<IJobOutput>(
+        `${this.rpcUrlPrefix}job_launcher_rpc/output_stream`,
+        this.csrfToken,
+        callback!,
+        (error: string) => {
+          this.onError(error);
+          this.dispatchEvent(new ErrorEvent(new Error(error)));
+        },
+        () => {
+          closeCallback(); // Let caller know the stream was closed
+          // Unless the stream has been ended, restart it
+          if (this.jobOutputStreamId !== null && this.jobOutputStream !== null && !this.jobOutputStream.getClosedExplicitly()) {
+            this.jobOutputStream = null;
+            this.startJobOutputStream(jobId, callback, closeCallback);
+          }
+        }
+      );
+      this.jobOutputStream = stream;
+
+      stream.begin({
+        method: 'output_stream',
+        params: [
+          '', // no specific session
+          jobId // the job requested
+        ]
+      });
+    }
+  }
+
+  public endJobOutputStream() {
+    const stream = this.jobOutputStream;
+    if (stream !== null) {
+      stream.close();
+      this.jobOutputStream = null;
+      this.jobOutputStreamId = null;
+    }
+  }
+
+  public setOutputStreamIdleTimeout(idleMillis : number) {
+    if (this.jobOutputStream !== null)
+      this.jobOutputStream.setIdleTimeout(idleMillis);
+  }
+
+  private scheduleJobStatusStream(): boolean {
+    if (this.jobStatusStreamScheduled)
+      return true;
+
+    if (this.lastJobStatusStreamStart == 0) {
+      return false; // let caller start it right away
+    }
+
+    const delta = Date.now() - this.lastJobStatusStreamStart;
+    if (delta < MIN_STATUS_STREAM_MILLIS) {
+      this.jobStatusStreamScheduled = true;
+
+      const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
+
+      window.clearTimeout(this.jobStatusStreamTimer);
+
+      this.jobStatusStreamTimer = window.setTimeout(() => {
+        this.jobStatusStreamScheduled = false;
+        this.lastJobStatusStreamStart = 0;
+        this.restartJobStatusStream();
+      }, waitTime);
+      return true;
+    }
+    else {
+      return false;
+    }
+  }
+
+  private restartJobStatusStream() {
+    if (this.jobStatusStreamId !== null)
+      this.startJobStatusStream(this.jobStatusStreamId, this.jobStatusStreamCallback);
+  }
+
+  private restartJobOutputStream() {
+    if (this.jobOutputStreamId !== null && this.jobOutputStreamCallback && this.jobOutputStreamCloseCallback)
+      this.startJobOutputStream(this.jobOutputStreamId, this.jobOutputStreamCallback!, this.jobOutputStreamCloseCallback!);
+  }
+
+  private restartJobResourceStream() {
+    if (this.jobResourceStreamId !== null)
+      this.startJobResourceStream(this.jobResourceStreamId, this.jobResourceStreamCallback);
+  }
+
+  private restartJobStreams() {
+    this.restartJobStatusStream();
+    this.restartJobOutputStream();
+    this.restartJobResourceStream();
   }
 
   /**
    * Starts a long-running HTTP request for job status information.
    */
-  public startJobStatusStream(jobId: string, callback: (update: IJobStatusUpdate) => void) {
-    const stream = new HttpStream<IJobStatusUpdate>(
-      `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
-      this.csrfToken,
-      callback,
-      (error: string) => {
-        this.onError(error);
-        this.dispatchEvent(new ErrorEvent(new Error(error)));
+  public startJobStatusStream(jobId: string, callback: ((update: IJobStatusUpdate) => void) | null) {
+    if (this.jobStatusStreamId !== null) {
+      if (this.jobStatusStream !== null && this.jobStatusStream.isStreaming()) {
+        if (this.jobStatusStreamId !== jobId) {
+          this.jobStatusStream.close();
+          this.jobStatusStream = null;
+          this.jobStatusStreamId = null;
+          this.jobStatusStreamCallback = null;
+        }
+        else {
+          return;
+        }
       }
-    );
+    }
+    this.jobStatusStreamId = jobId;
+    this.jobStatusStreamCallback = callback;
 
-    stream.begin({
-      method: 'status_stream',
-      params: [
-        '', // no specific session
-        jobId // the job requested
-      ]
-    });
+    if (this.scheduleJobStatusStream())
+      return; // it will run later
+
+    if (!this.pageIsHidden() || this.hasPendingNotifications()) {
+      this.lastJobStatusStreamStart = Date.now();
+      const stream = new HttpStream<IJobStatusUpdate>(
+        `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
+        this.csrfToken,
+        callback!,
+        (error: string) => {
+          this.onError(error);
+          this.dispatchEvent(new ErrorEvent(new Error(error)));
+        },
+        () => {
+          if (this.jobStatusStream !== null && !this.jobStatusStream.getClosedExplicitly()) {
+            this.jobStatusStream = null;
+            // Closed by the server side. Start a new stream gated by the maximum rate
+            this.startJobStatusStream(jobId, callback);
+          }
+        }
+      );
+
+      this.jobStatusStream = stream;
+
+      stream.begin({
+        method: 'status_stream',
+        params: [
+          '', // no specific session
+          jobId // the job requested
+        ]
+      });
+    }
+  }
+
+  public endJobStatusStream() {
+    const stream = this.jobStatusStream;
+    if (stream !== null) {
+      stream.close();
+      this.jobStatusStream = null;
+      this.jobStatusStreamId = null;
+      this.jobStatusStreamCallback = null;
+    }
+  }
+
+  private scheduleJobResourceStream(): boolean {
+    if (this.jobResourceStreamScheduled)
+      return true;
+
+    const now = Date.now();
+    if (this.lastJobResourceStreamStart == 0) {
+      return false; // let caller start it right away
+    }
+
+    const delta = now - this.lastJobResourceStreamStart;
+    if (delta < MIN_STATUS_STREAM_MILLIS) {
+      this.jobResourceStreamScheduled = true;
+
+      const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
+
+      window.clearTimeout(this.jobResourceStreamTimer);
+
+      this.jobResourceStreamTimer = window.setTimeout(() => {
+        this.jobResourceStreamScheduled = false;
+        this.lastJobResourceStreamStart = 0;
+        this.restartJobResourceStream();
+      }, waitTime);
+      return true;
+    }
+    else {
+      return false;
+    }
   }
 
   /**
@@ -601,25 +854,67 @@ export default class HomepageClient extends EventTarget {
    */
   public startJobResourceStream(
     jobId: string,
-    callback: (update: IJobResourceUtilization) => void
+    callback: ((update: IJobResourceUtilization) => void) | null
   ) {
-    const stream = new HttpStream<IJobResourceUtilization>(
-      `${this.rpcUrlPrefix}job_launcher_rpc/resource_utilization_stream`,
-      this.csrfToken,
-      callback,
-      (error: string) => {
-        this.onError(error);
-        this.dispatchEvent(new ErrorEvent(new Error(error)));
+    if (this.jobResourceStreamId !== null) {
+      if (this.jobResourceStream !== null && this.jobResourceStream.isStreaming()) {
+        if (this.jobResourceStreamId !== jobId) {
+          this.jobResourceStream.close();
+          this.jobResourceStream = null;
+          this.jobResourceStreamId = null;
+          this.jobResourceStreamCallback = null;
+        }
+        else {
+          return;
+        }
       }
-    );
+    }
 
-    stream.begin({
-      method: 'status_stream',
-      params: [
-        '', // no specific session
-        jobId // the job requested
-      ]
-    });
+    this.jobResourceStreamId = jobId;
+    this.jobResourceStreamCallback = callback;
+
+    if (this.scheduleJobResourceStream())
+      return; // it will run later
+
+    if (!this.pageIsHidden() || this.hasPendingNotifications()) {
+      this.lastJobResourceStreamStart = Date.now();
+      const stream = new HttpStream<IJobResourceUtilization>(
+        `${this.rpcUrlPrefix}job_launcher_rpc/resource_utilization_stream`,
+        this.csrfToken,
+        callback!,
+        (error: string) => {
+          this.onError(error);
+          this.dispatchEvent(new ErrorEvent(new Error(error)));
+        },
+        () => {
+          if (this.jobResourceStreamId !== null &&
+              this.jobResourceStream !== null &&
+              !this.jobResourceStream.getClosedExplicitly()) {
+            this.jobResourceStream = null;
+            // Closed by the server side. Start a new stream gated by the maximum rate
+            this.startJobResourceStream(jobId, callback);
+          }
+        }
+      );
+      this.jobResourceStream = stream;
+
+      stream.begin({
+        method: 'status_stream',
+        params: [
+          '', // no specific session
+          jobId // the job requested
+        ]
+      });
+    }
+  }
+
+  public endJobResourceStream() {
+    const stream = this.jobResourceStream;
+    if (stream !== null) {
+      stream.close();
+      this.jobResourceStream = null;
+      this.jobResourceStreamId = null;
+    }
   }
 
   public setAutoJoin(autoJoin: boolean) {
@@ -932,6 +1227,7 @@ export default class HomepageClient extends EventTarget {
 
     // open the status stream now
     // ensure we are listening for job status events while launching
+    this.newSessionLaunch = true;
     this.startStatusStream();
 
     // we have a new session URL, but no session yet; invoke a session launch with the
@@ -1220,7 +1516,6 @@ export default class HomepageClient extends EventTarget {
 
     if (this.inProgressOp || this.haltPolling) {
       window.clearTimeout(this.retryTimer);
-      // console.log(new Date().toUTCString() + '- Cancelling model return because of in progress op');
       return;
     }
 
@@ -1243,7 +1538,7 @@ export default class HomepageClient extends EventTarget {
       this.retryCount = 0;
 
       let result: IModel;
-      let hasJobs = false;
+      let hasActiveJobs = false;
 
       let delay = -1;
 
@@ -1264,7 +1559,8 @@ export default class HomepageClient extends EventTarget {
       if (contentType?.startsWith('application/json')) {
         try {
           result = JSON.parse(xhr.responseText);
-          hasJobs = result.jobs !== null && result.jobs.length > 0;
+          hasActiveJobs = hasAnActiveJob(result.jobs);
+          this.hasActiveJobs = hasActiveJobs;
         } catch (e) {
           const message =
             'Could not parse model data: ' +
@@ -1290,7 +1586,7 @@ export default class HomepageClient extends EventTarget {
 
         // check the last user actions list -- if any entry is more than 30 seconds old, then
         // something is probably wrong. Force a reload in that case.
-        const now = Date.now(); 
+        const now = Date.now();
         for (const lastUserAction of this.lastUserActions.values()) {
           const then = new Date(lastUserAction.timestamp).valueOf();
           if (now - then > USER_ACTION_STALE) {
@@ -1361,14 +1657,12 @@ export default class HomepageClient extends EventTarget {
       // notifications users might be waiting on.
       if (!this.pageIsHidden() || this.hasPendingNotifications()) {
         this.poll(this.timestamp, false, delay);
+        this.startStatusStream();
       }
       else
         this.cancelActiveUpdate();
 
-      // If the model contains any jobs, make sure we're polling for job status
-      if (hasJobs) {
-        this.startStatusStream();
-      }
+      this.newSessionLaunch = false;
     };
 
     xhr.onerror = () => {
@@ -1406,16 +1700,42 @@ export default class HomepageClient extends EventTarget {
     }
   }
 
+  private cancelStatusStream() {
+    if (this.statusStream !== null) {
+      this.statusStream.close();
+      this.statusStream = null;
+    }
+  }
+
+  // Leave the jobIds in place but stop streaming for when we go invisible
+  private cancelJobStreams() {
+    if (this.jobStatusStream !== null) {
+      this.jobStatusStream.close();
+      this.jobStatusStream = null;
+    }
+    if (this.jobResourceStream !== null) {
+      this.jobResourceStream.close();
+      this.jobResourceStream = null;
+    }
+    if (this.jobOutputStream !== null) {
+      this.jobOutputStream.close();
+      this.jobOutputStream = null;
+    }
+  }
+
   public disconnect() {
     this.cancelActiveUpdate();
+    this.cancelStatusStream();
+    this.cancelJobStreams();
     this.haltPolling = true;
-    this.statusStream?.close();
   }
 
   public reconnect() {
     this.haltPolling = false;
     this.inProgressOp = false;
+    // After the poll, the status stream starts up if there are jobs that might be running
     this.poll(0, true);
+    this.restartJobStreams();
   }
 
   public isStreaming(): boolean {
@@ -1455,6 +1775,35 @@ export default class HomepageClient extends EventTarget {
     }
   }
 
+  private scheduleStatusStream(): boolean {
+    if (this.statusStreamScheduled)
+      return true;
+
+    const now = Date.now();
+    if (this.lastStatusStreamStart == 0) {
+      return false; // let caller start it right away
+    }
+
+    const delta = now - this.lastStatusStreamStart;
+    if (delta < MIN_STATUS_STREAM_MILLIS) {
+      this.statusStreamScheduled = true;
+
+      const waitTime = MIN_STATUS_STREAM_MILLIS - delta;
+
+      window.clearTimeout(this.statusStreamTimer);
+
+      this.statusStreamTimer = window.setTimeout(() => {
+        this.statusStreamScheduled = false;
+        this.lastStatusStreamStart = 0;
+        this.startStatusStream();
+      }, waitTime);
+      return true;
+    }
+    else {
+      return false;
+    }
+  }
+
   /**
    * Starts a long-running HTTP request for job status information. This HTTP request remains open
    * indefinitely as the server emits new job status JSON entries into the response.
@@ -1463,10 +1812,25 @@ export default class HomepageClient extends EventTarget {
    * model refresh (which occurs about every 30 seconds) when not running.
    */
   protected startStatusStream() {
-    if (this.statusStream?.isStreaming()) {
-      // do not proceed if already streaming
+    if (this.statusStream?.isStreaming() || this.statusStreamScheduled) {
+      // do not proceed if already streaming or there's a time to start one.
       return;
     }
+
+    if (this.scheduleStatusStream())
+      return;
+
+    if (this.pageIsHidden() && !this.hasPendingNotifications())
+      return;
+
+    // Only start the status stream if the last poll returned active jobs or we just launched a session
+    // where this gets set to true.
+    if (!this.hasActiveJobs && !this.newSessionLaunch)
+    {
+      return;
+    }
+
+    this.lastStatusStreamStart = Date.now();
 
     this.statusStream = new HttpStream<IJobStatusUpdate>(
       `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
@@ -1508,8 +1872,13 @@ export default class HomepageClient extends EventTarget {
       },
       (error: string) => {
         console.log('status stream error: ' + error);
+        this.statusStream = null;
         this.onError(error);
         this.dispatchEvent(new ErrorEvent(new Error(error)));
+      },
+      () => {
+        // Closed by the server side. Start a new stream gated by the maximum rate
+        this.startStatusStream();
       }
     );
 

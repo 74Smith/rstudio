@@ -10,7 +10,7 @@ Configure VS Code for use with Posit Workbench.
 
 Examples
    configure-vs-code
-   configure-vs-code --overwrite no
+   configure-vs-code --overwrite no --pwb-code-server
    configure-vs-code --overwrite yes --extensions-dir=/opt/code-server/extensions
 
 Positional Arguments
@@ -32,6 +32,9 @@ Options
                   don't overwrite existing files, no prompt
             prompt
                   prompt for each existing file
+   
+   --pwb-code-server
+         Use PWB Code Server instead of Coder Code Server
 
    -h, --help
          Show this help.
@@ -40,12 +43,16 @@ EOF
 }
 
 overwrite=prompt
+use_pwb=false
 
 while [ ! -z "$1" ]; do
    case "$1" in
       --overwrite)
             overwrite="$2"
             shift
+            ;;
+      --pwb-code-server)
+            use_pwb=true
             ;;
       --help|-h)
             help
@@ -90,18 +97,32 @@ then
    configFile="/etc/rstudio/vscode.conf"
 fi
 
+INSTALL_BIN_DIR=/usr/lib/rstudio-server/bin
+CODE_SERVER_DIR=code-server
+OTHER_CODE_SERVER_DIR=pwb-code-server
+if [ "$use_pwb" = true ]; then
+   CODE_SERVER_DIR=pwb-code-server
+   OTHER_CODE_SERVER_DIR=code-server
+fi
+if [ ! -d "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}" ] ; then
+   CODE_SERVER_DIR=$OTHER_CODE_SERVER_DIR
+   if [ ! -d "${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}" ] ; then
+      echo "Warning - no default code server directory found. Expecting either pwb-code-server or code-server in ${INSTALL_BIN_DIR}"
+   fi
+fi
+
 # update vs code / RSP configuration
 GENERATE_VSCODE_CONF=true
 if [ -f $configFile ] 
 then
    if [ $overwrite = "prompt" ]
    then
-      cs_exe=$(grep exe $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
+      cs_exe=$(grep "^[ \t]*exe" $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
       if [ -z "$cs_exe" ]; then
-         cs_exe="/usr/lib/rstudio-server/bin/code-server/bin/code-server"
+         cs_exe="${INSTALL_BIN_DIR}/${CODE_SERVER_DIR}/bin/code-server"
       fi
       promptText1="The VSCode configuration file $configFile already exists"
-      if [[ $cs_exe != */rstudio-server/bin/code-server* ]]; then
+      if [[ $cs_exe != */rstudio-server/bin/*code-server* ]]; then
          promptText2=" and is configured to use an older version of VS Code - do you wish to regenerate it to use the latest supported version (y or n)? "
       else
          promptText2=" - do you wish to regenerate it (y or n)?"
@@ -124,7 +145,7 @@ fi
 
 if [ "$GENERATE_VSCODE_CONF" = true ]; then
    configContents="enabled=1
-exe=/usr/lib/rstudio-server/bin/code-server/bin/code-server
+exe=/usr/lib/rstudio-server/bin/${CODE_SERVER_DIR}/bin/code-server
 args=--host=0.0.0.0 ${@}"
 
    echo "$configContents" > $configFile

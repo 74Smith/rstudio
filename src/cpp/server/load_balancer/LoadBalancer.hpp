@@ -44,6 +44,7 @@ std::set<std::string> ipAddresses();
 std::vector<Node> nodes();
 bool isLoadBalanced();
 bool reloadConfiguration();
+json::Array nodeListToJson(std::vector<Node> nodes, const std::string& protocol);
 core::json::Array getAllNodes();
 core::json::Object resetCluster();
 core::Error initialize();

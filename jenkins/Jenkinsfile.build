@@ -60,7 +60,7 @@ pipeline {
       
       steps {
         script {
-          utils = load "${env.WORKSPACE}/utils.groovy"
+          utils = load "${env.WORKSPACE}/jenkins/utils.groovy"
           
           // Get the current commit
           COMMIT_HASH = sh returnStdout: true, script: 'git rev-parse HEAD'
@@ -138,7 +138,7 @@ pipeline {
             environment {
               GITHUB_LOGIN = credentials('posit-jenkins')
               DOCKER_TAG = utils.getDockerTag()
-              DOCKER_FILE = "docker/jenkins/Dockerfile.${utils.getDockerBuildOs(env.os)}"
+              DOCKER_FILE = "docker/jenkins/Dockerfile.${env.os}"
             }
 
             steps {

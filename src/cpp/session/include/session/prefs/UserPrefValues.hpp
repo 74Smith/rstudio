@@ -425,12 +425,18 @@ namespace prefs {
 #define kTextRenderingGeometricPrecision "geometricPrecision"
 #define kDisableRendererAccessibility "disable_renderer_accessibility"
 #define kCopilotEnabled "copilot_enabled"
+#define kCopilotCompletionsTrigger "copilot_completions_trigger"
+#define kCopilotCompletionsTriggerAuto "auto"
+#define kCopilotCompletionsTriggerManual "manual"
 #define kCopilotCompletionsDelay "copilot_completions_delay"
 #define kCopilotTabKeyBehavior "copilot_tab_key_behavior"
 #define kCopilotTabKeyBehaviorSuggestion "suggestion"
 #define kCopilotTabKeyBehaviorCompletions "completions"
 #define kCopilotIndexingEnabled "copilot_indexing_enabled"
 #define kProjectName "project_name"
+#define kRunBackgroundJobDefaultWorkingDir "run_background_job_default_working_dir"
+#define kRunBackgroundJobDefaultWorkingDirProject "project"
+#define kRunBackgroundJobDefaultWorkingDirScript "script"
 
 class UserPrefValues: public Preferences
 {
@@ -1931,6 +1937,12 @@ public:
    core::Error setCopilotEnabled(bool val);
 
    /**
+    * Control when Copilot code suggestions are displayed in the editor.
+    */
+   std::string copilotCompletionsTrigger();
+   core::Error setCopilotCompletionsTrigger(std::string val);
+
+   /**
     * The delay (in milliseconds) before GitHub Copilot completions are requested after the cursor position has changed.
     */
    int copilotCompletionsDelay();
@@ -1953,6 +1965,12 @@ public:
     */
    std::string projectName();
    core::Error setProjectName(std::string val);
+
+   /**
+    * Default working directory in background job dialog.
+    */
+   std::string runBackgroundJobDefaultWorkingDir();
+   core::Error setRunBackgroundJobDefaultWorkingDir(std::string val);
 
 };
 

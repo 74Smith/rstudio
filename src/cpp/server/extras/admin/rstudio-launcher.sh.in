@@ -14,11 +14,24 @@ daemonCmd() {
   return $?
 }
 
+# before running rstudio-launcher test/admin commands, set env vars from the
+# systemd service config to pick up RSTUDIO_CONFIG_DIR and XDG_CONFIG_DIRS
+setSystemEnvVars() {
+  overConf="/etc/systemd/system/rstudio-launcher.service.d/override.conf"
+  if [ -r "$overConf" ] ; then
+     envVars=$(grep "^Environment=" $overConf | sed -e 's/Environment=/export /' | sed -e 's/"//g')
+     if [ "$envVars" != "" ] ; then
+        eval $envVars
+     fi
+  fi
+}
+
 getVersion() {
   ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher --version
 }
 
 testConfig() {
+  setSystemEnvVars
   ${CMAKE_INSTALL_PREFIX}/bin/rstudio-launcher --test-config
 }
 

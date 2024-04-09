@@ -5,7 +5,14 @@ aliases:
 ---
 {{< tier Workbench >}}
 
-These instructions describe the configuration requirements and how to upgrade Posit Workbench.
+These instructions describe the configuration requirements and how to upgrade Posit Workbench from a [supported product version](https://posit.co/support/#supported-pro-versions) to the latest version.
+
+-  We recommend that you upgrade to the latest version of Workbench. Please review the [Release Notes](https://www.rstudio.com/products/rstudio/release-notes/) prior to performing an upgrade.
+- These upgrade procedures are not incremental, however, if you must upgrade to a previous supported version of Workbench, select your desired version below to verify that you are not using any deprecated configurations.
+
+To upgrade from Open Source to Workbench, follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
+  
+## Upgrade requirements
 
 ::: {.callout-warning collapse="true"}
 ## STOP! - If your version is less than RStudio Server Pro 1.4, contact support before continuing
@@ -23,58 +30,12 @@ Please forward this message to Solutions Engineering to schedule an architecture
 ```
 :::
 
-## Requirements
+The following document covers adjustments that may need to be made to your configuration due breaking changes between versions. To use this document, select the version you are currently on, or start at the oldest version that is newer than your version from the list below, and then follow the instructions until the end of the page:
 
-Your environment must be running RStudio Server Pro or Posit Workbench version 1.4, or greater.
+::: {.callout-note collapse="true" appearance="simple"}
+## 2022.12.0
 
-## Before you begin
-
-These upgrade procedures are not incremental, however, you must review each section to verify that you are not using any deprecated configurations.
-
-Additionally:
-
--   We recommend that you upgrade to the latest version of Workbench. Please review the [Release Notes](https://www.rstudio.com/products/rstudio/release-notes/) prior to performing an upgrade.
--   If you want to upgrade from Open Source to Workbench:
-    -   Follow the procedures available in the [Upgrading from Open Source to Workbench](../upgrade/upgrade-from-open-source.html) section.
-
-## Upgrade Behavior
-
-{{< include ../upgrade/includes/upgrade-behavior.qmd >}}
-
-## Upgrading to Version 2022.02.4 {#upgrading-to-version-2022.02.4}
-
-If you would like to upgrade to Workbench version 2022.02.4, there may be additional configuration updates required for your upgrade:
-
--   Some systems with project sharing enabled may have Posit Workbench configured to manage shared files in the session rather than in RStudio Server or Posit Workbench.
-    -   This configuration is no longer supported and related options have been removed. Project Sharing is now coordinated by Posit Workbench rather than sessions.
--   If your system is configured in this manner, the following changes must be made to your system's configuration files to prior to updating to a new version of Workbench:
-
-### Administrative requiremnts
-
-#### Server Configuration
-
-In `rserver.conf`:
-
--   Remove `rsession-collab-server`
-
-#### Session Configuration
-
-In `rsession.conf`:
-
--   Remove `rsession-collab-server`
--   Remove `filebase-path`
-
-Once you have made any required updates, please continue to the next section.
-
-## Upgrading to Version 2022.07.2 {#upgrading-to-version-2022.07.2}
-
-There are no additional requirements to upgrade to version 2022.07.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrading to Version 2022.12.0 {#upgrading-to-version-2022.12.0}
-
-### VS Code
-
-Starting with Posit Workbench version 2022.12.0:
+<br>Starting with Posit Workbench version 2022.12.0:
 
 -   The components needed for VS Code sessions are installed automatically.
 -   By default, VS Code session support is enabled for new installations.
@@ -99,18 +60,10 @@ To switch to the newer VS Code components:
 This provides the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor.
 
 See the [VS Code Installation page](https://docs.posit.co/ide/server-pro/vscode_sessions/installation.html) of the Admin Guide for more information and examples.
+:::
 
-## Upgrading to Version 2023.03.2 {#upgrading-to-version-2023.03.2}
-
-There are no additional requirements to upgrade to version 2023.03.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrading to Version 2023.06.2 {#upgrading-to-version-2023.06.2}
-
-There are no additional requirements to upgrade to version 2023.06.2. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrading to Version 2023.09.1 {#upgrading-to-version-2023.09.1}
-
-### Breaking Changes
+::: {.callout-note collapse="true" appearance="simple"}
+## 2023.09.0
 
 ::: callout-warning
 ## Breaking Change
@@ -118,15 +71,13 @@ There are no additional requirements to upgrade to version 2023.06.2. Continue t
 Workbench 2023.09 temporarily removed support for using an encrypted password in `database.conf` for PostgreSQL. 2023.09.1 added support SSL certificate authentication for database connections. In 2023.12 database password encryption has been restored. Both mechanisms are now supported.
 :::
 
-### Recommended Configuration Changes
+There are also some optional recommended configuration changes for Workbench 2023.09+:
 
-There are also some optional recommended configuration changes for Workbench 2023.09+
-
-#### Increase Server Thread Pool Size
+**Increase Server Thread Pool Size**
 
 For servers that manage sessions for more than a few users, set `www-thread-pool-size=8` in `rserver.conf`. The default value of `2` can reduce performance when the server is handling lots of requests at the same time.
 
-#### Launcher Session Clusters
+**Launcher Session Clusters**
 
 The following configuration settings have been deprecated from the `vscode.conf` and `jupyter.conf` configuration files:
 
@@ -141,25 +92,21 @@ In previous versions of Posit Workbench, the following settings in `rserver.conf
 
 When set, the VS Code and Jupyter session specific cluster configurations will continue to apply to those sessions, but we recommend updating your configuration to use the global settings instead.
 
-#### Load Balancing
+**Load Balancing**
 
 A new configuration option, `load-balancing-enabled`, was added to `rserver.conf`. When set to `0`, this option disables load-balancing. When set to `1`, load-balancing is enabled even without the presence of the `load-balancer` configuration file. If the option is not set, and the `load-balancer` configuration file is present, Workbench will enable load-balancing as in previous releases.
 
 The option `delete-node-on-exit` was added to the `load-balancer` configuration file. If you are deploying a load-balanced configuration of Workbench in Kubernetes, we recommend setting this option to `1`. This removes the Workbench server's database entry on shutdown so that stale node entries are not left in the database.
 
 Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrading to Version 2023.12.1+ {#upgrading-to-version-2023.12.1}
-
-There are no additional requirements to upgrade to version 2023.12.1+. Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
-
-## Upgrade Procedures {#upgrade-procedures}
-
-::: callout-important
-Review the applicable Upgrade - Administrative Requirements sections (above) for the desired version that you wish to upgrade to prior to continuing with this section.
 :::
 
-There are additional configuration requirements that must be satisfied for a successful upgrade. Failure to do so may result in an unsuccessful upgrade with configuration issues.
+::: {.callout-note collapse="true" appearance="simple"}
+## 2023.12.0
+No changes required.
+:::
+
+## Upgrade Procedures {#upgrade-procedures}
 
 1.  Notify users ahead of time of the upgrade. You can use the [admin notification feature](../rstudio_pro_sessions/notifications.html).
 
@@ -184,9 +131,9 @@ There are additional configuration requirements that must be satisfied for a suc
 4.  Download and upgrade Workbench:
 
 ::: panel-tabset
-"RHEL 9"
+## RHEL 9
 
-```         
+``` bash        
 $ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
@@ -205,7 +152,7 @@ $ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## Ubuntu 20 / Debian 10/11
+## Ubuntu 20 / Debian 11
 
 ``` bash
 $ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb

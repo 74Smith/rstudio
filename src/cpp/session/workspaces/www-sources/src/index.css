@@ -508,7 +508,7 @@ input[type="checkbox"].task-checkbox
     padding-left: 0px;
     font-size: var(--font-size-small);
     text-transform: uppercase;
-    color: var(--grey50);
+    color: var(--grey40);
 }
 
 .job-output-header {
@@ -589,7 +589,7 @@ fieldset legend.options
 {
    font-size: 10pt;
    font-weight: bold;
-   color: var(--grey62);
+   color: var(--grey40);
    text-transform: uppercase;
    letter-spacing: 0.05em;
 }

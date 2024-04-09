@@ -97,7 +97,8 @@ export default class DisplayModel extends EventTarget {
       for (const notebook of model.notebooks) {
         model.projects.push({
           canonical_path: notebook.path,
-          id:             '',
+          // Use a unique id for react
+          id:             'notebook: ' + notebook.path + '/' + notebook.name,
           original_id:    '',
           is_shared:      false,
           last_used:      notebook.last_used,
@@ -329,6 +330,17 @@ export default class DisplayModel extends EventTarget {
       // ignore this job if it's already represented by an R session
       const session = job.tags.find((s: string) => s === 'rstudio-r-session');
       if (typeof(session) !== 'undefined') {
+        continue;
+      }
+
+      // A genuine Workbench-managed job will always have at least one tag, so
+      // skip those that don't.
+      //
+      // Note: the Slurm Launcher plugin is known to return duplicate and/or
+      // incomplete job entries with no tags under some conditions; skipping
+      // those entries here avoids erroneously showing active jobs for pending
+      // sessions or completed ones for failed sessions.
+      if (job.tags.length === 0) {
         continue;
       }
 

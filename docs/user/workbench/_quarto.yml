@@ -5,6 +5,9 @@ website:
   favicon: "images/favicon.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/server-pro/user/
+  search:
+    copy-button: true
+    show-item-context: true
   navbar:
     pinned: true
     logo: images/posit-icon-fullcolor.svg
@@ -72,6 +75,8 @@ website:
             href: rstudio-pro/guide/workbench-jobs.qmd
           - text: Databricks
             href: rstudio-pro/guide/databricks.qmd
+          - text: AWS Credentials
+            href: rstudio-pro/guide/aws-credentials.qmd
       - section: "Reference"
         contents:
           - text: FAQ
@@ -101,6 +106,8 @@ website:
             href: vs-code/guide/git.qmd
           - text: Python Environments
             href: vs-code/guide/python-environments.qmd
+          - text: AWS Credentials
+            href: vs-code/guide/aws-credentials.qmd
       - section: "Reference"
         contents:
           - text: "FAQ"
@@ -148,7 +155,7 @@ website:
 
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
+      Copyright © 2014-2024 Posit Software, PBC, formerly RStudio, PBC. All Rights Reserved.
     right:
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
@@ -174,10 +181,6 @@ format:
     toc: true
     code-overflow: scroll
     format-links: false
-  pdf:
-    toc: true
-  docx:
-    toc: true
 
 quarto-tiers:
   Enhanced:
