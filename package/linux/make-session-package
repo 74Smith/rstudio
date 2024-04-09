@@ -108,7 +108,6 @@ OUTPUT_FOLDER="$(echo ${OUTPUT_FOLDER} | sed 's/+/-/g')"
 # make output directories
 mkdir -p ${OUTPUT_FOLDER}/bin
 mkdir -p ${OUTPUT_FOLDER}/bin/code-server
-mkdir -p ${OUTPUT_FOLDER}/bin/pwb-code-server
 mkdir -p ${OUTPUT_FOLDER}/bin/vscode-workbench-ext
 mkdir -p ${OUTPUT_FOLDER}/resources
 mkdir -p ${OUTPUT_FOLDER}/www
@@ -119,9 +118,8 @@ mkdir -p ${OUTPUT_FOLDER}/extras/scripts
 # have make copy the installation files for our convenience to our package dir
 cmake --build . --target install -- ${MAKEFLAGS}
 
-PWB_CODE_SERVER_DIR=pwb-code-server
 CODE_SERVER_DIR=code-server
-if [ ! -r "./install/bin/pwb-code-server/pwb-version" && ! -d "./install/bin/code-server" ] ; then
+if [ ! -d "./install/bin/code-server" ] ; then
    echo "Failed to find code-server for session package install"
    exit 1
 fi
@@ -163,9 +161,6 @@ cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scrip
 cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 
 # copy VS Code files
-if [ -r "./install/bin/pwb-code-server/pwb-version" ]; then
-   cp -Rp ./install/bin/${PWB_CODE_SERVER_DIR}/* ${OUTPUT_FOLDER}/bin/${PWB_CODE_SERVER_DIR}/
-fi
 cp -Rp ./install/bin/${CODE_SERVER_DIR}/* ${OUTPUT_FOLDER}/bin/${CODE_SERVER_DIR}/
 cp ./install/bin/vscode-workbench-ext/rstudio-workbench.vsix ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 cp ./install/bin/vscode-workbench-ext/.version ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/

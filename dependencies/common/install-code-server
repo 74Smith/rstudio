@@ -77,23 +77,3 @@ else
 fi
 
 install-code-server
-
-# Now specify the version of pwb-code-server to get from s3
-# Using 2024.04.<git-commit-distance>
-#
-# const std::string CodeServerVersion::DEFAULT_VERSION = "xxxx.xx.x";
-#
-# Note to switch to pwb-code-server change CODE_SERVER_DIR
-# and update ARCH to remove 'linux-' and change amd64 to x86_64
-VSCODE_PRODUCT="PWB Code Server"
-VSCODE_VERSION=2024.04.29
-CODE_SERVER_DIR=pwb-code-server
-
-# choose which architecture to install
-if [[ $(uname -m) == "aarch64" ]]; then
-   ARCH=arm64
-else
-   ARCH=x86_64
-fi
-
-install-code-server
