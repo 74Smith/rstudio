@@ -14,23 +14,13 @@ To upgrade from Open Source to Workbench, follow the procedures available in the
   
 ## Upgrade requirements
 
-::: {.callout-warning collapse="true"}
-## STOP! - If your version is less than RStudio Server Pro 1.4, contact support before continuing
+::: callout-important 
 
-If you are running *RStudio Server Pro versions prior to 1.4*, then additional steps are required before continuing; the procedures below will not work for your environment.
+These instructions only cover upgrading Posit Workbench on the same server and between [supported versions](https://posit.co/support/#supported-pro-versions). If you are planning on changing servers or you are upgrading from an older [unsupported version](https://posit.co/support/#supported-pro-versions), please see the [How to Upgrade and/or Migrate Posit Team](https://docs.posit.co/how-to-guides/upgrade-os-and-product/) guide.
 
-Please copy the text below into an email to <a href="support@posit.co">support@posit.co</a>. We will route your email appropriately once it has been received.
-
-```         
-This message is copy/pasted from the Posit Workbench Upgrade guide: docs.posit.co/ide/server-pro/upgrade/upgrade.html 
-
-I am a customer attempting to upgrade Posit Workbench from a version below 1.4.
-
-Please forward this message to Solutions Engineering to schedule an architecture call to discuss my migration.
-```
 :::
 
-The following document covers adjustments that may need to be made to your configuration due breaking changes between versions. To use this document, select the version you are currently on, or start at the oldest version that is newer than your version from the list below, and then follow the instructions until the end of the page:
+The following document covers adjustments that may need to be made to your configuration due to breaking changes between versions. To use this document, select the version you are currently on, or start at the oldest version that is newer than your version from the list below, and then follow the instructions until the end of the page:
 
 ::: {.callout-note collapse="true" appearance="simple"}
 ## 2022.12.0

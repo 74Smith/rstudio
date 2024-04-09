@@ -78,6 +78,7 @@ website:
           - server_management/automated_crash_reporting.qmd
           - server_management/session_storage.qmd
           - server_management/backup_guide.qmd
+          - server_management/server_migration.qmd
       - section: "Authenticating Users"
         contents:
           - text: "Overview"

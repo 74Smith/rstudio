@@ -1,5 +1,5 @@
 ---
-title: "Migration"
+title: "Database Provider Migration"
 aliases:
   - /database.html#migration
 ---
