@@ -1,6 +1,64 @@
 #!/bin/bash
 
+getDiagnosticSessionRedirection()
+{
+   if [[ -n "$JUPYTER_DIAGNOSTICS_ENABLED" ]]; then
+      echo "|& tee -a $JUPYTER_DIAGNOSTICS_FILE"
+   else
+      echo ""
+   fi
+}
+
+getDiagnosticsPrintenv()
+{
+   if [[ -n "$JUPYTER_DIAGNOSTICS_ENABLED" ]]; then
+      echo "echo -e \"[$(date)] ---- launching jupyter process ----\n[$(date)] ---- final env ----\n[$(date)] $(printenv)\" $(getDiagnosticSessionRedirection) &&"
+   else
+      echo ""
+   fi
+}
+
+emitDiagnostic()
+{
+   if [[ -n "$JUPYTER_DIAGNOSTICS_ENABLED" ]]; then
+      if ! echo "[$(date)] $1" >> $JUPYTER_DIAGNOSTICS_FILE ; then
+         echo "Error: $$ trying to append to $JUPYTER_DIAGNOSTICS_FILE - turning off session diagnostics"
+         JUPYTER_DIAGNOSTICS_ENABLED=
+      fi
+   fi
+}
+
+getDiagnosticSessionStraceEnabled()
+{
+   if [[ -z "$JUPYTER_DIAGNOSTICS_STRACE_ENABLED" ]]; then
+      echo "strace not enabled for this diagnostics report"
+   elif command -v strace &> /dev/null; then
+      echo "strace enabled for this diagnostics report"
+      echo "strace report location: $JUPYTER_STRACE_FILE"
+      echo ""
+   else
+      echo "strace is not installed; cannot generate strace diagnostics"
+   fi
+}
+
+getDiagnosticSessionStrace()
+{
+   if [[ -z "$JUPYTER_DIAGNOSTICS_STRACE_ENABLED" ]]; then
+      echo ""
+   elif command -v strace &> /dev/null; then
+      echo "strace -fttTy -o $JUPYTER_STRACE_FILE"
+   else
+      echo ""
+   fi
+}
+
 # determine the config directory
+if [ "$RSTUDIO_CONFIG_DIR" != "" ] ; then
+   configDirs="$RSTUDIO_CONFIG_DIR"
+else
+   configDirs="$XDG_CONFIG_DIRS:/etc"
+fi
+
 configDirs="$XDG_CONFIG_DIRS:/etc"
 IFS=':' read -ra configDirList <<< "$configDirs"
 for configDir in "$${EMPTY}{configDirList[@]}"
@@ -21,6 +79,35 @@ fi
 # session arguments
 # escape backslashes in arguments to pass safely to bash below
 JUPYTER_ARGS="$${EMPTY}{@//\\/\\\\}"
+
+USER_DATA_HOME=$${EMPTY}{XDG_DATA_HOME:-$${EMPTY}{HOME}/.local/share}
+
+# Allow individual users to enable session diagnostics to their local log directory
+USER_DIAG_CONFIG="$HOME/.config/pwb/jupyter-diagnostics"
+USER_DIAG_LOG_DIR="$USER_DATA_HOME/pwb/log"
+if [[ -f "$USER_DIAG_CONFIG" ]] ; then
+   USER_DIAG_MODE=$(cat "$USER_DIAG_CONFIG")
+   if [[ "$USER_DIAG_MODE" =~ debug|strace ]] ; then
+      export JUPYTER_DIAGNOSTICS_ENABLED=true
+      mkdir -p "$USER_DIAG_LOG_DIR"
+      export JUPYTER_DIAGNOSTICS_FILE="$USER_DIAG_LOG_DIR/jupyter-diagnostics.log"
+      JUPYTER_STRACE_FILE="$${EMPTY}{JUPYTER_DIAGNOSTICS_FILE}.strace"
+      if [[ "$USER_DIAG_MODE" = "strace" ]] ; then
+         export JUPYTER_DIAGNOSTICS_STRACE_ENABLED=true
+      fi
+
+      LOG_PATTERN="Session.debug"
+      LOG_ARG="--Session.debug=True"
+
+      if [[ ! "$JUPYTER_ARGS" =~ .*"$LOG_PATTERN".* ]] ; then 
+         JUPYTER_ARGS="$JUPYTER_ARGS $LOG_ARG"
+      fi
+      echo "Enabling $USER_DIAG_MODE diagnostics from config file $USER_DIAG_CONFIG" 
+      echo "Diag files: $JUPYTER_DIAGNOSTICS_FILE + .strace"
+   elif [[ "$USER_DIAG_MODE" != "off" ]] ; then
+      echo "Ignoring invalid session-diagnostics value: $USER_DIAG_MODE for file: $USER_DIAG_CONFIG - use one of strace, debug or off"
+   fi
+fi
 
 if [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT}" ]]; then
    if [[ -z "$${EMPTY}{RS_SESSION_SSL_CERT_KEY}" ]]; then
@@ -94,8 +181,12 @@ else
    echo "Skipping Jupyter maintenance because $manage_jlab_script was not found."
 fi
 
+emitDiagnostic "Running session: $${EMPTY}{JUPYTER_EXEC_COMMAND} $${EMPTY}{JUPYTER_ARGS}"
+
+echo "Running session: $${EMPTY}{JUPYTER_EXEC_COMMAND} $${EMPTY}{JUPYTER_ARGS}"
+
 # run the session
-/bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
+/bin/bash --login $JUPYTER_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $JUPYTER_EXEC_COMMAND $JUPYTER_ARGS"
 
 # store exit code of command
 EXIT_CODE=$?
