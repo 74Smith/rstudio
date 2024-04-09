@@ -47,6 +47,27 @@
 #include "server-config.h"
 
 #define Q(x) #x
+#define kVarsWwwAddress "www-address"
+#define kVarsWwwPort "www-port"
+#define kVarsSsl "ssl"
+#define kVarsSslRedirectHttp "ssl-redirect-http"
+#define kVarsSslDirectives "ssl-directives"
+#define kVarsHeaders "headers"
+#define kVarsRServerSocket "rserver-socket"
+#define kVarsUserDirective "user-directive"
+#define kVarsPidDirective "pid-directive"
+#define kVarsIpRules "ip-rules"
+#define kVarsLoadBalancerIpRules "load-balancer-ip-rules"
+#define kVarsAuthProxyUserHeader "auth-proxy-user-header"
+#define kVarsAccessLog "access-log"
+#define kVarsErrorLog "error-log"
+#define kVarsHttpDirectives "http-directives"
+#define kVarsServerDirectives "server-directives"
+#define kVarsSiteDirectives "site-directives"
+#define kVarsWorkerConnections "worker-connections"
+#define kVarsMetricsBlockDirectives "metrics-block-directives"
+#define kVarsMetricsServerDirectives "metrics-server-directives"
+#define kVarsStaticDirectives "static-directives"
 
 using namespace rstudio::core;
 
@@ -194,12 +215,12 @@ Error writeNginxConfigFile()
    std::map<std::string,std::string> vars;
    std::string rootPath = options.wwwRootPath();
    bool sslEnabled = getServerBoolOption(kSslEnabled);
-   vars["www-address"] = options.wwwAddress();
+   vars[kVarsWwwAddress] = options.wwwAddress();
    std::string wwwPort = options.wwwPort(sslEnabled);
-   vars["www-port"] = wwwPort;
-   vars["ssl"] = "";
-   vars["ssl-redirect-http"] = "";
-   vars["ssl-directives"] = "";
+   vars[kVarsWwwPort] = wwwPort;
+   vars[kVarsSsl] = "";
+   vars[kVarsSslRedirectHttp] = "";
+   vars[kVarsSslDirectives] = "";
 
    std::ostringstream headers;
    vars["headers"] = "";
@@ -215,7 +236,7 @@ Error writeNginxConfigFile()
    if (sslEnabled)
    {
       std::string ssl = "ssl";
-      vars["ssl"] = ssl;
+      vars[kVarsSsl] = ssl;
 
       if (getServerBoolOption(kSslRedirectHttp) && (wwwPort=="443"))
       {
@@ -224,7 +245,7 @@ Error writeNginxConfigFile()
                  << indent << "listen " << options.wwwAddress() << ":80;" << std::endl
                  << indent << "return 308 https://$host$request_uri;" << std::endl
                  << halfindent << "}";
-         vars["ssl-redirect-http"] = ostr.str();
+         vars[kVarsSslRedirectHttp] = ostr.str();
       }
 
       std::ostringstream ostr;
@@ -237,7 +258,7 @@ Error writeNginxConfigFile()
            << ";" << std::endl
            << indent << "proxy_buffering off;" << std::endl;
 
-      vars["ssl-directives"] = ostr.str();
+      vars[kVarsSslDirectives] = ostr.str();
 
       // Set a header indicating that we originated as HTTPS (for http downstream)
       headers << "proxy_set_header X-Forwarded-Proto https;" << std::endl;
@@ -257,7 +278,7 @@ Error writeNginxConfigFile()
    }
    vars["headers"] = headers.str();
 
-   vars["rserver-socket"] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
+   vars[kVarsRServerSocket] = "http://unix:" + serverLocalSocketPath().getAbsolutePath() + ":/";
    if (!options.serverUser().empty() && s_startedWithRoot)
    {
       // default group name to username
@@ -284,15 +305,15 @@ Error writeNginxConfigFile()
          }
       }
       boost::format fmt("user \"%1%\" \"%2%\";");
-      vars["user-directive"] = boost::str(fmt % options.serverUser()
+      vars[kVarsUserDirective] = boost::str(fmt % options.serverUser()
                                               % groupName);
    }
    else
    {
-      vars["user-directive"] = "";
+      vars[kVarsUserDirective] = "";
    }
 
-   vars["pid-directive"] = "pid \"" + nginxPidFile().getAbsolutePath() + "\";";
+   vars[kVarsPidDirective] = "pid \"" + nginxPidFile().getAbsolutePath() + "\";";
 
    // include ip access rules
    std::ostringstream ipOstr;
@@ -301,21 +322,21 @@ Error writeNginxConfigFile()
    {
       ipOstr << indent << ipRule << ";";
    }
-   vars["ip-rules"] = ipOstr.str();
+   vars[kVarsIpRules] = ipOstr.str();
 
    // load-balancer ip access rules
-   vars["load-balancer-ip-rules"] = loadBalancerIpRules();
+   vars[kVarsLoadBalancerIpRules] = loadBalancerIpRules();
 
    // auth-proxy user header
    std::string userHeader = getServerStringOption(kAuthProxyUserHeader);
    userHeader = string_utils::toLower(userHeader);
    boost::algorithm::replace_all(userHeader, "-", "_");
-   vars["auth-proxy-user-header"] = userHeader;
+   vars[kVarsAuthProxyUserHeader] = userHeader;
 
    // access log
    if (!getServerBoolOption(kServerNginxAccessLog))
    {
-      vars["access-log"] = "access_log off;";
+      vars[kVarsAccessLog] = "access_log off;";
    }
    else
    {
@@ -324,12 +345,12 @@ Error writeNginxConfigFile()
 #else
       std::string path = "/var/log/rstudio/rstudio-server/rserver-http-access.log";
 #endif
-      vars["access-log"] = "access_log " + path + " rstudio;";
+      vars[kVarsAccessLog] = "access_log " + path + " rstudio;";
    }
 
    // error log - use the rserver log level and set the nginx one to match
    std::string nginxLevel = getServerStringOption(kServerNginxErrorLogLevel);
-   vars["error-log"] = nginxLevel == "" || nginxLevel == "off" ? "error_log /dev/null crit;\n" : "error_log /var/log/rstudio/rstudio-server/rserver-http-error.log " + nginxLevel + ";";
+   vars[kVarsErrorLog] = nginxLevel == "" || nginxLevel == "off" ? "error_log /dev/null crit;\n" : "error_log /var/log/rstudio/rstudio-server/rserver-http-error.log " + nginxLevel + ";";
 
    // user-override directives
    FilePath httpDirectivesFile = getServerPathOption(kServerNginxHttpDirectivesPathOption);
@@ -339,11 +360,12 @@ Error writeNginxConfigFile()
    FilePath staticDirectivesFile = getServerPathOption(kServerNginxStaticDirectivesPathOption);
    FilePath metricsServerFile = getServerPathOption(kServerNginxMetricsDirectivesPathOption);
 
-   vars["http-directives"] = "";
-   vars["server-directives"] = "";
-   vars["site-directives"] = "";
-   vars["worker-connections"] = "worker_processes 1;\n\nworker_rlimit_nofile 4096;\n\nevents {\n    worker_connections  2048;\n}";
-   vars["metrics-server"] = "";
+   vars[kVarsHttpDirectives] = "";
+   vars[kVarsServerDirectives] = "";
+   vars[kVarsSiteDirectives] = "";
+   vars[kVarsWorkerConnections] = "worker_processes 1;\n\nworker_rlimit_nofile 4096;\n\nevents {\n    worker_connections  2048;\n}";
+   vars[kVarsMetricsBlockDirectives] = "";
+   vars[kVarsMetricsServerDirectives] = "";
 
    if (httpDirectivesFile.exists())
    {
@@ -353,7 +375,7 @@ Error writeNginxConfigFile()
       if (error)
          LOG_ERROR(error);
       else
-         vars["http-directives"] = httpDirectives;
+         vars[kVarsHttpDirectives] = httpDirectives;
    }
 
    if (serverDirectivesFile.exists())
@@ -364,7 +386,7 @@ Error writeNginxConfigFile()
       if (error)
          LOG_ERROR(error);
       else
-         vars["server-directives"] = serverDirectives;
+         vars[kVarsServerDirectives] = serverDirectives;
    }
 
    if (siteDirectivesFile.exists())
@@ -375,7 +397,7 @@ Error writeNginxConfigFile()
       if (error)
          LOG_ERROR(error);
       else
-         vars["site-directives"] = siteDirectives;
+         vars[kVarsSiteDirectives] = siteDirectives;
    }
 
    if (workerConnectionsFile.exists())
@@ -386,62 +408,78 @@ Error writeNginxConfigFile()
       if (error)
          LOG_ERROR(error);
       else
-         vars["worker-connections"] = workerConnections;
+         vars[kVarsWorkerConnections] = workerConnections;
    }
 
    if (getServerBoolOption(kMetricsEnabled))
    {
-      if (metricsServerFile.exists())
+      int port = getServerIntOption(kMetricsPort, 8989);
+      std::string address = getServerStringOption(kMetricsAddress);
+
+      std::string ssl;
+      bool haveMetricAddress = !address.empty();
+      if (!haveMetricAddress)
       {
-         std::string metricsServer;
-         error = core::readStringFromFile(metricsServerFile,
-                                          &metricsServer);
-         if (error)
-            LOG_ERROR(error);
-         else
-            vars["metrics-server"] = metricsServer;
+         address = options.wwwAddress();
+         ssl = sslEnabled ? " ssl" : "";
       }
       else
       {
-         int port = getServerIntOption(kMetricsPort, 8989);
-         std::string address = getServerStringOption(kMetricsAddress);
-         std::string ssl;
-         bool haveMetricAddress = !address.empty();
-         if (!haveMetricAddress)
+         ssl = boost::algorithm::starts_with(address, "https") ? " ssl" : "";
+         boost::algorithm::replace_first(address, "https://", "");
+         boost::algorithm::replace_first(address, "http://", "");
+      }
+
+      LOG_DEBUG_MESSAGE("Metrics address: " + address + ", port: " + std::to_string(port));
+      LOG_DEBUG_MESSAGE("Options address: " + options.wwwAddress() + ", port: " + options.wwwPort(sslEnabled));
+      LOG_DEBUG_MESSAGE("Port is different: "+ std::string((std::to_string(port) != options.wwwPort(sslEnabled)) ? "yes" : "no") + ", Address is different: " + std::string(address != options.wwwAddress() ? "yes" : "no"));
+      if ((std::to_string(port) != options.wwwPort(sslEnabled)) || address != options.wwwAddress())
+      {
+         LOG_DEBUG_MESSAGE("Metrics address or port differs from main server, adding separate server block");
+         std::ostringstream metricsBlockOstr;
+         metricsBlockOstr << "location ^~ /metrics {" << std::endl
+                           << indent << indent << "return 404;" << std::endl
+                           << indent << halfindent << "}" << std::endl;
+         vars[kVarsMetricsBlockDirectives] = metricsBlockOstr.str();
+
+         if (metricsServerFile.exists())
          {
-            address = options.wwwAddress();
-            ssl = sslEnabled ? " ssl" : "";
+            LOG_DEBUG_MESSAGE("Reading metrics server directives from file: " + metricsServerFile.getAbsolutePath());
+            std::string metricsServer;
+            error = core::readStringFromFile(metricsServerFile,
+                                             &metricsServer);
+            if (error)
+               LOG_ERROR(error);
+            else
+               vars[kVarsMetricsServerDirectives] = metricsServer;
          }
          else
          {
-            ssl = boost::algorithm::starts_with(address, "https") ? " ssl" : "";
-            boost::algorithm::replace_first(address, "https://", "");
-            boost::algorithm::replace_first(address, "http://", "");
+            LOG_DEBUG_MESSAGE("No metrics server directives file found, using default");
+            std::ostringstream metricsOstr;
+            metricsOstr << "server {" << std::endl
+                        << indent << "listen " << address << ":" << port << ssl << ";" << std::endl;
+
+            if (!ssl.empty())
+               metricsOstr << std::endl << indent << vars[kVarsSslDirectives] << std::endl << std::endl;
+
+            metricsOstr << indent << "location = / {" << std::endl
+                        << indent << halfindent << "return 301 /metrics/;" << std::endl
+                        << indent << "}" << std::endl << std::endl
+                        << indent << "location ^~ /metrics {" << std::endl
+                        << indent << halfindent << "proxy_pass " << vars[kVarsRServerSocket] << "metrics/;" << std::endl
+                        << indent << halfindent << "proxy_set_header Host $http_host;" << std::endl
+                        << indent << halfindent << vars["headers"] << std::endl
+                        << indent << halfindent << "proxy_redirect " << vars[kVarsRServerSocket] << "metrics/ $scheme://$host:" << port << "/metrics/;" << std::endl
+                        << indent << halfindent << "proxy_http_version 1.1;" << std::endl
+                        << indent << halfindent << "proxy_set_header Upgrade $http_upgrade;" << std::endl
+                        << indent << halfindent << "proxy_set_header Connection $connection_upgrade;" << std::endl
+                        << indent << halfindent << "proxy_read_timeout 20d;" << std::endl
+                        << indent << "}" << std::endl
+                        << halfindent << "}";
+
+            vars[kVarsMetricsServerDirectives] = metricsOstr.str();
          }
-
-         std::ostringstream metricsOstr;
-         metricsOstr << "server {" << std::endl
-                     << indent << "listen " << address << ":" << port << ssl << ";" << std::endl;
-
-         if (!ssl.empty())
-            metricsOstr << std::endl << indent << vars["ssl-directives"] << std::endl << std::endl;
-
-         metricsOstr << indent << "location = / {" << std::endl
-                     << indent << halfindent << "return 301 /metrics/;" << std::endl
-                     << indent << "}" << std::endl << std::endl
-                     << indent << "location ^~ /metrics {" << std::endl
-                     << indent << halfindent << "proxy_pass " << vars["rserver-socket"] << "metrics/;" << std::endl
-                     << indent << halfindent << "proxy_set_header Host $http_host;" << std::endl
-                     << indent << halfindent << vars["headers"] << std::endl
-                     << indent << halfindent << "proxy_redirect " << vars["rserver-socket"] << "metrics/ $scheme://$host:" << port << "/metrics/;" << std::endl
-                     << indent << halfindent << "proxy_http_version 1.1;" << std::endl
-                     << indent << halfindent << "proxy_set_header Upgrade $http_upgrade;" << std::endl
-                     << indent << halfindent << "proxy_set_header Connection $connection_upgrade;" << std::endl
-                     << indent << halfindent << "proxy_read_timeout 20d;" << std::endl
-                     << indent << "}" << std::endl
-                     << halfindent << "}";
-
-         vars["metrics-server"] = metricsOstr.str();
       }
    }
 
@@ -454,7 +492,7 @@ Error writeNginxConfigFile()
          LOG_ERROR(error);
       else
       {
-         vars["static-directives"] = staticDirectives;
+         vars[kVarsStaticDirectives] = staticDirectives;
          staticDirectivesSet = true;
       }
    }
@@ -502,7 +540,7 @@ Error writeNginxConfigFile()
                  << indent << halfindent << "}" << std::endl
                  << indent << halfindent << "# End static file section" << std::endl;    
 
-      vars["static-directives"] = staticOstr.str();
+      vars[kVarsStaticDirectives] = staticOstr.str();
    }
 
    std::string nginxConfig;
