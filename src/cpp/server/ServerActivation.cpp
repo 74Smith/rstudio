@@ -97,7 +97,13 @@ bool updateLicenseState()
 
 void onLicenseAcquired()
 {
+   LOG_INFO_MESSAGE("License acquired successfully");
    ensureLauncherPermitted();
+}
+
+void onLicenseFailure(const Error& error)
+{
+   LOG_ERROR_MESSAGE("Error acquiring server license: " + error.asString());
 }
 
 core::Error launchLicenseManager(
@@ -174,7 +180,10 @@ void acquireLicense()
    core::activation::LicenseManager lmInfo;
    lmInfo.licenseManagerPath = getServerPathOption(kServerLicenseManagerPath);
    if (!lmInfo.licenseManagerPath.exists())
+   {
+      LOG_ERROR_MESSAGE("Unable to acquire license: license manager not found: " + lmInfo.licenseManagerPath.getAbsolutePath());
       core::activation::setLicenseExpired();
+   }
 
    s_floating = Starting;
 
@@ -182,7 +191,8 @@ void acquireLicense()
       lmInfo,
       options().getOverlayOption(kServerLicenseRetrySeconds),
       launchLicenseManager,
-      boost::bind(onLicenseAcquired));
+      boost::bind(onLicenseAcquired),
+      onLicenseFailure);
 }
 
 } // anonymous namespace
@@ -202,6 +212,8 @@ bool expirationFilter(const core::http::Request& request,
 {
    if (!allowProductUsage())
    {
+      LOG_ERROR_MESSAGE("Invalid Posit Workbench license - redirecting http request to license expired page");
+
       pResponse->setStatusCode(http::status::Ok);
       pResponse->setNoCacheHeaders();
       FilePath wwwPath(server::options().wwwLocalPath());
@@ -271,11 +283,13 @@ bool reloadConfiguration()
    {
       if (s_floating == NotStarted)
       {
+         LOG_INFO_MESSAGE("Reloading floating license...");
          // The floating license manager is not running; start it to pick up the new license.
          acquireLicense();
       }
       else if (s_floating == Running)
       {
+         LOG_INFO_MESSAGE("Scheduling a reloading of floating license...");
          // The floating license manager is already running, so schedule reload of licensing state
          // for later; floating license retry is asynchronous since we need to release the old
          // license first.
