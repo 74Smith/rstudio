@@ -358,7 +358,7 @@ Error writeNginxConfigFile()
    FilePath siteDirectivesFile = getServerPathOption(kServerNginxSiteDirectivesPathOption);
    FilePath workerConnectionsFile = getServerPathOption(kServerNginxWorkerConnectionsPathOption);
    FilePath staticDirectivesFile = getServerPathOption(kServerNginxStaticDirectivesPathOption);
-   FilePath metricsServerFile = getServerPathOption(kServerNginxMetricsDirectivesPathOption);
+   FilePath metricsServerFile = getServerPathOption(kMetricsNginxDirectivesPathOption);
 
    vars[kVarsHttpDirectives] = "";
    vars[kVarsServerDirectives] = "";

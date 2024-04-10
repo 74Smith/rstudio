@@ -109,12 +109,6 @@
             "description": "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces."
          },
          {
-            "name": {"constant": "kServerNginxMetricsDirectivesPathOption", "value": "server-nginx-metrics-directives-path"},
-            "type": "string",
-            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.metrics-server.conf\").getAbsolutePath()",  "description": "The first nginx.metrics-server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.metrics-server.conf if no XDG_CONFIG_DIRS are specified."},
-            "description": "Specifies the path to custom nginx metrics server directives."
-         },
-         {
             "name": {"constant": "kServerUpstreamVersionPathOption", "value": "server-upstream-version-path"},
             "type": "string",
             "defaultValue": "UPSTREAM_VERSION",
@@ -953,6 +947,32 @@
             "description": "Specifies the path to the shared storage directory."
          }
       ],
+      "metrics": [
+         {
+            "name": {"constant": "kMetricsEnabled", "value": "metrics-enabled" },
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to enable the prometheus metrics endpoint."
+         },
+         {
+            "name": {"constant": "kMetricsPort", "value": "metrics-port" },
+            "type": "int",
+            "defaultValue": 8989,
+            "description": "Specifies the port to use for the prometheus metrics endpoint."
+         },
+         {
+            "name": {"constant": "kMetricsAddress", "value": "metrics-address" },
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used."
+         },
+         {
+            "name": {"constant": "kMetricsNginxDirectivesPathOption", "value": "metrics-nginx-directives-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.metrics-directives.conf\").getAbsolutePath()",  "description": "The first nginx.metrics-server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.metrics-server.conf if no XDG_CONFIG_DIRS are specified."},
+            "description": "Specifies the path to custom nginx metrics server directives."
+         }
+      ],
       "databricks": [
         {
           "name": {
@@ -1000,26 +1020,7 @@
             "defaultValue": 1000,
             "isHidden": true,
             "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000."
-         },
-         {
-            "name": {"constant": "kMetricsEnabled", "value": "metrics-enabled" },
-            "type": "bool",
-            "defaultValue": false,
-            "description": "Indicates whether or not to enable prometheus metrics collection."
-         },
-         {
-            "name": {"constant": "kMetricsPort", "value": "metrics-port" },
-            "type": "int",
-            "defaultValue": 8989,
-            "description": "Specifies the port to use for prometheus metrics collection."
-         },
-         {
-            "name": {"constant": "kMetricsAddress", "value": "metrics-address" },
-            "type": "string",
-            "defaultValue": "",
-            "description": "Specifies the address to use for prometheus metrics collection. When not present, the value of www-address will be used."
          }
-
       ]
    }
 }

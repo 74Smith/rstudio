@@ -28,6 +28,7 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pDatabase,
       boost::program_options::options_description* pAuth,
       boost::program_options::options_description* pMonitor,
+      boost::program_options::options_description* pMetrics,
       boost::program_options::options_description* pDatabricks,
       boost::program_options::options_description* pUserProvisioning)
 {
@@ -75,9 +76,6 @@ void Options::addOverlayOptions(
       (kServerNginxStaticDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxStaticDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.static.conf").getAbsolutePath()),
       "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.")
-      (kServerNginxMetricsDirectivesPathOption,
-      value<std::string>(&overlayOptions_[kServerNginxMetricsDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.metrics-server.conf").getAbsolutePath()),
-      "Specifies the path to custom nginx metrics server directives.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
@@ -491,6 +489,20 @@ void Options::addOverlayOptions(
       value<std::string>(&overlayOptions_[kSharedStoragePath])->default_value("/var/lib/rstudio-server/shared-storage"),
       "Specifies the path to the shared storage directory.");
 
+   pMetrics->add_options()
+      (kMetricsEnabled,
+      value<std::string>(&overlayOptions_[kMetricsEnabled])->default_value("0"),
+      "Indicates whether or not to enable the prometheus metrics endpoint.")
+      (kMetricsPort,
+      value<std::string>(&overlayOptions_[kMetricsPort])->default_value("8989"),
+      "Specifies the port to use for the prometheus metrics endpoint.")
+      (kMetricsAddress,
+      value<std::string>(&overlayOptions_[kMetricsAddress])->default_value(""),
+      "Specifies the address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used.")
+      (kMetricsNginxDirectivesPathOption,
+      value<std::string>(&overlayOptions_[kMetricsNginxDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.metrics-directives.conf").getAbsolutePath()),
+      "Specifies the path to custom nginx metrics server directives.");
+
    pDatabricks->add_options()
       (kDatabricksEnabled,
       value<std::string>(&overlayOptions_[kDatabricksEnabled])->default_value("auto"),
@@ -511,16 +523,7 @@ void Options::addOverlayOptions(
       "When user provisioning is enabled, this path will serve as the parent for user home directories.")
       (kUserProvisioningStartUid,
       value<std::string>(&overlayOptions_[kUserProvisioningStartUid])->default_value("1000"),
-      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.")
-      (kMetricsEnabled,
-      value<std::string>(&overlayOptions_[kMetricsEnabled])->default_value("0"),
-      "Indicates whether or not to enable prometheus metrics collection.")
-      (kMetricsPort,
-      value<std::string>(&overlayOptions_[kMetricsPort])->default_value("8989"),
-      "Specifies the port to use for prometheus metrics collection.")
-      (kMetricsAddress,
-      value<std::string>(&overlayOptions_[kMetricsAddress])->default_value(""),
-      "Specifies the address to use for prometheus metrics collection. When not present, the value of www-address will be used.");
+      "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.");
 }
 
 } // namespace server
