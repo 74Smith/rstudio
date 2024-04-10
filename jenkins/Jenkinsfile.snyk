@@ -1,3 +1,5 @@
+def OUTPUT_MESSAGE = ""
+
 pipeline {
     triggers {
       cron "H H * * 6"
@@ -19,7 +21,6 @@ pipeline {
       BASE_IMAGE = ""
       SNYK_TOKEN = credentials('snyk-auth-token')
       SNYK_ORG_ID = credentials('snyk-org-id')
-      OUTPUT_MESSAGE = ""
     }
 
     stages {

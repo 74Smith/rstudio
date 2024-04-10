@@ -68,6 +68,7 @@ Error createUser(const std::string& username,
    newUserPwd.pw_dir = const_cast<char*>(homeDir.c_str());
    newUserPwd.pw_gecos = const_cast<char*>(username.c_str());
    newUserPwd.pw_shell = const_cast<char*>(shell.c_str());
+   newUserPwd.pw_passwd = const_cast<char*>("*");
 
    FILE* pPwdFile = fopen("/etc/passwd", "a");
    if (pPwdFile == nullptr)

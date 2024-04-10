@@ -75,7 +75,13 @@ ProgramStatus Options::read()
       "whether to disable running of bash profile scripts when starting vscode sessions")
      ("user-data-dir",
       value<std::string>(&userDataDir_)->default_value(""),
-      "path to the code-server user data directory");
+      "path to the code-server user data directory")
+     ("allow-file-downloads",
+      value<bool>(&allowFileDownloads_)->default_value(true),
+      "whether downloading files or saving files from a vscode session to a local machine is enabled")
+     ("allow-file-uploads",
+      value<bool>(&allowFileUploads_)->default_value(true),
+      "whether uploading files from a local machine into a vscode session is enabled");
 
    // define program options
    FilePath defaultConfigPath = core::system::xdg::findSystemConfigFile(

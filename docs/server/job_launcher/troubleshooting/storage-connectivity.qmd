@@ -7,7 +7,7 @@ description: New remote sessions in Kubernetes appear to start, but are stuck in
 
 {{< tier Workbench >}}
 
-**[Return to Troubleshooting index](../troubleshooting.qmd)**
+**[Return to Troubleshooting index](../troubleshooting-kubernetes.qmd)**
 
 ## Symptoms
 

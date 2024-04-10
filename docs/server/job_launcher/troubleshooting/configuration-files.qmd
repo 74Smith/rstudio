@@ -6,7 +6,7 @@ description: You're unable to access the Workbench home page and/or unable to st
 ---
 {{< tier Workbench >}}
 
-**[Return to Troubleshooting index](../troubleshooting.qmd)**
+**[Return to Troubleshooting index](../troubleshooting-kubernetes.qmd)**
 
 
 ## Symptoms

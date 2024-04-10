@@ -648,6 +648,8 @@ void registerMonitor(const FilePath& filePath,
                      const boost::function<bool(const FileInfo&)>& filter,
                      const Callbacks& callbacks)
 {
+   LOG_DEBUG_MESSAGE("Monitoring changes for: " + filePath.getAbsolutePath() + (recursive ? " (recursive)" : ""));
+
    // bind a new version of the callbacks that puts them on the callback queue
    Callbacks qCallbacks;
    qCallbacks.onRegistered = boost::bind(enqueOnRegistered, callbacks, _1, _2);

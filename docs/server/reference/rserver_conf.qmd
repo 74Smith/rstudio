@@ -1120,7 +1120,7 @@ Default: `<empty string>  `
 Enables or disables PAM sessions when new sessions are started.  
   
 Type: bool  
-Default: `Disabled if using Launcher sessions. Enabled otherwise.  `
+Default: `Enables or disables PAM sessions when new sessions are started. True by default when not using launcher sessions. To enable PAM sessions with launcher sessions auth-pam-sessions-enabled=1 explicitly. In that case, either the auth-pam-sessions-use-password=1 setting must also be enabled or pam_rootok must be available so workbench can perform the equivalent of the unix command `su` to start a session. See the [PAM Sessions](../access_and_security/pam_sessions.qmd) section of the guide for more info.  `
   
 #### **auth-pam-sessions-profile** 
 {{< tier Workbench >}}
@@ -1325,5 +1325,32 @@ Whether to enable Databricks integrations, either 1 or 0. The default is 'auto',
   
 Type: string  
 Default: `auto  `
+  
+
+### *userProvisioning* Settings
+
+#### **user-provisioning-enabled** 
+{{< tier Workbench >}}
+  
+Enables or disables the auto user provisioning feature of Workbench.  
+  
+Type: string  
+Default: `0  `
+  
+#### **user-homedir-path** 
+{{< tier Workbench >}}
+  
+When user provisioning is enabled, this path will serve as the parent for user home directories.  
+  
+Type: string  
+Default: `/home  `
+  
+#### **user-provisioning-start-uid** 
+{{< tier Workbench >}}
+  
+Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.  
+  
+Type: int  
+Default: `1000  `
   
 

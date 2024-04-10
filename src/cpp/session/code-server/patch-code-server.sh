@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 
-if [ "$#" != "3" ] ; then
-  echo "Usage: $0 <session-src-dir> <code-server-dir> <resource-dir-with-rsLoginCheck.js>"
+if [ "$#" != "4" ] ; then
+  echo "Usage: $0 <session-src-dir> <code-server-dir> <resource-dir-with-rsLoginCheck.js> <node-exe-path>"
   exit 1
 fi
 
 SESSION_SRC_DIR=$1
 CODE_SERVER_DIR=$2
 OUT_DIR=$3
+NODE_PATH=$4
 
 if [ ! -d "$CODE_SERVER_DIR" ] ; then
    echo "Patch code server not running as code-server is not installed: $CODE_SERVER_DIR"
@@ -25,3 +26,5 @@ LOGIN_SCRIPT_CODE="<script src=\"{{WORKBENCH_WEB_BASE_URL}}/out/vs/code/browser/
 echo "-- Creating workbench login script: ${OUT_FILE}"
 sed -r "s?</html>?\\t${LOGIN_SCRIPT_CODE}\n</html>?" $SRC_FILE > $OUT_FILE
 cp ${SRC_JSFILE} $OUT_JSFILE
+echo "-- Updating code server version from: $(${CODE_SERVER_DIR}/lib/node --version) to $(${NODE_PATH} --version)"
+cp ${NODE_PATH} ${CODE_SERVER_DIR}/lib/node

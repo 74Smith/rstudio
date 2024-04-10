@@ -6,7 +6,7 @@ description: Verify that your license is authorized to use Launcher.
 ---
 {{< tier Workbench >}}
 
-**[Return to Troubleshooting index](../troubleshooting.qmd)**
+**[Return to Troubleshooting index](../troubleshooting-kubernetes.qmd)**
 
 ## Symptoms
 

@@ -17,10 +17,10 @@ website:
         url: 'https://docs.posit.co/previous-versions/rstudio/'
       - text: "Guides"
         menu:
-          - text: "Workbench Install Guide"
-            url: 'https://docs.posit.co/ide/server-pro/getting_started/installation/'
           - text: "Workbench User Guide"
             url: 'https://docs.posit.co/ide/server-pro/user/'
+          - text: Workbench Licenses
+            url: 'https://docs.posit.co/ide/licenses/'
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/'
       - text: "Release Notes"
@@ -71,6 +71,7 @@ website:
           - server_management/automated_crash_reporting.qmd
           - server_management/session_storage.qmd
           - server_management/backup_guide.qmd
+          - server_management/server_migration.qmd
       - section: "Authenticating Users"
         contents:
           - text: "Overview"
@@ -198,7 +199,8 @@ website:
           - job_launcher/kubernetes_plugin.qmd
           - job_launcher/slurm_plugin.qmd
           - job_launcher/creating_plugins.qmd
-          - job_launcher/troubleshooting.qmd
+          - text: "Troubleshooting"
+            href: job_launcher/troubleshooting-kubernetes.qmd
       - section: "Database"
         contents:
           - text: "Overview"

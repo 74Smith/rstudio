@@ -789,7 +789,8 @@
          {
             "name": {"constant": "kAuthPamSessionsEnabled", "value": "auth-pam-sessions-enabled"},
             "type": "bool",
-            "defaultValue": {"code": "kDefaultOptionValue", "description": "Disabled if using Launcher sessions. Enabled otherwise."},
+            "defaultValue": {"code": "kDefaultOptionValue", "description": "Enables or disables PAM sessions when new sessions are started. True by default when not using launcher sessions. To enable PAM sessions with launcher sessions auth-pam-sessions-enabled=1 explicitly. In that case, either the auth-pam-sessions-use-password=1 setting must also be enabled or pam_rootok must be available so workbench can perform the equivalent of the unix command `su` to start a session. See the [PAM Sessions](../access_and_security/pam_sessions.qmd) section of the guide for more info."
+         },
             "description": "Enables or disables PAM sessions when new sessions are started."
          },
          {
@@ -971,7 +972,6 @@
             "name": {"constant": "kUserProvisioningEnabled", "value": "user-provisioning-enabled"},
             "type": "string",
             "defaultValue": "0",
-            "isHidden": true,
             "description": "Enables or disables the auto user provisioning feature of Workbench."
          },
          {
@@ -985,14 +985,12 @@
             "name": {"constant": "kUserProvisioningHomeDirRoot", "value": "user-homedir-path"},
             "type": "string",
             "defaultValue": "/home",
-            "isHidden": true,
             "description": "When user provisioning is enabled, this path will serve as the parent for user home directories."
          },
          {
             "name": {"constant": "kUserProvisioningStartUid", "value": "user-provisioning-start-uid"},
             "type": "int",
             "defaultValue": 1000,
-            "isHidden": true,
             "description": "Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000."
          }
       ]
