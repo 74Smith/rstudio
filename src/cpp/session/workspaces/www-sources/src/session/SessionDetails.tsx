@@ -95,10 +95,12 @@ export default function Session ({ session, remote }: ISessionDetailsProps) {
       </table>
       { !!remote && 
         <button
+          id="force-quit-session"
           style={ {
             borderColor: 'var(--d-red)',
             color: 'var(--black)',
-            marginTop: '1em'
+            marginTop: '1em',
+            marginLeft: '10px'
           } as React.CSSProperties }
           onClick={ () => { setModalVisible(true); } }
         >
