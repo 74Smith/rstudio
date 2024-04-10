@@ -1651,6 +1651,36 @@ Error setProfile(const std::string& sessionUrl,
          args.push_back({"off", std::string()});
       }
 
+      // disable file upload/download if supported and configured
+      bool disableFileDownloadUploadSupported = vscode::codeServerVersion().isPWBCodeServer() || vscode::CodeServerVersion() >= vscode::CodeServerVersion(4, 20, 0);
+      if (!vscode::options().allowFileDownloads())
+      {
+         if (disableFileDownloadUploadSupported)
+         {
+            LOG_INFO_MESSAGE("Disabling file downloads for vscode session");
+            args.push_back({"--disable-file-downloads", std::string()});
+         }
+         else
+            LOG_WARNING_MESSAGE("allow-file-downloads=0 configured in vscode.conf, " \
+               "but is not supported for code-server v" + vscode::codeServerVersion().toStr() + \
+               ". Upgrade to a supported code-server or remove the allow-file-downloads=0 " \
+               "option in vscode.conf to remove this warning.");
+      }
+      if (!vscode::options().allowFileUploads())
+      {
+         if (disableFileDownloadUploadSupported)
+         {
+            LOG_INFO_MESSAGE("Disabling file downloads for vscode session");
+            args.push_back({"--disable-file-uploads", std::string()});
+         }
+         else
+            LOG_WARNING_MESSAGE("allow-file-uploads=0 configured in vscode.conf, " \
+                                "but is not supported for code-server v" + vscode::codeServerVersion().toStr() + \
+                                ". Upgrade to a supported code-server or remove the allow-file-uploads=0 " \
+                                "option in vscode.conf to remove this warning.");
+      }
+
+
       if (!vscode::globalExtensionsDir().isEmpty())
       {
          // Disable the extensions marketplace if the user doesn't have write access to the directory

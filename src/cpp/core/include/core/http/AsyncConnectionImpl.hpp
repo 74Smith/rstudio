@@ -337,7 +337,7 @@ public:
          {
             Error error = closeSocket(*socket_);
             if (error && !core::http::isConnectionTerminatedError(error))
-               LOG_ERROR(error);
+               logConnectionError(error);
 
             closed_ = true;
             closedHandler = onClosed_;
@@ -442,6 +442,12 @@ public:
    
 private:
 
+   void logConnectionError(Error error)
+   {
+      error.addProperty("request", request().debugInfo());
+      LOG_ERROR(error);
+   }
+
    void handleRead(const boost::system::error_code& e,
                    std::size_t bytesTransferred)
    {
@@ -463,7 +469,7 @@ private:
                                              buffer_.data() + bytesTransferred);
             }
             END_LOCK_MUTEX
-            
+
             // error - return bad request
             if (status == RequestParser::error)
             {
@@ -541,7 +547,7 @@ private:
             // log the error if it wasn't connection terminated
             Error error(e, ERROR_LOCATION);
             if (!isConnectionTerminatedError(error))
-               LOG_ERROR(error);
+               logConnectionError(error);
             
             // close the socket
             close();
@@ -603,7 +609,7 @@ private:
             if (!http::isConnectionTerminatedError(error) &&
                 !http::isWrongProtocolTypeError((error)))
             {
-               LOG_ERROR(error);
+               logConnectionError(error);
             }
          }
          
@@ -636,7 +642,7 @@ private:
       {
          Error error(ec, ERROR_LOCATION);
          if (!core::http::isConnectionTerminatedError(error))
-            LOG_ERROR(error);
+            logConnectionError(error);
 
          return;
       }
@@ -657,7 +663,7 @@ private:
    void handleStreamError(bool close, Socket::Handler handler, const Error& error)
    {
       if (!core::http::isConnectionTerminatedError(error))
-         LOG_ERROR(error);
+         logConnectionError(error);
       if (close)
          this->close();
       // jcheng: boost::system::generic_category() isn't correct, but I don't
