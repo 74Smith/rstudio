@@ -11,7 +11,7 @@ All of the session settings file locations described in this section conform to 
 | Scope  | Default             | Environment       | RStudio Pro/Workbench |
 |:-------|:--------------------|:------------------|-----------------------|
 | User   | `~/.config/rstudio` | `XDG_CONFIG_HOME` | `RSTUDIO_CONFIG_HOME` |
-| System | `/etc/rstudio`      | `XDG_CONFIG_DIRS` | `RSTUDIO_CONFIG_DIRS` |
+| System | `/etc/rstudio`      | `XDG_CONFIG_DIRS` | `RSTUDIO_CONFIG_DIR`  |
 
 In accordance with the Base Directory Specification, the environment variables specify the location of the `rstudio` folder. For example, to store system-wide preference configuration in `/var/config/rstudio/rstudio-prefs.json`, you would set the `XDG_CONFIG_DIRS` variable to the value `/var/config`.
 
