@@ -20,7 +20,7 @@ website:
         menu:
           - text: "Workbench Admin Guide"
             url: 'https://docs.posit.co/ide/server-pro/'
-          - text: Workbench Licenses
+          - text: "Workbench Licenses"
             url: 'https://docs.posit.co/ide/licenses/'
           - text: "RStudio Open Source User Guide"
             url: 'https://docs.posit.co/ide/user/'

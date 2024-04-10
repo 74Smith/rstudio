@@ -15,7 +15,9 @@ website:
     title: "RStudio Desktop Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     right:
       - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/"      
+        url: "https://docs.posit.co/ide/news/" 
+      - text: "Licenses"
+        url: https://docs.posit.co/ide/licenses/    
       - icon: book
         url: https://docs.posit.co/
         aria-label: Posit Documentation website
