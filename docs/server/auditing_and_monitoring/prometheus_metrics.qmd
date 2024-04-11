@@ -40,10 +40,9 @@ To use this file, a `server` directive containing the location at which the `met
 # /etc/rstudio/nginx.metrics-directives.conf
 server {
     listen 127.0.0.1:80;
-    location / {
+    location = / {
         proxy_pass http://unix:/var/run/rstudio-server/rstudio-rserver/rserver.socket:/metrics/;
         proxy_set_header Host $http_host;
-        proxy_set_header X-Forwarded-Proto https;
         add_header Strict-Transport-Security "max-age=86400";
         proxy_redirect http://unix:/var/run/rstudio-server/rstudio-rserver/rserver.socket:/metrics/ $scheme://$host:80/;
         proxy_http_version 1.1;
