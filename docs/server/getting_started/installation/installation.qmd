@@ -2,10 +2,6 @@
 title: "Install Posit Workbench"
 aliases:
   - /index.html#installation
-format:
-    posit-docs-html:
-      toc-depth: 4
-      toc-expand: 4
 ---
 
 These instructions describe how to install Workbench on a Linux server.
