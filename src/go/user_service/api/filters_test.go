@@ -625,6 +625,111 @@ func (s *FiltersSuite) TestFilterRefUpdateActiveTrueDoesNotUnlockUser(c *check.C
 	c.Assert(user2Update.Navigator().Dot("active").Current().Raw().(bool), check.Equals, true)
 }
 
+func (s *FiltersSuite) TestFilterRefUpdateMissingPosixUserId(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"id": "1",
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	userId := user.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	userUpdate := user.Clone()
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Delete()
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserId").Current().Raw().(int64), check.Equals, userId)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateMissingPosixUserName(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"id": "1",
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	posixUserName := user.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Current().Raw().(string)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	userUpdate := user.Clone()
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Delete()
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("posixUserName").Current().Raw().(string), check.Equals, posixUserName)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateMissingHomeDirectory(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"id": "1",
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	homeDirectory := user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	userUpdate := user.Clone()
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Delete()
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, homeDirectory)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateMissingLocked(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"id": "1",
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	s.store.Insert(ctx, user)
+
+	userUpdate := user.Clone()
+	userUpdate.Navigator().Dot(store.UserExtURI).Dot("locked").Delete()
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("locked").Current().Raw().(bool), check.Equals, false)
+}
+
+func (s *FiltersSuite) TestFilterRefUpdateNoHomeDirectory(c *check.C) {
+	userJson := `{
+		"schemas": ["urn:ietf:params:scim:schemas:core:2.0:User"],
+		"id": "1",
+		"userName": "test.user@okta.local",
+		"active": true
+	}`
+	user := userFromJson(userJson)
+	ctx := context.Background()
+	err := s.filter.Filter(ctx, user)
+	c.Assert(err, check.IsNil)
+	user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Delete()
+	c.Assert(user.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().IsUnassigned(), check.Equals, true)
+	userUpdate := user.Clone()
+	err = s.store.Insert(ctx, user)
+	c.Assert(err, check.IsNil)
+
+	err = s.filter.FilterRef(ctx, userUpdate, user)
+	c.Assert(err, check.IsNil)
+	c.Assert(userUpdate.Navigator().Dot(store.UserExtURI).Dot("homeDirectory").Current().Raw().(string), check.Equals, "/home/test.user")
+}
+
 func userFromJson(userJson string) *prop.Resource {
 	user := prop.NewResource(store.UserResourceType())
 	err := scimJson.Deserialize([]byte(userJson), user)
