@@ -441,9 +441,6 @@ else
 	echo "<failed to determine path to system logs>"
 fi
 
-
-
-
 # also include any files seen in a configured log directory
 if [ -f ${RSTUDIO_CONFIG_DIR}/logging.conf ]; then
         LOG_DIRS_STR=$(grep -E '^log-dir=' ${RSTUDIO_CONFIG_DIR}/logging.conf | cut -d'=' -f2)
