@@ -90,7 +90,7 @@ Default: `<empty string>  `
 #### **server-nginx-path** 
 {{< tier Workbench >}}
   
-The relative path from the RStudio installation directory, or absolute path where the nginx binary is located.  
+The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located.  
   
 Type: string  
 Default: `bin/rserver-http  `
@@ -98,7 +98,7 @@ Default: `bin/rserver-http  `
 #### **server-nginx-conf-template-path** 
 {{< tier Workbench >}}
   
-The relative path from the RStudio installation directory, or absolute path where the nginx config file templates are located.  
+The relative path from the RStudio installation directory, or absolute path where the NGINX config file templates are located.  
   
 Type: string  
 Default: `conf  `
@@ -106,7 +106,7 @@ Default: `conf  `
 #### **server-nginx-conf-path** 
 {{< tier Workbench >}}
   
-Specifies the path to the nginx config files.  
+Specifies the path to the NGINX config files.  
   
 Type: string  
 Default: `/var/lib/rstudio-server/conf  `
@@ -114,7 +114,7 @@ Default: `/var/lib/rstudio-server/conf  `
 #### **server-nginx-ld-library-path** 
 {{< tier Workbench >}}
   
-Specifies the LD_LIBRARY_PATH for the nginx executable.  
+Specifies the LD_LIBRARY_PATH for the NGINX executable.  
   
 Type: string  
 Default: `<empty string>  `
@@ -130,7 +130,7 @@ Default: `0  `
 #### **nginx-error-log-level** 
 {{< tier Workbench >}}
   
-Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)  
+Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled NGINX executable)  
   
 Type: string  
 Default: `warn  `
@@ -138,7 +138,7 @@ Default: `warn  `
 #### **server-nginx-http-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx http directives.  
+Specifies the path to custom NGINX http directives.  
   
 Type: string  
 Default: `The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.http.conf if no XDG_CONFIG_DIRS are specified.  `
@@ -146,7 +146,7 @@ Default: `The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS en
 #### **server-nginx-server-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx server directives.  
+Specifies the path to custom NGINX server directives.  
   
 Type: string  
 Default: `The first nginx.server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.server.conf if no XDG_CONFIG_DIRS are specified.  `
@@ -154,7 +154,7 @@ Default: `The first nginx.server.conf file that is found on the XDG_CONFIG_DIRS 
 #### **server-nginx-site-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx site directives.  
+Specifies the path to custom NGINX site directives.  
   
 Type: string  
 Default: `The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.site.conf if no XDG_CONFIG_DIRS are specified.  `
@@ -162,7 +162,7 @@ Default: `The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS en
 #### **server-nginx-worker-connections-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.  
+Specifies the path to custom NGINX worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.  
   
 Type: string  
 Default: `The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.worker.conf if no XDG_CONFIG_DIRS are specified. If no nginx.worker.conf exists, default values of 1 worker_process, 2048 worker_connections, and 4096 for the nofile rlimit are used.  `
@@ -170,10 +170,10 @@ Default: `The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS 
 #### **server-nginx-static-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.  
+Specifies the path to custom NGINX static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.  
   
 Type: string  
-Default: `The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local nginx server handles most static file resource without proxying them to rserver.  `
+Default: `The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local NGINX server handles most static file resource without proxying them to rserver.  `
   
 #### **server-health-check-enabled** 
 {{< tier Workbench >}}
@@ -1337,7 +1337,7 @@ Default: `8989  `
 #### **metrics-address** 
 {{< tier Workbench >}}
   
-Specifies the address to use for the prometheus metrics endpoint. When not present, the value of `www-address` will be used.  
+Specifies the address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used.  
   
 Type: string  
 Default: `<empty string>  `
@@ -1345,7 +1345,7 @@ Default: `<empty string>  `
 #### **metrics-nginx-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx metrics server directives.  
+Specifies the path to custom NGINX metrics server directives.  
   
 Type: string  
 Default: `The first nginx.metrics-server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.metrics-server.conf if no XDG_CONFIG_DIRS are specified.  `
