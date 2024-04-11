@@ -1,6 +1,5 @@
 project:
   type: posit-docs
-
 website:
   title: "Administration Guide"
   page-navigation: true
