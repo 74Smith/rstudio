@@ -51,4 +51,5 @@ format:
   posit-docs-html:
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
+include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
