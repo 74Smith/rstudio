@@ -14,7 +14,7 @@ div.rstudio-modal.modal-layer {
    bottom: 0;
    left: 0;
    opacity: 0;
-   /* transition: transform 150ms ease-out, opacity 150ms var(--ease-out); */
+   transition: transform 200ms var(--ease-out), opacity 200ms var(--ease-out);
    z-index: 100;
    background: rgba(0,0,0,30%);
    margin-bottom: -10px;

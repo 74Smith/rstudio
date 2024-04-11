@@ -36,7 +36,7 @@ focusTrap.addEventListener('focus', () => {
 
 const appLayer = document.getElementById('app') as HTMLDivElement | undefined;
 
-const changeModalsVisible = () => {
+function changeModalsVisible() {
   const show = !!document.querySelectorAll('.rstudio-modal.modal-layer').length;
   appLayer?.setAttribute('aria-hidden', `${show}`);
   if (show) { 
@@ -46,11 +46,11 @@ const changeModalsVisible = () => {
     focusTrap.remove();
     appLayer?.removeAttribute('inert'); 
   }
-};
+}
 
 // recursively attempt to find focus by iterating through leaf children
 // until focus changes (but don't try to focus tabindex=-1 nodes)
-const findFocus = (parentEl: HTMLElement, focusedElement: HTMLElement | null, reversed = true): boolean => {
+function findFocus (parentEl: HTMLElement, focusedElement: HTMLElement | null, reversed = true): boolean {
   const children = Array.from(parentEl.children) as HTMLElement[];
   if (reversed) { children.reverse(); }
   for (const child of children) {
@@ -69,9 +69,19 @@ const findFocus = (parentEl: HTMLElement, focusedElement: HTMLElement | null, re
     }
   }
   return false;
-};
+}
 
-type DismissFn = (accepted: boolean, checked: boolean, input: string) => void;
+const LAYERS: HTMLDivElement[] = [];
+function updateLayers() {
+  for (const layer of LAYERS.slice(0, -1)) {
+    layer.style.opacity = '0.2';
+    layer.setAttribute('inert', '');
+  }
+  const lastLayer = LAYERS.at(-1);
+  if (!lastLayer) { return; } 
+  lastLayer.removeAttribute('inert');
+  lastLayer.style.opacity = '1';
+}
 
 export interface IModalProps {
   title?: string;
@@ -82,7 +92,7 @@ export interface IModalProps {
   cancellable?: boolean;
   cancelText?: string;
   acceptText?: string;
-  onDismiss?: DismissFn;
+  onDismiss?: (accepted: boolean, checked: boolean, input: string) => void;
   disableDismiss?: boolean;
   visible?: boolean;
   children?: React.ReactNode;
@@ -169,23 +179,38 @@ export default function Modal({
         { offset: 0.1, ...from },
         { offset: 0.9, ...to },
         { offset: 1, ...to }
-      ], { easing, duration: 200, fill: 'both' });
+      ], { easing, duration: 200, fill: 'forwards' });
 
       if (!anim) { setRendered(show); return; }
 
       anim?.addEventListener('finish', () => {
+        anim.commitStyles();
+        anim.cancel();
         setRendered(show);
         changeModalsVisible();
       });
     };
 
     setModalVisible(propVisible ?? false);
+
+    const modalLayerEl = modalLayer.current;
+    if (modalLayerEl && propVisible) { 
+      LAYERS.push(modalLayerEl); 
+      updateLayers();
+    }
+    const removeLayer = () => {
+      const index = LAYERS.findIndex(el => el === modalLayerEl);
+      if (index === -1) { return; }
+      LAYERS.splice(index, 1);
+      updateLayers();
+    };
+    if (modalLayerEl && !propVisible) { removeLayer(); }
+    return (() => { removeLayer(); });
   }, [ propVisible, modalLayer ]);
 
   useEffect(() => {
     setInput(propInput || '');
   }, [ propInput, propVisible ]);
-
 
   const toggleCheckbox = () => {
     setChecked(!checked);
