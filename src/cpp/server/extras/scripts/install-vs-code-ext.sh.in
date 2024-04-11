@@ -10,6 +10,9 @@ sys_version_file="$server_bin_dir/vscode-workbench-ext/.version"
 user_vscode_extension_dir="$HOME/.local/share/rstudio/vscode-extensions"
 user_version_file="${user_vscode_extension_dir}/.version"
 
+# eval VSCODE_ARGS to handle ~ or environment variables that might be in --user-data-dir
+evaled_vscode_args=$(eval "echo $VSCODE_ARGS")
+
 function help() {
 	cat <<EOF
 usage: install-vs-code-ext.sh [options]
@@ -120,19 +123,14 @@ do
 done
 IFS=$origIFS
 
-# exit if we cannot determine the vs code executable
-if [ ! -f "$configFile" ]
+# Default to use the code-server executable set by Workbench
+# If it's not been set, use the values in vscode.conf instead
+# Otherwise exit with an error
+if [[ -n "$VSCODE_EXEC_COMMAND" ]]
 then
-   if [[ -z "$VSCODE_EXEC_COMMAND" ]]
-   then
-      if [ -z "$POST_INSTALL_SCRIPT" ]; then
-         echo "ERROR: Could not install extension. The code-server executable must be set by VSCODE_EXEC_COMMAND or as exe in vscode.conf."
-      fi
-      exit 1
-   else
-      cs_exe=$VSCODE_EXEC_COMMAND
-   fi
-else
+   cs_exe=$VSCODE_EXEC_COMMAND
+elif [[ -f "$configFile" ]]
+then
    cs_exe=$(grep "^[ \t]*exe" $configFile | sed 's/.*\(exe=\)\(.[^ ]*\).*/\2/')
    if [ -z "$cs_exe" ]; then
       # use the default; starting with Elsbeth Geranium we bundle code-server
@@ -144,6 +142,11 @@ else
       echo "$ext_dir does not exist - creating..."
       mkdir $ext_dir
    fi
+else
+   if [ -z "$POST_INSTALL_SCRIPT" ]; then
+      echo "ERROR: Could not install extension. The code-server executable must be set by VSCODE_EXEC_COMMAND or as exe in vscode.conf."
+   fi
+   exit 1
 fi
 
 # download requested version and replace the one bundled with Workbench; the current 
@@ -291,8 +294,9 @@ then
    # install Workbench extension 
    if [[ $extension_already_installed -eq 0 ]]
    then
-      echo "Installing Posit Workbench VS Code extension for $USER ..."
-      $cs_exe "$extra_cs_args" --install-extension "$ext_file"
+      echo "Installing Posit Workbench VS Code extension for $USER"
+      echo "with command: $cs_exe $extra_cs_args $evaled_vscode_args --install-extension $ext_file"
+      $cs_exe $extra_cs_args $evaled_vscode_args --install-extension $ext_file 
 
       # update the user's version file
       mkdir -p ${user_vscode_extension_dir}
@@ -310,8 +314,8 @@ then
          do
             ext_arg=$(echo "$line" | sed 's/ *$//g')
             if [[ ! -z "$ext_arg" && ${ext_arg:0:1} != "#" ]]; then
-               echo -e '\nRunning command "'$cs_exe' --install-extension '$ext_arg'"...\n'
-               echo "$ext_arg" | xargs "$cs_exe" "$extra_cs_args" --install-extension
+               echo -e '\nRunning command "'$cs_exe' '$extra_cs_args' '$evaled_vscode_args' --install-extension '$ext_arg'"...\n'
+               echo $ext_arg | xargs $cs_exe $extra_cs_args $evaled_vscode_args --install-extension
             fi
          done
       fi

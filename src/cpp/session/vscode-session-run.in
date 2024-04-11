@@ -125,7 +125,7 @@ then
       if [ ! -z "$RS_VSCODE_USER_EXT" ]; then
          args=$args" -f"
       fi
-      /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh -l $args
+      VSCODE_EXEC_COMMAND=$VSCODE_EXEC_COMMAND VSCODE_ARGS=$VSCODE_ARGS /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh -l $args
    else
      echo "Skipping VS Code extension updates because /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh was not found."
    fi
