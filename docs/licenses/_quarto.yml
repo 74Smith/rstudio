@@ -31,6 +31,11 @@ website:
             href: "https://docs.posit.co"
           - text: "Posit Support"
             href: "https://support.posit.co/hc/en-us/"
+  sidebar:
+    style: "floating"
+    collapse-level: 1
+    search: true
+    pinned: false
   page-footer:
     left: |
       Copyright © 2022-2024 Posit Software, PBC. All Rights Reserved.
@@ -51,5 +56,5 @@ format:
   posit-docs-html:
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
-include-after-body: _cross-link-rewrite.html
+    include-after-body: _cross-link-rewrite.html
     code-overflow: scroll
