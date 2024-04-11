@@ -1337,7 +1337,7 @@ Default: `8989  `
 #### **metrics-address** 
 {{< tier Workbench >}}
   
-Specifies the address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used.  
+Specifies the address to use for the prometheus metrics endpoint. When not present, the value of `www-address` will be used.  
   
 Type: string  
 Default: `<empty string>  `

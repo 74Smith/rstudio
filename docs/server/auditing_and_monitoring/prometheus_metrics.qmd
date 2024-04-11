@@ -10,11 +10,11 @@ aliases:
 
 {{< include /_preview_text.qmd >}}
 
-Posit Workbench can be configured to emit Prometheus metrics to a metric specific endpoint. When enabled, the Prometheus metrics will be served from a different port than the rest of Workbench to enable an admin to configure different access control to the Prometheus metrics at the network level.
+Posit Workbench can be configured to emit Prometheus metrics to a metric-specific endpoint. When enabled, the Prometheus metrics is served from a different port than the rest of Workbench to enable an administrator to configure different access control to the Prometheus metrics at the network level.
 
 ### Configuration
 
-To enable Prometheus metrics, set `metrics-enabled=1` in `rserver.conf` and then restart Workbench with `rstudio-server restart`. By default, the `/metrics` endpoint will be available at the configured `www-address` and port `8989`. For example, with the configuration below, metrics could be retrieved from `https://my.example.workbench.org:8989/metrics`:
+To enable Prometheus metrics, set `metrics-enabled=1` in `rserver.conf` and then restart Workbench with `rstudio-server restart`. By default, the `/metrics` endpoint is available at the configured `www-address` and port `8989`. For example, with the configuration below, metrics could be retrieved from `https://my.example.workbench.org:8989/metrics`:
 
 ``` ini
 # /etc/rstudio/rserver.conf
@@ -30,7 +30,7 @@ Below is the full set of configuration options:
 |----------|----------------------------------------------|----------|----------|
 | metrics-enabled | Whether or not to enable Prometheus metrics endpoint.                                                                                                                                                                                                                                   | 0 or 1                                                                     | 0                        |
 | metrics-port    | The port to use for the Prometheus metrics endpoint.                                                                                                                                                                                                                                    | Any valid Posix port that is not already in use, usually from 1024 - 65535 | 8989                     |
-| metrics-address | The address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used and TLS will be determined using ssl-enabled. When present, TLS will be inferred from the HTTP(S) scheme provided. If no HTTP(S) scheme is provided, HTTP will be used. | A valid network address.                                                   | The value of www-address |
+| metrics-address | The address to use for the prometheus metrics endpoint. When not present, the value of www-address is used, and TLS will be determined using ssl-enabled. When present, TLS will be inferred from the HTTP(S) scheme provided. If no HTTP(S) scheme is provided, HTTP will be used. | A valid network address.                                                   | The value of www-address |
 
 It is strongly recommended to use the above settings to control how Prometheus metrics are exposed by Workbench. However, if more advanced control is needed, a custom NGNIX directive block can be provided by editing the `/etc/rstudio/nginx.metrics-directives.conf` file. The location of this file can by modified with `XDG_CONFIG_DIRS` or `RSTUDIO_CONFIG_DIR`, as with other configuration files, or it can be set explicitly by adding `server-nginx-metrics-directives-path=/path/to/desired/file.conf` to `rserver.conf`. When this file is used, `metrics-port` and `metrics-address` will be ignored. Additionally, TLS must be explicitly included in the server directive block. When this file is used, it is not possible to configure Workbench to supply metrics directly from `<www-address>/metrics`.
 
