@@ -411,75 +411,75 @@ Error writeNginxConfigFile()
          vars[kVarsWorkerConnections] = workerConnections;
    }
 
-   if (getServerBoolOption(kMetricsEnabled))
+   bool metricsEnabled = getServerBoolOption(kMetricsEnabled);
+   int metricsPort = getServerIntOption(kMetricsPort, 8989);
+   std::string metricsAddress = getServerStringOption(kMetricsAddress);
+
+   std::string metricsSsl;
+   bool haveMetricAddress = !metricsAddress.empty();
+   if (!haveMetricAddress)
    {
-      int port = getServerIntOption(kMetricsPort, 8989);
-      std::string address = getServerStringOption(kMetricsAddress);
-
-      std::string ssl;
-      bool haveMetricAddress = !address.empty();
-      if (!haveMetricAddress)
-      {
-         address = options.wwwAddress();
-         ssl = sslEnabled ? " ssl" : "";
-      }
-      else
-      {
-         ssl = boost::algorithm::starts_with(address, "https") ? " ssl" : "";
-         boost::algorithm::replace_first(address, "https://", "");
-         boost::algorithm::replace_first(address, "http://", "");
-      }
-
-      LOG_DEBUG_MESSAGE("Metrics address: " + address + ", port: " + std::to_string(port));
-      LOG_DEBUG_MESSAGE("Options address: " + options.wwwAddress() + ", port: " + options.wwwPort(sslEnabled));
-      LOG_DEBUG_MESSAGE("Port is different: "+ std::string((std::to_string(port) != options.wwwPort(sslEnabled)) ? "yes" : "no") + ", Address is different: " + std::string(address != options.wwwAddress() ? "yes" : "no"));
-      if ((std::to_string(port) != options.wwwPort(sslEnabled)) || address != options.wwwAddress())
-      {
-         LOG_DEBUG_MESSAGE("Metrics address or port differs from main server, adding separate server block");
+      metricsAddress = options.wwwAddress();
+      metricsSsl = sslEnabled ? " ssl" : "";
+   }
+   else
+   {
+      metricsSsl = boost::algorithm::starts_with(metricsAddress, "https") ? " ssl" : "";
+      boost::algorithm::replace_first(metricsAddress, "https://", "");
+      boost::algorithm::replace_first(metricsAddress, "http://", "");
+   }
+   
+   bool serveMetricsFromMain = metricsAddress == options.wwwAddress() && std::to_string(metricsPort) == options.wwwPort(sslEnabled);
+   bool haveMetricsServerFile = metricsServerFile.exists();
+   if (!metricsEnabled || !serveMetricsFromMain || haveMetricsServerFile)
+   {
          std::ostringstream metricsBlockOstr;
          metricsBlockOstr << "location ^~ /metrics {" << std::endl
                            << indent << indent << "return 404;" << std::endl
                            << indent << halfindent << "}" << std::endl;
-         vars[kVarsMetricsBlockDirectives] = metricsBlockOstr.str();
+         vars[kVarsMetricsBlockDirectives] = metricsBlockOstr.str();      
+   }
 
-         if (metricsServerFile.exists())
-         {
-            LOG_DEBUG_MESSAGE("Reading metrics server directives from file: " + metricsServerFile.getAbsolutePath());
-            std::string metricsServer;
-            error = core::readStringFromFile(metricsServerFile,
-                                             &metricsServer);
-            if (error)
-               LOG_ERROR(error);
-            else
-               vars[kVarsMetricsServerDirectives] = metricsServer;
-         }
+
+   if (metricsEnabled)
+   {
+      if (metricsServerFile.exists())
+      {
+         LOG_DEBUG_MESSAGE("Reading metrics server directives from file: " + metricsServerFile.getAbsolutePath());
+         std::string metricsServer;
+         error = core::readStringFromFile(metricsServerFile,
+                                          &metricsServer);
+         if (error)
+            LOG_ERROR(error);
          else
-         {
-            LOG_DEBUG_MESSAGE("No metrics server directives file found, using default");
-            std::ostringstream metricsOstr;
-            metricsOstr << "server {" << std::endl
-                        << indent << "listen " << address << ":" << port << ssl << ";" << std::endl;
+            vars[kVarsMetricsServerDirectives] = metricsServer;
+      }
+      else
+      {
+         LOG_DEBUG_MESSAGE("No metrics server directives file found, using default");
+         std::ostringstream metricsOstr;
+         metricsOstr << "server {" << std::endl
+                     << indent << "listen " << metricsAddress << ":" << metricsPort << metricsSsl << ";" << std::endl;
 
-            if (!ssl.empty())
-               metricsOstr << std::endl << indent << vars[kVarsSslDirectives] << std::endl << std::endl;
+         if (!metricsSsl.empty())
+            metricsOstr << std::endl << indent << vars[kVarsSslDirectives] << std::endl << std::endl;
 
-            metricsOstr << indent << "location = / {" << std::endl
-                        << indent << halfindent << "return 301 /metrics/;" << std::endl
-                        << indent << "}" << std::endl << std::endl
-                        << indent << "location ^~ /metrics {" << std::endl
-                        << indent << halfindent << "proxy_pass " << vars[kVarsRServerSocket] << "metrics/;" << std::endl
-                        << indent << halfindent << "proxy_set_header Host $http_host;" << std::endl
-                        << indent << halfindent << vars["headers"] << std::endl
-                        << indent << halfindent << "proxy_redirect " << vars[kVarsRServerSocket] << "metrics/ $scheme://$host:" << port << "/metrics/;" << std::endl
-                        << indent << halfindent << "proxy_http_version 1.1;" << std::endl
-                        << indent << halfindent << "proxy_set_header Upgrade $http_upgrade;" << std::endl
-                        << indent << halfindent << "proxy_set_header Connection $connection_upgrade;" << std::endl
-                        << indent << halfindent << "proxy_read_timeout 20d;" << std::endl
-                        << indent << "}" << std::endl
-                        << halfindent << "}";
+         metricsOstr << indent << "location = / {" << std::endl
+                     << indent << halfindent << "return 301 /metrics/;" << std::endl
+                     << indent << "}" << std::endl << std::endl
+                     << indent << "location ^~ /metrics {" << std::endl
+                     << indent << halfindent << "proxy_pass " << vars[kVarsRServerSocket] << "metrics/;" << std::endl
+                     << indent << halfindent << "proxy_set_header Host $http_host;" << std::endl
+                     << indent << halfindent << vars["headers"] << std::endl
+                     << indent << halfindent << "proxy_redirect " << vars[kVarsRServerSocket] << "metrics/ $scheme://$host:" << metricsPort << "/metrics/;" << std::endl
+                     << indent << halfindent << "proxy_http_version 1.1;" << std::endl
+                     << indent << halfindent << "proxy_set_header Upgrade $http_upgrade;" << std::endl
+                     << indent << halfindent << "proxy_set_header Connection $connection_upgrade;" << std::endl
+                     << indent << halfindent << "proxy_read_timeout 20d;" << std::endl
+                     << indent << "}" << std::endl
+                     << halfindent << "}";
 
-            vars[kVarsMetricsServerDirectives] = metricsOstr.str();
-         }
+         vars[kVarsMetricsServerDirectives] = metricsOstr.str();
       }
    }
 
