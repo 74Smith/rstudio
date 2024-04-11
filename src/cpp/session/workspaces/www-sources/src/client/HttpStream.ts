@@ -137,7 +137,7 @@ export default class HttpStream<Type> {
        }
      });
 
-     this.request.addEventListener('loadend', () => {
+     this.request.addEventListener('loadend', endEvent => {
        closeCallback?.();
      });
    }
