@@ -440,7 +440,6 @@ Error writeNginxConfigFile()
          vars[kVarsMetricsBlockDirectives] = metricsBlockOstr.str();      
    }
 
-
    if (metricsEnabled)
    {
       if (metricsServerFile.exists())
@@ -454,7 +453,7 @@ Error writeNginxConfigFile()
          else
             vars[kVarsMetricsServerDirectives] = metricsServer;
       }
-      else
+      else if (!serveMetricsFromMain)
       {
          LOG_DEBUG_MESSAGE("No metrics server directives file found, using default");
          std::ostringstream metricsOstr;
