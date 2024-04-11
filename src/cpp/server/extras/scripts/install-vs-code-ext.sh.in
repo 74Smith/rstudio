@@ -7,8 +7,6 @@ s3_bucket=https://rsw-vscode-extension.s3.amazonaws.com
 server_bin_dir=/usr/lib/rstudio-server/bin
 ext_file="$server_bin_dir/vscode-workbench-ext/rstudio-workbench.vsix"
 sys_version_file="$server_bin_dir/vscode-workbench-ext/.version"
-user_vscode_extension_dir="$HOME/.local/share/rstudio/vscode-extensions"
-user_version_file="${user_vscode_extension_dir}/.version"
 
 # eval VSCODE_ARGS to handle ~ or environment variables that might be in --user-data-dir
 evaled_vscode_args=$(eval "echo $VSCODE_ARGS")
@@ -271,24 +269,25 @@ fi
 # install the extension bundled with Workbench
 if [[ $local -eq 1 ]]
 then
-   # check if bundled extension needs to be installed
+   # check if bundled extension needs to be installed by reading the version from the system 
+   # version file, parsing the installed version from the list of extensions provide by code server,
+   # and comparing the two
    extension_already_installed=0
    version_to_install=''
    if [ -f "$sys_version_file" ]
    then
       version_to_install=$(<${sys_version_file})
+
+      # check if the expected version of the PWB extension is already installed 
+      ext_line=$($cs_exe $evaled_vscode_args --list-extensions --show-versions | grep rstudio-workbench@ || echo "")
+      if [[ $ext_line =~ [@]([^[:space:]]+) ]]; then
+         installed_version=${BASH_REMATCH[1]}
+         if [ "$installed_version" == "$version_to_install" ]; then
+            extension_already_installed=1
+         fi
+      fi
    else
       echo "Warning: The Posit Workbench VS Code extension version file is missing"
-   fi
-
-   if [ -f "$user_version_file" ]
-   then
-      installed_version=$(<${user_version_file})
-   
-      if [ "$installed_version" == "$version_to_install" ]
-      then
-         extension_already_installed=1
-      fi
    fi
 
    # install Workbench extension 
@@ -297,12 +296,8 @@ then
       echo "Installing Posit Workbench VS Code extension for $USER"
       echo "with command: $cs_exe $extra_cs_args $evaled_vscode_args --install-extension $ext_file"
       $cs_exe $extra_cs_args $evaled_vscode_args --install-extension $ext_file 
-
-      # update the user's version file
-      mkdir -p ${user_vscode_extension_dir}
-      echo "${version_to_install}" | tee "${user_version_file}"
    else
-      echo "Posit workbench extension installed: $installed_version"
+      echo "Posit Workbench VS Code extension already installed: $installed_version"
    fi
 
    # install vscode.extensions.conf extensions
