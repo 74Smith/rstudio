@@ -115,6 +115,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    }
 
    public componentWillUnmount() {
+     const job = this.state.job;
      this.model.endJobOutputStream();
      this.model.endJobResourceStream();
      this.model.endJobStatusStream();
@@ -197,6 +198,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          this.reloadSize = 0;
        }
 
+       const stream = this.state.output;
        this.outputReloading = true;
      });
    }
