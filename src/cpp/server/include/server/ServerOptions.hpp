@@ -103,6 +103,7 @@ private:
                           boost::program_options::options_description* pDatabase,
                           boost::program_options::options_description* pAuth,
                           boost::program_options::options_description* pMonitor,
+                          boost::program_options::options_description* pMetrics,
                           boost::program_options::options_description* pDatabricks,
                           boost::program_options::options_description* pUserProvisioning);
 

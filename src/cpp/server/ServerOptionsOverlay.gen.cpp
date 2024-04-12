@@ -28,6 +28,7 @@ void Options::addOverlayOptions(
       boost::program_options::options_description* pDatabase,
       boost::program_options::options_description* pAuth,
       boost::program_options::options_description* pMonitor,
+      boost::program_options::options_description* pMetrics,
       boost::program_options::options_description* pDatabricks,
       boost::program_options::options_description* pUserProvisioning)
 {
@@ -44,37 +45,37 @@ void Options::addOverlayOptions(
    pServer->add_options()
       (kServerNginxPathOption,
       value<std::string>(&overlayOptions_[kServerNginxPathOption])->default_value("bin/rserver-http"),
-      "The relative path from the RStudio installation directory, or absolute path where the nginx binary is located.")
+      "The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located.")
       (kServerNginxConfTemplatePathOption,
       value<std::string>(&overlayOptions_[kServerNginxConfTemplatePathOption])->default_value("conf"),
-      "The relative path from the RStudio installation directory, or absolute path where the nginx config file templates are located.")
+      "The relative path from the RStudio installation directory, or absolute path where the NGINX config file templates are located.")
       (kServerNginxConfPathOption,
       value<std::string>(&overlayOptions_[kServerNginxConfPathOption])->default_value("/var/lib/rstudio-server/conf"),
-      "Specifies the path to the nginx config files.")
+      "Specifies the path to the NGINX config files.")
       (kServerNginxLdLibraryPathOption,
       value<std::string>(&overlayOptions_[kServerNginxLdLibraryPathOption])->default_value(""),
-      "Specifies the LD_LIBRARY_PATH for the nginx executable.")
+      "Specifies the LD_LIBRARY_PATH for the NGINX executable.")
       (kServerNginxAccessLog,
       value<std::string>(&overlayOptions_[kServerNginxAccessLog])->default_value("0"),
       "Indicates whether or not to write HTTP access logs to /var/log/rstudio/rstudio-server.")
       (kServerNginxErrorLogLevel,
       value<std::string>(&overlayOptions_[kServerNginxErrorLogLevel])->default_value("warn"),
-      "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)")
+      "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled NGINX executable)")
       (kServerNginxHttpDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxHttpDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.http.conf").getAbsolutePath()),
-      "Specifies the path to custom nginx http directives.")
+      "Specifies the path to custom NGINX http directives.")
       (kServerNginxServerDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxServerDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.server.conf").getAbsolutePath()),
-      "Specifies the path to custom nginx server directives.")
+      "Specifies the path to custom NGINX server directives.")
       (kServerNginxSiteDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxSiteDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.site.conf").getAbsolutePath()),
-      "Specifies the path to custom nginx site directives.")
+      "Specifies the path to custom NGINX site directives.")
       (kServerNginxWorkerConnectionsPathOption,
       value<std::string>(&overlayOptions_[kServerNginxWorkerConnectionsPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.worker.conf").getAbsolutePath()),
-      "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.")
+      "Specifies the path to custom NGINX worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.")
       (kServerNginxStaticDirectivesPathOption,
       value<std::string>(&overlayOptions_[kServerNginxStaticDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.static.conf").getAbsolutePath()),
-      "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.")
+      "Specifies the path to custom NGINX static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.")
       (kServerUpstreamVersionPathOption,
       value<std::string>(&overlayOptions_[kServerUpstreamVersionPathOption])->default_value("UPSTREAM_VERSION"),
       "Specifies the path to the upstream version file.")
@@ -487,6 +488,20 @@ void Options::addOverlayOptions(
       (kSharedStoragePath,
       value<std::string>(&overlayOptions_[kSharedStoragePath])->default_value("/var/lib/rstudio-server/shared-storage"),
       "Specifies the path to the shared storage directory.");
+
+   pMetrics->add_options()
+      (kMetricsEnabled,
+      value<std::string>(&overlayOptions_[kMetricsEnabled])->default_value("0"),
+      "Indicates whether or not to enable the prometheus metrics endpoint.")
+      (kMetricsPort,
+      value<std::string>(&overlayOptions_[kMetricsPort])->default_value("8989"),
+      "Specifies the port to use for the prometheus metrics endpoint.")
+      (kMetricsAddress,
+      value<std::string>(&overlayOptions_[kMetricsAddress])->default_value(""),
+      "Specifies the address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used.")
+      (kMetricsNginxDirectivesPathOption,
+      value<std::string>(&overlayOptions_[kMetricsNginxDirectivesPathOption])->default_value(core::system::xdg::systemConfigFile("nginx.metrics-directives.conf").getAbsolutePath()),
+      "Specifies the path to custom NGINX metrics server directives.");
 
    pDatabricks->add_options()
       (kDatabricksEnabled,

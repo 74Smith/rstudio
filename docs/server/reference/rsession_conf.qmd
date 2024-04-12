@@ -546,6 +546,12 @@ The URL to the authentication provider to be used by GitHub Copilot.
 Type: string  
 Default: `<empty string>  `
   
+#### **copilot-ssl-certificates-file**   
+The path to a file containing one or more trusted certificates in PEM format.  
+  
+Type: string  
+Default: `<empty string>  `
+  
 #### **copilot-proxy-strict-ssl**   
 Should the GitHub Copilot agent perform SSL certificate validation when forming web requests?  
   

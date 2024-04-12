@@ -179,6 +179,7 @@ ProgramStatus Options::read(int argc,
    options_description database("database");
    options_description auth("auth");
    options_description monitor("monitor");
+   options_description metrics("metrics");
    options_description databricks("databricks");
    options_description userProvisioning("userProvisioning");
    std::vector<std::string> wwwAllowedOrigins;
@@ -193,10 +194,10 @@ ProgramStatus Options::read(int argc,
                       &authMinimumUserId);
 
    // overlay hook
-   addOverlayOptions(&verify, &server, &www, &rsession, &database, &auth, &monitor, &databricks, &userProvisioning);
+   addOverlayOptions(&verify, &server, &www, &rsession, &database, &auth, &monitor, &metrics, &databricks, &userProvisioning);
 
-   optionsDesc.commandLine.add(verify).add(server).add(www).add(rsession).add(database).add(auth).add(monitor).add(databricks).add(userProvisioning);
-   optionsDesc.configFile.add(server).add(www).add(rsession).add(database).add(auth).add(monitor).add(databricks).add(userProvisioning);
+   optionsDesc.commandLine.add(verify).add(server).add(www).add(rsession).add(database).add(auth).add(monitor).add(metrics).add(databricks).add(userProvisioning);
+   optionsDesc.configFile.add(server).add(www).add(rsession).add(database).add(auth).add(monitor).add(metrics).add(databricks).add(userProvisioning);
  
    // read options
    bool help = false;

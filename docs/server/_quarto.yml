@@ -180,6 +180,7 @@ website:
             href: auditing_and_monitoring/auditing_and_monitoring.qmd
           - auditing_and_monitoring/auditing_configuration.qmd
           - auditing_and_monitoring/monitoring_configuration.qmd
+          - auditing_and_monitoring/prometheus_metrics.qmd
           - auditing_and_monitoring/server_health_checks.qmd
       - section: "Data Connectivity"
         contents:
@@ -244,7 +245,7 @@ website:
                 href: integration/jupyter-kubernetes.qmd
           - section: "Spark"
             contents:
-              - text: "Sparklyr" 
+              - text: "Sparklyr"
                 href: integration/sparklyr.qmd
               - text: "PySpark"
                 href: integration/pyspark.qmd

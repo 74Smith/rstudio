@@ -46,25 +46,25 @@
             "name": {"constant": "kServerNginxPathOption", "value": "server-nginx-path"},
             "type": "string",
             "defaultValue": "bin/rserver-http",
-            "description": "The relative path from the RStudio installation directory, or absolute path where the nginx binary is located."
+            "description": "The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located."
          },
          {
             "name": {"constant": "kServerNginxConfTemplatePathOption", "value": "server-nginx-conf-template-path"},
             "type": "string",
             "defaultValue": "conf",
-            "description": "The relative path from the RStudio installation directory, or absolute path where the nginx config file templates are located."
+            "description": "The relative path from the RStudio installation directory, or absolute path where the NGINX config file templates are located."
          },
          {
             "name": {"constant": "kServerNginxConfPathOption", "value": "server-nginx-conf-path"},
             "type": "string",
             "defaultValue": "/var/lib/rstudio-server/conf",
-            "description": "Specifies the path to the nginx config files."
+            "description": "Specifies the path to the NGINX config files."
          },
          {
             "name": {"constant": "kServerNginxLdLibraryPathOption", "value": "server-nginx-ld-library-path"},
             "type": "string",
             "defaultValue": "",
-            "description": "Specifies the LD_LIBRARY_PATH for the nginx executable."
+            "description": "Specifies the LD_LIBRARY_PATH for the NGINX executable."
          },
          {
             "name": {"constant": "kServerNginxAccessLog", "value": "server-access-log"},
@@ -76,37 +76,37 @@
             "name": {"constant": "kServerNginxErrorLogLevel", "value": "nginx-error-log-level"},
             "type": "string",
             "defaultValue": "warn",
-            "description": "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)"
+            "description": "Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled NGINX executable)"
          },
          {
             "name": {"constant": "kServerNginxHttpDirectivesPathOption", "value": "server-nginx-http-directives-path"},
             "type": "string",
             "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.http.conf\").getAbsolutePath()", "description": "The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.http.conf if no XDG_CONFIG_DIRS are specified."},
-            "description": "Specifies the path to custom nginx http directives."
+            "description": "Specifies the path to custom NGINX http directives."
          },
          {
             "name": {"constant": "kServerNginxServerDirectivesPathOption", "value": "server-nginx-server-directives-path"},
             "type": "string",
             "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.server.conf\").getAbsolutePath()", "description": "The first nginx.server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.server.conf if no XDG_CONFIG_DIRS are specified."},
-            "description": "Specifies the path to custom nginx server directives."
+            "description": "Specifies the path to custom NGINX server directives."
          },
          {
             "name": {"constant": "kServerNginxSiteDirectivesPathOption", "value": "server-nginx-site-directives-path"},
             "type": "string",
             "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.site.conf\").getAbsolutePath()", "description": "The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.site.conf if no XDG_CONFIG_DIRS are specified."},
-            "description": "Specifies the path to custom nginx site directives."
+            "description": "Specifies the path to custom NGINX site directives."
          },
          {
             "name": {"constant": "kServerNginxWorkerConnectionsPathOption", "value": "server-nginx-worker-connections-path"},
             "type": "string",
             "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.worker.conf\").getAbsolutePath()", "description": "The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.worker.conf if no XDG_CONFIG_DIRS are specified. If no nginx.worker.conf exists, default values of 1 worker_process, 2048 worker_connections, and 4096 for the nofile rlimit are used."},
-            "description": "Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes."
+            "description": "Specifies the path to custom NGINX worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes."
          },
          {
             "name": {"constant": "kServerNginxStaticDirectivesPathOption", "value": "server-nginx-static-directives-path"},
             "type": "string",
-            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.static.conf\").getAbsolutePath()", "description": "The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local nginx server handles most static file resource without proxying them to rserver."},
-            "description": "Specifies the path to custom nginx static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces."
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.static.conf\").getAbsolutePath()", "description": "The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local NGINX server handles most static file resource without proxying them to rserver."},
+            "description": "Specifies the path to custom NGINX static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces."
          },
          {
             "name": {"constant": "kServerUpstreamVersionPathOption", "value": "server-upstream-version-path"},
@@ -946,6 +946,32 @@
             "type": "string",
             "defaultValue": "/var/lib/rstudio-server/shared-storage",
             "description": "Specifies the path to the shared storage directory."
+         }
+      ],
+      "metrics": [
+         {
+            "name": {"constant": "kMetricsEnabled", "value": "metrics-enabled" },
+            "type": "bool",
+            "defaultValue": false,
+            "description": "Indicates whether or not to enable the prometheus metrics endpoint."
+         },
+         {
+            "name": {"constant": "kMetricsPort", "value": "metrics-port" },
+            "type": "int",
+            "defaultValue": 8989,
+            "description": "Specifies the port to use for the prometheus metrics endpoint."
+         },
+         {
+            "name": {"constant": "kMetricsAddress", "value": "metrics-address" },
+            "type": "string",
+            "defaultValue": "",
+            "description": "Specifies the address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used."
+         },
+         {
+            "name": {"constant": "kMetricsNginxDirectivesPathOption", "value": "metrics-nginx-directives-path"},
+            "type": "string",
+            "defaultValue": {"code": "core::system::xdg::systemConfigFile(\"nginx.metrics-directives.conf\").getAbsolutePath()",  "description": "The first nginx.metrics-server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.metrics-server.conf if no XDG_CONFIG_DIRS are specified."},
+            "description": "Specifies the path to custom NGINX metrics server directives."
          }
       ],
       "databricks": [
