@@ -77,7 +77,8 @@ website:
           - text: "Overview"
             href: authenticating_users/authenticating_users.qmd
           - authenticating_users/customizing_signin.qmd
-          - authenticating_users/user_provisioning.qmd
+          - text: "Provisioning with sssd"
+            href: authenticating_users/sssd.qmd
           - authenticating_users/restricting_access.qmd
           - authenticating_users/authorization_timeout.qmd
           - authenticating_users/pam_authentication.qmd
@@ -95,6 +96,13 @@ website:
             href: authenticating_users/aws_credentials.qmd
           - text: "Delegated Azure Credentials"
             href: authenticating_users/delegated_azure_credentials.qmd
+      - section: "User Provisioning"
+        contents:
+        - text: "Overview"
+          href: user_provisioning/user_provisioning.qmd
+        - user_provisioning/configuration.qmd
+        - user_provisioning/okta.qmd
+        - user_provisioning/managing_tokens.qmd
       - section: "Access and Security"
         contents:
           - text: "Overview"
