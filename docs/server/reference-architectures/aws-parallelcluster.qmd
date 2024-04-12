@@ -9,7 +9,7 @@ A ParallelCluster-based architecture can support dozens to thousands of users, a
 
 ## Architectural overview
 
-This architecture uses AWS ParallelCluster in concert with other services to run Posit Workbench in ParallelCluster.
+This architecture uses a combination of several services to run Posit Workbench in AWS ParallelCluster.
 
 
 AWS’s ParallelCluster includes the following as sub-components:
