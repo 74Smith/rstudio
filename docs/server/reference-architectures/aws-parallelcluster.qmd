@@ -112,6 +112,16 @@ For more information about the AWS ParallelCluster configuration file, see the [
 
 ### AMI
 
+That AMI must include: 
+
+- A version of Workbench.
+- All necessary versions of R and Python.
+- A `systemctl` override for `rstudio-server.service` and `rstudio-launcher.service` that sets `RSTUDIO_CONFIG_DIR` to `/opt/rstudio`. See the [Server Management - Alernate configuration file location](../server_management/core_administrative_tasks.qmd#alternate-configuration-file-location) section for more information.
+- Posit Workbench configuration that includes:
+    - [Load Balancing](https://docs.posit.co/ide/server-pro/load_balancing/load_balancing.html): Enabled
+    - The [Slurm plugin](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html): Enabled
+    - The Local Plugin: Disabled
+
 
 ### RDS
 
