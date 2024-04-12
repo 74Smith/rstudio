@@ -149,4 +149,4 @@ A second EFS file system needs to be provisioned for Posit Workbench configurati
 
 The FsX for Lustre volume hosts user home directories and must be mounted to all Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the YAML file. This volume should be mounted at /home.
 
-The same FsX file system also will be configured to host the shared data of Workbench, i.e., `server-shared-storage` via `/home/rstudio/shared-storage`.  This is especially important for Workbench (and R) features that need to use Posix ACLs. 
+Configure the same FsX file system to host the shared data of Workbench by setting `server-shared-storage` in `/home/rstudio/shared-storage`.  This is especially important for Workbench (and R) features that need to use Posix ACLs. 
