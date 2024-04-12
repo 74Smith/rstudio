@@ -11,6 +11,6 @@ clean:
     rm -rf .quarto
 
 lint:
-    quarto render --to html
+    quarto render --to all
     # https://github.com/lycheeverse/lychee
     lychee _site/*
