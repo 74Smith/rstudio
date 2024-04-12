@@ -126,8 +126,27 @@ Additionally, the MySQL database for Slurm Accounting should be configured in th
 
 ### RDS
 
+Two RDS instances must be provisioned for this configuration:
+
+1. The first RDS instance should be configured with an empty PostgreSQL database for the Posit Workbench metadata. This RDS instance needs to be reachable by all Workbench hosts (the login nodes).
+2. The second RDS instance should be configured with an empty MySQL database for Slurm Accounting metadata. This RDS instance needs to be reachable only by the ParallelCluster head node and should be configured in the ParallelCluster YAML config.
+
 
 ### EFS
 
+By default, AWS ParallelCluster will export the following file systems from the SLURM head node and mount them on all other nodes:
+
+- `/opt/slurm`
+- `/opt/parallelcluster/shared`
+- `/opt/intel`
+- `/opt/parallelcluster/shared_login` (only mounted on the login nodes)
+
+We recommend configuring AWS ParallelCluster to move those folders into EFS and mount it from there. AWS ParallelCluster will automatically take care of this if `SharedStorageType : Efs` is set in the cluster config YAML file. 
+
+A second EFS file system needs to be provisioned for Posit Workbench configuration. It should be mounted to all Workbench and session nodes (login and compute, head node not needed) to the `/opt/rstudio` directory.
 
 ### FsW for Lustre
+
+The FsX for Lustre volume hosts user home directories and must be mounted to all Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the YAML file. This volume should be mounted at /home.
+
+The same FsX file system also will be configured to host the shared data of Workbench, i.e., `server-shared-storage` via `/home/rstudio/shared-storage`.  This is especially important for Workbench (and R) features that need to use Posix ACLs. 
