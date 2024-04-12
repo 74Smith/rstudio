@@ -26,7 +26,7 @@ This architecture also requires the following to run Posit Workbench:
 
 - An additional AWS EFS for Workbench configuration.
 - An [FsX for Lustre](https://aws.amazon.com/fsx/lustre/) filesystem to store user home directories.
-An RDS PostgreSQL database for Posit Workbench metadata.
+An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit Workbench metadata.
 
 ## Architecture diagram
 
@@ -38,54 +38,54 @@ An RDS PostgreSQL database for Posit Workbench metadata.
 
 There are three types of compute nodes in a Slurm cluster:
 
-1. Compute nodes: Are where jobs and sessions (the R and Python code users run in Workbench) run.
-2. Login nodes: Are where users log in. Posit Workbench is hosted on the login nodes and creates jobs and sessions.
-3. Head nodes: Control the assignment of jobs and sessions to compute nodes.
+1. Compute nodes, where jobs and sessions (the R and Python code users run in Workbench) run
+2. Login nodes, where users log in. Posit Workbench is hosted on the login nodes and creates jobs and sessions.
+3. Head nodes, which control the assignment of jobs and sessions to compute nodes
 
-Each of these components has different sizing requirements.
+Each of these components has different sizing requirements based on the work they perform.
 
 #### Compute nodes
 
-For deployment in AWS ParallelCluster, the compute node sizing will depend on the workloads users will run in the environment. We recommend administrators discuss workload needs with end-users to determine appropriate sizing. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations may help to determine compute node sizing.
+For deployment in AWS ParallelCluster, the appropriate size of the computes depends on the workloads users will run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations for your reference.
 
 #### Login and head nodes
 
-The sizing of login and head nodes depends on the number of sessions, so it is possible to estimate the number of login and head nodes purely based on the number of users of the system.
+The sizing of login and head nodes depends on the number of concurrent sessions you expect to launch, so it is possible to estimate the number of login and head nodes purely based on the number of users of the system.
 
 :::{.callout-note}
 ## Posit Workbench Users and Sessions
 
-Each Posit Workbench user may have multiple concurrent sessions – though opening more than a few would be rare. Estimating that the session load equals twice the number of concurrent users is a safe starting point.
+Each Posit Workbench user may start multiple concurrent sessions, though opening more than a few at a time would be rare. As a starting point, you can estimate that the session volume will equal twice the number of concurrent users at peak login times.
 :::
 
-In our testing, we have tested this architecture with one head node and the following relationship between concurrent sessions and the number of login nodes:
+We have tested this architecture with one head node and the following ratio between concurrent sessions and login nodes:
 
-| Concurrent Sessions | Count of Login Nodes |
+| Concurrent Sessions | Login Nodes |
 | ------------------- | -------------------- |
 | 500 | 2 |
 | 1000 | 4 |
 | 2000 | 6 |
 | 5000 | 6 |
 
-Our testing used `t2.xlarge` nodes for both login and head nodes. We believe Posit Workbench may function well with fewer login nodes than indicated in the table. We will update this table as we perform more testing over time.
+Our testing used `t2.xlarge` nodes for both login and head nodes. It is likely that Posit Workbench functions well with fewer login nodes than indicated in the table, but that testing is still in progress. We will update this table to keep it current with out findings over time.
 
 ### PostgreSQL & MySQL database
 
-This configuration puts little stress on the databases. We have tested up to 5,000 concurrent sessions with `db.t3.micro` instances for both the Postgres and MySQL databases.
+This configuration puts minimal stress on the databases. We have tested up to 5,000 concurrent sessions with `db.t3.micro` instances for both the Postgres and MySQL databases, and witnessed no performance degradation.
 
 ### Storage
 
-The EFS file systems needed for this configuration mostly just store metadata. EFS will grow with usage, so sizing is not very important. The data stored is modest, likely less than a few GB for a production system.
+In this configuration, the EFS file systems store modest amounts of metadata, perhaps a few GBs for a production system. Since EFS autoscales with usage, the initial sizing is not important.
 
-The size of the FsX for Lustre volume will depend entirely on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GB per person. Other teams may download large files into their home directories and will need much more. Administrators should consult with their user groups. 
+The appropriate size for the FsX for Lustre volume depends on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GBs per person. Other teams may download large files into their home directories and will need much more. System administrators should consult with their user groups to determine the best size for their usage patterns. 
 
 ## Resiliency and availability
 
-This architecture includes Workbench on dual login nodes configured in a load-balanced setup, making it resilient to failures of either login node. AWS ParallelCluster will automatically provision new login nodes to keep the number of login nodes constant.  RDS, EFS, and FSx allow for backup and redundancy configuration within the service. 
+This architecture includes Workbench on dual login nodes configured in a load-balanced setup, making it resilient to failures of either login node. AWS ParallelCluster automatically provisions new login nodes to keep the number of login nodes constant.  RDS, EFS, and FSx allow for backup and redundancy configuration within the service. 
 
-This configuration sits entirely within one AWS Availability Zone (AZ), meaning that an AZ-wide outage will cause an outage of the service. 
+This configuration sits entirely within one AWS Availability Zone (AZ), meaning that an AZ-wide outage will result in an outage of the service. 
 
-The Slurm head node is not load-balanced. Should that node go down, the system will be temporarily unavailable until a new head node is provisioned. However, sessions on compute nodes will continue running, and no data within the system will be lost.
+The Slurm head node is not load-balanced. If that node goes down, the system will be temporarily unavailable until a new head node is provisioned. However, sessions on compute nodes will continue running, and no data within the system will be lost.
 
 ## Configuration details
 
@@ -114,10 +114,10 @@ For more information about the AWS ParallelCluster configuration file, see the [
 
 That AMI must include: 
 
-- A version of Workbench.
-- All necessary versions of R and Python.
+- A currently supported version of Workbench
+- All necessary versions of R and Python
 - A `systemctl` override for `rstudio-server.service` and `rstudio-launcher.service` that sets `RSTUDIO_CONFIG_DIR` to `/opt/rstudio`. See the [Server Management - Alernate configuration file location](../server_management/core_administrative_tasks.qmd#alternate-configuration-file-location) section for more information.
-- Posit Workbench configuration that includes:
+- A Workbench configuration that includes:
     - [Load Balancing](https://docs.posit.co/ide/server-pro/load_balancing/load_balancing.html): Enabled
     - The [Slurm plugin](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html): Enabled
     - The Local Plugin: Disabled
@@ -128,13 +128,13 @@ Additionally, the MySQL database for Slurm Accounting should be configured in th
 
 Two RDS instances must be provisioned for this configuration:
 
-1. The first RDS instance should be configured with an empty PostgreSQL database for the Posit Workbench metadata. This RDS instance needs to be reachable by all Workbench hosts (the login nodes).
+1. Configure the first RDS instance with an empty PostgreSQL database for the Posit Workbench metadata. Ensure that this RDS instance is reachable over the network by all Workbench hosts (the login nodes).
 2. The second RDS instance should be configured with an empty MySQL database for Slurm Accounting metadata. This RDS instance needs to be reachable only by the ParallelCluster head node and should be configured in the ParallelCluster YAML config.
 
 
 ### EFS
 
-By default, AWS ParallelCluster will export the following file systems from the SLURM head node and mount them on all other nodes:
+By default, AWS ParallelCluster exports the following file directories from the Slurm head node, and mounts them on all other nodes:
 
 - `/opt/slurm`
 - `/opt/parallelcluster/shared`
