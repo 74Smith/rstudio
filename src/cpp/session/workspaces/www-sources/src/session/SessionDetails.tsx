@@ -24,7 +24,7 @@ interface ISessionDetailsProps {
    remote?: HomepageClient
 }
 
-export default function Session ({ session, remote }: ISessionDetailsProps) {
+export default function SessionDetails ({ session, remote }: ISessionDetailsProps) {
 
   const [ modalVisible, setModalVisible ] = useState(false);
 

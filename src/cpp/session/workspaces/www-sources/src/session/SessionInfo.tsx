@@ -98,7 +98,7 @@ export default function SessionInfo({
 
   return (
     <Modal { ...{ ...modalProps, visible, title: session?.display_name || 'Session' } } autoFocus={ false }>
-      { !jobs.length && <SessionDetails session={ session } /> }
+      { !jobs.length && <SessionDetails remote={ remote } session={ session } /> }
       { !!jobs.length && (
         <TabPanel
           { ...!!job && { activeTab: 'Launcher' } }
@@ -106,7 +106,7 @@ export default function SessionInfo({
           <Tab 
             title="Session"
           >
-            <SessionDetails session={ session } />
+            <SessionDetails remote={ remote } session={ session } />
           </Tab>
           <Tab title="Launcher Diagnostics" index="Launcher">
             { jobError && <span className="error">{ jobError }</span> }

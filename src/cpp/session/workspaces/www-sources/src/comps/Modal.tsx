@@ -219,7 +219,9 @@ export default function Modal({
 
       if (!anim) { setRendered(show); return; }
 
-      anim?.addEventListener('finish', () => {
+      anim.addEventListener('finish', () => {
+        anim.commitStyles();
+        anim.cancel();
         setRendered(show);
         changeModalsVisible();
       });
