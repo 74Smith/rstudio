@@ -59,3 +59,13 @@ Each Posit Workbench user may have multiple concurrent sessions – though openi
 
 In our testing, we have tested this architecture with one head node and the following relationship between concurrent sessions and the number of login nodes:
 
+| Concurrent Sessions | Count of Login Nodes |
+| ------------------- | -------------------- |
+| 500 | 2 |
+| 1000 | 4 |
+| 2000 | 6 |
+| 5000 | 6 |
+
+Our testing used `t2.xlarge` nodes for both login and head nodes. We believe Posit Workbench may function well with fewer login nodes than indicated in the table. We will update this table as we perform more testing over time.
+
+
