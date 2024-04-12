@@ -20,7 +20,7 @@ AWS’s ParallelCluster includes the following as sub-components:
 - A [MySQL database](https://slurm.schedmd.com/accounting.html) for Slurm Job Accounting.
 
 
-For more information, see the [AWS ParallelCluster](https://aws.amazon.com/hpc/parallelcluster/) documentation.
+For more information on typical AWS ParallelCluster configurations, see the [AWS ParallelCluster](https://aws.amazon.com/hpc/parallelcluster/) documentation.
 
 This architecture also requires the following to run Posit Workbench:
 
