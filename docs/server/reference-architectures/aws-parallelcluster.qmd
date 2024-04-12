@@ -1,0 +1,61 @@
+---
+title: AWS ParallelCluster
+description: Posit Workbench AWS ParallelCluster
+---
+
+Posit Workbench can be configured to use AWS’s ParallelCluster service. In this architecture, users can easily leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
+
+A ParallelCluster-based architecture is suitable for teams that want to autoscale their computational load based on demand and can support dozens to thousands of users. However, this relatively complex architecture is unnecessary for relatively small teams with stable workloads.
+
+## Architectural overview
+
+This architecture uses AWS ParallelCluster in concert with other services to run Posit Workbench in ParallelCluster.
+
+
+AWS’s ParallelCluster includes the following as sub-components:
+
+- EC2 instances for the Slurm login, head, and compute nodes.
+- An [AWS Elastic Load Balancer (ELB)](https://aws.amazon.com/elasticloadbalancing/) for ingress.
+- An [AWS’s Elastic File System (EFS)](https://aws.amazon.com/efs/) for shared data for the Slurm cluster.
+- A [MySQL database](https://slurm.schedmd.com/accounting.html) for Slurm Job Accounting.
+
+
+For more information, see the [AWS ParallelCluster](https://aws.amazon.com/hpc/parallelcluster/) documentation.
+
+This architecture also requires the following to run Posit Workbench:
+
+- An additional AWS’s Elastic File System (EFS) for Workbench configuration.
+- An [FsX for Lustre](https://aws.amazon.com/fsx/lustre/) filesystem to store user home directories.
+An RDS PostgreSQL database for Posit Workbench metadata.
+
+## Architecture diagram
+
+
+## Sizing and performance
+
+### Nodes
+
+There are three types of compute nodes in a Slurm cluster:
+
+1. Compute nodes: Are where jobs and sessions (the R and Python code users run in Workbench) run.
+2. Login nodes: Are where users log in. Posit Workbench is hosted on the login nodes and creates jobs and sessions.
+3. Head nodes: Control the assignment of jobs and sessions to compute nodes.
+
+Each of these components has different sizing requirements.
+
+#### Compute nodes
+
+For deployment in AWS ParallelCluster, the compute node sizing will depend on the workloads users will run in the environment. We recommend administrators discuss workload needs with end-users to determine appropriate sizing. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations may help to determine compute node sizing.
+
+#### Login and head nodes
+
+The sizing of login and head nodes depends on the number of sessions, so it is possible to estimate the number of login and head nodes purely based on the number of users of the system.
+
+:::{.callout-note}
+## Posit Workbench Users and Sessions
+
+Each Posit Workbench user may have multiple concurrent sessions – though opening more than a few would be rare. Estimating that the session load equals twice the number of concurrent users is a safe starting point.
+:::
+
+In our testing, we have tested this architecture with one head node and the following relationship between concurrent sessions and the number of login nodes:
+
