@@ -1542,7 +1542,11 @@ Error setProfile(const std::string& sessionUrl,
          // Jupyter Notebook 6.2.0+ SHOULD respect ServerApp.base_url, and using NotebookApp.base_url
          // generates a warning - HOWEVER, this DOES NOT WORK so we are forced to continue using the
          // old configuration parameter
-         args.push_back({"--NotebookApp.base_url=" + jupyterBaseUrl, std::string()});
+         // Jupyter Notebook 7+ requires using ServerApp.base_url
+         std::string param = jupyter::notebookVersion() >= jupyter::JupyterVersion(7, 0, 0) ?
+                  "--ServerApp.base_url=" :
+                  "--NotebookApp.base_url=";
+         args.push_back({param + jupyterBaseUrl, std::string()});
       }
       else
       {
@@ -1858,11 +1862,13 @@ void constructJob(const std::string& sessionUrl,
       pJob->tags.push_back(kLauncherJupyterSessionTag);
       pJob->workingDirectory = user.getHomePath().getAbsolutePath();
 
-      // if this is a Jupyter notebook job, then we need to store a special tag
-      // so that workspaces can construct the URL properly so that future session clicks
-      // take the user to the notebook itself, and not the root of the session (the browse URL)
+      // Jupyter sessions require a tag in their URL:
+      // - "/notebooks/" for Notebook < 7.0.0
+      // - "/tree/" for Notebook >= 7.0.0
+      // - "/lab/tree/" for JupyterLab
       std::string notebookUrl = profile.context.scope.isJupyterNotebook() ?
-               "/notebooks/" : "/lab/tree/";
+               (jupyter::notebookVersion() >= jupyter::JupyterVersion(7, 0, 0) ?
+                  "/tree/" : "/notebooks/") : "/lab/tree/";
       size_t pos = sessionUrl.find(notebookUrl);
       if (pos != std::string::npos)
       {

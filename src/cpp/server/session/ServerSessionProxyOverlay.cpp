@@ -186,11 +186,11 @@ const static std::string kGetJobConnectionStatus = "get_job_connection_status";
 // \:([\d]+) => Starting with ':', capture all the integer characters (the port of the URL) => CAPTURE INDEX 1
 // (?:\/[\S]+)*? => lazily match groups of '/' followed by non-whitespace characters to allow for alternate www-root-path
 // \/s\/[a-fA-F0-9]\/ => match the /s/<session-id>/ portion of the URL to guarantee it's the Jupyter URL.
-// (?:lab)? => match 'lab' at the end of the URL for Jupyter Lab sessions and skip it for Jupyter Notebook sessions
+// (?:lab|tree)? => match 'lab' at the end of the URL for Jupyter Lab sessions or 'tree' for Jupyter Notebook 7+ sessions or nothing for Jupyter Notebook 6- sessions
 // (?:\?token=([\w]+))? => match the token part of the URL and capture the token value, if it exists (token=<token-value>)
 // [nested caputre group] ([\w]+) => capture just the value of the token => CAPTURE INDEX 2
 // \n => ensure we get a newline after, so we know we're at the end of the URL
-const char* s_jupyterUrlRegex = "\\:([\\d]+)(?:\\/[\\S]+)*?\\/s\\/[a-fA-F0-9]{21}\\/(?:lab)?(?:\\?token=([\\w]+))?\n";
+const char* s_jupyterUrlRegex = "\\:([\\d]+)(?:\\/[\\S]+)*?\\/s\\/[a-fA-F0-9]{21}\\/(?:lab|tree)?(?:\\?token=([\\w]+))?\n";
 
 const char* s_vscodePortRegex = "(?:[Ss]erver listening on|Web UI available at) (?:http|https):\\/\\/[\\S]+:([\\d]+)\n?";
 boost::regex s_proxyPortRegex("Session proxy listening on ([\\d]+)(\\shttps)?\n");
