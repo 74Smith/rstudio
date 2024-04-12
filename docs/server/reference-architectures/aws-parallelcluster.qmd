@@ -16,7 +16,7 @@ AWS’s ParallelCluster includes the following as sub-components:
 
 - EC2 instances for the Slurm login, head, and compute nodes.
 - An [AWS Elastic Load Balancer (ELB)](https://aws.amazon.com/elasticloadbalancing/) for ingress.
-- An [AWS’s Elastic File System (EFS)](https://aws.amazon.com/efs/) for shared data for the Slurm cluster.
+- An [AWS Elastic File System (EFS)](https://aws.amazon.com/efs/) for shared data for the Slurm cluster.
 - A [MySQL database](https://slurm.schedmd.com/accounting.html) for Slurm Job Accounting.
 
 
