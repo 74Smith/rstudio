@@ -122,6 +122,7 @@ That AMI must include:
     - The [Slurm plugin](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html): Enabled
     - The Local Plugin: Disabled
 
+Additionally, the MySQL database for Slurm Accounting should be configured in the AWS ParallelCluster YAML configuration, though it must be provisioned separately.
 
 ### RDS
 
