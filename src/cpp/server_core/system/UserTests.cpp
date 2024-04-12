@@ -56,6 +56,9 @@ bool contains(std::vector<T>& collection, const T& value)
 }
 } // anonymous namespace
 
+// User and Group tests not supported on MacOS
+#ifndef __APPLE__
+
 TEST_CASE("Creating Users")
 {
    test_that("We can create a user")
@@ -330,6 +333,8 @@ TEST_CASE("Adding Users to Groups")
       expect_true(contains(testGroupAfter.members, user3.getUsername()));
    }
 }
+
+#endif //!__APPLE__
 
 } // namespace tests
 } // namespace user
