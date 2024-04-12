@@ -143,7 +143,7 @@ By default, AWS ParallelCluster will export the following file systems from the 
 
 However, rather than using the default, we recommend configuring AWS ParallelCluster to move those folders into EFS and mount them manually from there. AWS ParallelCluster will automatically do this for you if `SharedStorageType : Efs` is set in the cluster config YAML file. 
 
-A second EFS file system needs to be provisioned for Posit Workbench configuration. It should be mounted to all Workbench and session nodes (login and compute, head node not needed) to the `/opt/rstudio` directory.
+Provision a separate EFS file system for Posit Workbench. It should be mounted to all Workbench (login) and session (compute) nodes to the `/opt/rstudio` directory. It does not need to be mounted on the Slurm head node.
 
 ### FsW for Lustre
 
