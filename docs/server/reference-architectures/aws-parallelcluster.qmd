@@ -24,12 +24,13 @@ For more information, see the [AWS ParallelCluster](https://aws.amazon.com/hpc/p
 
 This architecture also requires the following to run Posit Workbench:
 
-- An additional AWS’s Elastic File System (EFS) for Workbench configuration.
+- An additional AWS’s EFS for Workbench configuration.
 - An [FsX for Lustre](https://aws.amazon.com/fsx/lustre/) filesystem to store user home directories.
 An RDS PostgreSQL database for Posit Workbench metadata.
 
 ## Architecture diagram
 
+![](images/aws-parallelcluster.jpg)
 
 ## Sizing and performance
 
@@ -68,4 +69,54 @@ In our testing, we have tested this architecture with one head node and the foll
 
 Our testing used `t2.xlarge` nodes for both login and head nodes. We believe Posit Workbench may function well with fewer login nodes than indicated in the table. We will update this table as we perform more testing over time.
 
+### PostgreSQL & MySQL database
 
+This configuration puts little stress on the databases. We have tested up to 5,000 concurrent sessions with `db.t3.micro` instances for both the Postgres and MySQL databases.
+
+### Storage
+
+The EFS file systems needed for this configuration mostly just store metadata. EFS will grow with usage, so sizing is not very important. The data stored is modest, likely less than a few GB for a production system.
+
+The size of the FsX for Lustre volume will depend entirely on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GB per person. Other teams may download large files into their home directories and will need much more. Administrators should consult with their user groups. 
+
+## Resiliency and availability
+
+This architecture includes Workbench on dual login nodes configured in a load-balanced setup, making it resilient to failures of either login node. AWS ParallelCluster will automatically provision new login nodes to keep the number of login nodes constant.  RDS, EFS, and FSx allow for backup and redundancy configuration within the service. 
+
+This configuration sits entirely within one AWS Availability Zone (AZ), meaning that an AZ-wide outage will cause an outage of the service. 
+
+The Slurm head node is not load-balanced. Should that node go down, the system will be temporarily unavailable until a new head node is provisioned. However, sessions on compute nodes will continue running, and no data within the system will be lost.
+
+## Configuration details
+
+### Networking
+
+AWS ParallelCluster (including all Workbench components) should be deployed inside a single public subnet with ingress using an ELB.
+
+
+### AWS ParallelCluster
+
+The main configuration file of AWS ParallelCluster is a YAML file that contains all relevant information needed to deploy the HPC infrastructure.
+
+The following must be included in the YAML file: 
+
+- AMI information - we recommend the creation of a custom AMI (see below for details)
+- Authentication information (`DirectoryService` section)
+- SLURM partition configuration (`Scheduling` section)
+- Storage config (`SharedStorage` section)
+- Login Nodes config (`LoginNodes` section)
+- MySQL RDS instance information for SLURM accounting 
+
+For more information about the AWS ParallelCluster configuration file, see the [AWS Cluster configuration file
+](https://docs.aws.amazon.com/parallelcluster/latest/ug/cluster-configuration-file-v3.html) documentation.
+
+### AMI
+
+
+### RDS
+
+
+### EFS
+
+
+### FsW for Lustre
