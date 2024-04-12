@@ -218,16 +218,16 @@ Error validateWorkbenchConfig(const std::string& config, NssConfig* pNssConfig)
 NssConfig defaultConfig()
 {
    std::string addr = getServerStringOption(kLauncherSessionsCallbackAddress);
+   const bool useSsl = getServerBoolOption(kSslEnabled);
+   const std::string scheme = useSsl ? "https://" : "http://";
    if (addr.rfind("http", 0) != 0)
    {
       // Add a scheme prefix to bare hostnames and IP addresses.
-      const bool useSsl = getServerBoolOption(kLauncherUseSsl);
-      addr = (useSsl ? "https://" : "http://") + addr;
+      addr = scheme + addr;
    }
    if (!getServerBoolOption(kLauncherSessionsEnabled) || addr.empty())
    {
-      addr = getServerBoolOption(kSslEnabled) ? "https://" : "http://";
-      addr += "localhost:" + getServerStringOption("www-port");
+      addr = scheme + "localhost:" + getServerStringOption("www-port");
    }
 
    NssConfig config;
