@@ -7,16 +7,18 @@ if [[ $EUID -ne 0 ]]; then
 fi
 
 LOG_FILE_DAYS=7
+LOG_FILE_USER=""
 
 read -r -d '' USAGE <<- EOF
 Usage: rstudio-server run-diagnostics [--output-file=<path>]
 
 Options:
         -d, --days         Number of days of log history to gather (default is $LOG_FILE_DAYS)
-	-o, --output-file  An optional location where the RStudio diagnostics
-	                   report should be written. Defaults to a file in
-	                   the /tmp/rstudio-diagnostics directory.
-	
+        -u, --user         Collect logs for a specific user
+        -o, --output-file  An optional location where the RStudio diagnostics
+                           report should be written. Defaults to a file in
+                           the /tmp/rstudio-diagnostics directory.
+
 EOF
 
 # Like 'cat', but also echos file names as a header,
@@ -48,14 +50,18 @@ vcat () {
                         ;;
 
                         *.crt*|*.key*|secure-cookie-key|*.pub*|*.pem*)
-                                echo "=== secure file omitted from rstudio-diagnostics ==="
+                                echo "=== secure file omitted from rstudio-diagnostics for suffix check ==="
                         ;;
 
 
                         *)
-                                echo "=== begin file contents:"
-                                cat -v "${FILE}" 2> /dev/null
-                                echo "=== end file contents"
+                                if grep -E 'PRIVATE KEY|CERTIFICATE|PUBLIC KEY|LICENSE' ${FILE} > /dev/null ; then
+                                        echo "=== secure file omitted from rstudio-diagnostics for contents check ${FILE}"
+                                else
+                                        echo "=== begin file contents:"
+                                        cat -v "${FILE}" 2> /dev/null
+                                        echo "=== end file contents"
+                                fi
                         ;;
 
                 esac
@@ -130,6 +136,11 @@ while [ "$#" -ne "0" ]; do
 		shift
 	;;
 
+	-u|--user)
+		LOG_FILE_USER="$2"
+		shift
+	;;
+
 	*)
 		echo "Error: unexpected argument '$1'."
 		exit 1
@@ -172,13 +183,22 @@ cat_config () {
 
 cat_log () {
 
-	find "$1/" -maxdepth 1 ! -type d -mtime -${LOG_FILE_DAYS} | while IFS= read -r f; do
-                echo "=== ${f}:"
-		cat "${f}"
-		echo "==="
-                echo ""
-        done
+        if [ -r "$1" ] ; then
+                export found_log="0"
+                find "$1" -maxdepth 1 ! -type d -mtime -${LOG_FILE_DAYS} | while IFS= read -r f; do
+                        found_log="1"
+                        echo "=== ${f}:"
+                        cat "${f}"
+                        echo "==="
+                        echo ""
+                done
+                find "$1" -maxdepth 1 ! -type d -mtime +${LOG_FILE_DAYS} | while IFS= read -r f; do
+                        echo "=== Excluding log file: ${f} - older than ${LOG_FILE_DAYS} days"
+                done
 
+        else
+                echo "=== No log file: ${1}"
+        fi
 }
 
 cat_log_file () {
@@ -191,7 +211,7 @@ cat_log_file () {
              for log_file in ${log_files[@]}
              do
                 echo "------------------ ${log_file} ---------------------"
-                cat "${log_file}"
+                cat_log "${log_file}"
              done
           fi
           echo "------------------ ${main_log_file} ---------------------"
@@ -204,7 +224,7 @@ cat_log_file () {
 
 }
 
-echo "Generating diagnostics report ..."
+echo "Generating diagnostics report in ${OUTPUT_FILE} ..." 
 echo ""
 
 # save stdout, stderr descriptors
@@ -221,6 +241,11 @@ echo ""
 echo "Posit Workbench Version: $(rstudio-server version)"
 
 echo "Hostname: $(hostname)"
+
+if [ "$LOG_FILE_USER" != "" ] ; then
+  echo "User: ${LOG_FILE_USER}"
+  echo "   *** Includes session diagnostic and error logs file user's home-dir if accessible" 
+fi
 
 h1 "Operating system information"
 tail -n+1 -v /etc/*-release
@@ -393,9 +418,9 @@ elif [ -f "/var/log/syslog" ]; then
 	SYS_LOG_PATH="/var/log/syslog"
 fi
 
-h1 "RStudio messages in the system log: ${SYS_LOG_PATH}"
+h1 "RStudio messages and crashes in the system log: ${SYS_LOG_PATH}"
 if [ -f "$SYS_LOG_PATH" ]; then
-	grep -E "rstudio|rserver|rsession|rworkspaces" "${SYS_LOG_PATH}"
+	grep -i -E "segfault|ABRT|signal|rstudio|rserver|rsession|rworkspaces" "${SYS_LOG_PATH}"
 else
 	echo "<failed to determine path to system logs>"
 fi
@@ -418,12 +443,35 @@ fi
 
 # also include any files seen in a configured log directory
 if [ -f ${RSTUDIO_CONFIG_DIR}/logging.conf ]; then
-  RSP_LOG_DIRS=$(grep -E '^log-dir=' ${RSTUDIO_CONFIG_DIR}/logging.conf | cut -d'=' -f2)
+        LOG_DIRS_STR=$(grep -E '^log-dir=' ${RSTUDIO_CONFIG_DIR}/logging.conf | cut -d'=' -f2)
+        if [ "$LOG_DIRS_STR" != "" ] ; then
+                IFS=$'\n' readarray RSP_LOG_DIRS << EOF
+$LOG_DIRS_STR
+EOF
+        else
+                echo "No custom-log-dirs found"
+                RSP_LOG_DIRS=()
+        fi
+else
+  echo "No logging.conf file found"
+  RSP_LOG_DIRS=()
 fi
-if [ "${RSP_LOG_DIRS}" == "" ]; then
-  RSP_LOG_DIRS="/var/log/rstudio/rstudio-server"
+
+LOG_DEFAULT_DIR="/var/log/rstudio/rstudio-server"
+
+if [[ ${RSP_LOG_DIRS[@]} =~ $LOG_DEFAULT_DIR ]] ; then
+        echo "Found default log dir in list"
+else
+        echo "Appending default log-dir"
+        RSP_LOG_DIRS+=($LOG_DEFAULT_DIR)
 fi
+
 for RSP_LOG_DIR in "${RSP_LOG_DIRS[@]}"; do
+       # remove trailing newline
+       RSP_LOG_DIR=$(echo $RSP_LOG_DIR | head -c -1)
+       if [ "${RSP_LOG_DIR}" == "" ] ; then
+               continue;
+       fi
        if [ -d "${RSP_LOG_DIR}" ]; then
                h1 "Log files from logging.conf log-dir: ${RSP_LOG_DIR}"
                cat_log_file "${RSP_LOG_DIR}/rserver"
@@ -477,6 +525,22 @@ cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-slurm-launcher"
 cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-slurm-launcher-debug"
 cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-kubernetes-launcher"
 cat_log_file "${LAUNCHER_LOG_PATH}/rstudio-kubernetes-launcher-debug"
+
+h1 "User log files"
+if [ "$LOG_FILE_USER" == "" ] ; then
+   echo "No log file user specified (-u/--user to rstudio-diagnostics)"
+else
+   LOG_FILE_USER_HOME=$( getent passwd "$LOG_FILE_USER" | cut -d: -f6 )
+
+   cat_log_file "${LOG_FILE_USER_HOME}/.local/share/rstudio/log/rsession-$LOG_FILE_USER"
+   cat_log_file "${LOG_FILE_USER_HOME}/.local/share/rstudio/log/rworkspaces-$LOG_FILE_USER"
+   cat_log "${LOG_FILE_USER_HOME}/.local/share/rstudio/log/rsession-diagnostics.log"
+   cat_log "${LOG_FILE_USER_HOME}/.local/share/rstudio/log/rsession-diagnostics.log.strace"
+   cat_log "${LOG_FILE_USER_HOME}/.local/share/pwb/log/jupyter-diagnostics.log"
+   cat_log "${LOG_FILE_USER_HOME}/.local/share/pwb/log/jupyter-diagnostics.log.strace"
+   cat_log "${LOG_FILE_USER_HOME}/.local/share/pwb/log/vscode-diagnostics.log"
+   cat_log "${LOG_FILE_USER_HOME}/.local/share/pwb/log/vscode-diagnostics.log.strace"
+fi
 
 h1 "Launcher conf files"
 
