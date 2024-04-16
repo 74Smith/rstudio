@@ -169,6 +169,7 @@ Workbench supports the following SCIM extension attributes:
 By default, these fields are derived from the user's standard attributes in the identity provider and Workbench's configuration. However, it is possible to add custom attributes to the user profile in the identity provider and set these values when assigning users to the Workbench application.
 
 ### Okta
+
 See the [Add custom attributes to an Okta user profile](https://help.okta.com/en-us/content/topics/users-groups-profiles/usgp-add-custom-user-attributes.htm) section of Okta's documentation for more information on adding custom user attributes in Okta.
 
 ### Microsoft Entra ID
