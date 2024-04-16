@@ -38,7 +38,7 @@ An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit W
 
 There are three types of compute nodes in a Slurm cluster:
 
-1. Compute nodes, where jobs and sessions (the R and Python code users run in Workbench) run
+1. Compute nodes, where the R and Python code users run in Workbench execute as jobs and sessions 
 2. Login nodes, where users log in. Posit Workbench is hosted on the login nodes and creates jobs and sessions.
 3. Head nodes, which control the assignment of jobs and sessions to compute nodes
 
