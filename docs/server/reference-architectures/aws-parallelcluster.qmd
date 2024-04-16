@@ -67,7 +67,7 @@ We have tested this architecture with one head node and the following ratio betw
 | 2000 | 6 |
 | 5000 | 6 |
 
-Our testing used `t2.xlarge` nodes for both login and head nodes. It is likely that Posit Workbench functions well with fewer login nodes than indicated in the table, but that testing is still in progress. We will update this table to keep it current with out findings over time.
+Our testing used `t2.xlarge` nodes for both login and head nodes. It is likely that Posit Workbench functions well with fewer login nodes than indicated in the table, but that testing is still in progress. We will update this table to keep it current with our findings over time.
 
 ### PostgreSQL & MySQL database
 
