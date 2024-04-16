@@ -90,6 +90,8 @@ target_link_libraries(
 
 # define executable (for running unit tests)
 if (RSTUDIO_UNIT_TESTS_ENABLED)
+
+if (NOT DEFINED SKIP_DOCKER_UNIT_TESTS)
    # check if docker is available
    find_program(DOCKER_EXECUTABLE docker)
 
@@ -108,6 +110,9 @@ if (RSTUDIO_UNIT_TESTS_ENABLED)
    else()
       message(WARNING "Docker not found. Skipping build_dockerfile target.")
    endif()
+else()
+   message(WARNING "SKIP_DOCKER_UNIT_TESTS is defined. Skipping build_dockerfile target.")
+endif()
 
    file(GLOB_RECURSE SERVER_CORE_TEST_FILES "*Tests.cpp")
    add_executable(rstudio-server-core-tests

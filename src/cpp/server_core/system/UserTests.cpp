@@ -56,10 +56,13 @@ bool contains(std::vector<T>& collection, const T& value)
 }
 } // anonymous namespace
 
+// NOTE: When adding new tests here that require Docker, please add the [requiresDocker] tag to the test case.
+// Other projects (Launcher) also run the server_core unit tests, and they don't do the Docker build step.
+
 // User and Group tests not supported on MacOS
 #ifndef __APPLE__
 
-TEST_CASE("Creating Users")
+TEST_CASE("Creating Users", "[requiresDocker]")
 {
    test_that("We can create a user")
    {
@@ -166,7 +169,7 @@ TEST_CASE("Creating Users")
    }
 }
 
-TEST_CASE("Creating Groups")
+TEST_CASE("Creating Groups", "[requiresDocker]")
 {
    test_that("We can create a group")
    {
@@ -197,7 +200,7 @@ TEST_CASE("Creating Groups")
    }
 }
 
-TEST_CASE("Adding Users to Groups")
+TEST_CASE("Adding Users to Groups", "[requiresDocker]")
 {
    test_that("We can add a user to a group")
    {
