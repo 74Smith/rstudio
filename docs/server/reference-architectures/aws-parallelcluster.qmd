@@ -25,7 +25,7 @@ For more information on typical AWS ParallelCluster configurations, see the [AWS
 This architecture also requires the following to run Posit Workbench:
 
 - An additional AWS EFS for Workbench configuration.
-- An [FsX for Lustre](https://aws.amazon.com/fsx/lustre/) filesystem to store user home directories.
+- A [FSx for Lustre](https://aws.amazon.com/fsx/lustre/) file system to store user home directories.
 An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit Workbench metadata.
 
 ## Architecture diagram
