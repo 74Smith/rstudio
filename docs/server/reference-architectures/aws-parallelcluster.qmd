@@ -25,8 +25,8 @@ For more information on typical AWS ParallelCluster configurations, see the [AWS
 This architecture also requires the following to run Posit Workbench:
 
 - An additional AWS EFS for Workbench configuration.
-- A [FSx for Lustre](https://aws.amazon.com/fsx/lustre/) file system to store user home directories.
-An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit Workbench metadata.
+- An [FSx for Lustre](https://aws.amazon.com/fsx/lustre/) file system to store user home directories.
+- An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit Workbench metadata.
 
 ## Architecture diagram
 
@@ -38,9 +38,9 @@ An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit W
 
 There are three types of compute nodes in a Slurm cluster:
 
-1. Compute nodes, where the R and Python code users run in Workbench execute as jobs and sessions 
+1. Compute nodes, where the R and Python code users run in Workbench execute as jobs and sessions. 
 2. Login nodes, where users log in. Posit Workbench is hosted on the login nodes and creates jobs and sessions.
-3. Head nodes, which control the assignment of jobs and sessions to compute nodes
+3. Head nodes, which control the assignment of jobs and sessions to compute nodes.
 
 Each of these components has different sizing requirements based on the work they perform.
 
@@ -100,12 +100,12 @@ The main configuration file of AWS ParallelCluster is a YAML file that contains 
 
 The following must be included in the YAML file: 
 
-- AMI information - we recommend the creation of a custom AMI (see below for details)
-- Authentication information (`DirectoryService` section)
-- SLURM partition configuration (`Scheduling` section)
-- Storage config (`SharedStorage` section)
-- Login Nodes config (`LoginNodes` section)
-- MySQL RDS instance information for SLURM accounting 
+- AMI information - we recommend the creation of a custom AMI (see below for details).
+- Authentication information (`DirectoryService` section).
+- SLURM partition configuration (`Scheduling` section).
+- Storage configuration (`SharedStorage` section).
+- Login Nodes configuration (`LoginNodes` section).
+- MySQL RDS instance information for SLURM accounting. 
 
 For more information about the AWS ParallelCluster configuration file, see the [AWS Cluster configuration file
 ](https://docs.aws.amazon.com/parallelcluster/latest/ug/cluster-configuration-file-v3.html) documentation.
@@ -114,8 +114,8 @@ For more information about the AWS ParallelCluster configuration file, see the [
 
 That AMI must include: 
 
-- A currently supported version of Workbench
-- All necessary versions of R and Python
+- A currently supported version of Workbench.
+- All necessary versions of R and Python.
 - A `systemctl` override for `rstudio-server.service` and `rstudio-launcher.service` that sets `RSTUDIO_CONFIG_DIR` to `/opt/rstudio`. See the [Server Management - Alernate configuration file location](../server_management/core_administrative_tasks.qmd#alternate-configuration-file-location) section for more information.
 - A Workbench configuration that includes:
     - [Load Balancing](https://docs.posit.co/ide/server-pro/load_balancing/load_balancing.html): Enabled
