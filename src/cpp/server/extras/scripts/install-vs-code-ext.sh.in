@@ -184,7 +184,7 @@ if [ -r "$codeServerRoot/pwb-version" ] ; then
    minCodeServerPatch=0
 
    # look at the pwb-code-server version
-   codeServerVersion=$(cat $codeServerRoot/pwb-version | sed -e 's/ PWB.*$//')
+   codeServerVersion=$(cat $codeServerRoot/pwb-version | sed -e 's/ PWB.*$//' | sed -e 's/-b/./')
 else
    echo "Checking Posit Workbench extension for Code Server"
 
