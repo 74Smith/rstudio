@@ -3,7 +3,7 @@ title: AWS ParallelCluster
 description: Posit Workbench AWS ParallelCluster
 ---
 
-You can configure Posit Workbench to use AWS’s ParallelCluster service. In this architecture, users can easily leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
+You can configure Posit Workbench to use AWS’s ParallelCluster service. In this architecture, users can leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
 
 A ParallelCluster-based architecture can support dozens to thousands of users, and is suitable for teams that want to autoscale their computational load based on demand. However, the complexity of this architecture is unnecessary for relatively small teams with stable workloads.
 
