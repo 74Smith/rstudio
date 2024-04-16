@@ -3,7 +3,7 @@ title: AWS ParallelCluster
 description: Posit Workbench AWS ParallelCluster
 ---
 
-You can configure Posit Workbench to use AWS’s ParallelCluster service. In this architecture, users can easily leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
+You can configure Posit Workbench to use AWS’s ParallelCluster service. In this architecture, users can leverage the power and scalability of a high-performance computing (HPC) framework like Slurm in the cloud.
 
 A ParallelCluster-based architecture can support dozens to thousands of users, and is suitable for teams that want to autoscale their computational load based on demand. However, the complexity of this architecture is unnecessary for relatively small teams with stable workloads.
 
@@ -25,7 +25,7 @@ For more information on typical AWS ParallelCluster configurations, see the [AWS
 This architecture also requires the following to run Posit Workbench:
 
 - An additional AWS EFS for Workbench configuration.
-- An [FsX for Lustre](https://aws.amazon.com/fsx/lustre/) filesystem to store user home directories.
+- A [FSx for Lustre](https://aws.amazon.com/fsx/lustre/) file system to store user home directories.
 An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit Workbench metadata.
 
 ## Architecture diagram
@@ -38,7 +38,7 @@ An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit W
 
 There are three types of compute nodes in a Slurm cluster:
 
-1. Compute nodes, where jobs and sessions (the R and Python code users run in Workbench) run
+1. Compute nodes, where the R and Python code users run in Workbench execute as jobs and sessions 
 2. Login nodes, where users log in. Posit Workbench is hosted on the login nodes and creates jobs and sessions.
 3. Head nodes, which control the assignment of jobs and sessions to compute nodes
 
@@ -46,7 +46,7 @@ Each of these components has different sizing requirements based on the work the
 
 #### Compute nodes
 
-For deployment in AWS ParallelCluster, the appropriate size of the computes depends on the workloads users will run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations for your reference.
+For deployment in AWS ParallelCluster, the appropriate size of the compute nodes depends on the workloads users run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations for your reference.
 
 #### Login and head nodes
 
@@ -67,7 +67,7 @@ We have tested this architecture with one head node and the following ratio betw
 | 2000 | 6 |
 | 5000 | 6 |
 
-Our testing used `t2.xlarge` nodes for both login and head nodes. It is likely that Posit Workbench functions well with fewer login nodes than indicated in the table, but that testing is still in progress. We will update this table to keep it current with out findings over time.
+Our testing used `t2.xlarge` nodes for both login and head nodes. It is likely that Posit Workbench functions well with fewer login nodes than indicated in the table, but that testing is still in progress. We will update this table to keep it current with our findings over time.
 
 ### PostgreSQL & MySQL database
 
@@ -77,7 +77,7 @@ This configuration puts minimal stress on the databases. We have tested up to 5,
 
 In this configuration, the EFS file systems store modest amounts of metadata, perhaps a few GBs for a production system. Since EFS autoscales with usage, the initial sizing is not important.
 
-The appropriate size for the FsX for Lustre volume depends on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GBs per person. Other teams may download large files into their home directories and will need much more. System administrators should consult with their user groups to determine the best size for their usage patterns. 
+The appropriate size for the FSx for Lustre volume depends on end-user usage patterns. Some data science teams store very little in their home directories and will only need a few GBs per person. Other teams may download large files into their home directories and will need much more. System administrators should consult with their user groups to determine the best size for their usage patterns. 
 
 ## Resiliency and availability
 
@@ -145,7 +145,7 @@ However, rather than using the default, we recommend configuring AWS ParallelClu
 
 Provision a separate EFS file system for Posit Workbench. It should be mounted to all Workbench (login) and session (compute) nodes to the `/opt/rstudio` directory. It does not need to be mounted on the Slurm head node.
 
-### FsW for Lustre
+### FSx for Lustre
 
 The FsX for Lustre volume hosts user home directories and must be mounted to all Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the YAML file. This volume should be mounted at /home.
 
