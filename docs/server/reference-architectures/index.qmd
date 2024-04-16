@@ -1,5 +1,0 @@
----
-title: Workbench Reference Architectures
----
-
-Placeholder text.
