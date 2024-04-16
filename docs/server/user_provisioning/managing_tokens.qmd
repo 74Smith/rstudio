@@ -1,0 +1,80 @@
+---
+title: "Managing Tokens"
+---
+
+{{< tier Workbench >}}
+
+
+Workbench uses a bearer token to authenticate requests to the Workbench SCIM API endpoint.
+
+::: {.callout-important}
+This token is required in order for the IdP to communicate with Workbench. Failure to configure this token results in user provisioning not working correctly.
+:::
+
+Workbench provides two methods for managing tokens:
+
+- Through the `rstudio-server` command. See the [Managing tokens with the CLI tool](#managing-tokens-with-the-cli-tool) section below for more information.
+- Through the environment. See the [Managing tokens through the environment](#managing-tokens-through-the-environment) section below for more information.
+
+## Managing tokens with the CLI tool
+
+Workbench provides a CLI tool for managing tokens. This tool can be used to generate, list, and revoke tokens. This tool is installed with Workbench and can be accessed via the `rstudio-server` command.
+
+### Generating tokens
+
+To generate a token, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service generate-token "My Token"
+```
+
+This generates a token with the name My Token and prints the token to the terminal. This token can be used to authenticate requests to the Workbench SCIM API. By default, tokens are valid for 365 days.
+
+The following options are available for this command:
+
+- `--duration`: The duration of the token to generate (in days). By default, tokens are valid for 365 days.
+- `--no-expiry`: Generate a token that does not expire.
+
+### Listing tokens
+
+To list all tokens, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service list-tokens
+```
+
+This prints a table of all tokens to the terminal, including the token name, scrubbed token key, creation date, expiration date, and last used date.
+
+### Revoking tokens
+
+To revoke a token created with the `generate-token` command, run the following command on the Workbench server:
+
+```{.bash filename="terminal"}
+$ sudo rstudio-server user-service revoke-token "My Token"
+```
+
+The following options are available for this command:
+
+- `--all`: Revoke all tokens.
+
+## Managing tokens through the environment
+
+It is also possible to configure tokens through the environment, which is particularly useful for Kubernetes-based Workbench deployments. This method requires the token to be provided by the admin, and it must be placed in a file in a location accessible by Workbench. File security on the token file should be such that permissions allow for read/write access by the admin and read access by Workbench.
+
+::: {.callout-note}
+Tokens configured through the environment cannot be revoked with the `revoke-token` command. To revoke a token, admins should delete or change the token file directly and then restart Workbench.
+:::
+
+### Configuring the Workbench SCIM API authentication token
+
+This method can be used as an alternative to the `generate-token` command.
+
+To configure the token used to authenticate requests to the Workbench SCIM API, set the `WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH` environment variable to the token path.
+
+For example, if you have installed the token to `/mnt/shared/scim_api`, set `WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH` to this token path:
+
+```
+WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH=mnt/shared/scim_api
+```
+
+When Workbench starts, it looks for the `WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH` environment variable. If it is set, Workbench attempts to read and configure the token at startup.
