@@ -78,7 +78,7 @@ website:
             href: authenticating_users/authenticating_users.qmd
           - authenticating_users/customizing_signin.qmd
           - text: "Provisioning with sssd"
-            href: authenticating_users/sssd.qmd
+            href: authenticating_users/user_provisioning.qmd
           - authenticating_users/restricting_access.qmd
           - authenticating_users/authorization_timeout.qmd
           - authenticating_users/pam_authentication.qmd
