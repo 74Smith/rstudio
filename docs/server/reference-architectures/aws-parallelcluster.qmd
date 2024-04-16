@@ -46,7 +46,7 @@ Each of these components has different sizing requirements based on the work the
 
 #### Compute nodes
 
-For deployment in AWS ParallelCluster, the appropriate size of the computes depends on the workloads users will run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations for your reference.
+For deployment in AWS ParallelCluster, the appropriate size of the compute nodes depends on the workloads users run in the environment. We recommend that system administrators discuss workload needs with the end users to understand their needs and size the nodes accordingly. The [Configuration and sizing recommendations](https://support.posit.co/hc/en-us/articles/115002344588-Configuration-and-sizing-recommendations) article offers information on general sizing recommendations for your reference.
 
 #### Login and head nodes
 
