@@ -20,7 +20,7 @@ Once your authentication application is configured in Okta, you can configure Ok
 1. In the **SCIM Connection** section, click **Edit**.
     ![](images/user-prov/okta-provisioning-tab-edit.png){ width=75%}
 1. Do the following:
-    a. In the **SCIM connector Base URL** fields, type the URL of the SCIM API endpoint hosted by your Workbench instance. <br>For example: https://<workbench-hostname>/scim/v2
+    a. In the **SCIM connector Base URL** fields, type the URL of the SCIM API endpoint hosted by your Workbench instance. <br>For example: `https://<workbench-hostname>/scim/v2`
     a. In the **Unique identifier field for users** field, type "userName".
     a. For the **Supported provisioning actions** field, select the following: 
         - **Import New Users and Profile Updates**
@@ -36,7 +36,7 @@ Once your authentication application is configured in Okta, you can configure Ok
     
     ![](images/user-prov/scim-connection-config.png){ width=85%}
 
-1. Workbench uses a bearer token to authenticate requests to the SCIM API. This token is required in order for Okta to communicate with Workbench. See the [Managing tokens](./managing_tokens.qmd) section below for more information on how to generate this token.
+1. Workbench uses a bearer token to authenticate requests to the SCIM API. This token is required in order for Okta to communicate with Workbench. See the [Managing tokens](./managing_tokens.qmd) section for more information on how to generate this token.
 
 1. Copy the token and paste it into the **Authorization** field in Okta. 
   ![](images/user-prov/auth-token.png)

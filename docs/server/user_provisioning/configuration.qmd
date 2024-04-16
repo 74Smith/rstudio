@@ -32,7 +32,7 @@ The minimum supported value for this configuration option is `1000`.
 
 ## workbench-nss.conf
 
-Workbench automatically generates the `workbench-nss.conf` configuration file required by the NSS module at `etc/rstudio/workbench-nss.conf`. This file must be created on all nodes requiring the NSS library to access user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception is sessions running in containerized environments, as these sessions should use the `launcher-sessions-create-container-user` option.
+Workbench automatically generates the `workbench-nss.conf` configuration file required by the NSS module at `/etc/rstudio/workbench-nss.conf`. This file must be created on all nodes requiring the NSS library to access user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception is sessions running in containerized environments, as these sessions should use the `launcher-sessions-create-container-user` option.
 
 ::: {.callout-note}
 The Workbench NSS module does not adhere to environment variables such as `XDG_CONFIG_DIRS` and `RSTUDIO_CONFIG_DIR` meaning that the configuration file must be created at `/etc/rstudio/workbench-nss.conf` and cannot be created anywhere else on the system.
@@ -55,9 +55,9 @@ user-token-path=/etc/rstudio/user-token
 verify-ssl-certs=<1|0>
 ```
 
-The `server-address` configuration option specifies the URL of the Workbench server that the NSS module uses to query the Workbench SCIM API. When generating the `workbench-nss.conf` file, Workbench automatically sets this option to the value from `launcher-sessions-callback-address` in `etc/rstudio/rserver.conf`.
+The `server-address` configuration option specifies the URL of the Workbench server that the NSS module uses to query the Workbench SCIM API. When generating the `workbench-nss.conf` file, Workbench automatically sets this option to the value from `launcher-sessions-callback-address` in `/etc/rstudio/rserver.conf`.
 
-The `admin-token-path` and `user-token-path` options specify the locations of the authentication tokens used by the NSS module. When generating the `workbench-nss.conf` file, Workbench automatically sets these options to their default locations of `/etc/rstudio/admin-token` and `etc/rstudio/user-token`. For more information on these tokens, see the [NSS tokens](#nss-tokens) section below.
+The `admin-token-path` and `user-token-path` options specify the locations of the authentication tokens used by the NSS module. When generating the `workbench-nss.conf` file, Workbench automatically sets these options to their default locations of `/etc/rstudio/admin-token` and `/etc/rstudio/user-token`. For more information on these tokens, see the [NSS tokens](#nss-tokens) section below.
 
 The `verify-ssl-certs` option specifies whether the NSS module should verify the SSL certificates of the Workbench server. By default, this option is set to `1` to verify SSL certificates. If you are using a self-signed certificate, you may need to set this option to `0` to disable SSL certificate verification.
 
@@ -113,7 +113,7 @@ In most cases, PAM sessions must be enabled in Workbench to use this module. See
 
 ### Root home directory
 
-For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories is created. This option is only used when the configuration option `user-auto-provisioning-enabled` is enabled.
+For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories are created. This option is only used when the configuration option `user-auto-provisioning-enabled` is enabled.
 
 ```{.ini filename="rserver.conf"}
 user-homedir-path=/mnt/home
@@ -137,7 +137,7 @@ user-token-path=/mnt/shared/user-token
 
 ## Workbench session components for Slurm compute nodes
 
-If you are using Slurm compute nodes with Workbench, you must install and configure the NSS module on the compute nodes. This is required so the session components can use the NSS module to retrieve user information.
+If you are using Slurm compute nodes with Workbench, you must install and configure the NSS module on each node. This is required so the session components can use the NSS module to retrieve user information.
 
 1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems.
 
@@ -145,7 +145,7 @@ If you are using Slurm compute nodes with Workbench, you must install and config
     $ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2
     ```
 
-1. Configure `pwb` as a NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:
+1. Configure `pwb` as an NSS module in `/etc/nsswitch.conf`. The `pwb` entry should be added at the end of the `passwd`, `group`, and `shadow` databases:
 
     ```{.ini filename="nsswitch.conf"}
     passwd:         files systemd pwb

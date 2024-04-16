@@ -59,7 +59,7 @@ The following options are available for this command:
 
 ## Managing tokens through the environment
 
-It is also possible to configure tokens through the environment. This method requires the token to be provided by the admin, and it must be placed in a file in a location accessible by Workbench. File security on the token file should be such that permissions allow for read/write access by the admin and read access by Workbench.
+It is also possible to configure tokens through the environment, which is particularly useful for Kubernetes-based Workbench deployments. This method requires the token to be provided by the admin, and it must be placed in a file in a location accessible by Workbench. File security on the token file should be such that permissions allow for read/write access by the admin and read access by Workbench.
 
 ::: {.callout-note}
 Tokens configured through the environment cannot be revoked with the `revoke-token` command. To revoke a token, admins should delete or change the token file directly and then restart Workbench.
