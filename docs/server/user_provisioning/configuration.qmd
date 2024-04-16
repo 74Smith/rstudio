@@ -6,7 +6,7 @@ title: "Configuration"
 
 ## rserver.conf
 
-To enable user provisioning, set the configuration option `user-auto-provisioning-enabled` to `1` in the file `/etc/rstudio/rserver.conf`:
+To enable user provisioning, in the file `/etc/rstudio/rserver.conf`, set the configuration option `user-auto-provisioning-enabled` to `1`:
 
 ```{.ini filename="rserver.conf"}
 user-auto-provisioning-enabled=1
@@ -26,7 +26,7 @@ By default, Workbench starts provisioning users with a minimum UID of `1000`. Th
 user-provisioning-start-uid=2000
 ```
 
-After setting this option and restarting Workbench, new users will be provisioned with the next available UID, starting from the value specified in this configuration option.
+After setting this option and restarting Workbench, new users are provisioned with the next available UID, starting from the value specified in this configuration option.
 
 The minimum supported value for this configuration option is `1000`.
 
@@ -35,7 +35,7 @@ The minimum supported value for this configuration option is `1000`.
 Workbench automatically generates the `workbench-nss.conf` configuration file required by the NSS module at `/etc/rstudio/workbench-nss.conf`. This file must be created on all nodes requiring the NSS library to access user information via system calls, such as Workbench nodes and Slurm compute nodes. The only exception is sessions running in containerized environments, as these sessions should use the `launcher-sessions-create-container-user` option.
 
 ::: {.callout-note}
-The Workbench NSS module does not adhere to environment variables such as `XDG_CONFIG_DIRS` and `RSTUDIO_CONFIG_DIR` meaning that the configuration file must be created at `/etc/rstudio/workbench-nss.conf` and cannot be created anywhere else on the system.
+The Workbench NSS module does not adhere to environment variables such as `XDG_CONFIG_DIRS` and `RSTUDIO_CONFIG_DIR`, meaning that the configuration file must be created at `/etc/rstudio/workbench-nss.conf`. It cannot be created anywhere else on the system.
 
 One strategy for using Workbench configuration files in a separate location, such as when configuration files are in a shared location, is to set `XDG_CONFIG_DIRS` as such:
 
@@ -139,7 +139,7 @@ user-token-path=/mnt/shared/user-token
 
 If you are using Slurm compute nodes with Workbench, you must install and configure the NSS module on each node. This is required so the session components can use the NSS module to retrieve user information.
 
-1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems.
+1. Make a symlink from `/usr/lib/rstudio-server/bin` to a system library location, such as `/usr/lib/x86_64-linux-gnu` on debian systems or `/usr/lib64` on RHEL systems:
 
     ```{.bash filename="terminal"}
     $ sudo ln -s /usr/lib/rstudio-server/bin/libnss_pwb.so /usr/lib/x86_64_linux_gnu/libnss_pwb.so.2

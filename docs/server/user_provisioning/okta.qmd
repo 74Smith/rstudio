@@ -32,7 +32,7 @@ Once your authentication application is configured in Okta, you can configure Ok
           The Push Groups option is not supported by Workbench at this time.
           :::
     
-    a. From the **Authentication Mode** drop-down, select **HTTP Header**
+    a. From the **Authentication Mode** drop-down, select **HTTP Header**.
     
     ![](images/user-prov/scim-connection-config.png){ width=85%}
 
