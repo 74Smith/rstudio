@@ -523,14 +523,14 @@ Error writeNginxConfigFile()
 
          // Matches /<path>/* and looks for files in /www/<path>/*
          staticOstr << indent << halfindent << "location ~ ^/" << path << "/?(?<relFilePath>.+)$ {" << std::endl
-                    << indent << indent << "root /usr/lib/rstudio-server/www/" << path << "/;" << std::endl
+                    << indent << indent << "root " << options.wwwLocalPath() << "/" << path << "/;" << std::endl
                     << indent << indent <<  "try_files /$relFilePath =404 /$relFilePath;" << std::endl 
                     << indent << halfindent << "}" << std::endl;
       }
 
       staticOstr << std::endl
                  << indent << halfindent << "location ~ ^/launcher/?(?<relFilePath>.+)$ {" << std::endl
-                 << indent << indent << "root /usr/lib/rstudio-server/www-launcher/;" << std::endl
+                 << indent << indent << "root " << getServerPathOption(kLauncherWwwPath).getAbsolutePath() << "/;" << std::endl
                  << indent << indent << "try_files /$relFilePath =404 /$relFilePath;" << std::endl
                  << indent << halfindent << "}" << std::endl << std::endl
                  << indent << halfindent << "location ~ ^/s/[0-9a-z]*/workspaces/static/?(?<relFilePath>.+)$ {" << std::endl
