@@ -145,7 +145,7 @@ However, rather than using the default, we recommend configuring AWS ParallelClu
 
 Provision a separate EFS file system for Posit Workbench. It should be mounted to all Workbench (login) and session (compute) nodes to the `/opt/rstudio` directory. It does not need to be mounted on the Slurm head node.
 
-### FsW for Lustre
+### FSx for Lustre
 
 The FsX for Lustre volume hosts user home directories and must be mounted to all Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the YAML file. This volume should be mounted at /home.
 
