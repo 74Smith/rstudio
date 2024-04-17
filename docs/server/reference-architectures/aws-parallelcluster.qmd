@@ -117,7 +117,7 @@ That AMI must include:
 
 - A currently supported version of Workbench.
 - All necessary versions of R and Python.
-- A `systemctl` override for `rstudio-server.service` and `rstudio-launcher.service` that sets `RSTUDIO_CONFIG_DIR` to `/opt/rstudio`. See the [Server Management - Alernate configuration file location](../server_management/core_administrative_tasks.qmd#alternate-configuration-file-location) section for more information.
+- A `systemctl` override for `rstudio-server.service` and `rstudio-launcher.service` that sets `RSTUDIO_CONFIG_DIR` to `/opt/rstudio`. See the [Server Management - Alternate configuration file location](../server_management/core_administrative_tasks.qmd#alternate-configuration-file-location) section for more information.
 - A Workbench configuration that includes:
     - [Load Balancing](https://docs.posit.co/ide/server-pro/load_balancing/load_balancing.html): Enabled
     - The [Slurm plugin](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html): Enabled
@@ -147,7 +147,7 @@ By default, AWS ParallelCluster exports the following file directories from the 
 
 We recommend configuring AWS ParallelCluster to move those folders into EFS and mount them manually from there. AWS ParallelCluster will automatically do this for you if `SharedStorageType : Efs` is set in the cluster config YAML file. 
 
-Provision a separate EFS file system for Posit Workbench that will be used to provide `/opt/rstudio` and contain the workbench configuration files (see above section on the `systemctl` override). It can be provisioned separately and then mounted by AWS Parallelcluster in the `SharedStorage` section of the YAML config file or directly provisioned by AWS parallelcluster during the cluster deployment. It will be automatically mounted on all nodes of the cluster.   
+Provision a separate EFS file system for Posit Workbench that will be used to provide `/opt/rstudio` and contain the Workbench configuration files (see above section on the `systemctl` override). It can be provisioned separately and then mounted by AWS ParallelCluster in the `SharedStorage` section of the YAML config file or directly provisioned by AWS ParallelCluster during the cluster deployment. It will be automatically mounted on all nodes of the cluster.   
 
 ### FSx for Lustre
 
