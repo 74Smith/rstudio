@@ -103,6 +103,7 @@ website:
         - user_provisioning/configuration.qmd
         - user_provisioning/okta.qmd
         - user_provisioning/managing_tokens.qmd
+        - user_provisioning/migrating_existing_users.qmd
       - section: "Access and Security"
         contents:
           - text: "Overview"
