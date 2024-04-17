@@ -106,6 +106,7 @@ The following must be included in the YAML file:
 - Storage configuration (`SharedStorage` section).
 - Login Nodes configuration (`LoginNodes` section).
 - MySQL RDS instance information for SLURM accounting. 
+- User authentication (`Directory` section). 
 
 For more information about the AWS ParallelCluster configuration file, see the [AWS Cluster configuration file
 ](https://docs.aws.amazon.com/parallelcluster/latest/ug/cluster-configuration-file-v3.html) documentation.
@@ -129,8 +130,11 @@ Additionally, the MySQL database for Slurm Accounting should be configured in th
 Two RDS instances must be provisioned for this configuration:
 
 1. Configure the first RDS instance with an empty PostgreSQL database for the Posit Workbench metadata. Ensure that this RDS instance is reachable over the network by all Workbench hosts (the login nodes).
-2. The second RDS instance should be configured with an empty MySQL database for Slurm Accounting metadata. This RDS instance needs to be reachable only by the ParallelCluster head node and should be configured in the ParallelCluster YAML config.
+2. The second RDS instance should be configured with an empty MySQL database for Slurm Accounting metadata. This RDS instance needs to be reachable only by the ParallelCluster head node and should be configured in the `Scheduling` section of the ParallelCluster YAML config.
 
+### User authentication
+
+AWS ParallelCluster allows the configuration of user authentication in the `DirectoryService` section of the YAML config file. The most simple configuration for Workbench is to leverage this setup via PAM authentication. It also is possible to use SSO services such as SAML and OpenID Connect in Workbench that then will use PAM sessions only.
 
 ### EFS
 
@@ -141,12 +145,12 @@ By default, AWS ParallelCluster exports the following file directories from the 
 - `/opt/intel`
 - `/opt/parallelcluster/shared_login` (only mounted on the login nodes)
 
-However, rather than using the default, we recommend configuring AWS ParallelCluster to move those folders into EFS and mount them manually from there. AWS ParallelCluster will automatically do this for you if `SharedStorageType : Efs` is set in the cluster config YAML file. 
+We recommend configuring AWS ParallelCluster to move those folders into EFS and mount them manually from there. AWS ParallelCluster will automatically do this for you if `SharedStorageType : Efs` is set in the cluster config YAML file. 
 
-Provision a separate EFS file system for Posit Workbench. It should be mounted to all Workbench (login) and session (compute) nodes to the `/opt/rstudio` directory. It does not need to be mounted on the Slurm head node.
+Provision a separate EFS file system for Posit Workbench that will be used to provide `/opt/rstudio` and contain the workbench configuration files (see above section on the `systemctl` override). It can be provisioned separately and then mounted by AWS Parallelcluster in the `SharedStorage` section of the YAML config file or directly provisioned by AWS parallelcluster during the cluster deployment. It will be automatically mounted on all nodes of the cluster.   
 
 ### FSx for Lustre
 
-The FSx for Lustre volume hosts user home directories and must be mounted to all Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the YAML file. You need to mount this volume at `/home`.
+The FSx for Lustre volume hosts user home directories and must be mounted to all Workbench and session nodes (login and compute, head node not needed). In order to enable separate management of user home directories and the AWS ParallelCluster stack, the use of an external file system is recommended. To do this, create or re-use an existing Lustre volume that will store home directories and set it as an external file system in the `SharedStorage` section of the YAML file. You need to mount this volume at `/home`.
 
-Configure the same FSx file system to host the shared data of Workbench by setting `server-shared-storage` in `/home/rstudio/shared-storage`.  This is especially important for Workbench (and R) features that need to use Posix ACLs. 
+Configure the same FSx file system to host the shared data of Workbench by setting `server-shared-storage` to `/home/rstudio/shared-storage` in `rserver.conf`.  This is especially important for Workbench (and R) features that need to use Posix ACLs. 
