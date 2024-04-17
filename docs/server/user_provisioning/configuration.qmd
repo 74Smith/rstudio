@@ -6,10 +6,10 @@ title: "Configuration"
 
 ## rserver.conf
 
-To enable user provisioning, in the file `/etc/rstudio/rserver.conf`, set the configuration option `user-auto-provisioning-enabled` to `1`:
+To enable user provisioning, in the file `/etc/rstudio/rserver.conf`, set the configuration option `user-provisioning-enabled` to `1`:
 
 ```{.ini filename="rserver.conf"}
-user-auto-provisioning-enabled=1
+user-provisioning-enabled=1
 ```
 
 After enabling this option, restart Workbench:
@@ -113,7 +113,7 @@ In most cases, PAM sessions must be enabled in Workbench to use this module. See
 
 ### Root home directory
 
-For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories are created. This option is only used when the configuration option `user-auto-provisioning-enabled` is enabled.
+For Workbench configurations that need to support user home directories in a location other than `/home`, the configuration option `user-homedir-path` can be used to specify the root directory where user home directories are created. This option is only used when the configuration option `user-provisioning-enabled` is enabled.
 
 ```{.ini filename="rserver.conf"}
 user-homedir-path=/mnt/home
