@@ -19,7 +19,7 @@ Existing users that are migrated from a local authentication system will retain 
 Workbench users can be locked by unassigning them from the application in the IdP. Locked users do not count towards the license user limit. When users are unassigned from the application, they are not removed from Workbench, but are instead locked.
 
 :::callout-tip
-Our recommendation is to manage users locked status in your IdP, however the `rstudio-server lock-user` and `rstudio-server unlock-user` commands can be used to lock and unlock users in Workbench by passing the `--force` option:
+Our recommendation is to manage users' locked status in your IdP, however the `rstudio-server lock-user` and `rstudio-server unlock-user` commands can be used to lock and unlock users in Workbench by passing the `--force` option:
 
 ```bash
 $ rstudio-server unlock-user <username> --force
