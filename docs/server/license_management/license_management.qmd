@@ -6,7 +6,6 @@ aliases:
   - license_activation_and_details.qmd
   - license_status.qmd
   - userspace_licensing.qmd
-toc-depth: 6
 ---
 {{< tier Workbench >}}
 

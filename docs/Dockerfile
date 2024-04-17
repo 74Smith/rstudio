@@ -38,6 +38,7 @@ RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", r
 
 ADD install-quarto /install-quarto
 RUN /install-quarto
+
 # chromium is needed for quarto diagram support, such as 'mermaid' diagrams
 # see https://quarto.org/docs/authoring/diagrams.html#chrome-install
 RUN quarto install chromium
