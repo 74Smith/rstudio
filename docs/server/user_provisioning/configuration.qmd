@@ -97,6 +97,25 @@ On most Linux distributions, the NSS module is installed and configured by defau
     $ systemctl enable --now oddjobd.service
     ```
 
+## NSCD caching
+
+The Name Service Cache Daemon (NSCD) provides a cache for the most common name service requests, such as `hosts` and `services` requests. By default, NSCD also caches information from the `passwd` and `group` databases. This can cause issues with Workbench user provisioning, as the Workbench NSS module may not be used to retrieve user information from the Workbench SCIM API. 
+
+To prevent NSCD from caching information from the `passwd` and `group` databases, add the following lines to the `/etc/nscd.conf` file:
+
+```{.ini filename="nscd.conf"}
+enable-cache passwd no
+enable-cache group no
+```
+
+After making these changes, restart the NSCD service:
+
+```{.bash filename="terminal"}
+$ sudo systemctl restart nscd
+```
+
+This prevents NSCD from caching information from the `passwd` and `group` databases, ensuring that NSS lookups for user information on the system are handled by the Workbench NSS module. System performance should not be affected by disabling these caches, as Workbench user provisioning implements its own caching mechanism. Disabling NSCD caching is also the recommended approach for systems that use `sssd`. See [Using NSCD with SSSD](https://access.redhat.com/documentation/en-us/red_hat_enterprise_linux/7/html/system-level_authentication_guide/usingnscd-sssd) for more information.
+
 ## Home directories {#home-directories}
 
 Workbench user provisioning requires a mechanism for creating user home directories to be configured on the system. There are various ways to create home directories for users and one suggested method is to use the PAM module `pam_mkhomedir`.
