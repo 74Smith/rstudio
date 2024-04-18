@@ -20,13 +20,15 @@ AWS’s ParallelCluster includes the following as sub-components:
 - A [MySQL database](https://slurm.schedmd.com/accounting.html) for Slurm Job Accounting.
 
 
-For more information on typical AWS ParallelCluster configurations, see the [AWS ParallelCluster](https://aws.amazon.com/hpc/parallelcluster/) documentation.
+For more information on typical AWS ParallelCluster configurations, see the [AWS ParallelCluster](https://aws.amazon.com/hpc/parallelcluster/) documentation.  
 
 This architecture also requires the following to run Posit Workbench:
 
 - An additional AWS EFS for Workbench configuration.
 - An [FSx for Lustre](https://aws.amazon.com/fsx/lustre/) file system to store user home directories.
 - An [RDS PostgreSQL](https://aws.amazon.com/rds/postgresql/) database for Posit Workbench metadata.
+
+The minimum version of AWS ParallelCluster required for this architecture is 3.8.0. 
 
 ## Architecture diagram
 
