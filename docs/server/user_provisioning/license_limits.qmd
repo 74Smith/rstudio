@@ -6,17 +6,17 @@ title: "User Provisioning and License Limits"
 
 ## Provisioning users
 
-A common practice when provisioning users from an external identity provider (IdP) is to assign large groups of users to an application, even if only a small subset of these users will be active within the applcation. Posit Workbench supports this practice by considering provisioned users as inactive until they log in for the first time. Inactive users do not count towards the license user limit. 
+A common practice when provisioning users from an external identity provider (IdP) is assigning large groups of users to an application, even if only a small subset of these users will be active. Posit Workbench supports this practice by considering provisioned users inactive until they log in for the first time. Inactive users do not count towards the license user limit. 
 
 When a user successfully logs in for the first time, they will be considered active and will count towards the license user limit. If the user limit on the license has been reached, users can still be provisioned from the IdP, but they will not be able to log in until a license seat becomes available. 
 
 ## Migrating users
 
-Existing users that are migrated from a local authentication system will retain their locked status within Workbench after being migrated. See the [Migrating existing users](./migrating_existing_users.qmd) section of this guide for more information.
+Migrating existing users from a local authentication system retain their locked status within Workbench. See this guide's [Migrating existing users](./migrating_existing_users.qmd) section for more information.
 
 ## Locking and unlocking users
 
-Workbench users can be locked by unassigning them from the application in the IdP. Locked users do not count towards the license user limit. When users are unassigned from the application, they are not removed from Workbench, but are instead locked.
+Workbench users can be locked by unassigning them from the application in the IdP. Locked users do not count towards the license user limit. When users are unassigned from the application, they are not removed from Workbench but are instead locked.
 
 :::callout-tip
 Our recommendation is to manage users' locked status in your IdP, however the `rstudio-server lock-user` and `rstudio-server unlock-user` commands can be used to lock and unlock users in Workbench by passing the `--force` option:
@@ -27,10 +27,10 @@ $ rstudio-server lock-user <username> --force
 ```
 :::
 
-Workbench users can be unlocked by reassigning them to the application in the IdP.
+Reassigning Workbench users to the application in the IdP unlocks their account status.
 
 :::callout-important
-If the user limit has been reached, when reassigning a user that would be considered active, the user will remain locked and be unable to log in. If this occurs, please get in touch with Posit Support (<support@posit.co>) to resolve the issue with your license. Once a license seat becomes available for the user, they can be manually unlocked via the `rstudio-server unlock-user` command.
+When reassigning a user considered active, the user remains locked and is unable to log in if the user limit has been reached. If this occurs, please contact Posit Support (<support@posit.co>) to resolve the issue with your license. Once a license seat becomes available for the user, manually unlock their account via the `studio-server unlock-user` command.
 :::
 
 See the [License Management](../license_management/license_management.qmd) section of this guide for more information on licensing in Workbench.
