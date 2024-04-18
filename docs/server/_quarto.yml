@@ -52,6 +52,10 @@ website:
               - getting_started/installation/kubernetes_installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
+      - section: "Reference Architectures"
+        contents:
+          - text: "AWS ParallelCluster"
+            href: reference-architectures/aws-parallelcluster.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - section: "License Management"
