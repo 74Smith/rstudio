@@ -49,6 +49,10 @@ website:
               - getting_started/installation/kubernetes_installation.qmd
           - getting_started/management_script.qmd
           - getting_started/accessing_the_server.qmd
+      - section: "Reference Architectures"
+        contents:
+          - text: "AWS ParallelCluster"
+            href: reference-architectures/aws-parallelcluster.qmd
       - text: "Networking"
         href: getting_started/networking.qmd
       - text: "License Management"
@@ -103,6 +107,8 @@ website:
         - user_provisioning/configuration.qmd
         - user_provisioning/okta.qmd
         - user_provisioning/managing_tokens.qmd
+        - user_provisioning/migrating_existing_users.qmd
+        - user_provisioning/license_limits.qmd
       - section: "Access and Security"
         contents:
           - text: "Overview"
@@ -311,8 +317,6 @@ website:
 
 format:
   posit-docs-html:
-    theme:
-      - styles/styles.scss
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
     include-after-body: _cross-link-rewrite.html
@@ -334,3 +338,4 @@ quarto-tiers:
   Advanced:
     title: This feature is only available with the purchase of the Advanced product tier. Click the badge for additional info.
     url: /license_management/license_management.html#product-tiers
+

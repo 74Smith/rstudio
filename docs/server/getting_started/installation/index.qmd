@@ -1,9 +1,5 @@
 ---
 title: "Installation"
-format:
-    posit-docs-html:
-      toc-depth: 4
-      toc-expand: 4
 ---
 
 ## Overview 

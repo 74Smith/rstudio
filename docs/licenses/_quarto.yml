@@ -52,8 +52,6 @@ website:
 
 format:
   posit-docs-html:
-    theme:
-      - styles/styles.scss
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
     code-overflow: scroll
