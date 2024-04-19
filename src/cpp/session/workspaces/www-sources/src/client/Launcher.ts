@@ -1,5 +1,7 @@
+import { LaunchSpec, LauncherUIOptions } from 'launcher/launcher_model';
+
 export class LaunchSpecModifiedEvent extends Event {
-  public spec: LaunchSpec
+  public spec: LaunchSpec;
 
   constructor(spec: LaunchSpec) {
     super('launch-spec-modified');
@@ -8,8 +10,8 @@ export class LaunchSpecModifiedEvent extends Event {
 }
 
 export class UiRenderedEvent extends Event {
-  public info: InfoResult
-  public uiOptions: LauncherUIOptions
+  public info: InfoResult;
+  public uiOptions: LauncherUIOptions;
 
   constructor(info: InfoResult, uiOptions: LauncherUIOptions) {
     super('ui-rendered');

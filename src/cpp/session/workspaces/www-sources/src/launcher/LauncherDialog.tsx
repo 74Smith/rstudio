@@ -1,0 +1,218 @@
+import React, { useState, useEffect } from 'react';
+import WorkbenchSelection from './WorkbenchSelection';
+import LauncherClient from './launcher_client';
+import { LaunchSpec } from './launcher_model';
+import { Workbenches } from '../client/Workbenches';
+import HomepageClient from 'client/HomepageClient';
+import Modal, { IModalProps } from 'comps/Modal';
+import { IRecentProject } from 'client/Interface';
+import { LauncherContext } from './LauncherProivder';
+import { ClusterList } from './ClusterList';
+import { ClusterOptions } from './ClusterOptions';
+import { createLaunchSpec } from 'client/DataFactories';
+
+import './launcher-ui.css';
+
+export interface LauncherDialogProps extends IModalProps {
+  remote: HomepageClient
+  project?: IRecentProject
+  defaultNames?: string[]
+  workbenches?: string[]
+  workbench?: string
+}
+
+export function LauncherDialog({ 
+  remote,
+  project,
+  workbenches: propWorkbenches,
+  workbench,
+  defaultNames,
+  ...modalProps 
+}: LauncherDialogProps) {
+
+  const [ launcherClient ] = useState(new LauncherClient({ homepageClient: remote }));
+  const [ workbenches, setWorkbenches ] = useState<string[]>(propWorkbenches || launcherClient.workbenches || []);
+  const [ canStart, setCanStart ] = useState(true);
+
+  const [ autoJoin, setAutoJoin ] = useState(false);
+  const [ notify, setNotify ] = useState(false);
+
+  const [ activeWorkbench, setActiveWorkbench ] = useState<typeof Workbenches[number] | undefined>(remote.getFavoriteWorkbench(workbenches));
+  const [ spec, setSpec ] = useState<LaunchSpec>(createLaunchSpec());
+
+  const [ fatal, setFatal ] = useState('');
+
+  useEffect(() => {
+    if (!propWorkbenches?.length || !activeWorkbench) { return; }
+    if (!propWorkbenches.includes(activeWorkbench)) {
+      setActiveWorkbench(propWorkbenches.at(0));
+    }
+  }, [ activeWorkbench, propWorkbenches ]);
+
+  useEffect(() => {
+    const onSpecUpdated = (spec: LaunchSpec) => {
+      setSpec({ ...spec });
+      setFatal('');
+    };
+
+    const onInfoUpdated = () => {
+      if (!launcherClient.workbenches?.length) { return; }
+      setWorkbenches(launcherClient.workbenches);
+      setFatal('');
+    };
+
+    const onSetWorkbench = (workbench: typeof Workbenches[number]) => {
+      setActiveWorkbench(workbench);
+      launcherClient.updateLaunchSpec({ name: launcherClient.getDefaultName(workbench) });
+      setFatal('');
+    };
+
+    const onSetProject = () => {
+      setActiveWorkbench(undefined);
+    };
+
+    const onCanStart = (canStart: boolean) => {
+      setCanStart(canStart);
+    };
+
+    const onFatal = (err: string) => {
+      setFatal(err);
+    };
+
+    setSpec({ ...launcherClient.spec });
+    setCanStart(launcherClient.canStartSession());
+
+    launcherClient.on('spec-updated', onSpecUpdated);
+    launcherClient.on('info-updated', onInfoUpdated);
+    launcherClient.on('set-workbench', onSetWorkbench);
+    launcherClient.on('set-project', onSetProject);
+    launcherClient.on('can-start', onCanStart);
+    launcherClient.on('fatal', onFatal);
+
+    return () => {
+      launcherClient.off('spec-updated', onSpecUpdated);
+      launcherClient.off('info-updated', onInfoUpdated);
+      launcherClient.off('set-workbench', onSetWorkbench);
+      launcherClient.off('set-project', onSetProject);
+      launcherClient.off('can-start', onCanStart);
+      launcherClient.off('fatal', onFatal);
+    };
+  }, [ launcherClient ]);
+
+  useEffect(() => {
+    const onSetAutoJoin = (autoJoin: boolean) => {
+      setAutoJoin(autoJoin);
+    };
+
+    const onSetNotify = (notify: boolean) => {
+      setNotify(notify);
+    };
+
+    setAutoJoin(remote.getAutoJoin());
+    setNotify(remote.getNotifyByDefault());
+
+    remote.on('set-auto-join', onSetAutoJoin);
+    remote.on('set-notify', onSetNotify);
+    return () => {
+      remote.off('set-auto-join', onSetAutoJoin);
+      remote.off('set-notify', onSetNotify);
+    };
+  }, [ remote ]);
+
+  useEffect(() => {
+    launcherClient.init({
+      project,
+      workbench,
+      workbenches: propWorkbenches,
+      defaultNames 
+    });
+  }, [ defaultNames, launcherClient, project, propWorkbenches, workbench ]);
+
+  const onSelectActiveWorkbench = (workbench: string) => {
+    launcherClient.setWorkbench(workbench);
+  };
+
+  const onDismiss = async (accepted: boolean, checked: boolean, input: string, escaped: boolean) => {
+    if (accepted) {
+      console.log(launcherClient.workbench, launcherClient.project, launcherClient.prepareLaunchSpec(launcherClient.spec));
+      launcherClient.launchSession();
+    }
+    modalProps.onDismiss?.(accepted, checked, input, escaped);
+  };
+
+  const disableNotifications = typeof Notification === 'undefined' || Notification.permission === 'denied';
+
+  return (
+    <Modal 
+      acceptText='Start Session'
+      cancelText='Cancel'
+      cancellable
+      { ...modalProps }
+      disableDismiss={ !canStart }
+      onDismiss={ onDismiss }
+      actions={ 
+        <>
+          <div 
+            id="modal-auto-join-button"
+            title="If enabled, the page will be automatically navigated to join the session when it is ready."
+            className={ `auto-join${ autoJoin ? ' checked' : ''}${canStart ? '' : ' disabled'}` }
+            onClick={ () => { remote.setAutoJoin(!autoJoin); } }
+          >
+            <input 
+              type="checkbox" 
+              role="checkbox" 
+              aria-labelledby="autojoin-label"
+              aria-disabled={ !canStart }
+              checked={ autoJoin }
+              onChange={ evt => { remote.setAutoJoin(evt.currentTarget.checked); } }
+              disabled={ !canStart }
+            />
+            <span id="autojoin-label" style={ { zIndex: 100, display: 'inline-block' } }>Join session when ready</span>
+          </div>
+          { !disableNotifications && <div
+            id="modal-notification-button"
+            title="When enabled, the page will send a notification when the session is ready."
+            className={ `auto-join${ notify ? ' checked' : ''}${ canStart ? '' : ' disabled'}` }
+            onClick={ () => { remote.setNotifyByDefault(!notify); } }
+          >
+            <input
+              type="checkbox"
+              role="checkbox"
+              aria-label="enable notifications"
+              aria-disabled={ !canStart }
+              checked={ notify }
+              onChange={ evt => { remote.setNotifyByDefault(evt.currentTarget.checked); } }
+              disabled={ !canStart }
+            />
+            <span style={ { zIndex: 100, display: 'inline-block' } }>Notify when ready</span>
+          </div> }
+          <div style={ { flex: 1 } }/>
+        </>
+      }
+    >
+      <LauncherContext.Provider value={ launcherClient }>
+        <div className="launcher-ui">
+          <WorkbenchSelection 
+            onSelectActiveWorkbench={ onSelectActiveWorkbench } 
+            workbenches={ workbenches }
+            activeWorkbench={ activeWorkbench } 
+          />
+          <label htmlFor="session-name">Session Name</label>
+          <input 
+            id="session-name"
+            value={ spec.name }
+            onInput={ evt => { launcherClient.updateLaunchSpec({ name: evt.currentTarget.value }); } }
+          />
+          <ClusterList/>
+          <ClusterOptions clusterName={ spec.cluster }/>
+          { !!fatal && 
+            <div style={ { color: 'var(--red)', marginTop: '0.5em' } }>
+              { fatal }
+            </div>
+          }
+        </div>
+      </LauncherContext.Provider>
+    </Modal>
+  );
+
+}

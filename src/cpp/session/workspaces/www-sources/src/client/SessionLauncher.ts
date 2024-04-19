@@ -22,6 +22,7 @@ import {
 } from './Interface';
 import HomepageClient from './HomepageClient';
 import { RStudio } from './Workbenches';
+import { LaunchSpec } from 'launcher/launcher_model';
 
 export interface SessionLauncherParams {
   remote: HomepageClient

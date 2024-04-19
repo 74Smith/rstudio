@@ -1,0 +1,143 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useLauncher } from './LauncherProivder';
+import { Cluster, InfoResult, LaunchSpec } from './launcher_model';
+import { ResourceLimitField } from './ResourceLimit';
+import { PlacementConstraintField } from './PlacementConstraint';
+import { ImageSelection } from './ImageSelection';
+
+export interface ClusterOptionsProps {
+  clusterName: string
+}
+
+export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
+
+  const launcherClient = useLauncher();
+
+  const [ cluster, setCluster ] = useState<Cluster | undefined>((launcherClient.info?.clusters || []).find(cluster => cluster.name === clusterName));
+  const [ isCustom, setIsCustom ] = useState(false);
+  const [ profileName, setProfileName ] = useState('');
+
+  const profile = useMemo(() => {
+    return launcherClient.getProfile(profileName);
+  }, [ launcherClient, profileName ]);
+
+  const hasOptions = useMemo(() => {
+    if (!cluster) { return false; }
+    if (!launcherClient.getAvailableClusters().map(cluster => cluster.name).includes(cluster.name)) { return false; }
+    return cluster.resourceLimits.length || cluster.placementConstraints.length;
+  }, [ cluster, launcherClient ]);
+
+  const profileSelectionVisible = useMemo(() => {
+    if (!cluster) { return false; }
+    if (!cluster.resourceProfiles.length) { return false; }
+    if (cluster.resourceProfiles.length === 1 && 
+        cluster.resourceProfiles[0].name === 'custom') { return false; }        
+    return true;
+  }, [ cluster ]);
+
+  const placementConstraints = useMemo<[ string, string[] ][]>(() => {
+    if (!cluster) { return []; }
+    const result = Array.from(launcherClient.getPlacementConstraints(cluster).entries());
+    return result;
+  }, [ cluster, launcherClient ]);
+  
+  const showImage = useMemo(() => {
+    if (!cluster) { return false; }
+    const availableImages = launcherClient.getAvailableImages(cluster);
+    return (cluster.supportsContainers &&
+        (availableImages.length || cluster.allowUnknownImages || cluster.defaultImage));
+  }, [ cluster, launcherClient ]);
+
+  useEffect(() => {
+    if (!cluster) {
+      setIsCustom(true);
+      return;
+    }
+    setIsCustom(!profileSelectionVisible || profileName === 'custom');
+  }, [ cluster, profileName, profileSelectionVisible ]);
+
+  useEffect(() => {
+    const onInfoUpdated = (info: InfoResult) => {
+      setCluster(info.clusters.find(cluster => cluster.name === clusterName));
+    };
+
+    const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
+      if (typeof spec.resource_profile !== 'string') { return; }
+      setProfileName(spec.resource_profile);
+    };
+
+    launcherClient.on('info-updated', onInfoUpdated);
+    launcherClient.on('spec-updated', onSpecUpdated);
+
+    if (launcherClient.info) { onInfoUpdated(launcherClient.info); }
+    if (launcherClient.spec) { onSpecUpdated(launcherClient.spec); }
+    return () => {
+      launcherClient.off('info-updated', onInfoUpdated);
+      launcherClient.off('spec-updated', onSpecUpdated);
+    };
+  }, [ launcherClient, clusterName ]);
+
+  return (!cluster || !hasOptions) ? null : (
+    <fieldset>
+      <legend className="options">Cluster Options</legend>
+      <div className="fields">
+        { profileSelectionVisible && 
+          <div className="resource-limit full-width">
+            <label htmlFor="resource-profile">Resource Profile</label>
+            <select 
+              id="resource-profile"
+              onInput={ evt => { launcherClient.setProfile(evt.currentTarget.value); } }
+              value={ profileName }
+            >
+              { cluster.resourceProfiles.map(profile => (
+                <option 
+                  disabled={ !(profile.valid ?? true) }
+                  key={ profile.name } 
+                  value={ profile.name }
+                >
+                  { profile.displayName || profile.name }
+                </option>
+              )) }
+            </select>
+          </div>
+        }
+        { 
+          cluster.resourceLimits.map(limit => 
+          // skip these two for some reason
+            (limit.type == 'CPU Request' || limit.type == 'Memory Request') ? 
+              null :
+              <div key={ limit.type } className="resource-limit">
+                <ResourceLimitField 
+                  { ...limit } 
+                  { ...launcherClient.getResourceLimit(limit.type) } 
+                  disabled={ !isCustom }
+                />
+              </div>
+          )
+        }
+        { 
+          !!placementConstraints.length &&
+          placementConstraints.map(([ name, values ]) =>
+            <div key={ name } className="resource-limit">
+              <PlacementConstraintField 
+                name={ name } 
+                values={ values } 
+                { ...launcherClient.getPlacementConstraint(name) } 
+                disabled={ !isCustom && !!profile?.placementConstraints?.find(pc => pc.name === name) } 
+              />
+            </div>
+          ) }
+        { showImage &&
+          <div className="resource-limit full-width">
+            <ImageSelection 
+              image={ launcherClient.spec.container_image } 
+              images={ launcherClient.getAvailableImages(cluster) }
+              allowUnknownImages={ cluster.allowUnknownImages }
+            />
+          </div>
+        }
+      </div>
+    </fieldset>
+
+  );
+}

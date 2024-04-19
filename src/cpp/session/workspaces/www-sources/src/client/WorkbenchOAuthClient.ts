@@ -13,6 +13,8 @@
  *
  */
 
+import { ServerError } from 'launcher/launcher_model';
+
 /**
  * An OAuth2 client that uses Workbench's existing generic redirect support for
  * an authorization code flow. Since the client ID is visible to the end user

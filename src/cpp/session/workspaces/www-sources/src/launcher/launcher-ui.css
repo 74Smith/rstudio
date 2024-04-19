@@ -13,35 +13,124 @@
  *
  */
 
-div.launcher-ui label.control-label {
-  margin-bottom: 0.5em;
+.launcher-ui {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
-div.launcher-ui fieldset {
+.launcher-ui label {
+  margin-bottom: 0.5em;
   margin-top: 1em;
 }
 
-div.launcher-ui legend.options {
+.launcher-ui .input {
+  display: flex;
+  align-items: center;
+}
+
+.launcher-ui :is(input, select, .input) {
+  font-size: var(--font-regular);
+  background-color: color-mix(in hsl, var(--black) 7%, transparent);
+  border: 1px solid var(--grey68);
+  border-radius: 5px;
+  min-height: 2.5em;
+  color: var(--black);
+  padding: 5px 10px;
+
+  &.disabled {
+    border-color: transparent;
+    opacity: 80%;
+  }
+}
+
+
+.launcher-ui fieldset {
+  margin-top: 1em;
+}
+
+.launcher-ui fieldset .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30ch, 1fr));
+  row-gap: 0.5em;
+}
+
+.launcher-ui .resource-limit :is(input, select, .input) {
+  width: 30ch;
+}
+
+.launcher-ui .resource-limit  {
+  & label {
+    margin-top: 0.5em;
+    display: block; 
+  }
+
+  &.full-width {
+    grid-column: 1 / -1;
+
+    & :is(input, select, .input) {
+      width: 100%;
+    }
+  }
+
+  & .decoration {
+    margin-top: 0.5em;
+
+    &.disabled {
+      opacity: 0%;
+    }
+
+    &.error {
+      color: var(--red);
+    }
+
+    &.hint:not(.disabled) {
+      opacity: 80%;
+    }
+  }
+}
+
+.launcher-ui legend.options {
   margin-bottom: 0.5em;
-  font-size: 11pt;
+  font-size: var(--font-large);
   position: relative;
+  color: var(--black);
+  text-transform: none;
+  font-weight: 200;
 }
 
-div.launcher-ui legend.options::after {
-  content: "";
-  font-size: 11pt;
-  position: absolute;
-  height: 1px;
-  color: transparent;
-  background-color: var(--grey83);
-  top: calc(50% - 1px);
-  right: 0;
-  left: 18ch;
-}
-
-
-div.launcher-ui .input-group {
+.launcher-ui .input-group {
   align-items: center;
   gap: 1ch;
 }
 
+.launcher-ui button.btn-secondary {
+  background-color: color-mix(in hsl, var(--black) 7%, transparent);
+  border: 1px solid var(--grey68);
+  border-radius: 5px;
+  min-height: 2.5em;
+  color: var(--black);
+  padding: 5px 10px;
+  transition: all 150ms var(--ease-out);
+
+  &:hover {
+    background-color: color-mix(in hsl, var(--black) 12%, transparent);
+    border: 1px solid var(--grey56);
+  }
+}
+
+.launcher-ui .resource-limit label.edit-field {
+  min-height: 2.5em;
+  min-width: 2.5em;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: color-mix(in srgb, var(--black) 12%, transparent);
+  color: var(--black);
+  border-radius: 4px 0 0 4px;
+  margin: 0;
+}
+
+.launcher-ui input.custom-image {
+  border-radius: 0 4px 4px 0;
+}

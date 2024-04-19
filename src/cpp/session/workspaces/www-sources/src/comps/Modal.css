@@ -1,3 +1,20 @@
+.rstudio-modal .modal-header {
+  background-color: var(--primary);
+  color: var(--primary-fg);
+  font-size: var(--font-regular);
+  padding: 0.5em 0.7em;
+  border: none;
+
+  & h4.modal-title {
+    font-size: var(--font-regular);
+  }
+}
+
+.rstudio-modal .modal-footer {
+  border: none;
+  padding: 0.5em 0.7em;
+}
+
 .rstudio-modal.modal-content {
   border: 1px solid rgba(var(--black-s), 0.3);
   background-color: var(--white);

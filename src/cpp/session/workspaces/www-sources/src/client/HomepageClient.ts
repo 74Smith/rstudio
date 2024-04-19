@@ -49,6 +49,7 @@ import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
 import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
 import { Evt } from './evt';
+import { DatabricksInstance, LaunchSpec, SnowflakeAccount } from 'launcher/launcher_model';
 
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
@@ -118,6 +119,26 @@ function hasAnActiveJob(jobs: IJob[]): boolean {
     }
   }
   return false;
+
+}
+interface HomepageClientEvents {
+  'error': (error: Error) => void
+  'new-url': (result: INewSession | null) => void
+  'set-workbench': (workbench: string) => void
+  'rename-session': (sessionId: string, name: string) => void
+  'set-user-actions': (actions: Map<string, UserAction>) => void
+  'set-new-sessions': (sessionIds: string[]) => void
+  'session-operation': (op: string, sessionIds: string[]) => void
+  'get-session-jobs': (session: ISession, jobs: IJob[]) => void
+  'set-pending-auto-join': (session: INewSession | null) => void
+  'load-model': (model: IModel) => void
+  'auto-join-session': (session: ISession) => void
+  'server-disconnect': (severe: boolean) => void
+  'server-reconnect': () => void
+  'abnormal-exits': (jobs: IJob[]) => void
+  'delete-session-directory': (sessionId: string) => void
+  'set-auto-join': (autoJoin: boolean) => void
+  'set-notify': (notify: boolean) => void
 }
 
 interface HomepageClientEvents {
@@ -762,7 +783,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     this.jobStatusStreamId = jobId;
     this.jobStatusStreamCallback = callback;
 
-    if (this.scheduleJobStatusStream()) { return; } // it will run later
+    // it will run later 
+    if (this.scheduleJobStatusStream()) { return; }
     if (!callback) { return; }
 
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
@@ -859,7 +881,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     this.jobResourceStreamId = jobId;
     this.jobResourceStreamCallback = callback;
 
-    if (this.scheduleJobResourceStream()) { return; } // it will run later
+    // it will run later
+    if (this.scheduleJobResourceStream()) { return; }
     if (!callback) { return; }
 
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
@@ -909,6 +932,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     if (!autoJoin) {
       this.setPendingAutoJoin(null);
     }
+    this.fire('set-auto-join',  autoJoin);
   }
 
   public setPendingAutoJoin(newSession?: INewSession | null) {
@@ -965,6 +989,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   public setNotifyByDefault(value: boolean) {
     this.notifyByDefault = value;
     window.localStorage.setItem(NOTIFY_BY_DEFAULT, JSON.stringify(this.notifyByDefault));
+    this.fire('set-notify', value);
   }
 
   public hasPendingNotifications() {

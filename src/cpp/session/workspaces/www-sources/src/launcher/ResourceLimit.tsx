@@ -1,0 +1,103 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ResourceLimit } from './launcher_model';
+import { useLauncher } from './LauncherProivder';
+import { resourceUnits } from './launcher_client';
+
+function resetHint(maxValue?: string, units?: string) {
+  // show hint if no error
+  if (typeof maxValue === 'string' && typeof units === 'string') {
+    // Show the maximum value as the hint if we know it
+    return `Maximum ${maxValue} ${units}`;
+  } else {
+    // If we don't have a max, hide the hint for now
+    return '';
+  }
+}
+
+export function ResourceLimitField({
+  type,
+  value: propValue,
+  defaultValue,
+  maxValue,
+  disabled
+}: ResourceLimit & { disabled?: boolean }) {
+
+  const launcherClient = useLauncher();
+
+  const id = `limit-${type}`;
+
+  const units = useMemo(() => {
+    return resourceUnits(type);
+  }, [ type ]);
+
+  const [ error, setError ] = useState('');
+  const [ hint, setHint ] = useState(resetHint(maxValue, units));
+
+  const [ value, setValue ] = useState(propValue ?? defaultValue ?? '');
+
+  const name = useMemo(() => {
+    if (typeof units !== 'string') { return type; }
+    if (units === type) { return type; }
+    return `${type} (${units})`;
+  }, [ type, units ]);
+
+  useEffect(() => {
+    setValue(propValue ?? defaultValue ?? '');
+    const error = launcherClient.setResourceLimit(type, propValue ?? defaultValue ?? '');
+
+    setError(error || '');
+
+    if (error) {
+      // clear hint on error
+      setHint('');
+      return; 
+    }   
+    
+    setHint(resetHint(maxValue, units));
+  }, [ defaultValue, launcherClient, maxValue, propValue, type, units ]);
+  
+  const onInput = (evt: React.FormEvent<HTMLInputElement>) => {
+    setValue(evt.currentTarget.value);
+  };
+
+  const onBlur = () => {
+    const error = launcherClient.setResourceLimit(type, value);
+
+    setError(error || '');
+
+    if (error) {
+      // clear hint on error
+      setHint('');
+      return; 
+    }   
+    
+    setHint(resetHint(maxValue, units));
+  };
+
+  return (
+    <>
+      <label htmlFor={ id }>{ name }</label> 
+      { !!disabled ?
+        <div className="input disabled">
+          { value }
+        </div>
+        :
+        <input 
+          id={ id }
+          value={ value }
+          min={ units ? 0 : undefined }
+          max={ maxValue }
+          onInput={ onInput }
+          onBlur={ onBlur }
+          type={ units ? 'number': 'text' }
+        />
+      }
+      { (!!hint && !disabled) &&
+        <div className={ `decoration hint ${disabled ? 'disabled' : ''}` }>{ hint }</div>
+      }
+      { (!!error) &&
+        <div className="decoration error" >{ error }</div>
+      }
+    </>
+  );
+}

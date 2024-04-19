@@ -33,6 +33,7 @@ import {
   ISession,
   JSONPrimitive
 } from './Interface';
+import { LaunchSpec } from 'launcher/launcher_model';
 
 /*
 ---- Job launcher RPC ----

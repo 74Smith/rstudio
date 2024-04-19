@@ -23,7 +23,6 @@ import {
 } from '../client/Interface';
 import React from 'react';
 import DisplayModel from '../client/DisplayModel';
-import LaunchModal from '../launcher/LaunchModal';
 import SessionInfo, { ISessionInfoProps } from '../session/SessionInfo';
 import Modal, { IModalProps } from '../comps/Modal';
 import HomepageClient, { 
@@ -37,11 +36,13 @@ import { showAutoJoinAlert } from '../alerts/AutoJoinSession';
 import { ISessionState, sessionStatus } from '../client/Status';
 import { navigate } from '../client/Navigation';
 import { showServerDisconnectAlert } from '../alerts/ServerDisconnectAlert';
-import { RStudio } from '../client/Workbenches';
+import { RStudio, Workbenches } from '../client/Workbenches';
 import { SessionsTitle } from './SessionsTitle';
 import { HomepageJobs } from './HomepageJobs';
 import { HomepageProjects } from './HomepageProjects';
 import { HomepageHeader } from './HomepageHeader';
+import { LauncherDialog, LauncherDialogProps } from 'launcher/LauncherDialog';
+import  LaunchModal  from 'launcher/LaunchModal';
 
 interface IHomepageProps {
    display: DisplayModel;
@@ -53,6 +54,7 @@ interface IHomepageProps {
 interface IHomepageState {
    jobShow: string;
    suspending: JSONPrimitive;
+  launcherDialogProps: LauncherDialogProps;
    modalProps: IModalProps;
    sessions: ISession[];
    sessionInfoProps: ISessionInfoProps;
@@ -69,10 +71,6 @@ interface ISessionMap {
 const OpenFilesWarning =
    'All of the open files in the sessions will be closed without saving ' +
    'and, if applicable, any global environment data will be lost.';
-
-function onError(error: string) {
-  alertError('Warning', error);
-}
 
 let onEscape: (evt: KeyboardEvent) => void;
 
@@ -96,6 +94,13 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
      this.state = {
        jobShow: 'current',
        suspending: {},
+      launcherDialogProps: { 
+        title: 'New Session',
+        remote: props.client,
+        onDismiss: () => {
+          this.setState({ launcherDialogProps: { ...this.state.launcherDialogProps, visible: false } });
+        }
+      },
        modalProps: {},
        sessions: props.display.model.sessions,
        sessionInfoProps: { 
@@ -388,6 +393,20 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
                    <SessionsTitle
                      enabled={ enabled }
                      model={ model }
+                    onLaunchSession={ () => {
+                      if (!this.launchModal.current) { return; }
+                      this.launchModal.current.launchProjectSession(
+                        null,
+                        [ 'New Session' ],
+                        Workbenches
+                      );
+                    } }
+                    onSuspendAll={ suspendAllLambda }
+                    onShutdownAll={ shutdownAllLambda }
+                  />
+                  <SessionsTitle
+                    enabled={ enabled }
+                    model={ model }
                      onLaunchSession={ launchEmptyLambda }
                      onSuspendAll={ suspendAllLambda }
                      onShutdownAll={ shutdownAllLambda }
@@ -423,13 +442,14 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
          </div>
 
          { footer }
+        <LauncherDialog { ...this.state.launcherDialogProps } />
          <LaunchModal
            remote={ this.props.client }
            display={ this.props.display }
            ref={ this.launchModal }
            hideCancel={ false }
            forceNav={ false }
-           onError={ onError }
+          onError={ console.error }
          />
          <SessionInfo { ...this.state.sessionInfoProps } />
          <Modal { ...this.state.modalProps } />
@@ -603,7 +623,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
            if (!result) {
              // No job running; we will need to start a new job to resume the session. Prompt for
              // the launch parameters for the new job.
-             this.launchModal?.current?.resumeSession(session);
            } else if (session.url) {
              // open the session otherwise 
              this.props.client.markNewSessionUsed(session.id);
@@ -650,15 +669,17 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      if (model.launcher_sessions) {
        // We're using the launcher, so open the dialog
-       if (this.launchModal.current === null) {
-         return;
-       }
        const workbenches = project ? (project.workbenches || [ RStudio ]) : model.workbenches;
-       this.launchModal.current.launchProjectSession(
-         project,
-         this.props.display.newSessionName(projectId, workbenches),
-         workbenches
-       );
+      const defaultNames = this.props.display.newSessionName(projectId, workbenches);
+      this.setState({
+        launcherDialogProps: { 
+          ...this.state.launcherDialogProps,
+          workbenches,
+          defaultNames,
+          project: project ? project : undefined,
+          visible: true 
+        }
+      });
      } else {
        // We aren't using the launcher for sessions, so allocate a new session URL and navigate
        // there directly

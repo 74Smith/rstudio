@@ -1,0 +1,643 @@
+import { RStudio, Workbenches } from '../client/Workbenches';
+import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo } from './launcher_model';
+import { Evt } from '../client/evt';
+import HomepageClient from 'client/HomepageClient';
+import { IRecentProject } from 'client/Interface';
+
+export function name(type: string){
+  let name = '';
+  switch(type) {
+  case 'cpuCount':
+    name = 'CPUs';
+    break;
+  case 'cpuTime':
+    name = 'CPU Time';
+    break;
+  case 'memory':
+    name = 'Memory';
+    break;
+  case 'memorySwap':
+    name = 'Swap';
+    break;
+  default:
+    // unknown type - must be plugin specific
+    name = type;
+    break;
+  }
+  return name;
+}
+
+export function resourceUnits(limitType: string) {
+  let units = '';
+  switch(limitType) {
+  case 'cpuCount':
+    units = 'CPUs';
+    break;
+  case 'memory':
+  case 'memorySwap':
+    units = 'GB';
+    break;
+  }
+  return units;
+}
+
+export function formatNumber(num: string, units: string) {
+  let parsed = Number(num);
+  if (Number.isNaN(parsed)) {
+    return num;
+  }
+  // Launcher gives us limits in MB, so we need to convert them when
+  // using GB for the UI.
+  if (units === 'GB') {
+    parsed = parsed / 1024.0;
+  }
+  // Format with *up to* -- but hopefully fewer than -- two decimal places.
+  return Number(parsed.toFixed(2)).toString();
+}
+
+export function unFormatNumber(num: string, units: string) {
+  const parsed = Number(num);
+  if (Number.isNaN(parsed)) {
+    return num;
+  }
+  if (units === 'GB') {
+    return String(parsed * 1024.0);
+  }
+  return String(parsed);
+}
+
+export function validateInput(type: string, value?: string, maxValue?: string, units?: string): string | undefined {
+
+  // It's okay to enter nothing as that'll just result in default behavior
+  if (typeof value === 'undefined' || value === '') {
+    return;
+  }
+
+  // First, make sure it's a number
+  const num = Number(value);
+  if (Number.isNaN(num)) { return 'Enter a number.'; }
+
+  // negatives don't make any sense for any resource limit
+  // zero doesn't make sense for most
+  let allowZero = false;
+  switch(type) {
+  case 'cpuCount':
+  case 'cpuTime':
+  case 'memory':
+  case 'memorySwap':
+    allowZero = false;
+    break;
+  default:
+    // unknown type - must be plugin specific
+    allowZero = true;
+    break;
+  }
+
+  if (num < 0) { return 'Enter a positive number.'; }
+
+  if (!allowZero && num == 0) { return 'Enter a number greater than 0.'; }
+
+  // Validate the maximum value (but only if we have one)
+  if (typeof maxValue === 'string' && typeof units === 'string') {
+    const max = Number(maxValue);
+    if (!Number.isNaN(max) && num > max) {
+      return `Enter a maximum of ${maxValue} ${units}.`;
+    }
+  }
+
+  return; 
+}
+
+interface LauncherClientEvents {
+  'get-info': (info: InfoResult) => void
+  'spec-updated': (spec: LaunchSpec) => void
+  'info-updated': (info: InfoResult) => void
+  'can-start': (start: boolean) => void
+  'set-workbench': (workbench: typeof Workbenches[number]) => void
+  'set-project': (project?: IRecentProject) => void
+  'error': (err: Error) => void
+  'fatal': (err: string) => void
+}
+
+interface LauncherClientProps {
+  homepageClient?: HomepageClient
+  csrfToken?: string
+  rpcUrlPrefix?: string
+}
+
+interface LauncherClientInitProps {
+  project?: IRecentProject
+  workbenches?: string[]
+  workbench?: string
+  defaultNames?: string[]
+}
+
+export default class LauncherClient extends Evt<LauncherClientEvents> {
+
+  csrfToken?: string;
+  rpcUrlPrefix = '../../../';
+
+  info?: InfoResult;
+  spec: LaunchSpec = {
+    cluster: '',
+    container_image: '',
+    default_image: '',
+    container_images: [],
+    placement_constraints: [],
+    queues: [],
+    name: 'New Session',
+    resource_limits: []
+  };
+
+  sessionPrereqs: Record<string, boolean> = { 
+    lang: true,
+    databricks: true,
+    snowflake: true
+  };
+
+  workbench: string = RStudio;
+
+  homepageClient?: HomepageClient;
+  project?: IRecentProject;
+  defaultNames: string[] = [];
+  workbenches?: string[] = [];
+
+  constructor({
+    homepageClient,
+    csrfToken,
+    rpcUrlPrefix
+  }: LauncherClientProps) {
+    super();
+
+    this.homepageClient = homepageClient;
+
+    if (csrfToken) {
+      this.csrfToken = csrfToken;
+    } else {
+      // Read the CSRF token from the document head
+      const token = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute('content');
+      if (token) { this.csrfToken = token; }
+    }
+
+    if (rpcUrlPrefix) {
+      this.rpcUrlPrefix = rpcUrlPrefix.replace(/\/$/, '') + '/';
+    }
+  }
+
+  async init({
+    project,
+    workbenches,
+    workbench,
+    defaultNames
+  }: LauncherClientInitProps) {
+    this.spec = { ...this.spec };
+
+    if (workbenches?.length) { this.workbenches = workbenches; }
+    if (defaultNames?.length) { this.defaultNames = defaultNames; }
+    if (workbench) { 
+      this.spec.name = this.getDefaultName(workbench);
+      this.workbench = workbench; 
+    } else if (workbenches?.length === 1) {
+      this.spec.name = this.getDefaultName(workbenches[0]);
+      this.workbench = workbenches[0];
+    }
+    if (project) {
+      this.project = project;
+      this.spec.name = `${project.name} Session`;
+    }
+
+    if (!this.info) {
+      this.info = await this.getInfo();
+      if (!this.info) { return; }
+    }
+
+    if (!this.workbenches?.length) {
+      this.workbenches = Object.keys(this.info?.workbenches || {});
+    }
+
+    if (!this.spec.cluster && this.info?.clusters.at(0)) {
+      this.setCluster(this.info.clusters[0].name);
+    }
+
+    this.fire('info-updated', this.info);
+    this.fire('spec-updated', this.spec);
+    this.fire('can-start', this.canStartSession());
+  }
+
+  setCluster(clusterName: string) {
+    this.spec = { 
+      ...this.spec,
+      cluster: clusterName,
+      container_image: '',
+      placement_constraints: [],
+      resource_limits: []
+    };
+
+    const cluster = this.getCluster(clusterName);
+    if (cluster) {
+      const firstValidProfile = cluster.resourceProfiles.find(profile => profile.valid ?? true);
+      if (firstValidProfile) {
+        this.spec.resource_profile = firstValidProfile.name;
+      }
+    }
+
+    const profile = this.getProfile();
+    if (profile?.name) {
+      this.spec.resource_profile = profile.name;
+    }
+    if (profile?.limits?.length) {
+      this.spec.resource_limits.push(...profile.limits.map(limit => ({ ...limit })));
+    }
+
+    this.fire('spec-updated', this.spec);
+  }
+
+  getCluster(cluster = this.spec.cluster) {
+    return this.getAvailableClusters().find(clust => clust.name === cluster);
+  }
+
+  setProject(project?: IRecentProject) {
+    this.project = project;
+    this.fire('set-project', project);
+  }
+
+  setWorkbench(workbench: typeof Workbenches[number]) {
+    this.workbench = workbench;
+    this.fire('set-workbench', workbench);
+    this.updateLaunchSpec({ name: this.getDefaultName(workbench) });
+  }
+
+  setProfile(profile: string) {
+    const resourceProfile = this.getProfile(profile);
+    if (resourceProfile) {
+      if (resourceProfile.limits?.length) {
+        this.spec.resource_limits = resourceProfile.limits.map(limit => ({ ...limit }));
+      }
+      if (resourceProfile.placementConstraints?.length) {
+        this.spec.placement_constraints = resourceProfile.placementConstraints.map(con => ({ ...con }));
+      }
+      if(typeof resourceProfile.queue === 'string') {
+        this.spec.queues = [ resourceProfile.queue ];
+      }
+    }
+
+    this.updateLaunchSpec({ 
+      resource_profile: profile, 
+      placement_constraints: this.spec.placement_constraints,
+      resource_limits: this.spec.resource_limits 
+    });
+  }
+
+  getProfile(profile = this.spec.resource_profile) {
+    if (!this.spec.cluster || !this.info) { return; }
+
+    const cluster = this.info.clusters.find(cluster => cluster.name === this.spec.cluster);
+    if (!cluster) { return; }
+
+    if (!cluster.resourceProfiles.length || !profile) {
+      const defaultProfile = cluster.resourceProfiles.find(resourceProfile => resourceProfile.name.toLowerCase() === 'default');
+      return { 
+        name: '',
+        ...defaultProfile,
+        limits: (defaultProfile?.limits || cluster.resourceLimits).map(limit => ({ ...limit })),
+        placementConstraints: (defaultProfile?.placementConstraints || cluster.placementConstraints).map(con => ({ ...con }))
+      };
+    }
+
+    const resourceProfile = cluster.resourceProfiles.find(resourceProfile => resourceProfile.name === profile);
+    if (!resourceProfile) { return; }
+
+    return resourceProfile;
+  }
+  
+  validateProfile(cluster: Cluster, profile: ResourceProfile) {
+    for (const baseLimit of cluster.resourceLimits) {
+      if (typeof baseLimit.maxValue !== 'string') { continue; }
+
+      const profileLimit = profile.limits.find(limit => limit.type === baseLimit.type);
+      if (!profileLimit) { continue; }
+
+      if (typeof profileLimit.defaultValue === 'string' && 
+          Number(profileLimit.defaultValue) > Number(baseLimit.maxValue)) { return false; }
+
+      if (typeof profileLimit.value === 'string' && 
+          Number(profileLimit.value) > Number(baseLimit.maxValue)) { return false; }
+    }
+
+    return true;
+  }
+
+  canStartSession() {
+    if (this.validateLaunchSpec().length) { return false; }
+
+    for (const key in this.sessionPrereqs) {
+      if (!this.sessionPrereqs[key]) { return false; }
+    }
+    return true;
+  }
+
+  getDefaultName(workbench: string) {
+    if (this.workbenches?.length && this.defaultNames?.length) {
+      const index = this.workbenches.indexOf(workbench);
+      const defaultName = this.defaultNames.at(index);
+      if (defaultName) { return defaultName; }
+    }
+    return `${workbench} ${workbench === RStudio ? 'Pro' : ''} Session`;
+  }
+
+  getAvailableClusters(workbench = this.workbench, showType: ShowClusterType = ShowClusterTypes.Interactive) {
+    // Filter out the clusters to only show the available clusters for this selected workbench
+    const filter = (cluster: Cluster, property: keyof WorkbenchInfo) =>  {
+      const workbenchInfo = cluster.workbenches[workbench];
+      if (workbenchInfo) {
+        return workbenchInfo[property];
+      }
+      return false;
+    };
+
+    let result: Cluster[] = [];
+    if (!this.info) { return result; }
+
+    switch (showType) {
+    case ShowClusterTypes.Interactive:
+      result = this.info.clusters.filter(cluster => filter(cluster, 'supports_interactive_sessions'));
+      break;
+    case ShowClusterTypes.NonInteractive:
+      result = this.info.clusters.filter(cluster => filter(cluster, 'supports_adhoc_jobs'));
+      break;
+    case ShowClusterTypes.All:
+    default:
+      result = [
+        ...this.info.clusters.filter(cluster => filter(cluster, 'supports_interactive_sessions')),
+        ...this.info.clusters.filter(cluster => filter(cluster, 'supports_adhoc_jobs'))
+      ];
+      break;
+    }
+
+    // this is a fatal configuration, and would prevent users from launching any sessions
+    if (!result.length) {
+      this.fire('fatal', `There are no available clusters for workbench ${workbench}. Please contact your administrator to resolve this issue.`);
+    }
+
+    // Sort the clusters so they're always displayed in the same order
+    result.sort((a:Cluster, b:Cluster) => a.name.localeCompare(b.name) );
+    return result; 
+  }
+
+  getAvailableImages(cluster: Cluster, workbench = this.workbench, showType: ShowClusterType = ShowClusterTypes.Interactive) {
+    const filter = (image: Image, property: keyof WorkbenchInfo) =>  {
+      const workbenchInfo = image.workbenches[workbench];
+      if (workbenchInfo) {
+        return workbenchInfo[property];
+      }
+      return false;
+    };
+    let result: Image[] = [];
+    switch (showType) {
+    case ShowClusterTypes.Interactive:
+      result = cluster.images.filter(cluster => filter(cluster, 'supports_interactive_sessions'));
+      break;
+    case ShowClusterTypes.NonInteractive:
+      result = cluster.images.filter(cluster => filter(cluster, 'supports_adhoc_jobs'));
+      break;
+    case ShowClusterTypes.All:
+    default:
+      result = [
+        ...cluster.images.filter(cluster => filter(cluster, 'supports_interactive_sessions')),
+        ...cluster.images.filter(cluster => filter(cluster, 'supports_adhoc_jobs'))
+      ];
+      break;
+    }
+
+    result.sort((a: Image, b: Image) => a.image.localeCompare(b.image) );
+    return result;
+  }
+
+  updateLaunchSpec(updates: Partial<LaunchSpec>) {
+    this.spec = { ...this.spec, ...updates };
+    this.fire('can-start', this.canStartSession());
+    this.fire('spec-updated', this.spec);
+  }
+
+  setResourceLimit(type: string, value?: string) {
+    if (typeof value === 'undefined') { return; } 
+       
+    const updates = {
+      type,
+      value
+    };
+
+    let error: string | undefined;
+    const existingLimitIndex = this.spec.resource_limits.findIndex(limit => limit.type === type);
+    if (existingLimitIndex === -1) {
+      this.spec.resource_limits.push(updates);
+      this.fire('spec-updated', this.spec);
+      const clusterLimit = { ...this.getResourceLimit(type), ...updates };
+      const units = resourceUnits(clusterLimit.type);
+      error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
+    }
+
+    const updatedLimit = { ...this.spec.resource_limits[existingLimitIndex], ...updates };
+    const clusterLimit = { ...this.getResourceLimit(type), ...updatedLimit };
+    const units = resourceUnits(clusterLimit.type);
+    error = validateInput(clusterLimit.type, clusterLimit.value, clusterLimit.maxValue, units);
+
+    // set the value anyway since the user is expecting to see an updated value in the input
+    // the spec won't pass final validation before launching either way
+    this.spec.resource_limits = this.spec.resource_limits.with(existingLimitIndex, updatedLimit);
+    this.fire('spec-updated', this.spec);
+
+    this.fire('can-start', this.canStartSession());
+    return error;
+  }
+
+  getResourceLimit(type: string) {
+    const existingLimit = this.spec.resource_limits.find(limit => limit.type === type);
+    const clusterLimit = this.getCluster()?.resourceLimits.find(limit => limit.type === type);
+    if (!existingLimit) { return; }
+    return { ...clusterLimit, ...existingLimit };
+  }
+
+  setPlacementConstraint(name: string, value?: string) {
+    if (typeof value === 'undefined') { return; } 
+
+    const updates = {
+      name,
+      value
+    };
+
+    const existingConstraintIndex = this.spec.placement_constraints.findIndex(limit => limit.name === name);
+    if (existingConstraintIndex === -1) {
+      this.spec.placement_constraints.push(updates);
+      this.fire('spec-updated', this.spec);
+      return;
+    }
+
+    const updatedConstraint = { ...this.spec.placement_constraints[existingConstraintIndex], ...updates };
+    this.spec.placement_constraints = this.spec.placement_constraints.with(existingConstraintIndex, updatedConstraint);
+    this.fire('spec-updated', this.spec);
+  }
+
+  getPlacementConstraint(name: string) {
+    const existingConstraint = this.spec.placement_constraints.find(constraint => constraint.name === name);
+    if (!existingConstraint) { return; }
+    return existingConstraint;
+  }
+
+  getPlacementConstraints(cluster: Cluster) {
+    const result = new Map<string, string[]>();
+    for (const placementConstraint of cluster.placementConstraints) {
+      let values = result.get(placementConstraint.name);
+      if (!values) { 
+        values = [];
+        result.set(placementConstraint.name, values);
+      }
+
+      if (typeof placementConstraint.value === 'undefined') { continue; }
+      values.push(placementConstraint.value);
+    }
+    return result;
+  }
+
+  updateSessionPrereqs(updates: Record<string, boolean>) {
+    this.sessionPrereqs = { ...this.sessionPrereqs, ...updates };
+    this.fire('can-start', this.canStartSession());
+  }
+
+  async getInfo() {
+    
+    const response = await fetch(`${this.rpcUrlPrefix}job_launcher_rpc/get_info`, {
+      method: 'POST',
+      headers: {
+        'Content-type': 'application/json',
+        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
+      },
+      body: JSON.stringify({ method: 'get_info' })
+    });
+
+    try {
+      const result = await response.json() as InfoResult;
+
+      this.info = this.postProcessInfo(result);
+      return result;
+    } catch (err) {
+      console.error(err);
+      this.fire('error', err as Error);
+    }
+    
+  } 
+
+  postProcessInfo(info: InfoResult) {
+    const prettifyName = (name: string) => name.replace(/[-_]/g, ' ').replace(/(^|\s)\S/g, t => t.toUpperCase());
+
+    const adjustLimit = (resourceLimit: ResourceLimit) => {
+      const units = resourceUnits(resourceLimit.type);
+      if (!units) { return; }
+      if (typeof resourceLimit.maxValue === 'string') {
+        resourceLimit.maxValue = formatNumber(resourceLimit.maxValue, units);
+      }
+      if (typeof resourceLimit.value === 'string') {
+        resourceLimit.value = formatNumber(resourceLimit.value, units);
+      }
+      if (typeof resourceLimit.defaultValue === 'string') {
+        resourceLimit.defaultValue = formatNumber(resourceLimit.defaultValue, units);
+      }
+    };
+
+    const lastUsedImages = this.homepageClient?.getLastUsedImages() || {};
+
+    for (const cluster of info.clusters) {
+      for (const resourceLimit of cluster.resourceLimits) {
+        adjustLimit(resourceLimit);
+      }
+      for (const placementConstraint of cluster.placementConstraints) {
+        // highly cursed name trimming
+        placementConstraint.name = placementConstraint.name.trim();
+      }
+      for (const resourceProfile of cluster.resourceProfiles) {
+        if (resourceProfile.displayName === resourceProfile.name) { 
+          resourceProfile.displayName = prettifyName(resourceProfile.name);
+        }
+        if (!resourceProfile.limits) { continue; }
+        for (const resourceLimit of resourceProfile.limits) {
+          adjustLimit(resourceLimit);
+        }
+
+        resourceProfile.valid = this.validateProfile(cluster, resourceProfile);
+      }
+
+      // apply local last used image preference to data model
+      const lastUsedImage = lastUsedImages[cluster.name];
+      if (lastUsedImage) {
+        const existingImage = cluster.images.find(image => image.image === lastUsedImage);
+        if (!existingImage) {
+          cluster.images = [ ...cluster.images, { image: lastUsedImage, workbenches: { ...cluster.workbenches } } ];
+        }
+      }
+    }
+    
+    return info;
+  }
+
+  prepareLaunchSpec(spec: LaunchSpec) {
+    const result = structuredClone(spec);
+    for (const [ index, resourceLimit ] of result.resource_limits.entries()) {
+      if (!resourceLimit.value) { continue; }
+      const units = resourceUnits(resourceLimit.type);
+      if (!units) { continue; }
+      result.resource_limits[index] = { ...resourceLimit, value: unFormatNumber(resourceLimit.value, units) };
+    }
+    return result;
+  }
+
+  async launchSession() {
+
+    if (!this.canStartSession()) { return; }
+
+    const spec = this.prepareLaunchSpec(this.spec);
+
+    if (!this.homepageClient) { return; }
+    const model = this.homepageClient.getDisplayModel()?.model;
+    if (!model) { return; }
+
+    let projectId = model.empty_project_id; 
+    let workingDir = '~';
+    if (this.project) {
+      projectId = this.project.id;
+      workingDir = this.project.path;
+    }
+
+    try {
+      const newSession = await this.homepageClient.newSessionUrl({
+        launch_parameters: spec,
+        workbench: this.workbench,
+        project_id: projectId,
+        working_directory: workingDir
+      }, () => { /* do nothing */ });
+
+      await this.homepageClient.launchSession(newSession, spec, model.systemUsername, this.workbench, true, false);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  validateLaunchSpec(spec = this.spec) {
+    const cluster = this.getCluster();
+    if (!cluster) { return [ 'a cluster must be specified' ]; }
+
+    const errors: [string, string][] = [];
+    for (const limit of spec.resource_limits) {
+
+      const clusterLimit = cluster.resourceLimits.find(lim => lim.type === limit.type);
+
+      const units = resourceUnits(limit.type);
+      const error = validateInput(limit.type, limit.value, limit.maxValue ?? clusterLimit?.maxValue, units);
+      if (!error) { continue; }
+      errors.push([ limit.type, error ]);
+    }
+
+    return errors;
+    
+  }
+
+}

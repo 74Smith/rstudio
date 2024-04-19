@@ -585,15 +585,6 @@ input[type="checkbox"].task-checkbox
  * Launcher UI
  */
 
-fieldset legend.options 
-{
-   font-size: 10pt;
-   font-weight: bold;
-   color: var(--grey40);
-   text-transform: uppercase;
-   letter-spacing: 0.05em;
-}
-
 input.form-control.input-error
 {
    background-color: #F0D0D0;
