@@ -19,7 +19,6 @@ import com.google.gwt.core.client.JsArray;
 import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 
 import org.rstudio.core.client.widget.VerticalFlexPanel;
-import org.rstudio.core.client.Debug;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
@@ -29,7 +28,6 @@ import org.rstudio.core.client.theme.DialogTabLayoutPanel;
 import org.rstudio.core.client.widget.ModalDialog;
 import org.rstudio.core.client.widget.OperationWithInput;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.model.RVersionSpec;
 import org.rstudio.studio.client.application.model.RVersionsInfo;
 import org.rstudio.studio.client.launcher.model.AdaptObject;
@@ -98,7 +96,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       // prevent the user from browsing a directory, as they need to manually enter
       // a script path
       boolean browseButtonDisabled = sessionServer_ != null &&
-            !Desktop.isRemoteDesktop() &&
             !sessionServer_.getAllowPathMapping();
 
       String jobName;
@@ -189,7 +186,6 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    {
       // build up launcher job definition based on UI selections
       boolean transformPaths = sessionServer_ != null &&
-            !Desktop.isRemoteDesktop() &&
             sessionServer_.getAllowPathMapping() &&
             sessionServer_.getPathMappings().length() > 0;
 

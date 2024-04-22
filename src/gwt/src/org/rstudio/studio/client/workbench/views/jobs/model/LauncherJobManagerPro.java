@@ -78,7 +78,6 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       serverPro_ = serverPro;
       server_ = server;
-      events_ = events;
       pSourceManager_ = pSourceManager;
       pWorkbench_ = pWorkbench;
       session_ = session;
@@ -231,29 +230,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
    {
       // resets the state of this launcher object and its dependencies
       // in preparation for connecting to a different launcher server
-      if (Desktop.isRemoteDesktop())
-      {
-         Desktop.getFrame().getSessionServer(sessionServer -> {
-            if (sessionServer.getName() == server.getName())
-            {
-               // if we are connecting to the session server this session is running in,
-               // then clear it so we send RPCs through the traditional RPC mechanism
-               // otherwise, we will route calls through the desktop frame itself
-               sessionServer_ = null;
-            }
-            else
-            {
-               sessionServer_ = server;
-            }
-
-            resetJobs();
-         });
-      }
-      else
-      {
-         sessionServer_ = server;
-         resetJobs();
-      }
+      sessionServer_ = server;
+      resetJobs();
    }
 
    @Override
@@ -370,6 +348,8 @@ public class LauncherJobManagerPro extends LauncherJobManager
                // without having to change connected server or restart the desktop entirely
                sessionServer_ = server;
             });
+            break;
+         default:
             break;
       }
    }
@@ -789,7 +769,6 @@ public class LauncherJobManagerPro extends LauncherJobManager
    private PendingJobLauncherDialogInfo pendingJobLauncherDialogInfo_;
 
    // injected
-   private final EventBus events_;
    private final RemoteServerPro serverPro_;
    private final ApplicationServerOperations server_;
    private final Provider<SourceWindowManager> pSourceManager_;

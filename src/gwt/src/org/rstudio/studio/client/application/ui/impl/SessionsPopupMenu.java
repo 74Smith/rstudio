@@ -225,10 +225,7 @@ public class SessionsPopupMenu extends ScrollableToolbarPopupMenu
             (Command) () -> {
                if (newWindow_)
                {
-                  if (!Desktop.isRemoteDesktop())
-                     sessionOpener_.navigateToActiveSession(session, globalDisplay_::openWindow);
-                  else
-                     Desktop.getFrame().openProjectInNewWindow(session.getUrl());
+                  sessionOpener_.navigateToActiveSession(session, globalDisplay_::openWindow);
                }
                else if (quitSession_)
                {

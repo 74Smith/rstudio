@@ -18,22 +18,18 @@ package org.rstudio.studio.client.application.ui.impl;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.BrowseCap;
-import org.rstudio.core.client.SessionServer;
-import org.rstudio.core.client.widget.Operation;
 import org.rstudio.core.client.widget.ToolbarButton;
 import org.rstudio.core.client.command.AppMenuBar;
 import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.core.client.resources.ImageResource2x;
 import org.rstudio.core.client.widget.ToolbarMenuButton;
 import org.rstudio.studio.client.RStudioGinjector;
-import org.rstudio.studio.client.application.Desktop;
 import org.rstudio.studio.client.application.events.ApplicationVisibilityChangedEvent;
 import org.rstudio.studio.client.application.events.EventBus;
 import org.rstudio.studio.client.application.events.SessionCountChangedEvent;
 import org.rstudio.studio.client.application.events.SessionLabelChangedEvent;
 import org.rstudio.studio.client.application.model.ActiveSession;
 import org.rstudio.studio.client.application.model.ApplicationServerOperations;
-import org.rstudio.studio.client.application.ui.ConnectionStatusPopupMenu;
 import org.rstudio.studio.client.application.ui.ProjectUserList;
 import org.rstudio.studio.client.common.GlobalDisplay;
 import org.rstudio.studio.client.common.SimpleRequestCallback;
@@ -111,14 +107,6 @@ public class WebApplicationHeaderOverlay
             new VersionsPopupMenu(sessionInfo, separator, eventBus_, ElementIds.VERSIONS_POPUP_MENU);
       context.addProjectRightCommand(
             versionsPopupMenu_.getToolbarButton());
-   }
-
-   public void addConnectionStatusToolbar(Context context)
-   {
-      connectionStatusPopupMenu_ =
-            new ConnectionStatusPopupMenu(commands_, eventBus_, (SessionServer server) -> changeSessionServer(server));
-      context.addProjectRightCommand(connectionStatusPopupMenu_.getToolbarButton());
-      context.addProjectRightCommandSeparator();
    }
 
    public void addSessionsToolbar(Context context)
@@ -304,26 +292,7 @@ public class WebApplicationHeaderOverlay
       setSessionsButton();
    }
 
-   private void changeSessionServer(SessionServer server)
-   {
-      String sessionLocation = server == null ? "a local session" : server.getName();
-      globalDisplay_.showYesNoMessage(
-            GlobalDisplay.MSG_QUESTION,
-            "Connect to session server",
-            "Are you sure you want to reconnect your desktop to " + sessionLocation + "?",
-            new Operation() {
-               @Override
-               public void execute()
-               {
-                  Desktop.getFrame().reconnectToSessionServer(server);
-               }
-            },
-            true);
-   }
-
-   private static final Resources RESOURCES =  
-                              (Resources) GWT.create(Resources.class);
-  
+   private static final Resources RESOURCES = (Resources) GWT.create(Resources.class);
    
    private Commands commands_;
    
@@ -335,7 +304,6 @@ public class WebApplicationHeaderOverlay
    private ProjectUserList userList_;
    private VersionsPopupMenu versionsPopupMenu_;
    private VersionsPopupMenu altVersionsMenu_;
-   private ConnectionStatusPopupMenu connectionStatusPopupMenu_;
    
    private ToolbarMenuButton sessionsButton_;
    private SessionsPopupMenu sessionsMenu_;
