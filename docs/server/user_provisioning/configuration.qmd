@@ -176,7 +176,7 @@ If you are using Slurm compute nodes with Workbench, you must install and config
 
 1. Create the `/etc/rstudio/workbench-nss.conf` file. See the [workbench-nss.conf](#workbench-nss.conf) section above for more information on how to configure this file.
 
-## Adding Workbench attributes to identity providers
+## Adding Workbench attributes to identity providers {#custom-workbench-attributes-in-idp}
 
 Workbench supports the following SCIM extension attributes:
 
