@@ -87,7 +87,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 To get information about a specific user, make a GET request to the `/scim/v2/Users/{id}` endpoint, where `{id}` is the user's ID.
 
 :::{.callout-important}
-Note that the user's ID in this context is not the user's posix uid, but the user's SCIM ID that corresponds to the `id` attribute in the SCIM user object.
+Note that the user's ID in this context is not the user's POSIX ID, but the user's SCIM ID that corresponds to the `id` attribute in the SCIM user object.
 :::
 
 ```bash
