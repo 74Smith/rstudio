@@ -73,18 +73,3 @@ Workbench provides a Name Service Switch (NSS) module that surfaces users from a
 This NSS module is a required component for Workbench user provisioning, as it is used by Workbench, sessions, and other components to retrieve user information.
 
 Reference [Name Service Switch - Wikipedia](https://en.wikipedia.org/wiki/Name_Service_Switch) for additional information on NSS.
-
-<!-- TODO
-#### Managing Users
-
-- Must happen through Okta, rstudio-server commands for adding or locking users won't work.
-
-##### De-provisioning
-
-#### Migration
-
-##### Migrating from `sssd`
-
-##### Migrating from local users
-
--->

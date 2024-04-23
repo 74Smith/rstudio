@@ -1,0 +1,85 @@
+---
+title: "Managing Users with SCIM"
+---
+
+{{< tier Workbench >}}
+
+When Posit Workbench is configured to use [automatic user provisioning](./user_provisioning.qmd), users are managed through Workbench's SCIM API. We recommend managing users through your Identity Provider (IdP), however the SCIM API can be used to manage users directly.
+
+:::{.callout-warning}
+We recommend using the SCIM API for user management only when necessary, such as updating Workbench-specific attributes that cannot be managed through your IdP without additional configuration. Managing users directly with the SCIM API can lead to inconsistencies between Workbench and your IdP and should be done with caution.
+:::
+
+## Authentication
+
+The SCIM API requires an API token for authentication. See [Managing Tokens](./managing_tokens.qmd) for more information on creating and managing tokens for the SCIM API.
+
+## Schema
+
+The full SCIM User schema for Workbench can be queried by making a GET request to the `/scim/v2/Schemas` endpoint.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  https://<workbench-hostname>/scim/v2/Schemas
+```
+
+## User Management
+
+### Get Users
+
+To get a list of all users provisioned to Workbench, make a GET request to the `/scim/Users` endpoint.
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  https://<workbench-hostname>/scim/v2/Users
+```
+
+### Get User
+
+To get information about a specific user, make a GET request to the `/scim/Users/{id}` endpoint, where `{id}` is the user's ID.
+
+:::{.callout-important}
+Note that the user's ID in this context is not the user's posix uid, but the user's SCIM ID that corresponds to the `id` attribute in the SCIM user object.
+:::
+
+```bash
+curl -H "Authorization: Bearer $TOKEN" \
+  https://<workbench-hostname>/scim/v2/Users/{id}
+```
+
+### Updating Users
+
+The following Workbench attributes can be updated with the SCIM API:
+
+- `urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixName`
+- `urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:posixUid`
+- `urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:homeDirectory`
+- `urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin`
+
+#### Updating attributes with PATCH requests
+
+To update user attributes with a PATCH request, specify the `urn:ietf:params:scim:api:messages:2.0:PatchOp` schema and the `Operations` array with the `op`, `path`, and `value` fields.
+
+- `op`: The operation to perform. Can be one of `add`, `remove`, or `replace`.
+- `path`: The path to the attribute to update.
+- `value`: The new value of the attribute.
+
+For example, to update a user's admin status to `true`, make the following request:
+
+```bash
+curl -X PATCH  https://<workbench-hostname>/scim/v2/Users/{id} \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "schemas": ["urn:ietf:params:scim:api:messages:2.0:PatchOp"],
+    "Operations": [
+      {
+        "op": "replace",
+        "path": "urn:rstudio:params:scim:schemas:extension:workbench:1.0:User:admin",
+        "value": true
+      }
+    ]
+  }'
+```
+
+Multiple operations can be included in the `Operations` array to update multiple attributes in a single request.
