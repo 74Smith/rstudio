@@ -68,7 +68,7 @@ Users can specify a port by starting Uvicorn at the terminal and passing the des
 
 When specifying a port that is not 8000 at the command line, users must pass the `root-path` argument to Uvicorn. This looks like the following:
 
-    $ uvicorn main:app --port=8051 --root-path=$(/usr/lib/rstudio-server/bin/rserver-url -l 8050)
+    $ uvicorn main:app --port=8050 --root-path=$(/usr/lib/rstudio-server/bin/rserver-url -l 8050)
 
 If this root path is not specified and a port has been passed to Uvicorn, the server will appear in the Proxied Servers view with a warning:
 
@@ -83,7 +83,7 @@ When accessing a running FastAPI application, it typically displays a JSON respo
 ###### Import the Uvicorn module
 
 ::: callout-note
-The examples in this section use port 8001. This value should be replaced with your desired port.
+The examples in this section use port 8050. This value should be replaced with your desired port.
 :::
 
 Users can programmatically specify a port to run their application on by passing the port number to the Uvicorn constructor. Typically, this would look like the following code:
@@ -95,7 +95,7 @@ import uvicorn
 app = FastAPI()
 
 if __name__ == '__main__':
-    uvicorn.run(app, port = 8001)
+    uvicorn.run(app, port = 8050)
 ```
 
 When running in Workbench, users should call the `rserver-url` binary with the `-l` flag to set the `root_path` variable. The Posit Workbench VS Code Extension provides the **Posit Workbench FastAPI Uvicorn Root Path** code snippet for users to easily retrieve this required code. This snippet can be retrieved by typing `from fastapi import FastAPI`:
@@ -107,7 +107,7 @@ import uvicorn
 app = FastAPI()
 
 if __name__ == '__main__':
-    path, port = '', 8001
+    path, port = '', 8050
   
     if 'RS_SERVER_URL' in os.environ and os.environ['RS_SERVER_URL']:
         path = subprocess.run(f'echo $(/usr/lib/rstudio-server/bin/rserver-url -l {port})',
@@ -118,7 +118,7 @@ if __name__ == '__main__':
 In this code, the `path` variable will be set to the URL prefix for the current Workbench session and the requested port. It will look like the URL that your VS Code session is running at but with an additional `/p/<port-id>` suffix. Because this value will vary per session, it should not be hard-coded and `rserver-url` should always be used to generate the value. Note that the `path` variable is only set when the environment variable `RS_SERVER_URL` is set; this ensures that the `path` variable will not be set when this code is run outside of Workbench. If you want to set `path` to a different value when run outside of Workbench, replace the empty string that `path` is initialized to with your desired path:
 
 ``` python
-    path, port = '<default-path>', 8001
+    path, port = '<default-path>', 8050
 ```
 
 ### Flask
