@@ -40,6 +40,16 @@ Workbench stores the following information for each user derived from the IdP:
 
 This information is stored in the `licensed_users` table in the Workbench database. See the [Data Dictionary](../reference/data_dictionary.qmd) for more information.
 
+#### User ID assignment
+
+When a user is created, Workbench assigns a UID to the user. The UID is used as the POSIX/Operating-System-Level ID of the user. By default, Workbench begins provisioning users with a minimum UID of 1000, but this is configurable. See the [Configuring the minimum starting UID for provisioned users](./configuration.qmd#configuring-the-minimum-starting-uid-for-provisioned-users) section for more information.
+
+Workbench checks for UID and GID collisions when creating a new user. When an available UID is found, Workbench verifies that it is also available as a GID.
+
+It is possible for the IdP to provide a UID in the provisioning request to Workbench, and Workbench uses the provided UID if it is available. If the provided UID is already in use by another user on the system, Workbench returns an error. See the section on [Adding Workbench attributes to identity providers](./configuration.qmd#custom-workbench-attributes-in-idp) for more information.
+
+Existing users on the system who were provisioned by another mechanism can be migrated to Workbench user provisioning. When existing users are migrated to Workbench user provisioning, they maintain their existing UID. Workbench derives the POSIX username from the username provided by the IdP and performs a lookup to find the existing UID for the user. See the [Migrating Existing Users](./migrating_existing_users.qmd) section for more information.
+
 ### SCIM API
 
 When user provisioning is enabled, Workbench hosts an endpoint that implements the SCIM protocol. The IdP uses this endpoint to create, update, and delete users in Workbench. Workbench uses this endpoint to retrieve user information.

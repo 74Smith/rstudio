@@ -99,7 +99,34 @@ This example uses the `nice` command to run all RStudio Pro Sessions with a lowe
 
 ### Diagnosing session problems {.pro-header}
 
-Posit Workbench allows you to launch sessions in a diagnostics mode to capture extended session trace information in the event that you run into problems. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes. To enable collection of this diagnostic data, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
+Posit Workbench allows you to launch sessions in a diagnostics mode to capture extended session trace information in the event that you run into problems. This mode captures the environment variables that are set by all of the profile scripts, loading of any modules, arguments passed to the session, and the exit code of the session and any stack trace information if the session crashes.
+
+We recommend that you send these files to Posit support to aid in troubleshooting any session launch issues should they arise.
+
+Either enable diagnostics for an individual user session, or system-wide for all sessions.
+
+### Enabling session diagnostics for individual sessions {.pro-header}
+
+To enable diagnostics for an individual user's sessions, create a text file in the user's home directory: `~/.config/rstudio/rsession-diagnostics` that contains the type of diagnostics desired: `debug` (for debug logging only), or `strace` for debug logging and a system call strace. For example, run these commands to enable strace logging for the current user:
+
+```bash
+mkdir -p ~/.config/rstudio
+echo "strace" > ~/.config/rstudio/rsession-diagnostics
+```
+
+When the next RStudio Pro session is started, logs are created in the user's `rstudio` log directory, by default: `~/.local/share/rstudio/log`. The file: `rsession-diagnostics.log` contains startup info including environment variables. The file `rsession-username.log` has debug log messages.
+
+When using `strace` mode, an additional file is created called `rsession-diagnostics.log.strace` that contains the output of the linux `strace` command for the session.
+
+To disable diagnostic collection, either remove the file `~/.config/rstudio/rsession-diagnostics` or change its contents to the word `off`.
+
+### Session Protocol Debug
+
+Debug logging may also be enabled for an RStudio Pro session by enabling the `Session Protocol Debug` option in the `Tools -> Show Command Palette` option menu in RStudio. Enabling this option adds detail to the standard debug logs including trace messages for operations relayed between browser and rsession. Enabling this option will automatically enable debug logging, but after the session has started. Use `rsession-diagnostics` to capture the complete debug log for the session, including startup messages.
+
+### Enabling session diagnostics system wide {.pro-header}
+
+To enable collection of diagnostic data for all RStudio Pro sessions, set the `rsession-diagnostics-enabled` flag in `/etc/rstudio/rserver.conf` like below:
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 rsession-diagnostics-enabled=1
@@ -127,8 +154,6 @@ Strace information can be included in the diagnostics file by adding the `rsessi
 rsession-diagnostics-enabled=1
 rsession-diagnostics-strace-enabled=1
 ```
-
-We recommend that you send these files to Posit support to aid in troubleshooting any session launch issues should they arise.
 
 #### Safe mode
 
