@@ -1,0 +1,68 @@
+---
+title: "Posit Workbench Code Server"
+---
+
+{{< tier Workbench >}}
+
+## PWB Code Server {.preview-header}
+
+{{< include /_preview_text.qmd >}}
+
+By default, VS Code sessions use an open-source project called [code-server](https://github.com/coder/code-server) to run in Posit Workbench. Starting in Workbench version 2024.04, Posit provides Posit Workbench Code Server (PWB Code Server), which is built directly off a fork of [Microsoft's Visual Studio Code - Open Source repository](https://github.com/microsoft/vscode).
+
+### Configuration
+
+#### Installing PWB Code Server
+
+::: callout-tip
+## Backup your configuration files
+
+The commands in this section can overwrite your `vscode.conf` and `vscode-user-settings.json` files. It is recommended to backup these files before continuing in case you need to revert the changes made.
+:::
+
+To start using PWB Code Server run the following command. This will download the PWB Code Server tarball and extract it to PWB's install directory. Optionally, it can also regenerate `vscode.conf` and `vscode-user-settings.json` for you:
+
+``` {.bash filename="Terminal"}
+$ sudo rstudio-server configure-vs-code --pwb-code-server
+```
+
+If you opted to not have the command above regenerate `vscode.conf`, now you'll need to manually edit the `exe` option in `vscode.conf` to point to PWB Code Server:
+
+``` ini
+# /etc/rstudio/vscode.conf
+exe=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server
+```
+
+Finally, restart Workbench for the changes to take effect:
+
+``` {.bash filename="Terminal"}
+$ sudo rstudio-server configure-vs-code --pwb-code-server
+```
+
+#### Installing extensions
+
+PWB Code Server uses different data directories from `code-server` to avoid conflicts. Therefore, any extensions you have configured for `code-server` need to be reinstalled for PWB Code Server.
+
+With `exe` in `vscode.conf` set to PWB Code Server's binary, the Posit Workbench Extension [installation instructions](installation.qmd#installation-1) can be followed for PWB Code Server.
+
+The instructions for [Pre-installing extensions](installation.qmd#pre-installing-vs-code-extensions) apply as well, but be sure to use the binary under `pwb-code-server` to run the commands with the PWB Code Server binary directly. For example:
+ 
+``` {.bash filename="Terminal"}
+$ export PWB_CODE_SERVER=/usr/lib/rstudio-server/bin/pwb-code-server/bin/code-server
+$ $PWB_CODE_SERVER --extensions-dir=/opt/code-server/extensions --install-extension <your-extension-here>
+```
+
+#### Reverting back to the default code-server
+
+If you'd like to go back to using the default `code-server`, simply edit the `vscode.conf` `exe` parameter to its default value:
+
+``` ini
+# /etc/rstudio/vscode.conf
+exe=/usr/lib/rstudio-server/bin/code-server/bin/code-server
+```
+
+Or, you can rerun `configure-vs-code` command without the `--pwb-code-server` option and select `(y)` to have `vscode.conf` reset to the default values with `code-server` set as the default. Any custom changes you've made to `vscode.conf` are overwritten.
+
+``` {.bash filename="Terminal"}
+$ sudo rstudio-server configure-vs-code
+```
