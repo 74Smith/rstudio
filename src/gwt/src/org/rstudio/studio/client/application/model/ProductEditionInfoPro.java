@@ -40,12 +40,4 @@ public class ProductEditionInfoPro extends ProductEditionInfo
       }
    }
 
-   @Override
-   public void showSessionServerOptionsDialog()
-   {
-      if (Desktop.hasDesktopFrame())
-      {
-         Desktop.getFrame().showSessionServerOptionsDialog();
-      }
-   }
 }
