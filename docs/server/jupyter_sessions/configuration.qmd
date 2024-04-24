@@ -188,6 +188,14 @@ pip install jupyterlab-kernelspy
 You will need to install the desired extensions on all Launcher nodes that are running JupyterLab sessions. For containerized sessions, the extension must be installed in the container image(s) that are used.
 :::
 
+::: callout-note
+## Installing the JupyterLab Git extension in JupyterLab 3
+The JupyterLab Git extension dropped support for JupyterLab 3 in the 0.50.0 release. To run this extension with JupyterLab 3, install an earlier release. For example, to use pip to install the most recent release less than 0.50.0 run: 
+``` bash
+pip install "jupyterlab-git<0.50.0"
+```
+:::
+
 There is no need to explicitly enable or disable the extension. Once installed, active sessions can see the extension after refreshing the browser. Other extensions can be found on [Pypi.org](https://pypi.org).
 
 In previous versions of JupyterLab, you needed to install packages from source and build them with `nodejs`. This flow is still supported, but installing prebuilt extensions via `pip` is much simpler. For more information, see the [JupyterLab extension docs](https://jupyterlab.readthedocs.io/en/stable/user/extensions.html).
