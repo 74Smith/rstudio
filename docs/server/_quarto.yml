@@ -33,6 +33,7 @@ website:
             href: "https://support.posit.co/hc/en-us/"
 
   sidebar:
+    collapse-level: 1
     contents:
       - text: "Introduction"
         href: index.qmd
@@ -161,6 +162,7 @@ website:
           - vscode_sessions/configuration.qmd
           - vscode_sessions/package_installation.qmd
           - vscode_sessions/multiple_sessions.qmd
+          - vscode_sessions/pwb_code_server.qmd
           - vscode_sessions/troubleshooting.qmd
       - text: "---"
       - section: "Python"
@@ -316,7 +318,7 @@ website:
 
 
 format:
-  posit-docs-html:
+  html:
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
     include-after-body: _cross-link-rewrite.html

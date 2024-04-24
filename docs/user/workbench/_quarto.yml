@@ -32,6 +32,7 @@ website:
             href: "https://support.posit.co/hc/en-us/"
 
   sidebar:
+    collapse-level: 1
     contents:
       # Posit Workbench --------------------------------------------------------
       - text: "<b>Posit Workbench</b>"
@@ -163,7 +164,7 @@ website:
       - text: "<img src='/images/posit-logo-black-TM.svg' id='footer-right-posit-logo'>"
         href: "https://posit.co"
 format:
-  posit-docs-html:
+  html:
     theme:
       - styles/styles.scss
     include-in-header: _ga-header-tag.html
