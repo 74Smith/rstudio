@@ -81,13 +81,13 @@ When Workbench starts, it looks for the `WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH`
 
 ## Token scopes
 
-Tokens for Workbench's SCIM API are associated with a scope. A token's scope determines the type of operations and data that can be accessed by the token, described by the token's permission and access level.
+Tokens for Workbench's SCIM API are associated with a scope. A token's scope determines the type of operations and data that can be accessed by the token, described by the token's permission and access level:
 
 - Permission: The permission level of the token. This can be either `READ` or `WRITE`.
 - Access Level: The access level of the token. This can be either `USER` or `ADMIN`.
 
 ::: {.callout-note}
-All tokens generated via the `generate-token` command and tokens configured through the `WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH` environment variable have the `WRITE` permission and `USER` access level. This is not configurable.
+All tokens generated via the `rstudio-server user-service generate-token` command and tokens configured through the `WORKBENCH_USER_SERVICE_AUTH_TOKEN_PATH` environment variable have the `WRITE` permission and `USER` access level. This is not configurable.
 :::
 
 ### Permission
