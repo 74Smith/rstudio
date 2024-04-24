@@ -4,7 +4,7 @@ title: "Managing Users with SCIM"
 
 {{< tier Workbench >}}
 
-When Posit Workbench is configured to use [automatic user provisioning](./user_provisioning.qmd), users are managed through Workbench's SCIM API. We recommend managing users through your Identity Provider (IdP), however the SCIM API can be used to manage users directly.
+When Posit Workbench is configured to use [automatic user provisioning](./user_provisioning.qmd), users are managed through Workbench's System for Cross-domain Identity Management (SCIM) API. We recommend managing users through your Identity Provider (IdP), however the SCIM API can be used to manage users directly.
 
 :::{.callout-warning}
 We recommend using the SCIM API for user management only when necessary, such as updating Workbench-specific attributes that cannot be managed through your IdP without additional configuration. Managing users directly with the SCIM API can lead to inconsistencies between Workbench and your IdP and should be done with caution.
@@ -27,7 +27,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ### Get users
 
-To get a list of all users provisioned to Workbench, make a GET request to the `/scim/v2/Users` endpoint.
+To retrieve a list of all users provisioned to Workbench, make a GET request to the `/scim/v2/Users` endpoint.
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" \
@@ -84,10 +84,10 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ### Get User
 
-To get information about a specific user, make a GET request to the `/scim/v2/Users/{id}` endpoint, where `{id}` is the user's ID.
+To retrieve information about a specific user, make a GET request to the `/scim/v2/Users/{id}` endpoint, where `{id}` is the user's ID.
 
 :::{.callout-important}
-Note that the user's ID in this context is not the user's POSIX ID, but the user's SCIM ID that corresponds to the `id` attribute in the SCIM user object.
+The user's ID in this context is not the user's POSIX ID, but the user's SCIM ID that corresponds to the `id` attribute in the SCIM user object.
 :::
 
 ```bash
@@ -146,7 +146,7 @@ The following Workbench attributes can be updated with the SCIM API:
 
 #### Updating attributes with PATCH requests
 
-To update user attributes with a PATCH request, specify the `urn:ietf:params:scim:api:messages:2.0:PatchOp` schema and the `Operations` array with the `op`, `path`, and `value` fields.
+To update user attributes with a PATCH request, specify the `urn:ietf:params:scim:api:messages:2.0:PatchOp` schema and the `Operations` array with the `op`, `path`, and `value` fields:
 
 - `op`: The operation to perform. Can be one of `add`, `remove`, or `replace`.
 - `path`: The path to the attribute to update.
