@@ -62,7 +62,7 @@ There are three ways to provide Workbench with the metadata from your IdP:
 For all three approaches, after a successful login the IdP will provide Workbench with an assertion: a securely signed list of attributes about the user.
 
 ::: {.callout-important}
-Your IdP must return at least one attribute (or `NameID`) matching the user's account username in the assertion. See [PAM basics](pam_authentication.html) for details on username handling.
+Your IdP must return at least one attribute (or `NameID`) matching the user's valid Linux account username in the assertion. See [PAM basics](pam_authentication.html) for details on username handling.
 :::
 
 By default, Workbench will look for an attribute called `Username` (case-sensitive). If your IdP uses a different attribute, for example `NameID`, add the option `auth-saml-sp-attribute-username` with the appropriate value.

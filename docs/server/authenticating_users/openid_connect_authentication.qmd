@@ -28,7 +28,7 @@ OpenID authentication still requires [PAM Sessions](../access_and_security/pam_s
 
 ### Configuring your OpenID provider
 
-In order to use OpenID with Workbench you need to register your server on your OP first.
+In order to use OpenID with Workbench you need to register your server on your OpenID Provider (OP) first.
 
 ::: {.callout-note}
 Workbench supports the OAuth2 "Authorization Code" flow with OpenID.
@@ -93,14 +93,18 @@ auth-openid-issuer=https://op.example.com
 
 #### OpenID claims
 
-Your OP must return at least one claim matching a valid Linux account username. See [PAM basics](pam_authentication.html) for details on username handling. By default, Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
+:::{.callout-important}
+Your OP must return at least one claim matching the user's valid Linux account username. See [PAM basics](pam_authentication.html) for details on username handling.
+:::
+
+ By default, Workbench will look for a claim called `preferred_username` (case-sensitive). If you wish to use a different claim, add the option `auth-openid-username-claim` with the appropriate value.
  
 
 ```{.ini filename="/etc/rstudio/rserver.conf"}
 auth-openid-username-claim=other
 ```
 
-OpenID claim data are returned by the OpenID Provider (OP), so configuring custom claims and scopes to suit your use-cases must be completed externally to Workbench. Not all OPs provide this functionality. 
+OpenID claim data are returned by the OP, so configuring custom claims and scopes to suit your use-cases must be completed externally to Workbench. Not all OPs provide this functionality. 
 
 Note that, because the username claim must match a Linux account username, the username claim is subject to the same restrictions as those applied by the operating system to account usernames. See the CAVEATS section on the [useradd man-page](https://www.unix.com/man-page/linux/8/useradd/) for more information about username restrictions. To summarize: portable usernames are limited to **32 characters in length**, and must only contain **alphanumeric** characters, **underscores**, and **dashes**. Optionally, they can end with a '$' dollar sign character. 
 
