@@ -410,7 +410,7 @@ void Options::addOverlayOptions(
       "Used in previous releases to require HMAC signatures from the proxy.")
       (kAuthPamSessionsEnabled,
       value<std::string>(&overlayOptions_[kAuthPamSessionsEnabled])->default_value(kDefaultOptionValue),
-      "Enables or disables PAM sessions when new sessions are started.")
+      "Enables or disables PAM sessions when new sessions are started. To enable PAM sessions with launcher-sessions-enabled=1, set auth-pam-sessions-enabled=1 explicitly. In that case, either the auth-pam-sessions-use-password=1 setting must also be enabled or pam_rootok must be available on the session node so workbench can perform the equivalent of the unix command `su` to start a session. See the [PAM Sessions](../access_and_security/pam_sessions.qmd) section of the guide for more info.")
       (kAuthPamSessionsProfile,
       value<std::string>(&overlayOptions_[kAuthPamSessionsProfile])->default_value("su"),
       "Specifies the profile to use for PAM sessions.")
