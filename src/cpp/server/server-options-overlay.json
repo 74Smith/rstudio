@@ -789,7 +789,7 @@
          {
             "name": {"constant": "kAuthPamSessionsEnabled", "value": "auth-pam-sessions-enabled"},
             "type": "bool",
-            "defaultValue": "1 - enabled by default unless launcher-sessions-enabled=1",
+            "defaultValue": {"code": "kDefaultOptionValue", "description": "1 - enabled by default unless launcher-sessions-enabled=1"},
             "description": "Enables or disables PAM sessions when new sessions are started. To enable PAM sessions with launcher-sessions-enabled=1, set auth-pam-sessions-enabled=1 explicitly. In that case, either the auth-pam-sessions-use-password=1 setting must also be enabled or pam_rootok must be available on the session node so workbench can perform the equivalent of the unix command `su` to start a session. See the [PAM Sessions](../access_and_security/pam_sessions.qmd) section of the guide for more info."
          },
          {
