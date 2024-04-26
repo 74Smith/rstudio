@@ -107,6 +107,7 @@ website:
           href: user_provisioning/user_provisioning.qmd
         - user_provisioning/configuration.qmd
         - user_provisioning/okta.qmd
+        - user_provisioning/azure.qmd
         - user_provisioning/managing_tokens.qmd
         - user_provisioning/managing_users.qmd
         - user_provisioning/migrating_existing_users.qmd
