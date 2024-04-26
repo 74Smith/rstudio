@@ -23,5 +23,4 @@ const app = createApp(LicenseManagement);
 app.component('LicenseDialog', LicenseDialog);
 app.component('AlertDialog', AlertDialog);
 app.component('FileSelectDialog', FileSelectDialog);
-app.config.unwrapInjectedRef = true;
 app.mount('#app');
