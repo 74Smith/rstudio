@@ -158,7 +158,7 @@ private:
 
       // Seen once in 5000 sessions during load tests. Possibly the local stream socket is in a weird state
       // for an instant as it's being created by the remote side. So the fix here is to retry on this error just
-      // once in case. We don't want to wait a full timeout interval if it's a real permission denied error just in case
+      // once. Don't wait a full timeout interval (possibly 10-45s) if it's a real permission denied error just in case
       // that happens regularly.
       LOG_DEBUG_MESSAGE("Retrying local stream connection: " + localStreamPath_.getAbsolutePath() + " due to permission denied error");
 
