@@ -1001,7 +1001,7 @@ class LauncherUI {
             const xhr = new XMLHttpRequest();
             xhr.open('post', this.rpcUrlPrefix + '/job_launcher_rpc/get_info');
             xhr.setRequestHeader('Content-Type', 'application/json');
-            xhr.timeout = 5000;
+            xhr.timeout = 30000;
             if (csrfToken !== "") {
                 xhr.setRequestHeader('X-RS-CSRF-Token', csrfToken);
             }
