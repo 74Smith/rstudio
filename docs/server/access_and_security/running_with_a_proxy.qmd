@@ -139,7 +139,7 @@ On Debian or Ubuntu a version of Nginx that supports reverse-proxying can be ins
 sudo apt-get install nginx
 ```
 
-On CentOS or Red Hat you can install Nginx using the following command:
+On Red Hat you can install Nginx using the following command:
 
 ```bash
 sudo yum install nginx
@@ -388,7 +388,7 @@ To enable support for SSL run:
 sudo a2enmod ssl
 ```
 
-On CentOS and RedHat systems Apache can be installed with `mod_proxy` and `mod_proxy_wstunnel` by following the instructions here:
+On RedHat systems Apache can be installed with `mod_proxy` and `mod_proxy_wstunnel` by following the instructions here:
 
 <http://httpd.apache.org/docs/2.4/platform/rpm.html>
 

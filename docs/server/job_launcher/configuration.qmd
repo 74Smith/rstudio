@@ -195,19 +195,25 @@ See the [Launcher mounts](../job_launcher/configuration.qmd#launcher-mounts) sec
 
 In order to run your Workbench Sessions in containers, you will need a Docker image that contains the necessary `rsession` binaries installed. Posit provides an official image for this purpose, which you can get from [Docker Hub](https://hub.docker.com/r/rstudio/r-session-complete).
 
-For example, to get the RHEL6 image, you would run:
+For example, to get the Ubuntu 22 image, you would run:
 
 ```bash
-docker pull rstudio/r-session-complete:centos7
+docker pull rstudio/r-session-complete:jammy
 ```
 
-After pulling the desired image, you will need to create your own Dockerfile that extends from the r-session-complete image and adds whatever versions of R you want to be available to your users, as well as adding any R packages that they will need. For example, your Dockerfile should look similar to the following:
+After pulling the desired image, create your own Dockerfile that extends from the r-session-complete image and adds whatever versions of R you want to be available to your users, as well as adding any R packages that they require. We recommend that you follow our approved procedures for [Installing R](https://docs.posit.co/resources/install-r/). For example, your Dockerfile could look similar to the following:
 
 ```bash
-FROM rstudio/r-session-complete:centos7
+FROM rstudio/r-session-complete:jammy
+ARG R_VERSION
 
-# install desired versions of R
-RUN yum install -y R
+# install system dependencies
+RUN apt-get update
+    && apt-get install -y gdebi-core 
+
+# install desired version of R
+RUN curl -O https://cdn.rstudio.com/r/ubuntu-2204/pkgs/r-${R_VERSION}_1_amd64.deb
+    && gdebi r-${R_VERSION}_1_amd64.deb
 
 # install R packages
 ...

@@ -92,8 +92,8 @@ Continue to the [Upgrade Procedures](#upgrade-procedures) section below.
 :::
 
 ::: {.callout-note collapse="true" appearance="simple"}
-## 2023.12.0
-No changes required.
+## 2024.04.0
+Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
 :::
 
 ## Upgrade Procedures {#upgrade-procedures}
@@ -132,13 +132,6 @@ $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 
 ``` bash
 $ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-```
-
-## RHEL/CentOS 7 / Amazon Linux 2
-
-``` bash
-$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
