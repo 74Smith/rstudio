@@ -631,7 +631,10 @@ Error handleOnLaunchError(const http::Response& response)
              parseLauncherErrorMessage(response.body())
                  .value_or(
                      "An error occurred while submitting this job. Please "
-                     "consult the Job Launcher's logs for additional details.");
+                     "consult the Job Launcher's logs for additional details. "
+                     "https://docs.posit.co/ide/server-pro/user/"
+                     "posit-workbench/guide/"
+                     "session-management.html#troubleshooting");
 
          return systemError(boost::system::errc::invalid_argument,
                             userMessage,
@@ -639,10 +642,17 @@ Error handleOnLaunchError(const http::Response& response)
       }
    default:
       // Something else went wrong. Fall back on the generic error response.
-      return systemError(boost::system::errc::protocol_error,
-                         "The Launcher is not properly configured. Please "
-                         "contact your system administrator.",
-                         ERROR_LOCATION);
+      auto genericError =
+          systemError(boost::system::errc::protocol_error,
+                      "The Launcher is not properly configured. Please "
+                      "contact your system administrator. "
+                      "https://docs.posit.co/ide/server-pro/user/"
+                      "posit-workbench/guide/"
+                      "session-management.html#troubleshooting",
+                      ERROR_LOCATION);
+
+      genericError.addProperty("RawLauncherErrorResponse", response.body());
+      return genericError;
    }
 }
 
