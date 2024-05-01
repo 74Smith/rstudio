@@ -105,7 +105,7 @@ To transfer `sssd`/AD users to Workbench user provisioning:
 
 When an existing user is transferred to Workbench user provisioning, the user's `user_name` in the database is updated to the username provided by the IdP. The username provided by the IdP may be a non-POSIX-compliant name, such as an email.
 
-Because versions 2023.06 and earlier use `user_name` as the POSIX username for the user, it is recommended to back up your database before proceeding with transferring exisitng local users. This ensures that you have a backup of the `user_name` field. In the event that a rollback to version 2023.06 or earlier is necessary, you can restore the `user_name` field from the backup for any existing local users who were transferred to Workbench user provisioning.
+Because versions 2023.06 and earlier use `user_name` as the POSIX username for the user, it is recommended to back up your database before proceeding with transferring existing local users. This ensures that you have a backup of the `user_name` field. In the event that a rollback to version 2023.06 or earlier is necessary, you can restore the `user_name` field from the backup for any existing local users who were transferred to Workbench user provisioning.
 
 ::: callout-note
 Backing up the database is not necessary when coming from 2023.09 or later, as `user_name` is no longer used as the POSIX username in these versions.
