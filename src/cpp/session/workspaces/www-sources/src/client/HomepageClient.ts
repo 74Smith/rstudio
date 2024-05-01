@@ -21,6 +21,7 @@ import {
   IJobResourceUtilization,
   IJobResult,
   IJobStatusUpdate,
+  ILaunchError,
   IModel,
   INewSession,
   INewSessionRequest,
@@ -63,17 +64,6 @@ import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
 import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
-
-interface IErrorProperties {
-  [propertyName: string]: string
-}
-
-interface ILaunchError {
-  code: string
-  message: string
-  error: ILaunchError
-  properties: IErrorProperties
-}
 
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
@@ -1289,8 +1279,7 @@ export default class HomepageClient extends EventTarget {
 
     // notify user of failure
     const error: ILaunchError = responseJson.error;
-    const errorMessage = this.getErrorMessage(error);
-    throw Error('Could not launch session.\n' + errorMessage);
+    throw error;
   }
 
   /**
@@ -1766,13 +1755,17 @@ export default class HomepageClient extends EventTarget {
     // tslint:disable:no-string-literal
     const properties = error.properties;
     const description = properties['description'];
+    const details = properties['details'];
     const message = error.error.message || error.message || '';
 
-    if (typeof description === 'undefined') {
-      return message;
-    } else {
-      return `${message}: ${description}`;
+    let result = message;
+    if (typeof description === 'string') {
+      result = `${message}: ${description}`;
     }
+    if (typeof details === 'string') {
+      result += `\ndetails: ${details}`;
+    }
+    return result;
   }
 
   private scheduleStatusStream(): boolean {

@@ -25,6 +25,7 @@ export interface IAlertProps {
    actions?: React.ReactNode;
    title?: string;
    description?: string;
+   details?: string;
    onDismiss?: (hash: string) => void;
    dismissText?: string;
    type?: AlertType;
@@ -81,6 +82,7 @@ function Alert({
   actions,
   title,
   description,
+  details,
   hash,
   onDismiss,
   hideCancel = false,
@@ -89,6 +91,7 @@ function Alert({
 }: IAlertPropsInternal): JSX.Element {
 
   const [ show, setShow ] = useState(true);
+  const [ expanded, setExpanded ] = useState(false);
 
   const alertRef = useRef<HTMLDivElement>(null);
 
@@ -119,10 +122,35 @@ function Alert({
     >
       <div className={ `alert ${type}` } data-hash={ hash } ref={ alertRef }>
         <div>
-          { title ? <div className="alert-title">{ title }</div> : null }
-          { description ? <div className="alert-description">{
-            description.split('\n').map((text, ind) => <p key={ ind }>{ text }</p>)
-          }</div> : null }
+          { title ? 
+            <div className="alert-title">{ title }</div> 
+            :
+            null 
+          }
+          { description ? 
+            <div className="alert-description">
+              {
+                description.split('\n').map((text, ind) => <p key={ ind }>{ text }</p>)
+              }
+            </div> 
+            : 
+            null 
+          }
+          { details ?
+            <>
+              <button
+                className={ `alert-details-button ${expanded ? 'expanded' : ''}` }
+                onClick={ () => { setExpanded(!expanded); } }
+              >
+                { expanded ? 'Hide' : 'Show' } Details
+              </button>
+              <div className={ `alert-details ${expanded ? 'expanded' : ''}` }>
+                <div className="alert-details-content">{ details }</div>
+              </div>
+            </>
+            :
+            null
+          }
           { children }
           <div className="bottom-bar">
             { actions ? actions : null }
