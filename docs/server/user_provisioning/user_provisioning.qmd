@@ -48,7 +48,7 @@ Workbench checks for UID and GID collisions when creating a new user. When an av
 
 It is possible for the IdP to provide a UID in the provisioning request to Workbench, and Workbench uses the provided UID if it is available. If the provided UID is already in use by another user on the system, Workbench returns an error. See the section on [Adding Workbench attributes to identity providers](./configuration.qmd#custom-workbench-attributes-in-idp) for more information.
 
-Existing users on the system who were provisioned by another mechanism can be migrated to Workbench user provisioning. When existing users are migrated to Workbench user provisioning, they maintain their existing UID. Workbench derives the POSIX username from the username provided by the IdP and performs a lookup to find the existing UID for the user. See the [Migrating Existing Users](./migrating_existing_users.qmd) section for more information.
+Existing users on the system who were provisioned by another mechanism can be transferred to Workbench user provisioning. When existing users are transferred to Workbench user provisioning, they maintain their existing UID. Workbench derives the POSIX username from the username provided by the IdP and performs a lookup to find the existing UID for the user. See the [Transferring Existing Users](./migrating_existing_users.qmd) section for more information.
 
 ### SCIM API
 

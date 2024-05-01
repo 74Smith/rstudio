@@ -1,5 +1,5 @@
 ---
-title: "Migrating Existing Users"
+title: "Transferring Existing Users"
 ---
 
 {{< tier Workbench >}}
@@ -7,7 +7,7 @@ title: "Migrating Existing Users"
 It is possible to transfer existing users who were provisioned locally or through `sssd`/Active Directory (AD) to Workbench user provisioning.
 
 ::: callout-caution
-If you are upgrading from version 2023.06 or earlier and are turning on Workbench user provisioning for the first time, it is recommended to back up your database before proceeding with transferring existing local users. See the [Existing user transfer when coming from 2023.06 or earlier](#existing-user-transfer-when-coming-from-2023.06-or-earlier) section below for more information.
+If you are upgrading from version 2023.06 or earlier and are turning on Workbench user provisioning for the first time, it is recommended to back up your database before proceeding with transferring existing local users. For more information, see the [Existing user transfer when coming from 2023.06 or earlier](#existing-user-transfer-when-coming-from-2023.06-or-earlier) section below.
 :::
 
 When a user is provisioned to Workbench through a supported Identity Provider (IdP), the IdP first queries Workbench to check for an existing user via username. Workbench will match the username provided by the IdP to the `user_name` field in the database.
@@ -26,7 +26,7 @@ Depending on the settings in the IdP, local user passwords may also be modified.
 
 ## Transfering local users
 
-If you have users who were provisioned locally, you can transfer them to Workbench user provisioning.
+If you have users provisioned locally, then you can transfer them to Workbench user provisioning.
 
 To transfer local users to Workbench user provisioning:
 
