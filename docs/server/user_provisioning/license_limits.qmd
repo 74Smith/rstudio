@@ -12,7 +12,7 @@ When a user successfully logs in for the first time, they will be considered act
 
 ## Existing local users
 
-Existing users transferred from a local authentication system retain their locked status within Workbench. See this guide's [Transferring existing users](./migrating_existing_users.qmd) section for more information.
+Existing users transferred from a local authentication system retain their locked status within Workbench. See this guide's [Transferring existing users](./transferring_existing_users.qmd) section for more information.
 
 ## Locking and unlocking users
 
