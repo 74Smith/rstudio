@@ -651,7 +651,7 @@ Error handleOnLaunchError(const http::Response& response)
                       "session-management.html#troubleshooting",
                       ERROR_LOCATION);
 
-      genericError.addProperty("RawLauncherErrorResponse", response.body());
+      genericError.addProperty("generic launcher error", true);
       return genericError;
    }
 }
