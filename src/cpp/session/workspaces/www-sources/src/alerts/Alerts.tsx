@@ -141,11 +141,21 @@ function Alert({
               <button
                 className={ `alert-details-button ${expanded ? 'expanded' : ''}` }
                 onClick={ () => { setExpanded(!expanded); } }
+                aria-controls={ `details-${hash}` }
+                aria-expanded={ expanded }
               >
                 { expanded ? 'Hide' : 'Show' } Details
               </button>
-              <div className={ `alert-details ${expanded ? 'expanded' : ''}` }>
-                <div className="alert-details-content">{ details }</div>
+              <div 
+                className={ `alert-details ${expanded ? 'expanded' : ''}` }
+                aria-hidden={ !expanded }
+              >
+                <div  
+                  id={ `details-${hash}` } 
+                  className="alert-details-content"
+                >
+                  { details }
+                </div>
               </div>
             </>
             :
