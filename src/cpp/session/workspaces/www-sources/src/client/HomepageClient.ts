@@ -1748,26 +1748,6 @@ export default class HomepageClient extends EventTarget {
     this.dispatchEvent(new DeleteSessionDirectoryEvent(sessionId));
   }
 
-  /**
-   * Given a launch error, attempt to extract a user-friendly error.
-   */
-  private getErrorMessage(error: ILaunchError): string {
-    // tslint:disable:no-string-literal
-    const properties = error.properties;
-    const description = properties['description'];
-    const details = properties['details'];
-    const message = error.error.message || error.message || '';
-
-    let result = message;
-    if (typeof description === 'string') {
-      result = `${message}: ${description}`;
-    }
-    if (typeof details === 'string') {
-      result += `\ndetails: ${details}`;
-    }
-    return result;
-  }
-
   private scheduleStatusStream(): boolean {
     if (this.statusStreamScheduled)
       return true;
