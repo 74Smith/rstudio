@@ -1905,7 +1905,7 @@ export default class HomepageClient extends EventTarget {
 }
 
 export class OfflineModel extends HomepageClient {
-  modelData: IModel
+  modelData: IModel;
 
   constructor(urlPrefix: string, model: IModel) {
     super(urlPrefix);
