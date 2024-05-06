@@ -15,13 +15,13 @@
 
 /* tslint:disable:no-reference */
 
-import { IRecentProject, ISession } from '../client/Interface';
+import { IRecentProject, ISession, ILaunchError } from '../client/Interface';
 import React from 'react';
 import DisplayModel from '../client/DisplayModel';
 import HomepageClient from '../client/HomepageClient';
 import Modal, { IModalProps } from '../comps/Modal';
 import SessionLauncher from '../client/SessionLauncher';
-import { error as alertError } from '../alerts/Alerts';
+import alert from '../alerts/Alerts';
 
 import './LaunchModal.css';
 import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from '../client/Launcher';
@@ -238,7 +238,19 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         await sessionLauncher.relaunch(this.session, this.props.forceNav);
       }
     } catch (err) {
-      alertError('Session Launcher Error:', (err as Error).message);
+      const error = err as ILaunchError;
+      const properties = error.properties;
+      // 'generic' means that the launcher could not parse the error, so "details" will contain new information.
+      // Otherwise, the information in "details" will be already formatted and placed in "description"
+      const { details, description, 'generic launcher error': generic } = properties;
+      const message = error.error.message || error.message || '';
+
+      alert({
+        type: 'error',
+        title: 'Session Launch Error',
+        description: typeof description === 'string' ? `${message}: ${description}` : message,
+        details: generic ? details : undefined
+      });
     }
 
     // clear state for next launch

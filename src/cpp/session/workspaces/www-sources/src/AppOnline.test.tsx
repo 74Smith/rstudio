@@ -23,9 +23,10 @@ import { LoadModelEvent, ServerDisconnectEvent } from './client/Events';
 import { createJob, createLaunchSpec, createSession, parseSessionUrl, randHex } from './client/DataFactories';
 import 'isomorphic-fetch';
 import { MockServerParams } from './client/MockServer';
-import { IModel } from './client/Interface';
+import { IModel, ILaunchError } from './client/Interface';
 import userEvent from '@testing-library/user-event';
 import { AUTO_JOIN_TRAN_DELAY } from './client/Timing';
+import alert from './alerts/Alerts';
 
 import { navigate } from './client/Navigation';
 import { RStudio } from './client/Workbenches';
@@ -156,6 +157,88 @@ test('hide auto-join indicator on session start failure', async () => {
 
   expect(client.isSessionPendingAutoJoin(mockServer.model.sessions[0].id)).toBe(false);
   expect(output.container.querySelector('.auto-join-indicator.visible')).toBeNull();
+
+});
+
+test('launcher protocol failure with generic error and details drop-down in the alert', async () => {
+  const mockServer = newServer({ launchDelay: 0.5, operationDelay: 0.5 });
+  mockServer.onLaunchSession = () => {
+    return false;
+  };
+
+  mockServer.removeHandler('launch session');
+  mockServer.addHandler('launch session', /job_launcher_rpc\/launch_session/, (_url, _req, res) => {
+    return new Promise(resolve => {
+      res.on('close', () => {
+        res.destroy();
+        resolve();
+      });
+
+      res.writeHead(200);
+      res.end(JSON.stringify({
+        'error': {
+          'code': 100,
+          'message': 'Error occurred while executing method',
+          'error': {
+            'code': 22,
+            'category': 'system',
+            'message': 'Invalid argument',
+            'location': ''
+          },
+          'properties': {
+            'description': 'There was an error',
+            'generic launcher error': '1',
+            'details': 'Invalid launcher response: more details here',
+            'http status code': '400'
+          }
+        }
+      }));
+    });
+  });
+
+  mockServer.moveHandler('fallback');
+
+  const port = PORT++;
+  const prefix = `http://localhost:${port}`;
+  await mockServer.setPort(port, true);
+
+  const client = newClient(prefix, undefined, prefix);
+  const output = render(<App client={ client } page="home" resumeSession="" projectId=""/>);
+
+  const newSession = await client.newSessionUrl({
+    launch_parameters: createLaunchSpec(),
+    project_id: '',
+    workbench: '',
+    working_directory: '~'
+  }, () => { /* do nothing */ });
+
+  // launchSession with auto-join
+  let error: ILaunchError | undefined;
+  await act(async () => {
+    try {
+      await client.launchSession({
+        ...newSession
+      }, createLaunchSpec(), 'k8s', RStudio, false);
+    } catch (err) {
+      error = err as ILaunchError;
+    }
+  });
+
+  expect(error).toBeDefined();
+  expect(error?.properties['generic launcher error']).toBe('1');
+
+  let hash = '';
+  act(() => {
+    if (!error) { throw Error('Expected error'); }
+    hash = alert({
+      type: 'error',
+      title: 'Session Launch Error',
+      description: error.properties.description,
+      details:  error.properties.details
+    });
+  });
+  
+  expect(output.container.querySelector(`#details-${hash}`)).toBeDefined();
 
 });
 
