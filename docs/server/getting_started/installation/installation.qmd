@@ -46,10 +46,8 @@ These instructions describe how to install Workbench on a Linux server.
 
 ## Step 2. Download and install {#download-and-install}
 
-:::{.callout-warning}
-## Multiple load-balanced instances of Workbench
-If you have multiple load-balanced instances of Workbench, a Postgres metadata database is required to upgrade to **version 1.4 or greater**. If you attempt to install/upgrade to version 1.4 or greater and do not have a Postgres metadata database configured, Workbench will not start. [Contact support](https://posit.co/support/) for assistance.
-<br><br>Additionally, Posit switched to a [calendar-based versioning scheme](https://posit.co/blog/calendar-versioning-for-commercial-rstudio-products/); all semantic versions were released prior to all calendar-based Workbench versions. For example, version 2021.09.1 is greater than version 1.4.
+:::{.callout-note}
+Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
 :::
 
 - Download and install Workbench version {{< var version >}}:
@@ -65,12 +63,6 @@ $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ###### RHEL 8
 ```bash
 $ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-```
-
-###### RHEL/CentOS 7 / Amazon Linux 2
-```bash
-$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 

@@ -57,7 +57,7 @@ Once your application is created in Microsoft Entra, you can configure the Micro
 1. Scroll to the **Attribute Mappings** section. Review the attributes that are synchronized from Microsoft Entra ID to your application. Ensure that the `userPrincipalName` attribute from Microsoft Entra ID is mapped to the `userName` attribute in your application.
    ![](./images/user-prov/azure-attribute-mapping-username.png){fig-alt="Screenshot of the Attribute Mapping blade with the userPrincipalName attribute from Microsoft Entra ID mapped to the userName attribute in your application."}
 
-1. Optionally, scroll to the bottom of the page and select **Show advanced options**. You can add custom extension attributes supported by Workbench here. See the [Adding Workbench attributes to identity providers](./configuration.qmd#adding-workbench-attributes-to-identity-providers) section for more information.
+1. Optionally, scroll to the bottom of the page and select **Show advanced options**. You can add custom extension attributes supported by Workbench here. See the [Adding Workbench attributes to identity providers](./configuration.qmd#custom-workbench-attributes-in-idp) section for more information.
    ![](./images/user-prov/azure-attribute-mapping-advanced.png){fig-alt="Screenshot of the Attribute Mapping blade with the Show advanced options check box selected."}
 
 1. Click **Save** to save the attribute mapping.

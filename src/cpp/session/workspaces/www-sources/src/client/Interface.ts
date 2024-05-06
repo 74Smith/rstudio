@@ -284,3 +284,14 @@ export interface IModel {
   workbenches: string[];
   error?: string;
 }
+
+interface IErrorProperties {
+  [propertyName: string]: string
+}
+
+export interface ILaunchError {
+  code: string
+  message: string
+  error: ILaunchError
+  properties: IErrorProperties
+}

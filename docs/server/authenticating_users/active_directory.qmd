@@ -46,7 +46,7 @@ You should also have Workbench installed with the default configuration that use
 
 ## Join AD domain
 
-The steps outlined below are examples of how to join an Active Directory domain in RHEL/CentOS and Ubuntu operating systems. Additionally, the steps should be similar for other versions of RHEL/CentOS and Ubuntu but may not be identical.
+The steps outlined below are examples of how to join an Active Directory domain in RHEL and Ubuntu operating systems. Additionally, the steps should be similar for other versions of RHEL and Ubuntu but may not be identical.
 
 Posit Workbench supports more operating systems than shown in the examples below. For a full list, visit the [Posit Platform Support page](https://posit.co/about/platform-support/). 
 
@@ -54,14 +54,7 @@ Posit Workbench supports more operating systems than shown in the examples below
 - Install the LDAP client system dependencies for your Linux distribution:
 
   ::: panel-tabset
-  ## RHEL/CentOS 7
-
-  ``` bash
-  $ sudo yum install realmd oddjob oddjob-mkhomedir sssd adcli samba-common \
-      samba-common-tools krb5-workstation openldap-clients policycoreutils-python
-  ```
-
-  ## RHEL/CentOS 8
+  ## RHEL 8
 
   ``` bash
   $ sudo yum install samba-common-tools realmd oddjob oddjob-mkhomedir \
