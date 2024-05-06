@@ -40,6 +40,9 @@ constexpr const char* kEditorRStudio = "rstudio-pro";
 constexpr const char* kEditorJupyter = "jupyter";
 constexpr const char* kEditorVSCode = "vscode";
 
+constexpr const char* kJobTypeR = "r";
+constexpr const char* kJobTypePython = "python";
+
 void handle(const core::http::Request& request, core::http::Response* pResponse);
 
 boost::shared_ptr<prometheus::Registry> registry();
@@ -64,6 +67,8 @@ void sessionExit(const std::string& editor, const std::string& state,
                  boost::posix_time::time_duration duration);
 
 void setActiveUserSessionCount(int count);
+
+void workbenchJobLaunch(const std::string& jobType);
 
 core::Error initialize();
 

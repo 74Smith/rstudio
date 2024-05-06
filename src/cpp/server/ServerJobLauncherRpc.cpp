@@ -59,6 +59,7 @@
 #include "ServerJobLauncherParams.hpp"
 #include "ServerPAMAuthOverlay.hpp"
 #include "ServerRVersions.hpp"
+#include "ServerMetrics.hpp"
 
 #define kRpcLauncherSessionBaseUri  "job_launcher_session_rpc"
 
@@ -1587,6 +1588,19 @@ void submitJob(const std::string& username,
          onError(systemError(boost::system::errc::protocol_error, ERROR_LOCATION));
          return;
       }
+
+      // Note: we can't use hasTag() here because the tags include the name of
+      // the script, when present.
+      std::string jobType = metrics::kJobTypePython;
+      for (const auto& it : pJob->tags)
+      {
+         if (it.find("rstudio-r-script-job") == 0 || it == "rstudio-r-code-job")
+         {
+            jobType = metrics::kJobTypeR;
+            break;
+         }
+      }
+      metrics::workbenchJobLaunch(jobType);
 
       json::JsonRpcResponse response;
       response.setField("job", pJob->toJson());

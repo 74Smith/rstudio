@@ -153,6 +153,7 @@ prometheus::Family<prometheus::Histogram>* s_pSessionStartTime;
 prometheus::Family<prometheus::Histogram>* s_pSessionStartConnectTime;
 prometheus::Family<prometheus::Histogram>* s_pSessionDuration;
 prometheus::Gauge* s_pActiveUserSessions;
+prometheus::Family<prometheus::Counter>* s_pJobsLaunched;
 
 } // anonymous namespace
 
@@ -285,6 +286,20 @@ void setActiveUserSessionCount(int count)
       s_pActiveUserSessions->Set((double) count);
 }
 
+void workbenchJobLaunch(const std::string& jobType)
+{
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Monitoring, false))
+      return;
+
+   if (jobType.empty())
+      return;
+
+   prometheus::Labels labels = {
+      {"type", jobType}
+   };
+   s_pJobsLaunched->Add(labels).Increment();
+}
+
 boost::shared_ptr<core::http::AsyncServerStatsProvider> statsProvider()
 {
    if (!s_pHttpStatsProvider)
@@ -354,6 +369,11 @@ core::Error initialize()
       .Help("Number of active user login sessions from this server.")
       .Register(*registry())
       .Add({}));
+
+   s_pJobsLaunched = &(prometheus::BuildCounter()
+         .Name(prefix() + "jobs_launched_total")
+         .Help("Cumulative Workbench jobs launched from this server.")
+         .Register(*registry()));
 
    uri_handlers::addBlocking("/metrics", metrics::handle);
 
