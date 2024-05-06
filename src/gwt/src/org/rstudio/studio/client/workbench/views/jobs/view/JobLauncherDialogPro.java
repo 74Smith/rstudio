@@ -20,6 +20,7 @@ import com.google.gwt.safehtml.shared.SafeHtmlBuilder;
 
 import org.rstudio.core.client.widget.VerticalFlexPanel;
 import org.rstudio.core.client.ElementIds;
+import org.rstudio.core.client.JSON;
 import org.rstudio.core.client.SessionServer;
 import org.rstudio.core.client.SessionServerPathMapping;
 import org.rstudio.core.client.StringUtil;
@@ -35,6 +36,8 @@ import org.rstudio.studio.client.launcher.model.Container;
 import org.rstudio.studio.client.launcher.model.EnvironmentValue;
 import org.rstudio.studio.client.launcher.model.LaunchSpec;
 import org.rstudio.studio.client.launcher.model.LauncherJob;
+import org.rstudio.studio.client.workbench.model.SessionInfo;
+import org.rstudio.studio.client.workbench.views.jobs.model.LaunchProfile;
 
 import com.google.gwt.user.client.ui.SimplePanel;
 import com.google.gwt.user.client.ui.Widget;
@@ -191,6 +194,10 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
    @Override
    protected LauncherJob collectInput()
    {
+      // Either code or a non-empty script is required to launch a job.
+      if (code_ == null && envControls_.scriptPath().isEmpty())
+         return null;
+
       // build up launcher job definition based on UI selections
       boolean transformPaths = sessionServer_ != null &&
             sessionServer_.getAllowPathMapping() &&
@@ -233,6 +240,82 @@ public class JobLauncherDialogPro extends ModalDialog<LauncherJob>
       {
          workingDir = transformPath(workingDir, sessionServer_.getPathMappings());
       }
+
+      // Use the new supervisor binary for scripts if enabled.
+      SessionInfo sessionInfo = RStudioGinjector.INSTANCE.getSession()
+         .getSessionInfo();
+      if (sessionInfo.getJobSupervisorEnabled())
+      {
+         jobSpec.exe = "/usr/lib/rstudio-server/bin/pwb-supervisor";
+
+         ArrayList<String> args = new ArrayList<String>();
+         args.add("--forward-environment=1");
+         args.add("--working-dir");
+         args.add(workingDir);
+
+         if (envControls_.shareCredentials())
+         {
+            if (!sessionInfo.getAwsRoleArn().isEmpty())
+            {
+               args.add("--aws-role-arn");
+               args.add(sessionInfo.getAwsRoleArn());
+               args.add("--aws-role-session-name");
+               args.add(sessionInfo.getAwsRoleSessionName());
+            }
+            if (!sessionInfo.getSnowflakeRole().isEmpty())
+            {
+               args.add("--snowflake-role");
+               args.add(sessionInfo.getSnowflakeRole());
+               args.add("--snowflake-account");
+               args.add(sessionInfo.getSnowflakeAccount());
+            }
+            if (!sessionInfo.getDatabricksInstance().isEmpty())
+            {
+               args.add("--databricks-instance");
+               args.add(sessionInfo.getDatabricksInstance());
+            }
+         }
+
+         jobSpec.args = args.toArray(new String[0]);
+
+         LaunchProfile profile = LaunchProfile.create(
+            user_, LaunchProfile.LaunchProfileKind.R_SCRIPT);
+
+         if (!StringUtil.isNullOrEmpty(rVersion.getRHome()))
+         {
+            profile.executablePath = rVersion.getRHome() + "/bin/R";
+         }
+         else
+         {
+            profile.executablePath = "R";
+         }
+
+         if (code_ == null)
+         {
+            String scriptPath = envControls_.scriptPath();
+            if (transformPaths)
+            {
+               scriptPath = transformPath(scriptPath, sessionServer_.getPathMappings());
+            }
+
+            profile.config.args = new String[]{
+               "--slave", "--no-save", "--no-restore", "-f", scriptPath,
+            };
+            jobSpec.tags = new String[] {"rstudio-r-script-job:" + scriptPath};
+         }
+         else
+         {
+            profile.config.args = new String[]{
+               "--slave", "--no-save", "--no-restore",
+            };
+            profile.config.stdInput = code_;
+            jobSpec.tags = new String[] {"rstudio-r-code-job"};
+         }
+
+         jobSpec.stdin = JSON.stringify(profile);
+         return jobSpec;
+      }
+
       String rCommand = getLaunchRCommand(workingDir, rVersion);
 
       if (code_ == null)

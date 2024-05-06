@@ -207,7 +207,7 @@ pipeline {
                     catchError(buildResult: null, stageResult: 'FAILURE') {
                       dir ("package/linux/build-${FLAVOR}-${type}") {
                         script {
-                          utils.runCheckCmd("ninja workbench-user-service-test", "Go Unit Tests", STAGE_NODE_URL)
+                          utils.runCheckCmd("ninja go-test", "Go Unit Tests", STAGE_NODE_URL)
                         }
                       }
                     }

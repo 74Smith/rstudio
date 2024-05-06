@@ -43,6 +43,7 @@
 #define kSessionProxyEnabled                "session-proxy-enabled"
 #define kSessionProxyPort                   "session-proxy-port"
 #define kLauncherAvailable                  "launcher-available"
+#define kManagedCredentialsInJobsEnabled    "managed-credentials-in-jobs-enabled"
 #define kSessionSslCertOption               "cert"
 #define kSessionSslCertKeyOption            "cert-key"
 #define kDatabricksEnabled                  "databricks-enabled"

@@ -18,9 +18,6 @@ project(USER_SERVICE)
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/../../../cmake/globals.cmake")
 
-# defines GO and GO_PATH
-include("${CMAKE_CURRENT_LIST_DIR}/../CMakeGoTools.txt")
-
 # ensure go is on the path
 set(MODIFIED_PATH "${GO_PATH}:$ENV{PATH}")
 set(USER_SERVICE_NAME workbench-user-service)
@@ -56,6 +53,7 @@ add_custom_target(${USER_SERVICE_NAME}-test
       COMMAND ${GO} test -v ./...
       WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
       )
+add_dependencies(go-test ${USER_SERVICE_NAME}-test)
 
 add_custom_target(${USER_SERVICE_NAME}-bench
       COMMAND ${GO} test -v -p 1 ./... -check.bmem -check.b

@@ -14,10 +14,15 @@
 
       .header {
          font-weight: bold;
+         margin-top: 5px;
       }
 
       .ltgrey {
          color: hsl(0deg, 10%, 50%);
+      }
+
+      .check {
+         display: block;
       }
    </ui:style>
    <g:VerticalPanel styleName="{style.outer}" width="350px">
@@ -27,5 +32,14 @@
       <g:Label styleName="{style.ltgrey}" ui:field="rVersionWarning_"></g:Label>
       <ra:RVersionSelectWidget styleName="{style.spaced}" ui:field="rVersion_"></ra:RVersionSelectWidget>
       <rw:TextBoxWithButton ui:field="rHome_"></rw:TextBoxWithButton>
+      <g:Label styleName="{style.header}" text="Managed Credentials"
+               ui:field="credentialsHeader_">
+        <ui:attribute name="text" key="credentialsHeaderText"/>
+      </g:Label>
+      <g:CheckBox styleName="gwt-CheckBox {style.check} {style.spaced}"
+                  text="Share Workbench-managed credentials with this job"
+                  ui:field="shareCredentials_">
+        <ui:attribute name="text" key="shareCredentialsText"/>
+      </g:CheckBox>
    </g:VerticalPanel>
 </ui:UiBinder>

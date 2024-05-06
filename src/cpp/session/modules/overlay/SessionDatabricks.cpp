@@ -65,6 +65,7 @@ void onSessionInfo(json::Object* pSessionInfo)
 {
    json::Object& sessionInfo = *pSessionInfo;
    sessionInfo["databricks_enabled"] = databricksEnabled();
+   sessionInfo["databricks_instance"] = s_databricksHost;
    std::lock_guard<std::mutex> guard(s_mutex);
    sessionInfo["databricks_authenticated"] = !s_token.empty() && !s_databricksHost.empty();
 }

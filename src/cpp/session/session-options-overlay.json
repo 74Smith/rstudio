@@ -134,6 +134,13 @@
             "defaultValue": false,
             "isHidden": true,
             "description": "Indicates whether or not the Launcher is available to the session."
+         },
+         {
+            "name": {"constant": "kManagedCredentialsInJobsEnabled", "value": "managed-credentials-in-jobs-enabled"},
+            "type": "bool",
+            "defaultValue": false,
+            "isHidden": true,
+            "description": "Enables sharing Workbench-managed credentials with Workbench jobs launched from RStudio Pro."
          }
       ],
       "www": [
