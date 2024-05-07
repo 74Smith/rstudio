@@ -329,30 +329,167 @@ def rebuildCheck() {
   }
 }
 
-boolean postReviewCheck(String name, String status, String title, String summary, String content) {
+checks = [:]
+
+boolean postReviewCheck(Map args) {
   if (!env.GIT_BRANCH) { return false }
   if (!env.GIT_BRANCH.startsWith('PR-')) { return false }
+
+  def title
+  if (args.title) {
+    title = args.title
+  } else {
+    return false
+  }
+  
+  def check = checks.get(title)
+  if (!check) {
+    def name = title.toLowerCase().replaceAll(' ', '-')
+    check = [
+      title: title,
+      name: name,
+      status: 'queued',
+      summary: '',
+      details: '',
+    ]
+    checks.put(title, check)
+  }
+
+  if (args.status) {
+    check.status = args.status
+  }
+  if (args.summary) {
+    check.summary = args.summary
+  }
+  if (args.details) {
+    check.details = args.details
+  }
 
   pullId = env.GIT_BRANCH.replaceAll("^PR-", "")
   ownerAndRepo = env.GIT_URL.replaceAll('^https://github.com[/:]', '').replaceAll('.git$', '')
   prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 
-  // have to escape single quotes as well
-  // it's very cursed
-  strippedQuotes = content.trim().replaceAll('^"', '').replaceAll('"$', '').replaceAll("'", $/'"'"'/$)
-  output = $/{"title": "${title}", "summary": "${summary}", "text": "${strippedQuotes}"}/$
-  payload = $/{"conclusion": "${status}", "output": ${output}, "name": "${name}", "head_sha": "${GIT_COMMIT}"}/$
+  // json-ify the details, need to escape quotes and newlines
+  // stripped = check.details.trim()
 
-  sh 'curl -L ' +
-    '-X POST ' +
-    '-H "Accept: application/vnd.github+json" ' +
-    '-H "Authorization: token ${GITHUB_LOGIN_PSW}" ' +
-    '-H "X-GitHub-Api-Version: 2022-11-28" ' +
-    '-H "Content-Type: application/json" ' +
-    "-d '${payload}' " +
-    "${prApiUrl}"
+  //   .replaceAll(/\n/, "\\\\n")
+  //   .replaceAll(/\r/, "\\\\r")
+  //   .replaceAll(/\t/, "\\\\t")
+  text = check.details.trim()
+    .replaceAll('^"', '')
+    .replaceAll('"$', '')
+    .replaceAll("'", "\\'")
+    .replaceAll("\"", "\\\"")
+    .replaceAll(/\R/, "\\\n")
+    .replaceAll(/\\n/, "\\\n")
+  
+  // add ``` around the text if it's not empty
+  if (text) {
+    text = "```bash\n${text}\n```"
+  }
+  output = [
+    "title": check.title,
+    "summary": check.summary,
+    "text": "${text}",
+  ]
+  def statusField = 'status'
+  switch(check.status) {
+    case 'queued':
+      statusField = 'status'
+      break
+    case 'in_progress':
+      statusField = 'status'
+      break
+    case 'action_required':
+      statusField = 'conclusion'
+      break
+    case 'cancelled':
+      statusField = 'conclusion'
+      break
+    case 'failure':
+      statusField = 'conclusion'
+      break
+    case 'neutral':
+      statusField = 'conclusion'
+      break
+    case 'success':
+      statusField = 'conclusion'
+      break
+    case 'skipped':
+      statusField = 'conclusion'
+      break
+    case 'timed_out':
+      statusField = 'conclusion'
+      break
+  }
+  payloadDict = [
+    "${statusField}": check.status,
+    "output": output,
+    "name": check.name,
+    "head_sha": GIT_COMMIT
+  ]
+  payload = writeJSON(json: payloadDict, returnText: true)
+  writeJSON(json: payloadDict, file: "${check.name}.json")
+
+  // archive the file
+  archiveArtifacts "${check.name}.json"
+
+  def response = httpRequest(
+    url: prApiUrl,
+    httpMode: 'POST',
+    requestBody: payload,
+    customHeaders: [
+      [name: "Authorization", value: 'token ' + GITHUB_LOGIN_PSW, maskValue: true],
+      [name: 'X-GitHub-Api-Version', value: '2022-11-28'],
+      [name: 'Accept', value: 'application/vnd.github+json'],
+    ]
+  )
+
+  checks[title] = check
 
   return true
+}
+
+def runCmd(String cmd) {
+  def out
+  def returnCode = 0
+  def tempOutfile = "/tmp/${UUID.randomUUID()}"
+  returnCode = sh(
+    returnStatus: true,
+    script: "${cmd} > ${tempOutfile} 2>&1"
+  )
+  out = sh(returnStdout: true, script: "cat ${tempOutfile}")
+  sh "cat ${tempOutfile}"
+  sh "rm ${tempOutfile}"
+  return [returnCode, out]
+}
+
+def getStageUrl(String stageDisplayName) {
+    buildUrl = env.BUILD_URL
+
+    // construct the URL to retrieve the node's json using the Jenkins API and stageDisplayName
+    nodeRequestUrl = "${buildUrl}api/json?tree="+ URLEncoder.encode("actions[parameters[name,value],nodes[displayName,id]]", "UTF-8")
+
+    jsonText = sh(
+      returnStdout: true, 
+      script: 'curl -u $JENKINS_CREDENTIALS -H "Content-Type: application/json" -H "Accept: application/json"' + " ${nodeRequestUrl}"
+    )
+    json = readJSON(text: jsonText)
+
+    nodes = json.actions.find { it._class == 'org.jenkinsci.plugins.workflow.job.views.FlowGraphAction' }?.nodes
+
+    if (nodes) {
+      // first we check if the step is the start of a parallel branch
+      nodeId = nodes.find { it.displayName == "Branch: ${stageDisplayName}" }?.id
+      if (!nodeId) {
+        nodeId = nodes.find { it.displayName == stageDisplayName }?.id
+      }
+    }
+    if (!nodeId) {
+      // if we didn't couldn't find the right node, just link to the build
+      return buildUrl
+    }
+    return "${buildUrl}pipeline-console/?selected-node=${nodeId}"
 }
 
 return this
