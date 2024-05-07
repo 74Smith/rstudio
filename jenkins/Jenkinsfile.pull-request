@@ -85,6 +85,13 @@ pipeline {
       }
     }
 
+    stage('Detect Secrets')
+    {
+      steps {
+        sh "docker compose -f ./git_hooks/secrets/docker-compose.yml run --rm run-detect-secrets run-hooks-all"
+      }
+    }
+
     stage('Build') {
       when {
         expression {
