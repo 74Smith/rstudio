@@ -1,0 +1,105 @@
+---
+title: "Integrate Workbench with Snowflake"
+---
+
+{{< include /_preview_text.qmd >}}
+
+{{< tier Workbench >}} | {{< tier Enhanced >}}
+
+These instructions describe how to configure the Snowflake integration in Posit Workbench.
+
+### Advantages of Workbench's integration for Snowflake
+
+Workbench has a native integration for [Snowflake](https://www.snowflake.com/) that includes support for managed Snowflake OAuth credentials.
+
+The Snowflake integration allows end users to sign into a Snowflake account from the home page and, using their existing identity, be immediately granted access to data and warehouses.
+
+Workbench-managed credentials have several security and usability advantages over user-managed credentials, and we recommend them whenever possible:
+
+- Users arrive in a session to find that most official Snowflake SDKs and database drivers for Python and R work without needing a separate step to configure default credentials.
+- Users do not need to use their personal Snowflake password to have individually-scoped permissions.
+- Administrators can grant or revoke granular permissions for individuals directly through their Snowflake account.
+
+### Requirements
+
+{{< include ../_snippets/rstudiopro-vscode-sessions.qmd >}}
+
+Before you begin, you must:
+
+- Ensure that end users are using HTTPS to access Workbench. For security reasons, web browsers do not allow the required OAuth flows to take place without HTTPS in place. For additional information, see the [Mozilla Developer - Secure contexts](https://developer.mozilla.org/en-US/docs/Web/Security/Secure_Contexts) documentation.
+- Enable the Job Launcher with the `launcher-session-callback-address` setting configured correctly. See the [Job Launcher](../job_launcher/job_launcher.qmd) section for more information.
+- Have a Snowflake administrator available to create a custom OAuth integration for Workbench.
+
+### Snowflake configuration {#snowflake-configuration}
+
+Workbench requires a dedicated OAuth client in your Snowflake account, which you can create with the `CREATE SECURITY INTEGRATION` command. For example:
+
+```{.sql filename="Snowflake Console"}
+-- See: https://docs.snowflake.com/en/sql-reference/sql/create-security-integration-oauth-snowflake
+CREATE OR REPLACE SECURITY INTEGRATION my_posit_workbench
+  TYPE = OAUTH
+  ENABLED = TRUE
+  OAUTH_CLIENT = CUSTOM
+  OAUTH_CLIENT_TYPE = 'PUBLIC'
+  OAUTH_ENFORCE_PKCE = TRUE
+  OAUTH_ISSUE_REFRESH_TOKENS = TRUE
+  -- Be sure to replace this with your actual Workbench URL.
+  OAUTH_REDIRECT_URI = 'https://<my-workbench-url>/oauth_redirect_callback'
+  COMMENT = 'Posit Workbench';
+```
+
+Once the integration has been created, you'll need to extract the client ID and secret using a query like the following:
+
+```{.sql filename="Snowflake Console"}
+SELECT system$show_oauth_client_secrets('MY_POSIT_WORKBENCH');
+```
+
+The output should be something like:
+
+```
+{"OAUTH_CLIENT_SECRET_2":"<client_secret>","OAUTH_CLIENT_SECRET":"<client_secret>","OAUTH_CLIENT_ID":"<client_id>"}
+```
+
+Record the client ID and either of the two secrets.
+
+Refer to Snowflake's own [Configure Snowflake OAuth for custom clients](https://docs.snowflake.com/en/user-guide/oauth-custom) documentation for additional details.
+
+### Workbench configuration
+
+Workbench-managed Snowflake credentials currently have no configuration file. Instead, set the following environment variables to your Snowflake account ID and the client ID and secret recorded above. For example:
+
+```bash
+SNOWFLAKE_ACCOUNT=zfsccal-my_organization
+SNOWFLAKE_CLIENT_ID=bCoqbnU3YiYiIiNsIkA=
+SNOWFLAKE_CLIENT_SECRET=Zk0qaDc0XjxhajpEMCVzeyA2ViVsZGM=
+```
+
+If you are using systemd, you can run `systemctl edit rstudio-server` and add the following line:
+
+```ini
+Environment=SNOWFLAKE_ACCOUNT=zfsccal-my_organization SNOWFLAKE_CLIENT_ID=bCoqbnU3YiYiIiNsIkA= SNOWFLAKE_CLIENT_SECRET=Zk0qaDc0XjxhajpEMCVzeyA2ViVsZGM=
+```
+
+Restart the Workbench service for the changes to take effect:
+
+```{.bash filename="Terminal"}
+$ sudo rstudio-server restart
+```
+
+Verify that the Snowflake configuration has been picked up correctly by logging into the homepage and clicking **New Session**.
+
+![Snowflake accounts in session launcher dialog](/images/databricks_session_launch.png)
+
+Workbench-managed credentials are refreshed automatically when sessions are actively using them.
+
+### Limitations
+
+The Snowflake integration is currently limited to authenticating with a user's default role, and no in-session role switching is possible. This also means that users that have `ACCOUNTADMIN`, `SECURITYADMIN`, or `ORGADMIN` as their default role can't sign in to Snowflake from Workbench at all, because these roles are restricted from OAuth integrations by default.
+
+For now, we suggest that users configure the role they would like to use within Workbench as their default role on the Snowflake side.
+
+### Troubleshooting
+
+- This integration relies on a properly-configured OAuth client to work. When encountering permissions errors during the Snowflake Sign-in flow from the home page, verify that the redirect URL is correct (and includes the schema) on the Snowflake side and that the client ID and client secret have been correctly copied from the Snowflake console. See the [Snowflake configuration](#snowflake-configuration) section above for more information.
+
+- End users who configure Snowflake-related environment variables or configuration files themselves for a session may override or interfere with Workbench-managed credentials. We suggest that users who need to manage their own credentials select the `None` option for the Snowflake account when launching sessions from the home page, which disables Workbench-managed credentials for that session.
