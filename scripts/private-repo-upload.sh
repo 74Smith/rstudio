@@ -31,41 +31,42 @@ AWS_S3_PREFIX="https://s3.amazonaws.com/rstudio-ide-build/"
 
 # RSTUDIO_SUFFIX and RSTUDIO_REPO shoud be the same length, and order
 # matters. The first lists the binary to download, and the second lists the
-# repo to upload to. For 2022.02.02, debian10, ubuntu18 and ubuntu20 use the same binary
-# which is why we download the bionic binary 3x in the first list, and then
-# upload it to 3 different repos in the second list.
+# repo to upload to. Ubuntu and debian use the same binary, so you might see
+# the same binary listed twice in RSTUDIO_SUFFIX
 #
-# This may need to be tweaked each release as we add/drop/change binary/OS support
+# This may need to be tweaked each release as we add/drop/change binary/OS
+# support. Since the jenkins job is a multi-branch pipeline, you can edit
+# this script directly in whichever branch you need to change.
 RSTUDIO_SUFFIX=(
   # OS Desktop
   "electron/focal/amd64/rstudio-$os_ver-amd64.deb" #debian10
   "electron/focal/amd64/rstudio-$os_ver-amd64.deb" #ubuntu20
-  "electron/jammy/amd64/rstudio-$os_ver-amd64.deb"
-  "electron/centos7/x86_64/rstudio-$os_ver-x86_64.rpm"
+  "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #debian12
+  "electron/jammy/amd64/rstudio-$os_ver-amd64.deb" #ubuntu22
   "electron/rhel8/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/rhel9/x86_64/rstudio-$os_ver-x86_64.rpm"
   "electron/opensuse15/x86_64/rstudio-$os_ver-x86_64.rpm"
   # OSS
   "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #debian10
   "server/focal/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu20
-  "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb"
-  "server/centos7/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
+  "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb" #debian12
+  "server/jammy/amd64/rstudio-server-$os_ver-amd64.deb" #ubuntu22
   "server/rhel8/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/rhel9/x86_64/rstudio-server-rhel-$os_ver-x86_64.rpm"
   "server/opensuse15/x86_64/rstudio-server-$os_ver-x86_64.rpm"
   # Desktop Pro
-  "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
-  "desktop/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu20
-  "desktop/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb"
-  "desktop/centos7/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  "desktop/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  "desktop/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
-  "desktop/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "electron/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian10
+  "electron/focal/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu20
+  "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #debian12
+  "electron/jammy/amd64/rstudio-pro-$pro_ver-amd64.deb" #ubuntu22
+  "electron/rhel8/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "electron/rhel9/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
+  "electron/opensuse15/x86_64/rstudio-pro-$pro_ver-x86_64.rpm"
   # Workbench
   "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian10
   "server/focal/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu20
-  "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb"
-  "server/centos7/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
+  "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb" #debian12
+  "server/jammy/amd64/rstudio-workbench-$pro_ver-amd64.deb" #ubuntu22
   "server/rhel8/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
   "server/rhel9/x86_64/rstudio-workbench-rhel-$pro_ver-x86_64.rpm"
   "server/opensuse15/x86_64/rstudio-workbench-$pro_ver-x86_64.rpm"
@@ -75,32 +76,32 @@ RSTUDIO_REPO=(
   # OS Desktop
   "rstudio/open/debian/buster"
   "rstudio/open/ubuntu/focal"
+  "rstudio/open/debian/bookworm"
   "rstudio/open/ubuntu/jammy"
-  "rstudio/open/el/7"
   "rstudio/open/el/8"
   "rstudio/open/el/9"
   "rstudio/open/opensuse/15.4"
   # OSS
   "rstudio/open/debian/buster"
   "rstudio/open/ubuntu/focal"
+  "rstudio/open/debian/bookworm"
   "rstudio/open/ubuntu/jammy"
-  "rstudio/open/el/7"
   "rstudio/open/el/8"
   "rstudio/open/el/9"
   "rstudio/open/opensuse/15.4"
   # Desktop Pro
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/focal"
+  "rstudio/pro/debian/bookworm"
   "rstudio/pro/ubuntu/jammy"
-  "rstudio/pro/el/7"
   "rstudio/pro/el/8"
   "rstudio/pro/el/9"
   "rstudio/pro/opensuse/15.4"
   # Workbench
   "rstudio/pro/debian/buster"
   "rstudio/pro/ubuntu/focal"
+  "rstudio/pro/debian/bookworm"
   "rstudio/pro/ubuntu/jammy"
-  "rstudio/pro/el/7"
   "rstudio/pro/el/8"
   "rstudio/pro/el/9"
   "rstudio/pro/opensuse/15.4"
