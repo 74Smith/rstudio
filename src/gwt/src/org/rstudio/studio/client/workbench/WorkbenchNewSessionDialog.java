@@ -217,14 +217,14 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
                workbenchContext_.getRVersionsInfo().getAvailableRVersions(),
                false,
                false,
-               false);
+               false,
+               false,
+               // Use the current version by default.
+               workbenchContext_.getRVersionsInfo().getRVersionSpec());
          rVersionSelector_.addStyleName(styles.versionSelectWidget());
 
          grid_.setWidget(2, 0, new FormLabel("R version:", rVersionSelector_.getListBox()));
          grid_.setWidget(2, 1, rVersionSelector_);
-
-         // set default R version
-         updateDefaultRVersion(true);
       }
       
       innerContainer.add(grid_);
@@ -352,7 +352,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
 
                // manage visibility of context UI
                manageContextUI();
-               updateDefaultRVersion(false);
+               updateDefaultRVersion();
             }
    };
 
@@ -388,7 +388,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
       }
    }
    
-   private void updateDefaultRVersion(boolean initial)
+   private void updateDefaultRVersion()
    {
       if (rVersionSelector_ == null)
          return;
@@ -398,49 +398,19 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
           (getDirectory().length()) > 0 &&
           rVersions.getRestoreProjectRVersion())
       {
-         // short circuit for initial default R version
-         // (since we already know it for projects based
-         // on the current R version)
-         if (initial)
-         {
-            // use current R version
-            rVersionSelector_.setRVersion(
-                RVersionSpec.create(rVersions.getRVersion(),
-                                    rVersions.getRVersionHome(),
-                                    rVersions.getRVersionLabel())
-            );  
-         }
-         else
-         {
-            // lookup version for this project
-            RStudioGinjector.INSTANCE.getServer().getProjectRVersion(
-               getDirectory(), new SimpleRequestCallback<RVersionSpec>() {
-                  @Override
-                  public void onResponseReceived(RVersionSpec rVersion)
+         // lookup version for this project
+         RStudioGinjector.INSTANCE.getServer().getProjectRVersion(
+            getDirectory(), new SimpleRequestCallback<RVersionSpec>() {
+               @Override
+               public void onResponseReceived(RVersionSpec rVersion)
+               {
+                  // use default if none found
+                  if (rVersion.getVersion().length() != 0)
                   {
-                     // use default if none found
-                     if (rVersion.getVersion().length() == 0)
-                     {
-                        rVersion = RVersionSpec.create(
-                              rVersions.getDefaultRVersion(),
-                              rVersions.getDefaultRVersionHome(),
-                              rVersions.getDefaultRVersionLabel());
-                     }
-                     
-                     // set the version
                      rVersionSelector_.setRVersion(rVersion);
                   }
-               });
-         }
-      }
-      else
-      {
-         // use default R version
-         rVersionSelector_.setRVersion(
-               RVersionSpec.create(rVersions.getDefaultRVersion(),
-                                   rVersions.getDefaultRVersionHome(),
-                                   rVersions.getDefaultRVersionLabel())
-         );
+               }
+            });
       }
    }
    
@@ -500,7 +470,7 @@ public class WorkbenchNewSessionDialog extends ModalDialog<WorkbenchNewSessionDi
                         if (input != null)
                         {
                            setText(input.getProjectFile().getParentPathString());
-                           updateDefaultRVersion(false);
+                           updateDefaultRVersion();
                         }
                      }
                       
