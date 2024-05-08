@@ -356,6 +356,7 @@ Error readLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
       {
          // no previous named users file exists - simply generate new metadata
          s_userListUid = core::system::generateUuid(false);
+         LOG_DEBUG_MESSAGE("Read license meta - set user list uid to " + s_userListUid);
 
          Query metadataQuery = connection->query("INSERT INTO licensed_users_metadata (uid) SELECT (:uid) "
                                                     "WHERE NOT EXISTS (SELECT uid FROM licensed_users_metadata)")
@@ -380,8 +381,12 @@ Error updateLicenseMetaData(const boost::unique_lock<boost::mutex>& lock,
          .withInput(newUid);
 
    Error error = connection->execute(query);
-   if (!error)
+   if (!error) 
+   {
       s_userListUid = newUid;
+      LOG_DEBUG_MESSAGE("Updated license meta - set user list uid to " + s_userListUid);
+      return Success();
+   }
 
    return error;
 }
@@ -846,6 +851,7 @@ bool isUserListCookieValid(const std::string& cookieValue)
 
    boost::unique_lock<boost::mutex> lock(s_mutex);
 
+   LOG_DEBUG_MESSAGE("Validating user-list-id cookie value " + cookieValue + " against " + s_userListUid);
    if (boost::starts_with(cookieValue, s_userListUid))
       return true;
 
@@ -869,6 +875,7 @@ bool isUserListCookieValid(const std::string& cookieValue)
       LOG_ERROR(error);
       return true;
    }
+   LOG_DEBUG_MESSAGE("Refreshed cached userListUid. Checking " + cookieValue + " against " + s_userListUid);
 
    return boost::starts_with(cookieValue, s_userListUid);
 }
