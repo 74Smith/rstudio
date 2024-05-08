@@ -508,12 +508,15 @@ bool updateActiveSessionFromJobStatus(r_util::ActiveSession& activeSession, cons
          }
       }
 
+      // Distinguish between jobs that finished gracefully (i.e. with normal
+      // exit codes or due to SIGTERM) from those that genuinely failed.
       std::string newState = kActivityStateFinished;
-      if (exitCode != 0)
+      if (exitCode != 0 && exitCode != 143)
       {
          if (!isRSession || !isRSessionSuccessCode(exitCode))
          {
-            LOG_DEBUG_MESSAGE("Job 'Finished' with error exitCode: " + std::to_string(exitCode));
+            LOG_DEBUG_MESSAGE("Job with status 'Finished' and exit code " +
+                              std::to_string(exitCode) + " marked as 'Failed'");
             newState = kActivityStateFailed;
          }
       }

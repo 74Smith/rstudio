@@ -890,9 +890,25 @@ void stopSession(bool killSession,
    error = launcherClient()->getSessionJob(sessionId, requestUsername, true, false,
     [=](const rstudio::job_launcher::impls::JobPtr& pJob)
     {
-      bool jobRunning = (pJob->status == rstudio::job_launcher::impls::Job::Status::Running);
+      using namespace rstudio::job_launcher;
 
-      if (jobRunning && !killSession)
+      // Jobs that haven't started yet we cancel, while those that have get a
+      // SIGKILL equivalent (if requested).
+      bool jobRunning = (pJob->status == impls::Job::Status::Running);
+      if (!jobRunning || killSession)
+      {
+         launcherClient()->commandJob(
+            pJob->id, requestUsername,
+            jobRunning ? client::JobOperationKill : client::JobOperationCancel,
+            onComplete, onError);
+         return;
+      }
+
+      // Otherwise we gracefully shut down the session. For RStudio Pro this
+      // means sending an "abort" RPC call; for others we use a SIGTERM
+      // equivalent.
+      if (!pJob->hasTag(kLauncherJupyterSessionTag) &&
+          !pJob->hasTag(kLauncherVSCodeSessionTag))
       {
          // send abort session RPC
          core::json::Array params;
@@ -914,11 +930,9 @@ void stopSession(bool killSession,
       }
       else
       {
-         std::string operation = (jobRunning ?
-                                     rstudio::job_launcher::client::JobOperationKill :
-                                     rstudio::job_launcher::client::JobOperationCancel);
-
-         launcherClient()->commandJob(pJob->id, requestUsername, operation, onComplete, onError);
+         launcherClient()->commandJob(pJob->id, requestUsername,
+                                      client::JobOperationStop, onComplete,
+                                      onError);
       }
     },
     [=](const Error& error)
