@@ -369,12 +369,6 @@ boolean postReviewCheck(Map args) {
   ownerAndRepo = env.GIT_URL.replaceAll('^https://github.com[/:]', '').replaceAll('.git$', '')
   prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
 
-  // json-ify the details, need to escape quotes and newlines
-  // stripped = check.details.trim()
-
-  //   .replaceAll(/\n/, "\\\\n")
-  //   .replaceAll(/\r/, "\\\\r")
-  //   .replaceAll(/\t/, "\\\\t")
   text = check.details.trim()
     .replaceAll('^"', '')
     .replaceAll('"$', '')
@@ -383,7 +377,6 @@ boolean postReviewCheck(Map args) {
     .replaceAll(/\R/, "\\\n")
     .replaceAll(/\\n/, "\\\n")
   
-  // add ``` around the text if it's not empty
   if (text) {
     text = "```bash\n${text}\n```"
   }
@@ -445,29 +438,91 @@ boolean postReviewCheck(Map args) {
     ]
   )
 
-  checks[title] = check
+  if (response.status == 201) {
+    checks[title] = check
+    return true
+  } else {
+    echo "Failed to post review check: ${response.status} ${response.content}"
+    return false
+  }
+}
 
-  return true
+def finishReviewChecks(String buildResult) {
+  for (check in checks.values()) {
+    if (buildResult == 'ABORTED') {
+      postReviewCheck([
+        title: check.title,
+        status: 'cancelled',
+        summary: 'Build was aborted',
+      ])
+    }
+    else {
+      if (check.status == 'in_progress') {
+        postReviewCheck([
+          title: check.title,
+          status: 'failure',
+        ])
+      }
+      else if (check.status == 'queued') {
+        postReviewCheck([
+          title: check.title,
+          status: 'skipped',
+        ])
+      }
+    }
+  }
 }
 
 def runCmd(String cmd) {
   def out
   def returnCode = 0
-  def tempOutfile = "/tmp/${UUID.randomUUID()}"
+  def tempOutfile = "${UUID.randomUUID()}"
   returnCode = sh(
     returnStatus: true,
-    script: "${cmd} > ${tempOutfile} 2>&1"
+    script: """
+      set +x
+      exitCode=0
+      res=\$(${cmd} 2>&1) || exitCode=\$? || true
+      echo "\$res"
+      echo "\$res" > ${tempOutfile}
+      exit \$exitCode
+      set -x
+      """
   )
-  out = sh(returnStdout: true, script: "cat ${tempOutfile}")
-  sh "cat ${tempOutfile}"
-  sh "rm ${tempOutfile}"
+  out = readFile(file: tempOutfile)
   return [returnCode, out]
 }
+
+def getResultsMarkdownLink(String name, String url) {
+  return "[View ${name} results in Jenkins :link:](${url})"
+}
+
+def runCheckCmd(String cmd, String checkName, String stageUrl, boolean hideDetails = false) {
+  postReviewCheck([
+    title: checkName,
+    status: 'in_progress',
+    summary: getResultsMarkdownLink(checkName, stageUrl),
+  ])
+
+  (exitCode, out) = runCmd(cmd)
+  success = exitCode == 0
+
+  status = success ? "success" : "failure"
+  text = hideDetails ? '' : out
+  postReviewCheck([
+    title: checkName,
+    status: status,
+    details: text,
+  ])
+  if (!success) {
+    sh "exit 1"
+  }
+}
+
 
 def getStageUrl(String stageDisplayName) {
     buildUrl = env.BUILD_URL
 
-    // construct the URL to retrieve the node's json using the Jenkins API and stageDisplayName
     nodeRequestUrl = "${buildUrl}api/json?tree="+ URLEncoder.encode("actions[parameters[name,value],nodes[displayName,id]]", "UTF-8")
 
     jsonText = sh(
@@ -479,7 +534,7 @@ def getStageUrl(String stageDisplayName) {
     nodes = json.actions.find { it._class == 'org.jenkinsci.plugins.workflow.job.views.FlowGraphAction' }?.nodes
 
     if (nodes) {
-      // first we check if the step is the start of a parallel branch
+      // If there is a branch node, use that to find construct a valid URL
       nodeId = nodes.find { it.displayName == "Branch: ${stageDisplayName}" }?.id
       if (!nodeId) {
         nodeId = nodes.find { it.displayName == stageDisplayName }?.id

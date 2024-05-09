@@ -22,7 +22,6 @@ pipeline {
     RSTUDIO_VERSION_FLOWER = ''
     IS_PRO = false
     BASE_IMAGE = ""
-    BUILD = false
   }
 
   stages {
@@ -59,18 +58,13 @@ pipeline {
         script {
           utils.postReviewCheck(title: "Snyk Code Scan")
           utils.postReviewCheck(title: "Detect Secrets")
-          utils.postReviewCheck(title: "Build Package")
-          utils.postReviewCheck(title: "GWT Unit Tests")
-          utils.postReviewCheck(title: "C++ Unit Tests")
-          utils.postReviewCheck(title: "Rust Unit Tests")
-          utils.postReviewCheck(title: "Go Unit Tests")
-          utils.postReviewCheck(title: "Homepage Tests")
         }
       }
     }
 
     stage("Build and Scan") {
       parallel {
+
         stage('Snyk Code Scan') {
           environment {
             SNYK_TOKEN = credentials('snyk-auth-token')
@@ -87,32 +81,41 @@ pipeline {
             }
           }
           steps {
-            sh "mkdir --parents ${TMP_SNYK_PATH}"
-            sh "for FILE in \$(git diff --name-only origin/${env.CHANGE_TARGET}...HEAD); do if [ -f \$FILE ]; then cp --parents \$FILE ${TMP_SNYK_PATH}; fi; done"
-            sh "for FILE in \$(git ls-files | grep '/.snyk'); do cp --parents \$FILE ${TMP_SNYK_PATH}; done"
-            script {
-              utils.postReviewCheck(
-                title: 'Snyk Code Scan',
-                status: 'in_progress',
-                summary: STAGE_NODE_URL,
-              )
-              (exitCode, text) = utils.runCmd("snyk code test ${TMP_SNYK_PATH}")
-              // - exit code 0: sucessful scan, no vulns identified in code
-              // - exit code 1: unsuccessful scan, code had vulns (real or false positive)
-              // - exit code 3: scan was not-applicable to files. This is typical for docs or NEWS commits
-              // 
-              // In the case of code 3, we don't want to post anything in order to avoid generating confusion
-              if (exitCode != 3) {
-                status = exitCode == 0 ? "success" : "failure"
-                text = !IS_PRO ? RUN_DISPLAY_URL : sh(returnStdout: true, script: "echo \"${text}\" | sed '/^Testing/d' | sed '/./,\$!d' | jq -Rs .")
+            catchError(buildResult: null, stageResult: 'FAILURE') {
+              sh "mkdir --parents ${TMP_SNYK_PATH}"
+              sh "for FILE in \$(git diff --name-only origin/${env.CHANGE_TARGET}...HEAD); do if [ -f \$FILE ]; then cp --parents \$FILE ${TMP_SNYK_PATH}; fi; done"
+              sh "for FILE in \$(git ls-files | grep '/.snyk'); do cp --parents \$FILE ${TMP_SNYK_PATH}; done"
+              script {
                 utils.postReviewCheck(
                   title: 'Snyk Code Scan',
-                  status: status,
-                  details: text,
+                  status: 'in_progress',
+                  summary: utils.getResultsMarkdownLink("Snyk Code Scan", STAGE_NODE_URL),
                 )
+                (exitCode, text) = utils.runCmd("snyk code test ${TMP_SNYK_PATH}")
+                // - exit code 0: sucessful scan, no vulns identified in code
+                // - exit code 1: unsuccessful scan, code had vulns (real or false positive)
+                // - exit code 3: scan was not-applicable to files. This is typical for docs or NEWS commits
+                // 
+                // In the case of code 3, we don't want to post anything in order to avoid generating confusion
+                if (exitCode != 3) {
+                  status = exitCode == 0 ? "success" : "failure"
+                  text = !IS_PRO ? RUN_DISPLAY_URL : sh(returnStdout: true, script: "echo \"${text}\" | sed '/^Testing/d' | sed '/./,\$!d' | jq -Rs .")
+                  utils.postReviewCheck(
+                    title: 'Snyk Code Scan',
+                    status: status,
+                    details: text,
+                  )
+                  if (status == "failure") {
+                    throw new Exception("Snyk Code Scan failed")
+                  }   
+                }
               }
             }
-            sh "rm -r ${TMP_SNYK_PATH}"
+          }
+          post {
+            always {
+              sh "rm -r ${TMP_SNYK_PATH}"
+            }
           }
         }
 
@@ -121,20 +124,10 @@ pipeline {
             STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
           }
           steps {
-            script {
-              utils.postReviewCheck(
-                title: 'Detect Secrets',
-                status: 'in_progress',
-                summary: STAGE_NODE_URL,
-              )
-              (exitCode, results) = utils.runCmd("docker compose -f ./git_hooks/secrets/docker-compose.yml run run-detect-secrets run-hook-all")
-              status = exitCode == 0 ? "success" : "failure"
-              text = !IS_PRO ? RUN_DISPLAY_URL : sh(returnStdout: true, script: "echo \"${results}\" | jq -Rs .")
-              utils.postReviewCheck(
-                title: 'Detect Secrets',
-                status: status,
-                details: text,
-              )
+            catchError(buildResult: null, stageResult: 'FAILURE') {
+              script {
+                utils.runCheckCmd("docker compose -f ./git_hooks/secrets/docker-compose.yml run run-detect-secrets run-hook-all", "Detect Secrets", STAGE_NODE_URL, false)         
+              }
             }
           }
         }
@@ -147,249 +140,21 @@ pipeline {
             }
           }
 
-          stages {
-            stage('Prepare Build Container') {
-              when {
-                anyOf {
-                  expression {
-                    return utils.hasChangesIn('docker/')
-                  }
-                  expression {
-                    return utils.hasChangesIn('dependencies/')
-                  }
-                }
-              }
-              steps {
-                // AWS is here for the S3 bucket that we use for sccache
-                withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
-                  pullBuildPush(
-                    image_name: 'jenkins/ide',
-                    image_tag: "${utils.getDockerTag()}",
-                    dockerfile: "docker/jenkins/Dockerfile.${OS}",
-                    build_arg_jenkins_uid: 'JENKINS_UID',
-                    build_arg_jenkins_gid: 'JENKINS_GID',
-                    builds_args: "--build-arg GITHUB_LOGIN=${GITHUB_LOGIN}",
-                    push: false)
-                }
-              }
-            }
-
-            stage('Build Package and Test') {
-              agent {
-                  docker {
-                    image "jenkins/ide:${utils.getDockerTag()}"
-                    registryCredentialsId 'ecr:us-east-1:aws-build-role'
-                    registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
-                    label "${utils.getLinuxAgentLabel(ARCH)}"
-                    reuseNode true
-                  }
-                }
-              environment {
-                STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
-              }
-              steps {
-                dir ("package/linux") {
-                  // AWS is here for the S3 bucket that we use for sccache
-                  withAWS(role: 'build', roleAccount: AWS_ACCOUNT_ID) {
-                    script {
-                      utils.postReviewCheck(
-                        title: 'Build Package',
-                        status: 'in_progress',
-                        summary: STAGE_NODE_URL,
-                      )
-                      // utils.postReviewCheck('build-package', 'in_progress', 'Build Package', 'Build Package in progress', 'Build Package in progress')
-                      // perform the compilation
-                      sh "SCCACHE_ENABLED=1 PACKAGE_OS=${OS} ./make-${FLAVOR.toLowerCase()}-package ${type} clean"
-                    }
-                  }
-                }
-              }
-              //Archive the build
-              post {
-                success {
-                  archiveArtifacts artifacts: "package/linux/build-${FLAVOR}-${TYPE}/rstudio-*.${TYPE.toLowerCase()}", fingerprint: true
-                  script {
-                    utils.postReviewCheck(
-                      title: 'Build Package',
-                      status: 'success',
-                      details: 'Package built successfully',
-                    )
-                  }
-                }
-                failure {
-                  script {
-                    utils.postReviewCheck(
-                      title: 'Build Package',
-                      status: 'failure',
-                      details: 'Package build failed',
-                    )
-                  }
-                }
-              }
-            }
+          steps {
+            build wait: true,
+                  job: "IDE/${env.JOB_URL.contains('Pro') ? 'Pro' : 'OS'}-Builds/pull-requests/pro-pull-request-build/${env.GIT_BRANCH}"
           }
         }
       }
     }
 
-    stage("Test") {
-      agent {
-        docker {
-          image "jenkins/ide:${utils.getDockerTag()}"
-          registryCredentialsId 'ecr:us-east-1:aws-build-role'
-          registryUrl 'https://263245908434.dkr.ecr.us-east-1.amazonaws.com'
-          label "${utils.getLinuxAgentLabel(ARCH)}"
-          reuseNode true
-        }
-      }
-      stages {
-        stage("Run Tests") {
-          parallel {
-            stage('Run GWT Unit Tests') {
-              environment {
-                STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
-              }
-              steps {
-                dir ("package/linux/build-${FLAVOR}-${TYPE}/src/gwt") {
-                  script {
-                    utils.postReviewCheck(
-                      title: 'GWT Unit Tests',
-                      status: 'in_progress',
-                      summary: STAGE_NODE_URL,
-                    )
-                    // attempt to run ant (gwt) unit tests
-                    (exitCode, out) = utils.runCmd("./gwt-unit-tests.sh")
-                    status = exitCode == 0 ? "success" : "failure"
-                    utils.postReviewCheck(
-                      title: 'GWT Unit Tests',
-                      status: status,
-                      details: out,
-                    )
-                  }
-                }
-              }
-            }
+  }
 
-            stage('Run C++ Unit Tests') {
-              environment {
-                STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
-              }
-              steps {
-                dir ("package/linux/build-${FLAVOR}-${type}/src/cpp") {
-                  script {
-                    utils.postReviewCheck(
-                      title: 'C++ Unit Tests',
-                      status: 'in_progress',
-                      summary: STAGE_NODE_URL,
-                    )
-                    // attempt to run cpp unit tests
-                    (exitCode, out) = utils.runCmd("./rstudio-tests")
-                    status = exitCode == 0 ? "success" : "failure"
-                    utils.postReviewCheck(
-                      title: 'C++ Unit Tests',
-                      status: status,
-                      details: out,
-                    )
-                  }
-                }
-              }
-            }
-
-            stage('Run Rust Unit Tests') {
-              environment {
-                STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
-              }
-              when { expression { return FLAVOR == 'Server' && IS_PRO } } 
-              steps {
-                dir ("package/linux/build-${FLAVOR}-${type}") {
-                  script {
-                    utils.postReviewCheck(
-                      title: 'Rust Unit Tests',
-                      status: 'in_progress',
-                      summary: STAGE_NODE_URL,
-                    )
-                    // Just run the nss_pwb tests for now to keep it simple
-                    // We may want to consider adding a rust workspace in the future if we add more rust targets
-                    (exitCode, out) = utils.runCmd("ninja nss_pwb-test")
-                    status = exitCode == 0 ? "success" : "failure"
-                    utils.postReviewCheck(
-                      title: 'Rust Unit Tests',
-                      status: status,
-                      details: out,
-                    )
-                  }
-                }
-              }
-            }
-
-            stage('Run Go Unit Tests') {
-              environment {
-                STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
-              }
-              when { expression { return FLAVOR == 'Server' && IS_PRO } }
-              steps {
-                dir ("package/linux/build-${FLAVOR}-${type}") {
-                  script {
-                    utils.postReviewCheck(
-                      title: 'Go Unit Tests',
-                      status: 'in_progress',
-                      summary: STAGE_NODE_URL,
-                    )
-                    (exitCode, out) = utils.runCmd("ninja workbench-user-service-test")
-                    status = exitCode == 0 ? "success" : "failure"
-                    utils.postReviewCheck(
-                      title: 'Go Unit Tests',
-                      status: status,
-                      details: out,
-                    )
-                  }
-                }
-              }
-            }
-
-            stage('Run Homepage Tests') {
-              environment {
-                STAGE_NODE_URL = utils.getStageUrl(STAGE_NAME)
-              }
-              when { expression { return FLAVOR == 'Server' && IS_PRO } }
-              steps {
-                dir ("src/cpp/session/workspaces/www-sources") {
-                  script {
-                    utils.postReviewCheck(
-                      title: 'Homepage Tests',
-                      status: 'in_progress',
-                      summary: STAGE_NODE_URL,
-                    )
-                    (exitCode, out) = utils.runCmd("./run-tests.sh")
-                    status = exitCode == 0 ? "success" : "failure"
-                    utils.postReviewCheck(
-                      title: 'Homepage Tests',
-                      status: status,
-                      details: out,
-                    )
-                  }
-                }
-              }
-            }
-          }
-        }
+  post {
+    always {
+      script {
+        utils.finishReviewChecks(currentBuild.result)
       }
     }
   }
-
-  // post {
-  //   always {
-  //     script {
-  //       if (!BUILD) {
-  //         utils.postReviewCheck('build-package', 'skipped', 'Build Package', 'Build Package', 'Package not built')
-  //         utils.postReviewCheck('gwt-unit-tests', 'skipped', 'GWT Unit Tests', 'GWT Unit Tests', 'GWT Unit Tests not run')
-  //         utils.postReviewCheck('cpp-unit-tests', 'skipped', 'C++ Unit Tests', 'C++ Unit Tests', 'C++ Unit Tests not run')
-  //         utils.postReviewCheck('rust-unit-tests', 'skipped', 'Rust Unit Tests', 'Rust Unit Tests', 'Rust Unit Tests not run')
-  //         utils.postReviewCheck('go-unit-tests', 'skipped', 'Go Unit Tests', 'Go Unit Tests', 'Go Unit Tests not run')
-  //         utils.postReviewCheck('homepage-tests', 'skipped', 'Homepage Tests', 'Homepage Tests', 'Homepage Tests not run')
-  //       }
-  //     }
-  //   }
-  // }
-
 }
