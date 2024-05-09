@@ -466,7 +466,8 @@ Default: `<empty string>  `
 #### **launcher-sessions-forward-container-environment** 
 {{< tier Workbench >}}
   
-Indicates whether or not to forward the existing container environment variables to the session. Only applicable for container-based job systems.  
+Used in previous versions to forward environment variables from the Kubernetes container spec to the session. Use the more general-purpose `launcher-sessions-forward-environment=0` setting to control this behavior instead.  
+**This option is deprecated and should not be used.**  
   
 Type: bool  
 Default: `1  `
@@ -510,6 +511,14 @@ Specifies a maximum timeout in seconds to allow status stream connections to sta
   
 Type: int  
 Default: `300  `
+  
+#### **launcher-sessions-forward-environment** 
+{{< tier Workbench >}}
+  
+Forward environment variables from the parent Launcher job (i.e. Kubernetes container or Slurm job) to the session.  
+  
+Type: bool  
+Default: `1  `
   
 
 ### *www* Settings
