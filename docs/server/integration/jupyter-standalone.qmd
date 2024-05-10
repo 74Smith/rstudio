@@ -46,6 +46,8 @@ We recommend installing JupyterLab 4 unless your use case requires JupyterLab 3.
 
 ### Configuring JupyterLab 3
 
+If you installed JupyterLab 4, do not perform the steps in this section and continue to [Step 3. Configure Launcher with Jupyter](#configure-launcher-with-jupyter)
+
 - If you are installing JupyterLab 3, install Jupyter Notebook, JupyterLab, and the notebook extensions for Workbench and Connect:
 
     ``` {.bash filename="Terminal"}
