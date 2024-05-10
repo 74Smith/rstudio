@@ -148,6 +148,7 @@ const exampleModel: IModel = {
   systemUsername: 'jmcphers',
   timestamp: 1544221527642.000,
   username: 'jmcphers',
+  userDisplayName: null,
   version: '99.9.9',
   workspaces_project_id: '3c286bd3',
   has_sessions: true,

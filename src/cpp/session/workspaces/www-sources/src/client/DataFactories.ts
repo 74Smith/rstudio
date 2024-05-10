@@ -211,6 +211,7 @@ export function createModel(): IModel {
   return {
     username: USER,
     systemUsername: USER,
+    userDisplayName: null,
     sessions: [],
     remaining_sessions: 65535,
     shared_projects: [],
