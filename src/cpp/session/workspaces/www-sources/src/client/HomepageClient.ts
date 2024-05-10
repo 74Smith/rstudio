@@ -118,8 +118,8 @@ function hasAnActiveJob(jobs: IJob[]): boolean {
     }
   }
   return false;
-
 }
+
 interface HomepageClientEvents {
   'error': (error: Error) => void
   'new-url': (result: INewSession | null) => void
@@ -139,7 +139,6 @@ interface HomepageClientEvents {
   'set-auto-join': (autoJoin: boolean) => void
   'set-notify': (notify: boolean) => void
 }
-
 
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
@@ -1742,22 +1741,6 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       })
     });
     this.fire('delete-session-directory', sessionId);
-  }
-
-  /**
-   * Given a launch error, attempt to extract a user-friendly error.
-   */
-  private getErrorMessage(error: ILaunchError): string {
-    // tslint:disable:no-string-literal
-    const properties = error.properties;
-    const description = properties['description'];
-    const message = error.error.message || error.message || '';
-
-    if (typeof description === 'undefined') {
-      return message;
-    } else {
-      return `${message}: ${description}`;
-    }
   }
 
   private scheduleStatusStream(): boolean {
