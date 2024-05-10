@@ -17,7 +17,6 @@ import React from 'react';
 import App from './App';
 
 import { IModel, INewSession } from './client/Interface';
-import { FoundAbnormalExitsEvent, SetPendingAutoJoinEvent } from './client/Events';
 import { OfflineModel } from './client/HomepageClient';
 import Formatter from './client/Formatter';
 
@@ -269,10 +268,10 @@ test('test that an alert appears for the abnormal exits model', done => {
       return new Promise(resolve => {
         const jobs = model.checkForAbnormalExits(modelData[4].jobs);
         model.setAbnormalJobIds(jobs.map(job => job.id));
-        model.addEventListener('found-abnormal-exits', () => {
+        model.on('abnormal-exits', () => {
           resolve();
         });
-        model.dispatchEvent(new FoundAbnormalExitsEvent(jobs));
+        model.fire('abnormal-exits', jobs);
       });
     });
 
@@ -323,10 +322,11 @@ test('test the alerts for pending auto join', done => {
     // newSession is less than 10 seconds old
     await act(() => {
       return new Promise(resolve => {
-        model.addEventListener('set-pending-auto-join', () => {
+        const off = model.on('set-pending-auto-join', () => {
+          off();
           resolve();
-        }, { once: true });
-        model.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+        });
+        model.fire('set-pending-auto-join', newSession);
       });
     });
 
@@ -345,10 +345,11 @@ test('test the alerts for pending auto join', done => {
     newSession.when = Date.now() - 11_000;
     await act(() => {
       return new Promise(resolve => {
-        model.addEventListener('set-pending-auto-join', () => {
+        const off = model.on('set-pending-auto-join', () => {
+          off();
           resolve();
-        }, { once: true });
-        model.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+        });
+        model.fire('set-pending-auto-join', newSession);
       });
     });
 
@@ -367,10 +368,11 @@ test('test the alerts for pending auto join', done => {
     newSession.when = Date.now() - 121_000;
     await act(() => {
       return new Promise(resolve => {
-        model.addEventListener('set-pending-auto-join', () => {
+        const off = model.on('set-pending-auto-join', () => {
+          off();
           resolve();
-        }, { once: true });
-        model.dispatchEvent(new SetPendingAutoJoinEvent(newSession));
+        });
+        model.fire('set-pending-auto-join', newSession);
       });
     });
 

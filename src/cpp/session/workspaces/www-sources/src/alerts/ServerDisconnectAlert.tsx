@@ -4,7 +4,6 @@ import alert, { dismissAlert } from './Alerts';
 import Modal from '../comps/Modal';
 
 import HomepageClient from '../client/HomepageClient';
-import { ServerDisconnectEvent } from '../client/Events';
 
 const title = 'Disconnected from Workbench';
 const description = 'The server cannot be reached. Attempting to reconnect...';
@@ -14,8 +13,7 @@ export function ServerDisconnectModal({ client }: { client: HomepageClient }): J
   const [ visible, setVisible ] = useState(false);
 
   useEffect(() => {
-    const onServerDisconnect = (evt: Event) => {
-      const severe = (evt as ServerDisconnectEvent).severe;
+    const onServerDisconnect = (severe: boolean) => {
       setVisible(severe);
     };
 
@@ -23,12 +21,12 @@ export function ServerDisconnectModal({ client }: { client: HomepageClient }): J
       setVisible(false);
     };
 
-    client.addEventListener('server-disconnect',  onServerDisconnect);
-    client.addEventListener('load-model', onServerReconnect);
+    client.on('server-disconnect',  onServerDisconnect);
+    client.on('load-model', onServerReconnect);
 
     return () => {
-      client.removeEventListener('server-disconnect',  onServerDisconnect);
-      client.removeEventListener('load-model',  onServerReconnect);
+      client.off('server-disconnect',  onServerDisconnect);
+      client.off('load-model',  onServerReconnect);
     };
 
   }, [ client ]);
