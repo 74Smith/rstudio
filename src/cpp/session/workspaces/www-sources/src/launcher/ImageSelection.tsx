@@ -16,7 +16,7 @@ export function ImageSelection({
   disabled
 }: ImageSelectionProps) {
 
-  const id = 'image-selection';
+  const id = 'rstudio_label_image';
 
   const launcherClient = useLauncher();
 

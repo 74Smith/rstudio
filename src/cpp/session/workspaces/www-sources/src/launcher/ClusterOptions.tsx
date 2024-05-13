@@ -83,9 +83,9 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       <div className="fields">
         { profileSelectionVisible && 
           <div className="resource-limit full-width">
-            <label htmlFor="resource-profile">Resource Profile</label>
+            <label htmlFor="rstudio_label_resource_profile">Resource Profile</label>
             <select 
-              id="resource-profile"
+              id="rstudio_label_resource_profile"
               onInput={ evt => { launcherClient.setProfile(evt.currentTarget.value); } }
               value={ profileName }
             >

@@ -4,7 +4,7 @@ import { Evt } from '../client/evt';
 import HomepageClient from 'client/HomepageClient';
 import { IRecentProject } from 'client/Interface';
 
-export function name(type: string){
+export function fieldName(type: string){
   let name = '';
   switch(type) {
   case 'cpuCount':
@@ -25,6 +25,11 @@ export function name(type: string){
     break;
   }
   return name;
+}
+
+export function idName(type: string) {
+  const formatted = fieldName(type);
+  return formatted.replaceAll(' ', '_').toLowerCase();
 }
 
 export function resourceUnits(limitType: string) {

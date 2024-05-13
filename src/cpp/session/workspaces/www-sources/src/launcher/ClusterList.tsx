@@ -29,11 +29,11 @@ export function ClusterList() {
 
   return !clusters.length ? null : (
     <>
-      <label htmlFor="session-cluster">
+      <label htmlFor="rstudio_label_cluster">
         Cluster
       </label>
       <select 
-        id="session-cluster"
+        id="rstudio_label_cluster"
         value={ cluster }
         onChange={ evt => { launcherClient.setCluster(evt.currentTarget.value); } }
       >

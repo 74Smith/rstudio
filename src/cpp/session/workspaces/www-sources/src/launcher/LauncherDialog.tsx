@@ -197,9 +197,9 @@ export function LauncherDialog({
             workbenches={ workbenches }
             activeWorkbench={ activeWorkbench } 
           />
-          <label htmlFor="session-name">Session Name</label>
+          <label htmlFor="rstudio_label_session_name">Session Name</label>
           <input 
-            id="session-name"
+            id="rstudio_label_session_name"
             value={ spec.name }
             onInput={ evt => { launcherClient.updateLaunchSpec({ name: evt.currentTarget.value }); } }
           />

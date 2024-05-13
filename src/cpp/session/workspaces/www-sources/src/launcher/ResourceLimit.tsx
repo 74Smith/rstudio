@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ResourceLimit } from './launcher_model';
 import { useLauncher } from './LauncherProivder';
-import { resourceUnits } from './launcher_client';
+import { resourceUnits, idName, fieldName } from './launcher_client';
 
 function resetHint(maxValue?: string, units?: string) {
   // show hint if no error
@@ -24,7 +24,7 @@ export function ResourceLimitField({
 
   const launcherClient = useLauncher();
 
-  const id = `limit-${type}`;
+  const id = `rstudio_label_${idName(type)}`;
 
   const units = useMemo(() => {
     return resourceUnits(type);
@@ -36,9 +36,10 @@ export function ResourceLimitField({
   const [ value, setValue ] = useState(propValue ?? defaultValue ?? '');
 
   const name = useMemo(() => {
-    if (typeof units !== 'string') { return type; }
-    if (units === type) { return type; }
-    return `${type} (${units})`;
+    const formatted = fieldName(type);
+    if (typeof units !== 'string') { return formatted; }
+    if (units === type) { return formatted; }
+    return `${formatted}${ formatted !== units ? ` (${units})` : '' }`;
   }, [ type, units ]);
 
   useEffect(() => {
