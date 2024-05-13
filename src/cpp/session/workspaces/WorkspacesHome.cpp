@@ -901,6 +901,12 @@ private:
       core::system::User::getUserFromIdentifier(core::system::effectiveUserId(), user);
       modelJson["systemUsername"] = user.getUsername();
 
+      const std::string display = user.getRealName();
+      if (!display.empty())
+      {
+         modelJson["userDisplayName"] = display;
+      }
+
       json::Array sessionsJson;
 
       // When launcher sessions are enabled, we'll compute the sessions list when we have the jobs later
