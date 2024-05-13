@@ -273,7 +273,8 @@ Workbench with Launcher and Kubernetes:
 Replace `<USER>` with a valid username of a user that is setup to run Workbench in your installation. You only need to run this test once for one valid user to verify that Workbench and Launcher can successfully communicate with Kubernetes and start sessions/Workbench jobs.
 :::
 
-For more information on using the Launcher verification tool, refer to the [Troubleshooting](../job_launcher/troubleshooting.qmd) section.
+For more information on using the Launcher verification tool, refer to the [Troubleshooting](../job_launcher/troubleshooting-kubernetes.qmd) section.
+
 
 
 ## Additional information

@@ -316,4 +316,4 @@ reference documentation, see the [Launcher section](../job_launcher/job_launcher
 ## Troubleshooting Workbench and Slurm
 
 For additional information on troubleshooting Workbench with Launcher
-and Slurm, see the [Launcher Troubleshooting](../job_launcher/troubleshooting.qmd) section of the Workbench Admin Guide.
+and Slurm, see the [Launcher Troubleshooting](../job_launcher/troubleshooting-kubernetes.qmd) section of the Workbench Admin Guide.
