@@ -23,7 +23,6 @@ import { JSONPrimitive } from './Interface';
 
 export default class HttpStream<Type> {
    private request: XMLHttpRequest;
-   private endpoint: string;
    private idleTimeout = 0;
    private lastUpdateTime = 0;
    private closedExplicitly = false;
@@ -37,7 +36,6 @@ export default class HttpStream<Type> {
    ) {
      let bytesSeen = 0;
 
-     this.endpoint = endpoint;
      this.request = new XMLHttpRequest();
      this.request.open('POST', endpoint);
      this.request.setRequestHeader('Content-Type', 'application/json');
@@ -137,7 +135,7 @@ export default class HttpStream<Type> {
        }
      });
 
-     this.request.addEventListener('loadend', endEvent => {
+     this.request.addEventListener('loadend', () => {
        closeCallback?.();
      });
    }
