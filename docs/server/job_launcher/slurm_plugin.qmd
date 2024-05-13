@@ -232,7 +232,7 @@ If the `allow-requeue` option in `launcher.slurm.conf` is enabled (i.e. `allow-r
 To use the Slurm launcher plugin with [singularity](https://apptainer.org/) support the following must be true in addition to the requirements listed in [Using the Slurm launcher plugin with Posit Workbench](#using-the-slurm-launcher-plugin-with-rstudio-workbench):
 
 * The `singularity-image-directory` must be on shared storage mounted on both the Workbench server node and all Slurm compute nodes.
-* All Singularity images must have session components that match the Workbench server version. See installation instructions [here](https://docs.posit.co/rsw/integration/launcher-slurm/#8-install-rstudio-server-pro-session-components-on-slurm-compute-nodes).
+* All Singularity images must have session components that match the Workbench server version. See installation instructions [here](../integration/launcher-slurm.qmd#install-workbench-session-components-on-slurm-compute-nodes).
 * The Workbench server has `launcher-sessions-create-container-user=0` in the `rserver.conf` file.
 
 ### Multiple versions of R and module loading
