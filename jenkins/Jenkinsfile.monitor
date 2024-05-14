@@ -49,7 +49,7 @@ def matrixFilter() {
 }
 
 def dockerTag() {
-  return "pro-${utils.getDockerBuildOs(env.OS)}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
+  return "pro-${env.OS}-${ARCH}-${RSTUDIO_VERSION_FLOWER}"
 }
 
 pipeline {
@@ -66,7 +66,6 @@ pipeline {
   }
 
   parameters {
-    string(name: 'RSTUDIO_VERSION_PATCH', description: 'RStudio Patch Version')
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
     string(name: 'OS_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching OS')
     string(name: 'ARCH_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching ARCH')
@@ -97,7 +96,7 @@ pipeline {
         stage('Load Utils') {
           steps {
             script {
-              utils = load "${env.WORKSPACE}/utils.groovy"
+              utils = load "${env.WORKSPACE}/jenkins/utils.groovy"
             }
           }
         }

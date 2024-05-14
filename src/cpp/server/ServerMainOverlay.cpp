@@ -42,6 +42,7 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "databricks/ServerDatabricksAuth.hpp"
+#include "snowflake/ServerSnowflakeAuth.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSessionCollabEdit.hpp"
 #include "ServerNginx.hpp"
@@ -58,6 +59,7 @@
 #include "ServerRVersions.hpp"
 #include "ServerAcls.hpp"
 #include "ServerJobLauncher.hpp"
+#include "ServerJobLauncherRpc.hpp"
 #include "load_balancer/LoadBalancer.hpp"
 #include "workspaces/Workspaces.hpp"
 #include "workbench-api/ExternalAPI.hpp"
@@ -213,6 +215,16 @@ Error initialize()
                           boost::bind(deleteStaleSessions),
                           false)));
 
+   int timeoutSecs = getServerIntOption(kStreamingConnectionTimeoutSeconds, 300);
+   if (job_launcher::launcherSessionsEnabled(false) && timeoutSecs > 0)
+   {
+      LOG_DEBUG_MESSAGE("Timing out streaming connections every: " + std::to_string(timeoutSecs) + "s");
+      scheduler::addCommand(boost::shared_ptr<ScheduledCommand>(
+         new PeriodicCommand(boost::posix_time::seconds(timeoutSecs),
+                             boost::bind(job_launcher::rpc::deleteStaleStreams),
+                             false)));
+   }
+
    // special endpoint to check/refresh auth
    uri_handlers::addBlocking("/check_auth",
                             server::auth::secureHttpHandler(boost::bind(checkAuthHandler, _2, _3),
@@ -254,6 +266,7 @@ Error initialize()
       (server::vscode::initialize)
       (metrics::initialize)
       (databricks::initialize)
+      (snowflake::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }

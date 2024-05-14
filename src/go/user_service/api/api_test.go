@@ -526,5 +526,7 @@ func Test(t *testing.T) {
 	}
 	_ = check.Suite(suite)
 	_ = check.Suite(&CryptSuite{})
+	_ = check.Suite(&minUidSuite{})
+	_ = check.Suite(&FiltersSuite{})
 	check.TestingT(t)
 }

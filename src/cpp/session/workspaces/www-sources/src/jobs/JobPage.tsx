@@ -38,12 +38,25 @@ interface IJobPageProps {
    id: string
 }
 
+function isCompletedStatus(status: string) {
+  const lstatus = status.toLowerCase();
+  return lstatus === 'killed' || lstatus == 'finished' || lstatus == 'canceled' || lstatus == 'failed';
+}
+
+// max of 500k chars of output
+const MAX_OUTPUT_SIZE = 512000;
+
 /**
  * JobPage is the top-level component for the job details page.
  */
 class JobPage extends React.Component <IJobPageProps, IJobPageState> {
    private model: HomepageClient;
    private output: React.RefObject<JobOutput>;
+   private outputSize = 0;          // current size of output received
+   private reloadSize = 0;          // if output stream restarted, stores new buffer
+   private outputReloading = false; // output stream restarted and reload size < output size
+   private reloadOutput: Array<IJobOutput> = []; // temp copy of reloaded content
+   private maxSizeReached = false;
 
    constructor(props: IJobPageProps) {
      super(props);
@@ -62,6 +75,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
     */
    public render() {
      const running = this.state.job === null ? false : this.state.job.status === 'Running';
+     const outputRunning = running && !this.maxSizeReached;
      return this.state.job === null ?
        ( <LoadSpinner />) :
        ( <div id="view" className="jobs-page container">
@@ -79,7 +93,7 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
                  </div>) }
              </div>
              <JobOutput ref={ this.output } output={ this.state.output } 
-               running={ running }/>
+               running={ outputRunning } reloading={ this.outputReloading } maxSizeReached={ this.maxSizeReached }/>
            </div>
          </div>
          <Alerts />
@@ -100,6 +114,13 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
        });
    }
 
+   public componentWillUnmount() {
+     const job = this.state.job;
+     this.model.endJobOutputStream();
+     this.model.endJobResourceStream();
+     this.model.endJobStatusStream();
+   }
+
    private beginStreams() {
      // Stream job status
      this.model.startJobStatusStream(this.props.id, (status: IJobStatusUpdate) => {
@@ -113,6 +134,17 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
          job.status = status.status;
          job.statusMessage = status.statusMessage;
          this.setState({ 'job': job });
+
+         // Can only get resource utilization when it's running
+	 if (job.status !== 'Running') {
+	   this.model.endJobResourceStream();
+	 }
+         if (isCompletedStatus(job.status)) {
+           // job status is done changing
+           this.model.endJobStatusStream();
+           // job output should close after loading the content (i.e. after 5secs)
+           this.model.setOutputStreamIdleTimeout(5000);
+         }
        }
      });
 
@@ -123,9 +155,51 @@ class JobPage extends React.Component <IJobPageProps, IJobPageState> {
 
      // Stream output
      this.model.startJobOutputStream(this.props.id, (output: IJobOutput) => {
+       if (this.maxSizeReached) {
+         return;
+       }
        const stream = this.state.output;
+       const newSize = output.output.length;
+       if (this.outputReloading) {
+         if (newSize + this.reloadSize >= this.outputSize) {
+           stream.length = 0;
+           for (let i = 0; i < this.reloadOutput.length; i++)
+             stream.push(this.reloadOutput[i]);
+           stream.push(output);
+           this.outputReloading = false;
+           this.outputSize = this.reloadSize + newSize;
+           this.setState({ 'output': stream });
+           this.reloadOutput.length = 0;
+           this.reloadSize = 0;
+           return;
+         }
+         else {
+           this.reloadSize += newSize;
+           this.reloadOutput.push(output);
+           return;
+         }
+       }
        stream.push(output);
+       this.outputSize += newSize;
+
+       if (this.outputSize > MAX_OUTPUT_SIZE) {
+         this.maxSizeReached = true;
+         this.model.endJobOutputStream();
+       }
        this.setState({ 'output': stream });
+     },
+     // close handler for when output stream connection is closed, either on the server or aborted here
+     () => {
+       if (this.maxSizeReached)
+         return;
+
+       if (this.outputReloading) {
+         this.reloadOutput.length = 0;
+         this.reloadSize = 0;
+       }
+
+       const stream = this.state.output;
+       this.outputReloading = true;
      });
    }
 

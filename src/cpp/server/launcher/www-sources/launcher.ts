@@ -22,6 +22,7 @@
 /// <reference path="labeled-control.ts" />
 /// <reference path="resourceProfile.ts" />
 /// <reference path="databricks.ts" />
+/// <reference path="snowflake.ts" />
 
 class LauncherUI {
 
@@ -29,7 +30,8 @@ class LauncherUI {
    private onUiRender: (info: InfoResult, uiOptions: LauncherUIOptions) => void;
    private sessionPrereqs = { 
      lang: true,
-     databricks: true
+     databricks: true,
+     snowflake: true
    };
 
    constructor(readonly host: HTMLElement,
@@ -398,6 +400,53 @@ class LauncherUI {
          controlVisibility(true);
          this.workbench.addEventListener("change", () => { controlVisibility(); })
 
+      }
+
+      // Create the Snowflake account control, if applicable
+      if (this.input.snowflake_accounts && this.input.snowflake_accounts.length > 0) {
+         const snowflakeAccount = new SnowflakeAccountControl(
+            this.input.snowflake_accounts,
+            this.input.default_snowflake_account);
+
+         const control = snowflakeAccount.make(this.uiOptions)
+         form.appendChild(control);
+
+         const placeholder = document.createElement('div');
+         this.sessionPrereqs.snowflake = snowflakeAccount.account()?.authenticated ?? true;
+
+         snowflakeAccount.onChange = () => {
+            const account = snowflakeAccount.account();
+            if (!account) {
+              this.sessionPrereqs.snowflake = true;
+              this.onLaunchSpecModified?.(this.getLaunchSpec());
+              return;
+            }
+            this.sessionPrereqs.snowflake = account.authenticated;
+            this.onLaunchSpecModified?.(this.getLaunchSpec());
+         };
+
+         const controlVisibility = (noUpdate = false) => {
+            const workbench = this.input.workbenches[this.workbench.selectedIndex];
+            const hide = workbench !== 'RStudio' && workbench !== 'VS Code';
+            try {
+               form.replaceChild(hide ? placeholder : control, hide ? control : placeholder);
+            } catch (e) { /* do nothing */ }
+
+            if (!hide) {
+               if (!noUpdate) {
+                  snowflakeAccount.onChange();
+               }
+            } else {
+               this.sessionPrereqs.snowflake = true;
+               if (!noUpdate) {
+                  this.onLaunchSpecModified?.(this.getLaunchSpec());
+               }
+            }
+         }
+
+         controlVisibility(true);
+         this.snowflakeAccount = snowflakeAccount;
+         this.workbench.addEventListener("change", () => controlVisibility());
       }
 
       // Append the fieldset hosting cluster-specific options; empty for now.
@@ -784,8 +833,12 @@ class LauncherUI {
             defaultImage = cluster.defaultImage;
          }
 
-         let control = new ImageControl(availableImages, 
-            defaultImage, cluster.allowUnknownImages);
+         let control = new ImageControl(
+            availableImages, 
+            defaultImage, 
+            cluster.allowUnknownImages,
+            this.input.last_used_container_images?.[cluster.name]
+         );
          this.image = control;
 
          this.image.onChange = () => {
@@ -879,6 +932,12 @@ class LauncherUI {
          spec.databricks_instance = this.databricksInstance.instance().url;
       }
 
+      // Populate the Snowflake account, if present
+      if (workbenchValid && this.snowflakeAccount && !this.snowflakeAccount.isNone()) {
+         spec.snowflake_account = this.snowflakeAccount.account().accountId;
+         spec.snowflake_role = this.snowflakeAccount.account().role;
+      }
+
       // Handle resource profiles and their interaction with limits.
       if (this.resourceProfile) {
          spec.resource_profile = this.resourceProfile.profile();
@@ -924,6 +983,7 @@ class LauncherUI {
    cluster: HTMLSelectElement;
    awsRole: HTMLSelectElement;
    databricksInstance: DatabricksInstanceControl;
+   snowflakeAccount: SnowflakeAccountControl;
    name: HTMLInputElement;
    limits: Array<ResourceControl>;
    constraints: Array<PlacementControl>;

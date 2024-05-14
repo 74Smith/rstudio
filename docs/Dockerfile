@@ -2,7 +2,7 @@ FROM ubuntu:jammy
 
 ENV TZ="Etc/UTC"
 
-RUN apt-get update && apt-get install -y --no-install-recommends gnupg wget software-properties-common dirmngr
+RUN apt-get update && apt-get install -y --no-install-recommends gnupg wget software-properties-common dirmngr && rm -rf /var/lib/apt/lists/*
 # set up for installation of R
 RUN set -x \
     && export DEBIAN_FRONTEND=noninteractive \
@@ -11,37 +11,41 @@ RUN set -x \
     cmake \
     curl \
     jq \
+    jupyter \
     git-core \
     libcurl4-openssl-dev \
     libssh2-1-dev \
     libssl-dev \
     libxml2-dev \
     locales \
-    texlive-full
+    python3-yaml \
+    && rm -rf /var/lib/apt/lists/*
 
 # install R
 RUN wget -qO- https://cloud.r-project.org/bin/linux/ubuntu/marutter_pubkey.asc | tee -a /etc/apt/trusted.gpg.d/cran_ubuntu_key.asc \
     && echo 'deb https://cloud.r-project.org/bin/linux/ubuntu jammy-cran40/' >> /etc/apt/sources.list \
     && apt-get update \
-    && apt-get install -y r-base
+    && apt-get install -y r-base \
+    && rm -rf /var/lib/apt/lists/*
 
 # install pandoc manually to a known good version
 RUN cd /tmp \
     && wget https://github.com/jgm/pandoc/releases/download/3.1.8/pandoc-3.1.8-1-amd64.deb \
-    && dpkg -i pandoc-3.1.8-1-amd64.deb
+    && dpkg -i pandoc-3.1.8-1-amd64.deb \
+    && rm pandoc-3.1.8-1-amd64.deb
 
 # install devtools and RMarkdown
 RUN R -e 'options(download.file.method = "wget"); install.packages("devtools", repos = "https://cran.rstudio.com"); install.packages("rmarkdown", repos = "https://cran.rstudio.com"); install.packages("ggplot2", repos = "https://cran.rstudio.com")'
 
-ADD install-quarto /install-quarto
-# temporarily configure to cachebust Docker image layer using latest Quarto release
-# _prerelease.json = latest
-# _download.json = latest stable
-ADD https://quarto.org/docs/download/_prerelease.json quarto_releases
-RUN /install-quarto
+ARG QUARTO_VERSION=1.4.551
+RUN cd /tmp \
+        && wget -q https://github.com/quarto-dev/quarto-cli/releases/download/v$QUARTO_VERSION/quarto-$QUARTO_VERSION-linux-amd64.deb \
+        && dpkg -i quarto-$QUARTO_VERSION-linux-amd64.deb \
+        && rm quarto-$QUARTO_VERSION-linux-amd64.deb
+
 # chromium is needed for quarto diagram support, such as 'mermaid' diagrams
 # see https://quarto.org/docs/authoring/diagrams.html#chrome-install
-RUN quarto tools install chromium --quiet
+RUN quarto install chromium && quarto install tinytex
 # additional chromium dependencies needed for quarto's use of puppeteer for diagrams
 # see https://github.com/puppeteer/puppeteer/blob/main/docs/troubleshooting.md#running-puppeteer-in-docker
 RUN apt-get update \

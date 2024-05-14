@@ -11,7 +11,8 @@ declare class ImageControl extends LauncherControl {
     readonly images: Array<Image>;
     readonly defaultImage: string;
     readonly allowUnknown: boolean;
-    constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean);
+    readonly lastUsedImage: string | undefined;
+    constructor(images: Array<Image>, defaultImage: string, allowUnknown: boolean, lastUsedImage: string | undefined);
     create(column: HTMLElement, group: HTMLElement): void;
     buildSelect(): void;
     showImageList(): void;
@@ -99,13 +100,20 @@ interface ErrorResult {
     error: ServerError;
 }
 interface OAuthClient {
-    startAuthCodeFlow(): Promise<void>;
+    startAuthCodeFlow(): Promise<string>;
 }
 interface DatabricksInstance {
     name: string;
     display_name?: string;
     url: string;
     authenticated: boolean;
+    oauth_client?: OAuthClient;
+}
+interface SnowflakeAccount {
+    accountId: string;
+    authenticated: boolean;
+    role: string;
+    display_name?: string;
     oauth_client?: OAuthClient;
 }
 declare enum ShowClusterType {
@@ -123,6 +131,9 @@ interface LaunchInput {
     default_aws_role?: string | null;
     databricks_instances?: Array<DatabricksInstance>;
     default_databricks_instance?: string | null;
+    last_used_container_images?: Record<string, string>;
+    snowflake_accounts?: Array<SnowflakeAccount>;
+    default_snowflake_account?: string | null;
 }
 interface LaunchSpec {
     cluster: string;
@@ -136,6 +147,8 @@ interface LaunchSpec {
     resource_profile?: string;
     aws_role?: string;
     databricks_instance?: string;
+    snowflake_account?: string;
+    snowflake_role?: string;
 }
 interface LauncherUIOptions {
     fieldset_class: string;
@@ -242,6 +255,22 @@ declare class DatabricksInstanceControl {
     private select;
     onChange: () => void;
 }
+declare class SnowflakeAccountControl {
+    readonly defaultAccount: string | null;
+    constructor(accounts: SnowflakeAccount[], defaultAccount: string | null);
+    make(options: LauncherUIOptions): HTMLElement;
+    isNone(): boolean;
+    account(): SnowflakeAccount | null;
+    private onTriggerSignIn;
+    private restyle;
+    private setError;
+    private accounts;
+    private button;
+    private span;
+    private error;
+    private select;
+    onChange: () => void;
+}
 declare class LauncherUI {
     readonly host: HTMLElement;
     readonly rpcUrlPrefix: string | (() => Promise<string>);
@@ -270,6 +299,7 @@ declare class LauncherUI {
     cluster: HTMLSelectElement;
     awsRole: HTMLSelectElement;
     databricksInstance: DatabricksInstanceControl;
+    snowflakeAccount: SnowflakeAccountControl;
     name: HTMLInputElement;
     limits: Array<ResourceControl>;
     constraints: Array<PlacementControl>;

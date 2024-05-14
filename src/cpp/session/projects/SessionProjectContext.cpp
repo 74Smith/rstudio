@@ -528,6 +528,13 @@ std::vector<std::string> fileMonitorIgnoredComponents()
       "/packrat/lib/",
       "/packrat/src/",
       
+      // node packages
+      "/node_modules/",
+      
+      // python virtual environments
+      "/virtualenv/"
+      "/venv/",
+      
       // mostly for internal use
       "/RStudio.app/",
 
@@ -790,6 +797,7 @@ json::Object ProjectContext::uiPrefs() const
    uiPrefs[kDefaultLatexProgram] = config_.defaultLatexProgram;
    uiPrefs[kRootDocument] = config_.rootDocument;
    uiPrefs[kUseRoxygen] = !config_.packageRoxygenize.empty();
+   uiPrefs[kProjectName] = config_.projectName;
 
    // python prefs -- only activate when non-empty
    if (!config_.pythonType.empty() ||

@@ -68,7 +68,7 @@
    {
       "NULL"
    }
-   else if (is.character(val) && !is.object(val))
+   else if (is.character(val) && !is.object(val) && !is.array(val))
    {
       # for plain character variables, we 'mock' the behavior of str()
       # while avoiding the potential for re-encoding (as this could mangle
@@ -261,7 +261,7 @@
    srcfile <- attr(srcref, "srcfile")
    if (is.null(srcfile) || is.null(srcfile$filename))
       return("")
-   
+
    # check for absolute path in srcref
    filename <- enc2utf8(srcfile$filename)
    if (.rs.isAbsolutePath(filename))
@@ -273,7 +273,7 @@
       wd <- enc2utf8(srcfile$wd)
       filename <- paste(c(wd, filename), collapse = "/")
    }
-   
+
    normalizePath(filename, winslash = "/", mustWork = FALSE)
 })
 
@@ -295,7 +295,7 @@
       (is.null(call) && is.null(calltext)) )
      return(c(0L, 0L, 0L, 0L, 0L, 0L))
 
-  lines <- .rs.deparseFunction(fun, FALSE, FALSE)
+  lines <- .rs.deparseFunction(fun, TRUE, FALSE)
 
   # Remember the indentation level on each line (added by deparse), and remove
   # it along with any other leading or trailing whitespace.
@@ -356,7 +356,10 @@
         best <- which.min(abs(linepref - pos))
      }
      else
+     {
         best <- best[1]
+     }
+     
      endpos <- pos[best] + attr(pos, "match.length")[best]
      pos <- pos[best]
   }
@@ -393,13 +396,17 @@
   else
   {
      lastchar <- endpos - (if (lastline == 1) 0 else offsets[lastline - 1])
-     lastchar <- lastchar + indents[lastline]
+     lastchar <- lastchar + indents[lastline] - 1
   }
 
-  result <- as.integer(c(firstline, firstchar,
-                         lastline,  lastchar,
-                         firstchar, lastchar))
-  return(result)
+  result <- c(
+     firstline, firstchar,
+     lastline,  lastchar,
+     firstchar, lastchar
+  )
+
+  as.integer(result)
+  
 })
 
 .rs.addFunction("functionNameFromCall", function(val)
@@ -713,7 +720,7 @@
    }
    else if (is.language(obj))
    {
-      .rs.describeCall(obj)
+      val <- .rs.describeCall(obj)
    }
    else if (!hasNullPtr)
    {
@@ -963,7 +970,7 @@
 
    # Skip overly-large objects.
    n <- length(value)
-   if (n >= 10000L)
+   if (isTRUE(n >= 10000L))
       return(TRUE)
 
    # Objects containing external pointers cannot be serialized.

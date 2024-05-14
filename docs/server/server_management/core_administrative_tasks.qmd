@@ -36,7 +36,6 @@ Posit Workbench uses several configuration files all located within the `/etc/rs
 | {{< tier Workbench >}} | load-balancer        | Load balancing configuration |
 | {{< tier Workbench >}} | health-check         | Template for content to return for Workbench server process health checks |
 | {{< tier Workbench >}} | google-accounts      | Mappings from Google accounts to local accounts |
-| {{< tier Workbench >}} | google-accounts      | Mappings from Google accounts to local accounts |
 | {{< tier Workbench >}} | launcher.conf        | Configuration of the Launcher |
 | {{< tier Workbench >}} | launcher.local.conf  | Configuration of the Local Launcher Plugin |
 | {{< tier Workbench >}} | launcher.kubernetes.conf | Configuration of the Kubernetes Launcher Plugin |
@@ -147,13 +146,9 @@ With the exception of XDG variables, environment variables set for the Workbench
 
 ### Stopping and starting
 
-During installation, Posit Workbench is automatically registered as a daemon which starts along with the rest of the system. The exact nature of this will depend on the init system in use on your system:
+During installation, Posit Workbench registers as a daemon with the operating system's init system. Refer to the documentation for your Linux distribution to learn which init system it uses.
 
-- On systems using systemd (such as Debian 7, Ubuntu 15, and RedHat/CentOS 7), this registration is performed as a systemd script at `/etc/systemd/system/rstudio-server.service`. 
-- On systems using Upstart (such as older versions of Debian and Ubuntu, and RedHat/CentOS 6), this registration is performed using an Upstart script at `/etc/init/rstudio-server.conf`. 
-- On systems using init.d, including RedHat/CentOS 5, an init.d script is installed at `/etc/init.d/rstudio-server.`
-
-To manually stop, start, and restart the Workbench server service you use the following commands:
+To manually stop, start, and restart the Workbench server service, use the following commands:
 
 ```bash
 $ sudo rstudio-server stop

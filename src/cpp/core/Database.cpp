@@ -21,6 +21,7 @@
 #include <core/FileSerializer.hpp>
 #include <core/http/Util.hpp>
 #include <core/RegexUtils.hpp>
+#include <core/system/Environment.hpp>
 
 #include <shared_core/Error.hpp>
 #include <shared_core/SafeConvert.hpp>
@@ -452,7 +453,12 @@ public:
       Error error = core::system::crypto::decryptPassword(options.secureKey, options.secureKeyHash, password);
       if (error)
       {
-         static bool warnOnce = false;
+         // Only warn about plaintext passwords when we're reading them from the
+         // configuration file. Passwords from environment variables are
+         // probably managed by an external secret manager with its own
+         // encryption story.
+         static bool warnOnce = system::getenv("WORKBENCH_POSTGRES_PASSWORD").empty() &&
+            system::getenv("WORKBENCH_POSTGRES_PASSWORD_FILE").empty();
 
          if (assumeEncrypted)
          {
@@ -461,11 +467,16 @@ public:
          }
 
          // decrypt failed, we'll just use the password as-is
-         if (!warnOnce)
+         if (warnOnce)
          {
-            warnOnce = true;
+            warnOnce = false;
             LOG_DEBUG_MESSAGE(error.asString());
-            LOG_WARNING_MESSAGE("A plain text value is potentially being used for the PostgreSQL password, or an encrypted password could not be decrypted. The RStudio Server documentation for PostgreSQL shows how to encrypt this value.");
+            LOG_WARNING_MESSAGE("Either an encrypted PostgreSQL password could "
+                                "not be decrypted, or the PostgreSQL password "
+                                "is being stored in plain text in the "
+                                "configuration file. See the Posit Workbench "
+                                "Administration Guide for documentation on how "
+                                "to encrypt PostgreSQL passwords.");
          }
       }
       return Success();

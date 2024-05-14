@@ -67,8 +67,6 @@ public class WebDialogBuilderFactory implements DialogBuilderFactory
 
          if (anchor_ != null)
             messageDialog.addLink(anchor_.label, anchor_.url);
-         else
-            messageDialog.removeAnchorRegion();
 
          if (options_ != null)
          {
@@ -98,5 +96,10 @@ public class WebDialogBuilderFactory implements DialogBuilderFactory
    public DialogBuilder create(int type, String caption, Widget messageWidget)
    {
       return new Builder(type, caption, messageWidget, null);
+   }
+   
+   public DialogBuilder create(int type, String caption, Widget messageWidget, DialogOptions options)
+   {
+      return new Builder(type, caption, messageWidget, options);
    }
 }

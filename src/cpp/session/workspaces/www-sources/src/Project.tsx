@@ -31,6 +31,8 @@ export default class Project extends React.Component <IProjectProps> {
   public render() {
     const project = this.props.project;
     const truncName = getTruncatedString(project.name);
+    const truncDisplayName = getTruncatedString(project.display_name);
+    const projectName = truncDisplayName.length > 0 ? truncDisplayName : truncName;
     const projectIcon = project.is_shared ? 'projectSharedIcon' : 'projectIcon';
 
     return (
@@ -39,7 +41,7 @@ export default class Project extends React.Component <IProjectProps> {
 
         <div className="itemDetails">
           <div className="itemHeader">
-            <a className="itemTitleSmall" href="#" data-project-id={ project.id } title={ project.path }>{ truncName }</a>
+            <a className="itemTitleSmall" href="#" data-project-id={ project.id } title={ project.path }>{ projectName }</a>
           </div>
 
           <div className="itemMeta">

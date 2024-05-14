@@ -426,6 +426,9 @@ protected:
       ("copilot-auth-provider",
       value<std::string>(&copilotAuthProvider_)->default_value(""),
       "The URL to the authentication provider to be used by GitHub Copilot.")
+      ("copilot-ssl-certificates-file",
+      value<std::string>(&copilotSslCertificatesFile_)->default_value(""),
+      "The path to a file containing one or more trusted certificates in PEM format.")
       ("copilot-proxy-strict-ssl",
       value<bool>(&copilotProxyStrictSsl_)->default_value(true),
       "Should the GitHub Copilot agent perform SSL certificate validation when forming web requests?")
@@ -550,6 +553,7 @@ public:
    bool copilotEnabled() const { return copilotEnabled_; }
    std::string copilotProxyUrl() const { return copilotProxyUrl_; }
    std::string copilotAuthProvider() const { return copilotAuthProvider_; }
+   std::string copilotSslCertificatesFile() const { return copilotSslCertificatesFile_; }
    bool copilotProxyStrictSsl() const { return copilotProxyStrictSsl_; }
    core::FilePath copilotAgentHelper() const { return core::FilePath(copilotAgentHelper_); }
 
@@ -665,6 +669,7 @@ protected:
    bool copilotEnabled_;
    std::string copilotProxyUrl_;
    std::string copilotAuthProvider_;
+   std::string copilotSslCertificatesFile_;
    bool copilotProxyStrictSsl_;
    std::string copilotAgentHelper_;
    virtual bool allowOverlay() const { return false; };

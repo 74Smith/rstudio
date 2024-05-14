@@ -2,10 +2,6 @@
 title: "Install Posit Workbench"
 aliases:
   - /index.html#installation
-format:
-    html:
-      toc-depth: 4
-      toc-expand: 4
 ---
 
 These instructions describe how to install Workbench on a Linux server.
@@ -50,41 +46,35 @@ These instructions describe how to install Workbench on a Linux server.
 
 ## Step 2. Download and install {#download-and-install}
 
-:::{.callout-warning}
-## Multiple load-balanced instances of Workbench
-If you have multiple load-balanced instances of Workbench, a Postgres metadata database is required to upgrade to **version 1.4 or greater**. If you attempt to install/upgrade to version 1.4 or greater and do not have a Postgres metadata database configured, Workbench will not start. [Contact support](https://posit.co/support/) for assistance.
-<br><br>Additionally, Posit switched to a [calendar-based versioning scheme](https://posit.co/blog/calendar-versioning-for-commercial-rstudio-products/); all semantic versions were released prior to all calendar-based Workbench versions. For example, version 2021.09.1 is greater than version 1.4.
+:::{.callout-note}
+Due to the upcoming [end of support for CentOS 7](https://posit.co/about/platform-support/) in June 2024, CentOS 7 builds are no longer available for public download. If you have any questions, please contact Posit Support.
 :::
 
 - Download and install Workbench version {{< var version >}}:
 
 ::: {.panel-tabset}
-## RHEL 9
+## RHEL
+###### RHEL 9
 ```bash
 $ curl -O https://download2.rstudio.org/server/rhel9/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## RHEL 8
+###### RHEL 8
 ```bash
 $ curl -O https://download2.rstudio.org/server/rhel8/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 $ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
 ```
 
-## RHEL/CentOS 7 / Amazon Linux 2
-```bash
-$ curl -O https://download2.rstudio.org/server/centos7/x86_64/rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-$ sudo yum install rstudio-workbench-rhel-{{< var version >}}-x86_64.rpm
-```
-
-## Ubuntu 22 / Debian 12
+## Ubuntu
+###### Ubuntu 22 / Debian 12
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/jammy/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
 $ sudo gdebi rstudio-workbench-{{< var version >}}-amd64.deb
 ```
 
-## Ubuntu 20 / Debian 11
+###### Ubuntu 20 / Debian 11
 ```bash
 $ sudo apt-get install gdebi-core
 $ curl -O https://download2.rstudio.org/server/focal/amd64/rstudio-workbench-{{< var version >}}-amd64.deb
@@ -124,12 +114,12 @@ that your evaluation license is active:
 
   :::{.callout-note collapse="true"}
   ## Using offline activation
-  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/connectivity_requirements.qmd#offline-activation).
+  If your server is offline, you can use [this app](http://apps.rstudio.com/offline-activation/) to activate your offline license. For more information about offline license activation, refer to the [Offline activation](../../license_management/license_management.html#offline-activation).
   :::
 
   :::{.callout-note collapse="true"}
   ## Using a floating license server
-  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/floating_licensing.qmd).
+  If you are using a floating licensing server, refer to the [floating licensing section of the Workbench Administration Guide](../../license_management/license_management.qmd#floating-licensing).
   
   For more information on different options of activating your license, refer to the [license management section of the Workbench Administration Guide](../../license_management/license_management.qmd).
   :::
@@ -140,11 +130,19 @@ that your evaluation license is active:
 
 ## Next steps
 
+### Enable Jupyter
+
+We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. 
+
+To enable Jupyter, follow the [Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server](../../integration/jupyter-standalone.qmd) procedures.
+
+Furthermore, the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) documentation provides additional configuration options.
+
 ### IDE selection
 
 - RStudio Pro: Is installed and enabled by default.
 - VS Code: Is installed and enabled by default.
-- Jupyter: We recommend enabling JupyterLab and Jupyter Notebook to give your users the most choice. To enable Jupyter follow the instructions from the [Jupyter sessions](../../jupyter_sessions/jupyter_sessions.qmd) section. You must first install Python before enabling JupyterLab and Jupyter Notebook.
+- Jupyter: See [Enable Jupyter](#enable-jupyter) section above.
 
 ### Quarto
 

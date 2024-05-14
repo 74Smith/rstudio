@@ -6,5 +6,19 @@ aliases:
 ---
 {{< tier Workbench >}}
 
-If you experience issues related to running Jupyter sessions, you can use the Launcher verification tool which will attempt to launch both RStudio Pro and Jupyter launcher sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](../job_launcher/troubleshooting.qmd) section for the Job Launcher integration documentation.
+If you experience issues related to running Jupyter sessions, you can use the Launcher verification tool which will attempt to launch both RStudio Pro and Jupyter launcher sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](../job_launcher/troubleshooting-kubernetes.qmd) section for the Job Launcher integration documentation.
 
+When the Jupyter session is starting, but not operating properly or efficiently, session diagnostics for an individual user's session can be helpful for isolating the problem and communicating with Posit Support. The diagnostics include debug logging for the session, environment variables and command line arguments used for starting the session, and optionally may include system call tracing using the linux utility `strace`.
+
+To enable diagnostics for a given session user, in the user's home directory, create a text file with the path: `~/.config/pwb/jupyter-diagnostics` and put either the word 'debug' or 'strace' in the file. For example, run these commands to enable strace diagnostics for the current user:
+```bash
+mkdir -p ~/.config/pwb
+echo "strace" > ~/.config/pwb/jupyter-diagnostics
+```
+
+The next Jupyter session started by that user will run with the command line argument: `--Session.debug=True` and collect additional diagnostic logs. To see the debug logs, look at the session's output from the Posit Workbench homepage by clicking on the session's Info -> Details pane.
+
+The additional diagnostics are collected in the directory: `~/.local/share/pwb/log`:
+
+* `jupyter-session.log`: contains the environment of the last session started
+* `jupyter-session.log.strace`: if using strace mode, will contain the system call trace of the last session started

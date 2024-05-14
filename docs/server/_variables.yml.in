@@ -3,6 +3,8 @@ buildType: ${RSTUDIO_BUILD_TYPE}
 revision: ${CPACK_DOCS_REVISION}
 pythonversion: 3.11.5
 rversion: 4.3.1
-jlabExtVersion: 1.1.315
-jupyterlabVersion: 3.6.5
-jupyterNotebookVersion: 6.5.6
+jlab3ExtVersion: 1.1
+jlab4ExtVersion: "1.0"
+jupyterlab3Version: 3.6.5
+jupyterlab4Version: 4.1.4
+rsessionCompletePythonVersion: 3.9.14

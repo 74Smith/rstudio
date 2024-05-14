@@ -53,6 +53,19 @@ rstudio-server is a utility script containing a collection of subcommands for pe
 **unlock-user** `NAME`
 : Unlocks a previously locked user.
 
+## USER SERVICE
+
+Tokens for authenticating with Workbench's SCIM API can be managed using the **user-service** command.
+
+**user-service generate-token** [--duration] `NAME`
+: Generates a token for the user service with the given name. This token can be used to authenticate with the user service SCIM API. The `--duration` option can be used to specify the duration of the token in days. If not specified, the token will be valid for 365 days.
+
+**user-service list-tokens**
+: Lists all tokens for the user service.
+
+**user-service revoke-token** `[--all] TOKEN`
+: Revokes the token with the given name. If `--all` is specified, revokes all tokens.
+
 ## LOAD BALANCING
 
 **list-nodes**
@@ -123,12 +136,6 @@ The server's license can be managed through the **license-manager** command, whi
 
 **license-manager deactivate-offline** 
 : Deactivates the current license and prints an offline deactivation request; the license won't be fully deactivated until you send the request to Posit for processing.
-
-**license-manager extend-evaluation** `EVALUATION-KEY`
-: Extends the evaluation period with an evaluation key supplied by Posit Support. Requires an Internet connection.
-
-**license-manager extend-evaluation-offline** `EVALUATION-FILE`
-: Extends the evaluation period with an evaluation file supplied by Posit Support.
 
 **license-manager initialize** `[--userspace]`
 : Initializes the licensing system. This is normally done during installation, so only needs to be performed manually when using alternative installation methods or switching to userspace licensing with the `--userspace` flag (see administration guide).

@@ -568,9 +568,6 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        prompt: '',
        title: title
      };
-     if (operation === 'shutdown') {
-       modalProps.checkbox = 'Force Quit (kills all child processes)';
-     }
 
      this.confirmDialog(modalProps);
      return;

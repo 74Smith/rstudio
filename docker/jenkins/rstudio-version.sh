@@ -80,7 +80,7 @@ function help() {
 }
 
 # Default values
-PATCH=0
+PATCH=""
 DEBUG=false
 CUSTOM_BUILD_TYPE=""
 HELP=false
@@ -129,6 +129,17 @@ function calver() {
     fi
 }
 
+function patch() {
+    if [[ -n "$PATCH" ]]; then
+        echo "$PATCH"
+    elif [ -e "$RSTUDIO_ROOT_DIR/version/PATCH" ]; then
+        echo "$(cat "$RSTUDIO_ROOT_DIR/version/PATCH" | tr -d '[:space:]')"
+    else
+        echo "The $RSTUDIO_ROOT_DIR/version/PATCH file does not exist and a -p option was not provided. A build version could not be generated" >&2
+        exit 1
+    fi
+}
+
 function baseCommit() {
     BASE_COMMIT="$($RSTUDIO_ROOT_DIR/docker/jenkins/rstudio-base-commit.sh)"
     BASE_COMMIT_EXIT=$?
@@ -139,7 +150,7 @@ function baseCommit() {
     echo "$BASE_COMMIT"
 }
 
-VERSION="$(calver).${PATCH}$(buildType)"
+VERSION="$(calver).$(patch)$(buildType)"
 
 BASE_COMMIT=$(baseCommit)
 log "BASE_COMMIT: $BASE_COMMIT"

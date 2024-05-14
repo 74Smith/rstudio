@@ -397,8 +397,7 @@ private:
       // when compared against lastUpdate so assuming 30s from now unless delay
       // is provided.
       if (timestamp == 0           || // client's first request
-          lastUpdate_ == 0         || // server's first request
-          timestamp < lastUpdate_)    // client behind server
+          lastUpdate_ == 0)           // server's first request
          delay = 0;
 
       return delay;
@@ -421,6 +420,7 @@ public:
 
       if (delay == 0)
       {
+         LOG_DEBUG_MESSAGE("Queuing immediate model refresh: " + pConnection->request().debugInfo() + " - " + pConnection->request().queryString());
          queueRequest(pConnection);
          return;
       }
@@ -430,6 +430,7 @@ public:
       // filesystem occur in the meantime -- this is our "long poll" time)
       const boost::posix_time::ptime after = getFulfillTime(delay);
 
+      LOG_DEBUG_MESSAGE("Queuing delayed model refresh: " + pConnection->request().debugInfo() + " - " + pConnection->request().queryString());
       queueRequest(pConnection, after);
    }
 
@@ -452,6 +453,7 @@ private:
          boost::posix_time::milliseconds(200);
 
       std::lock_guard<std::mutex> guard(mutex_);
+
       // passing modelChanged = true here to avoid a 30s wait if we are processing a model update now
       scheduleRequestsAfter(guard, after, true);
    }
@@ -571,6 +573,9 @@ private:
 
          json::Object params;
          std::vector<std::string> fields = {
+           "host",
+           "resourceProfile",
+           "queue",
            "container",
            "lastUpdateTime",
            "name",
@@ -771,15 +776,20 @@ private:
       bool needsFulfill = needsImmediateRefresh_;
       needsImmediateRefresh_ = false;
       int delay = needsFulfill ? 0 : 30;
+      int pendingRequestDelay = -1;
       for (const auto& conn : pendingRequests_) {
          needsFulfill = true;
          int nextDelay = getDelayForResponse(conn);
          if (nextDelay < delay)
+         {
+            pendingRequestDelay = nextDelay;
             delay = nextDelay;
+         }
       }
       if (needsFulfill)
       {
-         LOG_DEBUG_MESSAGE("Scheduling another model update in: " + std::to_string(delay) + "s");
+         LOG_DEBUG_MESSAGE("Scheduling another model update in: " + std::to_string(delay) + "s with: " + std::to_string(pendingRequests_.size()) +
+                           " pending requests - request delay: " + std::to_string(pendingRequestDelay));
          boost::posix_time::ptime scheduleTime = getFulfillTime(delay);
          // passing modelChanged=false to not trigger an extra immediate refresh if one is in progress
          scheduleRequestsAfter(guard, scheduleTime, false);

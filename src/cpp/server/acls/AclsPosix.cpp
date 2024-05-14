@@ -215,12 +215,21 @@ Error PosixAclProvider::getAcl(const FilePath &path,
    return Success();
 }
 
+/*
+ * Reset the acls for a given path in a shared project. This is called when permissions
+ * are changed on a file in a shared project, or for a newly uploaded file path.
+ * When permissions are changed, nfs4 acls need to reset the permission mask on the parent
+ * directory. On Posix this call is still made, but it will just reassert permissions that should
+ * already be present.
+ */
 Error PosixAclProvider::resetAcl(const FilePath& path) const
 {
    acl_t acl = { 0 };
 
-   // read the ACL, recompute the mask, and set it back on the file
-   acl = ::acl_get_file(path.getAbsolutePath().c_str(), ACL_TYPE_ACCESS);
+   // When files are moved into a shared project, the acls need to be reset from the parent.
+   // When permissions are changed for nfs4 acls, the mask needs to be recomputed.
+   // Read the ACL from the parent directory, recompute the mask, and set it back on the file
+   acl = ::acl_get_file(path.getParent().getAbsolutePath().c_str(), ACL_TYPE_ACCESS);
    if (acl == NULL)
       return systemError(errno, ERROR_LOCATION);
    if (::acl_calc_mask(&acl) != 0)

@@ -15,13 +15,13 @@
 
 /* tslint:disable:no-reference */
 
-import { IRecentProject, ISession } from '../client/Interface';
+import { IRecentProject, ISession, ILaunchError } from '../client/Interface';
 import React from 'react';
 import DisplayModel from '../client/DisplayModel';
 import HomepageClient from '../client/HomepageClient';
 import Modal, { IModalProps } from '../comps/Modal';
 import SessionLauncher from '../client/SessionLauncher';
-import { error as alertError } from '../alerts/Alerts';
+import alert from '../alerts/Alerts';
 
 import './LaunchModal.css';
 import { HomepageLauncherUI, LaunchSpecModifiedEvent, UiRenderedEvent } from '../client/Launcher';
@@ -238,7 +238,19 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         await sessionLauncher.relaunch(this.session, this.props.forceNav);
       }
     } catch (err) {
-      alertError('Session Launcher Error:', (err as Error).message);
+      const error = err as ILaunchError;
+      const properties = error.properties;
+      // 'generic' means that the launcher could not parse the error, so "details" will contain new information.
+      // Otherwise, the information in "details" will be already formatted and placed in "description"
+      const { details, description, 'generic launcher error': generic } = properties;
+      const message = error.error.message || error.message || '';
+
+      alert({
+        type: 'error',
+        title: 'Session Launch Error',
+        description: typeof description === 'string' ? `${message}: ${description}` : message,
+        details: generic ? details : undefined
+      });
     }
 
     // clear state for next launch
@@ -270,6 +282,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     const awsRoles = await this.props.remote.fetchAwsRoles();
     const dbInstances = await this.props.remote.fetchDatabricksInstances();
+    const snowflakeAccounts = await this.props.remote.fetchSnowflakeAccounts();
 
     this.homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: [ this.session.display_name ],
@@ -280,7 +293,10 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       aws_roles: awsRoles,
       default_aws_role: this.session.launch_parameters.aws_role ?? 'None',
       databricks_instances: dbInstances,
-      default_databricks_instance: this.session.launch_parameters.databricks_instance ?? 'None'
+      default_databricks_instance: this.session.launch_parameters.databricks_instance ?? 'None',
+      snowflake_accounts: snowflakeAccounts,
+      default_snowflake_account: this.session.launch_parameters.snowflake_account ?? 'None',
+      last_used_container_images: this.props.remote.getLastUsedImages()
     });
 
     resetSize(this.plugin.parentElement);
@@ -315,6 +331,7 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
 
     const awsRoles = await this.props.remote.fetchAwsRoles();
     const dbInstances = await this.props.remote.fetchDatabricksInstances();
+    const snowflakeAccounts = await this.props.remote.fetchSnowflakeAccounts();
 
     const homepageLauncher = new HomepageLauncherUI(this.plugin, this.props.rpcUrlPrefix ?? '..', {
       default_names: defaultNames,
@@ -325,7 +342,10 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
       aws_roles: awsRoles,
       default_aws_role: this.props.remote.getDefaultAwsRole(),
       databricks_instances: dbInstances,
-      default_databricks_instance: this.props.remote.getDefaultDatabricksInstance()
+      default_databricks_instance: this.props.remote.getDefaultDatabricksInstance(),
+      snowflake_accounts: snowflakeAccounts,
+      default_snowflake_account: this.props.remote.getDefaultSnowflakeAccount(),
+      last_used_container_images: this.props.remote.getLastUsedImages()
     });
 
     this.homepageLauncher = homepageLauncher;
@@ -375,6 +395,8 @@ export default class LaunchModal extends React.Component<ILaunchModalProps, IMod
         // use the current selection as a heuristic for future defaults
         this.props.remote.setDefaultAwsRole(spec.aws_role ?? '');
         this.props.remote.setDefaultDatabricksInstance(spec.databricks_instance ?? '');
+        this.props.remote.setLastUsedImage(spec.cluster, spec.container_image);
+        this.props.remote.setDefaultSnowflakeAccount(spec.snowflake_account ?? '');
       });
     });
 

@@ -758,35 +758,39 @@ options(help_type = "html")
       package <- splat[[1]]
    }
    
-   helpfiles <- NULL
-   if (package == "") {
-      helpfiles <- utils::help(topic, help_type = "html")
-   } else {
-      helpfiles <- tryCatch(
-         
-         expr = {
-            call <- .rs.makeHelpCall(topic, package)
-            eval(call, envir = globalenv())
-         },
-         
-         error = function(e) {
-            return(NULL)
-         }
-      )
+   helpfiles <- .rs.tryCatch({
+      call <- .rs.makeHelpCall(topic, if (nzchar(package)) package)
+      eval(call, envir = globalenv())
+   })
+   
+   # if we failed to retrieve any help files, check if this might
+   # happen to be an S3 method where the generic is documented
+   #
+   # https://github.com/rstudio/rstudio/issues/14232
+   if (length(helpfiles) <= 0)
+   {
+      topic <- gsub("\\..*", "", topic)
+      call <- .rs.makeHelpCall(topic, if (nzchar(package)) package)
+      helpfiles <- eval(call, envir = globalenv())
    }
    
    if (length(helpfiles) <= 0)
       return()
    
-   # support devtools help
-   if (inherits(helpfiles, "dev_topic") && "pkgload" %in% loadedNamespaces())
+   # handle devtools help topics specially
+   isDevTopic <- inherits(helpfiles, "dev_topic") && "pkgload" %in% loadedNamespaces()
+   if (isDevTopic)
    {
-      .rs.tryCatch({
-         pkgname <- helpfiles$pkg
+      # devtools help
+      status <- .rs.tryCatch({
+         package <- helpfiles$pkg
          docPath <- file.path(tempdir(), sprintf(".R/doc/html/%s.html", helpfiles$topic))
          dir.create(dirname(docPath), recursive = TRUE, showWarnings = FALSE)
          pkgload:::topic_write_html(helpfiles, path = docPath)
       })
+      
+      if (inherits(status, "error"))
+         return()
       
       html <- paste(readLines(docPath, warn = FALSE), collapse = "\n")
    }
@@ -796,38 +800,14 @@ options(help_type = "html")
       file <- helpfiles[[1]]
       path <- dirname(file)
       dirpath <- dirname(path)
-      pkgname <- basename(dirpath)
+      package <- basename(dirpath)
       
-      query <- paste("/library/", pkgname, "/html/", basename(file), ".html", sep = "")
+      query <- sprintf("/library/%s/html/%s.html", package, basename(file))
       html <- suppressWarnings(tools:::httpd(query, NULL, NULL))$payload
    }
    
-   # resolve associated package from helpfile path -- note that help file
-   # paths have the format:
-   #
-   #    <libpath>/<package>/help/<...>
-   #
-   # so we look for the 'help' component and parse from there
-   if (package == "")
-   {
-      parts <- strsplit(file, "/", fixed = TRUE)[[1L]]
-      
-      index <- 0L
-      for (i in rev(seq_along(parts)))
-      {
-         if (identical(parts[[i]], "help"))
-         {
-            index <- i - 1L
-            break
-         }
-      }
-      
-      if (index > 0)
-         package <- parts[[index]]
-   }
-   
    # try to figure out the encoding for the provided HTML
-   if (package != "")
+   if (nzchar(package))
    {
       packagePath <- system.file(package = package)
       if (nzchar(packagePath))
@@ -840,7 +820,6 @@ options(help_type = "html")
    
    # try to extract HTML body
    match <- suppressWarnings(regexpr('<body>.*</body>', html))
-   
    if (match < 0)
    {
       html <- NULL
@@ -856,7 +835,7 @@ options(help_type = "html")
          
          match <- if (slotsMatch > detailsMatch) slotsMatch else detailsMatch
          if (match >= 0)
-            html = substring(html, 1, match - 1)
+            html <- substring(html, 1, match - 1)
       }
    }
    
@@ -880,11 +859,18 @@ options(help_type = "html")
          )
       }
       
-      sig <- .rs.getSignature(object)
-      sig <- gsub('^function ', topic, sig)
+      if (is.function(object))
+      {
+         sig <- .rs.getSignature(object)
+         sig <- gsub('^function ', topic, sig)
+      }
    }
    
-   list('html' = html, 'signature' = sig, 'pkgname' = pkgname)
+   list(
+      html = html,
+      signature = sig,
+      pkgname = package
+   )
 })
 
 .rs.addJsonRpcHandler("show_help_topic", function(what, from, type)
@@ -964,6 +950,11 @@ options(help_type = "html")
    }
    
    # if that failed, then we'll do an explicit search
+   # if the search term is not a valid regular expression, then escape it
+   status <- .rs.tryCatch(grep(query, "", perl = TRUE))
+   if (inherits(status, "error"))
+      query <- .rs.escapeForRegex(query)
+   
    fmt <- "help/doc/html/Search?pattern=%s&title=1&keyword=1&alias=1"
    sprintf(fmt, utils::URLencode(query, reserved = TRUE))
 })

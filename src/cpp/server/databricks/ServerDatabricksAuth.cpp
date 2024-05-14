@@ -185,6 +185,8 @@ Error loadDatabricksConfig()
    return Success();
 }
 
+bool s_disabled = true;
+
 } // anonymous namespace
 
 void handleListDatabricksInstances(const std::string& username,
@@ -232,51 +234,32 @@ void handleListDatabricksInstances(const std::string& username,
        [&username, &connection](const DatabricksInstance& instance)
    {
       const std::string issuer = instance.url + "/oidc";
-      std::set<std::string> scopes = instance.scopes;
-      if (scopes.empty())
-      {
-         scopes = {"all-apis", "offline_access"};
-      }
-      const std::string scope = boost::algorithm::join(scopes, " ");
-
+      std::string scope; // Accept any scope.
       std::string token, refreshToken;
       boost::posix_time::ptime expiry;
       bool exists = false;
       Error error = oauthToken(username,
                                issuer,
-                               scope,
+                               &scope,
                                &token,
                                &refreshToken,
                                &expiry,
                                &exists,
                                connection);
-      bool authenticated = false;
       if (error)
       {
          LOG_ERROR(error);
-         authenticated = false;
+         return false;
       }
       else if (!exists)
       {
-         authenticated = false;
+         return false;
       }
-      else
-      {
-         authenticated =
-             expiry > boost::posix_time::second_clock::universal_time();
-      }
-
-      return authenticated;
+      return expiry > boost::posix_time::second_clock::universal_time();
    };
 
    response.setField("instances", config().toJson(isInstanceAuthenticated));
    json::setJsonRpcResponse(response, pResponse);
-}
-
-bool getDatabricksInstanceScopes(const std::string& instanceUrl,
-                                 std::string* pScopes)
-{
-   return config().getInstanceScopes(instanceUrl, pScopes);
 }
 
 Error initialize()
@@ -295,11 +278,38 @@ Error initialize()
 
    // Always set up RPC endpoint, but if not allowed by license or if databricks
    // is disabled, don't load the config
-   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks) ||
-       !getServerBoolOption(kDatabricksEnabled))
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::Databricks))
+   {
       return Success();
+   }
 
+   // Don't load the config if Databricks is explicitly disabled.
+   if (getServerStringOption(kDatabricksEnabled) == "0")
+   {
+      return Success();
+   }
+
+   s_disabled = false;
    return loadDatabricksConfig();
+}
+
+bool enabled()
+{
+   if (s_disabled)
+   {
+      // Explicitly disabled.
+      return false;
+   }
+   else if (getServerStringOption(kDatabricksEnabled) == "auto")
+   {
+      // Enabled if and only if there are configured workspaces.
+      return !config().getInstances().empty();
+   }
+   else
+   {
+      // Explicitly enabled.
+      return true;
+   }
 }
 
 bool reloadConfiguration()

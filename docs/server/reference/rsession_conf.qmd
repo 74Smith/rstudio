@@ -42,10 +42,14 @@ Default: `<empty string>  `
 Whether or not an active database connection should block attempts to suspend the session after timeout.  
   
 Type: bool  
+Default: `1  `
+  
 #### **session-external-pointers-block-suspend**   
 Whether or not R objects containing external pointers should block attempts to suspend the session after timeout.  
   
 Type: bool  
+Default: `1  `
+  
 #### **session-timeout-minutes**   
 The amount of minutes before a session times out, at which point the session will either suspend or exit.  
   
@@ -538,6 +542,12 @@ Default: `<empty string>  `
   
 #### **copilot-auth-provider**   
 The URL to the authentication provider to be used by GitHub Copilot.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **copilot-ssl-certificates-file**   
+The path to a file containing one or more trusted certificates in PEM format.  
   
 Type: string  
 Default: `<empty string>  `

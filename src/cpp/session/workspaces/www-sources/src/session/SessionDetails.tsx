@@ -13,23 +13,26 @@
  *
  */
 
+import React, { useState } from 'react';
+import Modal from '../comps/Modal';
 import { ISession } from '../client/Interface';
-import React from 'react';
 import { sessionStatus } from '../client/Status';
+import HomepageClient from 'client/HomepageClient';
 
 interface ISessionDetailsProps {
    session: ISession;
+   remote?: HomepageClient
 }
 
-export default class Session extends React.Component <ISessionDetailsProps> {
+export default function SessionDetails ({ session, remote }: ISessionDetailsProps) {
 
-  public render() {
-    const session = this.props.session;
+  const [ modalVisible, setModalVisible ] = useState(false);
 
-    const suspended = !session.running && !session.executing && session.formatted.get('suspended_size');
-    const status = sessionStatus(session);
+  const suspended = !session.running && !session.executing && session.formatted.get('suspended_size');
+  const status = sessionStatus(session);
 
-    return (
+  return (
+    <>
       <table className="session-details">
         <tbody>
           <tr>
@@ -90,6 +93,34 @@ export default class Session extends React.Component <ISessionDetailsProps> {
           }
         </tbody>
       </table>
-    );
-  }
+      { !!remote && 
+        <button
+          id="force-quit-session"
+          style={ {
+            borderColor: 'var(--d-red)',
+            color: 'var(--black)',
+            marginTop: '1em',
+            marginLeft: '10px'
+          } as React.CSSProperties }
+          onClick={ () => { setModalVisible(true); } }
+        >
+          Force Quit
+        </button> 
+      }
+      <Modal
+        title="Force Quit Session"
+        contents={ `Are you sure you want to force quit "${session.display_name}"? This operation is destructive and may result in an unpredictable state.` }
+        cancellable
+        visible={ modalVisible }
+        acceptText='Cancel'
+        cancelText='Force Quit'
+        onDismiss={ (accepted, _checked, _input, escaped) => {
+          setModalVisible(false);
+          if (accepted || escaped) { return; }
+          remote?.performSessionOp('kill', [ session.id ], () => { /* do nothing */ },  () => { /* do nothing */ });
+        } }
+      />
+        
+    </>
+  );
 }

@@ -31,9 +31,8 @@ set MSYS_SSH_FILE=msys-ssh-1000-18.zip
 set SUMATRA_PDF_FILE=SumatraPDF-3.1.2-64.zip
 set WINUTILS_FILE=winutils-1.0.zip
 set WINPTY_FILES=winpty-0.4.3-msys2-2.7.0.zip
-set OPENSSL_FILES=openssl-1.1.1w.zip
+set OPENSSL_FILES=openssl-3.1.4.zip
 set BOOST_FILES=boost-1.83.0-win-msvc142.zip
-set YAML_CPP_FILES=yaml-cpp-0.6.3.zip
 set RESOURCE_HACKER=resource_hacker.zip
 
 set NSIS_NSPROCESS_VERSION=1.6
@@ -44,7 +43,7 @@ set PANDOC_NAME=pandoc-%PANDOC_VERSION%
 set PANDOC_FILE=%PANDOC_NAME%-windows-x86_64.zip
 
 REM Pin to specific Quarto version for releases
-set QUARTO_VERSION=1.3.450
+set QUARTO_VERSION=1.4.553
 
 REM Get latest Quarto release version
 REM cd install-quarto
@@ -64,13 +63,6 @@ set QUARTO_FILE=quarto-%QUARTO_VERSION%-win.zip
 set LIBCLANG_VERSION=13.0.1
 set LIBCLANG_NAME=libclang-windows-%LIBCLANG_VERSION%
 set LIBCLANG_FILE=%LIBCLANG_NAME%.zip
-
-set NODE_VERSION=%RSTUDIO_NODE_VERSION%
-set NODE_ROOT=node
-set NODE_SUBDIR=%NODE_ROOT%\%NODE_VERSION%
-set NODE_BASE_URL=%BASEURL%node/v%NODE_VERSION%/
-set NODE_ARCHIVE_DIR=node-v%NODE_VERSION%-win-x64
-set NODE_ARCHIVE_FILE=%NODE_ARCHIVE_DIR%.zip
 
 if not exist gnudiff (
   wget %WGET_ARGS% "%BASEURL%%GNUDIFF_FILE%"
@@ -131,12 +123,6 @@ if not exist %BOOST_FILES:~0,-4%* (
   echo Unzipping %BOOST_FILES%
   unzip %UNZIP_ARGS% "%BOOST_FILES%"
   del %BOOST_FILES%
-)
-
-if not exist %YAML_CPP_FILES:~0,-4%* (
-  wget %WGET_ARGS% "%BASEURL%yaml-cpp/%YAML_CPP_FILES%
-  unzip %UNZIP_ARGS% "%YAML_CPP_FILES%"
-  del %YAML_CPP_FILES%
 )
 
 if not exist resource-hacker (
@@ -224,20 +210,7 @@ if not exist libclang\%LIBCLANG_VERSION% (
   del %LIBCLANG_FILE%
 )
 
-if not exist %NODE_SUBDIR% (
-  wget %WGET_ARGS% %NODE_BASE_URL%%NODE_ARCHIVE_FILE%
-  echo Unzipping node %NODE_VERSION%
-  mkdir %NODE_ROOT%
-  unzip %UNZIP_ARGS% %NODE_ARCHIVE_FILE%
-  move %NODE_ARCHIVE_DIR% %NODE_SUBDIR%
-  del %NODE_ARCHIVE_FILE%
-)
-
-set YARN_DIR=%NODE_SUBDIR%\node_modules\yarn\bin
-if not exist %YARN_DIR%\yarn (
-  echo "Installing yarn"
-  call %NODE_SUBDIR%\npm install --global yarn
-)
+call install-npm-dependencies.cmd
 
 if not defined JENKINS_URL (
   if exist C:\Windows\py.exe (
@@ -264,3 +237,4 @@ regsvr32 /s "C:\Program Files (x86)\Microsoft Visual Studio\2019\BuildTools\DIA 
 call install-crashpad.cmd
 call install-soci.cmd
 
+endlocal

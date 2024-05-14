@@ -3,12 +3,14 @@
     "buttonOk": "OK",
     "buttonCancel": "Cancel",
     "buttonBrowse": "Browse...",
+    "buttonDownloadR": "Download R...",
     "unknownErrorOccurred": "An unknown error occurred.",
     "workingOnIt": "Working on it...",
     "buttonYes": "Yes",
     "buttonNo": "No",
     "buttonQuit": "Quit",
-    "noFileSelected": "No file selected"
+    "noFileSelected": "No file selected",
+    "allFiles": "All Files"
   },
   "imgAlt": {
     "dialogQuestion": "Question Mark Icon",

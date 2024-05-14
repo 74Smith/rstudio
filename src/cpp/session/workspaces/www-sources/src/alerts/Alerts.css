@@ -125,3 +125,42 @@ div.alerts-layer .alert.error {
    --primary-fg: black;
 }
 
+div.alerts-layer .alert-details {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 300ms var(--ease-out);
+  clear: both;
+
+  & .alert-details-content {
+    overflow: hidden;
+  }
+
+  &.expanded {
+    grid-template-rows: 1fr;
+  }
+}
+
+div.alerts-layer .alert-details-button {
+  height: 2em;
+  font-size: var(--font-small);
+  padding: 0.2em 0.5em;
+  float: right;
+  color: var(--black);
+
+  &::before {
+    content: "";
+    margin-top: 0.5em;
+    position: absolute;
+    right: 14ch;
+    left: 1em;
+    height: 1px;
+    background-color: var(--grey68);
+    opacity: 0;
+    transition: opacity 150ms;
+    pointer-events: none;
+  }
+
+  &.expanded::before {
+    opacity: 1;
+  }
+}

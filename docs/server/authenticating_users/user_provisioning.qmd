@@ -1,8 +1,8 @@
----
-title: "User Provisioning"
-aliases:
-  - /authenticating-users.html#user-provisioning
----
+## User provisioning with `sssd`
+
+::: {.callout-warning}
+It is recommended that Posit Workbench's native user provisioning capabilities be used to provision and manage users. See [User provisioning](../user_provisioning/user_provisioning.qmd) for more information.
+:::
 
 It is a common practice in Linux environments to configure [`sssd`](https://sssd.io/) to fetch users and groups from an LDAP or Active Directory server to automate the creation (provisioning) of local system accounts.
 
@@ -13,6 +13,5 @@ In addition to user creation, `sssd` can also be configured to authenticate or a
 :::
 
 ::: {.callout-important}
-When a user has an active session in Posit Workbench, changes to his or her local account name (username) or `uid` are not supported and it can lead to unexpected behaviors in Workbench.
+When a user has an active session in Posit Workbench, changes to their local account name (username) or `uid` are not supported and it can lead to unexpected behaviors in Workbench.
 :::
-

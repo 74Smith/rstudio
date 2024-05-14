@@ -22,8 +22,8 @@ RUN yum install -y \
     gdb \
     gpg \
     gtk3 \
-    java-1.8.0-openjdk \
-    java-1.8.0-openjdk-devel \
+    java-11-openjdk \
+    java-11-openjdk-devel \
     jq \
     libXScrnSaver-devel \
     libXcursor-devel \
@@ -35,7 +35,6 @@ RUN yum install -y \
     libjpeg-turbo-devel \
     libpng-devel \
     libtiff-devel \
-    libuser-devel \
     libuuid-devel \
     libxml2-devel \
     lsof \
@@ -60,6 +59,11 @@ RUN yum install -y \
     xml-commons-apis \
     xorg-x11-server-Xvfb \
     zlib-devel
+
+# ant install triggers java 8 installation but we use java 11 for builds
+RUN JDK_11_PATH=$(dirname $(dirname $(readlink -f $(find /usr/lib/jvm/ -name javac | grep java-11)))) && \
+    alternatives --set java $JDK_11_PATH/bin/java && \
+    alternatives --set javac $JDK_11_PATH/bin/javac
 
 # add scl repo and install additional dependencies
 RUN yum install -y \
@@ -149,3 +153,5 @@ RUN /tmp/clean-uid.sh $JENKINS_UID && \
 RUN groupadd -g $JENKINS_GID jenkins && \
     useradd -m -d /var/lib/jenkins -u $JENKINS_UID -g jenkins jenkins && \
     echo "jenkins ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+
+RUN if [ -d "/src" ]; then git config --global --add safe.directory /src; fi

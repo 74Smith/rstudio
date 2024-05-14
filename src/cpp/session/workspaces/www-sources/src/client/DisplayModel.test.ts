@@ -251,3 +251,27 @@ test('session has empty (but initialized) jobs array, even when NO job binds to 
   expect(displayModel.model.sessions[0].jobs).toEqual([]);
 
 });
+
+test('active and completed jobs are identified correctly', () => {
+  const model = createModel();
+
+  const createWorkbenchJob = (status: string, tags: string[] = [ 'rstudio-r-script' ]) => {
+    const job = createJob();
+    job.status = status;
+    job.tags = tags;
+    return job;
+  };
+
+  // One completed and two active jobs.
+  model.jobs.push(createWorkbenchJob('Finished'));
+  model.jobs.push(createWorkbenchJob('Running'));
+  model.jobs.push(createWorkbenchJob('Running'));
+
+  // Two malformed jobs we should ignore.
+  model.jobs.push(createWorkbenchJob('Finished', []));
+  model.jobs.push(createWorkbenchJob('Running', []));
+
+  const displayModel = new DisplayModel(model);
+  expect(displayModel.model.active_jobs.length).toEqual(2);
+  expect(displayModel.model.completed_jobs.length).toEqual(1);
+});

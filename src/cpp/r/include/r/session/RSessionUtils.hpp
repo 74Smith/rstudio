@@ -85,8 +85,6 @@ std::string rCRANSecondary();
 
 bool restoreWorkspace();
 
-bool useInternet2();
-
 bool alwaysSaveHistory();
 
 bool restoreEnvironmentOnResume();
@@ -97,6 +95,13 @@ class SuppressOutputInScope
 public:
    SuppressOutputInScope();
    ~SuppressOutputInScope();
+};
+
+class ShowOutputInScope
+{
+public:
+   ShowOutputInScope();
+   ~ShowOutputInScope();
 };
 
 } // namespace utils

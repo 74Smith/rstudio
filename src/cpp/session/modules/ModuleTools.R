@@ -291,10 +291,11 @@
       stop("Invalid result")
 })
 
-.rs.addFunction("restartR", function(afterRestartCommand = "") {
-   afterRestartCommand <- paste(as.character(afterRestartCommand),
-                                collapse = "\n")
-   .Call("rs_restartR", afterRestartCommand, PACKAGE = "(embedding)")
+.rs.addFunction("restartR", function(afterRestartCommand = "", clean = FALSE) {
+   afterRestartCommand <- paste(as.character(afterRestartCommand), collapse = "\n")
+   clean <- as.logical(clean)
+   result <- .Call("rs_restartR", afterRestartCommand, clean, PACKAGE = "(embedding)")
+   invisible(result)
 })
 
 .rs.addFunction("markdownToHTML", function(content) {
@@ -362,11 +363,6 @@
   invisible(.Call("rs_removePref", prefName, PACKAGE = "(embedding)"))
 })
 
-.rs.addFunction("setUsingMingwGcc49", function(usingMingwGcc49) {
-  invisible(.Call("rs_setUsingMingwGcc49", usingMingwGcc49, PACKAGE = "(embedding)"))
-})
-
-
 .rs.addGlobalFunction("rstudioDiagnosticsReport", function() {
   invisible(.Call(getNativeSymbolInfo("rs_sourceDiagnostics", PACKAGE="")))
 })
@@ -409,7 +405,10 @@
    args <- c(c("+RTS", paste0("-K", stack_size), "-RTS"), args)
    
    # additional options
-   args <- c(args, "--self-contained")
+   # --self-contained deprecated in pandoc 2.19
+   # https://github.com/rstudio/rstudio/issues/14332
+   args <- c(args, "--embed-resources", "--standalone")
+
    args <- c(args, "--template", template)
    
    # build the conversion command

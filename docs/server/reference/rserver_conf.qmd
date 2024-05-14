@@ -90,7 +90,7 @@ Default: `<empty string>  `
 #### **server-nginx-path** 
 {{< tier Workbench >}}
   
-The relative path from the RStudio installation directory, or absolute path where the nginx binary is located.  
+The relative path from the RStudio installation directory, or absolute path where the NGINX binary is located.  
   
 Type: string  
 Default: `bin/rserver-http  `
@@ -98,7 +98,7 @@ Default: `bin/rserver-http  `
 #### **server-nginx-conf-template-path** 
 {{< tier Workbench >}}
   
-The relative path from the RStudio installation directory, or absolute path where the nginx config file templates are located.  
+The relative path from the RStudio installation directory, or absolute path where the NGINX config file templates are located.  
   
 Type: string  
 Default: `conf  `
@@ -106,7 +106,7 @@ Default: `conf  `
 #### **server-nginx-conf-path** 
 {{< tier Workbench >}}
   
-Specifies the path to the nginx config files.  
+Specifies the path to the NGINX config files.  
   
 Type: string  
 Default: `/var/lib/rstudio-server/conf  `
@@ -114,7 +114,7 @@ Default: `/var/lib/rstudio-server/conf  `
 #### **server-nginx-ld-library-path** 
 {{< tier Workbench >}}
   
-Specifies the LD_LIBRARY_PATH for the nginx executable.  
+Specifies the LD_LIBRARY_PATH for the NGINX executable.  
   
 Type: string  
 Default: `<empty string>  `
@@ -130,7 +130,7 @@ Default: `0  `
 #### **nginx-error-log-level** 
 {{< tier Workbench >}}
   
-Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled nginx executable)  
+Specifies one of crit, error, warn, info, debug (note: debug level requires a debug build of rserver-http - the bundled NGINX executable)  
   
 Type: string  
 Default: `warn  `
@@ -138,7 +138,7 @@ Default: `warn  `
 #### **server-nginx-http-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx http directives.  
+Specifies the path to custom NGINX http directives.  
   
 Type: string  
 Default: `The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.http.conf if no XDG_CONFIG_DIRS are specified.  `
@@ -146,7 +146,7 @@ Default: `The first nginx.http.conf file that is found on the XDG_CONFIG_DIRS en
 #### **server-nginx-server-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx server directives.  
+Specifies the path to custom NGINX server directives.  
   
 Type: string  
 Default: `The first nginx.server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.server.conf if no XDG_CONFIG_DIRS are specified.  `
@@ -154,7 +154,7 @@ Default: `The first nginx.server.conf file that is found on the XDG_CONFIG_DIRS 
 #### **server-nginx-site-directives-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx site directives.  
+Specifies the path to custom NGINX site directives.  
   
 Type: string  
 Default: `The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.site.conf if no XDG_CONFIG_DIRS are specified.  `
@@ -162,10 +162,18 @@ Default: `The first nginx.site.conf file that is found on the XDG_CONFIG_DIRS en
 #### **server-nginx-worker-connections-path** 
 {{< tier Workbench >}}
   
-Specifies the path to custom nginx worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.  
+Specifies the path to custom NGINX worker directives that replace the default options for # of file descriptors, worker_connections, and worker_processes.  
   
 Type: string  
 Default: `The first nginx.worker.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.worker.conf if no XDG_CONFIG_DIRS are specified. If no nginx.worker.conf exists, default values of 1 worker_process, 2048 worker_connections, and 4096 for the nofile rlimit are used.  `
+  
+#### **server-nginx-static-directives-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to custom NGINX static directives file that replaces the default optimization for offloading static file serving from rserver and rworkspaces.  
+  
+Type: string  
+Default: `The first nginx.static.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.static.conf if no XDG_CONFIG_DIRS are specified. If no nginx.static.conf exists, directives are included so that the local NGINX server handles most static file resource without proxying them to rserver.  `
   
 #### **server-health-check-enabled** 
 {{< tier Workbench >}}
@@ -415,6 +423,14 @@ Specifies the connection timeout in seconds to use when establishing a connectio
 Type: int  
 Default: `3  `
   
+#### **launcher-sessions-proxy-timeout-seconds** 
+{{< tier Workbench >}}
+  
+Specifies the connection timeout in seconds to use for waiting for a launcher job to be running for a normal proxy request.  
+  
+Type: int  
+Default: `25  `
+  
 #### **launcher-sessions-clusters** 
 {{< tier Workbench >}}
   
@@ -478,6 +494,22 @@ Set to 1 to enable server load balancing, 0 to disable. When not set, the presen
   
 Type: string  
 Default: `<empty string>  `
+  
+#### **max-streams-per-user** 
+{{< tier Workbench >}}
+  
+Set to limit the number of streaming connections an individual user can have open. The oldest one is closed when the limit is surpassed.  
+  
+Type: int  
+Default: `3  `
+  
+#### **streaming-connection-timeout-seconds** 
+{{< tier Workbench >}}
+  
+Specifies a maximum timeout in seconds to allow status stream connections to stay open. Set to 0 to disable stream connection timeout.  
+  
+Type: int  
+Default: `300  `
   
 
 ### *www* Settings
@@ -1085,10 +1117,10 @@ Default: `<empty string>  `
 #### **auth-pam-sessions-enabled** 
 {{< tier Workbench >}}
   
-Enables or disables PAM sessions when new sessions are started.  
+Enables or disables PAM sessions when new sessions are started. To enable PAM sessions with launcher-sessions-enabled=1, set auth-pam-sessions-enabled=1 explicitly. In that case, either the auth-pam-sessions-use-password=1 setting must also be enabled or pam_rootok must be available on the session node so workbench can perform the equivalent of the unix command `su` to start a session. See the [PAM Sessions](../access_and_security/pam_sessions.qmd) section of the guide for more info.  
   
 Type: bool  
-Default: `Disabled if using Launcher sessions. Enabled otherwise.  `
+Default: `1 - enabled by default unless launcher-sessions-enabled=1  `
   
 #### **auth-pam-sessions-profile** 
 {{< tier Workbench >}}
@@ -1284,14 +1316,76 @@ Type: string
 Default: `/var/lib/rstudio-server/shared-storage  `
   
 
+### *metrics* Settings
+
+#### **metrics-enabled** 
+{{< tier Workbench >}}
+  
+Indicates whether or not to enable the prometheus metrics endpoint.  
+  
+Type: bool  
+Default: `0  `
+  
+#### **metrics-port** 
+{{< tier Workbench >}}
+  
+Specifies the port to use for the prometheus metrics endpoint.  
+  
+Type: int  
+Default: `8989  `
+  
+#### **metrics-address** 
+{{< tier Workbench >}}
+  
+Specifies the address to use for the prometheus metrics endpoint. When not present, the value of www-address will be used.  
+  
+Type: string  
+Default: `<empty string>  `
+  
+#### **metrics-nginx-directives-path** 
+{{< tier Workbench >}}
+  
+Specifies the path to custom NGINX metrics server directives.  
+  
+Type: string  
+Default: `The first nginx.metrics-server.conf file that is found on the XDG_CONFIG_DIRS environment, or /etc/rstudio/nginx.metrics-server.conf if no XDG_CONFIG_DIRS are specified.  `
+  
+
 ### *databricks* Settings
 
 #### **databricks-enabled** 
 {{< tier Workbench >}}
   
-Indicates whether or not to allow Databricks integration by the administrator.  
+Whether to enable Databricks integrations, either 1 or 0. The default is 'auto', which enables the integrations if there are a non-zero number of Databricks workspaces configured.  
   
-Type: bool  
+Type: string  
+Default: `auto  `
+  
+
+### *userProvisioning* Settings
+
+#### **user-provisioning-enabled** 
+{{< tier Workbench >}}
+  
+Enables or disables the auto user provisioning feature of Workbench.  
+  
+Type: string  
 Default: `0  `
+  
+#### **user-homedir-path** 
+{{< tier Workbench >}}
+  
+When user provisioning is enabled, this path will serve as the parent for user home directories.  
+  
+Type: string  
+Default: `/home  `
+  
+#### **user-provisioning-start-uid** 
+{{< tier Workbench >}}
+  
+Specifies the minimum value to use when assigning UIDs to newly provisioned users. To avoid conflicts with system user accounts, this value must not be less than 1000.  
+  
+Type: int  
+Default: `1000  `
   
 

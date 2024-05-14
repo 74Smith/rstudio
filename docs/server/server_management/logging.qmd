@@ -51,7 +51,7 @@ Once you've fixed the problem, remove the `log-level=debug` setting to improve e
 
 #### Reloading logging configuration
 
-After makes changes to the logging configuration, either [reload the configuration values](core_administrative_tasks.html#reloading-configuration-values), or [restart Workbench](core_administrative_tasks.html#stopping-and-starting) to apply the change.
+After making changes to the logging configuration, either [reload the configuration values](core_administrative_tasks.html#reloading-configuration-values), or [restart Workbench](core_administrative_tasks.html#stopping-and-starting) to apply the change.
 
 #### Configuration example
 

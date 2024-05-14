@@ -16,14 +16,15 @@ pipeline {
 
   parameters {
     booleanParam(name: 'PYPI_UPLOAD', defaultValue: false, description: 'Publish extension to PyPI') 
-    string name: 'JL_EXT_MAJOR', defaultValue: '1', description: 'RStudio Workbench JupyterLab Extension Major Version'
-    string name: 'JL_EXT_MINOR', defaultValue: '1', description: 'RStudio Workbench JupyterLab Extension Minor Version'
-    string name: 'JL_EXT_PATCH', defaultValue: '0', description: 'RStudio Workbench JupyterLab Extension Patch Version'
+    string name: 'JL_EXT_MAJOR', defaultValue: '1', description: 'Posit Workbench JupyterLab 3.x Extension Major Version'
+    string name: 'JL_EXT_MINOR', defaultValue: '1', description: 'Posit Workbench JupyterLab 3.x Extension Minor Version'
+    string name: 'JL_EXT_PATCH', defaultValue: '0', description: 'Posit Workbench JupyterLab 3.x Extension Patch Version'
     string name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack Channel'
   }
 
   environment {
     PYTHON_VERSION = '3.11.5'
+    extVersion='not-set'
   }
 
   agent {
@@ -34,105 +35,127 @@ pipeline {
   }
 
   stages {
+    stage('Setup') {
+      stages {
+        stage('Checkout') {
+          steps {
+            checkout scm
+          }
+        }
 
-    stage('Checkout') {
-      steps {
-        checkout scm
+        stage('Clean') {
+          steps {
+            sh 'git reset --hard'
+            sh 'git clean -ffdx'
+          }
+        }
       }
     }
 
-    stage('Clean') {
-      steps {
-        sh 'git reset --hard'
-        sh 'git clean -ffdx'
+    stage('Continue Build...') {
+      when { 
+        anyOf {
+          changeset 'src/cpp/session/workspaces/workbench-jupyterlab/**' 
+          expression { return params.PYPI_UPLOAD == true }
+        }
       }
-    }
-
-    stage('Bump version') {
-      steps {
-        script {
-          dir(srcDir) {
-            withAWS(role: 'ide-build') {
-              extVersion = sh(
-                script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR}",
-                returnStdout: true).trim()
+      
+      stages {
+        stage('Bump version') {
+          steps {
+            script {
+              dir(srcDir) {
+                withAWS(role: 'jenkins', roleAccount: '749683154838') {
+                  extVersion = sh(
+                    script: "./jenkins/version.sh bump ${params.JL_EXT_MAJOR}.${params.JL_EXT_MINOR}",
+                    returnStdout: true).trim()
+                }
+              }
+              dir(extDir) {
+                sh "EXT_VERSION=${extVersion} node ./configure.mjs"
+              }
+              currentBuild.displayName = "${extVersion}"
             }
           }
-          dir(extDir) {
-            sh "EXT_VERSION=${extVersion} node ./configure.mjs"
-          }
-          currentBuild.displayName = "${extVersion}"
         }
-      }
-    }
 
-    stage('Build') {
-      steps {
-        dir(extDir) {
-          sh 'jlpm --version'
-          sh 'jlpm install'
-          sh 'jlpm build'
-          sh '/opt/python/${PYTHON_VERSION}/bin/python -m build'
-        }
-      }
-    }
-
-    stage('Install') {
-      steps {
-        dir(extDir) {
-          sh 'pip install ./dist/*.whl'
-        }
-      }
-    }
-
-    stage('Tests') {
-        when { expression { return false } }
-        steps {
-          dir(testDir) {
-            sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
-            sh 'sudo chmod -R 777 /ms-playwright'
-            sh 'jlpm install'
-            sh 'npx playwright install'
-            run_tests()
+        stage('Build') {
+          steps {
+            dir(extDir) {
+              sh 'jlpm --version'
+              sh 'jlpm install'
+              sh 'jlpm build'
+              sh '/opt/python/${PYTHON_VERSION}/bin/python -m build'
+            }
           }
         }
-    }
 
-    stage('Artifacts') {
-      steps {
-        dir(extDir) {
-          archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
-          stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
-        }
-      }
-    }
-
-    stage('Upload to S3') {
-      steps {
-        dir(srcDir) {
-          withAWS(role: 'ide-build') {
-            unstash 'wheel'
-            sh 'aws s3 sync dist s3://rstudio-ide-build/workbench-jupyterlab/'
+        stage('Install') {
+          steps {
+            dir(extDir) {
+              sh 'pip install ./dist/*.whl'
+            }
           }
         }
-      }
-    }
 
-    stage('Publish to PyPI') {
-      when { expression { params.PYPI_UPLOAD } }
-      environment { PYPI_CREDS = credentials('pypi') }
-      steps {
-        dir(srcDir) {
-          withAWS(role: 'ide-build') {
-            sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}-py3-none-any.whl ."
-            sh "aws s3 cp s3://rstudio-ide-build/workbench-jupyterlab/workbench_jupyterlab-${extVersion}.tar.gz ."
-            sh """twine upload \
-               --verbose \
-               -u ${PYPI_CREDS_USR} \
-               -p ${PYPI_CREDS_PSW} \
-               workbench_jupyterlab-${extVersion}-py3-none-any.whl \
-               workbench_jupyterlab-${extVersion}.tar.gz \
-               """
+        stage('Tests') {
+            when { expression { return false } }
+            steps {
+              dir(testDir) {
+                sh 'jupyter lab --ServerApp.token= --ServerApp.password= &'
+                sh 'sudo chmod -R 777 /ms-playwright'
+                sh 'jlpm install'
+                sh 'npx playwright install'
+                run_tests()
+              }
+            }
+        }
+
+        stage('Artifacts') {
+          steps {
+            dir(extDir) {
+              archiveArtifacts artifacts: 'dist/*.whl,dist/*.tar.gz'
+              stash includes: 'dist/*.whl,dist/*.tar.gz', name: 'wheel'
+            }
+          }
+        }
+
+        stage('Upload to S3') {
+          steps {
+            dir(srcDir) {
+              withAWS(role: 'jenkins', roleAccount: '749683154838') {
+                unstash 'wheel'
+                sh 'aws s3 sync dist s3://workbench-jupyterlab-extension/'
+              }
+            }
+          }
+        }
+
+        stage('Publish to PyPI') {
+          when { expression { params.PYPI_UPLOAD } }
+          
+          environment {
+            EXT_VERSION="${extVersion}"
+          }
+
+          steps {
+            dir(srcDir) {
+              withCredentials([usernamePassword(credentialsId: 'posit-jenkins', usernameVariable: 'GITHUB_USERNAME', passwordVariable: 'GITHUB_PAT')]) {
+                script {
+                  // Nestes string interpolation gets messy. Manually build the string by concatenating the version speperately"
+                  def cmd = ''' \
+                  curl -L -X POST \
+                  -H "Accept: application/vnd.github+json" \
+                  -H "Authorization: Bearer ${GITHUB_PAT}" \
+                  -H "X-GitHub-Api-Version: 2022-11-28" \
+                  https://api.github.com/repos/rstudio/rstudio-pro/actions/workflows/workbench-jupyterlab-publish.yml/dispatches \
+                  -d \'{\"ref\":\"main\",\"inputs\":{\"workbench_jupyterlab_version\":\"'''
+                  cmd += "${EXT_VERSION}"
+                  cmd += '\"}}\''
+                  sh cmd
+                }
+              }
+            }
           }
         }
       }

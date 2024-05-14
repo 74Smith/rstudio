@@ -149,12 +149,14 @@
             "name": "session-connections-block-suspend",
             "memberName": "sessionConnectionsBlockSuspend_",
             "type": "bool",
+            "defaultValue": true,
             "description": "Whether or not an active database connection should block attempts to suspend the session after timeout."
          },
          {
             "name": "session-external-pointers-block-suspend",
             "memberName": "sessionExternalPointersBlockSuspend_",
             "type": "bool",
+            "defaultValue": true,
             "description": "Whether or not R objects containing external pointers should block attempts to suspend the session after timeout."
          },
          {
@@ -851,6 +853,13 @@
             "memberName": "copilotAuthProvider_",
             "defaultValue": "",
             "description": "The URL to the authentication provider to be used by GitHub Copilot."
+         },
+         {
+            "name": "copilot-ssl-certificates-file",
+            "type": "string",
+            "memberName": "copilotSslCertificatesFile_",
+            "defaultValue": "",
+            "description": "The path to a file containing one or more trusted certificates in PEM format."
          },
          {
             "name": "copilot-proxy-strict-ssl",

@@ -423,13 +423,6 @@ SEXP rs_rstudioCitation()
    }
 }
 
-SEXP rs_setUsingMingwGcc49(SEXP usingSEXP)
-{
-   bool usingMingwGcc49 = r::sexp::asLogical(usingSEXP);
-   prefs::userState().setUsingMingwGcc49(usingMingwGcc49);
-   return R_NilValue;
-}
-
 // ensure file hidden
 SEXP rs_ensureFileHidden(SEXP fileSEXP)
 {
@@ -508,13 +501,22 @@ SEXP rs_userPrompt(SEXP typeSEXP,
    return r::sexp::create(response, &rProtect);
 }
 
-SEXP rs_restartR(SEXP afterRestartSEXP)
+SEXP rs_restartR(SEXP afterRestartSEXP, SEXP cleanSEXP)
 {
    std::string afterRestart = r::sexp::safeAsString(afterRestartSEXP);
+   bool clean = r::sexp::asLogical(cleanSEXP);
+   
    json::Object dataJson;
-   dataJson["after_restart"] = afterRestart;
+   json::Object suspendOptionsJson;
+   suspendOptionsJson["save_minimal"] = clean;
+   suspendOptionsJson["save_workspace"] = !clean;
+   suspendOptionsJson["exclude_packages"] = clean;
+   suspendOptionsJson["after_restart"] = afterRestart;
+   dataJson["options"] = suspendOptionsJson;
+   
    ClientEvent event(client_events::kSuspendAndRestart, dataJson);
    module_context::enqueClientEvent(event);
+   
    return R_NilValue;
 }
 
@@ -1302,16 +1304,20 @@ bool isTextFile(const FilePath& targetPath)
 
 #ifndef _WIN32
    
+   std::string fileCommand = "file";
+   
    // the behavior of the 'file' command in the macOS High Sierra beta
    // changed such that '--mime' no longer ensured that mime-type strings
    // were actually emitted. using '-I' instead appears to work around this.
 #ifdef __APPLE__
    const char * const kMimeTypeArg = "-I";
+   if (FilePath::exists("/usr/bin/file"))
+      fileCommand = "/usr/bin/file";
 #else
    const char * const kMimeTypeArg = "--mime";
 #endif
    
-   core::shell_utils::ShellCommand cmd("file");
+   core::shell_utils::ShellCommand cmd(fileCommand);
    cmd << "--dereference";
    cmd << kMimeTypeArg;
    cmd << "--brief";
@@ -2804,29 +2810,6 @@ bool isLoadBalanced()
    return !core::system::getenv(kRStudioSessionRoute).empty();
 }
 
-#ifdef _WIN32
-bool usingMingwGcc49()
-{
-   // return true if the setting is true
-   bool gcc49 = prefs::userState().usingMingwGcc49();
-   if (gcc49)
-      return true;
-
-   // otherwise check R version
-   r::exec::RFunction func(".rs.builtWithRtoolsGcc493");
-   Error error = func.call(&gcc49);
-   if (error)
-      LOG_ERROR(error);
-   return gcc49;
-
-}
-#else
-bool usingMingwGcc49()
-{
-   return false;
-}
-#endif
-
 namespace {
 
 #ifdef __APPLE__
@@ -3053,7 +3036,6 @@ Error initialize()
    RS_REGISTER_CALL_METHOD(rs_rstudioReleaseName);
    RS_REGISTER_CALL_METHOD(rs_sessionModulePath);
    RS_REGISTER_CALL_METHOD(rs_setPersistentValue);
-   RS_REGISTER_CALL_METHOD(rs_setUsingMingwGcc49);
    RS_REGISTER_CALL_METHOD(rs_showErrorMessage);
    RS_REGISTER_CALL_METHOD(rs_sourceDiagnostics);
    RS_REGISTER_CALL_METHOD(rs_threadSleep);

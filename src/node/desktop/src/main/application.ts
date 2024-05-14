@@ -13,7 +13,7 @@
  *
  */
 
-import { app, BrowserWindow, dialog, Event, Menu, screen, shell, WebContents } from 'electron';
+import { app, BrowserWindow, dialog, Event, Menu, screen, WebContents } from 'electron';
 import i18next from 'i18next';
 import path from 'path';
 import { getenv, setenv } from '../core/environment';
@@ -39,6 +39,7 @@ import {
   findComponents,
   initializeLang,
   initializeSharedSecret,
+  loadRWebsite,
   raiseAndActivateWindow,
   removeStaleOptionsLockfile,
   resolveAliasedPath,
@@ -324,8 +325,7 @@ export class Application implements AppState {
           .then((result) => {
             logger().logDebug(`You clicked ${result.response == 0 ? 'Yes' : 'No'}`);
             if (result.response == 0) {
-              const rProjectUrl = 'https://www.rstudio.org/links/r-project';
-              void shell.openExternal(rProjectUrl);
+              loadRWebsite();
             }
           })
           .catch((error: unknown) => logger().logError(error));
@@ -350,7 +350,7 @@ export class Application implements AppState {
       const [scannedPath, error] = scanForR();
       if (error) {
         logger().logDebug(`Error scanning for R: ${error}`);
-        showRNotFoundError();
+        await showRNotFoundError();
         return exitFailure();
       }
 
@@ -363,15 +363,10 @@ export class Application implements AppState {
     logger().logDebug(`Preparing environment using R: ${rPath}`);
     const prepareError = prepareEnvironment(rPath);
     if (prepareError) {
-      await createStandaloneErrorDialog(
-        i18next.t('applicationTs.errorFindingR'),
-        i18next.t('applicationTs.rstudioFailedToFindRInstalationsOnTheSystem'),
-      );
       logger().logError(prepareError);
+      await showRNotFoundError();
       return exitFailure();
     }
-
-    // TODO: desktop pro session handling
 
     // launch a local session
     this.sessionLauncher = new SessionLauncher(this.sessionPath, confPath, new FilePath(), this.appLaunch);

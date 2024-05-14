@@ -1,7 +1,64 @@
 #!/bin/bash
 
+getDiagnosticSessionRedirection()
+{
+   if [[ -n "$${EMPTY}{VSCODE_DIAGNOSTICS_ENABLED}" ]]; then
+      echo "|& tee -a $VSCODE_DIAGNOSTICS_FILE"
+   else
+      echo ""
+   fi
+}
+
+getDiagnosticsPrintenv()
+{
+   if [[ -n "$${EMPTY}{VSCODE_DIAGNOSTICS_ENABLED}" ]]; then
+      echo "echo -e \"[$(date)] ---- launching vscode process ----\n[$(date)] ---- final env ----\n[$(date)] $(printenv)\" $(getDiagnosticSessionRedirection) &&"
+   else
+      echo ""
+   fi
+}
+
+emitDiagnostic()
+{
+   if [[ -n "$${EMPTY}{VSCODE_DIAGNOSTICS_ENABLED}" ]]; then
+      if ! echo "[$(date)] $1" >> $VSCODE_DIAGNOSTICS_FILE ; then
+         echo "Error: $$ trying to append to $VSCODE_DIAGNOSTICS_FILE - turning off session diagnostics"
+         VSCODE_DIAGNOSTICS_ENABLED=
+      fi
+   fi
+}
+
+getDiagnosticSessionStraceEnabled()
+{
+   if [[ -z "$${EMPTY}{VSCODE_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
+      echo "strace not enabled for this diagnostics report"
+   elif command -v strace &> /dev/null; then
+      echo "strace enabled for this diagnostics report"
+      echo "strace report location: $VSCODE_STRACE_FILE"
+      echo ""
+   else
+      echo "strace is not installed; cannot generate strace diagnostics"
+   fi
+}
+
+getDiagnosticSessionStrace()
+{
+   if [[ -z "$${EMPTY}{VSCODE_DIAGNOSTICS_STRACE_ENABLED}" ]]; then
+      echo ""
+   elif command -v strace &> /dev/null; then
+      echo "strace -fttTy -o $VSCODE_STRACE_FILE"
+   else
+      echo ""
+   fi
+}
+
 # determine the config directory
-configDirs="$XDG_CONFIG_DIRS:/etc"
+if [ "$RSTUDIO_CONFIG_DIR" != "" ] ; then
+   configDirs="$RSTUDIO_CONFIG_DIR"
+else
+   configDirs="$XDG_CONFIG_DIRS:/etc"
+fi
+
 IFS=':' read -ra configDirList <<< "$configDirs"
 for configDir in "$${EMPTY}{configDirList[@]}"
 do
@@ -23,6 +80,43 @@ fi
 VSCODE_ARGS="$${EMPTY}{@//\\/\\\\}"
 RS_VSCODE_USER_EXT=$${EMPTY}{RS_VSCODE_USER_EXT:-0}
 
+USER_DATA_HOME=$${EMPTY}{XDG_DATA_HOME:-$${EMPTY}{HOME}/.local/share}
+
+# Allow individual users to enable session diagnostics to their local log directory
+USER_DIAG_CONFIG="$HOME/.config/pwb/vscode-diagnostics"
+USER_DIAG_LOG_DIR="$USER_DATA_HOME/pwb/log"
+if [[ -f "$USER_DIAG_CONFIG" ]] ; then
+   USER_DIAG_MODE=$(cat "$USER_DIAG_CONFIG")
+   if [[ "$USER_DIAG_MODE" =~ debug|strace ]] ; then
+      export VSCODE_DIAGNOSTICS_ENABLED=true
+      mkdir -p "$USER_DIAG_LOG_DIR"
+      export VSCODE_DIAGNOSTICS_FILE="$USER_DIAG_LOG_DIR/vscode-diagnostics.log"
+      VSCODE_STRACE_FILE="$${EMPTY}{VSCODE_DIAGNOSTICS_FILE}.strace"
+      if [[ "$USER_DIAG_MODE" = "strace" ]] ; then
+         export VSCODE_DIAGNOSTICS_STRACE_ENABLED=true
+      fi
+      if [[ "$VSCODE_EXEC_COMMAND" =~ .*pwb-code-server* ]] ; then
+         LOG_PATTERN="--log"
+         LOG_ARG="--log trace"
+         LOG_DIR="$HOME/.vscode-server/data/logs"
+      else
+         LOG_PATTERN="--verbose"
+         LOG_ARG="--verbose"
+         LOG_DIR="$USER_DATA_HOME/code-server/logs"
+      fi
+
+      if [[ ! "$VSCODE_ARGS" =~ .*"$LOG_PATTERN".* ]] ; then 
+         VSCODE_ARGS="$VSCODE_ARGS $LOG_ARG"
+      fi
+      echo "Enabling $USER_DIAG_MODE diagnostics from config file $USER_DIAG_CONFIG" 
+      echo "Diag files: $VSCODE_DIAGNOSTICS_FILE + .strace"
+      echo "Debug logs: $LOG_DIR"
+   elif [[ "$USER_DIAG_MODE" != "off" ]] ; then
+      echo "Ignoring invalid session-diagnostics value: $USER_DIAG_MODE for file: $USER_DIAG_CONFIG - use one of strace, debug or off"
+   fi
+fi
+
+
 # install extension
 if [ $RS_VSCODE_USER_EXT -eq 1 ]
 then
@@ -31,7 +125,7 @@ then
       if [ ! -z "$RS_VSCODE_USER_EXT" ]; then
          args=$args" -f"
       fi
-      /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh -l $args
+      VSCODE_EXEC_COMMAND=$VSCODE_EXEC_COMMAND VSCODE_ARGS=$VSCODE_ARGS /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh -l $args
    else
      echo "Skipping VS Code extension updates because /usr/lib/rstudio-server/extras/scripts/install-vs-code-ext.sh was not found."
    fi
@@ -61,10 +155,20 @@ elif [[ -n "$${EMPTY}{RS_SESSION_SSL_CERT_PATH}" ]] ; then
    VSCODE_ARGS="$${EMPTY}{VSCODE_ARGS} --cert $${EMPTY}{CERT_PATH} --cert-key $${EMPTY}{KEY_PATH}"
 fi
 
-echo "Running session with arguments $${EMPTY}{VSCODE_ARGS}"
+# dump user information
+emitDiagnostic "---- user ---- "
+emitDiagnostic "$(whoami)"
+
+# dump initial environment
+emitDiagnostic "---- init env ----"
+emitDiagnostic "$(printenv)"
+
+emitDiagnostic "Running session: $${EMPTY}{VSCODE_EXEC_COMMAND} $${EMPTY}{VSCODE_ARGS}"
+
+echo "Running session: $${EMPTY}{VSCODE_EXEC_COMMAND} $${EMPTY}{VSCODE_ARGS}"
 
 # run the session
-/bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$VSCODE_EXEC_COMMAND $VSCODE_ARGS"
+/bin/bash --login $VSCODE_PROFILE_OPTIONS -c "$(getDiagnosticsPrintenv) $(getDiagnosticSessionStrace) $VSCODE_EXEC_COMMAND $VSCODE_ARGS"
 
 # store exit code of command
 EXIT_CODE=$?

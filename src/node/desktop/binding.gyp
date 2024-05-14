@@ -53,14 +53,14 @@
                   "link_settings": {
                     "libraries": ["libcrypto", "libssl", "Crypt32", "WS2_32"],
                     "library_dirs": [
-                      "../../../dependencies/windows/openssl-1.1.1w/openssl-1.1.1w-release-64/lib", #
-                      "c:/rstudio-tools/dependencies/windows/openssl-1.1.1w/openssl-1.1.1w-release-64/lib", # build location
+                      "../../../dependencies/windows/openssl-3.1.4/openssl-3.1.4-release-64/lib", #
+                      "c:/rstudio-tools/dependencies/windows/openssl-3.1.4/openssl-3.1.4-release-64/lib", # build location
                     ]
                   },
                   "include_dirs": [
                     "<(rstudio_dep_root)/boost-1.83.0-win-msvc142-release-static/boost64/include/boost-1_83",
-                    "<(rstudio_dep_root)/openssl-1.1.1w/openssl-1.1.1w-release-64/include", # dev location
-                    "c:/rstudio-tools/dependencies/windows/openssl-1.1.1w/openssl-1.1.1w-release-64/include", # build location for openssl
+                    "<(rstudio_dep_root)/openssl-3.1.4/openssl-3.1.4-release-64/include", # dev location
+                    "c:/rstudio-tools/dependencies/windows/openssl-3.1.4/openssl-3.1.4-release-64/include", # build location for openssl
                     "c:/rstudio-tools/dependencies/windows/boost-1.83.0-win-msvc142-release-static/boost64/include/boost-1_83", # build location for boost
                   ],
                 },

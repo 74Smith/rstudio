@@ -16,7 +16,7 @@ Posit Workbench will prompt for a username and password and will authenticate ac
 
 -   Posit Workbench will not permit logins by system users (those with ids < 100).
 -   By default on Debian/Ubuntu the system default PAM profile (`/etc/pam.d/other`) will be used (this can be customized by creating an RStudio PAM profile at `/etc/pam.d/rstudio`).
--   By default on RedHat/CentOS and SLES an RStudio PAM profile (`/etc/pam.d/rstudio`) that authenticates using the system username/password database will be used (this can be customized by editing the profile as appropriate).
+-   By default, on RedHat and SLES, an RStudio PAM profile (`/etc/pam.d/rstudio`) that authenticates using the system username/password database is used (this can be customized by editing the profile as appropriate).
 -   User credentials are encrypted using RSA as they travel over the network.
 
 Additional details on customizing Posit Workbench authentication are provided in [Authenticating Users](../authenticating_users/authenticating_users.qmd). Details on customizing the port and enabling SSL are covered in [Access and Security](../access_and_security/access_and_security.qmd).
@@ -55,7 +55,7 @@ If problems persist, you can consult the system log to see if there are addition
 /var/log/syslog
 ```
 
-On RedHat/CentOS systems this will typically be located at:
+On RedHat systems this will typically be located at:
 
 ``` html
 /var/log/messages

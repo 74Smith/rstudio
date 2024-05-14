@@ -14,6 +14,7 @@
  */
 package org.rstudio.studio.client.application.ui;
 
+import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.DomUtils;
 import org.rstudio.core.client.widget.ProjectUserContents;
 import org.rstudio.core.client.widget.SoftDismissPopupPanel;
@@ -72,7 +73,7 @@ public class ProjectUserWidget extends Composite
    public ProjectUserWidget(final ProjectsServerOperations server, 
          final ProjectUser user)
    {
-      String firstLetter = user.getDisplayName().toUpperCase().substring(0, 1);
+      String firstLetter = StringUtil.substring(user.getDisplayName().toUpperCase(), 0, 1);
       host_ = new HTMLPanel("");
       host_.addStyleName(RESOURCES.style().projectUserHost());
       final Label letter = new Label(firstLetter);

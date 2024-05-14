@@ -200,6 +200,16 @@ public:
       return databricksInstance_;
    }
 
+   std::string snowflakeAccount() const
+   {
+      return snowflakeAccount_;
+   }
+
+   std::string snowflakeRole() const
+   {
+      return snowflakeRole_;
+   }
+
 private:
    std::string serverUser_;
    std::string pamProfile_;
@@ -229,6 +239,8 @@ private:
    std::string awsRoleSessionName_;
    std::string runtimeDir_;
    std::string databricksInstance_;
+   std::string snowflakeAccount_;
+   std::string snowflakeRole_;
 };
 
 } // namespace launcher

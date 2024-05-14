@@ -26,6 +26,7 @@ import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.CommandWithArg;
 import org.rstudio.core.client.ElementIds;
 import org.rstudio.core.client.ExternalJavaScriptLoader;
+import org.rstudio.core.client.ImmediatelyInvokedFunctionExpression;
 import org.rstudio.core.client.KeyboardTracker;
 import org.rstudio.core.client.Rectangle;
 import org.rstudio.core.client.StringUtil;
@@ -236,7 +237,7 @@ public class AceEditor implements DocDisplay,
 
          // ... or if there is nothing but whitespace between the start of the line and the cursor.
          String line = getSession().getLine(range.getStart().getRow());
-         return line.substring(0, col).trim().length() != 0;
+         return StringUtil.substring(line, 0, col).trim().length() != 0;
 
       }
    }
@@ -593,7 +594,7 @@ public class AceEditor implements DocDisplay,
       // if the cursor is already at the end of the line
       // (allowing for trailing whitespace), then eat the
       // newline as well; otherwise, just eat to end of line
-      String rest = line.substring(cursorPos.getColumn());
+      String rest = StringUtil.substring(line, cursorPos.getColumn());
       if (rest.trim().isEmpty())
       {
          yankRange = Range.fromPoints(
@@ -1192,6 +1193,23 @@ public class AceEditor implements DocDisplay,
    public void insertCode(String code, boolean unused)
    {
       insertCode(code);
+   }
+   
+   public void insertCode(String code, InsertionBehavior behavior)
+   {
+      if (behavior == InsertionBehavior.EditorBehaviorsEnabled)
+      {
+         insertCode(code);
+      }
+      else
+      {
+         // RStudio attaches a lot of custom behaviors to the 'insert' functions
+         // for AceEditor.insert and EditSession.insert, so side-step that by
+         // using the methods defined on the underyling document
+         widget_.getEditor().getSession().getDocument().insert(
+               widget_.getEditor().getCursorPosition(),
+               StringUtil.normalizeNewLines(code));
+      }
    }
    
    public void insertCode(String code)
@@ -2087,7 +2105,7 @@ public class AceEditor implements DocDisplay,
 
    public String getCurrentLineUpToCursor()
    {
-      return getCurrentLine().substring(0, getCursorPosition().getColumn());
+      return StringUtil.substring(getCurrentLine(), 0, getCursorPosition().getColumn());
    }
 
    public int getCurrentLineNum()
@@ -2345,7 +2363,7 @@ public class AceEditor implements DocDisplay,
          else
          {
             String firstLine = getSession().getLine(start.getRow());
-            if (firstLine.substring(0, start.getColumn()).trim().length() == 0)
+            if (StringUtil.substring(firstLine, 0, start.getColumn()).trim().length() == 0)
                newStart = Position.create(start.getRow(), 0);
          }
       }
@@ -2369,7 +2387,7 @@ public class AceEditor implements DocDisplay,
          while (newEnd.getRow() != newStart.getRow())
          {
             String line = getSession().getLine(newEnd.getRow());
-            if (line.substring(0, newEnd.getColumn()).trim().length() != 0)
+            if (StringUtil.substring(line, 0, newEnd.getColumn()).trim().length() != 0)
                break;
 
             int prevRow = newEnd.getRow() - 1;
@@ -2808,7 +2826,7 @@ public class AceEditor implements DocDisplay,
       int row = cursorPosition.getRow();
       String state = getSession().getState(row);
 
-      String line = getCurrentLine().substring(
+      String line = StringUtil.substring(getCurrentLine(),
             0, cursorPosition.getColumn());
       String tab = session.getTabString();
       int tabSize = session.getTabSize();
@@ -3252,7 +3270,27 @@ public class AceEditor implements DocDisplay,
       if (debugRow <= (firstRow + DEBUG_CONTEXT_LINES) ||
           debugRow >= (lastRow - DEBUG_CONTEXT_LINES))
       {
-         widget_.getEditor().scrollToLine(debugRow, true);
+         // all this mess so we can register a local handler, and then unregister it
+         // we defer the scroll because it seems like the scroll request can be dropped
+         // if it happens before the editor is ready
+         new ImmediatelyInvokedFunctionExpression()
+         {
+            @Override
+            protected void invoke()
+            {
+               handler_ = addRenderFinishedHandler(new RenderFinishedEvent.Handler()
+               {
+                  @Override
+                  public void onRenderFinished(RenderFinishedEvent event)
+                  {
+                     widget_.getEditor().scrollToLine(debugRow, true);
+                     handler_.removeHandler();
+                  }
+               });
+            }
+            
+            private HandlerRegistration handler_;
+         };
       }
 
       applyDebugLineHighlight(
@@ -3680,9 +3718,13 @@ public class AceEditor implements DocDisplay,
          boolean executing)
    {
       clearDebugLineHighlight();
+      if (startPos.getRow() < 0 || startPos.getColumn() < 0)
+         return;
+      
       lineDebugMarkerId_ = createRangeHighlightMarker(
             startPos, endPos,
             "ace_active_debug_line");
+      
       if (executing)
       {
          executionLine_ = startPos.getRow();
@@ -3699,6 +3741,7 @@ public class AceEditor implements DocDisplay,
          getSession().removeMarker(lineDebugMarkerId_);
          lineDebugMarkerId_ = null;
       }
+      
       if (executionLine_ != null)
       {
          widget_.getEditor().getRenderer().removeGutterDecoration(
@@ -4245,7 +4288,7 @@ public class AceEditor implements DocDisplay,
    @Override
    public void showLint(JsArray<LintItem> lint)
    {
-      widget_.showLint(lint);
+      widget_.showLint(lint.cast());
    }
 
    @Override

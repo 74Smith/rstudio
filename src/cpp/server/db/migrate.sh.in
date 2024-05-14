@@ -73,7 +73,7 @@ sqlite3 $SQLITE_DB_PATH .dump | \
     sed "s/CREATE INDEX/CREATE INDEX IF NOT EXISTS/ig" | \
     sed '/PRAGMA/d' | \
     sed -E "s/(boolean\s+.*?DEFAULT\s+)([01])/\1'\2'/ig" | \
-    sed -E "s/(INSERT\s+INTO\s+licensed_users\s+[^,]+,\s*)([01])(([^,]*,){2}\s*)([01])/\1'\2'\3'\5'/ig" | \
+    sed -E "s/(INSERT\s+INTO\s+licensed_users\s+[^,]+,\s*)([01])(([^,]*,){2}\s*)([01])(([^,]*,){16}\s*)([01])/\1'\2'\3'\5'\6'\8'/ig" | \
     sed '/INSERT INTO schema_version/d' | \
     sed '/CREATE TRIGGER/,/END;/d' \
     > $SQLITE_DUMP_FILE

@@ -126,11 +126,7 @@ public class TextBoxWithButton extends Composite
       if (label != null)
       {
          assert existingLabel == null : "Invalid usage, cannot provide both label and existingLabel";
-
-         if (!label.endsWith(":"))
-            label = label + ":";
-         
-         lblCaption_ = new FormLabel(label, true);
+         lblCaption_ = new FormLabel(StringUtil.ensureColonSuffix(label), true);
          if (helpButton != null)
          {
             helpButton_ = helpButton;
@@ -219,7 +215,7 @@ public class TextBoxWithButton extends Composite
       
       if (text.startsWith(USE_DEFAULT_PREFIX))
       {
-         text = text.substring(USE_DEFAULT_PREFIX.length()).trim();
+         text = StringUtil.substring(text, USE_DEFAULT_PREFIX.length()).trim();
       }
       
       return text;

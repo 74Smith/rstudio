@@ -14,12 +14,22 @@
  */
 package org.rstudio.studio.client.launcher.model;
 
+import jsinterop.annotations.JsOverlay;
 import jsinterop.annotations.JsPackage;
 import jsinterop.annotations.JsType;
 
 @JsType(isNative = true, namespace = JsPackage.GLOBAL, name = "Object")
 public class EnvironmentValue
 {
+   @JsOverlay
+   public static EnvironmentValue create(String name, String value)
+   {
+      EnvironmentValue environmentValue = new EnvironmentValue();
+      environmentValue.name = name;
+      environmentValue.value = value;
+      return environmentValue;
+   }
+   
    public String name;
    public String value;
 }

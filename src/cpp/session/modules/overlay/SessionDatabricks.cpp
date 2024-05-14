@@ -288,6 +288,41 @@ Error databricksGetConnections(const json::JsonRpcRequest& request, json::JsonRp
    return Success();
 }
 
+Error databricksGetUsername(std::string *pUsername)
+{
+   json::JsonRpcRequest request;
+   request.method = "databricks_request";
+   request.params.push_back(json::Value("api/2.0/preview/scim/v2/Me"));
+   request.params.push_back(json::Value("GET"));
+   request.params.push_back(json::Value(""));
+
+   json::JsonRpcResponse resp;
+   Error error = databricksGetRpc(request, &resp);
+   if (error)
+      return error;
+
+   if (!resp.result().isObject())
+      return Error(json::errc::ParseError, "Empty response", ERROR_LOCATION);
+
+   std::string body;
+   error = json::readObject(resp.result().getObject(), "response", body);
+   if (error)
+      return error;
+
+   json::Object response;
+   error = response.parse(body);
+   if (error)
+      return error;
+
+   std::string username;
+   error = json::readObject(response, "userName", username);
+   if (error)
+      return error;
+
+   *pUsername = username;
+   return Success();
+}
+
 Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json::JsonRpcResponse* pResponse) {
    core::json::Object authenticationState;
    std::string token = system::getenv("DATABRICKS_TOKEN");
@@ -295,6 +330,20 @@ Error databricksGetAuthenticationState(const json::JsonRpcRequest& request, json
    authenticationState["isOAuthConfigured"] = !s_databricksConfigFile.isEmpty();
    authenticationState["hasHost"] = !databricksHost.empty();
    authenticationState["hasToken"] = !token.empty();
+
+   std::string username;
+   if (!s_databricksConfigFile.isEmpty() || !token.empty())
+   {
+      // If we have credentials, look up the Databricks user who owns them.
+      Error error = databricksGetUsername(&username);
+      if (error)
+      {
+         error.addProperty("description",
+                           "Failed to determine the user's Databricks username");
+         LOG_ERROR(error);
+      }
+   }
+   authenticationState["userName"] = username;
 
    pResponse->setResult(authenticationState);
    return Success();
@@ -455,10 +504,16 @@ void refreshCredentialsAsync()
          handleOAuthTokenRpcResult(s_databricksConfigFile, s_databricksHost,
                                    rpcResult);
       },
-      [](const Error& error)
+      [](const Error& e)
       {
          // Note: this handler is for errors in the RPC layer, not error RPC
          // responses. Not much we can do but log.
+         Error error = e;
+         error.addProperty("description",
+                           "Failed to retrieve Workbench-managed Databricks "
+                           "credentials, which may prevent authentication from "
+                           "working. Check that launcher-sessions-callback-address "
+                           "is configured correctly");
          LOG_ERROR(error);
       });
 }
@@ -516,20 +571,26 @@ core::Error initialize()
       params.push_back(kFeatureDatabricks);
       request.params = params;
 
-      server_rpc::invokeServerRpcAsync(method, request.toJsonObject(),
-                                       [=](const json::Value& rpcResult)
-                                       {
-                                          s_licenseTierChecked = true;
-                                          handleRpcResult(rpcResult);
-                                       },
-                                       [](const Error& error)
-                                       {
-                                          // Note: this handler is for errors in
-                                          // the RPC layer, not error RPC
-                                          // responses. Not much we can do but log.
-                                          s_licenseTierChecked = true;
-                                          LOG_ERROR(error);
-                                       });
+      server_rpc::invokeServerRpcAsync(
+         method, request.toJsonObject(),
+         [=](const json::Value& rpcResult)
+         {
+            s_licenseTierChecked = true;
+            handleRpcResult(rpcResult);
+         },
+         [](const Error& e)
+         {
+            // Note: this handler is for errors in the RPC layer, not error RPC
+            // responses. Not much we can do but log. In theory one could
+            // circumvent the license check for the Databricks pane by
+            // intentionally misconfiguring Workbench's
+            // launcher-callback-address setting, but this would break other
+            // advanced features so I'm not sure it's worth worrying about.
+            s_licenseTierChecked = true;
+            Error error = e;
+            error.addProperty("description", "Failed to verify license tier");
+            LOG_ERROR(error);
+         });
    }
 
    using namespace module_context;

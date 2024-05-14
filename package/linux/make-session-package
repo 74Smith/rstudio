@@ -118,6 +118,12 @@ mkdir -p ${OUTPUT_FOLDER}/extras/scripts
 # have make copy the installation files for our convenience to our package dir
 cmake --build . --target install -- ${MAKEFLAGS}
 
+CODE_SERVER_DIR=code-server
+if [ ! -d "./install/bin/code-server" ] ; then
+   echo "Failed to find code-server for session package install"
+   exit 1
+fi
+
 # copy binaries
 cp ./install/bin/rsandbox ${OUTPUT_FOLDER}/bin/
 cp ./install/bin/rserver-launcher ${OUTPUT_FOLDER}/bin/
@@ -155,7 +161,7 @@ cp ./install/extras/scripts/install-vs-code-ext.sh ${OUTPUT_FOLDER}/extras/scrip
 cp ./install/extras/scripts/manage-jlab-ext.sh ${OUTPUT_FOLDER}/extras/scripts/
 
 # copy VS Code files
-cp -Rp ./install/bin/code-server/* ${OUTPUT_FOLDER}/bin/code-server/
+cp -Rp ./install/bin/${CODE_SERVER_DIR}/* ${OUTPUT_FOLDER}/bin/${CODE_SERVER_DIR}/
 cp ./install/bin/vscode-workbench-ext/rstudio-workbench.vsix ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 cp ./install/bin/vscode-workbench-ext/.version ${OUTPUT_FOLDER}/bin/vscode-workbench-ext/
 

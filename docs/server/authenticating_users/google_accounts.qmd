@@ -75,7 +75,7 @@ $ sudo adduser --force-badname <username>
 ```
 
 ::: {.callout-important}
- The `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat/CentOS or SLES systems.
+ The `--force-badname` option is only available on Debian/Ubuntu systems and is not available on RedHat or SLES systems.
 :::
 
 

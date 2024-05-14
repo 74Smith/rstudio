@@ -397,7 +397,8 @@ Error setupSession(r_util::SessionLaunchProfile& profile,
    }
    if (profile.context.scope.isVSCode())
    {
-      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, kVSCodePathDefault, &profile.config.environment);
+      std::string defaultPath = core::FilePath(kVSCodePathDefault).exists() ? kVSCodePathDefault : kVSCodePathDefaultAlt;
+      setEditorExecutablePath(kVSCodePathEnvVar, kVSCodeExecEnvVar, kVSCodeExecutableName, defaultPath, &profile.config.environment);
    }
 
    if (options().pamSessionsEnabled())
@@ -572,8 +573,7 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                                                              uid,
                                                              gid,
                                                              options().containerUserHomeDir(),
-                                                             options().containerUserShell(),
-                                                             true);
+                                                             options().containerUserShell());
          if (!error)
          {
             // run as the created user - when creating container users, we should have initially
@@ -658,11 +658,6 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
          }
          else
             return error;
-
-         // When we are done, unloading the libUser library so the child process doesn't inherit it.
-         // Originally this was done in the createUser call so want to avoid introducing another dependency
-         // on the session that we start that might conflict
-         server_core::system::user::closeUserLibrary();
       }
    }
 
@@ -776,6 +771,26 @@ Error launchJobLauncherSession(r_util::SessionLaunchProfile& profile,
                      databricksCfg.getAbsolutePath());
       system::setenv(&profile.config.environment, "DATABRICKS_CONFIG_PROFILE",
                      "workbench");
+   }
+
+   // Set up any requested Snowflake environment variables.
+   if (!options().snowflakeAccount().empty())
+   {
+      system::setenv(&profile.config.environment, "SNOWFLAKE_ACCOUNT",
+                     options().snowflakeAccount());
+
+      // This is a nonstandard environment variable, but we need some way to
+      // indicate what role existing Snowflake tokens are for, otherwise we
+      // can't request the correct scopes.
+      system::setenv(&profile.config.environment, "SNOWFLAKE_ROLE",
+                     options().snowflakeRole());
+
+      // Use a session-scoped subdirectory to prevent Snowflake credentials
+      // from different sessions from clobbering one another.
+      const FilePath home = options().runtimeDir()
+        .completePath(profile.context.scope.sessionId());
+      system::setenv(&profile.config.environment, "SNOWFLAKE_HOME",
+                     home.getAbsolutePath());
    }
 
    // replace this executable with the session itself

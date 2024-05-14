@@ -446,6 +446,16 @@ function formatCategoryText(status: string, categorizedJobs: ReturnType<typeof c
   return `${jobList.length} ${status}`;
 }
 
+// decode Launcher's job IDs to get the platform-native representation.
+// see: decodeJobId() in Launcher's Utils.cpp
+function decodeJobId(jobId: string): string {
+  try {
+    return atob(jobId.replace('-', '/')).split(':')[1];
+  } catch {
+    return jobId; // use the encoded job ID as a fallback
+  }
+}
+
 function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Element {
 
   const jobsCategorized = categorizeJobs(session);
@@ -469,8 +479,6 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
       description: '',
       color: 'var(--grey50)' 
     };
-
-  const activeJobTitle = lastRunning ? `Active ${lastRunning.cluster ? 'on ' + lastRunning.cluster.toUpperCase() : ''}` : '';
 
   return (
     <CSSTransition
@@ -501,25 +509,65 @@ function JobSummary({ session, expanded, onSelect }: JobSummaryProps): JSX.Eleme
               onClick={ noProp(handleOnSelect('running')) }
               onKeyUp={ keyboardConfirm(handleOnSelect('running')) }
               role="button"
-              aria-label={ activeJobTitle + ': More Info' }
+              aria-label="More Info"
             >
-              <div 
-                className="status-tag plain" 
-                style={ { 
-                  gridColumn: '1 / span 2',
-                  '--status-col': status.color 
-                } as React.CSSProperties }
-              >
-                { activeJobTitle }
-              </div>
-              <div className="job-summary-label">NAME</div> 
-              <div className="job-summary-value">{ lastRunning.name }</div> 
-              <div className="job-summary-label">CLUSTER</div> 
-              <div className="job-summary-value">{ lastRunning.cluster }</div> 
+              <div className="job-summary-label">Cluster:</div>
+              <div className="job-summary-value">{ lastRunning.cluster }</div>
+              { /* Show platform-native job IDs for Slurm & Kubernetes. */ }
+              { lastRunning.cluster !== 'Local' ?
+                <>
+                  <div className="job-summary-label">Job&nbsp;ID:</div>
+                  <div className="job-summary-value">{ decodeJobId(lastRunning.id) }</div>
+                </>
+                : null
+              }
+              { lastRunning.queues.length == 1 ?
+                <>
+                  <div className="job-summary-label">Queue:</div>
+                  <div className="job-summary-value">{ lastRunning.queues[0] }</div>
+                </>
+                : null
+              }
+              { lastRunning.host !== '' ?
+                <>
+                  <div className="job-summary-label">Host:</div>
+                  <div className="job-summary-value">{ lastRunning.host }</div>
+                </>
+                : null
+              }
               { lastRunning.container?.image ?
                 <>
-                  <div className="job-summary-label">IMAGE</div> 
+                  <div className="job-summary-label">Image:</div>
                   <div className="job-summary-value">{ lastRunning.container?.image }</div> 
+                </>
+                : null
+              }
+              { session.launch_parameters?.aws_role ?
+                <>
+                  <div className="job-summary-label">AWS&nbsp;Role:</div>
+                  <div className="job-summary-value">{ session.launch_parameters.aws_role }</div>
+                </>
+                : null
+              }
+              { session.launch_parameters?.databricks_instance ?
+                <>
+                  <div className="job-summary-label">Databricks Workspace:</div>
+                  <div className="job-summary-value">{ session.launch_parameters.databricks_instance }</div>
+                </>
+                : null
+              }
+              { session.launch_parameters?.snowflake_role ?
+                <>
+                  <div className="job-summary-label">Snowflake&nbsp;Role:</div>
+                  <div className="job-summary-value">{ session.launch_parameters.snowflake_role }</div>
+                </>
+                : null
+              }
+              { /* Show resource profiles for supported plugins. */ }
+              { (lastRunning.cluster !== 'Local' && lastRunning.resourceProfile) ?
+                <>
+                  <div className="job-summary-label">Resource&nbsp;Profile:</div>
+                  <div className="job-summary-value">{ lastRunning.resourceProfile }</div>
                 </>
                 : null
               }

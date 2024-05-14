@@ -45,7 +45,8 @@ namespace rstudio {
 namespace server {
 namespace vscode {
 
-const std::string CodeServerVersion::DEFAULT_VERSION = "4.14.1";
+const std::string CodeServerVersion::DEFAULT_VERSION = "2024.04.7 PWB with Code: 1.87.0";
+
 namespace errc {
 
 enum errc_t
@@ -290,6 +291,8 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
       versionMajor_ = safe_convert::stringTo(match[1], 0);
       versionMinor_ = safe_convert::stringTo(match[2], 0);
       versionPatch_ = safe_convert::stringTo(match[3], 0);
+      if (versionStr.find(" PWB ") != std::string::npos)
+         pwbCodeServer_ = true;
    }
    else
    {
@@ -308,6 +311,9 @@ void CodeServerVersion::parseVersion(const std::string& versionStr,
 
 void CodeServerVersion::initialize(const CodeServerVersionInfo& info)
 {
+   // Could not find code server
+   if (info.codeServerExe == "")
+      return;
    isValid_ = true;
    versionMajor_ = versionMinor_ = versionPatch_ = 0;
 
@@ -357,7 +363,10 @@ void CodeServerVersion::initialize(const CodeServerVersionInfo& info)
 
 std::string CodeServerVersion::authKeyCookieName() const
 {
-   return *this > vscode::CodeServerVersion(4, 0, 0) ? "code-server-session" : "key";
+   if (isPWBCodeServer())
+      return "vscode-tkn"; // Use vscode's --connection-token - the ?tkn option 
+   else
+      return *this > vscode::CodeServerVersion(4, 0, 0) ? "code-server-session" : "key";
 }
 
 std::string CodeServerVersion::disableUpdateSwitch() const
@@ -377,7 +386,7 @@ bool CodeServerVersion::disableSSL() const
 {
    // Disable SSL with code-server 3.9.3 sessions due to a code-server bug in
    // that version
-   return (*this <= vscode::CodeServerVersion(3, 9, 3));
+   return !isPWBCodeServer() && (*this <= vscode::CodeServerVersion(3, 9, 3));
 }
 
 CodeServerVersion::CodeServerVersion(const CodeServerVersionInfo& info)
@@ -405,6 +414,12 @@ std::string getExe()
    {
       return kVSCodePathDefault;
    }
+   else if (FilePath(kVSCodePathDefaultAlt).exists())
+   {
+      return kVSCodePathDefaultAlt;
+   }
+   else
+      LOG_WARNING_MESSAGE("The pwb-code-server install not found at expected path: " kVSCodePathDefault);
 
    // use PATH
    FilePath vscodeOnPath;
@@ -474,6 +489,15 @@ Error sessionPassword(const std::string& sessionId,
       return error;
    }
 
+   if (codeServerVersion().isPWBCodeServer())
+   {
+      // Tokens in connection-token options in vscode are limited to 0-9, a-z, A-Z, and - 
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '/', 's');
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '=', 'e');
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '+', 'x');
+      std::replace( encryptedPassword.begin(), encryptedPassword.end(), '-', 'd');
+   }
+
    *pPassword = encryptedPassword;
    return Success();
 }
@@ -506,7 +530,7 @@ Error initialize()
                       ERROR_LOCATION);
       }
       
-      if (isValidInstall && (version < minCodeServerVersion()))
+      if (isValidInstall && !version.isPWBCodeServer() && (version < minCodeServerVersion()))
       {
          LOG_WARNING_MESSAGE("VSCode code-server version " + version.toStr() +
             " is less than the required version " + minCodeServerVersion().toStr() +
@@ -522,10 +546,14 @@ Error initialize()
              ". Run 'rstudio-server install-vs-code-ext' to install the extension.");
       }
 
-      LOG_INFO_MESSAGE("Detected VSCode code-server version " + version.toStr());
+      LOG_INFO_MESSAGE("Detected VSCode " + version.codeServerName() + " version " + version.toStr());
 
-      if (isValidInstall && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
+      if (isValidInstall && !version.isPWBCodeServer() && (vscode::codeServerVersion() <= vscode::CodeServerVersion(3, 9, 3)))
          LOG_WARNING_MESSAGE("Upgrade code-server to enable session SSL for VSCode sessions");
+
+      // Set default option value based on isPWBCodeServer
+      if (options().userDataDir().empty())
+         options().setUserDataDir(version.isPWBCodeServer() ? "~/.vscode-server" : "~/.local/share/code-server");
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,

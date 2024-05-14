@@ -1,30 +1,29 @@
 project:
-  type: website
+  type: posit-docs
 
 website:
   title: "RStudio Desktop Administration Guide"
-  favicon: "images/RStudio-ball.svg"
   page-navigation: true
   site-url: https://docs.posit.co/ide/desktop-pro/
+  search:
+    copy-button: true
+    show-item-context: true
   navbar:
-    pinned: true
-    logo: images/RStudio-ball.svg
     title: "RStudio Desktop Administration Guide <br>{{< var buildType >}} {{< var version >}}"
     right:
       - text: "Release Notes"
-        url: "https://docs.posit.co/ide/news/"      
-      - icon: book
-        url: https://docs.posit.co/
-        aria-label: Posit Documentation website
-      - icon: question-circle
-        url: https://support.rstudio.com/
-        aria-label: Posit Professional Support
-  
+        url: "https://docs.posit.co/ide/news/" 
+      - text: "Licenses"
+        url: https://docs.posit.co/ide/licenses/    
+      - icon: "list"
+        menu:
+        - text: "docs.posit.co"
+          href: "https://docs.posit.co"
+        - text: "Posit Support"
+          href: "https://support.posit.co/hc/en-us/"
+
   sidebar:
-    style: "docked"
     collapse-level: 1
-    search: true
-    pinned: false
     contents:
       - section: "Getting Started"
         contents:
@@ -59,40 +58,28 @@ website:
         contents:
           - text: "Overview"
             href: remote_desktop/remote_desktop.qmd
-
-
   page-footer:
     left: |
-      Copyright © 2022 Posit Software, PBC. All Rights Reserved.
+      Copyright © 2018-2024 Posit Software, PBC. All Rights Reserved.
+    center: |
+      RStudio Desktop {{< var buildType >}} {{< var version >}}
     right:
       - icon: question-circle-fill
         href: https://support.posit.co/hc/en-us
       - icon: lightbulb-fill
         href: https://solutions.posit.co
-      - icon: twitter
-        href: https://twitter.com/posit_pbc
-      - text: "<img src='/images/posit-logo-black-TM.png' id='navbar-right-logo'>"
-        url: "https://posit.co"
-
-number-depth: 2
+      # Copy the posit-guide-ltmd.svg file into a directory in your project and then update the path below. Reference README for additional details.
+      - text: "<img src='/images/posit-guide-ltmd.svg' id='footer-right-logo'>"
+        href: https://docs.posit.co
+      # Copy the posit-logo-black-TM.svg file into a directory in your project and then update the path below. Reference README for additional details.
+      - text: "<img src='/images/posit-logo-black-TM.svg' id='footer-right-posit-logo'>"
+        href: "https://posit.co"
 
 format:
   html:
-    # Controls whether external links open in new windows
-    link-external-newwindow: true
-    # Controls whether an icon adorns external links (either true or the bootstrap icon name)
-    link-external-icon: true
-    number-sections: false
     theme:
-      - cosmo
       - styles/styles.scss
     include-in-header: _ga-header-tag.html
     include-before-body: _ga-body-tag.html
-    toc: true
     code-overflow: scroll
-    
-  pdf:
-    toc: true
 
-  docx:
-    toc: true

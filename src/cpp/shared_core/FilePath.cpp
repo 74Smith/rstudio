@@ -106,6 +106,7 @@ MimeType s_mimeTypes[] =
       // programming language types
       { "f",            "text/x-fortran" },
       { "py",           "text/x-python" },
+      { "smk",          "text/x-python" },
       { "sh",           "text/x-shell" },
       { "sql",          "text/x-sql" },
       { "stan",         "text/x-stan" },
@@ -1198,16 +1199,8 @@ bool FilePath::isDirectory() const
 {
    try
    {
-      if (!exists())
-         return false;
-      else
-      {
-         return boost::filesystem::is_directory(m_impl->Path)
-#ifdef _WIN32
-            || isJunction()
-#endif
-            ;
-      }
+      boost::system::error_code ec;
+      return boost::filesystem::is_directory(m_impl->Path, ec);
    }
    catch(const boost::filesystem::filesystem_error& e)
    {

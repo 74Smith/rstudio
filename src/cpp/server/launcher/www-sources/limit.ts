@@ -40,12 +40,17 @@ class LimitInput {
    }
 
    formatNumber(num: string): string {
-      try {
-         return parseFloat(num).toString();
-      }
-      catch {
+      let parsed = parseFloat(num);
+      if (isNaN(parsed)) {
          return num;
       }
+      // Launcher gives us limits in MB, so we need to convert them when
+      // using GB for the UI.
+      if (this.units === "GB") {
+         parsed = parsed / 1024.0;
+      }
+      // Format with *up to* -- but hopefully fewer than -- two decimal places.
+      return Number(parsed.toFixed(2)).toString();
    }
 
    clearHint(): void {
@@ -74,9 +79,8 @@ class LimitInput {
     */
    validateInput(): boolean {
 
-      // Trim the value and make sure that the user entered something. It's okay to enter nothing as
-      // that'll just result in default behavior
-      let value = this.input.value.trim();
+      // It's okay to enter nothing as that'll just result in default behavior
+      let value = this.value();
       if (value === "") {
          this.clearHint();
          return true;
@@ -119,7 +123,9 @@ class LimitInput {
       if (typeof this.limit.maxValue === "string") {
          let max = parseFloat(this.limit.maxValue);
          if (!isNaN(max) && num > max) {
-            this.showError("Enter a maximum of " + max + " " + this.units + ".");
+            this.showError("Enter a maximum of " +
+                           this.formatNumber(this.limit.maxValue) + " " +
+                           this.units + ".");
             return false;
          }
       }
@@ -133,10 +139,20 @@ class LimitInput {
    }
 
    value(): string {
-      return this.input.value.trim();
+      let value = this.input.value.trim();
+      if (this.units !== "GB") {
+         return value;
+      }
+      // We need to pass values to Launcher in MB, so rescale them here (if
+      // possible).
+      const parsed = parseFloat(value);
+      if (isNaN(parsed)) {
+         return value;
+      }
+      return (parsed * 1024.0).toString();
    }
 
    set(value: string): void {
-      this.input.value = value;
+      this.input.value = this.formatNumber(value);
    }
 }

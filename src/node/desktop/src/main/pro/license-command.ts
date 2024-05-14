@@ -20,6 +20,11 @@ import { LicError } from '../../core/activation/license-error';
 import { logger } from '../../core/logger';
 import { appState } from '../app-state';
 
+interface JSONWithResult {
+  result: number;
+  message?: string;
+}
+
 export class LicenseCommand {
   /**
    * Run license-manager command and return raw response text. Throws exceptions for errors
@@ -42,6 +47,22 @@ export class LicenseCommand {
     return stdout;
   }
 
+
+  /**
+   * Parse JSON without throwing exceptions.
+   * 
+   * @param raw string to parse
+   * @returns parsed JSON or undefined if unable to parse the JSON
+   */
+  private safeParseJSON(raw: string): JSONWithResult | undefined {
+    try {
+      return JSON.parse(raw);
+    } catch (e) {
+      logger().logError(e);
+      return undefined;
+    }
+  }
+
   /**
    * Run license-manager command, expects JSON response.
    *
@@ -52,16 +73,45 @@ export class LicenseCommand {
    * fulfilled and caller must inspect the returned LicError code to determine success/failure.
    *
    * If the response isn't valid JSON (at a minimum, must be JSON and must have a "result" code)
-   * an error is thrown. Errors are also thrown if license-manager cannot be executed.
+   * or the license-manager cannot be executed, LicError.FAIL is returned along with a message if
+   * available.
    */
   // eslint-disable-next-line max-len
-  async runLicenseJSONCommand(command: string, args: string[] = []): Promise<{ json: object; code: LicError }> {
-    interface JSONWithResult {
-      result: number;
+  async runLicenseJSONCommand(command: string, args: string[] = []): Promise<{ json: object; message: string; code: LicError }> {
+    // execFile (used internally by runLicenseCommand) throws errors that can include stdout and stderr
+    // properties.
+    interface ExecFileError extends Error {
+      stdout: string;
+      stderr: string;
     }
-    
-    const rawResult = await this.runLicenseCommand(command, args.concat('--output=json'));
-    const json: JSONWithResult = JSON.parse(rawResult);
-    return { json: json, code: json.result };
+
+    let rawResult: string;
+    try {
+      rawResult = await this.runLicenseCommand(command, args.concat('--output=json'));
+    } catch (e) {
+      const error = e as ExecFileError;
+      let message = error.message && error.message === 'string' ? error.message : '';
+      if (error.stdout && error.stdout.length > 0) {
+        // parse the error response JSON to extract message
+        const json: JSONWithResult | undefined = this.safeParseJSON(error.stdout);
+        if (json === undefined) {
+          message = `Unable to parse license error response: '${error.stdout}'`;
+        } else {
+          message = json.message && json.message.length > 0 ? json.message : '';
+        }
+      }
+      if (message.length === 0 && error.stderr && error.stderr.length > 0) {
+        message = error.stderr;
+      } 
+      return { json: {}, message: message, code: LicError.FAIL };
+    }
+
+    // parse the response JSON to extract result code
+    const json: JSONWithResult | undefined = this.safeParseJSON(rawResult);
+    if (json === undefined) {
+      return { json: {}, message: `Unable to parse license response: '${rawResult}'`, code: LicError.FAIL };
+    } else {
+      return { json: json, message: '', code: json.result };
+    }
   }
 }

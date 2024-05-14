@@ -4,7 +4,7 @@
 system2("quarto", c("tools", "install", "tinytex"))
 
 # render all formats
-result <- system2("quarto", c("render", "--to", "html"))
+result <- system2("quarto", c("render", "--to", "all"))
 
 if (result == 0) {
 	# If the render succeeded, create a zip of the docs

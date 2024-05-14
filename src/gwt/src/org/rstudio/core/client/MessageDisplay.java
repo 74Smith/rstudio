@@ -196,6 +196,19 @@ public abstract class MessageDisplay
       .showModal();
    }
 
+   public void showMessage(int type,
+                           String caption,
+                           String message,
+                           String urlLabel,
+                           String url,
+                           Operation dismissed)
+   {
+      createDialog(type, caption, message)
+         .addLink(urlLabel, url)
+         .addButton(constants_.okayLabel(), ElementIds.DIALOG_OK_BUTTON, dismissed)
+         .showModal();
+   }
+ 
    /**
     * Show a messagebox with a clickable URL shown below the message text. The
     * link will open in a new tab (e.g. target=_blank). 
@@ -211,19 +224,6 @@ public abstract class MessageDisplay
    {
       createDialog(type, caption, message)
          .addLink(urlLabel, url)
-         .showModal();
-   }
-
-   public void showMessage(int type,
-                           String caption,
-                           String message,
-                           String urlLabel,
-                           String url,
-                           Operation dismissed)
-   {
-      createDialog(type, caption, message)
-         .addLink(urlLabel, url)
-         .addButton(constants_.okayLabel(), ElementIds.DIALOG_OK_BUTTON, dismissed)
          .showModal();
    }
  
@@ -355,8 +355,22 @@ public abstract class MessageDisplay
 
    public void showErrorMessage(String caption, String message)
    {
-      if (message.isEmpty()) { return; }
-      createDialog(MSG_ERROR, caption, message).showModal();
+      if (!message.isEmpty())
+      {
+         DialogBuilder builder = createDialog(MSG_ERROR, caption, message);
+         builder.showModal();
+      }
+   }
+   
+   public void showErrorMessage(String caption,
+                                String message,
+                                DialogOptions options)
+   {
+      if (!message.isEmpty())
+      {
+         DialogBuilder builder = createDialog(MSG_ERROR, caption, message, options);
+         builder.showModal();
+      }
    }
 
    public void showErrorMessage(String caption,

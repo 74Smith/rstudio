@@ -42,8 +42,7 @@ PAM sessions work slightly differently depending on how Posit Workbench is confi
 
 - When the Job Launcher is disabled (and consequently all IDEs except RStudio Pro), each RStudio Pro session will start its own PAM session, as will the user's home page. This configuration was the default in older versions of Workbench that did not support other IDEs, and is consistent with using PAM sessions for user provisioning and for filesystem-bound operations like remote mounts or Kerberos. In addition, when an Rstudio Pro session is forced to suspend by an administrator in this setup, it will also *close* its PAM session. This can be accomplished in one of two ways:
 
-  - By pressing the **Suspend** button on the *Sessions* page of the [Administrative Dashboard](../server_management/administrative_dashboard.qmd).
-
+  - Navigate to the [Administrative Dashboard](../server_management/administrative_dashboard.qmd). From the **Sessions** page, click the **Suspend** button.
   - By executing a `force-suspend` or `force-suspend-all` command as described in [Suspending sessions](../server_management/core_administrative_tasks.qmd#suspending-sessions).
 
 ::: {callout-note}
@@ -66,7 +65,7 @@ auth-pam-sessions-enabled=0
 
 Although you may disable PAM sessions completely with this setting, in most cases we recommend using a [custom, slimmed-down PAM profile](#using-a-custom-profile) instead. If you are not certain, please contact [Posit support](https://support.posit.co/hc/en-us).
 
-::: {.callout-warning}
+::: {.callout-important}
 When using SSSD to automatically provision local system accounts using LDAP or Active Directory, Workbench relies on PAM sessions configured with [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) (or equivalent) to create the home directories of users that have never logged in to the server. Entirely disabling PAM sessions in this scenario may cause permission errors when starting sessions.
 :::
 
@@ -95,30 +94,33 @@ If you need additional PAM session behavior specific to Posit Workbench sessions
 auth-pam-sessions-profile=rstudio-session
 ```
 
-Below is an example of what the custom profile might contain to enable a few common features of PAM sessions (this is based on a modified version of the default `su` profile on Ubuntu):
+The example below:
 
-```{.ini filename="/etc/pam.d/rstudio-session"}
-# This allows root to su without passwords (this is required)
-auth       sufficient pam_rootok.so
+- Is an example of what the custom profile might contain to enable a few common features of PAM sessions. 
+- Is based on a modified version of the default `su` profile on *Ubuntu*.
 
-# This module parses environment configuration file(s)
-# and also allows you to use an extended config
-# file /etc/security/pam_env.conf.
-# parsing /etc/environment needs "readenv=1"
-session    required   pam_env.so readenv=1
+  ```{.ini filename="/etc/pam.d/rstudio-session"}
+  # This allows root to su without passwords (this is required)
+  auth       sufficient pam_rootok.so
 
-# Locale variables are also kept into /etc/default/locale in etch
-# reading this file *in addition to /etc/environment* does not hurt
-session    required   pam_env.so readenv=1 envfile=/etc/default/locale
+  # This module parses environment configuration file(s)
+  # and also allows you to use an extended config
+  # file /etc/security/pam_env.conf.
+  # parsing /etc/environment needs "readenv=1"
+  session    required   pam_env.so readenv=1
 
-# Enforces user limits defined in /etc/security/limits.conf
-session    required   pam_limits.so
+  # Locale variables are also kept into /etc/default/locale in etch
+  # reading this file *in addition to /etc/environment* does not hurt
+  session    required   pam_env.so readenv=1 envfile=/etc/default/locale
 
-# The standard Unix authentication modules
-@include common-auth
-@include common-account
-@include common-session
-```
+  # Enforces user limits defined in /etc/security/limits.conf
+  session    required   pam_limits.so
+
+  # The standard Unix authentication modules
+  @include common-auth
+  @include common-account
+  @include common-session
+  ```
 
 ::: {.callout-important}
 The order of directives matter. `auth sufficient pam_rootok.so` ends the processing of auth-type modules, so you will want this directive to be placed (1) before other modules that require a password; but (2) after other auth-type modules you want to run regardless.
@@ -165,11 +167,17 @@ To learn more about PAM profile configuration, the following are good resources:
 
 ### PAM sessions with Kerberos
 
-::: {.callout-important}
-Managing Kerberos tickets in this manner requires enabling [PAM-based password forwarding](#using-a-custom-profile-with-passwords). You must also [create a custom profile](#using-a-custom-profile); the default `/etc/pam.d/su` profile will not work with Kerberos.
-:::
+Managing Kerberos tickets in this manner requires:
+
+- Enabling [PAM-based password forwarding](#using-a-custom-profile-with-passwords).
+- Creating and [Using a custom profile](#using-a-custom-profile); the default `/etc/pam.d/su` profile will not work with Kerberos.
+
 
 PAM sessions can be used in conjunction with SSSD and the [`pam_sss.so`](https://linux.die.net/man/8/pam_sss) module to grant Kerberos tickets for IDE sessions. Installation of these components varies depending on the platform. Additionally, other third-party PAM modules that grant Kerberos tickets can be made to work in the same general way, but this is out of the scope of this guide.
+
+::: {.callout-note}
+Sometimes, additional configuration entries for PAM sessions may be required to be appended to the examples (shown below) for PAM sessions with Kerberos to be successful. However, the defaults created by OS tools are typically sufficient.
+:::
 
 As a prerequisite, you need entries similar to the following in your `rserver.conf` settings:
 
@@ -193,7 +201,7 @@ If you are migrating your Kerberos settings from the now-deprecated `pam_krb5` t
 :::
 
 ::: {.callout-important}
-The PAM profile for sessions **must not include a `pam_rootok.so` directive** -- you need to ensure that authentication is done by Kerberos using an explicit password.
+The PAM profile for sessions **must not include a `pam_rootok.so` directive**. Ensure that authentication is done by Kerberos using an explicit password.
 :::
 
 Finally, configure SSSD itself to work with your Kerberos environment:
@@ -241,7 +249,7 @@ To force Workbench to close PAM sessions you can use the `auth-pam-sessions-clos
 auth-pam-sessions-close=1
 ```
 
-::: {.callout-warning}
+::: {.callout-important}
 IDE sessions do not respect this setting when the Job Launcher is enabled. Only the user's home page closes its PAM session.
 :::
 

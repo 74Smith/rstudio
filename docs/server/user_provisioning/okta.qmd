@@ -1,0 +1,50 @@
+---
+title: "Integration with Okta"
+---
+
+{{< tier Workbench >}}
+
+To configure Okta to work with Workbench, SSO must be configured in Workbench via SAML or OIDC. See the [SAML Single Sign-On Authentication](../authenticating_users/saml_sso.qmd) section or the [OpenID Connect Authentication](../authenticating_users/openid_connect_authentication.qmd) section of this guide for more information. See the [Authenticating Users](../authenticating_users/authenticating_users.qmd) section of this guide for more general information on configuring authentication in Workbench.
+
+Below is an example of how to configure Okta to use Workbench's user provisioning SCIM API. This example assumes that Workbench is configured to use SAML for authentication. Please reference the [About provisioning](https://help.okta.com/en-us/content/topics/provisioning/lcm/con-okta-prov.htm) section of Okta's documentation for more information on getting started with provisioning and how to configure Okta to use SCIM for your application.
+
+Once your authentication application is configured in Okta, you can configure Okta to use Workbench's SCIM API to provision users.
+
+1. From the main page of your application in Okta, do the following:
+    a. Click **Provisioning**
+    a. Click **Integration**
+    <br>![](images/user-prov/okta-provisioning-tab.png){width="75%"}
+
+   This displays the **SCIM Connection** section.
+
+1. In the **SCIM Connection** section, click **Edit**.
+    ![](images/user-prov/okta-provisioning-tab-edit.png){ width=75%}
+1. Do the following:
+    a. In the **SCIM connector Base URL** fields, type the URL of the SCIM API endpoint hosted by your Workbench instance. <br>For example: `https://<workbench-hostname>/scim/v2`
+    a. In the **Unique identifier field for users** field, type "userName".
+    a. For the **Supported provisioning actions** field, select the following: 
+        - **Import New Users and Profile Updates**
+        - **Push New Users** 
+        - **Push Profile Updates**
+
+          ::: {.callout-note collapse="true"}
+          ## Push Groups option
+          The Push Groups option is not supported by Workbench at this time.
+          :::
+    
+    a. From the **Authentication Mode** drop-down, select **HTTP Header**.
+    
+    ![](images/user-prov/scim-connection-config.png){ width=85%}
+
+1. Workbench uses a bearer token to authenticate requests to the SCIM API. This token is required in order for Okta to communicate with Workbench. See the [Managing tokens](./managing_tokens.qmd) section for more information on how to generate this token.
+
+1. Copy the token and paste it into the **Authorization** field in Okta. 
+  ![](images/user-prov/auth-token.png)
+1. To trigger a test of the connection to Workbench, click **Test Connector Configuration**.
+  ![](images/user-prov/test-button.png)
+  If the connection is successful, a similar message should display:
+  <br>![](images/user-prov/okta-provisioning-test-success.png){width="75%"}
+
+1. Click **Close** to dismiss the message. Click **Save** to save the configuration.
+
+With provisioning configured successfully, any users that are assigned to the Workbench application in Okta are automatically created in Workbench.

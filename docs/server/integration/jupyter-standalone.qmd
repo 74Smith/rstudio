@@ -1,37 +1,15 @@
 ---
-title: Integrate Workbench with Jupyter Notebook and JupyterLab on a Single Server
+title: Integrate Workbench with Jupyter via JupyterLab on a Single Server
 ---
 {{< tier Workbench >}}
 
-These steps describe how to integrate Jupyter Notebook and Jupyterlab with Posit Workbench
-running on a single server.
+These steps describe how to integrate Jupyter with Posit Workbench running on a single server.
 
-This integration makes use of the Launcher in Workbench to spawn
-Jupyter Notebook and JupyterLab sessions on a single node without the use of an
-external resource manager.
+This integration makes use of the Launcher in Workbench to spawn JupyterLab sessions on a single node without the use of an external resource manager.
 
-:::{.callout-important}
-Posit Workbench supports Jupyter Lab 2.x and 3.x which are compatible with [supported versions of Python](https://devguide.python.org/versions/), with the exception of Python 3.12.
+## Step 1. Install Python {#install-python}
 
-There are known issues when installing the full dependency tree for JupyterLab versions below 4.x in Python 3.12 at this time. As such, we do not expect JupyterLab 2.x or 3.x to work on Python 3.12. Posit Workbench will support JupyterLab 4.0 in a future release.
-
-To track progress on JupyterLab’s compatability for Python 3.12 please see:
-
-- https://github.com/jupyterlab/jupyterlab/issues/14507
-- https://github.com/jupyterlab/jupyterlab/issues/15332
-
-Additional information on the supported versions is available in the [Jupyter versions](../jupyter_sessions/configuration.html#jupyter-versions) section.
-:::
-
-## Step 1. Install Python {#1-install-python}
-
-:::{.callout-warning}
-## Caution
-
-The procedures below have been tested against Python version `{{< var pythonversion >}}`. Python 3.12 does not support `jupyterlab <4.0`, so you must keep your Python version below 3.12.
-:::
-
-- Use the [Install Python](../python/installing_python.qmd) steps to install the
+- Use the [Install Python](https://docs.posit.co/resources/install-python/) steps to install the
   following on the server:
     - Python, `pip`
 
@@ -41,8 +19,7 @@ The procedures below have been tested against Python version `{{< var pythonvers
       of Python when updating system packages.
       :::
 
-
-## Step 2. Install Jupyter Notebook, JupyterLab, and Python packages {#2-install-jupyter-notebook-jupyterlab-and-python-packages}
+## Step 2. Install Jupyter packages {#install-jupyter-packages}
 
 - From the previous step, you should have the `PYTHON_VERSION` environment
 variable defined with the version of Python that you installed. If not, define this environment variable before proceeding by running the following command
@@ -53,14 +30,31 @@ you are using:
     $ export PYTHON_VERSION={{< var pythonversion >}}
     ```
 
-- Install Jupyter Notebook, JupyterLab, and the notebook extensions for
-Workbench and Connect:
+- Perform only the steps in the section below for the version of JupyterLab that you are installing ([Configuring JupyerLab 4](#configuring-jupyterlab-4) *or* [Configuring JupyterLab 3](#configuring-jupyterlab-3)).
+
+We recommend installing JupyterLab 4 unless your use case requires JupyterLab 3.
+
+### Configuring JupyterLab 4
+
+- If you are installing JupyterLab 4, install JupyterLab, Notebook, and the Workbench extension:
 
     ```{.bash filename="Terminal"}
-    $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyter jupyterlab=={{< var jupyterlabVersion >}} rsp_jupyter rsconnect_jupyter workbench_jupyterlab=={{< var jlabExtVersion >}}
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyterlab=={{< var jupyterlab4Version >}} notebook pwb_jupyterlab~={{< var jlab4ExtVersion >}}
     ```
 
-- Install and enable the Jupyter Notebook extensions:
+- Continue to [Step 3. Configure Launcher with Jupyter](#configure-launcher-with-jupyter)
+
+### Configuring JupyterLab 3
+
+If you installed JupyterLab 4, do not perform the steps in this section and continue to [Step 3. Configure Launcher with Jupyter](#configure-launcher-with-jupyter)
+
+- If you are installing JupyterLab 3, install Jupyter Notebook, JupyterLab, and the notebook extensions for Workbench and Connect:
+
+    ``` {.bash filename="Terminal"}
+    $ sudo /opt/python/${PYTHON_VERSION}/bin/pip install jupyterlab=={{< var jupyterlab3Version >}} rsp_jupyter rsconnect_jupyter workbench_jupyterlab=={{< var jlab3ExtVersion >}}
+    ```
+
+- Then, install and enable the Jupyter Notebook extensions for JupyterLab 3:
 
     ```{.bash filename="Terminal"}
     $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-nbextension install --sys-prefix --py rsp_jupyter
@@ -70,13 +64,12 @@ Workbench and Connect:
     $ sudo /opt/python/${PYTHON_VERSION}/bin/jupyter-serverextension enable --sys-prefix --py rsconnect_jupyter
     ```
 
-## Step 3. Configure Launcher with Jupyter Notebook {#3-configure-launcher-with-jupyter-notebook}
+## Step 3. Configure Launcher with Jupyter {#configure-launcher-with-jupyter}
 
 - Add the following lines to the Launcher Jupyter configuration file:
 
     ```{.ini filename="/etc/rstudio/jupyter.conf"}
     jupyter-exe=/opt/python/{{< var pythonversion >}}/bin/jupyter
-    notebooks-enabled=1
     labs-enabled=1
     default-session-cluster=Local
     ```
@@ -84,7 +77,13 @@ Workbench and Connect:
     - If you installed a version other than Python {{< var pythonversion >}}, then you can replace `{{< var pythonversion >}}` in the above
       `jupyter-exe` setting with the version of Python that you installed.
 
-## Step 4. Restart Workbench and Launcher Services {#4-restart-rstudio-server-pro-and-launcher-services}
+    - If you are configuring Jupyter Notebook Classic sessions, you also need to include the following:
+
+        ```{.ini filename="/etc/rstudio/jupyter.conf"}
+        notebooks-enabled=1
+        ```
+
+## Step 4. Restart Workbench and Launcher Services {#restart-workbench-and-launcher-services}
 
 - Run the following to restart services:
 
@@ -93,10 +92,10 @@ Workbench and Connect:
     $ sudo rstudio-launcher restart
     ```
 
-## Step 5. Test Workbench with Launcher and Jupyter Notebook {#5-test-rstudio-server-pro-with-launcher-and-jupyter-notebook}
+## Step 5. Test Workbench with Launcher and Jupyter {#test-workbench-with-launcher-and-jupyter}
 
 {{< include ../_snippets/jupyter-integration-optional-troubleshoot.qmd >}}
 
 ## Additional Documentation
 
-For more information on Workbench and Jupyter Notebook, reference the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section.
+For more information on Workbench and Jupyter, reference the [Jupyter Sessions](../jupyter_sessions/jupyter_sessions.qmd) section.

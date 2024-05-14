@@ -1522,14 +1522,6 @@ public interface UserPrefsAccessorConstants extends Constants {
    String cleanBeforeInstallDescription();
 
    /**
-    * Whether to use Internet2 for networking on R for Windows.
-    */
-   @DefaultStringValue("")
-   String useInternet2Title();
-   @DefaultStringValue("Whether to use Internet2 for networking on R for Windows.")
-   String useInternet2Description();
-
-   /**
     * Whether to use secure downloads when fetching R packages.
     */
    @DefaultStringValue("Download R packages securely")
@@ -2024,6 +2016,14 @@ public interface UserPrefsAccessorConstants extends Constants {
    String uiLanguageDescription();
 
    /**
+    * Hide desktop menu bar until Alt key is pressed.
+    */
+   @DefaultStringValue("Auto hide menu bar")
+   String autohideMenubarTitle();
+   @DefaultStringValue("Hide desktop menu bar until Alt key is pressed.")
+   String autohideMenubarDescription();
+
+   /**
     * Whether RStudio Desktop will use the operating system's native File and Message dialog boxes.
     */
    @DefaultStringValue("Use native file and message dialog boxes")
@@ -2072,6 +2072,18 @@ public interface UserPrefsAccessorConstants extends Constants {
    String copilotEnabledDescription();
 
    /**
+    * Control when Copilot code suggestions are displayed in the editor.
+    */
+   @DefaultStringValue("Show Copilot code suggestions:")
+   String copilotCompletionsTriggerTitle();
+   @DefaultStringValue("Control when Copilot code suggestions are displayed in the editor.")
+   String copilotCompletionsTriggerDescription();
+   @DefaultStringValue("Automatically")
+   String copilotCompletionsTriggerEnum_auto();
+   @DefaultStringValue("Manually (Ctrl + Backslash)")
+   String copilotCompletionsTriggerEnum_manual();
+
+   /**
     * The delay (in milliseconds) before GitHub Copilot completions are requested after the cursor position has changed.
     */
    @DefaultStringValue("GitHub Copilot completions delay")
@@ -2098,6 +2110,26 @@ public interface UserPrefsAccessorConstants extends Constants {
    String copilotIndexingEnabledTitle();
    @DefaultStringValue("When enabled, RStudio will index project files with GitHub Copilot.")
    String copilotIndexingEnabledDescription();
+
+   /**
+    * User-provided name for the currently opened R project.
+    */
+   @DefaultStringValue("")
+   String projectNameTitle();
+   @DefaultStringValue("User-provided name for the currently opened R project.")
+   String projectNameDescription();
+
+   /**
+    * Default working directory in background job dialog.
+    */
+   @DefaultStringValue("Default working directory for background jobs")
+   String runBackgroundJobDefaultWorkingDirTitle();
+   @DefaultStringValue("Default working directory in background job dialog.")
+   String runBackgroundJobDefaultWorkingDirDescription();
+   @DefaultStringValue("Project folder")
+   String runBackgroundJobDefaultWorkingDirEnum_project();
+   @DefaultStringValue("Script folder")
+   String runBackgroundJobDefaultWorkingDirEnum_script();
 
 
 

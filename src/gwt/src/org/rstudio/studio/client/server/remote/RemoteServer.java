@@ -22,6 +22,7 @@ import java.util.Map;
 
 import org.rstudio.core.client.BrowseCap;
 import org.rstudio.core.client.Debug;
+import org.rstudio.core.client.JsVector;
 import org.rstudio.core.client.StringUtil;
 import org.rstudio.core.client.dom.WindowEx;
 import org.rstudio.core.client.files.FileSystemItem;
@@ -68,6 +69,7 @@ import org.rstudio.studio.client.common.debugging.model.FunctionSteps;
 import org.rstudio.studio.client.common.debugging.model.TopLevelLineData;
 import org.rstudio.studio.client.common.dependencies.model.Dependency;
 import org.rstudio.studio.client.common.mirrors.model.CRANMirror;
+import org.rstudio.studio.client.common.mirrors.model.RepoValidationResult;
 import org.rstudio.studio.client.common.presentation.model.SlideNavigation;
 import org.rstudio.studio.client.common.presentation2.model.PresentationEditorLocation;
 import org.rstudio.studio.client.common.r.roxygen.RoxygenHelper.SetClassCall;
@@ -155,6 +157,7 @@ import org.rstudio.studio.client.workbench.addins.Addins.RAddins;
 import org.rstudio.studio.client.workbench.codesearch.model.CodeSearchResults;
 import org.rstudio.studio.client.workbench.codesearch.model.ObjectDefinition;
 import org.rstudio.studio.client.workbench.codesearch.model.SearchPathFunctionDefinition;
+import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.CopilotDiagnosticsResponse;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.CopilotGenerateCompletionsResponse;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.CopilotInstallAgentResponse;
 import org.rstudio.studio.client.workbench.copilot.model.CopilotResponseTypes.CopilotSignInResponse;
@@ -185,6 +188,7 @@ import org.rstudio.studio.client.workbench.views.connections.model.NewConnection
 import org.rstudio.studio.client.workbench.views.connections.model.NewConnectionInfo;
 import org.rstudio.studio.client.workbench.views.console.model.ProcessBufferChunk;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.PythonCompletionContext;
+import org.rstudio.studio.client.workbench.views.console.shell.assist.RCompletionManager.AutocompletionContextData;
 import org.rstudio.studio.client.workbench.views.console.shell.assist.SqlCompletionParseContext;
 import org.rstudio.studio.client.workbench.views.environment.dataimport.DataImportOptions;
 import org.rstudio.studio.client.workbench.views.environment.dataimport.model.DataImportAssembleResponse;
@@ -214,6 +218,7 @@ import org.rstudio.studio.client.workbench.views.source.editors.explorer.model.O
 import org.rstudio.studio.client.workbench.views.source.editors.profiler.model.ProfileOperationRequest;
 import org.rstudio.studio.client.workbench.views.source.editors.profiler.model.ProfileOperationResponse;
 import org.rstudio.studio.client.workbench.views.source.editors.text.IconvListResult;
+import org.rstudio.studio.client.workbench.views.source.editors.text.ace.Range;
 import org.rstudio.studio.client.workbench.views.source.editors.text.rmd.ChunkDefinition;
 import org.rstudio.studio.client.workbench.views.source.editors.text.themes.AceTheme;
 import org.rstudio.studio.client.workbench.views.source.events.AvailablePackagesReadyEvent;
@@ -393,6 +398,8 @@ public class RemoteServer implements Server
       if (clientInitId_.isEmpty())
          clientInitId_ = StringUtil.makeRandomId(32);
 
+      initInProgress_ = true;
+
       // send init request (record clientId and version contained in response)
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(baseURL));
@@ -406,12 +413,14 @@ public class RemoteServer implements Server
          @Override
          public void cancel()
          {
+            initInProgress_ = false;
             super.cancel();
             requestCallback.cancel();
          }
 
          public void onResponseReceived(SessionInfo sessionInfo)
          {
+            initInProgress_ = false;
             clientId_ = sessionInfo.getClientId();
             clientVersion_ = sessionInfo.getClientVersion();
             launchParameters_ = sessionInfo.getLaunchParameters();
@@ -420,6 +429,7 @@ public class RemoteServer implements Server
 
          public void onError(ServerError error)
          {
+            initInProgress_ = false;
             requestCallback.onError(error);
          }
       });
@@ -428,6 +438,11 @@ public class RemoteServer implements Server
    @Override
    public void getJobConnectionStatus(final ServerRequestCallback<String> requestCallback)
    {
+   }
+
+   public boolean isInitInProgress()
+   {
+      return initInProgress_;
    }
 
    private void setArrayString(JSONArray params, int index, List<String> what) {
@@ -629,6 +644,12 @@ public class RemoteServer implements Server
    public void copilotVerifyInstalled(ServerRequestCallback<CopilotVerifyInstalledResponse> requestCallback)
    {
       sendRequest(RPC_SCOPE, "copilot_verify_installed", requestCallback);
+   }
+   
+   @Override
+   public void copilotDiagnostics(ServerRequestCallback<CopilotDiagnosticsResponse> requestCallback)
+   {
+      sendRequest(RPC_SCOPE, "copilot_diagnostics", requestCallback);
    }
 
    @Override
@@ -1084,11 +1105,10 @@ public class RemoteServer implements Server
 
    public void getCompletions(
          String token,
-         List<String> assocData,
-         List<Integer> dataType,
-         List<Integer> numCommas,
-         String chainObjectName,
+         JsVector<AutocompletionContextData> contextData,
          String functionCallString,
+         Range statementBounds,
+         String chainObjectName,
          JsArrayString additionalArgs,
          JsArrayString excludeArgs,
          boolean excludeArgsFromObject,
@@ -1098,20 +1118,20 @@ public class RemoteServer implements Server
          boolean isConsole,
          ServerRequestCallback<Completions> requestCallback)
    {
-      JSONArray params = new JSONArray();
-      params.set(0, new JSONString(token));
-      setArrayString(params, 1, assocData);
-      setArrayNumber(params, 2, dataType);
-      setArrayNumber(params, 3, numCommas);
-      params.set(4, new JSONString(chainObjectName));
-      params.set(5, new JSONString(functionCallString));
-      setArrayString(params, 6, additionalArgs);
-      setArrayString(params, 7, excludeArgs);
-      params.set(8, JSONBoolean.getInstance(excludeArgsFromObject));
-      params.set(9, new JSONString(filePath));
-      params.set(10, new JSONString(documentId));
-      params.set(11, new JSONString(line));
-      params.set(12, JSONBoolean.getInstance(isConsole));
+      JSONArray params = new JSONArrayBuilder()
+            .add(token)
+            .add(contextData)
+            .add(functionCallString)
+            .add(statementBounds)
+            .add(chainObjectName)
+            .add(additionalArgs)
+            .add(excludeArgs)
+            .add(excludeArgsFromObject)
+            .add(filePath)
+            .add(documentId)
+            .add(line)
+            .add(isConsole)
+            .get();
 
       sendRequest(RPC_SCOPE,
                   GET_COMPLETIONS,
@@ -1355,7 +1375,7 @@ public class RemoteServer implements Server
       sendRequest(RPC_SCOPE, GET_PACKAGE_INSTALL_CONTEXT, requestCallback);
    }
 
-   public void isPackageLoaded(
+   public void isPackageAttached(
                        String packageName,
                        String libName,
                        ServerRequestCallback<Boolean> requestCallback)
@@ -1363,7 +1383,7 @@ public class RemoteServer implements Server
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(packageName));
       params.set(1, new JSONString(libName));
-      sendRequest(RPC_SCOPE, IS_PACKAGE_LOADED, params, requestCallback);
+      sendRequest(RPC_SCOPE, IS_PACKAGE_ATTACHED, params, requestCallback);
    }
 
    public void isPackageHyperlinkSafe(
@@ -1750,7 +1770,7 @@ public class RemoteServer implements Server
    {
       String path = file.getPath();
       if (path.startsWith("~"))
-         path = userHomePath_ + path.substring(1);
+         path = userHomePath_ + StringUtil.substring(path, 1);
       return path;
    }
 
@@ -1841,6 +1861,14 @@ public class RemoteServer implements Server
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(id));
       sendRequest(RPC_SCOPE, GET_ISSUE_URL, params, requestCallback);
+   }
+   
+   public void makeProjectRelative(JsArrayString paths,
+                                   ServerRequestCallback<JsArrayString> requestCallback)
+   {
+      JSONArray params = new JSONArray();
+      params.set(0, new JSONArray(paths));
+      sendRequest(RPC_SCOPE, MAKE_PROJECT_RELATIVE, params, requestCallback);
    }
 
    public String getFileExportUrl(String name,
@@ -3163,6 +3191,18 @@ public class RemoteServer implements Server
                   LIST_REMOVE_ITEM,
                   listName,
                   value,
+                  requestCallback);
+   }
+
+   @Override
+   public void listUpdateItemExtraData(String listName,
+                                       String itemWithExtraData,
+                                       ServerRequestCallback<Void> requestCallback)
+   {
+       sendRequest(RPC_SCOPE,
+                  LIST_UPDATE_EXTRA_TEXT,
+                  listName,
+                  itemWithExtraData,
                   requestCallback);
    }
 
@@ -6387,8 +6427,8 @@ public class RemoteServer implements Server
    }
 
    @Override
-   public void validateCranRepo(ServerRequestCallback<Boolean> callback,
-                                String cranRepoUrl)
+   public void validateCranRepo(String cranRepoUrl,
+                                ServerRequestCallback<RepoValidationResult> requestCallback)
    {
       JSONArray params = new JSONArray();
       params.set(0, new JSONString(cranRepoUrl));
@@ -6397,7 +6437,7 @@ public class RemoteServer implements Server
                   VALIDATE_CRAN_REPO,
                   params,
                   true,
-                  callback);
+                  requestCallback);
    }
 
    @Override
@@ -6677,6 +6717,7 @@ public class RemoteServer implements Server
    protected String clientInitId_ = "";
    private String clientId_;
    private String clientVersion_ = "";
+   private boolean initInProgress_ = false;
    private JsObject launchParameters_;
    private String userHomePath_;
    private boolean listeningForEvents_;
@@ -6778,7 +6819,7 @@ public class RemoteServer implements Server
    private static final String IGNORE_NEXT_LOADED_PACKAGE_CHECK = "ignore_next_loaded_package_check";
    private static final String GET_PACKAGE_NEWS_URL = "get_package_news_url";
    private static final String GET_PACKAGE_INSTALL_CONTEXT = "get_package_install_context";
-   private static final String IS_PACKAGE_LOADED = "is_package_loaded";
+   private static final String IS_PACKAGE_ATTACHED = "is_package_attached";
    private static final String IS_PACKAGE_HYPERLINK_SAFE = "is_package_hyperlink_safe";
    private static final String IS_PACKAGE_INSTALLED = "is_package_installed";
    private static final String SET_CRAN_MIRROR = "set_cran_mirror";
@@ -6813,6 +6854,7 @@ public class RemoteServer implements Server
    private static final String TOUCH_FILE = "touch_file";
    private static final String COMPLETE_UPLOAD = "complete_upload";
    private static final String GET_ISSUE_URL = "get_issue_url";
+   private static final String MAKE_PROJECT_RELATIVE = "make_project_relative";
 
    private static final String GET_PLOT_TEMPDIR = "get_plot_tempdir";
    private static final String NEXT_PLOT = "next_plot";
@@ -6952,6 +6994,7 @@ public class RemoteServer implements Server
    private static final String LIST_PREPEND_ITEM = "list_prepend_item";
    private static final String LIST_APPEND_ITEM = "list_append_item";
    private static final String LIST_REMOVE_ITEM = "list_remove_item";
+   private static final String LIST_UPDATE_EXTRA_TEXT = "list_update_extra";
    private static final String LIST_CLEAR = "list_clear";
 
    private static final String PREVIEW_HTML = "preview_html";

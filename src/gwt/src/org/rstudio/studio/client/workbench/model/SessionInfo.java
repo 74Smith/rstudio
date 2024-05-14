@@ -271,6 +271,10 @@ public class SessionInfo extends JavaScriptObject
       return this.active_project_file;
    }-*/;
 
+   public final native String getActiveProjectName() /*-{
+      return this.active_project_name;
+   }-*/;
+
    public final FileSystemItem getActiveProjectDir()
    {
       String projFile = getActiveProjectFile();
@@ -691,6 +695,14 @@ public class SessionInfo extends JavaScriptObject
 
    public final native boolean getDatabricksEnabled() /*-{
       return this.databricks_enabled;
+   }-*/;
+
+   public final native String getAwsRoleArn() /*-{
+      return this.aws_role_arn;
+   }-*/;
+
+   public final native String getSnowflakeRole() /*-{
+      return this.snowflake_role;
    }-*/;
 
    private static final ModelConstants constants_ = GWT.create(ModelConstants.class);

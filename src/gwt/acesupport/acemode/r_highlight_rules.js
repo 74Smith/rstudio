@@ -21,8 +21,6 @@ var $colorFunctionCalls = false;
 
 define("mode/r_highlight_rules", ["require", "exports", "module"], function(require, exports, module)
 {
-  var YamlHighlightRules = require("mode/yaml_highlight_rules").YamlHighlightRules;
-
   var Utils = require("mode/utils");
 
   function include(rules) {
@@ -917,12 +915,6 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
         next  : "start"
       },
       {
-        // R Markdown chunk metadata comments
-        token : "comment.doc.tag",
-        regex : "#\\s*[|]\\s*",
-        next  : "yaml-start"
-      },
-      {
         // Begin Roxygen with todo
         token : ["comment", "comment.keyword.operator"],
         regex : "(#+['*]\\s*)(TODO|FIXME)\\b",
@@ -1245,7 +1237,6 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
 
     this.$rules = rules;
 
-
     // Embed Roxygen highlight Roxygen highlight rules
     var rdRules = new RoxygenHighlightRules().getRules();
 
@@ -1268,68 +1259,9 @@ define("mode/r_highlight_rules", ["require", "exports", "module"], function(requ
       next  : "start"
     }]);
 
-    this.embedRules(YamlHighlightRules, "yaml-", [{
-      token : "text",
-      regex : "$",
-      next  : "start"
-    }]);
-
+    Utils.embedQuartoHighlightRules(this);
     this.normalizeRules();
-
-    // allow for multi-line strings in YAML comments
-    this.$rules["yaml-multiline-string"].unshift({
-      regex: /^(#[|])(\s*)/,
-      onMatch: function (value, state, stack) {
-
-        // if the indent has decreased relative to what
-        // was used to start the multiline string, then
-        // exit multiline string state
-        var next = stack[0];
-        var indent = stack[1];
-
-        if (indent >= value.length) {
-          this.next = next;
-          stack.shift();
-          stack.shift();
-        } else {
-          this.next = state;
-        }
-
-        // retrieve tokens for the matched value
-        var tokens = this.splitRegex.exec(value);
-        return [
-          { type: "comment.doc.tag", value: tokens[1] },
-          { type: "indent", value: tokens[2] }
-        ];
-      }
-    });
-
-    // similarly, we need to be able to exit multiline strings
-    this.$rules["yaml-multiline-string"].unshift({
-      token: "text",
-      regex: /^\s*(?!#)/,
-      next: "start"
-    });
-
-    this.$rules["yaml-start"].unshift({
-      token: "comment.doc.tag",
-      regex: "^#[|]",
-      next: "yaml-start"
-    });
-
-    this.$rules["yaml-qstring"].unshift({
-      token: "comment.doc.tag",
-      regex: "^#[|]",
-      next: "yaml-qstring"
-    });
-
-    this.$rules["yaml-qqstring"].unshift({
-      token: "comment.doc.tag",
-      regex: "^#[|]",
-      next: "yaml-qqstring"
-    });
-
-  };
+  }
 
   oop.inherits(RHighlightRules, TextHighlightRules);
 

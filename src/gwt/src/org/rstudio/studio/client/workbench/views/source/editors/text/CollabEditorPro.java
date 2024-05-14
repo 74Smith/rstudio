@@ -454,9 +454,9 @@ public class CollabEditorPro extends CollabEditor
       // with the given port
       String url = GWT.getHostPageBaseURL(); 
       if (url.startsWith("https:"))
-         url = "wss:" + url.substring(6) + "p/" + params.getUrl() + "/";
+         url = "wss:" + StringUtil.substring(url, 6) + "p/" + params.getUrl() + "/";
       else if (url.startsWith("http:"))
-         url = "ws:" + url.substring(5) + "p/" + params.getUrl() + "/";
+         url = "ws:" + StringUtil.substring(url, 5) + "p/" + params.getUrl() + "/";
       else
       {
          // don't try to connect if we can't discover the scheme
