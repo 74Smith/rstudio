@@ -4,6 +4,7 @@ import { Image } from './launcher_model';
 
 export interface ImageSelectionProps {
   image: string
+  defaultImage?: string
   images: Image[]
   allowUnknownImages?: boolean
   disabled?: boolean
@@ -11,6 +12,7 @@ export interface ImageSelectionProps {
 
 export function ImageSelection({
   image: propImage,
+  defaultImage,
   images,
   allowUnknownImages,
   disabled
@@ -109,7 +111,7 @@ export function ImageSelection({
                     {
                       images.map(image => 
                         <option key={ image.image } value={ image.image }>
-                          { image.image.split('/').slice(-1)[0] }
+                          { image.image.split('/').slice(-1)[0] + `${image.image === defaultImage ? ' (default)' : ''}` }
                         </option>
                       )
                     }

@@ -3,13 +3,12 @@ import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient from './launcher_client';
 import { LaunchSpec } from './launcher_model';
 import { Workbenches } from '../client/Workbenches';
-import HomepageClient from 'client/HomepageClient';
-import Modal, { IModalProps } from 'comps/Modal';
-import { IRecentProject } from 'client/Interface';
+import HomepageClient from '../client/HomepageClient';
+import Modal, { IModalProps } from '../comps/Modal';
+import { IRecentProject } from '../client/Interface';
 import { LauncherContext } from './LauncherProivder';
 import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
-import { createLaunchSpec } from 'client/DataFactories';
 
 import './launcher-ui.css';
 
@@ -38,7 +37,8 @@ export function LauncherDialog({
   const [ notify, setNotify ] = useState(false);
 
   const [ activeWorkbench, setActiveWorkbench ] = useState<typeof Workbenches[number] | undefined>(remote.getFavoriteWorkbench(workbenches));
-  const [ spec, setSpec ] = useState<LaunchSpec>(createLaunchSpec());
+  const [ name, setName ] = useState('');
+  const [ cluster, setCluster ] = useState('');
 
   const [ fatal, setFatal ] = useState('');
 
@@ -51,7 +51,8 @@ export function LauncherDialog({
 
   useEffect(() => {
     const onSpecUpdated = (spec: LaunchSpec) => {
-      setSpec({ ...spec });
+      setName(spec.name);
+      setCluster(spec.cluster);
       setFatal('');
     };
 
@@ -79,7 +80,8 @@ export function LauncherDialog({
       setFatal(err);
     };
 
-    setSpec({ ...launcherClient.spec });
+    setName(launcherClient.spec.name);
+    setCluster(launcherClient.spec.cluster);
     setCanStart(launcherClient.canStartSession());
 
     launcherClient.on('spec-updated', onSpecUpdated);
@@ -200,11 +202,11 @@ export function LauncherDialog({
           <label htmlFor="rstudio_label_session_name">Session Name</label>
           <input 
             id="rstudio_label_session_name"
-            value={ spec.name }
+            value={ name }
             onInput={ evt => { launcherClient.updateLaunchSpec({ name: evt.currentTarget.value }); } }
           />
           <ClusterList/>
-          <ClusterOptions clusterName={ spec.cluster }/>
+          <ClusterOptions clusterName={ cluster }/>
           { !!fatal && 
             <div style={ { color: 'var(--red)', marginTop: '0.5em' } }>
               { fatal }

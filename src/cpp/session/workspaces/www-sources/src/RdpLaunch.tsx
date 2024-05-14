@@ -19,7 +19,7 @@ import CSSLoader from './CSSLoader';
 import DisplayModel from './client/DisplayModel';
 import HomepageClient from './client/HomepageClient';
 import { Alerts } from './alerts/Alerts';
-import { LauncherDialog } from 'launcher/LauncherDialog';
+import { LauncherDialog } from './launcher/LauncherDialog';
 
 interface IRdpLaunchProps {
    display: DisplayModel;
@@ -27,47 +27,47 @@ interface IRdpLaunchProps {
 }
 
 export default class RdpLaunch extends React.Component<IRdpLaunchProps> {
-   private csrf: React.RefObject<HTMLInputElement>;
+  private csrf: React.RefObject<HTMLInputElement>;
 
-   constructor(props: IRdpLaunchProps) {
-     super(props);
+  constructor(props: IRdpLaunchProps) {
+    super(props);
 
-     this.csrf = React.createRef<HTMLInputElement>();
-   }
+    this.csrf = React.createRef<HTMLInputElement>();
+  }
 
-   public render() {
-     return (
-       <div id="main">
-         <CSSLoader />
-         <LauncherDialog remote={ this.props.remote }/>
-         <Alerts />
-       </div>
-     );
-   }
+  public render() {
+    return (
+      <div id="main">
+        <CSSLoader />
+        <LauncherDialog remote={ this.props.remote }/>
+        <Alerts />
+      </div>
+    );
+  }
 
-   public onCancel() {
-     window.close();
-   }
+  public onCancel() {
+    window.close();
+  }
 
-   public componentDidMount() {
-     if (this.csrf.current !== null) {
-       this.csrf.current.value = this.props.remote.getCsrfToken();
-     }
-   }
+  public componentDidMount() {
+    if (this.csrf.current !== null) {
+      this.csrf.current.value = this.props.remote.getCsrfToken();
+    }
+  }
 
-   public launchEmptySession() {
-     this.launchProjectSession(null);
-   }
+  public launchEmptySession() {
+    this.launchProjectSession(null);
+  }
 
-   public resumeSession(session: ISession) {
-     console.log(session);
-   }
+  public resumeSession(session: ISession) {
+    console.log(session);
+  }
 
-   private launchProjectSession(project: IRecentProject | null) {
-     const model = this.props.display.model;
+  private launchProjectSession(project: IRecentProject | null) {
+    const model = this.props.display.model;
 
-     const projectId = model.empty_project_id;
+    const projectId = model.empty_project_id;
 
-     console.log(project, projectId);
-   }
+    console.log(project, projectId);
+  }
 }

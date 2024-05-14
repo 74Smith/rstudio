@@ -4,6 +4,7 @@ import { Cluster, InfoResult, LaunchSpec } from './launcher_model';
 import { ResourceLimitField } from './ResourceLimit';
 import { PlacementConstraintField } from './PlacementConstraint';
 import { ImageSelection } from './ImageSelection';
+import { QueueSelection } from './QueueSelection';
 
 export interface ClusterOptionsProps {
   clusterName: string
@@ -40,6 +41,11 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
     const result = Array.from(launcherClient.getPlacementConstraints(cluster).entries());
     return result;
   }, [ cluster, launcherClient ]);
+
+  const showQueues = useMemo(() => {
+    if (!cluster) { return false; }
+    return !!cluster.queues?.length;
+  }, [ cluster ]);
   
   const showImage = useMemo(() => {
     if (!cluster) { return false; }
@@ -127,10 +133,21 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
               />
             </div>
           ) }
+        { showQueues &&
+          <div className="resource-limit full-width">
+            <QueueSelection
+              queue={ launcherClient.spec.queues[0] }
+              defaultQueue={ cluster.defaultQueue }
+              queues={ cluster.queues }
+              disabled={ !isCustom && !!profile?.queue }
+            />
+          </div>
+        }
         { showImage &&
           <div className="resource-limit full-width">
             <ImageSelection 
               image={ launcherClient.spec.container_image } 
+              defaultImage={ cluster.defaultImage }
               images={ launcherClient.getAvailableImages(cluster) }
               allowUnknownImages={ cluster.allowUnknownImages }
             />

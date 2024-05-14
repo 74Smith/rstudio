@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLauncher } from './LauncherProivder';
-import { Workbenches } from 'client/Workbenches';
+import { Workbenches } from '../client/Workbenches';
 import { LaunchSpec } from './launcher_model';
 
 export function ClusterList() {
