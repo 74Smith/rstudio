@@ -249,7 +249,7 @@ test('test that non-R sessions will navigate the window when clicked, suspended 
 
       // check that the modal for Resume Session was opened
       const h4 = output.getAllByRole('heading').find(h => h.className ==='modal-title');
-      expect(h4?.textContent).toBe('Resume Session');
+      expect(h4?.textContent).toBe(`Resume ${modelData[2].sessions[0].display_name}`);
     } catch (err) {
       done(err);
       return;

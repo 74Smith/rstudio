@@ -96,7 +96,10 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
         title: 'New Session',
         remote: props.client,
         onDismiss: () => {
-          this.setState({ launcherDialogProps: { ...this.state.launcherDialogProps, visible: false } });
+          this.setState({ launcherDialogProps: { 
+            ...this.state.launcherDialogProps,
+            visible: false 
+          } });
         }
       },
       modalProps: {},
@@ -599,6 +602,19 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
           if (!result) {
             // No job running; we will need to start a new job to resume the session. Prompt for
             // the launch parameters for the new job.
+            let verb = 'Resume';
+            if (session.running || [ 'cancelled', 'killed', 'failed', 'finished' ].includes(session.activity_state)) {
+              // ... but if the session thinks it's running, we're actually doing a restore.
+              verb = 'Restore';
+            }
+            this.setState({ launcherDialogProps: {
+              ...this.state.launcherDialogProps,
+              title: `${verb} ${session.display_name}`,
+              workbenches: [ session.workbench ],
+              workbench: session.workbench,
+              defaultNames: [ session.display_name ],
+              visible: true 
+            } });
           } else if (session.url) {
             // open the session otherwise 
             this.props.client.markNewSessionUsed(session.id);
@@ -650,6 +666,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
       this.setState({
         launcherDialogProps: { 
           ...this.state.launcherDialogProps,
+          title: `New${project ? ' Project ' : ' '}Session`,
           workbenches,
           defaultNames,
           project: project ? project : undefined,
