@@ -258,7 +258,7 @@ inline void rVersionsProcessConfigFilter(
    if (scope.empty())
    {
       std::vector<boost::shared_ptr<r_util::ActiveSession> > sessions =
-            ActiveSessions(storage, userScratchPath).list(userHomePath, projectSharingEnabled, true);
+            ActiveSessions(storage, userScratchPath).list(true);
       if (sessions.size() == 1)
       {
          std::string rVersion = sessions.front()->rVersion();
@@ -275,8 +275,7 @@ inline void rVersionsProcessConfigFilter(
    {
       ActiveSessions sessions(storage, userScratchPath);
       boost::shared_ptr<ActiveSession> pSession = sessions.get(scope.id());
-      if (!pSession->empty() && pSession->validate(userHomePath,
-                                                   projectSharingEnabled))
+      if (!pSession->empty() && pSession->validate())
       {
          std::string rVersion = pSession->rVersion();
          std::string rVersionHome = pSession->rVersionHome();

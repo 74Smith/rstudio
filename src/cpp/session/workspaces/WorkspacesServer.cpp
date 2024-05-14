@@ -301,9 +301,7 @@ Error defaultSessionScopeUrl(const ProjectId& projectId,
    // get all the active sessions
    ActiveSessions activeSessions(activeSessionsStorage(), options().userScratchPath());
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-                               activeSessions.list(options().userHomePath(),
-                                                   options().allowProjectSharing(),
-                                                   true);
+                               activeSessions.list(true);
 
    TRACE("Sessions: " + safe_convert::numberToString(sessions.size()));
 
@@ -684,10 +682,8 @@ void handleRpcRequest(
       json::Array result = session::workspaces::getActiveSessions(
                options().sessionUseFileStorage(),
                userInfo,
-               options().userHomePath(),
                options().userScratchPath(),
                options().sharedStoragePath(),
-               options().allowProjectSharing(),
                r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
                "",
                nullptr);
