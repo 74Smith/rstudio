@@ -53,7 +53,7 @@ interface IHomepageProps {
 interface IHomepageState {
    jobShow: string;
    suspending: JSONPrimitive;
-  launcherDialogProps: LauncherDialogProps;
+   launcherDialogProps: LauncherDialogProps;
    modalProps: IModalProps;
    sessions: ISession[];
    sessionInfoProps: ISessionInfoProps;
