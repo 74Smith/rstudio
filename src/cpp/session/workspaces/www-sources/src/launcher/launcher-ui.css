@@ -104,14 +104,17 @@
   gap: 1ch;
 }
 
-.launcher-ui button.btn-secondary {
-  background-color: color-mix(in hsl, var(--black) 7%, transparent);
-  border: 1px solid var(--grey68);
+.launcher-ui button:is(.btn-secondary, .btn-primary) {
+  border: 1px solid transparent;
   border-radius: 5px;
-  min-height: 2.5em;
-  color: var(--black);
   padding: 5px 10px;
   transition: all 150ms var(--ease-out);
+}
+
+.launcher-ui button.btn-secondary {
+  color: var(--black);
+  background-color: color-mix(in hsl, var(--black) 7%, transparent);
+  border: 1px solid var(--grey68);
 
   &:hover {
     background-color: color-mix(in hsl, var(--black) 12%, transparent);

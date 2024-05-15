@@ -105,17 +105,17 @@ export interface OAuthClient {
 
 export interface DatabricksInstance {
    name: string;
-   display_name?: string;
    url: string;
+   display_name?: string;
    authenticated: boolean;
    oauth_client?: OAuthClient;
 }
 
 export interface SnowflakeAccount {
    accountId: string;
-   authenticated: boolean;
    role: string;
    display_name?: string;
+   authenticated: boolean;
    oauth_client?: OAuthClient;
 }
 

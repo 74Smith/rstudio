@@ -1,8 +1,12 @@
 import { RStudio, Workbenches } from '../client/Workbenches';
 import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo, ResourceProfile } from './LauncherModel';
 import { Evt } from '../client/evt';
-import HomepageClient from 'client/HomepageClient';
-import { IRecentProject } from 'client/Interface';
+import HomepageClient from '../client/HomepageClient';
+import { IRecentProject } from '../client/Interface';
+import { prettifyName } from '../client/Formatter';
+import { Databricks } from '../credentials/Databricks';
+import { Snowflake } from '../credentials/Snowflake';
+import { AWS } from '../credentials/AWS';
 
 export function fieldName(type: string){
   let name = '';
@@ -166,6 +170,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   project?: IRecentProject;
   defaultNames: string[] = [];
   workbenches?: string[] = [];
+
+  databricks = new Databricks();
+  snowflake = new Snowflake();
+  aws = new AWS();
 
   constructor({
     homepageClient,
@@ -533,8 +541,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   } 
 
   postProcessInfo(info: InfoResult) {
-    const prettifyName = (name: string) => name.replace(/[-_]/g, ' ').replace(/(^|\s)\S/g, t => t.toUpperCase());
-
     const adjustLimit = (resourceLimit: ResourceLimit) => {
       const units = resourceUnits(resourceLimit.type);
       if (!units) { return; }
@@ -610,6 +616,16 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     if (this.project) {
       projectId = this.project.id;
       workingDir = this.project.path;
+    }
+
+    if (typeof this.spec.databricks_instance === 'string') {
+      this.databricks.setDefaultCredential(this.spec.databricks_instance);
+    }
+    if (typeof this.spec.aws_role === 'string') {
+      this.aws.setDefaultCredential(this.spec.aws_role);
+    }
+    if (typeof this.spec.snowflake_account === 'string') {
+      this.snowflake.setDefaultCredential(this.spec.snowflake_account);
     }
 
     try {

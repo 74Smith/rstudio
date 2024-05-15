@@ -14,6 +14,11 @@
  */
 
 import { ServerError } from 'launcher/LauncherModel';
+import { Evt } from './evt';
+
+export interface WorkbenchOAuthClientEvents {
+  'auth-flow-complete': (token: string) => void
+}
 
 /**
  * An OAuth2 client that uses Workbench's existing generic redirect support for
@@ -21,18 +26,21 @@ import { ServerError } from 'launcher/LauncherModel';
  * (we're running in their browser, after all), this is not a "confidential"
  * client and we make sure to use PKCE.
  */
-export class WorkbenchOAuthClient {
+export class WorkbenchOAuthClient extends Evt<WorkbenchOAuthClientEvents> {
   constructor(readonly clientId: string,
               readonly authUrl: string,
               readonly issuer: string,
-              readonly scope: string[],
+              readonly scopes: string[],
               readonly serverUrl: string,
-              readonly csrfToken: string) {}
+              readonly csrfToken: string) 
+  {
+    super();
+  }
 
   // Satisfies the OAuthClient interface required by the launcher.js client.
   async startAuthCodeFlow() : Promise<string> {
     const { state, codeVerifier, params } = await generateOAuthParamsWithPKCE();
-    params.set('scope', this.scope.join(' '));
+    params.set('scope', this.scopes.join(' '));
     params.set('client_id', this.clientId);
     params.set('redirect_uri', this.serverUrl + '/oauth_redirect_callback');
 
@@ -47,7 +55,7 @@ export class WorkbenchOAuthClient {
       // contingency for if it takes too long
       // this could happen if, for whatever reason, the redirects invalidate
       // our ability to use the window handle as we expect to be able to
-      timerId = window.setTimeout(() => { resolver(''); }, 10_000);
+      timerId = window.setTimeout(() => { resolver(''); }, 60_000);
     });
 
     // use the window handle to listen for incoming messages posted within
@@ -78,7 +86,9 @@ export class WorkbenchOAuthClient {
 
     // Ask Workbench to exchange the code for an access token and store it on
     // the backend.
-    return await this.exchangeAuthCode(code, codeVerifier);
+    const token = await this.exchangeAuthCode(code, codeVerifier);
+    this.fire('auth-flow-complete', token);
+    return token;
   }
 
   private async fetchAuthCode(state: string): Promise<string> {
