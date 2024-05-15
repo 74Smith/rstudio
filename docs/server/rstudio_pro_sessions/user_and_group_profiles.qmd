@@ -204,7 +204,7 @@ r-version = /opt/R/4.3.0
 
 Note that `r-version` specifies the full path to the directory where R is installed.
 
-See the [R versions](../r_versions/r_versions.html) chapter for additional details on running multiple versions of R on a single server.
+See the [R versions](../r/using_multiple_versions_of_r.qmd) chapter for additional details on running multiple versions of R on a single server.
 
 This setting only applies to the RStudio Pro IDE, and does not apply to Jupyter or VS Code.
 
