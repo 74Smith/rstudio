@@ -13,7 +13,7 @@
  *
  */
 
-import { ServerError } from 'launcher/launcher_model';
+import { ServerError } from 'launcher/LauncherModel';
 
 /**
  * An OAuth2 client that uses Workbench's existing generic redirect support for

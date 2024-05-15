@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react';
-import LauncherClient from './launcher_client';
+import LauncherClient from './LauncherClient';
 
 export const LauncherContext = createContext(new LauncherClient({}));
 

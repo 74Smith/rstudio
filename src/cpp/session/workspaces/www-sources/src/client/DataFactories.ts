@@ -13,7 +13,7 @@
  *
  */
 
-import { LaunchSpec } from 'launcher/launcher_model';
+import { LaunchSpec } from 'launcher/LauncherModel';
 import { 
   IJob,
   IModel,

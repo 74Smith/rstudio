@@ -49,7 +49,7 @@ import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
 import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
 import { Evt } from './evt';
-import { DatabricksInstance, LaunchSpec, SnowflakeAccount } from 'launcher/launcher_model';
+import { DatabricksInstance, LaunchSpec, SnowflakeAccount } from 'launcher/LauncherModel';
 
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined

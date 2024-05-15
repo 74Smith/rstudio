@@ -33,7 +33,7 @@ import {
   ISession,
   JSONPrimitive
 } from './Interface';
-import { LaunchSpec } from 'launcher/launcher_model';
+import { LaunchSpec } from 'launcher/LauncherModel';
 
 /*
 ---- Job launcher RPC ----
@@ -101,17 +101,17 @@ export class MockServerImpl extends MockServer {
   public model = createModel();
   public launchSpec = createLaunchSpec();
 
-  private jobStatusParams: StreamParams = { sessions: [], jobs: [] }
+  private jobStatusParams: StreamParams = { sessions: [], jobs: [] };
 
-  private jobOutputParams: StreamParams = { sessions: [], jobs: [] }
+  private jobOutputParams: StreamParams = { sessions: [], jobs: [] };
 
-  private jobResourceParams: StreamParams = { sessions: [], jobs: [] }
+  private jobResourceParams: StreamParams = { sessions: [], jobs: [] };
 
   private operationDelay = 1; // delay in seconds for performSessionOperation reply
-  private operationDelayTimerId!: ReturnType<typeof setTimeout>
+  private operationDelayTimerId!: ReturnType<typeof setTimeout>;
 
   private launchDelay = 1; // delay in seconds for launch transition from pending to running
-  private launchDelayTimerId!: ReturnType<typeof setTimeout>
+  private launchDelayTimerId!: ReturnType<typeof setTimeout>;
 
   private modelResponse?: ServerResponse;
   private modelTimerId!: ReturnType<typeof setTimeout>;

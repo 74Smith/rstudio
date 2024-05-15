@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ResourceLimit } from './launcher_model';
+import { ResourceLimit } from './LauncherModel';
 import { useLauncher } from './LauncherProivder';
-import { resourceUnits, idName, fieldName } from './launcher_client';
+import { resourceUnits, idName, fieldName } from './LauncherClient';
 
 function resetHint(maxValue?: string, units?: string) {
   // show hint if no error

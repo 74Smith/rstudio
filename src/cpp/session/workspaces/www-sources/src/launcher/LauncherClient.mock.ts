@@ -1,5 +1,5 @@
-import LauncherClient from './launcher_client';
-import { InfoResult } from './launcher_model';
+import LauncherClient from './LauncherClient';
+import { InfoResult } from './LauncherModel';
 
 LauncherClient.prototype.getInfo = async (): Promise<InfoResult> => {
   return {

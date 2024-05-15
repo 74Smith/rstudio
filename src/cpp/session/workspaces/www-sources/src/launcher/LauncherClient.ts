@@ -1,5 +1,5 @@
 import { RStudio, Workbenches } from '../client/Workbenches';
-import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo } from './launcher_model';
+import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo, ResourceProfile } from './LauncherModel';
 import { Evt } from '../client/evt';
 import HomepageClient from 'client/HomepageClient';
 import { IRecentProject } from 'client/Interface';

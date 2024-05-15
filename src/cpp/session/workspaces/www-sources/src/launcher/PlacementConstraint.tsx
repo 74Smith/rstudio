@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useLauncher } from './LauncherProivder';
-import { idName } from './launcher_client';
+import { idName } from './LauncherClient';
 
 export function PlacementConstraintField({
   name,

@@ -32,7 +32,7 @@ import { RStudio } from './client/Workbenches';
 jest.mock('./client/Navigation');
 jest.setTimeout(5000);
 
-import './launcher/launcher_client.mock';
+import './launcher/LauncherClient.mock';
 
 let PORT = 65101;
 

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLauncher } from './LauncherProivder';
-import { Image } from './launcher_model';
+import { Image } from './LauncherModel';
 
 export interface ImageSelectionProps {
   image: string

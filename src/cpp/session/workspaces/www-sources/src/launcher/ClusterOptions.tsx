@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLauncher } from './LauncherProivder';
-import { Cluster, InfoResult, LaunchSpec } from './launcher_model';
+import { Cluster, InfoResult, LaunchSpec } from './LauncherModel';
 import { ResourceLimitField } from './ResourceLimit';
 import { PlacementConstraintField } from './PlacementConstraint';
 import { ImageSelection } from './ImageSelection';

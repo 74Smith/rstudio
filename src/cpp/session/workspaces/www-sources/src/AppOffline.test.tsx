@@ -33,7 +33,7 @@ import { RStudio } from './client/Workbenches';
 import './client/Notification.mock';
 jest.mock('./client/Navigation');
 
-import './launcher/launcher_client.mock';
+import './launcher/LauncherClient.mock';
 
 // disable the artificial auth and online tests for now. They will be used later
 // import artificialAuth, { AuthResult, teardown } from './client/artificial_auth';

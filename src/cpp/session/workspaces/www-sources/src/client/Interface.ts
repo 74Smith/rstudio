@@ -13,7 +13,7 @@
  *
  */
 
-import { LaunchSpec, PlacementConstraint, ResourceLimit } from 'launcher/launcher_model';
+import { LaunchSpec, PlacementConstraint, ResourceLimit } from 'launcher/LauncherModel';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 

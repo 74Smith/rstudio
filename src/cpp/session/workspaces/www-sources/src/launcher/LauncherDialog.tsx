@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
-import LauncherClient from './launcher_client';
-import { LaunchSpec } from './launcher_model';
+import LauncherClient from './LauncherClient';
+import { LaunchSpec } from './LauncherModel';
 import { Workbenches } from '../client/Workbenches';
 import HomepageClient from '../client/HomepageClient';
 import Modal, { IModalProps } from '../comps/Modal';

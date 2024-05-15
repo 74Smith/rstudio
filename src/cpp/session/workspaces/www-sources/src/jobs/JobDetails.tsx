@@ -17,7 +17,7 @@ import { IJob } from '../client/Interface';
 import React from 'react';
 import { jobStatus } from '../client/Status';
 import { openJobDetails } from '../client/Navigation';
-import { PlacementConstraint, ResourceLimit } from 'launcher/launcher_model';
+import { PlacementConstraint, ResourceLimit } from 'launcher/LauncherModel';
 
 interface IJobDetailsProps {
    job: IJob;
