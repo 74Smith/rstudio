@@ -388,29 +388,15 @@ boolean postReviewCheck(Map args) {
   def statusField = 'status'
   switch(check.status) {
     case 'queued':
-      statusField = 'status'
-      break
     case 'in_progress':
       statusField = 'status'
       break
     case 'action_required':
-      statusField = 'conclusion'
-      break
     case 'cancelled':
-      statusField = 'conclusion'
-      break
     case 'failure':
-      statusField = 'conclusion'
-      break
     case 'neutral':
-      statusField = 'conclusion'
-      break
     case 'success':
-      statusField = 'conclusion'
-      break
     case 'skipped':
-      statusField = 'conclusion'
-      break
     case 'timed_out':
       statusField = 'conclusion'
       break
