@@ -125,7 +125,6 @@ if [ "$PLATFORM" == "Linux" ]; then
    ../install-launcher $1
 
    ../install-code-server
-   ../install-vscode-ext
    ../install-rust
    ../install-go
 fi

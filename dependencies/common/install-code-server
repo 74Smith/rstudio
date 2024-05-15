@@ -20,16 +20,6 @@ set -e
 source "$(dirname "${BASH_SOURCE[0]}")/../tools/rstudio-tools.sh"
 
 install-code-server () {
-  if is-centos && [ "$MAJOR_VERSION" == "7" ] ; then
-    CODE_SERVER_DIR=code-server
-    VSCODE_VERSION=4.16.1
-    if [[ $(uname -m) == "aarch64" ]]; then
-        ARCH=linux-arm64
-    else
-        ARCH=linux-amd64
-    fi
-  fi
-  
   section "Installing $VSCODE_PRODUCT: $VSCODE_VERSION for $PLATFORM $MAJOR_VERSION"
 
   INSTALL_DIR=$(pwd)
@@ -59,21 +49,18 @@ install-code-server () {
   echo "${CODE_SERVER_DIR} (${VSCODE_VERSION}-${ARCH}) copied to ${VSCODE_DIR}"
 }
 
-# First install coder:code-server as the default code-server installation
-#
-# Note that for centos7 these values will be overwritten in install-code-server()
-# to install version 4.16.1
-VSCODE_PRODUCT="Code Server"
-VSCODE_VERSION=4.22.1
+# Only install PWB Code Server
+VSCODE_PRODUCT="PWB Code Server"
+VSCODE_VERSION=2024.04-b38
 PLATFORM=$(platform)
 MAJOR_VERSION=$(os-version-major)
-CODE_SERVER_DIR=code-server
+CODE_SERVER_DIR=pwb-code-server
 
 # choose which architecture to install
 if [[ $(uname -m) == "aarch64" ]]; then
-   ARCH=linux-arm64
+   ARCH=arm64
 else
-   ARCH=linux-amd64
+   ARCH=x86_64
 fi
 
 install-code-server
