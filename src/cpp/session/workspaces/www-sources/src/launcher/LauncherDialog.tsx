@@ -6,7 +6,7 @@ import { Workbenches } from '../client/Workbenches';
 import HomepageClient from '../client/HomepageClient';
 import Modal, { IModalProps } from '../comps/Modal';
 import { IRecentProject } from '../client/Interface';
-import { LauncherContext } from './LauncherProivder';
+import { LauncherContext } from './LauncherProvider';
 import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
 

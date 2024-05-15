@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useLauncher } from './LauncherProivder';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
+import { LauncherContext } from './LauncherProvider';
 import { Image } from './LauncherModel';
 
 export interface ImageSelectionProps {
@@ -20,7 +20,7 @@ export function ImageSelection({
 
   const id = 'rstudio_label_image';
 
-  const launcherClient = useLauncher();
+  const launcherClient = useContext(LauncherContext);
 
   const [ showCustom, setShowCustom ] = useState(false);
   const [ image, setImage ] = useState(propImage);

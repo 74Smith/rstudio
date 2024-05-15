@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { useLauncher } from './LauncherProivder';
+import React, { useContext, useEffect, useState } from 'react';
+import { LauncherContext } from './LauncherProvider';
 
 export interface QueueSelectionProps {
   queue: string
@@ -17,7 +17,7 @@ export function QueueSelection({
 
   const id = 'rstudio_label_queue';
 
-  const launcherClient = useLauncher();
+  const launcherClient = useContext(LauncherContext);
 
   const [ queue, setQueue ] = useState(propQueue || defaultQueue);
   const [ queues, setQueues ] = useState(propQueues);

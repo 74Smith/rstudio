@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { useLauncher } from './LauncherProivder';
+import React, { useContext, useEffect, useState } from 'react';
 import { idName } from './LauncherClient';
+import { LauncherContext } from './LauncherProvider';
 
 export function PlacementConstraintField({
   name,
@@ -11,7 +11,7 @@ export function PlacementConstraintField({
 
   const id = `rstudio_label_${idName(name)}`;
 
-  const launcherClient = useLauncher();
+  const launcherClient = useContext(LauncherContext);
 
   const [ value, setValue ] = useState(propValue || '');
 

@@ -1,10 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { useLauncher } from './LauncherProivder';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { Cluster, InfoResult, LaunchSpec } from './LauncherModel';
 import { ResourceLimitField } from './ResourceLimit';
 import { PlacementConstraintField } from './PlacementConstraint';
 import { ImageSelection } from './ImageSelection';
 import { QueueSelection } from './QueueSelection';
+import { LauncherContext } from './LauncherProvider';
 
 export interface ClusterOptionsProps {
   clusterName: string
@@ -12,11 +12,12 @@ export interface ClusterOptionsProps {
 
 export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
 
-  const launcherClient = useLauncher();
+  const launcherClient = useContext(LauncherContext);
 
   const [ cluster, setCluster ] = useState<Cluster | undefined>((launcherClient.info?.clusters || []).find(cluster => cluster.name === clusterName));
   const [ isCustom, setIsCustom ] = useState(false);
   const [ profileName, setProfileName ] = useState('');
+  const [ image, setImage ] = useState(launcherClient.spec.container_image);
 
   const profile = useMemo(() => {
     return launcherClient.getProfile(profileName);
@@ -68,8 +69,12 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
     };
 
     const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
-      if (typeof spec.resource_profile !== 'string') { return; }
-      setProfileName(spec.resource_profile);
+      if (typeof spec.resource_profile === 'string') {
+        setProfileName(spec.resource_profile);
+      }
+      if (typeof spec.container_image === 'string') {
+        setImage(spec.container_image);
+      }
     };
 
     launcherClient.on('info-updated', onInfoUpdated);
@@ -146,7 +151,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
         { showImage &&
           <div className="resource-limit full-width">
             <ImageSelection 
-              image={ launcherClient.spec.container_image } 
+              image={ image } 
               defaultImage={ cluster.defaultImage }
               images={ launcherClient.getAvailableImages(cluster) }
               allowUnknownImages={ cluster.allowUnknownImages }

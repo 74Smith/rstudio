@@ -121,25 +121,6 @@ function hasAnActiveJob(jobs: IJob[]): boolean {
   return false;
 
 }
-interface HomepageClientEvents {
-  'error': (error: Error) => void
-  'new-url': (result: INewSession | null) => void
-  'set-workbench': (workbench: string) => void
-  'rename-session': (sessionId: string, name: string) => void
-  'set-user-actions': (actions: Map<string, UserAction>) => void
-  'set-new-sessions': (sessionIds: string[]) => void
-  'session-operation': (op: string, sessionIds: string[]) => void
-  'get-session-jobs': (session: ISession, jobs: IJob[]) => void
-  'set-pending-auto-join': (session: INewSession | null) => void
-  'load-model': (model: IModel) => void
-  'auto-join-session': (session: ISession) => void
-  'server-disconnect': (severe: boolean) => void
-  'server-reconnect': () => void
-  'abnormal-exits': (jobs: IJob[]) => void
-  'delete-session-directory': (sessionId: string) => void
-  'set-auto-join': (autoJoin: boolean) => void
-  'set-notify': (notify: boolean) => void
-}
 
 interface HomepageClientEvents {
   'error': (error: Error) => void

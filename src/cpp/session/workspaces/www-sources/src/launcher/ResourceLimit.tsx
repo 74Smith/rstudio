@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { ResourceLimit } from './LauncherModel';
-import { useLauncher } from './LauncherProivder';
 import { resourceUnits, idName, fieldName } from './LauncherClient';
+import { LauncherContext } from './LauncherProvider';
 
 function resetHint(maxValue?: string, units?: string) {
   // show hint if no error
@@ -22,7 +22,7 @@ export function ResourceLimitField({
   disabled
 }: ResourceLimit & { disabled?: boolean }) {
 
-  const launcherClient = useLauncher();
+  const launcherClient = useContext(LauncherContext);
 
   const id = `rstudio_label_${idName(type)}`;
 

@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
-import { useLauncher } from './LauncherProivder';
+import React, { useContext, useEffect, useState } from 'react';
 import { Workbenches } from '../client/Workbenches';
 import { LaunchSpec } from './LauncherModel';
+import { LauncherContext } from './LauncherProvider';
 
 export function ClusterList() {
 
-  const launcherClient = useLauncher();
+  const launcherClient = useContext(LauncherContext);
 
   const [ clusters, setClusters ] = useState(launcherClient.getAvailableClusters());
   const [ cluster, setCluster ] = useState(launcherClient.spec.cluster);
