@@ -331,6 +331,20 @@ def rebuildCheck() {
 
 checks = [:]
 
+/**
+  * Posts a review check to the GitHub /check-runs API with the specified args.
+  * 
+  * If the check does not exist, it will be created with default values.
+  * If the check has already been posted in the current pipeline build, existing values will be used.
+  *
+  * Map args:
+  *    title:   The title of the check (required)
+  *    status:  The status of the check, one of 'queued', 'in_progress', 
+  *             'action_required', 'cancelled', 'failure', 'neutral', 'success', 
+  *             'skipped', 'timed_out' (optional, default: 'queued')
+  *    summary: The summary of the check (optional, default: '')
+  *    details: The details of the check (optional, default: '')
+ */
 boolean postReviewCheck(Map args) {
   if (!env.GIT_BRANCH) { return false }
   if (!env.GIT_BRANCH.startsWith('PR-')) { return false }

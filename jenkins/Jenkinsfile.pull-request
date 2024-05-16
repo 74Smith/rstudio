@@ -141,8 +141,7 @@ pipeline {
           }
 
           steps {
-            build wait: true,
-                  job: "IDE/${env.JOB_URL.contains('Pro') ? 'Pro' : 'OS'}-Builds/pull-requests/pro-pull-request-build/${env.GIT_BRANCH}"
+            build job: "IDE/${env.JOB_URL.contains('Pro') ? 'Pro' : 'OS'}-Builds/pull-requests/pro-pull-request-build/${env.GIT_BRANCH}"
           }
         }
       }
