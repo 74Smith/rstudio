@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from 'react';
 import { Workbenches } from '../client/Workbenches';
 import { LaunchSpec } from './LauncherModel';
 import { LauncherContext } from './LauncherProvider';
+import { Show } from '../comps/Show';
 
 export function ClusterList() {
 
@@ -27,8 +28,8 @@ export function ClusterList() {
     };
   }, [ launcherClient ]);
 
-  return !clusters.length ? null : (
-    <>
+  return (
+    <Show when={ clusters.length > 1 }>
       <label htmlFor="rstudio_label_cluster">
         Cluster
       </label>
@@ -48,6 +49,6 @@ export function ClusterList() {
           ))
         }
       </select>
-    </>
+    </Show>
   );
 }

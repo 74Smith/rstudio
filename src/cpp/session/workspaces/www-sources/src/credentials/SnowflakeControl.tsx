@@ -3,6 +3,7 @@ import { Snowflake } from './Snowflake';
 import { SnowflakeAccount } from 'launcher/LauncherModel';
 import { useEffect, useState } from 'react';
 import { prettifyName } from '../client/Formatter';
+import { Show } from '../comps/Show';
 
 import './Credentials.css';
 
@@ -44,8 +45,10 @@ export function SnowflakeControl({
   }, [ propAccountId ]);
 
   useEffect(() => {
-    const onEndSignIn = () => {
+    const onEndSignIn = (account: SnowflakeAccount, authenticated?: boolean) => {
       setPending(snowflake.pendingSignIns.has(accountId));
+      if (typeof authenticated === 'undefined') { return; }
+      onChange(account.accountId, account.role, authenticated);
     };
 
     snowflake.on('end-sign-in', onEndSignIn);
@@ -53,7 +56,7 @@ export function SnowflakeControl({
     return () => {
       snowflake.off('end-sign-in', onEndSignIn);
     };
-  }, [ snowflake, accountId ]);
+  }, [ snowflake, accountId, onChange ]);
 
   useEffect(() => {
     const onError = (error: string) => {
@@ -123,11 +126,11 @@ export function SnowflakeControl({
             { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
           </button>
         </div>
-        { !!error &&
+        <Show when={ error }>
           <div className="decoration error">
             { error }
           </div>
-        }
+        </Show>
       </div>
     );
 }

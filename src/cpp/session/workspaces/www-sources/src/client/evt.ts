@@ -15,7 +15,7 @@ export class Evt<T extends Evts<T>> {
     }
     // re-adding the same listener does not repeat it.
     // if found, remove at that position and push it to the back
-    const existingListenerIndex = listeners.findIndex(existingListener => existingListener === listener)
+    const existingListenerIndex = listeners.indexOf(listener)
     if (existingListenerIndex !== -1) {
       listeners.splice(existingListenerIndex, 1)
     }
@@ -30,7 +30,7 @@ export class Evt<T extends Evts<T>> {
     const listeners = this.listeners.get(name)
     if (!listeners) { return }
 
-    const existingListenerIndex = listeners.findIndex(existingListener => existingListener === listener)
+    const existingListenerIndex = listeners.indexOf(listener)
     if (existingListenerIndex !== -1) {
       listeners.splice(existingListenerIndex, 1)
     }
@@ -41,11 +41,22 @@ export class Evt<T extends Evts<T>> {
   }
 
   fire<Key extends string & keyof T>(name: Key, ...args: Parameters<T[Key]>) {
-    const listeners = this.listeners.get(name)
-    if (!listeners) { return }
+    const listeners = [ ...this.listeners.get(name) || [] ]
+    if (!listeners.length) { return }
 
     for (const listener of listeners) {
       listener(...args)
     }
   }
+  
+  waitFor<Key extends string & keyof T>(name: Key): Promise<Parameters<T[Key]>> {
+    return new Promise(resolve => {
+      const handler = ((...args: Parameters<T[Key]>) => {
+        off();
+        resolve(args)
+      }) as T[Key];
+      const off = this.on(name, handler);
+    })
+  }
+
 }

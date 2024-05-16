@@ -59,7 +59,6 @@ const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
-const LAST_USED_IMAGES = 'last-used-images';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
 const MIN_STATUS_STREAM_MILLIS = 5000;
@@ -176,9 +175,6 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   // we can use logical OR here because getItem returns a string. The string "false" isn't a falsy condition
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
-
-  // Store the last container image selected per cluster.
-  protected lastUsedImages: Record<string, string> = JSON.parse(window.localStorage.getItem(LAST_USED_IMAGES) || '{}') as Record<string, string>;
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -957,15 +953,6 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
 
   public hasPendingNotifications() {
     return this.sessionsNeedingNotifications.size != 0;
-  }
-
-  public getLastUsedImages(): Record<string, string> {
-    return this.lastUsedImages;
-  }
-
-  public setLastUsedImage(cluster: string, image: string) {
-    this.lastUsedImages[cluster] = image;
-    window.localStorage.setItem(LAST_USED_IMAGES, JSON.stringify(this.lastUsedImages));
   }
 
   /**

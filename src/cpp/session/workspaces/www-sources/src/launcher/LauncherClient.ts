@@ -117,6 +117,8 @@ export function validateInput(type: string, value?: string, maxValue?: string, u
   return; 
 }
 
+const LAST_USED_IMAGES = 'last-used-images';
+
 interface LauncherClientEvents {
   'get-info': (info: InfoResult) => void
   'spec-updated': (spec: LaunchSpec) => void
@@ -139,6 +141,7 @@ interface LauncherClientInitProps {
   workbenches?: string[]
   workbench?: string
   defaultNames?: string[]
+  spec?: LaunchSpec
 }
 
 export default class LauncherClient extends Evt<LauncherClientEvents> {
@@ -157,6 +160,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     name: 'New Session',
     resource_limits: []
   };
+  baseSpec?: LaunchSpec;
+  customName = false;
 
   sessionPrereqs: Record<string, boolean> = { 
     lang: true,
@@ -164,7 +169,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     snowflake: true
   };
 
-  workbench: string = RStudio;
+  workbench = '';
 
   homepageClient?: HomepageClient;
   project?: IRecentProject;
@@ -174,6 +179,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   aws = new AWS();
   databricks = new Databricks();
   snowflake = new Snowflake();
+
+  // Store the last container image selected per cluster.
+  protected lastUsedImages: Record<string, string> = JSON.parse(window.localStorage.getItem(LAST_USED_IMAGES) || '{}') as Record<string, string>;
 
   constructor({
     homepageClient,
@@ -201,22 +209,18 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     project,
     workbenches,
     workbench,
-    defaultNames
+    defaultNames,
+    spec
   }: LauncherClientInitProps) {
-    this.spec = { ...this.spec };
+    this.baseSpec = spec;
+    this.spec = { ...this.spec, ...spec };
+    this.customName = false;
 
     if (workbenches?.length) { this.workbenches = workbenches; }
     if (defaultNames?.length) { this.defaultNames = defaultNames; }
-    if (workbench) { 
-      this.spec.name = this.getDefaultName(workbench);
-      this.workbench = workbench; 
-    } else if (workbenches?.length === 1) {
-      this.spec.name = this.getDefaultName(workbenches[0]);
-      this.workbench = workbenches[0];
-    }
     if (project) {
-      this.project = project;
       this.spec.name = `${project.name} Session`;
+      this.project = project;
     }
 
     if (!this.info) {
@@ -224,34 +228,67 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (!this.info) { return; }
     }
 
+    if (workbench) { 
+      this.spec.name = this.getDefaultName(workbench);
+      this.setWorkbench(workbench);
+    } else if (workbenches?.length === 1) {
+      this.spec.name = this.getDefaultName(workbenches[0]);
+      this.setWorkbench(workbenches[0]);
+    } else {
+      const favoriteWorkbench = this.homepageClient?.getFavoriteWorkbench(workbenches);
+      if (favoriteWorkbench) {
+        this.spec.name = this.getDefaultName(favoriteWorkbench);
+        this.setWorkbench(favoriteWorkbench);
+      }
+    }
+
+    const defaultImage = this.getDefaultImage();
+    if (defaultImage) { this.spec.container_image = defaultImage; }
+
     if (!this.workbenches?.length) {
       this.workbenches = Object.keys(this.info?.workbenches || {});
     }
 
     if (!this.spec.cluster && this.info?.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name);
+    } else if (this.spec.cluster) {
+      this.setCluster(this.spec.cluster);
     }
 
-    this.fire('info-updated', this.info);
     this.fire('spec-updated', this.spec);
     this.fire('can-start', this.canStartSession());
+    this.fire('info-updated', this.info);
   }
 
   setCluster(clusterName: string) {
     this.spec = { 
       ...this.spec,
       cluster: clusterName,
-      container_image: '',
       placement_constraints: [],
       resource_limits: []
     };
 
     const cluster = this.getCluster(clusterName);
-    if (cluster) {
+    if (cluster?.resourceProfiles) {
       const firstValidProfile = cluster.resourceProfiles.find(profile => profile.valid ?? true);
       if (firstValidProfile) {
         this.spec.resource_profile = firstValidProfile.name;
       }
+    }
+
+    if (cluster?.allowUnknownImages && this.baseSpec?.container_image) {
+      this.spec.container_image = this.baseSpec.container_image;
+    } else {
+      let defaultImage = this.info?.workbenches[this.workbench]?.default_image;
+
+      if (!defaultImage && cluster) {
+        const availableImages = this.getAvailableImages(cluster);
+
+        if (availableImages.find(image => image.image === cluster.defaultImage)) {
+          defaultImage = cluster.defaultImage;
+        }
+      }
+      if (defaultImage) { this.spec.container_image = defaultImage; }
     }
 
     const profile = this.getProfile();
@@ -260,6 +297,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
     if (profile?.limits?.length) {
       this.spec.resource_limits.push(...profile.limits.map(limit => ({ ...limit })));
+    }
+    if (typeof profile?.queue === 'string') {
+      this.spec.queues = [ profile.queue ];
     }
 
     this.fire('spec-updated', this.spec);
@@ -276,29 +316,65 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
   setWorkbench(workbench: typeof Workbenches[number]) {
     this.workbench = workbench;
+
+    const updates: Partial<LaunchSpec> = {};
+
+    if (!this.customName) {
+      updates.name = this.getDefaultName(workbench);
+    }
+
+    const workbenchInfo = this.info?.workbenches?.[workbench];
+    if (workbenchInfo) {
+      const workbenchAvailable = workbenchInfo.lang?.available ?? true;
+      if (!workbenchAvailable) {
+        this.updateSessionPrereqs({ lang: workbenchAvailable });
+      }
+      
+      const workbenchDefaultImage = workbenchInfo.default_image;
+      if (workbenchDefaultImage) {
+        updates.container_image = workbenchDefaultImage;
+      }
+    }
+
+    if (Object.keys(updates).length) {
+      this.updateLaunchSpec(updates);
+    }
+
     this.fire('set-workbench', workbench);
-    this.updateLaunchSpec({ name: this.getDefaultName(workbench) });
+  }
+
+  getDefaultImage() {
+    const workbenchDefaultImage = this.info?.workbenches[this.workbench]?.default_image;
+    if (workbenchDefaultImage) { return workbenchDefaultImage; }
+
+    const cluster = this.getCluster();
+    if (!cluster?.supportsContainers) { return; };
+    return cluster?.defaultImage;
   }
 
   setProfile(profile: string) {
     const resourceProfile = this.getProfile(profile);
+    const updates: Partial<LaunchSpec> = { 
+      resource_profile: profile 
+    };
     if (resourceProfile) {
       if (resourceProfile.limits?.length) {
-        this.spec.resource_limits = resourceProfile.limits.map(limit => ({ ...limit }));
+        updates.resource_limits = resourceProfile.limits.map(limit => ({ ...limit }));
       }
       if (resourceProfile.placementConstraints?.length) {
-        this.spec.placement_constraints = resourceProfile.placementConstraints.map(con => ({ ...con }));
+        updates.placement_constraints = resourceProfile.placementConstraints.map(con => ({ ...con }));
       }
       if(typeof resourceProfile.queue === 'string') {
-        this.spec.queues = [ resourceProfile.queue ];
+        updates.queues = [ resourceProfile.queue ];
       }
     }
 
-    this.updateLaunchSpec({ 
-      resource_profile: profile, 
-      placement_constraints: this.spec.placement_constraints,
-      resource_limits: this.spec.resource_limits 
-    });
+    this.updateLaunchSpec(updates);
+  }
+
+  setName(name: string) {
+    this.customName = true;
+    this.updateLaunchSpec({ name });
   }
 
   getProfile(profile = this.spec.resource_profile) {
@@ -307,8 +383,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const cluster = this.info.clusters.find(cluster => cluster.name === this.spec.cluster);
     if (!cluster) { return; }
 
-    if (!cluster.resourceProfiles.length || !profile) {
-      const defaultProfile = cluster.resourceProfiles.find(resourceProfile => resourceProfile.name.toLowerCase() === 'default');
+    if (!cluster.resourceProfiles?.length || !profile) {
+      const defaultProfile = cluster.resourceProfiles?.find(resourceProfile => resourceProfile.name.toLowerCase() === 'default');
       return { 
         name: '',
         ...defaultProfile,
@@ -359,6 +435,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   getAvailableClusters(workbench = this.workbench, showType: ShowClusterType = ShowClusterTypes.Interactive) {
+    if (!workbench) { return []; }
+
     // Filter out the clusters to only show the available clusters for this selected workbench
     const filter = (cluster: Cluster, property: keyof WorkbenchInfo) =>  {
       const workbenchInfo = cluster.workbenches[workbench];
@@ -378,7 +456,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     case ShowClusterTypes.NonInteractive:
       result = this.info.clusters.filter(cluster => filter(cluster, 'supports_adhoc_jobs'));
       break;
-    case ShowClusterTypes.All:
     default:
       result = [
         ...this.info.clusters.filter(cluster => filter(cluster, 'supports_interactive_sessions')),
@@ -398,6 +475,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
 
   getAvailableImages(cluster: Cluster, workbench = this.workbench, showType: ShowClusterType = ShowClusterTypes.Interactive) {
+    if (!workbench) { return []; }
+
     const filter = (image: Image, property: keyof WorkbenchInfo) =>  {
       const workbenchInfo = image.workbenches[workbench];
       if (workbenchInfo) {
@@ -423,6 +502,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     result.sort((a: Image, b: Image) => a.image.localeCompare(b.image) );
+
     return result;
   }
 
@@ -457,7 +537,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     // set the value anyway since the user is expecting to see an updated value in the input
     // the spec won't pass final validation before launching either way
-    this.spec.resource_limits = this.spec.resource_limits.with(existingLimitIndex, updatedLimit);
+    this.spec.resource_limits.splice(existingLimitIndex, 1, updatedLimit);
+    this.spec.resource_limits = [ ...this.spec.resource_limits ];
     this.fire('spec-updated', this.spec);
 
     this.fire('can-start', this.canStartSession());
@@ -487,18 +568,49 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     const updatedConstraint = { ...this.spec.placement_constraints[existingConstraintIndex], ...updates };
-    this.spec.placement_constraints = this.spec.placement_constraints.with(existingConstraintIndex, updatedConstraint);
+    this.spec.placement_constraints.splice(existingConstraintIndex, 1, updatedConstraint);
+    this.spec.placement_constraints = [ ...this.spec.placement_constraints ];
     this.fire('spec-updated', this.spec);
   }
 
   getPlacementConstraint(name: string) {
-    const existingConstraint = this.spec.placement_constraints.find(constraint => constraint.name === name);
-    if (!existingConstraint) { return; }
+    let existingConstraint = this.spec.placement_constraints.find(constraint => constraint.name === name);
+    if (!existingConstraint) { 
+      // see if the resource profile has one
+      const profile = this.getProfile();
+      if (profile) {
+        existingConstraint = profile.placementConstraints?.find(constraint => constraint.name === name);
+      }
+    }
+    if (!existingConstraint) {
+      // see if the cluster has one
+      const cluster = this.getCluster();
+      if (cluster) {
+        existingConstraint = cluster.placementConstraints?.find(constraint => constraint.name === name);
+      }
+    }
     return existingConstraint;
   }
 
-  getPlacementConstraints(cluster: Cluster) {
-    const result = new Map<string, string[]>();
+  getPlacementConstraints(cluster: Cluster, profileName?: string) {
+    const result = new Map<string, (string | undefined)[]>();
+
+    const resourceProfile = cluster.resourceProfiles?.find(profile => profile.name === profileName);
+    if (resourceProfile?.placementConstraints?.length) {
+      for (const placementConstraint of resourceProfile.placementConstraints) {
+        let values = result.get(placementConstraint.name);
+        if (!values) { 
+          values = [];
+          result.set(placementConstraint.name, values);
+        }
+
+        if (typeof placementConstraint.value === 'string' && !values.includes(placementConstraint.value)) {
+          values.push(placementConstraint.value);
+        }
+      }
+    }
+
+    // add any placement constraints from the cluster that aren't in the profile
     for (const placementConstraint of cluster.placementConstraints) {
       let values = result.get(placementConstraint.name);
       if (!values) { 
@@ -506,9 +618,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         result.set(placementConstraint.name, values);
       }
 
-      if (typeof placementConstraint.value === 'undefined') { continue; }
-      values.push(placementConstraint.value);
+      if (typeof placementConstraint.value === 'string' && !values.includes(placementConstraint.value)) {
+        values.push(placementConstraint.value);
+      }
     }
+
     return result;
   }
 
@@ -555,7 +669,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     };
 
-    const lastUsedImages = this.homepageClient?.getLastUsedImages() || {};
+    const lastUsedImages = this.getLastUsedImages() || {};
 
     for (const cluster of info.clusters) {
       for (const resourceLimit of cluster.resourceLimits) {
@@ -565,7 +679,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         // highly cursed name trimming
         placementConstraint.name = placementConstraint.name.trim();
       }
-      for (const resourceProfile of cluster.resourceProfiles) {
+      for (const resourceProfile of cluster.resourceProfiles || []) {
         if (resourceProfile.displayName === resourceProfile.name) { 
           resourceProfile.displayName = prettifyName(resourceProfile.name);
         }
@@ -584,6 +698,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
         if (!existingImage) {
           cluster.images = [ ...cluster.images, { image: lastUsedImage, workbenches: { ...cluster.workbenches } } ];
         }
+        cluster.defaultImage = lastUsedImage;
       }
     }
     
@@ -659,6 +774,15 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
     return errors;
     
+  }
+
+  public getLastUsedImages(): Record<string, string> {
+    return this.lastUsedImages;
+  }
+
+  public setLastUsedImage(cluster: string, image: string) {
+    this.lastUsedImages[cluster] = image;
+    window.localStorage.setItem(LAST_USED_IMAGES, JSON.stringify(this.lastUsedImages));
   }
 
 }

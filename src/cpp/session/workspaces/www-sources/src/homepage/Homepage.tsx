@@ -613,6 +613,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
               workbenches: [ session.workbench ],
               workbench: session.workbench,
               defaultNames: [ session.display_name ],
+              launchSpec: session.launch_parameters,
               visible: true 
             } });
           } else if (session.url) {
@@ -670,6 +671,7 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
           workbenches,
           defaultNames,
           project: project ? project : undefined,
+          launchSpec: undefined,
           visible: true 
         }
       });

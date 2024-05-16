@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { ResourceLimit } from './LauncherModel';
 import { resourceUnits, idName, fieldName } from './LauncherClient';
 import { LauncherContext } from './LauncherProvider';
+import { Show } from '../comps/Show';
 
 function resetHint(maxValue?: string, units?: string) {
   // show hint if no error
@@ -78,11 +79,11 @@ export function ResourceLimitField({
   return (
     <>
       <label htmlFor={ id }>{ name }</label> 
-      { !!disabled ?
-        <div className="input disabled">
-          { value }
-        </div>
-        :
+      <Show when={ !disabled }
+        fallback={ 
+          <input disabled id={ id } className="input disabled" value={ value }/>
+        }
+      >
         <input 
           id={ id }
           value={ value }
@@ -92,13 +93,13 @@ export function ResourceLimitField({
           onBlur={ onBlur }
           type={ units ? 'number': 'text' }
         />
-      }
-      { (!!hint && !disabled) &&
+      </Show>
+      <Show when={ hint && !disabled }>
         <div className={ `decoration hint ${disabled ? 'disabled' : ''}` }>{ hint }</div>
-      }
-      { (!!error) &&
+      </Show>
+      <Show when={ error }>
         <div className="decoration error" >{ error }</div>
-      }
+      </Show>
     </>
   );
 }

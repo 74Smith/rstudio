@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
-import { Workbenches } from '../client/Workbenches';
+import { RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import HomepageClient from '../client/HomepageClient';
 import Modal, { IModalProps } from '../comps/Modal';
 import { IRecentProject } from '../client/Interface';
@@ -14,6 +14,8 @@ import { SnowflakeControl } from '../credentials/SnowflakeControl';
 import { AwsControl } from '../credentials/AwsControl';
 
 import './launcher-ui.css';
+import { LangError } from './LangError';
+import { Show } from '../comps/Show';
 
 export interface LauncherDialogProps extends IModalProps {
   remote: HomepageClient
@@ -22,6 +24,7 @@ export interface LauncherDialogProps extends IModalProps {
   defaultNames?: string[]
   workbenches?: string[]
   workbench?: string
+  launchSpec?: LaunchSpec
 }
 
 export function LauncherDialog({ 
@@ -29,8 +32,9 @@ export function LauncherDialog({
   project,
   launcherClient: propLauncherClient,
   workbenches: propWorkbenches,
-  workbench,
+  workbench: propWorkbench,
   defaultNames,
+  launchSpec,
   ...modalProps 
 }: LauncherDialogProps) {
 
@@ -42,17 +46,17 @@ export function LauncherDialog({
   const [ autoJoin, setAutoJoin ] = useState(false);
   const [ notify, setNotify ] = useState(false);
 
-  const [ activeWorkbench, setActiveWorkbench ] = useState<typeof Workbenches[number] | undefined>(remote.getFavoriteWorkbench(workbenches));
-  const [ spec, setSpec ] = useState({ ...launcherClient.spec });
+  const [ workbench, setWorkbench ] = useState<typeof Workbenches[number] | undefined>(launcherClient.workbench);
+  const [ spec, setSpec ] = useState(launchSpec || { ...launcherClient.spec });
 
   const [ fatal, setFatal ] = useState('');
 
   useEffect(() => {
-    if (!propWorkbenches?.length || !activeWorkbench) { return; }
-    if (!propWorkbenches.includes(activeWorkbench)) {
-      setActiveWorkbench(propWorkbenches.at(0));
+    if (!propWorkbenches?.length || !workbench) { return; }
+    if (!propWorkbenches.includes(workbench)) {
+      setWorkbench(propWorkbenches.at(0));
     }
-  }, [ activeWorkbench, propWorkbenches ]);
+  }, [ workbench, propWorkbenches ]);
 
   useEffect(() => {
     const onSpecUpdated = (spec: LaunchSpec) => {
@@ -67,13 +71,12 @@ export function LauncherDialog({
     };
 
     const onSetWorkbench = (workbench: typeof Workbenches[number]) => {
-      setActiveWorkbench(workbench);
-      launcherClient.updateLaunchSpec({ name: launcherClient.getDefaultName(workbench) });
+      setWorkbench(workbench);
       setFatal('');
     };
 
     const onSetProject = () => {
-      setActiveWorkbench(undefined);
+      setWorkbench(undefined);
     };
 
     const onCanStart = (canStart: boolean) => {
@@ -127,11 +130,12 @@ export function LauncherDialog({
   useEffect(() => {
     launcherClient.init({
       project,
-      workbench,
+      workbench: propWorkbench,
       workbenches: propWorkbenches,
-      defaultNames 
+      defaultNames,
+      spec: launchSpec
     });
-  }, [ defaultNames, launcherClient, project, propWorkbenches, workbench ]);
+  }, [ defaultNames, launcherClient, project, propWorkbenches, propWorkbench, launchSpec ]);
 
   const onSelectActiveWorkbench = (workbench: string) => {
     launcherClient.setWorkbench(workbench);
@@ -139,7 +143,6 @@ export function LauncherDialog({
 
   const onDismiss = async (accepted: boolean, checked: boolean, input: string, escaped: boolean) => {
     if (accepted) {
-      console.log(launcherClient.workbench, launcherClient.project, launcherClient.prepareLaunchSpec(launcherClient.spec));
       launcherClient.launchSession();
     }
     modalProps.onDismiss?.(accepted, checked, input, escaped);
@@ -200,44 +203,49 @@ export function LauncherDialog({
           <WorkbenchSelection 
             onSelectActiveWorkbench={ onSelectActiveWorkbench } 
             workbenches={ workbenches }
-            activeWorkbench={ activeWorkbench } 
+            activeWorkbench={ workbench } 
           />
-          <label htmlFor="rstudio_label_session_name">Session Name</label>
-          <input 
-            id="rstudio_label_session_name"
-            value={ spec.name }
-            onInput={ evt => { launcherClient.updateLaunchSpec({ name: evt.currentTarget.value }); } }
-          />
-          <AwsControl
-            aws={ launcherClient.aws }
-            onChange={ role => { 
-              launcherClient.updateLaunchSpec({ aws_role: role });
-            } }
-            role={ spec.aws_role }
-          />
-          <DatabricksControl 
-            databricks={ launcherClient.databricks }
-            onChange={ (url, authenticated) => { 
-              launcherClient.updateSessionPrereqs({ databricks: authenticated }); 
-              launcherClient.updateLaunchSpec({ databricks_instance: url });
-            } }
-            instanceUrl={ spec.databricks_instance }
-          />
-          <SnowflakeControl
-            snowflake={ launcherClient.snowflake }
-            onChange={ (id, role, authenticated) => { 
-              launcherClient.updateSessionPrereqs({ snowflake: authenticated }); 
-              launcherClient.updateLaunchSpec({ snowflake_account: id, snowflake_role: role });
-            } }
-            accountId={ spec.snowflake_account }
-          />
-          <ClusterList/>
-          <ClusterOptions clusterName={ spec.cluster }/>
-          { !!fatal && 
-            <div style={ { color: 'var(--red)', marginTop: '0.5em' } }>
-              { fatal }
-            </div>
-          }
+          <Show when={ workbench }>
+            <label htmlFor="rstudio_label_session_name">Session Name</label>
+            <input 
+              id="rstudio_label_session_name"
+              value={ spec.name }
+              onChange={ evt => { launcherClient.setName(evt.currentTarget.value); } }
+            />
+            <Show when={ [ VSCode, RStudio ].includes(workbench || '') }>
+              <AwsControl
+                aws={ launcherClient.aws }
+                onChange={ role => { 
+                  launcherClient.updateLaunchSpec({ aws_role: role });
+                } }
+                role={ 'aws_role' in spec ? (spec.aws_role || '') : undefined }
+              />
+              <DatabricksControl 
+                databricks={ launcherClient.databricks }
+                onChange={ (url, authenticated) => { 
+                  launcherClient.updateSessionPrereqs({ databricks: authenticated }); 
+                  launcherClient.updateLaunchSpec({ databricks_instance: url });
+                } }
+                instanceUrl={ 'databricks_instance' in spec ? (spec.databricks_instance || '') : undefined }
+              />
+              <SnowflakeControl
+                snowflake={ launcherClient.snowflake }
+                onChange={ (id, role, authenticated) => { 
+                  launcherClient.updateSessionPrereqs({ snowflake: authenticated }); 
+                  launcherClient.updateLaunchSpec({ snowflake_account: id, snowflake_role: role });
+                } }
+                accountId={ 'snowflake_account' in spec ? (spec.snowflake_account || '') : undefined }
+              />
+            </Show>
+            <ClusterList/>
+            <ClusterOptions clusterName={ spec.cluster }/>
+            <Show when={ fatal }>
+              <div id="launcher-fatal-configuration" style={ { color: 'var(--red)', marginTop: '0.5em' } }>
+                { fatal }
+              </div>
+            </Show>
+            <LangError/>
+          </Show>
         </div>
       </LauncherContext.Provider>
     </Modal>

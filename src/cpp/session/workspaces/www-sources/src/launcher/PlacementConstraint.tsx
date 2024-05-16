@@ -1,13 +1,21 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { idName } from './LauncherClient';
 import { LauncherContext } from './LauncherProvider';
+import { Show } from '../comps/Show';
+
+export interface PlacementConstraintFieldProps {
+  name: string
+  value?: string
+  values: (string | undefined)[]
+  disabled?: boolean
+}
 
 export function PlacementConstraintField({
   name,
   value: propValue,
   values,
   disabled
-}: { name: string, value?: string, values: string[], disabled?: boolean }) {
+}: PlacementConstraintFieldProps) {
 
   const id = `rstudio_label_${idName(name)}`;
 
@@ -24,14 +32,26 @@ export function PlacementConstraintField({
     launcherClient.setPlacementConstraint(name, evt.currentTarget.value);
   };
 
+
   return (
     <>
       <label htmlFor={ id }>{ name }</label> 
-      { disabled ? 
-        <div className="input disabled" id={ id } >
-          { value }
-        </div> :
-        ( values.length ?
+      <Show 
+        when={ !disabled }
+        fallback={
+          <input disabled id={ id } className="input disabled" value={ value }/>
+        }
+      >
+        <Show 
+          when={ values.length }
+          fallback={ 
+            <input
+              id={ id }
+              value={ value }
+              onChange={ onChange }
+            />
+          }
+        >
           <select
             id={ id }
             value={ value }
@@ -42,14 +62,8 @@ export function PlacementConstraintField({
               <option key={ value } value={ value }>{ value }</option>
             ) }
           </select>
-          :
-          <input
-            id={ id }
-            value={ value }
-            onChange={ onChange }
-          />
-        )
-      }
+        </Show>
+      </Show>
     </>
   );
 }
