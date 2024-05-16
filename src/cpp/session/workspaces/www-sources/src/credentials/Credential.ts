@@ -118,6 +118,5 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
     })();
 
     return pending;
-
   }
 }

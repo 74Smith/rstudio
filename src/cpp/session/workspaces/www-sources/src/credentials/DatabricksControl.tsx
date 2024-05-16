@@ -99,7 +99,7 @@ export function DatabricksControl({
   return !instances.length ? null :
     (
       <div className="resource-limit credential-control">
-        <label htmlFor={ id }>Databricks</label> 
+        <label htmlFor={ id }>Databricks Workspace</label> 
         <div className="flex center" style={ { gap: '4px' } }>
           <select
             id={ id }
@@ -107,12 +107,12 @@ export function DatabricksControl({
             onInput={ onInput }
             style={ { flex: 1 } }
           >
-            <option value="">None</option>
             { instances.map(instance => 
               <option key={ instance.url } value={ instance.url }>
                 { prettifyName(instance.display_name || instance.name) }
               </option>
             ) }
+            <option value="">None</option>
           </select>
           <button 
             className={ `btn ${(instanceUrl && !pending) ? 'btn-primary' : 'btn-secondary'}` }
@@ -130,5 +130,4 @@ export function DatabricksControl({
         }
       </div>
     );
-
 }

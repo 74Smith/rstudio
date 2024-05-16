@@ -73,6 +73,7 @@ export class Databricks extends Credential<DatabricksInstance> {
       }
       instances.push(instance);
     }
+
     return instances;
   }
 }

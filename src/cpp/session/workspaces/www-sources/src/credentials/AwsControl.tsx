@@ -60,7 +60,7 @@ export function AwsControl({
   return !roles.length ? null :
     (
       <div className="resource-limit credential-control">
-        <label htmlFor={ id }>Databricks</label> 
+        <label htmlFor={ id }>AWS Role</label> 
         <div className="flex center" style={ { gap: '4px' } }>
           <select
             id={ id }
@@ -68,12 +68,12 @@ export function AwsControl({
             onInput={ onInput }
             style={ { flex: 1 } }
           >
-            <option value="">None</option>
             { roles.map(role => 
               <option key={ role } value={ role }>
                 { role }
               </option>
             ) }
+            <option value="">None</option>
           </select>
         </div>
         { !!error &&
@@ -83,5 +83,4 @@ export function AwsControl({
         }
       </div>
     );
-
 }

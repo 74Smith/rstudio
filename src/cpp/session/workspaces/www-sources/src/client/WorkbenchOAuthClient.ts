@@ -14,11 +14,6 @@
  */
 
 import { ServerError } from 'launcher/LauncherModel';
-import { Evt } from './evt';
-
-export interface WorkbenchOAuthClientEvents {
-  'auth-flow-complete': (token: string) => void
-}
 
 /**
  * An OAuth2 client that uses Workbench's existing generic redirect support for
@@ -26,16 +21,13 @@ export interface WorkbenchOAuthClientEvents {
  * (we're running in their browser, after all), this is not a "confidential"
  * client and we make sure to use PKCE.
  */
-export class WorkbenchOAuthClient extends Evt<WorkbenchOAuthClientEvents> {
+export class WorkbenchOAuthClient {
   constructor(readonly clientId: string,
               readonly authUrl: string,
               readonly issuer: string,
               readonly scopes: string[],
               readonly serverUrl: string,
-              readonly csrfToken: string) 
-  {
-    super();
-  }
+              readonly csrfToken: string) { }
 
   // Satisfies the OAuthClient interface required by the launcher.js client.
   async startAuthCodeFlow() : Promise<string> {
@@ -87,7 +79,6 @@ export class WorkbenchOAuthClient extends Evt<WorkbenchOAuthClientEvents> {
     // Ask Workbench to exchange the code for an access token and store it on
     // the backend.
     const token = await this.exchangeAuthCode(code, codeVerifier);
-    this.fire('auth-flow-complete', token);
     return token;
   }
 

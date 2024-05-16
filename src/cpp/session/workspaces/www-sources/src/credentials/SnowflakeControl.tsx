@@ -99,7 +99,7 @@ export function SnowflakeControl({
   return !accounts.length ? null :
     (
       <div className="resource-limit credential-control">
-        <label htmlFor={ id }>Databricks</label> 
+        <label htmlFor={ id }>Snowflake Account</label> 
         <div className="flex center" style={ { gap: '4px' } }>
           <select
             id={ id }
@@ -107,12 +107,12 @@ export function SnowflakeControl({
             onInput={ onInput }
             style={ { flex: 1 } }
           >
-            <option value="">None</option>
             { accounts.map(account => 
               <option key={ account.accountId } value={ account.accountId }>
-                { prettifyName(account.display_name || account.accountId) }
+                { account.display_name || prettifyName(account.accountId) }
               </option>
             ) }
+            <option value="">None</option>
           </select>
           <button 
             className={ `btn ${(accountId && !pending) ? 'btn-primary' : 'btn-secondary'}` }
@@ -130,5 +130,4 @@ export function SnowflakeControl({
         }
       </div>
     );
-
 }

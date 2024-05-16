@@ -55,5 +55,4 @@ export class AWS extends Credential<string> {
     roles.sort((a:string, b:string) => a.localeCompare(b));
     return roles;
   }
-
 }

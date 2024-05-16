@@ -171,9 +171,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   defaultNames: string[] = [];
   workbenches?: string[] = [];
 
+  aws = new AWS();
   databricks = new Databricks();
   snowflake = new Snowflake();
-  aws = new AWS();
 
   constructor({
     homepageClient,
@@ -618,11 +618,11 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       workingDir = this.project.path;
     }
 
-    if (typeof this.spec.databricks_instance === 'string') {
-      this.databricks.setDefaultCredential(this.spec.databricks_instance);
-    }
     if (typeof this.spec.aws_role === 'string') {
       this.aws.setDefaultCredential(this.spec.aws_role);
+    }
+    if (typeof this.spec.databricks_instance === 'string') {
+      this.databricks.setDefaultCredential(this.spec.databricks_instance);
     }
     if (typeof this.spec.snowflake_account === 'string') {
       this.snowflake.setDefaultCredential(this.spec.snowflake_account);

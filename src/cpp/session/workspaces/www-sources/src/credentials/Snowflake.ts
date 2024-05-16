@@ -91,7 +91,5 @@ export class Snowflake extends Credential<SnowflakeAccount> {
     this.credentials = this.credentials.with(accountIndex, { ...account, role });
     
     this.fire('credentials', this.credentials);
-    
   }
-
 }

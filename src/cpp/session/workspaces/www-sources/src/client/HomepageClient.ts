@@ -14,8 +14,6 @@
  */
 
 import {
-  IAwsRolesResult,
-  IDatabricksInstancesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -28,7 +26,6 @@ import {
   ISession,
   ISessionJobResult,
   ISessionPrimitive,
-  ISnowflakeAccountsResult,
   JSONPrimitive
 } from './Interface';
 
@@ -47,9 +44,8 @@ import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
-import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
 import { Evt } from './evt';
-import { DatabricksInstance, LaunchSpec, SnowflakeAccount } from 'launcher/LauncherModel';
+import { LaunchSpec } from 'launcher/LauncherModel';
 
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
@@ -63,9 +59,6 @@ const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
-const DEFAULT_AWS_ROLE = 'default-aws-role';
-const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
-const DEFAULT_SNOWFLAKE_ACCOUNT = 'default-snowflake-account';
 const LAST_USED_IMAGES = 'last-used-images';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
@@ -184,19 +177,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
 
-  // Store the last AWS Role ARN selection, if any, as the default. This is to
-  // improve the experience when a user has several roles but we have no other
-  // way to detect what might be a sensible default between them.
-  protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
-
-  // Store the last Databricks instance select, if any, as the default.
-  protected defaultDatabricksInstance: string | null = window.localStorage.getItem(DEFAULT_DATABRICKS_INSTANCE);
-
   // Store the last container image selected per cluster.
   protected lastUsedImages: Record<string, string> = JSON.parse(window.localStorage.getItem(LAST_USED_IMAGES) || '{}') as Record<string, string>;
-
-  // Store the last Snowflake account select, if any, as the default.
-  protected defaultSnowflakeAccount: string | null = window.localStorage.getItem(DEFAULT_SNOWFLAKE_ACCOUNT);
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -1716,10 +1698,6 @@ export class OfflineModel extends HomepageClient {
     super(urlPrefix);
     this.modelData = model;
   }
-
-  public async fetchAwsRoles(): Promise<string[]> { return []; }
-
-  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 
