@@ -15,6 +15,7 @@
 
 import { 
   IJob,
+  IModel,
   ISession
 } from '../client/Interface';
 import React from 'react';
@@ -22,7 +23,6 @@ import { useState, useEffect } from 'react';
 
 import JobList from '../jobs/JobList';
 import HomepageClient from '../client/HomepageClient';
-import { GetSessionJobsEvent, LoadModelEvent } from '../client/Events';
 import SessionDetails from './SessionDetails';
 import Modal, { IModalProps } from '../comps/Modal';
 import TabPanel, { Tab } from '../comps/TabPanel';
@@ -49,8 +49,7 @@ export default function SessionInfo({
     if (!visible) { return; }
     if (!propSession) { return; }
 
-    const onGetSessionJobs = (evt: Event) => {
-      const { session, jobs } = (evt as GetSessionJobsEvent);
+    const onGetSessionJobs = (session: ISession, jobs: IJob[]) => {
       if (session.id !== propSession.id) { return; }
       setJobs(jobs);
     };
@@ -67,8 +66,8 @@ export default function SessionInfo({
       );
     };
 
-    const onLoadModel = (evt: Event) => {
-      const sessions = (evt as LoadModelEvent).model.sessions;
+    const onLoadModel = (model: IModel) => {
+      const sessions = model.sessions;
       const session = sessions.find(session => session.id === propSession.id);
       if (session) { 
         setSession(session); 
@@ -76,16 +75,16 @@ export default function SessionInfo({
       }
     };
 
-    remote.addEventListener('load-model', onLoadModel);
-    remote.addEventListener('get-session-jobs', onGetSessionJobs);
+    remote.on('load-model', onLoadModel);
+    remote.on('get-session-jobs', onGetSessionJobs);
 
     setSession(propSession);
     setJobs(propSession.jobs);
     getSessionJobs();
 
     return () => {
-      remote.removeEventListener('load-model', onLoadModel);
-      remote.removeEventListener('get-session-jobs', onGetSessionJobs);
+      remote.off('load-model', onLoadModel);
+      remote.off('get-session-jobs', onGetSessionJobs);
     };
 
   }, [ remote, propSession, visible ]);

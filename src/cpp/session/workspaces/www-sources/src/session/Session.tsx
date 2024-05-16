@@ -13,17 +13,11 @@
  *
  */
 
-import { IJob, ISession } from '../client/Interface';
+import { IJob, INewSession, ISession } from '../client/Interface';
 import React, { useEffect, useState, useRef, RefObject } from 'react';
 
 import HomepageClient from 'client/HomepageClient';
-import { 
-  AutoJoinSessionEvent,
-  SetLastUserActionsEvent,
-  SetNewSessionsEvent,
-  SetPendingAutoJoinEvent,
-  UserAction 
-} from '../client/Events';
+import { UserAction } from '../client/Events';
 import { getTruncatedString } from '../utils';
 import { sessionStatus, jobStatus, IJobState } from '../client/Status';
 import StatusIndicator from '../comps/StatusIndicator';
@@ -131,30 +125,27 @@ export default function Session({
 
   useEffect(() => {
 
-    const onSetLastUserAction = (evt: Event) => {
-      const lastUserAction = (evt as SetLastUserActionsEvent).lastUserActions.get(propSession.id);
+    const onSetLastUserActions = (actions: Map<string, UserAction>) => {
+      const lastUserAction = actions.get(propSession.id);
       setLastUserAction(lastUserAction);
     };
 
-    const onSetNewSessions = (evt: Event) => {
-      const newSessions = (evt as SetNewSessionsEvent).newSessions;
-      setNewSession(newSessions.includes(propSession.id));
+    const onSetNewSessions = (sessionIds: string[]) => {
+      setNewSession(sessionIds.includes(propSession.id));
     };
 
-    const onAutoJoinSession = (evt: Event) => {
-      const { session } = (evt as AutoJoinSessionEvent);
+    const onAutoJoinSession = (session: ISession) => {
       setShowAutoJoinOverlay(session.id === propSession.id);
     };
     onAutoJoinSession;
 
-    const onSetPendingAutoJoin = (evt: Event) => {
-      const { newSession } = (evt as SetPendingAutoJoinEvent);
+    const onSetPendingAutoJoin = (newSession: INewSession | null) => {
       setShowAutoJoinIndicator(newSession?.id === propSession.id);
     };
 
-    remote.addEventListener('set-last-user-actions', onSetLastUserAction);
-    remote.addEventListener('set-new-sessions', onSetNewSessions);
-    remote.addEventListener('set-pending-auto-join', onSetPendingAutoJoin);
+    remote.on('set-user-actions', onSetLastUserActions);
+    remote.on('set-new-sessions', onSetNewSessions);
+    remote.on('set-pending-auto-join', onSetPendingAutoJoin);
     
     // this disables the transition effect. This is temporarily commented-out
     // until we add a user pref that allows this to be enabled/disabled by the user
@@ -163,9 +154,9 @@ export default function Session({
     setShowAutoJoinIndicator(remote.isSessionPendingAutoJoin(propSession.id));
 
     return (() => {
-      remote.removeEventListener('set-last-user-actions', onSetLastUserAction);
-      remote.removeEventListener('set-new-sessions', onSetNewSessions);
-      remote.removeEventListener('set-pending-auto-join', onSetPendingAutoJoin);
+      remote.off('set-user-actions', onSetLastUserActions);
+      remote.off('set-new-sessions', onSetNewSessions);
+      remote.off('set-pending-auto-join', onSetPendingAutoJoin);
       // remote.removeEventListener('auto-join-session', onAutoJoinSession);
     });
   }, [ remote, propSession ]);

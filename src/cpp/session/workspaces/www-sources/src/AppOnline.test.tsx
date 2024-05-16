@@ -19,7 +19,6 @@ import { MockServerImpl, SCOPE_PREFIX } from './client/MockServerImpl';
 import React from 'react';
 import App from './App';
 import HomepageClient from './client/HomepageClient';
-import { LoadModelEvent, ServerDisconnectEvent } from './client/Events';
 import { createJob, createLaunchSpec, createSession, parseSessionUrl, randHex } from './client/DataFactories';
 import 'isomorphic-fetch';
 import { MockServerParams } from './client/MockServer';
@@ -73,7 +72,7 @@ test('render full app with launcher model online (smoke test)', async () => {
 
   return new Promise<void>(resolve => {
     const client = newClient(prefix, undefined, prefix);
-    client.addEventListener('load-model', () => {
+    client.on('load-model', () => {
       resolve();
     });
 
@@ -114,8 +113,8 @@ test('hide auto-join indicator on session start failure', async () => {
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         try {
           expect(model.sessions.length).toBe(1);
           expect(model.sessions[0].activity_state).toBe('pending');
@@ -123,7 +122,7 @@ test('hide auto-join indicator on session start failure', async () => {
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -143,15 +142,15 @@ test('hide auto-join indicator on session start failure', async () => {
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         try {
           expect(model.sessions.length).toBe(1);
           resolve();
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -309,9 +308,10 @@ test('last user action triggers display refresh if stale-enough', async () => {
     client.reloadModelNow();
 
     return new Promise<void>(resolve => {
-      client.addEventListener('load-model', () => {
+      const off = client.on('load-model', () => {
+        off();
         resolve();
-      }, { once: true });
+      });
     });
   });
 
@@ -343,11 +343,11 @@ test('last user action triggers display refresh if stale-enough', async () => {
     client.reloadModelNow();
 
     return new Promise<void>(resolve => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         loadedModel = model;
         resolve();
-      }, { once: true });
+      });
     });
   });
 
@@ -394,9 +394,10 @@ test('session jobs array is always present - prevents edge case', async () => {
     client.reloadModelNow();
 
     return new Promise<void>(resolve => {
-      client.addEventListener('load-model', () => {
+      const off = client.on('load-model', () => {
+        off();
         resolve();
-      }, { once: true });
+      });
     });
   });
 
@@ -446,9 +447,10 @@ test('session info modal automatically hides when session is removed from model'
     client.reloadModelNow();
 
     return new Promise<void>(resolve => {
-      client.addEventListener('load-model', () => {
+      const off = client.on('load-model', () => {
+        off();
         resolve();
-      }, { once: true });
+      });
     });
   });
 
@@ -468,15 +470,15 @@ test('session info modal automatically hides when session is removed from model'
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         try {
           expect(model.sessions.length).toBe(0);
           resolve();
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -513,9 +515,10 @@ test('session info modal automatically updates when model refreshes', async () =
     client.reloadModelNow();
 
     return new Promise<void>(resolve => {
-      client.addEventListener('load-model', () => {
+      const off = client.on('load-model', () => {
+        off();
         resolve();
-      }, { once: true });
+      });
     });
   });
 
@@ -543,15 +546,15 @@ test('session info modal automatically updates when model refreshes', async () =
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model=> {
+        off();
         try {
           expect(model.sessions.length).toBe(1);
           resolve();
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -594,8 +597,8 @@ test('enable auto-join and verify navigation for new sessions', async () => {
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         try {
           expect(model.sessions.length).toBe(1);
           expect(model.sessions[0].activity_state).toBe('pending');
@@ -603,7 +606,7 @@ test('enable auto-join and verify navigation for new sessions', async () => {
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -616,8 +619,8 @@ test('enable auto-join and verify navigation for new sessions', async () => {
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         try {
           expect(model.sessions.length).toBe(1);
           expect(model.sessions[0].activity_state).toBe('running');
@@ -625,7 +628,7 @@ test('enable auto-join and verify navigation for new sessions', async () => {
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -664,8 +667,8 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         try {
           expect(model.sessions.length).toBe(1);
           expect(model.sessions[0].activity_state).toBe('pending');
@@ -673,7 +676,7 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -686,8 +689,8 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
     client.reloadModelNow();
 
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('load-model', evt => {
-        const { model } = evt as LoadModelEvent;
+      const off = client.on('load-model', model => {
+        off();
         try {
           expect(model.sessions.length).toBe(1);
           expect(model.sessions[0].activity_state).toBe('running');
@@ -695,7 +698,7 @@ test('disable auto-join and verify no navigation for new sessions', async () => 
         } catch (e) {
           reject(e);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -726,15 +729,15 @@ test('Server disconnect event fires when server disconnects, reconnect event als
     client.reloadModelNow();
 
     const nonSevere = new Promise<void>((resolve, reject) => {
-      client.addEventListener('server-disconnect', evt => {
-        const { severe } = evt as ServerDisconnectEvent;
+      const off = client.on('server-disconnect', severe => {
+        off();
         try {
           expect(severe).not.toBe(true);
           resolve();
         } catch (err){
           reject(err);
         }
-      }, { once: true });
+      });
     });
 
     mockServer.close();
@@ -743,15 +746,15 @@ test('Server disconnect event fires when server disconnects, reconnect event als
 
     // add after the 5th try has passed
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('server-disconnect', evt => {
-        const { severe } = evt as ServerDisconnectEvent;
+      const off = client.on('server-disconnect', severe => {
+        off();
         try {
           expect(severe).toBe(true);
           resolve();
         } catch (err){
           reject(err);
         }
-      }, { once: true });
+      });
     });
   });
 
@@ -760,7 +763,8 @@ test('Server disconnect event fires when server disconnects, reconnect event als
 
   await act(async () => {
     return new Promise<void>((resolve, reject) => {
-      client.addEventListener('server-reconnect', () => {
+      const off = client.on('server-reconnect', () => {
+        off();
         try {
           // unbelievably dirty hack
           expect((client as unknown as { retryCount: number }).retryCount).toBe(retryIntervals.length - 1);
@@ -768,7 +772,7 @@ test('Server disconnect event fires when server disconnects, reconnect event als
         } catch (err) {
           reject();
         }
-      }, { once: true });
+      });
     });
   });
   
