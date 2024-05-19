@@ -13,7 +13,7 @@ These metrics come directly from the data reported by the `sysinfo` function in 
 
 - The Average Load is the 1-minute load average.
 - The core count is determined by the number of available concurrent threads using `boost::thread::hardware_concurrency`, which excludes hyper-threading.
-- CPU Usage is the percentage of time spent working vs time spent idling over a very short - almost instantaneous - interval. More idle time means a lower percent; more busy or active time means a higher percent.
+- CPU Usage is calculated by the percentage of time spent working vs. time spent idling over a very short interval. More idle time means a lower percentage; more busy or active time means a higher percentage.
 
 Note that because the CPU Usage and Memory Usage are effectively instantaneous, and Load Average is averaged over 1 minute, some discrepancies between the two types of measurement is not unusual.
 
