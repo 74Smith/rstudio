@@ -95,7 +95,7 @@ auth-saml-metadata-path=/path/to/saml/metadata.xml
 The metadata URL option has precedence over the metadata file path option. You must remove the URL option first before using the file option.
 :::
 
-If your IdP requires information about Workbench in order for you to access its metadata, see the [Service Provider Metadata Setup] section below for how to obtain this information.
+If your IdP requires information about Workbench in order for you to access its metadata, see the [Service Provider Metadata Setup](#service-provider-metadata-setup) section below for how to obtain this information.
 
 #### Option 3. Manual identity provider (IdP) setup
 
