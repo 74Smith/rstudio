@@ -9,7 +9,7 @@ aliases:
 
 Posit Workbench monitors the use of resources (CPU, memory, etc.) on both a per-user and system wide basis. By default, monitoring data is written to a set of [RRD](http://oss.oetiker.ch/rrdtool/) files and can be viewed using the [Administrative dashboard](../server_management/administrative_dashboard.qmd). 
 
-These metrics come directly from the data reported by the `sysinfo` function in the Linux kernel.
+These metrics come directly from the data reported by the `sysinfo` function in the Linux kernel:
 
 - The Average Load is the 1-minute load average.
 - The core count is determined by the number of available concurrent threads using `boost::thread::hardware_concurrency`, which excludes hyper-threading.
