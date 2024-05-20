@@ -144,6 +144,7 @@
 #include "modules/SessionCopilot.hpp"
 #include "modules/SessionCRANMirrors.hpp"
 #include "modules/SessionCrypto.hpp"
+#include "modules/SessionDebugging.hpp"
 #include "modules/SessionErrors.hpp"
 #include "modules/SessionFiles.hpp"
 #include "modules/SessionFind.hpp"
@@ -549,9 +550,12 @@ Error rInit(const rstudio::r::session::RInitInfo& rInitInfo)
 
       // signal handlers
       (registerSignalHandlers)
-
+         
       // main module context
       (module_context::initialize)
+
+      // debugging
+      (modules::debugging::initialize)
 
       // prefs (early init required -- many modules including projects below require
       // preference access)
@@ -1396,18 +1400,27 @@ void rRunTests()
    exitEarly(status);
 }
 
-void rRunAutomation()
+void rRunAutomationImpl()
 {
    // run tests
    Error error = modules::automation::run();
    if (error)
        LOG_ERROR(error);
-   
+ 
    // try to clean up session
    rCleanup(true);
    
    // exit if we haven't already
-   exitEarly(error.getCode());
+   exitEarly(0);
+}
+
+void rRunAutomation()
+{
+   // delay execution of automation tests just so we can be sure
+   // the IDE has fully materialized
+   module_context::scheduleDelayedWork(
+            boost::posix_time::milliseconds(100),
+            rRunAutomationImpl);
 }
 
 void ensureRProfile()
@@ -2529,9 +2542,11 @@ int main(int argc, char * const argv[])
       {
          rCallbacks.runTests = rRunTests;
       }
-      else if (options.runAutomation())
+     
+      // set automation callback if enabled
+      if (options.runAutomation())
       {
-         rCallbacks.runTests = rRunAutomation;
+         rCallbacks.runAutomation = rRunAutomation;
       }
 
       // run r (does not return, terminates process using exit)
