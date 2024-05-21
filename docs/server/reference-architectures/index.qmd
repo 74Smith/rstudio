@@ -2,59 +2,80 @@
 title: Workbench Reference Architectures
 ---
 
-The right architecture for your deployment of Posit Workbench is dependent on your team and use case. Before you can decide on the right architecture, you must understand how your team uses Workbench. Below we'll cover some of the factors about your team's usage you need to understand.
+The right architecture for your deployment of Posit Workbench depends on your team and use case. Before you can decide on the right architecture, you must understand how your team uses or will use Workbench.
 
-#### **How many users are accessing the system concurrently?**
+Workbench is a server based development environment that allows users to start IDE sessions in RStudio, VSCode, Jupyter Lab and Jupyter Notebooks. One or more of these interactive sessions can be run by a single user at the same time. Additionally, users can run non-interactive Workbench jobs in either R or Python. These non-interactive Workbench jobs are typically used for long-running tasks that can run in the background.
 
-The number of users **concurrently** accessing the system is one of the principal determinants of "load." For example, if ten users have access to the system, but only one is on the system at any given time, then your load is one. It is good to have an idea of both the average number of concurrent sessions and the peak, as well as how regularly this peak occurs. You may also want to consider what platform adoption has looked like in the past; if you have been steadily adding users over time, you may want to budget resources for expected growth.
+Below we'll cover some of the factors about your team's usage you need to understand.
 
-The default for R and Python is to use a single thread.  If users are not explicitly parallelizing their code, then you can estimate that your environment will need one core per concurrent session.
+## How many users are accessing the system concurrently?
 
-#### **What are users doing?**
+The number of users *concurrently* accessing the system is one of the principal determinants of load. For example, if ten users have access to the system, but only one is on the system at any given time, then your load is one. It is good to have an idea of both the average number of concurrent sessions and the peak, as well as how regularly this peak occurs. You may also want to consider what platform adoption has looked like in the past. If you have been steadily adding users over time, you may want to budget resources for expected growth.
 
-Here the biggest concern is RAM and CPU usage.
+Workbench by itself consumes only a small amount of system resources. Therefore the number of resources needed for good performance is mostly dictated by the number of R and Python processes running inside of user sessions or in Workbench jobs. By default, R and Python are both single-threaded processes that hold all their data in memory. If users are not explicitly parallelizing their code, having 1 or 2 cores per developer session is sufficient for most analytic workflows.
 
-If users use large data sets, you will need to allocate more RAM accordingly. Potentially, the requirements of large data sets can be reduced if users can offload some work to a database or tools like Spark.
+**Workbench CPU Rule-of-Thumb:** (2 CPUs) X (number of concurrent analysts) X (number of active sessions)
 
-From a CPU usage perspective, you want to be sure the environment will not be CPU-bound. While data science sessions in R and Python are single-threaded by default — depending on the packages, code, and skill of the developer — any script could theoretically be written to leverage multi-threading. It is important to confirm if users are parallelizing their code as this can significantly change estimates of CPU needs.
+This is an appropriate estimate for single server or load-balanced cluster architectures, and assuming users are not using multi-threading or parallelization often. If users are employing parallelization, then a core will be used for every worker/thread/process that has been allocated to it, increasing the CPU requirement. Additionally, deployments with high performance computing clusters or Kubernetes on the back end will have different considerations.
 
-If you have an existing Workbench installation that you are seeking to scale, you may get more concrete information here:
+## How are users interacting with data?
+
+Here the biggest concern is RAM and disk space.
+
+If users use large data sets, you will need to allocate more RAM accordingly. It is key to have enough RAM for each active session such that all users have enough available to do their work. Potentially, the requirements of large data sets can be reduced if users can offload some work to a database or tools like Spark.
+
+**Workbench RAM Rule-of-Thumb:** 2-4GB RAM per user, minimum
+
+If you have an existing Workbench installation that you want to scale, you can get more concrete information from the following resources:
 
 -   [Admin Dashboard](http://docs.rstudio.com/ide/server-pro/server-management.html#administrative-dashboard)
-
 -   [Aggregated Workbench metrics](http://docs.rstudio.com/ide/server-pro/auditing-and-monitoring.html#monitoring-configuration)
-
 -   [Memory usage in the RStudio IDE](https://support.rstudio.com/hc/en-us/articles/1500005616261-Understanding-Memory-Usage-in-the-RStudio-IDE)
 
 You may also have different groups of users to consider, who each behave differently on the system. Specifically, novice users may need more governance to be sure they do not *accidentally* consume too many resources. On the other hand, some power users need governance so they do not *intentionally* consume too many resources. This can be managed proactively with [User and Group Profiles](https://docs.rstudio.com/ide/server-pro/r-sessions.html#user-and-group-profiles)
 
-#### **How established are workflows?**
+Disk requirements are driven by three factors:
 
-If your data science workflows are long-established and stable, you may have high confidence in your usage expectations. However, if the team is newer or evolving, the type of work they conduct on the server may vary, and you may want to add more of a buffer.
+1.  Space to install the Workbench application code, Python and R interpreters and other integration tools like Quarto and Jupyter
+2.  Swap space used by the system in place of RAM when all of the system RAM is in use
+3.  User home directory space used for both projects and user Python and R package libraries
 
-The answer to this question can also provide an estimate for how frequently system dependencies may need to be managed. The OS system dependency requirements of a team with a long-established workflow may be more stable and require less management - something we'll consider when we look at architecture options.
+**Workbench Disk Rule-of-Thumb:** 550MB root storage + 8GB swap + (typical user space X number of users)
 
-#### **What is the expectation of uptime?**
+Another factor to consider when thinking about disk requirements is the speed and type of disk. In general, it's preferable for your application code and swap space to be on fast disks, like modern Solid State Drives (SSDs). User home directories can be on slower disks, since in most cases the data on them is going to be read into RAM when it is accessed. Given this, you may consider a smaller, fast SSD for the OS, Workbench, and dependencies, and a mounted, larger disk for user home directories.
 
-This will affect the "buffer" that you build in. It can also determine whether segregating into several nodes is preferable (i.e., if a user can occupy all the resources on a given machine, other users can still access another machine).
+## How established are workflows?
 
-::: callout-tip
+The answer to this question can also provide an estimate of how frequently system dependencies may need to be managed. The OS system dependency requirements of a team with a long-established workflow may be more stable and require less management.
+
+## What is the expectation of uptime?
+
+This will affect the buffer that you build in. It can also determine whether segregating into several nodes is preferable (i.e., if a user can occupy all the resources on a given machine, other users can still access another machine).
+
 Collect this information for your team:
 
 1.  How many users do you have?
 2.  How many sessions do you expect to be running concurrently?
-3.  What do you expect load to be on average and at peak?
+3.  What do you expect the load to be on average and at peak?
 4.  Do you have historical usage metrics you can review from users?
-:::
+
+## What existing tools, skills, and organizational structures do you have?
+
+A successful deployment of Workbench will require a team with the right skills and tools to manage it. Organizationally, you may have existing tools and processes in place for managing infrastructure that you can leverage. For example, Workbench with Kubernetes is managed using Helm. If this tooling is unfamiliar, it's advised to consider other architectures that are in line with your organization's expertise and existing processes.
 
 ## Architectures for Workbench
 
 When you have a clear picture of your team's use case and needs, you can start evaluating the best architecture for your team's Workbench environment.
 
-A single Posit Workbench server is how many teams get started. This architecture is the simplest, without any requirements for external shared storage. If you do not require high availability - just increasing the server size of a single Workbench node and scaling vertically can be a great strategy to scale!
+A single Posit Workbench server is how many teams get started. This architecture is the simplest, without any requirements for external shared storage. If you do not require high availability, just increasing the server size of a single Workbench node and scaling vertically can be a great strategy to scale!
 
-Below we show a decision tree that provides a starting framework for thinking about which architecture best fits your needs. It is very likely that your organization has additional criteria that are critical to making this decision. For example, you may have specific software deployment patterns that you need to follow, like always deploying apps in a container.
+Below we show a matrix that provides a starting framework for thinking about which architecture best fits your needs. It is very likely that your organization has additional criteria that are critical to making this decision. For example, you may have specific software deployment patterns that you need to follow, like always deploying apps in a container.
 
 In general, we recommend selecting the simplest possible architecture that meets your current and near-term needs, then growing the complexity and scale as needed.
 
-![](images/scaling_decision_tree.svg)
+|                                    | Single Server | Load-balanced Cluster | Kubernetes                                | Slurm |
+|----------------|--------------|--------------|--------------|--------------|
+| Workload size                      | small         | medium to large       | large                                     | large |
+| Can support High Availability      | no            | yes                   | yes                                       | yes   |
+| Well-suited for variable workloads | no            | no                    | yes                                       | yes   |
+| Advanced admin skill required      | no            | no                    | Familiarity with Docker, Kubernetes, Helm | no    |
