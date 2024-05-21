@@ -48,7 +48,9 @@ if (RSTUDIO_SERVER)
    endif()
 
    install(FILES ${RSTUDIO_NODE_PATH}
-           DESTINATION ${RSTUDIO_INSTALL_BIN}/code-server/bin/node)
+           DESTINATION ${RSTUDIO_INSTALL_BIN}/code-server/lib
+           PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
+             GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/workbench.html
                  ${CMAKE_CURRENT_BINARY_DIR}/rsLoginCheck.js
