@@ -134,3 +134,8 @@ class u1,u2,u3,b1,b2,b3,lb element
 class pg,nfs req
 ```
 :::
+
+
+## Target environments
+
+Workbench as a load-balanced cluster can be deployed on-premises or within a cloud environment. 
