@@ -27,4 +27,5 @@ echo "-- Creating workbench login script: ${OUT_FILE}"
 sed -r "s?</html>?\\t${LOGIN_SCRIPT_CODE}\n</html>?" $SRC_FILE > $OUT_FILE
 cp ${SRC_JSFILE} $OUT_JSFILE
 echo "-- Updating code server version from: $(${CODE_SERVER_DIR}/lib/node --version) to $(${NODE_PATH} --version)"
-cp ${NODE_PATH} ${CODE_SERVER_DIR}/lib/node
+# This is done via an install target in the cmake overlay now to fix permissions problem with this approach
+#cp ${NODE_PATH} ${CODE_SERVER_DIR}/lib/node

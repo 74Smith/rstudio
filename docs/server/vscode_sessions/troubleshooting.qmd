@@ -6,7 +6,7 @@ aliases:
 ---
 {{< tier Workbench >}}
 
-If you experience issues related to running VS Code sessions, you can use the Launcher verification tool which will attempt to launch VS Code sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](../job_launcher/troubleshooting.qmd) section for the Job Launcher integration documentation.
+If you experience issues related to running VS Code sessions, you can use the Launcher verification tool which will attempt to launch VS Code sessions and provide diagnostic output about what could be going wrong. For more information, see the [Troubleshooting](../job_launcher/troubleshooting-kubernetes.qmd) section for the Job Launcher integration documentation.
 
 When the VS Code session is starting, but not operating properly or efficiently, session diagnostics for an individual user's session can be helpful for isolating the problem and communicating with Posit Support.  The diagnostics include debug logging for the session, environment variables and command line arguments used for starting the session, and optionally may include system call tracing using the linux utility `strace`.
 

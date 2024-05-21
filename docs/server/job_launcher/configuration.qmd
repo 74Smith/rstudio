@@ -344,6 +344,17 @@ MountPath: /rstudio/shared-storage
 ReadOnly: false
 ```
 
+##### Singularity
+
+If using [Singularity](slurm_plugin.qmd#singularity-with-posit-workbench-requirements), `MountType: Host` is the only compatible `MountType`. For example, for Singularity your `launcher-mounts` might look like this:
+
+```{.ini filename="/etc/rstudio/launcher-mounts"}
+MountType: Host
+Groups: pwrusers
+MountPath: /mnt/power-users
+Path: /data/power-users
+```
+
 #### Launcher environment
 
 You may optionally specify environment variables to set when creating launcher sessions.

@@ -1,13 +1,15 @@
 ---
-title: "Migrating Existing Users"
+title: "Transferring Existing Users"
+aliases:
+  - /user_provisioning/migrating_existing_users.html
 ---
 
 {{< tier Workbench >}}
 
-It is possible to migrate existing users who were provisioned locally or through `sssd`/Active Directory (AD) to Workbench user provisioning.
+It is possible to transfer existing users who were provisioned locally or through `sssd`/Active Directory (AD) to Workbench user provisioning.
 
 ::: callout-caution
-If you are upgrading from version 2023.06 or earlier and are turning on Workbench user provisioning for the first time, it is recommended to back up your database before proceeding with local user migration. See the [User migration when coming from 2023.06 or earlier](#user-migration-when-coming-from-2023.06-or-earlier) section below for more information.
+If you are upgrading from version 2023.06 or earlier and are turning on Workbench user provisioning for the first time, it is recommended to back up your database before proceeding with transferring existing local users. For more information, see the [Existing user transfer when coming from 2023.06 or earlier](#existing-user-transfer-when-coming-from-2023.06-or-earlier) section below.
 :::
 
 When a user is provisioned to Workbench through a supported Identity Provider (IdP), the IdP first queries Workbench to check for an existing user via username. Workbench will match the username provided by the IdP to the `user_name` field in the database.
@@ -24,37 +26,37 @@ If the derived POSIX username matches an existing POSIX username on the system, 
 
 Depending on the settings in the IdP, local user passwords may also be modified.
 
-## Migrating local users
+## Transfering local users
 
-If you have users who were provisioned locally, you can migrate them to Workbench user provisioning.
+If you have users provisioned locally, then you can transfer them to Workbench user provisioning.
 
-To migrate local users to Workbench user provisioning:
+To transfer local users to Workbench user provisioning:
 
 1. Ensure that Workbench user provisioning is enabled. See the [User Provisioning - Configuration](./configuration.qmd) section for more information.
 1. Configure a supported IdP to provision users to the Workbench application. See the [Supported IdPs](./user_provisioning.qmd#supported-idps) section for more information.
 1. Provision the user to the Workbench application in the IdP, ensuring that either:
     - The username provided by the IdP results in the same POSIX username as the local user.
     - The username provided by the IdP matches the `user_name` of the user in the database.
-1. Confirm migration was successful.
+1. Confirm transfer was successful.
 1. Optionally, remove the local user from the system.
 
-## Migrating `sssd`/AD users
+## Transferring `sssd`/AD users
 
-If you have users who were provisioned through `sssd`/AD, you can migrate them to Workbench user provisioning.
+If you have users who were provisioned through `sssd`/AD, you can transfer them to Workbench user provisioning.
 
-To migrate `sssd`/AD users to Workbench user provisioning:
+To transfer `sssd`/AD users to Workbench user provisioning:
 
 1. Ensure that Workbench user provisioning is enabled. See the [User Provisioning - Configuration](./configuration.qmd) section for more information.
 1. Configure a supported IdP to provision users to the Workbench application. See the [Supported IdPs](./user_provisioning.qmd#supported-idps) section for more information.
 1. Provision the user to the Workbench application in the IdP, ensuring that either:
     - The username provided by the IdP results in the same POSIX username as the user.
     - The username provided by the IdP matches the `user_name` of the user in the database.
-1. Confirm migration was successful.
+1. Confirm transfer was successful.
 1. Disable integration with `sssd`/AD.
 
-## Example migration scenarios
+## Example existing user transfer scenarios
 
-### Migrating an existing user when the username provided by the IdP matches the `user_name` in the database
+### Transfer an existing user when the username provided by the IdP matches the `user_name` in the database
 
 1. An existing user with the POSIX account name `jdoe` exists in the Workbench database:
 
@@ -66,7 +68,7 @@ To migrate `sssd`/AD users to Workbench user provisioning:
     ```
 
 1. The user is provisioned to the Workbench application in the IdP with the username `jdoe`. The IdP sends a request to Workbench to check for an existing user with that username.
-1. Workbench recieves the request and attempts to match the username to the `user_name` field in the database. A match is found.
+1. Workbench receives the request and attempts to match the username to the `user_name` field in the database. A match is found.
 1. The IdP sends a request to Workbench to update the user with username `jdoe`.
 1. Workbench receives the request and updates the user's information in the database with the information provided by the IdP, attempting to backfill information if it is empty:
 
@@ -77,7 +79,7 @@ To migrate `sssd`/AD users to Workbench user provisioning:
     1  | 1000    | jdoe             | jdoe       | jdoe@example.com | /home/jdoe | ...
     ```
 
-### Migrating an existing user when the username provided by the IdP does not match the `user_name` in the database
+### Transfer an existing user when the username provided by the IdP does not match the `user_name` in the database
 
 1. An existing user with the POSIX account name `jdoe` exists in the Workbench database:
 
@@ -89,9 +91,9 @@ To migrate `sssd`/AD users to Workbench user provisioning:
     ```
 
 1. The user is provisioned to the Workbench application in the IdP with the username `jdoe@example.com`. The IdP sends a request to Workbench to check for an existing user with that username.
-1. Workbench recieves the request and attempts to match the username to the `user_name` field in the database. No match is found.
+1. Workbench receives the request and attempts to match the username to the `user_name` field in the database. No match is found.
 1. The IdP sends a request to Workbench to create the user with username `jdoe@example.com`.
-1. Workbench recieves the request and derives the POSIX username `jdoe` from the username `jdoe@example.com` provided by the IdP, and recognizes this is an existing user.
+1. Workbench receives the request and derives the POSIX username `jdoe` from the username `jdoe@example.com` provided by the IdP, and recognizes this is an existing user.
 1. Workbench updates the user's information in the database with the information provided by the IdP:
 
     ```{.bash filename="terminal"}
@@ -101,11 +103,11 @@ To migrate `sssd`/AD users to Workbench user provisioning:
     1  | 1000    | jdoe@example.com | jdoe       | jdoe@example.com | /home/jdoe | ...
     ```
 
-## User migration when coming from 2023.06 or earlier
+## Existing user transfer when coming from 2023.06 or earlier
 
-When a user is migrated to Workbench user provisioning, the user's `user_name` in the database is updated to the username provided by the IdP. The username provided by the IdP may be a non-POSIX-compliant name, such as an email.
+When an existing user is transferred to Workbench user provisioning, the user's `user_name` in the database is updated to the username provided by the IdP. The username provided by the IdP may be a non-POSIX-compliant name, such as an email.
 
-Because versions 2023.06 and earlier use `user_name` as the POSIX username for the user, it is recommended to back up your database before proceeding with local user migration. This ensures that you have a backup of the `user_name` field. In the event that a rollback to version 2023.06 or earlier is necessary, you can restore the `user_name` field from the backup for any existing local users who were migrated to Workbench user provisioning.
+Because versions 2023.06 and earlier use `user_name` as the POSIX username for the user, it is recommended to back up your database before proceeding with transferring existing local users. This ensures that you have a backup of the `user_name` field. In the event that a rollback to version 2023.06 or earlier is necessary, you can restore the `user_name` field from the backup for any existing local users who were transferred to Workbench user provisioning.
 
 ::: callout-note
 Backing up the database is not necessary when coming from 2023.09 or later, as `user_name` is no longer used as the POSIX username in these versions.
