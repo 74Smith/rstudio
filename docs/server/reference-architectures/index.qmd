@@ -86,5 +86,6 @@ Read more about each architecture in the following sections:
 
 -   [Single Server](pwb-single-server.qmd)
 -   [Load-balanced Cluster](pwb-lb-cluster.qmd)
--   Workbench with Kubernetes
--   [Workbench with Slurm](pwb-with-slurm.qmd)
+-   [Workbench with an external resource manager](pwb-ext-backend.qmd)
+    -   [Workbench with Kubernetes](pwb-with-k8s.qmd)
+    -   [Workbench with Slurm](pwb-with-slurm.qmd)

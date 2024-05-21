@@ -1,0 +1,90 @@
+---
+title: Workbench with Kubernetes
+--- 
+
+In this configuration, Workbench is installed entirely inside a Kubernetes cluster and enables:
+
+* User sessions and jobs run in isolated pods, potentially from different base images
+* The entire installation is managed in Kubernetes with tools like [Helm](https://github.com/rstudio/helm)
+* Optional replicas for high availability
+* Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs
+* Multiple concurrent sessions per user
+* Use of multiple versions of R and Python
+
+## Requirements 
+
+* Users' home directories must be stored on an external shared file server (typically an NFS server)
+* Session metadata must be stored on an external PostgreSQL database server
+
+
+## Architecture
+
+:::{.column-page-inset-right}
+```{mermaid}
+flowchart LR
+u1(User)
+u2(User)
+u3(User)
+b1(Browser)
+b2(Browser)
+b3(Browser)
+ingress(Ingress Controller <br/> nginx/nginx-ingress)
+workbench(Workbench <br/> Launcher <br/> ghcr.io/rstudio/rstudio-workbench)
+rsession(RStudio Session <br/> docker.io/rstudio/r-session-complete)
+jupyter(Jupyter Session <br/> ghcr.io/rstudio/py-session-complete)
+vscode(VS Code Session <br/> ghcr.io/rstudio/py-session-complete)
+job(Workbench Job <br/> docker.io/rstudio/r-session-complete)
+nfs(Shared Storage)
+pg(Postgres)
+
+
+u1---b1
+u2---b2
+u3---b3
+b1---ingress
+b2---ingress
+b3---ingress
+
+subgraph k8s [Kubernetes cluster]
+    ingress---workbench
+    workbench---rsession
+    workbench---jupyter
+    workbench---vscode
+    workbench---job
+end
+
+k8s-..-pg
+k8s-..-nfs
+
+classDef server fill:#FAEEE9,stroke:#ab4d26
+classDef product fill:#447099,stroke:#213D4F,color:#F2F2F2
+classDef session fill:#7494B1,color:#F2F2F2,stroke:#213D4F
+classDef element fill:#C2C2C4,stroke:#213D4F
+classDef req fill:#72994E,stroke:#1F4F4F
+
+class k8s server
+class workbench product
+class ingress,rsession,jupyter,vscode,job session
+class u1,u2,u3,b1,b2,b3,lb element
+class pg,nfs req
+```
+:::
+
+
+## Target environments
+
+Workbench with Kubernetes can be deployed on-premises or within a cloud Kubernetes environment. 
+
+## Additional Kubernetes Resources
+
+**Ready to get started with Workbench and Kubernetes?**
+View the documentation for
+[Integrating Workbench with Kubernetes](https://docs.posit.co/ide/server-pro/integration/launcher-kubernetes.html)
+
+**Want to use custom Docker images with Kubernetes?**
+View the guide for 
+[Using Docker images with Workbench, Launcher, and Kubernetes](https://support.posit.co/hc/en-us/articles/360019253393-Using-Docker-images-with-RStudio-Server-Pro-Launcher-and-Kubernetes)
+
+**Want to learn more about Workbench and Kubernetes?**
+Refer to the
+[FAQ for Workbench with Launcher and Kubernetes](https://support.posit.co/hc/en-us/articles/360021328733-FAQ-for-RStudio-Server-Pro-with-Launcher-and-Kubernetes)
