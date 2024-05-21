@@ -74,8 +74,17 @@ Below we show a matrix that provides a starting framework for thinking about whi
 In general, we recommend selecting the simplest possible architecture that meets your current and near-term needs, then growing the complexity and scale as needed.
 
 |                                    | Single Server | Load-balanced Cluster | Kubernetes                                | Slurm |
-|----------------|--------------|--------------|--------------|--------------|
+|---------------|---------------|---------------|---------------|---------------|
 | Workload size                      | small         | medium to large       | large                                     | large |
 | Can support High Availability      | no            | yes                   | yes                                       | yes   |
 | Well-suited for variable workloads | no            | no                    | yes                                       | yes   |
 | Advanced admin skill required      | no            | no                    | Familiarity with Docker, Kubernetes, Helm | no    |
+
+## Additional Resources
+
+Read more about each architecture in the following sections:
+
+-   Single Server
+-   Load-balanced Cluster
+-   Workbench with Kubernetes
+-   [Workbench with Slurm](pwb-with-slurm.qmd)
