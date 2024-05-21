@@ -17,6 +17,8 @@ In this configuration, Workbench is installed on one or more Linux servers, is c
 * Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider.
 * The use of an external PostgreSQL database server is necessary when using multiple Workbench servers.
 
+## Architecture
+
 :::{.column-page-inset-right}
 
 ```{mermaid}
@@ -120,7 +122,7 @@ Workbench with Slurm can be deployed with an on-premises Slurm cluster, or withi
 Refer to [Workbench with AWS ParallelCluster](aws-parallelcluster.qmd) for a reference architecture that can support deployment in AWS.
 
 
-### Additional Slurm resources
+## Additional Slurm resources
 
 **Ready to get started with Workbench and Slurm?**
 Proceed to the documentation for

@@ -16,9 +16,11 @@ In this configuration, Workbench is installed on two or more Linux servers and e
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
 * Session metadata must be stored on an external PostgreSQL database server
 
+## Architecture
+
 The example diagrams below show cluster architectures with and without an external load balancer.
 
-## External Load Balancer
+### External Load Balancer
 
 :::{.column-page-inset-right}
 ```{mermaid}
@@ -79,7 +81,7 @@ class pg,nfs req
 ```
 :::    
 
-## Single Node Routing
+### Single Node Routing
 
 :::{.column-page-inset-right}
 ```{mermaid}
