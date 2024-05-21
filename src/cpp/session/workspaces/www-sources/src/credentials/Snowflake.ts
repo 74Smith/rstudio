@@ -10,7 +10,7 @@ export interface SnowflakeEvents {
 }
 
 export class Snowflake extends Credential<SnowflakeAccount> {
-  constructor() { super(DEFAULT_SNOWFLAKE_ACCOUNT); }
+  constructor() { super(DEFAULT_SNOWFLAKE_ACCOUNT, 'accountId'); }
 
   /**
    * Populates available Snowflake accounts.

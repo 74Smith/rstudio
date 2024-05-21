@@ -13,7 +13,7 @@ export interface DatabricksEvents {
 }
 
 export class Databricks extends Credential<DatabricksInstance> {
-  constructor() { super(DEFAULT_DATABRICKS_INSTANCE); }
+  constructor() { super(DEFAULT_DATABRICKS_INSTANCE, 'url'); }
 
   /**
    * Populates available Databricks instances.

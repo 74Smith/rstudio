@@ -23,20 +23,22 @@ export function canAuthenticate(credential: unknown): credential is CanAuthentic
 export class Credential<T extends string | CanAuthenticate> extends Evt<CredentialEvents<T>> {
   // Store the last Credential instance select, if any, as the default.
   storageKey: string;
-  defaultCredential: string | null;
+  credentialKey?: string & keyof T;
+  defaultCredential: string | null = null;
   csrfToken?: string;
   credentials: T[] = [];
 
-  protected fetchedCredentials = false;
+  fetchedCredentials = false;
 
   pendingSignIns = new Map<string, Deferred<string>>();
 
   urlPrefix = '../../../';
 
-  constructor(storageKey: string) {
+  constructor(storageKey: string, credentialKey?: string & keyof T) {
     super();
     this.storageKey = storageKey;
-    this.defaultCredential = window.localStorage.getItem(storageKey);
+    this.credentialKey = credentialKey;
+    this.defaultCredential = window.localStorage.getItem(storageKey) || this.getDefaultCredential();
 
     const token = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute('content');
     if (token) { this.csrfToken = token; }
@@ -55,12 +57,20 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
   }
 
   getDefaultCredential() {
-    return this.defaultCredential;
+    let cred = this.defaultCredential;
+    if (cred === null) {
+      if (this.credentialKey) {
+        cred = this.credentials.at(0)?.[this.credentialKey] ? String(this.credentials[0][this.credentialKey]) : null;
+      } else {
+        cred = typeof this.credentials[0] !== 'undefined' ? String(this.credentials[0]) : null;
+      }
+    }
+    return cred;
   }
 
-  setDefaultCredential(url: string) {
-    this.defaultCredential = url;
-    window.localStorage.setItem(this.storageKey, url);
+  setDefaultCredential(cred: string) {
+    this.defaultCredential = cred;
+    window.localStorage.setItem(this.storageKey, cred);
   }
 
   /**
@@ -70,8 +80,6 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
 
   async signIn(targetCredential: string) {
     if (!targetCredential) { return; }
-    if (!this.credentials.length) { return; }
-    if (!canAuthenticate(this.credentials[0])) { return; }
 
     let pending = this.pendingSignIns.get(targetCredential);
     if (pending) { return pending; }
@@ -79,8 +87,8 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
     const instanceIndex = this.credentials.findIndex(instance => { 
       if (typeof instance === 'string') {
         return instance === targetCredential;
-      } else if (typeof instance === 'object' && 'url' in instance) {
-        return instance.url === targetCredential;
+      } else if (typeof instance === 'object' && this.credentialKey && this.credentialKey in instance) {
+        return instance[this.credentialKey] === targetCredential;
       }
     });
     if (instanceIndex === -1) { return; }
@@ -110,9 +118,10 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
         this.fire('error', (err as Error).message);
       }
 
-      this.credentials = this.credentials.with(instanceIndex, Object.assign({}, instance, { authenticated }));
+      this.credentials.splice(instanceIndex, 1, Object.assign({}, instance, { authenticated }));
+      this.credentials = [ ...this.credentials ];
       this.pendingSignIns.delete(targetCredential);
-      this.fire('end-sign-in', instance, true);
+      this.fire('end-sign-in', instance, authenticated);
       this.fire('credentials', this.credentials);
       pending.resolve(result);
     })();
