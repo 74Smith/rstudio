@@ -9,6 +9,14 @@ aliases:
 
 Posit Workbench monitors the use of resources (CPU, memory, etc.) on both a per-user and system wide basis. By default, monitoring data is written to a set of [RRD](http://oss.oetiker.ch/rrdtool/) files and can be viewed using the [Administrative dashboard](../server_management/administrative_dashboard.qmd). 
 
+These metrics come directly from the data reported by the `sysinfo` function in the Linux kernel:
+
+- The average load is the one-minute load average.
+- The core count is determined by the number of available concurrent threads using `boost::thread::hardware_concurrency`, which excludes hyper-threading.
+- CPU Usage is calculated by the percentage of time spent working vs. time spent idling over a very short interval. More idle time means a lower percentage; more busy or active time means a higher percentage.
+
+Since CPU and Memory Usage are effectively instantaneous, and the Load Average is averaged over one minute, some discrepancies between the two types of measurement are not unusual.
+
 The storage of system monitoring data requires about 20MB of disk space and the storage of user monitoring data requires about 3.5MB per user. This data is stored by default at `/var/lib/rstudio-server/monitor`. If you have a large number of users you may wish to specify an alternate volume for monitoring data. You can do this using the `monitor-data-path` setting. For example:
 
 ```ini
