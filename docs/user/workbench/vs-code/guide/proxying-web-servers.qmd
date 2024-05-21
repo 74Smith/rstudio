@@ -72,7 +72,7 @@ When specifying a port that is not 8000 at the command line, users must pass the
 
 If this root path is not specified and a port has been passed to Uvicorn, the server will appear in the Proxied Servers view with a warning:
 
-![](proxied-servers-alert.png){fig-alt="Screenshot of the Posit Workbench VS Code Extension Proxied Servers view with an alert next to a uvicorn server running on port 8050" fig-align="center"}
+![](proxied-servers-alert.png){fig-alt="Screenshot of the Posit Workbench VS Code Proxied Servers view with an alert next to a uvicorn server running on port 8050" fig-align="center"}
 
 You can access the server by clicking on it as normal, but all features may not work as expected.
 
@@ -98,7 +98,7 @@ if __name__ == '__main__':
     uvicorn.run(app, port = 8050)
 ```
 
-When running in Workbench, users should call the `rserver-url` binary with the `-l` flag to set the `root_path` variable. The Posit Workbench VS Code Extension provides the **Posit Workbench FastAPI Uvicorn Root Path** code snippet for users to easily retrieve this required code. This snippet can be retrieved by typing `from fastapi import FastAPI`:
+When running in Workbench, users should call the `rserver-url` binary with the `-l` flag to set the `root_path` variable. Posit Workbench provides the **Posit Workbench FastAPI Uvicorn Root Path** code snippet for users to easily retrieve this required code. This snippet can be retrieved by typing `from fastapi import FastAPI`:
 
 ``` python
 from fastapi import FastAPI

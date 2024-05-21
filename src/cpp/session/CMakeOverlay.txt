@@ -31,10 +31,7 @@ if (RSTUDIO_SERVER)
    install(PROGRAMS ${CMAKE_CURRENT_BINARY_DIR}/vscode-session-run
            DESTINATION ${RSTUDIO_INSTALL_BIN})
 
-   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server
-           DESTINATION ${RSTUDIO_INSTALL_BIN}
-           USE_SOURCE_PERMISSIONS)
-   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/vscode-workbench-ext
+   install(DIRECTORY ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server
            DESTINATION ${RSTUDIO_INSTALL_BIN}
            USE_SOURCE_PERMISSIONS)
 
@@ -42,11 +39,11 @@ if (RSTUDIO_SERVER)
    # Code server only
    #
    # patch in the rsLoginCheck.js script into the main workbench.html
-   execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/code-server/patch-code-server.sh ${CMAKE_CURRENT_SOURCE_DIR} ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server ${CMAKE_CURRENT_BINARY_DIR} ${RSTUDIO_NODE_PATH})
+   execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/code-server/patch-code-server.sh ${CMAKE_CURRENT_SOURCE_DIR} ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/pwb-code-server ${CMAKE_CURRENT_BINARY_DIR} ${RSTUDIO_NODE_PATH})
 
    install(FILES ${CMAKE_CURRENT_BINARY_DIR}/workbench.html
                  ${CMAKE_CURRENT_BINARY_DIR}/rsLoginCheck.js
-           DESTINATION ${RSTUDIO_INSTALL_BIN}/code-server/lib/vscode/out/vs/code/browser/workbench
+           DESTINATION ${RSTUDIO_INSTALL_BIN}/pwb-code-server/lib/vscode/out/vs/code/browser/workbench
            OPTIONAL)
    # -------
 

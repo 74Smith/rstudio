@@ -117,6 +117,17 @@ void enqueueConsoleInput(const rstudio::r::session::RConsoleInput& input)
 
 bool canSuspend(const std::string& prompt)
 {
+#ifndef RSTUDIO_PACKAGE_BUILD
+   static bool idleSuspendEnabled = ([]
+   {
+      std::string override = core::system::getenv("RS_IDLE_SUSPEND_ENABLED");
+      return string_utils::isTruthy(override, true);
+   })();
+   
+   if (!idleSuspendEnabled)
+      return false;
+#endif
+   
    bool suspendIsBlocked = false;
    
    suspendIsBlocked |= session::suspend::checkBlockingOp(main_process::haveDurableChildren(), suspend::kChildProcess);

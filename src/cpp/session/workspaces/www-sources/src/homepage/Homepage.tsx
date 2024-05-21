@@ -28,12 +28,6 @@ import SessionInfo, { ISessionInfoProps } from '../session/SessionInfo';
 import Modal, { IModalProps } from '../comps/Modal';
 import HomepageClient, { 
 } from '../client/HomepageClient';
-import {
-  LoadModelEvent,
-  FoundAbnormalExitsEvent,
-  SetPendingAutoJoinEvent,
-  ServerDisconnectEvent
-} from '../client/Events';
 import Published from '../Published';
 import Session from '../session/Session';
 import SessionTutorial from '../session/SessionTutorial';
@@ -117,26 +111,24 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
        alertError('Warning', error);
      };
 
-     props.client.addEventListener('load-model', evt => {
-       const sessions = (evt as LoadModelEvent).model.sessions;
+     props.client.on('load-model', model => {
+       const sessions = model.sessions;
        const sortedSessions = sessions.sort((x, y) => {
          return new Date(y.created).valueOf() - new Date(x.created).valueOf();
        });
        this.setState({ sessions: sortedSessions });
+       // hide the info modal if the session is eliminated from the model
        if (this.state.sessionInfoProps.visible &&
-         // hide the info modal if the session is eliminated from the model
          !sessions.find(session => session.id === this.state.sessionInfoProps.session?.id)) {
          this.setState({ sessionInfoProps: { ...this.state.sessionInfoProps, visible: false } });
        }
      });
 
-     props.client.addEventListener('found-abnormal-exits', evt => {
-       const jobs = (evt as FoundAbnormalExitsEvent).jobs;
+     props.client.on('abnormal-exits', jobs => {
        showAbnormalExitsAlert(this.props.client, jobs);
      });
 
-     props.client.addEventListener('set-pending-auto-join', evt => {
-       const newSession = (evt as SetPendingAutoJoinEvent).newSession;
+     props.client.on('set-pending-auto-join', newSession => {
        showAutoJoinAlert(this.props.client, newSession);
 
        // remove old listener if it exists
@@ -155,12 +147,11 @@ export default class Homepage extends React.Component<IHomepageProps, IHomepageS
 
      });
 
-     props.client.addEventListener('server-disconnect', evt => {
-       const severe = (evt as ServerDisconnectEvent).severe;
+     props.client.on('server-disconnect', severe => {
        showServerDisconnectAlert(this.props.client, severe);
      });
 
-     props.client.addEventListener('server-reconnect', () => {
+     props.client.on('server-reconnect', () => {
        window.clearTimeout(this.reconnectAlertTimer);
        alert({
          type: 'info',

@@ -31,7 +31,7 @@ export function HomepageHeader(props: HomepageHeaderProps): JSX.Element {
               }
               <div id="currentUser">
                 <div className="user">
-                  <div className="userName">{ model.username }</div>
+                  <div className="userName">{ model.userDisplayName ?? model.username }</div>
                 </div>
               </div>
 

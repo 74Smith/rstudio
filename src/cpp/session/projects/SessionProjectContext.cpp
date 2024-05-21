@@ -539,9 +539,24 @@ std::vector<std::string> fileMonitorIgnoredComponents()
       "/RStudio.app/",
 
       // ignore things marked .noindex
-      ".noindex/"
+      ".noindex/",
 
    };
+   
+#ifndef RSTUDIO_PACKAGE_BUILD
+   // hard-code some extra ignores for RStudio
+   if (projects::projectContext().hasProject())
+   {
+      FilePath projFilePath = projects::projectContext().file();
+      if (projFilePath.getFilename() == "rstudio.Rproj")
+      {
+         ignores.push_back("/src/build-cpp-");
+         ignores.push_back("/dependencies/common/node/");
+         ignores.push_back("/package/osx/build/");
+         ignores.push_back("/package/osx/install/");
+      }
+   }
+#endif
 
    // now add user-defined ignores
    json::Array userIgnores = prefs::userPrefs().fileMonitorIgnoredComponents();

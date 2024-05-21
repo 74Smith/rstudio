@@ -50,6 +50,19 @@ struct Account
       client.issuer = "https://" + accountId + ".snowflakecomputing.com/oauth";
       client.authUrl = client.issuer + "/authorize";
       client.tokenUrl = client.issuer + "/token-request";
+      if (displayName.empty())
+      {
+         // Construct an account display name like "ACCOUNT_NAME" (which will
+         // match Snowflake user expectations) from an account identifier of the
+         // form <orgname>-<account-name>, when possible.
+         const auto& it = accountId.find("-");
+         if (it != std::string::npos)
+         {
+            this->displayName = accountId.substr(it + 1);
+            boost::replace_all(this->displayName, "-", "_");
+            boost::to_upper(this->displayName);
+         }
+      }
    }
 
    core::json::Object toJson(bool authenticated,
@@ -89,8 +102,7 @@ std::vector<Account> getAccounts()
    out.push_back(
       Account(system::getenv("SNOWFLAKE_ACCOUNT"),
               system::getenv("SNOWFLAKE_CLIENT_ID"),
-              system::getenv("SNOWFLAKE_CLIENT_SECRET"),
-              "Current Account"));
+              system::getenv("SNOWFLAKE_CLIENT_SECRET")));
 
    return out;
 }

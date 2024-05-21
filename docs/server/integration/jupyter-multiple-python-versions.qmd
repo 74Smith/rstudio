@@ -58,10 +58,10 @@ Administrators can use this method to install an additional version of Python th
 
 - From your browser, navigate to the Workbench interface and log in.
 - Select **New Session** and do the following:
-  a. Give your session a name.
-  b. In the **Editor** field, select either as the IDE:
-      - **Jupyter Notebooks** *or*
+  a. Select either as the IDE:
+      - **Jupyter Notebook** *or*
       - **JupyterLab**
+  b. Give your session a name.
   c. Click **Start Session**.
 
 ![](/images/jupyter/jupyter-notebook-local.png){fig-align="center" width="600"}

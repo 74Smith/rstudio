@@ -212,10 +212,13 @@ void syncConsoleColorEnv()
 }
 
 Error initialize()
-{    
-   if (!(session::options().verifyInstallation() ||
+{
+   bool isHeadless =
+         session::options().verifyInstallation() ||
          session::options().runTests() ||
-         !session::options().runScript().empty()))
+         !session::options().runScript().empty();
+   
+   if (!isHeadless)
    {
       // capture standard streams
       Error error = initializeOutputCapture();

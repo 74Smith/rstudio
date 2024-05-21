@@ -42,28 +42,13 @@ import {
 } from './Timing';
 import { RStudio, JupyterLab, JupyterNotebook, VSCode } from './Workbenches';
 import { actionAllowed } from './Status';
-import {
-  AutoJoinSessionEvent,
-  DeleteSessionDirectoryEvent,
-  ErrorEvent,
-  FoundAbnormalExitsEvent,
-  GetSessionJobsEvent, 
-  LoadModelEvent, 
-  NewSessionUrlEvent,
-  ServerDisconnectEvent,
-  ServerReconnectEvent,
-  SessionOperationEvent,
-  SessionRelabelEvent,
-  SetLastUserActionsEvent,
-  SetNewSessionsEvent,
-  SetPendingAutoJoinEvent,
-  UserAction
-} from './Events';
+import { UserAction } from './Events';
 import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
 import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
+import { Evt } from './evt';
 
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
@@ -135,12 +120,31 @@ function hasAnActiveJob(jobs: IJob[]): boolean {
   return false;
 }
 
+interface HomepageClientEvents {
+  'error': (error: Error) => void
+  'new-url': (result: INewSession | null) => void
+  'set-workbench': (workbench: string) => void
+  'rename-session': (sessionId: string, name: string) => void
+  'set-user-actions': (actions: Map<string, UserAction>) => void
+  'set-new-sessions': (sessionIds: string[]) => void
+  'session-operation': (op: string, sessionIds: string[]) => void
+  'get-session-jobs': (session: ISession, jobs: IJob[]) => void
+  'set-pending-auto-join': (session: INewSession | null) => void
+  'load-model': (model: IModel) => void
+  'auto-join-session': (session: ISession) => void
+  'server-disconnect': (severe: boolean) => void
+  'server-reconnect': () => void
+  'abnormal-exits': (jobs: IJob[]) => void
+  'delete-session-directory': (sessionId: string) => void
+  'set-auto-join': (autoJoin: boolean) => void
+  'set-notify': (notify: boolean) => void
+}
 
 /**
  * The Model stores the data model that drives the components (the DisplayModel), and manages most
  * of the server communication and synchronization to the model.
  */
-export default class HomepageClient extends EventTarget {
+export default class HomepageClient extends Evt<HomepageClientEvents> {
   private timestamp: number;
   private activeUpdate: XMLHttpRequest | null;
   private statusStream: HttpStream<IJobStatusUpdate> | null;
@@ -285,16 +289,8 @@ export default class HomepageClient extends EventTarget {
       this.csrfToken = csrfToken;
     } else {
       // Read the CSRF token from the document head
-      const metas = document.getElementsByTagName('meta');
-
-      for (let i = 0; i < metas.length; i++) {
-        if (metas[i].getAttribute('name') === 'rs-csrf-token') {
-          const val = metas[i].getAttribute('content');
-          if (val != null) {
-            this.csrfToken = val;
-          }
-        }
-      }
+      const token = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute('content');
+      if (token) { this.csrfToken = token; }
     }
 
     this.disconnectRetry = this.disconnectRetry.bind(this);
@@ -323,7 +319,7 @@ export default class HomepageClient extends EventTarget {
           const message = 'Could not create new session: unable to parse \'' + xhr.responseText + '\'';
           onFailure?.(message);
           reject(message);
-          this.dispatchEvent(new ErrorEvent(new Error(message)));
+          this.fire('error', new Error(message));
           return;
         }
 
@@ -332,13 +328,13 @@ export default class HomepageClient extends EventTarget {
             const message = 'Could not create new session: ' + xhr.responseText;
             onFailure?.(message);
             reject(message);
-            this.dispatchEvent(new ErrorEvent(new Error(message)));
+            this.fire('error', new Error(message));
             return;
           }
 
           onSuccess(result);
           resolve(result);
-          this.dispatchEvent(new NewSessionUrlEvent(result));
+          this.fire('new-url', result);
         }
       };
       xhr.onerror = () => {
@@ -346,7 +342,7 @@ export default class HomepageClient extends EventTarget {
           const message = 'Error creating new session: ' + xhr.statusText;
           onFailure?.(message);
           reject(message);
-          this.dispatchEvent(new ErrorEvent(new Error(message)));
+          this.fire('error', new Error(message));
         }
       };
       this.sendRequest(xhr, JSON.stringify(req));
@@ -368,7 +364,7 @@ export default class HomepageClient extends EventTarget {
     xhr.onload = () => {
       onSuccess();
 
-      this.dispatchEvent(new SessionRelabelEvent(sessionId, label));
+      this.fire('rename-session', sessionId, label);
       this.reloadModelNow();
     };
     xhr.onerror = () => {
@@ -377,7 +373,7 @@ export default class HomepageClient extends EventTarget {
         err += '\n' + xhr.responseText;
 
         onError(err);
-        this.dispatchEvent(new ErrorEvent(new Error(err)));
+        this.fire('error', new Error(err));
       }
     };
     this.sendRequest(xhr, JSON.stringify({ label }));
@@ -409,8 +405,8 @@ export default class HomepageClient extends EventTarget {
         this.markNewSessionUsed(sessionId, true);
       }
     }
-    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
-    this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+    this.fire('set-user-actions', this.lastUserActions);
+    this.fire('set-new-sessions', this.newSessions);
     const xhr = new XMLHttpRequest();
     xhr.open('get', `${this.urlPrefix}${op}_sessions?sessionIds=${sessionIds.join(',')}`);
     xhr.onload = () => {
@@ -418,7 +414,7 @@ export default class HomepageClient extends EventTarget {
       this.pollIfNecessary();
       onSuccess();
 
-      this.dispatchEvent(new SessionOperationEvent(op, sessionIds.slice()));
+      this.fire('session-operation', op, sessionIds);
     };
 
     xhr.onerror = () => {
@@ -437,7 +433,7 @@ export default class HomepageClient extends EventTarget {
         err += '\n' + xhr.responseText;
 
         onError(err);
-        this.dispatchEvent(new ErrorEvent(new Error(err)));
+        this.fire('error', new Error(err));
       }
     };
 
@@ -465,21 +461,21 @@ export default class HomepageClient extends EventTarget {
       } catch (e) {
         const message = 'Could not parse sesssion job response: ' + xhr.responseText;
         onError(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
       }
       
       if (result !== null) {
         result.session = session;
         result.jobs.sort((a, b) => new Date(b.submissionTime) > new Date(a.submissionTime) ? 1 : -1 );
         onSuccess(result);
-        this.dispatchEvent(new GetSessionJobsEvent(result));
+        this.fire('get-session-jobs', result.session, result.jobs);
       }
     };
     xhr.onerror = () => {
       if (xhr.statusText !== 'abort') {
         const message = 'Could not get session job info: ' + xhr.status + ' - ' + xhr.statusText;
         onError(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
       }
     };
 
@@ -511,7 +507,7 @@ export default class HomepageClient extends EventTarget {
       } catch (e) {
         const message = 'Could not parse job details: ' + xhr.responseText;
         onError(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
       }
 
       if (result !== null) {
@@ -522,7 +518,7 @@ export default class HomepageClient extends EventTarget {
       if (xhr.statusText !== 'abort') {
         const message = 'Could not get job details: ' + xhr.status + ' - ' + xhr.statusText;
         onError(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
       }
     };
     this.sendRequest(
@@ -553,7 +549,7 @@ export default class HomepageClient extends EventTarget {
       } catch (e) {
         const message = 'Could not find running job: ' + xhr.responseText;
         onError(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
       }
 
       if (result !== null && result.jobs) {
@@ -566,7 +562,7 @@ export default class HomepageClient extends EventTarget {
         const message =
           'Could not determine session job state: ' + xhr.status + ' - ' + xhr.statusText;
         onError(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
       }
     };
 
@@ -657,10 +653,10 @@ export default class HomepageClient extends EventTarget {
       const stream = new HttpStream<IJobOutput>(
         `${this.rpcUrlPrefix}job_launcher_rpc/output_stream`,
         this.csrfToken,
-        callback!,
+        callback,
         (error: string) => {
           this.onError(error);
-          this.dispatchEvent(new ErrorEvent(new Error(error)));
+          this.fire('error', new Error(error));
         },
         () => {
           closeCallback(); // Let caller know the stream was closed
@@ -732,7 +728,7 @@ export default class HomepageClient extends EventTarget {
 
   private restartJobOutputStream() {
     if (this.jobOutputStreamId !== null && this.jobOutputStreamCallback && this.jobOutputStreamCloseCallback)
-      this.startJobOutputStream(this.jobOutputStreamId, this.jobOutputStreamCallback!, this.jobOutputStreamCloseCallback!);
+      this.startJobOutputStream(this.jobOutputStreamId, this.jobOutputStreamCallback, this.jobOutputStreamCloseCallback);
   }
 
   private restartJobResourceStream() {
@@ -766,18 +762,18 @@ export default class HomepageClient extends EventTarget {
     this.jobStatusStreamId = jobId;
     this.jobStatusStreamCallback = callback;
 
-    if (this.scheduleJobStatusStream())
-      return; // it will run later
+    if (this.scheduleJobStatusStream()) { return; } // it will run later
+    if (!callback) { return; }
 
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
       this.lastJobStatusStreamStart = Date.now();
       const stream = new HttpStream<IJobStatusUpdate>(
         `${this.rpcUrlPrefix}job_launcher_rpc/status_stream`,
         this.csrfToken,
-        callback!,
+        callback,
         (error: string) => {
           this.onError(error);
-          this.dispatchEvent(new ErrorEvent(new Error(error)));
+          this.fire('error', new Error(error));
         },
         () => {
           if (this.jobStatusStream !== null && !this.jobStatusStream.getClosedExplicitly()) {
@@ -863,18 +859,18 @@ export default class HomepageClient extends EventTarget {
     this.jobResourceStreamId = jobId;
     this.jobResourceStreamCallback = callback;
 
-    if (this.scheduleJobResourceStream())
-      return; // it will run later
+    if (this.scheduleJobResourceStream()) { return; } // it will run later
+    if (!callback) { return; }
 
     if (!this.pageIsHidden() || this.hasPendingNotifications()) {
       this.lastJobResourceStreamStart = Date.now();
       const stream = new HttpStream<IJobResourceUtilization>(
         `${this.rpcUrlPrefix}job_launcher_rpc/resource_utilization_stream`,
         this.csrfToken,
-        callback!,
+        callback,
         (error: string) => {
           this.onError(error);
-          this.dispatchEvent(new ErrorEvent(new Error(error)));
+          this.fire('error', new Error(error));
         },
         () => {
           if (this.jobResourceStreamId !== null &&
@@ -921,7 +917,7 @@ export default class HomepageClient extends EventTarget {
       window.clearTimeout(this.autoJoinTimer);
       if (!this.pendingAutoJoin) {
         // send an event now if the auto join has been cleared
-        this.dispatchEvent(new SetPendingAutoJoinEvent(this.pendingAutoJoin));
+        this.fire('set-pending-auto-join', this.pendingAutoJoin);
       }
 
       // check every second on the auto-join to monitor time elapsed
@@ -930,7 +926,7 @@ export default class HomepageClient extends EventTarget {
         if (this.pendingAutoJoin) { 
           const now = Math.ceil(Date.now() / 1000) * 1000;
           if (now - this.pendingAutoJoin.when > AUTO_JOIN_SHOW) {
-            this.dispatchEvent(new SetPendingAutoJoinEvent(this.pendingAutoJoin));
+            this.fire('set-pending-auto-join', this.pendingAutoJoin);
           }
           const diff = Math.max(0, Math.min(1000, now - lastCheck));
           this.autoJoinTimer = window.setTimeout(() => {
@@ -1195,8 +1191,8 @@ export default class HomepageClient extends EventTarget {
     workbench: string,
     deleteSessionOnFailure: boolean,
     forceNav = false,
-    autoJoin = true,
-    notify = true
+    autoJoin = this.getAutoJoin(),
+    notify = this.getNotifyByDefault()
   ) {
 
     const timestamp = new Date().getTime();
@@ -1208,7 +1204,7 @@ export default class HomepageClient extends EventTarget {
       sessionId: newSession.id,
       timestamp 
     });
-    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+    this.fire('set-user-actions', this.lastUserActions);
     this.setPendingAutoJoin();
 
     // set the last-used workbench to the current second 
@@ -1304,11 +1300,11 @@ export default class HomepageClient extends EventTarget {
     // cache reference to model
     this.displayModel = displayModel;
     this.lastUserActions.clear();
-    this.dispatchEvent(new SetLastUserActionsEvent(this.lastUserActions));
+    this.fire('set-user-actions', this.lastUserActions);
 
     this.callback?.(this.displayModel, []);
 
-    this.dispatchEvent(new LoadModelEvent(displayModel.model));
+    this.fire('load-model', displayModel.model);
 
     // process pending session, if any
     for (const session of this.displayModel.model.sessions) {
@@ -1350,7 +1346,7 @@ export default class HomepageClient extends EventTarget {
 
       if (session.activity_state === 'running' || this.forceNav) {
         // that event's handlers should not cause a navigation
-        this.dispatchEvent(new AutoJoinSessionEvent(session));
+        this.fire('auto-join-session', session);
         window.clearTimeout(this.autoJoinTimer);
         this.autoJoinTimer = window.setTimeout(() => {
           // this delay is aesthetic almost guaranteed to cause issues with jest
@@ -1426,7 +1422,7 @@ export default class HomepageClient extends EventTarget {
     }
     window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
     if (!quiet) {
-      this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+      this.fire('set-new-sessions', this.newSessions);
     }
   }
 
@@ -1456,7 +1452,7 @@ export default class HomepageClient extends EventTarget {
       } catch (err) {
         // it's severe if we reach the end of retry intervals
         if (currentTry > 3) {
-          this.dispatchEvent(new ServerDisconnectEvent(currentTry === retryIntervals.length - 1));
+          this.fire('server-disconnect', currentTry === retryIntervals.length - 1);
         }
         this.retryTimer = window.setTimeout(
           () => { retryPoll(Math.min(currentTry + 1, retryIntervals.length - 1)); },
@@ -1521,7 +1517,7 @@ export default class HomepageClient extends EventTarget {
 
       window.clearTimeout(this.retryTimer);
       if (this.retryCount > 3) {
-        this.dispatchEvent(new ServerReconnectEvent());
+        this.fire('server-reconnect');
       }
       this.retryCount = 0;
 
@@ -1537,7 +1533,7 @@ export default class HomepageClient extends EventTarget {
         // signed out; redirect them to the sign-in page.
         const message = 'You must sign in to view this page.';
         this.onError?.(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
         navigate('../../../auth-sign-in');
         return;
       }
@@ -1557,14 +1553,14 @@ export default class HomepageClient extends EventTarget {
             xhr.getResponseHeader('Content-Type') +
             ')';
           this.onError?.(message);
-          this.dispatchEvent(new ErrorEvent(new Error(message)));
+          this.fire('error', new Error(message));
           return;
         }
 
         if (result.error) {
           const message = 'Error loading session information: ' + result.error;
           this.onError?.(message);
-          this.dispatchEvent(new ErrorEvent(new Error(message)));
+          this.fire('error', new Error(message));
           return;
         }
 
@@ -1611,7 +1607,7 @@ export default class HomepageClient extends EventTarget {
         }
 
         window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
-        this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+        this.fire('set-new-sessions', this.newSessions);
 
         // check for a difference between last load and current load
         // perform the check whenever there is a difference in the job list
@@ -1621,7 +1617,7 @@ export default class HomepageClient extends EventTarget {
           abnormalJobIds.findIndex((id, index) => this.abnormalJobIds[index]?.slice(-12) !== id) === -1;
         if (!listsEqual) {
           this.abnormalJobIds = abnormalJobIds;
-          this.dispatchEvent(new FoundAbnormalExitsEvent(abnormalExits.slice()));
+          this.fire('abnormal-exits', abnormalExits.slice());
         }
 
         // save timestamp for replay
@@ -1659,7 +1655,7 @@ export default class HomepageClient extends EventTarget {
         const message =
           'Error HTTP/' + xhr.status + ' fetching session information: \'' + xhr.statusText + '\'';
         this.onError?.(message);
-        this.dispatchEvent(new ErrorEvent(new Error(message)));
+        this.fire('error', new Error(message));
       }
     };
 
@@ -1744,7 +1740,7 @@ export default class HomepageClient extends EventTarget {
         session_id: sessionId
       })
     });
-    this.dispatchEvent(new DeleteSessionDirectoryEvent(sessionId));
+    this.fire('delete-session-directory', sessionId);
   }
 
   private scheduleStatusStream(): boolean {
@@ -1827,7 +1823,7 @@ export default class HomepageClient extends EventTarget {
                   this.newSessions.pop();
                 }
                 window.localStorage.setItem(NEW_SESSIONS, JSON.stringify(this.newSessions));
-                this.dispatchEvent(new SetNewSessionsEvent(this.newSessions));
+                this.fire('set-new-sessions', this.newSessions);
               }
               this.statusChangePending = true;
               this.poll(0);
@@ -1846,7 +1842,7 @@ export default class HomepageClient extends EventTarget {
         console.log('status stream error: ' + error);
         this.statusStream = null;
         this.onError(error);
-        this.dispatchEvent(new ErrorEvent(new Error(error)));
+        this.fire('error', new Error(error));
       },
       () => {
         // Closed by the server side. Start a new stream gated by the maximum rate
@@ -1901,6 +1897,11 @@ export default class HomepageClient extends EventTarget {
 
     URL.revokeObjectURL(objUrl);
   }
+
+  public getDisplayModel() {
+    return this.displayModel;
+  }
+
 }
 
 export class OfflineModel extends HomepageClient {
@@ -1933,7 +1934,7 @@ export class OfflineModel extends HomepageClient {
   ) {
     const result = { session, jobs: session.jobs };
     onSuccess(result);
-    this.dispatchEvent(new GetSessionJobsEvent(result));
+    this.fire('get-session-jobs', session, session.jobs);
   }
 
   public isSessionJobActive(

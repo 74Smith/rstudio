@@ -248,6 +248,7 @@ export interface ISnowflakeAccountsResult {
 export interface IModel {
   username: string;
   systemUsername: string;
+  userDisplayName: string | null;
   sessions: ISession[];
   remaining_sessions: number;
   shared_projects: ISharedProject[];

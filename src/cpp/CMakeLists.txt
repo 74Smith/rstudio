@@ -16,8 +16,11 @@
 # set minimum version
 cmake_minimum_required(VERSION 3.6.3)
 
+# initialize
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/init.cmake")
+
 # read release name
-include("${CMAKE_CURRENT_SOURCE_DIR}/../../CMakeRelease.txt")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/release.cmake")
 
 # set project name
 project("RStudio [${RSTUDIO_RELEASE_NAME}]")
@@ -26,12 +29,12 @@ project("RStudio [${RSTUDIO_RELEASE_NAME}]")
 include(GetPrerequisites)
 
 # set compiler
-include("${CMAKE_CURRENT_SOURCE_DIR}/../../CMakeCompiler.txt")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/compiler.cmake")
 
 # include globals. normally these are included at the root but we also
 # include them here to support configuring at the src level (i.e. for
 # cpp-development-configurations)
-include("${CMAKE_CURRENT_SOURCE_DIR}/../../CMakeGlobals.txt")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../cmake/globals.cmake")
 
 # global directives
 add_definitions(-DBOOST_ENABLE_ASSERT_HANDLER)
@@ -196,7 +199,7 @@ endif()
 
 # yaml-cpp
 set(YAML_CPP_VERSION "0.8.0")
-set(YAML_CPP_REVISION "f7320141120f720aecc4c32be25586e7da9eb978")
+set(YAML_CPP_REVISION "f7320141120f720aecc4c32be25586e7da9eb978") # pragma: allowlist secret
 if(RSTUDIO_USE_SYSTEM_YAML_CPP)
    # NOTE: defines the following CMake variables:
    # - YAML_CPP_INCLUDE_DIR
@@ -481,6 +484,7 @@ if(UNIX)
       if(RSTUDIO_PRO_BUILD)
          find_library(SOCI_POSTGRESQL_LIB NAMES "libsoci_postgresql.a" "soci_postgresql" REQUIRED)
       endif()
+      get_filename_component(SOCI_LIBRARY_DIR "${SOCI_CORE_LIB}" DIRECTORY)
    else()
       set(SOCI_LIBRARY_DIR "${RSTUDIO_TOOLS_SOCI}/build/lib")
       find_library(SOCI_CORE_LIB NAMES "libsoci_core.a" "soci_core" PATHS "${SOCI_LIBRARY_DIR}" NO_DEFAULT_PATH REQUIRED)
@@ -723,6 +727,7 @@ else()
          add_subdirectory(server)
          add_subdirectory(server/url-ports)
          configure_file(rserver-dev.in ${CMAKE_CURRENT_BINARY_DIR}/rserver-dev)
+         configure_file(rserver-automation.in ${CMAKE_CURRENT_BINARY_DIR}/rserver-automation @ONLY)
          configure_file(conf/rserver-dev.conf ${CMAKE_CURRENT_BINARY_DIR}/conf/rserver-dev.conf)
          configure_file(conf/rsession-dev.conf ${CMAKE_CURRENT_BINARY_DIR}/conf/rsession-dev.conf)
          configure_file(conf/database-dev.conf ${CMAKE_CURRENT_BINARY_DIR}/conf/database-dev.conf)

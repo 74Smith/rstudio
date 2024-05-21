@@ -9,8 +9,6 @@ aliases:
 
 Starting with Posit Workbench version 2022.12.0, the components needed for VS Code sessions are installed automatically. Additionally, VS Code session support is enabled by default for new installations.
 
-The components are the Posit Workbench VS Code extension and the open-source `code-server` wrapper. This wrapper allows access to VS Code via a web server in a browser, allowing Workbench to create VS Code sessions and proxy them through the browser.
-
 When upgrading an existing installation where `/etc/rstudio/vscode.conf` already exists, the prior VS Code settings will continue to be used, including use of the previously installed version of `code-server`. To switch to the newer VS Code components bundled with Posit Workbench (strongly recommended), make a backup copy of the existing `/etc/rstudio/vscode.conf` file (for reference), then run the command `rstudio-server configure-vs-code`. This will provide the option to regenerate `/etc/rstudio/vscode.conf` to use the bundled VS Code components. If necessary, reapply any customizations from the backup copy of `vscode.conf` using a text editor. For example:
 
 ```bash
@@ -20,7 +18,7 @@ sudo rstudio-server configure-vs-code
 ```
 
 ::: callout-note
-When running Posit Workbench behind an external proxy, the `HTTPS_PROXY` environment variable must be set to the hostname or IP address of your proxy server when installing the VS Code wrapper and Posit Workbench VS Code extension.
+When running Posit Workbench behind an external proxy, the `HTTPS_PROXY` environment variable must be set to the hostname or IP address of your proxy server when installing the VS Code wrapper.
 :::
 
 The default configuration will allow users to manage their own extensions; if use of a global extensions directory is desired, then it may be passed as an option to the configure-vs-code command. Alternatively, `vscode.conf` can be manually updated to include `--extensions-dir` after it has been created. For example, to use a global extensions directory at `/opt/code-server/extensions`:
@@ -29,33 +27,13 @@ The default configuration will allow users to manage their own extensions; if us
 # likely need root privilege to install to /opt
 sudo rstudio-server configure-vs-code --extensions-dir=/opt/code-server/extensions
 ```
-Any arguments provided to the command will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started. Note that if a global extensions directory is provided this way, this command will also automatically install the Posit Workbench VS Code extension as described in the [Installing the Posit Workbench extension] section.
+Any arguments provided to the command will be added to the `args` entry in `vscode.conf`, which is supplied to the `code-server` binary when the session is started.
 
 Once the configuration file is modified, you'll need to restart the Posit Workbench service for it to detect availability of VS Code sessions.
 
 ::: callout-note
 You must also install the VS Code components on all Launcher nodes (for Local or Slurm plugins) and within any containers used (if using Kubernetes). The Posit Workbench session components package includes the necessary VS Code components.
 :::
-
-### The Posit Workbench extension
-
-#### Requirements
-
-For the best experience, it is recommended to use the `code-server` version bundled with Workbench (version 4.14.1). This is automatic in a new installation. When upgrading from a version prior to 2022.12.0, use the `configure-vs-code` command mentioned earlier to regenerate the `/etc/rstudio/vscode.conf` file, or by manually editing it and changing the `code-server` path to be `/usr/lib/rstudio-server/bin/code-server/bin/code-server`.
-
-::: callout-note
-Workbench is bundled with a modified version of 4.14.1 that includes an upgraded version of node (16.20.2).
-:::
-
-::: callout-note
-Other versions of `code-server` may work as expected but compatibility is only guaranteed with the version included with Workbench and the older versions mentioned above.
-:::
-
-#### Installation
-
-If using a global extensions directory, the `install-vs-code-ext` script can be used to install the latest version of the extension. This script is run while upgrading Posit Workbench, but may fail with a warning if the version requirement is not met.
-
-If allowing user extension directories, and the requirements above are met, the extension will be installed on a per user basis when the user launches their first VS Code session. When running Posit Workbench behind a proxy, the `HTTPS_PROXY` variable must be set to the hostname or IP address of the proxy server during this installation; this can be configured by setting the variable in the [Launcher environment](../job_launcher/configuration.qmd#launcher-environment).
 
 ### Pre-Installing VS Code extensions
 
@@ -135,39 +113,7 @@ If your team makes use of Databricks, the Databricks extension for VS Code allow
 
 ### Manual installation
 
-If you have opted for a global extensions directory you can opt to manually install the Posit Workbench VS Code extension, and it may be necessary to manually install any other extensions that you require, if users will not have write access to the extensions directory.
-
-#### Manually installing the Posit Workbench VS Code extension
-
-When VS Code sessions are configured with a global extensions directory, it is possible to manually install the VS Code extension rather than using the provided `install-vs-code-ext` script. If VS Code sessions are not configured with a global extensions directory, the Posit Workbench VS Code Extension will be automatically installed the first time a user launches a VS Code session. It is still possible to manually install the extension in this circumstance, however the operation will have to be performed for every user.
-
-The Posit Workbench VS Code extension can be found at `/usr/lib/rstudio-server/bin/vscode-workbench-ext/rstudio-workbench.vsix` (after installing Posit Workbench).
-
-For example, to install the Posit Workbench VS Code extension to the global extension directory `/opt/code-server/extensions`:
-
-``` bash
-# Ensure the extension directory exists
-mkdir -p /opt/code-server/extensions
-cd /opt/code-server/extensions
-
-# Install the extension
-/usr/lib/rstudio-server/bin/code-server/bin/code-server --extensions-dir /opt/code-server/extensions --install-extension /usr/lib/rstudio-server/bin/vscode-workbench-ext/rstudio-workbench.vsix
-```
-
-To install the extension manually on behalf of a particular user, when not using a global installation directory, run the following commands as the desired user:
-
-``` bash
-# Ensure the extension directory exists
-mkdir -p "${XDG_DATA_HOME:-~/.local/share}/rstudio"
-cd "${XDG_DATA_HOME:-~/.local/share}/rstudio"
-
-# Install the extension
-/usr/lib/rstudio-server/bin/code-server/bin/code-server --install-extension /usr/lib/rstudio-server/bin/vscode-workbench-ext/rstudio-workbench.vsix
-```
-
-::: callout-note
-Installing the extension manually when a global installation directory is not in use will require you to repeat the operation for every user.
-:::
+If you have configured a global extensions directory, you can manually install extensions for your users.
 
 #### Manually installing extensions
 
