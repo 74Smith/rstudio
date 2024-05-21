@@ -4,20 +4,21 @@ title: Workbench with Slurm
 
 In this configuration, Workbench is installed on one or more Linux servers, is configured with Launcher and a Slurm cluster backend, and enables:
 
-* Users to run sessions and submit jobs via the SLURM Launcher against a SLURM cluster with arbitrary number of compute nodes of a given type
-* Optional replicas for high availability
-* Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs
-* Multiple concurrent sessions per user
-* Use of multiple versions of R and Python
+* Users to run sessions and submit jobs via the Slurm Launcher against a Slurm cluster with arbitrary number of compute nodes of a given type.
+* Optional replicas for high availability.
+* Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs.
+* Multiple concurrent sessions per user.
+* Use of multiple versions of Python and R.
 
-Requirements to support this architecture:
+## Requirements
 
-* Users' home directories must be stored on a shared file system (typically an NFS server), shared storage typically includes /home, /scratch, data folders, and session containers
-* Session components will need to be accessible from the Slurm compute nodes (installed or mounted), or [Singularity](../../launcher/singularity/) can be used as session containers
-* Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider
-* The use of an external PostgreSQL database server is necessary when using multiple Workbench servers
+* Users' home directories must be stored on a shared file system (typically an NFS server). Shared storage typically includes `/home`, `/scratch`, data folders, and session containers.
+* Session components need to be accessible from the Slurm compute nodes (installed or mounted), or [Singularity](https://solutions.posit.co/architecting/launcher/singularity/) can be used as session containers.
+* Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider.
+* The use of an external PostgreSQL database server is necessary when using multiple Workbench servers.
 
 :::{.column-page-inset-right}
+
 ```{mermaid}
 flowchart LR
 u1(User)
@@ -108,17 +109,18 @@ class pg,nfs req
 class note,sj1,sj2 note
 class box,box2 box
 ```
+
 :::
 
 
-## Target Environments
+## Target environments
 
-Workbench with Slurm may be deployed with an on-premises Slurm cluster, or within a cloud environment. 
+Workbench with Slurm can be deployed with an on-premises Slurm cluster, or within a cloud environment. 
 
 Refer to [Workbench with AWS ParallelCluster](aws-parallelcluster.qmd) for a reference architecture that can support deployment in AWS.
 
 
-### Additional Slurm Resources
+### Additional Slurm resources
 
 **Ready to get started with Workbench and Slurm?**
 Proceed to the documentation for
