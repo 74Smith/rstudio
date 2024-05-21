@@ -85,6 +85,6 @@ In general, we recommend selecting the simplest possible architecture that meets
 Read more about each architecture in the following sections:
 
 -   [Single Server](pwb-single-server.qmd)
--   Load-balanced Cluster
+-   [Load-balanced Cluster](pwb-lb-cluster.qmd)
 -   Workbench with Kubernetes
 -   [Workbench with Slurm](pwb-with-slurm.qmd)
