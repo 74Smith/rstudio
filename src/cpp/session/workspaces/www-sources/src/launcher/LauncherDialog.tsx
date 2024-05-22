@@ -9,12 +9,16 @@ import { IRecentProject } from '../client/Interface';
 import { LauncherContext } from './LauncherProvider';
 import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
+import { DatabricksControl } from '../credentials/DatabricksControl';
+import { SnowflakeControl } from '../credentials/SnowflakeControl';
+import { AwsControl } from '../credentials/AwsControl';
 
 import './launcher-ui.css';
 
 export interface LauncherDialogProps extends IModalProps {
   remote: HomepageClient
   project?: IRecentProject
+  launcherClient?: LauncherClient
   defaultNames?: string[]
   workbenches?: string[]
   workbench?: string
@@ -23,13 +27,15 @@ export interface LauncherDialogProps extends IModalProps {
 export function LauncherDialog({ 
   remote,
   project,
+  launcherClient: propLauncherClient,
   workbenches: propWorkbenches,
   workbench,
   defaultNames,
   ...modalProps 
 }: LauncherDialogProps) {
 
-  const [ launcherClient ] = useState(new LauncherClient({ homepageClient: remote }));
+  const [ launcherClient ] = useState(propLauncherClient || new LauncherClient({ homepageClient: remote }));
+
   const [ workbenches, setWorkbenches ] = useState<string[]>(propWorkbenches || launcherClient.workbenches || []);
   const [ canStart, setCanStart ] = useState(true);
 
@@ -37,8 +43,7 @@ export function LauncherDialog({
   const [ notify, setNotify ] = useState(false);
 
   const [ activeWorkbench, setActiveWorkbench ] = useState<typeof Workbenches[number] | undefined>(remote.getFavoriteWorkbench(workbenches));
-  const [ name, setName ] = useState('');
-  const [ cluster, setCluster ] = useState('');
+  const [ spec, setSpec ] = useState({ ...launcherClient.spec });
 
   const [ fatal, setFatal ] = useState('');
 
@@ -51,8 +56,7 @@ export function LauncherDialog({
 
   useEffect(() => {
     const onSpecUpdated = (spec: LaunchSpec) => {
-      setName(spec.name);
-      setCluster(spec.cluster);
+      setSpec({ ...spec });
       setFatal('');
     };
 
@@ -80,8 +84,7 @@ export function LauncherDialog({
       setFatal(err);
     };
 
-    setName(launcherClient.spec.name);
-    setCluster(launcherClient.spec.cluster);
+    setSpec(launcherClient.spec);
     setCanStart(launcherClient.canStartSession());
 
     launcherClient.on('spec-updated', onSpecUpdated);
@@ -202,11 +205,34 @@ export function LauncherDialog({
           <label htmlFor="rstudio_label_session_name">Session Name</label>
           <input 
             id="rstudio_label_session_name"
-            value={ name }
+            value={ spec.name }
             onInput={ evt => { launcherClient.updateLaunchSpec({ name: evt.currentTarget.value }); } }
           />
+          <AwsControl
+            aws={ launcherClient.aws }
+            onChange={ role => { 
+              launcherClient.updateLaunchSpec({ aws_role: role });
+            } }
+            role={ spec.aws_role }
+          />
+          <DatabricksControl 
+            databricks={ launcherClient.databricks }
+            onChange={ (url, authenticated) => { 
+              launcherClient.updateSessionPrereqs({ databricks: authenticated }); 
+              launcherClient.updateLaunchSpec({ databricks_instance: url });
+            } }
+            instanceUrl={ spec.databricks_instance }
+          />
+          <SnowflakeControl
+            snowflake={ launcherClient.snowflake }
+            onChange={ (id, role, authenticated) => { 
+              launcherClient.updateSessionPrereqs({ snowflake: authenticated }); 
+              launcherClient.updateLaunchSpec({ snowflake_account: id, snowflake_role: role });
+            } }
+            accountId={ spec.snowflake_account }
+          />
           <ClusterList/>
-          <ClusterOptions clusterName={ cluster }/>
+          <ClusterOptions clusterName={ spec.cluster }/>
           { !!fatal && 
             <div style={ { color: 'var(--red)', marginTop: '0.5em' } }>
               { fatal }

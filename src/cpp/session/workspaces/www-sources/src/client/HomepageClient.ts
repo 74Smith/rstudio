@@ -14,8 +14,6 @@
  */
 
 import {
-  IAwsRolesResult,
-  IDatabricksInstancesResult,
   IJob,
   IJobOutput,
   IJobResourceUtilization,
@@ -28,7 +26,6 @@ import {
   ISession,
   ISessionJobResult,
   ISessionPrimitive,
-  ISnowflakeAccountsResult,
   JSONPrimitive
 } from './Interface';
 
@@ -47,9 +44,8 @@ import rstudioLogo from '../images/logoRStudioIcon.svg';
 import jupyterLabLogo from '../images/jupyterLab.svg';
 import jupyterNotebookLogo from '../images/jupyterNotebook.svg';
 import vsCodeLogo from '../images/vsCode.svg';
-import { WorkbenchOAuthClient } from './WorkbenchOAuthClient';
 import { Evt } from './evt';
-import { DatabricksInstance, LaunchSpec, SnowflakeAccount } from 'launcher/LauncherModel';
+import { LaunchSpec } from 'launcher/LauncherModel';
 
 export interface FavoriteWorkbenches {
   [wbName: string]: number | undefined
@@ -63,9 +59,6 @@ const NEW_SESSIONS = 'new-sessions';
 const ABNORMAL_EXITS = 'abnormal-exits';
 const AUTO_JOIN = 'auto-join';
 const FAVORITE_WORKBENCHES = 'favorite-workbenches';
-const DEFAULT_AWS_ROLE = 'default-aws-role';
-const DEFAULT_DATABRICKS_INSTANCE = 'default-databricks-instance';
-const DEFAULT_SNOWFLAKE_ACCOUNT = 'default-snowflake-account';
 const LAST_USED_IMAGES = 'last-used-images';
 const NOTIFY_BY_DEFAULT = 'notify-by-default';
 
@@ -184,19 +177,8 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   protected autoJoin: boolean = JSON.parse(window.localStorage.getItem(AUTO_JOIN) || 'true') as boolean;
   private autoJoinTimer = -1;
 
-  // Store the last AWS Role ARN selection, if any, as the default. This is to
-  // improve the experience when a user has several roles but we have no other
-  // way to detect what might be a sensible default between them.
-  protected defaultAwsRole: string | null = window.localStorage.getItem(DEFAULT_AWS_ROLE);
-
-  // Store the last Databricks instance select, if any, as the default.
-  protected defaultDatabricksInstance: string | null = window.localStorage.getItem(DEFAULT_DATABRICKS_INSTANCE);
-
   // Store the last container image selected per cluster.
   protected lastUsedImages: Record<string, string> = JSON.parse(window.localStorage.getItem(LAST_USED_IMAGES) || '{}') as Record<string, string>;
-
-  // Store the last Snowflake account select, if any, as the default.
-  protected defaultSnowflakeAccount: string | null = window.localStorage.getItem(DEFAULT_SNOWFLAKE_ACCOUNT);
 
   // Recall notification settings.
   protected notifyByDefault: boolean = JSON.parse(window.localStorage.getItem(NOTIFY_BY_DEFAULT) || 'false') as boolean;
@@ -977,133 +959,6 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     return this.sessionsNeedingNotifications.size != 0;
   }
 
-  public getDefaultAwsRole() {
-    return this.defaultAwsRole;
-  }
-
-  public setDefaultAwsRole(role: string) {
-    this.defaultAwsRole = role;
-    window.localStorage.setItem(DEFAULT_AWS_ROLE, role);
-  }
-
-  /**
-   * Populates available AWS roles.
-   */
-  public async fetchAwsRoles(): Promise<string[]> {
-    const response = await fetch(`${this.rpcUrlPrefix}aws_roles`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        ...(this.csrfToken && { 'X-RS-CSRF-Token': this.csrfToken })
-      },
-      body: JSON.stringify({
-        method: 'aws_roles'
-      })
-    });
-
-    if (response.status !== 200) {
-      throw Error(`Could not fetch AWS roles. Request failed with status ${response.statusText}`);
-    }
-
-    let result: IAwsRolesResult;
-    try {
-      result = await response.json();
-    } catch (err) {
-      throw Error('There was an error parsing the response from the server');
-    }
-
-    if (result.error?.error) {
-      if (result.error.error.code == 21)
-      {
-        // not allowed by license. Return empty array
-        return [];
-      }
-      
-      throw Error(`Could not fetch AWS roles: ${result?.error.message}`);
-    }
-
-    if (!result.result) {
-      // No AWS roles available.
-      return [];
-    }
-
-    const roles: string[] = result.role_arns ?? [];
-    roles.sort((a:string, b:string) => a.localeCompare(b));
-    return roles;
-  }
-
-  public getDefaultDatabricksInstance() {
-    return this.defaultDatabricksInstance;
-  }
-
-  public setDefaultDatabricksInstance(url: string) {
-    this.defaultDatabricksInstance = url;
-    window.localStorage.setItem(DEFAULT_DATABRICKS_INSTANCE, url);
-  }
-
-  /**
-   * Populates available Databricks instances.
-   */
-  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> {
-    if (!this.csrfToken || this.csrfToken === '') {
-      return [];
-    }
-
-    // Query the Workbench server for available Databricks instances.
-    const response = await fetch(`${this.rpcUrlPrefix}databricks_instances`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'X-RS-CSRF-Token': this.csrfToken
-      },
-      body: JSON.stringify({
-        method: 'databricks_instances'
-      })
-    });
-
-    if (response.status !== 200) {
-      throw Error(`Could not fetch Databricks instances. Request failed with status ${response.statusText}`);
-    }
-
-    let result: IDatabricksInstancesResult;
-    try {
-      result = await response.json();
-    } catch (err) {
-      throw Error('There was an error parsing the response from the server');
-    }
-
-    if (result.error) {
-      throw Error(`Could not fetch Databricks instances: ${result.error?.message}`);
-    }
-
-    if (!result.result || !result.instances) {
-      // No Databricks instances configured.
-      return [];
-    }
-
-    const serverUrl = window.location.href.split('/s/')[0];
-    const instances: DatabricksInstance[] = [];
-    for (const entry of result.instances) {
-      const instance: DatabricksInstance = {
-        name: entry.name, display_name: entry.display_name, url: entry.url, authenticated: entry.authenticated
-      };
-      if (!instance.authenticated) {
-        // Create an OAuth client for instances that we aren't already signed in
-        // to.
-        const scopes = entry.scopes ?? [ 'all-apis', 'offline_access' ];
-        instance.oauth_client = new WorkbenchOAuthClient(
-          entry.client_id ?? '',
-          entry.auth_url,
-          entry.url + '/oidc',
-          scopes,
-          serverUrl,
-          this.csrfToken);
-      }
-      instances.push(instance);
-    }
-    return instances;
-  }
-
   public getLastUsedImages(): Record<string, string> {
     return this.lastUsedImages;
   }
@@ -1111,80 +966,6 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   public setLastUsedImage(cluster: string, image: string) {
     this.lastUsedImages[cluster] = image;
     window.localStorage.setItem(LAST_USED_IMAGES, JSON.stringify(this.lastUsedImages));
-  }
-
-  public getDefaultSnowflakeAccount() {
-    return this.defaultSnowflakeAccount;
-  }
-
-  public setDefaultSnowflakeAccount(url: string) {
-    this.defaultSnowflakeAccount = url;
-    window.localStorage.setItem(DEFAULT_SNOWFLAKE_ACCOUNT, url);
-  }
-
-  /**
-   * Populates available Snowflake accounts.
-   */
-  public async fetchSnowflakeAccounts(): Promise<SnowflakeAccount[]> {
-    if (!this.csrfToken || this.csrfToken === '') {
-      return [];
-    }
-
-    // Query the Workbench server for available Snowflake accounts.
-    const response = await fetch(`${this.rpcUrlPrefix}snowflake_accounts`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json; charset=utf-8',
-        'X-RS-CSRF-Token': this.csrfToken
-      },
-      body: JSON.stringify({
-        method: 'snowflake_accounts'
-      })
-    });
-
-    if (response.status !== 200) {
-      throw Error(`Could not fetch Snowflake accounts. Request failed with status ${response.statusText}`);
-    }
-
-    let result: ISnowflakeAccountsResult;
-    try {
-      result = await response.json();
-    } catch (err) {
-      throw Error('There was an error parsing the response from the server');
-    }
-
-    if (result.error) {
-      throw Error(`Could not fetch Snowflake accounts: ${result.error?.message}`);
-    }
-
-    if (!result.result || !result.accounts) {
-      // No Snowflake accounts configured.
-      return [];
-    }
-
-    const serverUrl = window.location.href.split('/s/')[0];
-    const accounts: SnowflakeAccount[] = [];
-    for (const entry of result.accounts) {
-      const account: SnowflakeAccount = {
-        accountId: entry.accountId,
-        authenticated: entry.authenticated,
-        role: entry.role,
-        display_name: entry.display_name
-      };
-      if (!account.authenticated) {
-        // Create an OAuth client for accounts that we aren't already signed in
-        // to.
-        account.oauth_client = new WorkbenchOAuthClient(
-          entry.client_id,
-          entry.auth_url,
-          entry.issuer,
-          [ 'refresh_token' ],
-          serverUrl,
-          this.csrfToken);
-      }
-      accounts.push(account);
-    }
-    return accounts;
   }
 
   /**
@@ -1917,10 +1698,6 @@ export class OfflineModel extends HomepageClient {
     super(urlPrefix);
     this.modelData = model;
   }
-
-  public async fetchAwsRoles(): Promise<string[]> { return []; }
-
-  public async fetchDatabricksInstances(): Promise<DatabricksInstance[]> { return []; }
 
   protected startStatusStream() { /* do nothing */ }
 

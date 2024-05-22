@@ -1,0 +1,133 @@
+import React, { useMemo } from 'react';
+import { Snowflake } from './Snowflake';
+import { SnowflakeAccount } from 'launcher/LauncherModel';
+import { useEffect, useState } from 'react';
+import { prettifyName } from '../client/Formatter';
+
+import './Credentials.css';
+
+export interface SnowflakeControlProps {
+  accountId?: string
+  snowflake?: Snowflake
+  onChange: (id: string, role: string, authenticated: boolean) => void
+}
+
+export function SnowflakeControl({ 
+  accountId: propAccountId,
+  snowflake: propSnowflake,
+  onChange 
+}: SnowflakeControlProps) {
+
+  const id = 'rstudio_label_snowflake';
+
+  const [ snowflake ] = useState(propSnowflake || new Snowflake());
+
+  const [ accounts, setAccounts ] = useState([ ...snowflake.credentials ]);
+  const [ accountId, setAccountId ] = useState(propAccountId ?? (snowflake.getDefaultCredential() || ''));
+
+  const [ pending, setPending ] = useState(snowflake.pendingSignIns.has(accountId));
+  const [ error, setError ] = useState('');
+
+  const authenticated = useMemo(() => {
+    const account = accounts.find(account => account.accountId === accountId);
+    if (!account) { return false; }
+    return account.authenticated;
+  }, [ accounts, accountId ]);
+
+  useEffect(() => {
+    setPending(snowflake.pendingSignIns.has(accountId));
+  }, [ accountId, snowflake ]);
+
+  useEffect(() => {
+    if (typeof propAccountId === 'undefined') { return; }
+    setAccountId(propAccountId);
+  }, [ propAccountId ]);
+
+  useEffect(() => {
+    const onEndSignIn = () => {
+      setPending(snowflake.pendingSignIns.has(accountId));
+    };
+
+    snowflake.on('end-sign-in', onEndSignIn);
+
+    return () => {
+      snowflake.off('end-sign-in', onEndSignIn);
+    };
+  }, [ snowflake, accountId ]);
+
+  useEffect(() => {
+    const onError = (error: string) => {
+      setError(error);
+    };
+
+    const onCredentials = (accounts: SnowflakeAccount[]) => {
+      setAccounts([ ...accounts ]);
+    };
+
+    snowflake.on('credentials', onCredentials);
+    snowflake.on('error', onError);
+
+    snowflake.init();
+
+    return () => {
+      snowflake.off('credentials', onCredentials);
+      snowflake.off('error', onError);
+    };
+  }, [ snowflake ]);
+
+  const onInput = (evt: React.ChangeEvent<HTMLSelectElement>) => {
+    setError('');
+    const id = evt.currentTarget.value;
+    if (!id) {
+      onChange(id, '', true);
+      return;
+    }
+
+    const account = accounts.find(account => account.accountId === id);
+    if (!account) { return; }
+    onChange(id, account.role, account.authenticated);
+  };
+
+  const onClick = () => {
+    if (pending || authenticated) { return; }
+
+    setError('');
+    setPending(true);
+    snowflake.signIn(accountId);
+  };
+
+  return !accounts.length ? null :
+    (
+      <div className="resource-limit credential-control">
+        <label htmlFor={ id }>Snowflake Account</label> 
+        <div className="flex center" style={ { gap: '4px' } }>
+          <select
+            id={ id }
+            value={ accountId }
+            onInput={ onInput }
+            style={ { flex: 1 } }
+          >
+            { accounts.map(account => 
+              <option key={ account.accountId } value={ account.accountId }>
+                { account.display_name || prettifyName(account.accountId) }
+              </option>
+            ) }
+            <option value="">None</option>
+          </select>
+          <button 
+            className={ `btn ${(accountId && !pending) ? 'btn-primary' : 'btn-secondary'}` }
+            disabled={ !accountId || pending }
+            style={ { pointerEvents: authenticated ? 'none' : undefined } }
+            onClick={ onClick }
+          >
+            { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+          </button>
+        </div>
+        { !!error &&
+          <div className="decoration error">
+            { error }
+          </div>
+        }
+      </div>
+    );
+}
