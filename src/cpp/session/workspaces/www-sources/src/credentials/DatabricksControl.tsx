@@ -10,12 +10,14 @@ import './Credentials.css';
 export interface DatabricksControlProps {
   instanceUrl?: string
   databricks?: Databricks
+  show?: boolean
   onChange: (url: string, authenticated: boolean) => void
 }
 
 export function DatabricksControl({ 
   instanceUrl: propInstanceUrl,
   databricks: propDatabricks,
+  show,
   onChange 
 }: DatabricksControlProps) {
 
@@ -106,7 +108,7 @@ export function DatabricksControl({
     databricks.signIn(instanceUrl);
   };
 
-  return !instances.length ? null :
+  return (!instances.length && !show) ? null :
     (
       <div className="resource-limit credential-control" id="rstudio_group_databricks_workspace">
         <label htmlFor={ id }>Databricks Workspace</label> 

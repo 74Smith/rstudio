@@ -10,12 +10,14 @@ import './Credentials.css';
 export interface SnowflakeControlProps {
   accountId?: string
   snowflake?: Snowflake
+  show?: boolean
   onChange: (id: string, role: string, authenticated: boolean) => void
 }
 
 export function SnowflakeControl({ 
   accountId: propAccountId,
   snowflake: propSnowflake,
+  show,
   onChange 
 }: SnowflakeControlProps) {
 
@@ -106,7 +108,7 @@ export function SnowflakeControl({
     snowflake.signIn(accountId);
   };
 
-  return !accounts.length ? null :
+  return (!accounts.length && !show) ? null :
     (
       <div className="resource-limit credential-control" id="rstudio_group_snowflake_account">
         <label htmlFor={ id }>Snowflake Account</label> 

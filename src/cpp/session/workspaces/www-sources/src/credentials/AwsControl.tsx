@@ -7,12 +7,14 @@ import './Credentials.css';
 export interface AwsControlProps {
   role?: string
   aws?: AWS
+  show?: boolean
   onChange: (role: string) => void
 }
 
 export function AwsControl({ 
   role: propRole,
   aws: propAws,
+  show,
   onChange 
 }: AwsControlProps) {
 
@@ -57,7 +59,7 @@ export function AwsControl({
     return;
   };
 
-  return !roles.length ? null :
+  return (!roles.length && !show) ? null :
     (
       <div className="resource-limit credential-control" id="rstudio_group_aws_role">
         <label htmlFor={ id }>AWS Role</label> 
