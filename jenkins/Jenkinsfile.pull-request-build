@@ -173,7 +173,7 @@ pipeline {
                       dir ("package/linux/build-${FLAVOR}-${type}/src/cpp") {
                         script {
                           // attempt to run cpp unit tests
-                          utils.runCheckCmd("./rstudio-tests", "C++ Unit Tests", STAGE_NODE_URL)
+                          utils.runCheckCmd("./rstudio-tests", "C++ Unit Tests", STAGE_NODE_URL, true)
                         }
                       }
                     }

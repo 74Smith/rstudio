@@ -329,6 +329,11 @@ def rebuildCheck() {
   }
 }
 
+def prApiUrl() {
+  ownerAndRepo = env.GIT_URL.replaceAll('^https://github.com[/:]', '').replaceAll('.git$', '')
+  return "https://api.github.com/repos/${ownerAndRepo}/check-runs"
+}
+
 checks = [:]
 
 /**
@@ -345,7 +350,7 @@ checks = [:]
   *    summary: The summary of the check (optional, default: '')
   *    details: The details of the check (optional, default: '')
  */
-boolean postReviewCheck(Map args) {
+synchronized boolean postReviewCheck(Map args) {
   if (!env.GIT_BRANCH) { return false }
   if (!env.GIT_BRANCH.startsWith('PR-')) { return false }
 
@@ -379,10 +384,6 @@ boolean postReviewCheck(Map args) {
     check.details = args.details
   }
 
-  pullId = env.GIT_BRANCH.replaceAll("^PR-", "")
-  ownerAndRepo = env.GIT_URL.replaceAll('^https://github.com[/:]', '').replaceAll('.git$', '')
-  prApiUrl = "https://api.github.com/repos/${ownerAndRepo}/check-runs"
-
   text = check.details.trim()
     .replaceAll('^"', '')
     .replaceAll('"$', '')
@@ -415,20 +416,18 @@ boolean postReviewCheck(Map args) {
       statusField = 'conclusion'
       break
   }
-  payloadDict = [
+  def payloadDict = [
     "${statusField}": check.status,
     "output": output,
     "name": check.name,
     "head_sha": GIT_COMMIT
   ]
-  payload = writeJSON(json: payloadDict, returnText: true)
-  writeJSON(json: payloadDict, file: "${check.name}.json")
+  def payload = writeJSON(json: payloadDict, returnText: true)
 
   // archive the file
-  archiveArtifacts "${check.name}.json"
-
+  sh "echo Sending check for ${check.title} with payload ${payload}"
   def response = httpRequest(
-    url: prApiUrl,
+    url: prApiUrl(),
     httpMode: 'POST',
     requestBody: payload,
     customHeaders: [
@@ -440,6 +439,8 @@ boolean postReviewCheck(Map args) {
 
   if (response.status == 201) {
     checks[title] = check
+    responseContent = readJSON(text: response.content)
+    checks[title].id = responseContent.id
     return true
   } else {
     echo "Failed to post review check: ${response.status} ${response.content}"
@@ -457,6 +458,24 @@ def finishReviewChecks(String buildResult) {
       ])
     }
     else {
+      response = httpRequest(
+        url: "${prApiUrl()}/${check.id}",
+        httpMode: 'GET',
+        customHeaders: [
+          [name: "Authorization", value: 'token ' + GITHUB_LOGIN_PSW, maskValue: true],
+          [name: 'X-GitHub-Api-Version', value: '2022-11-28'],
+          [name: 'Accept', value: 'application/vnd.github+json'],
+        ]
+      )
+
+      if (response.status != 200) {
+        echo "Failed to get check status: ${response.status} ${response.content}"
+        continue
+      }
+
+      checkResponse = readJSON(text: response.content)
+      check.status = checkResponse.status
+
       if (check.status == 'in_progress') {
         postReviewCheck([
           title: check.title,
