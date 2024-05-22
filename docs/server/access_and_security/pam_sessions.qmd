@@ -65,7 +65,7 @@ auth-pam-sessions-enabled=0
 
 Although you may disable PAM sessions completely with this setting, in most cases we recommend using a [custom, slimmed-down PAM profile](#using-a-custom-profile) instead. If you are not certain, please contact [Posit support](https://support.posit.co/hc/en-us).
 
-::: {.callout-warning}
+::: {.callout-important}
 When using SSSD to automatically provision local system accounts using LDAP or Active Directory, Workbench relies on PAM sessions configured with [`pam_mkhomedir`](https://linux.die.net/man/8/pam_mkhomedir) (or equivalent) to create the home directories of users that have never logged in to the server. Entirely disabling PAM sessions in this scenario may cause permission errors when starting sessions.
 :::
 
@@ -94,30 +94,33 @@ If you need additional PAM session behavior specific to Posit Workbench sessions
 auth-pam-sessions-profile=rstudio-session
 ```
 
-Below is an example of what the custom profile might contain to enable a few common features of PAM sessions (this is based on a modified version of the default `su` profile on Ubuntu):
+The example below:
 
-```{.ini filename="/etc/pam.d/rstudio-session"}
-# This allows root to su without passwords (this is required)
-auth       sufficient pam_rootok.so
+- Is an example of what the custom profile might contain to enable a few common features of PAM sessions. 
+- Is based on a modified version of the default `su` profile on *Ubuntu*.
 
-# This module parses environment configuration file(s)
-# and also allows you to use an extended config
-# file /etc/security/pam_env.conf.
-# parsing /etc/environment needs "readenv=1"
-session    required   pam_env.so readenv=1
+  ```{.ini filename="/etc/pam.d/rstudio-session"}
+  # This allows root to su without passwords (this is required)
+  auth       sufficient pam_rootok.so
 
-# Locale variables are also kept into /etc/default/locale in etch
-# reading this file *in addition to /etc/environment* does not hurt
-session    required   pam_env.so readenv=1 envfile=/etc/default/locale
+  # This module parses environment configuration file(s)
+  # and also allows you to use an extended config
+  # file /etc/security/pam_env.conf.
+  # parsing /etc/environment needs "readenv=1"
+  session    required   pam_env.so readenv=1
 
-# Enforces user limits defined in /etc/security/limits.conf
-session    required   pam_limits.so
+  # Locale variables are also kept into /etc/default/locale in etch
+  # reading this file *in addition to /etc/environment* does not hurt
+  session    required   pam_env.so readenv=1 envfile=/etc/default/locale
 
-# The standard Unix authentication modules
-@include common-auth
-@include common-account
-@include common-session
-```
+  # Enforces user limits defined in /etc/security/limits.conf
+  session    required   pam_limits.so
+
+  # The standard Unix authentication modules
+  @include common-auth
+  @include common-account
+  @include common-session
+  ```
 
 ::: {.callout-important}
 The order of directives matter. `auth sufficient pam_rootok.so` ends the processing of auth-type modules, so you will want this directive to be placed (1) before other modules that require a password; but (2) after other auth-type modules you want to run regardless.
@@ -246,7 +249,7 @@ To force Workbench to close PAM sessions you can use the `auth-pam-sessions-clos
 auth-pam-sessions-close=1
 ```
 
-::: {.callout-warning}
+::: {.callout-important}
 IDE sessions do not respect this setting when the Job Launcher is enabled. Only the user's home page closes its PAM session.
 :::
 
