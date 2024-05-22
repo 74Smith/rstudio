@@ -73,7 +73,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       if (typeof spec.resource_profile === 'string') {
         setProfileName(spec.resource_profile);
       }
-    };;
+    };
 
     launcherClient.on('info-updated', onInfoUpdated);
     launcherClient.on('spec-updated', onSpecUpdated);
