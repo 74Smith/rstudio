@@ -215,7 +215,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     this.baseSpec = spec;
     this.spec = { ...this.spec, ...spec };
     this.customName = false;
-
+    
     if (workbenches?.length) { this.workbenches = workbenches; }
     if (defaultNames?.length) { this.defaultNames = defaultNames; }
     if (project) {
@@ -265,7 +265,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       ...this.spec,
       cluster: clusterName,
       placement_constraints: [],
-      resource_limits: []
+      resource_limits: [],
+      container_image: ''
     };
 
     const cluster = this.getCluster(clusterName);
@@ -741,6 +742,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
     if (typeof this.spec.snowflake_account === 'string') {
       this.snowflake.setDefaultCredential(this.spec.snowflake_account);
+    }
+
+    if (spec.container_image) {
+      this.setLastUsedImage(this.spec.cluster, this.spec.container_image);
     }
 
     try {

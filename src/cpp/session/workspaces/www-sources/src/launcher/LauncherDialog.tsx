@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
@@ -215,25 +215,25 @@ export function LauncherDialog({
             <Show when={ [ VSCode, RStudio ].includes(workbench || '') }>
               <AwsControl
                 aws={ launcherClient.aws }
-                onChange={ role => { 
+                onChange={ useCallback(role => { 
                   launcherClient.updateLaunchSpec({ aws_role: role });
-                } }
+                }, [ launcherClient ]) }
                 role={ 'aws_role' in spec ? (spec.aws_role || '') : undefined }
               />
               <DatabricksControl 
                 databricks={ launcherClient.databricks }
-                onChange={ (url, authenticated) => { 
+                onChange={ useCallback((url, authenticated) => { 
                   launcherClient.updateSessionPrereqs({ databricks: authenticated }); 
                   launcherClient.updateLaunchSpec({ databricks_instance: url });
-                } }
+                }, [ launcherClient ]) }
                 instanceUrl={ 'databricks_instance' in spec ? (spec.databricks_instance || '') : undefined }
               />
               <SnowflakeControl
                 snowflake={ launcherClient.snowflake }
-                onChange={ (id, role, authenticated) => { 
+                onChange={ useCallback((id, role, authenticated) => { 
                   launcherClient.updateSessionPrereqs({ snowflake: authenticated }); 
                   launcherClient.updateLaunchSpec({ snowflake_account: id, snowflake_role: role });
-                } }
+                }, [ launcherClient ]) }
                 accountId={ 'snowflake_account' in spec ? (spec.snowflake_account || '') : undefined }
               />
             </Show>

@@ -36,6 +36,13 @@ export function DatabricksControl({
   }, [ instances, instanceUrl ]);
 
   useEffect(() => {
+    if (!instances.length) { return; }
+    const instance = instances.find(instance => instance.url === instanceUrl);
+    if (!instance) { return; }
+    onChange(instanceUrl, instance.authenticated);
+  }, [ instances, instanceUrl, onChange ]);
+
+  useEffect(() => {
     setPending(databricks.pendingSignIns.has(instanceUrl));
   }, [ instanceUrl, databricks ]);
 

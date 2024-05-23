@@ -14,12 +14,12 @@
  */
 
 import '@testing-library/jest-dom';
+import React from 'react';
 import { promises as fsp } from 'fs';
 import path from 'path';
 import { OfflineModel } from '../client/HomepageClient';
 import { IModel } from '../client/Interface';
 import loadTestModels from '../client/TestModelLoader';
-import React from 'react';
 import { RenderResult, act, render } from '@testing-library/react';
 import { LauncherDialog, LauncherDialogProps } from './LauncherDialog';
 import userEvent from '@testing-library/user-event';
@@ -65,10 +65,7 @@ async function testModal(defaultParams: Partial<LauncherDialogProps>, info: Info
     return copiedInfo;
   };
 
-  const loadedInfo = new Deferred<boolean>();
-  params.launcherClient.on('info-updated', () => {
-    loadedInfo.resolve(true);
-  });
+  const loadedInfo = params.launcherClient.waitFor('info-updated');
 
   let output: RenderResult | undefined;
   await act(async () => {
@@ -264,11 +261,7 @@ test('launcher switches images after user has manually changed name', async () =
   if (!nameField) { throw Error('no session name input field found'); }
 
   await act(async () => {
-    const onSpec = new Deferred<LaunchSpec>();
-    const off = launcherClient.on('spec-updated', spec => { 
-      off();
-      onSpec.resolve(spec); 
-    });
+    const onSpec = launcherClient.waitFor('spec-updated');
     launcherClient.setName('Custom Name');
     await onSpec;
   });
@@ -277,13 +270,9 @@ test('launcher switches images after user has manually changed name', async () =
     const workbenchButton = workbenchSelector.children[c] as HTMLDivElement;
     let workbenchValue = '';
     await act(async () => {
-      const setWorkbench = new Deferred<string>();
-      const off = launcherClient.on('set-workbench', workbench => { 
-        off();
-        setWorkbench.resolve(workbench); 
-      });
+      const setWorkbench = launcherClient.waitFor('set-workbench');
       userEvent.click(workbenchButton);
-      workbenchValue = await setWorkbench;
+      workbenchValue = (await setWorkbench)[0];
     });
     const imageField = document.querySelector('#rstudio_label_image') as HTMLElement;
 
@@ -328,13 +317,9 @@ test('launcher switches images and auto-generates names', async () => {
     const workbenchButton = workbenchSelector.children[c] as HTMLDivElement;
     let workbenchValue = '';
     await act(async () => {
-      const setWorkbench = new Deferred<string>();
-      const off = launcherClient.on('set-workbench', workbench => { 
-        off();
-        setWorkbench.resolve(workbench); 
-      });
+      const setWorkbench = launcherClient.waitFor('set-workbench');
       userEvent.click(workbenchButton);
-      workbenchValue = await setWorkbench;
+      workbenchValue = (await setWorkbench)[0];
     });
     const imageField = document.querySelector('#rstudio_label_image') as HTMLElement;
 
@@ -437,11 +422,7 @@ test('the Cluster widget is visible only when multiple Launcher clusters are ava
   // But only one cluster is available for VS Code, so the cluster dialog
   // should be hidden.
   await act(async () => {
-    const setWorkbench = new Deferred<string>();
-    const off = launcherClient.on('set-workbench', workbench => { 
-      off();
-      setWorkbench.resolve(workbench); 
-    });
+    const setWorkbench = launcherClient.waitFor('set-workbench'); 
     userEvent.click(workbenchSelector.children[3] as HTMLDivElement);
     await setWorkbench;
   });
@@ -783,14 +764,6 @@ const databricksInstances = () => ([
     url: 'https://example2.cloud.databricks.com',
     authenticated: false,
     oauth_client: new SucceedingOAuthClient()
-  }
-]);
-const snowflakeAccounts = () => ([
-  {
-    accountId: 'a',
-    role: 'role:session',
-    display_name: 'Snowflake Account A',
-    authenticated: false
   }
 ]);
 

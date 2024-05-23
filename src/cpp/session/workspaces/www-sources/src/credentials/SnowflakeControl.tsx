@@ -36,6 +36,13 @@ export function SnowflakeControl({
   }, [ accounts, accountId ]);
 
   useEffect(() => {
+    if (!accounts.length) { return; }
+    const account = accounts.find(account => account.accountId === accountId);
+    if (!account) { return; }
+    onChange(accountId, account.role, account.authenticated);
+  }, [ accounts, accountId, onChange ]);
+
+  useEffect(() => {
     setPending(snowflake.pendingSignIns.has(accountId));
   }, [ accountId, snowflake ]);
 
