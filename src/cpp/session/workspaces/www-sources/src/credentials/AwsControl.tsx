@@ -16,7 +16,7 @@ export function AwsControl({
   onChange 
 }: AwsControlProps) {
 
-  const id = 'rstudio_label_aws';
+  const id = 'rstudio_label_aws_role';
 
   const [ aws ] = useState(propAws || new AWS());
 

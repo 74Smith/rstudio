@@ -1,8 +1,9 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { LauncherContext } from './LauncherProvider';
+import { Show } from '../comps/Show';
 
 export interface QueueSelectionProps {
-  queue: string
+  queue?: string
   defaultQueue?: string
   queues: string[]
   disabled?: boolean
@@ -48,11 +49,14 @@ export function QueueSelection({
   return (
     <>
       <label htmlFor={ id }>Queue</label> 
-      { !!disabled ?
-        <div className="input disabled">
-          { queue }
-        </div>
-        :
+      <Show 
+        when={ queues.length && !disabled }
+        fallback={ 
+          <select disabled id={ id } className="input disabled" value={ queue }>
+            <option value={ queue }>{ queue }</option>
+          </select>
+        }
+      >
         <div className="flex center">
           <select
             id={ id }
@@ -69,7 +73,7 @@ export function QueueSelection({
             }
           </select>
         </div>
-      }
+      </Show>
     </>
   );
 }

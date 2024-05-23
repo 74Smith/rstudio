@@ -66,7 +66,7 @@ export interface Cluster {
    supportsContainers: boolean; 
    defaultImage: string;
    allowUnknownImages: boolean;
-   resourceProfiles: ResourceProfile[];
+   resourceProfiles?: ResourceProfile[];
    workbenches: Record<string, WorkbenchInfo>;
 }
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Databricks } from './Databricks';
 import { DatabricksInstance } from '../launcher/LauncherModel';
 import { prettifyName } from '../client/Formatter';
+import { Show } from '../comps/Show';
 
 import './Credentials.css';
 
@@ -18,7 +19,7 @@ export function DatabricksControl({
   onChange 
 }: DatabricksControlProps) {
 
-  const id = 'rstudio_label_databricks';
+  const id = 'rstudio_label_databricks_workspace';
 
   const [ databricks ] = useState(propDatabricks || new Databricks());
 
@@ -35,6 +36,13 @@ export function DatabricksControl({
   }, [ instances, instanceUrl ]);
 
   useEffect(() => {
+    if (!instances.length) { return; }
+    const instance = instances.find(instance => instance.url === instanceUrl);
+    if (!instance) { return; }
+    onChange(instanceUrl, instance.authenticated);
+  }, [ instances, instanceUrl, onChange ]);
+
+  useEffect(() => {
     setPending(databricks.pendingSignIns.has(instanceUrl));
   }, [ instanceUrl, databricks ]);
 
@@ -44,8 +52,10 @@ export function DatabricksControl({
   }, [ propInstanceUrl ]);
 
   useEffect(() => {
-    const onEndSignIn = () => {
+    const onEndSignIn = (instance: DatabricksInstance, authenticated?: boolean) => {
       setPending(databricks.pendingSignIns.has(instanceUrl));
+      if (typeof authenticated === 'undefined') { return; }
+      onChange(instance.url, authenticated);
     };
 
     databricks.on('end-sign-in', onEndSignIn);
@@ -53,7 +63,7 @@ export function DatabricksControl({
     return () => {
       databricks.off('end-sign-in', onEndSignIn);
     };
-  }, [ databricks, instanceUrl ]);
+  }, [ databricks, instanceUrl, onChange ]);
 
   useEffect(() => {
     const onError = (error: string) => {
@@ -109,7 +119,7 @@ export function DatabricksControl({
           >
             { instances.map(instance => 
               <option key={ instance.url } value={ instance.url }>
-                { prettifyName(instance.display_name || instance.name) }
+                { `${prettifyName(instance.display_name || instance.name)} (${instance.url})` }
               </option>
             ) }
             <option value="">None</option>
@@ -123,11 +133,11 @@ export function DatabricksControl({
             { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
           </button>
         </div>
-        { !!error &&
+        <Show when={ error }>
           <div className="decoration error">
             { error }
           </div>
-        }
+        </Show>
       </div>
     );
 }

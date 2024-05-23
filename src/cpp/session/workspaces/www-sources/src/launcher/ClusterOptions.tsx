@@ -5,6 +5,7 @@ import { PlacementConstraintField } from './PlacementConstraint';
 import { ImageSelection } from './ImageSelection';
 import { QueueSelection } from './QueueSelection';
 import { LauncherContext } from './LauncherProvider';
+import { Show } from '../comps/Show';
 
 export interface ClusterOptionsProps {
   clusterName: string
@@ -17,10 +18,10 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   const [ cluster, setCluster ] = useState<Cluster | undefined>((launcherClient.info?.clusters || []).find(cluster => cluster.name === clusterName));
   const [ isCustom, setIsCustom ] = useState(false);
   const [ profileName, setProfileName ] = useState('');
-  const [ image, setImage ] = useState(launcherClient.spec.container_image);
 
   const profile = useMemo(() => {
-    return launcherClient.getProfile(profileName);
+    const result = launcherClient.getProfile(profileName);
+    return result;
   }, [ launcherClient, profileName ]);
 
   const hasOptions = useMemo(() => {
@@ -31,17 +32,17 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
 
   const profileSelectionVisible = useMemo(() => {
     if (!cluster) { return false; }
-    if (!cluster.resourceProfiles.length) { return false; }
+    if (!cluster.resourceProfiles?.length) { return false; }
     if (cluster.resourceProfiles.length === 1 && 
         cluster.resourceProfiles[0].name === 'custom') { return false; }        
     return true;
   }, [ cluster ]);
 
-  const placementConstraints = useMemo<[ string, string[] ][]>(() => {
+  const placementConstraints = useMemo<[ string, (string | undefined)[] ][]>(() => {
     if (!cluster) { return []; }
-    const result = Array.from(launcherClient.getPlacementConstraints(cluster).entries());
+    const result = Array.from(launcherClient.getPlacementConstraints(cluster, profileName).entries());
     return result;
-  }, [ cluster, launcherClient ]);
+  }, [ cluster, launcherClient, profileName ]);
 
   const showQueues = useMemo(() => {
     if (!cluster) { return false; }
@@ -72,9 +73,6 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
       if (typeof spec.resource_profile === 'string') {
         setProfileName(spec.resource_profile);
       }
-      if (typeof spec.container_image === 'string') {
-        setImage(spec.container_image);
-      }
     };
 
     launcherClient.on('info-updated', onInfoUpdated);
@@ -89,10 +87,10 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   }, [ launcherClient, clusterName ]);
 
   return (!cluster || !hasOptions) ? null : (
-    <fieldset>
+    <fieldset id="rstudio_label_cluster_options">
       <legend className="options">Cluster Options</legend>
       <div className="fields">
-        { profileSelectionVisible && 
+        <Show when={ profileSelectionVisible }>
           <div className="resource-limit full-width">
             <label htmlFor="rstudio_label_resource_profile">Resource Profile</label>
             <select 
@@ -100,7 +98,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
               onInput={ evt => { launcherClient.setProfile(evt.currentTarget.value); } }
               value={ profileName }
             >
-              { cluster.resourceProfiles.map(profile => (
+              { (cluster.resourceProfiles || []).map(profile => (
                 <option 
                   disabled={ !(profile.valid ?? true) }
                   key={ profile.name } 
@@ -111,34 +109,36 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
               )) }
             </select>
           </div>
-        }
+        </Show>
         { 
           cluster.resourceLimits.map(limit => 
-          // skip these two for some reason
-            (limit.type == 'CPU Request' || limit.type == 'Memory Request') ? 
-              null :
-              <div key={ limit.type } className="resource-limit">
+            <Show 
+              key={ limit.type } 
+              when={ ![ 'CPU Request', 'Memory Request' ].includes(limit.type) }
+            >
+              <div className="resource-limit">
                 <ResourceLimitField 
                   { ...limit } 
                   { ...launcherClient.getResourceLimit(limit.type) } 
                   disabled={ !isCustom }
                 />
               </div>
+            </Show>
           )
         }
-        { 
-          !!placementConstraints.length &&
-          placementConstraints.map(([ name, values ]) =>
+        <Show when={ cluster.placementConstraints.length }>
+          { placementConstraints.map(([ name, values ]) =>
             <div key={ name } className="resource-limit">
               <PlacementConstraintField 
+                { ...launcherClient.getPlacementConstraint(name) } 
                 name={ name } 
                 values={ values } 
-                { ...launcherClient.getPlacementConstraint(name) } 
                 disabled={ !isCustom && !!profile?.placementConstraints?.find(pc => pc.name === name) } 
               />
             </div>
-          ) }
-        { showQueues &&
+          ) } 
+        </Show>
+        <Show when={ showQueues }>
           <div className="resource-limit full-width">
             <QueueSelection
               queue={ launcherClient.spec.queues[0] }
@@ -147,17 +147,12 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
               disabled={ !isCustom && !!profile?.queue }
             />
           </div>
-        }
-        { showImage &&
+        </Show>
+        <Show when={ showImage }>
           <div className="resource-limit full-width">
-            <ImageSelection 
-              image={ image } 
-              defaultImage={ cluster.defaultImage }
-              images={ launcherClient.getAvailableImages(cluster) }
-              allowUnknownImages={ cluster.allowUnknownImages }
-            />
+            <ImageSelection cluster={ cluster } />
           </div>
-        }
+        </Show>
       </div>
     </fieldset>
 
