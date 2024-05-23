@@ -307,7 +307,26 @@ std::vector<core::r_util::RVersion> readRVersions(r_util::SessionLaunchProfile& 
    // serving from the cache file
    LOG_INFO_MESSAGE("Scanning container for R versions...");
 
-   RVersionsScanner scanner;
+   // Respect the modules-bin-path server setting when scanning versions or fall
+   // back to the .bashrc default. We need to use a non-empty value here
+   // otherwise any R versions with an associated module will be skipped.
+   //
+   // Of course it's nuts to use environment modules in a container, but some
+   // HPC environments may wish to mix modules and Singularity containers.
+   std::string modulesBinPath = "~/.bashrc";
+   for (const auto& env : profile.config.environment)
+   {
+      if (env.first != "RSTUDIO_R_MODULE_SCRIPT")
+         continue;
+
+      if (FilePath(env.second).exists())
+         modulesBinPath = env.second;
+
+      break;
+   }
+
+   RVersionsScanner scanner(true, "", "", "", r_util::RVersion(), {},
+                            modulesBinPath);
    versions = scanner.getRVersions();
 
    LOG_INFO_MESSAGE("Found " +
