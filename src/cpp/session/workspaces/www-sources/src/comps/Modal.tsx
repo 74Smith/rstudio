@@ -87,8 +87,8 @@ async function pushLayer(layer: HTMLDivElement) {
       { offset: 0.9, ...to },
       { offset: 1, ...to }
     ], { easing, duration: 200, fill: 'forwards' });
-    if (!anim) { return; }
     await anim.finished;
+    if (!anim) { return; }
     anim.commitStyles();
     anim.cancel();
   }

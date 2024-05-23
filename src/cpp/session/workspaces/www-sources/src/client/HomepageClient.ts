@@ -959,7 +959,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
    * Launches a new session. Note that the session ID must already be allocated.
    */
   public async launchSession(
-    newSession: INewSession,
+    session: INewSession,
     params: LaunchSpec,
     username: string,
     workbench: string,
@@ -970,12 +970,12 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
   ) {
 
     const timestamp = new Date().getTime();
-    const existingSession = this.displayModel?.model?.sessions?.find?.(session => session.id === newSession.id);
+    const existingSession = this.displayModel?.model?.sessions?.find?.(ses => ses.id === session.id);
 
-    this.lastUserActions.set(newSession.id, {
+    this.lastUserActions.set(session.id, {
       name: existingSession?.workbench === RStudio ? 'resume' : 'launch',
       sessionName: params.name,
-      sessionId: newSession.id,
+      sessionId: session.id,
       timestamp 
     });
     this.fire('set-user-actions', this.lastUserActions);
@@ -995,7 +995,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
     const requestBody = JSON.stringify({
       kwparams: {
         launch_parameters: params,
-        session_url: newSession.url,
+        session_url: session.url,
         username: username
       },
       method: 'launch_session'
@@ -1026,7 +1026,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       this.forceNav = forceNav;
       this.setAutoJoin(autoJoin);
       if (autoJoin) {
-        this.setPendingAutoJoin(newSession);
+        this.setPendingAutoJoin(session);
       }
 
       // If launching an R session, we need to inform the IDE that we were launched via the launcher
@@ -1035,7 +1035,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
       }
 
       if (notify) {
-        this.sessionsNeedingNotifications.add(newSession.id);
+        this.sessionsNeedingNotifications.add(session.id);
       }
 
       this.reloadModelNow();
@@ -1044,7 +1044,7 @@ export default class HomepageClient extends Evt<HomepageClientEvents> {
 
     // launched failed
     if (deleteSessionOnFailure) {
-      this.deleteSessionDir(newSession.id);
+      this.deleteSessionDir(session.id);
     }
 
     // notify user of failure

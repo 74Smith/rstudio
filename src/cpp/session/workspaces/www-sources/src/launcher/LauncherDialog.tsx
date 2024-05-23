@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
-import LauncherClient from './LauncherClient';
+import LauncherClient, { Session } from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
 import { RStudio, VSCode, Workbenches } from '../client/Workbenches';
 import HomepageClient from '../client/HomepageClient';
@@ -24,7 +24,7 @@ export interface LauncherDialogProps extends IModalProps {
   defaultNames?: string[]
   workbenches?: string[]
   workbench?: string
-  launchSpec?: LaunchSpec
+  session?: Session
 }
 
 export function LauncherDialog({ 
@@ -34,7 +34,7 @@ export function LauncherDialog({
   workbenches: propWorkbenches,
   workbench: propWorkbench,
   defaultNames,
-  launchSpec,
+  session,
   ...modalProps 
 }: LauncherDialogProps) {
 
@@ -47,7 +47,7 @@ export function LauncherDialog({
   const [ notify, setNotify ] = useState(false);
 
   const [ workbench, setWorkbench ] = useState<typeof Workbenches[number] | undefined>(launcherClient.workbench);
-  const [ spec, setSpec ] = useState(launchSpec || { ...launcherClient.spec });
+  const [ spec, setSpec ] = useState(session?.launch_parameters || { ...launcherClient.spec });
 
   const [ fatal, setFatal ] = useState('');
 
@@ -133,9 +133,9 @@ export function LauncherDialog({
       workbench: propWorkbench,
       workbenches: propWorkbenches,
       defaultNames,
-      spec: launchSpec
+      session: session
     });
-  }, [ defaultNames, launcherClient, project, propWorkbenches, propWorkbench, launchSpec ]);
+  }, [ defaultNames, launcherClient, project, propWorkbenches, propWorkbench, session ]);
 
   const onSelectActiveWorkbench = (workbench: string) => {
     launcherClient.setWorkbench(workbench);
