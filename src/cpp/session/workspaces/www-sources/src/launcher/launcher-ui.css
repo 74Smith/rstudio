@@ -53,10 +53,11 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(30ch, 1fr));
   row-gap: 0.5em;
+  column-gap: 1em;
 }
 
 .launcher-ui .resource-limit :is(input, select, .input) {
-  width: 30ch;
+  width: 100%;
 }
 
 .launcher-ui .resource-limit  {
