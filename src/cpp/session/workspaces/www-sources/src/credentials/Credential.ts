@@ -119,6 +119,7 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
       }
 
       this.credentials.splice(instanceIndex, 1, Object.assign({}, instance, { authenticated }));
+      //  Set the credentials property to it's own value so react notices the change
       this.credentials = [ ...this.credentials ];
       this.pendingSignIns.delete(targetCredential);
       this.fire('end-sign-in', instance, authenticated);

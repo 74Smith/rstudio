@@ -1,3 +1,4 @@
+// Used to store a deferred result in a Map or other data structure
 export class Deferred<T, E = unknown> implements PromiseLike<T> {
   fulfilled = false
   current?: T
