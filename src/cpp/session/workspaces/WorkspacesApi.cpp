@@ -770,7 +770,7 @@ void clearInvalidSessions()
          {
             for (boost::shared_ptr<r_util::ActiveSession> session : s_invalidSessions)
             {
-               if (!session->validate(options().userHomePath(), options().allowProjectSharing()))
+               if (!session->validate())
                {
                   Error error = session->destroy();
                   if (error)
@@ -798,7 +798,7 @@ std::vector<boost::shared_ptr<r_util::ActiveSession>> getActiveSessionList()
       LOG_ERROR(error);
    else
    {
-      sessions = sessionsObj->list(options().userHomePath(), options().allowProjectSharing(), true, &invalidSessions);
+      sessions = sessionsObj->list(true, &invalidSessions);
       cullInvalidSessions(invalidSessions);
    }
    return sessions;
@@ -818,10 +818,8 @@ json::Array getActiveSessions(const std::string& hostPageUrl)
    json::Array result = session::workspaces::getActiveSessions(
             options().sessionUseFileStorage(),
             user,
-            options().userHomePath(),
             options().userScratchPath(),
             options().sharedStoragePath(),
-            options().allowProjectSharing(),
             r_util::RpcActiveSessionsStorage::getDefaultRpcFunc(),
             hostPageUrl,
             &invalidSessions);
