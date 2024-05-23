@@ -13,6 +13,8 @@
  *
  */
 
+import { LaunchSpec, PlacementConstraint, ResourceLimit } from 'launcher/LauncherModel';
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 // perform an interface merge with the existing Window interface

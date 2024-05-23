@@ -13,99 +13,132 @@
  *
  */
 
-import { IRecentProject, ISession } from './client/Interface';
+import { INewSession, IRecentProject, ISession } from './client/Interface';
 import React from 'react';
 import CSSLoader from './CSSLoader';
 import DisplayModel from './client/DisplayModel';
-import LaunchModal from './launcher/LaunchModal';
 import HomepageClient from './client/HomepageClient';
-import { Alerts, error as alertError } from './alerts/Alerts';
+import { Alerts } from './alerts/Alerts';
+import { LauncherDialog, LauncherDialogProps } from './launcher/LauncherDialog';
+import { RStudio } from './client/Workbenches';
 
 interface IRdpLaunchProps {
    display: DisplayModel;
-   remote: HomepageClient;
+   client: HomepageClient;
 }
 
-function onError(error: string) {
-  alertError('Warning', error);
+interface IRdpLaunchState {
+   launcherDialogProps: LauncherDialogProps;
 }
 
-export default class RdpLaunch extends React.Component<IRdpLaunchProps> {
-   private launchModal: React.RefObject<LaunchModal>;
-   private csrf: React.RefObject<HTMLInputElement>;
-   private sessionId: string | null;
+export default class RdpLaunch extends React.Component<IRdpLaunchProps, IRdpLaunchState> {
+  private csrf: React.RefObject<HTMLInputElement>;
+  private sessionId: string | null;
 
-   constructor(props: IRdpLaunchProps) {
-     super(props);
+  constructor(props: IRdpLaunchProps) {
+    super(props);
 
-     this.csrf = React.createRef<HTMLInputElement>();
-     this.launchModal = React.createRef<LaunchModal>();
+    this.csrf = React.createRef<HTMLInputElement>();
 
-     const params = new URLSearchParams(window.location.search);
-     this.sessionId = params.get('sessionId');
-   }
+    const params = new URLSearchParams(window.location.search);
+    this.sessionId = params.get('sessionId');
 
-   public render() {
-     return (
-       <div id="main">
-         <CSSLoader />
-         <LaunchModal
-           remote={ this.props.remote }
-           display={ this.props.display }
-           forceNav
-           hideCancel
-           onError={ onError }
-           ref={ this.launchModal }
-         />
-         <Alerts />
-       </div>
-     );
-   }
+    this.state = {
+      launcherDialogProps: { 
+        title: 'New Session',
+        remote: props.client,
+        onDismiss: () => {
+          this.setState({ launcherDialogProps: { 
+            ...this.state.launcherDialogProps,
+            visible: false 
+          } });
+        }
+      }
+    };
+  }
 
-   public onCancel() {
-     window.close();
-   }
+  public render() {
+    return (
+      <div id="main">
+        <CSSLoader />
+        <LauncherDialog remote={ this.props.client }/>
+        <Alerts />
+      </div>
+    );
+  }
 
-   public componentDidMount() {
-     if (this.launchModal.current) {
-       if (this.sessionId) {
-         const session = this.props.display.model.sessions.find(s => s.id === this.sessionId);
-         if (session) {
-           this.resumeSession(session);
-         } else {
-           this.launchEmptySession();
-         }
-       } else {
-         this.launchEmptySession();
-       }
-     }
+  public onCancel() {
+    window.close();
+  }
 
-     if (this.csrf.current !== null) {
-       this.csrf.current.value = this.props.remote.getCsrfToken();
-     }
-   }
+  public componentDidMount() {
+    if (this.sessionId) {
+      const session = this.props.display.model.sessions.find(s => s.id === this.sessionId);
+      if (session) {
+        this.resumeSession(session);
+      } else {
+        this.launchEmptySession();
+      }
+    } else {
+      this.launchEmptySession();
+    }
+    if (this.csrf.current !== null) {
+      this.csrf.current.value = this.props.client.getCsrfToken();
+    }
+  }
 
-   public launchEmptySession() {
-     this.launchProjectSession(null);
-   }
+  public launchEmptySession() {
+    this.launchProjectSession(null);
+  }
 
-   public resumeSession(session: ISession) {
-     if (this.launchModal.current) {
-       this.launchModal.current.resumeSession(session);
-     }
-   }
+  public resumeSession(session: ISession) {
+    this.setState({ launcherDialogProps: {
+      ...this.state.launcherDialogProps,
+      title: `Resume ${session.display_name}`,
+      workbenches: [ session.workbench ],
+      workbench: session.workbench,
+      defaultNames: [ session.display_name ],
+      visible: true 
+    } });
+    console.log(session);
+  }
 
-   private launchProjectSession(project: IRecentProject | null) {
-     const model = this.props.display.model;
+  private launchProjectSession(project: IRecentProject | null) {
+    const model = this.props.display.model;
 
-     const projectId = model.empty_project_id;
+    let projectId = model.empty_project_id;
+    let workingDir = '~';
+    if (project !== null) {
+      projectId = project.id;
+      workingDir = project.path;
+    }
 
-     if (this.launchModal.current) {
-       this.launchModal.current.launchProjectSession(
-         project,
-         this.props.display.newSessionName(projectId, model.workbenches),
-         model.workbenches
-       );
-     }
-   }
+    if (model.launcher_sessions) {
+      // We're using the launcher, so open the dialog
+      const workbenches = project ? (project.workbenches || [ RStudio ]) : model.workbenches;
+      const defaultNames = this.props.display.newSessionName(projectId, workbenches);
+      this.setState({
+        launcherDialogProps: { 
+          ...this.state.launcherDialogProps,
+          title: `New${project ? ' Project ' : ' '}Session`,
+          workbenches,
+          defaultNames,
+          project: project ? project : undefined,
+          visible: true 
+        }
+      });
+    } else {
+      this.props.client.newSessionUrl(
+        {
+          launch_parameters: null,
+          project_id: projectId,
+          workbench: RStudio, // external workbench sessions require the launcher
+          working_directory: workingDir
+        },
+        (newSession: INewSession) => {
+          window.location.assign(newSession.url);
+        }
+      );
+    }
+  }
 }

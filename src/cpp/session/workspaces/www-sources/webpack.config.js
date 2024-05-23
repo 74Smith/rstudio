@@ -11,10 +11,7 @@ module.exports = (env, options) => {
   mode: 'development',
   plugins: [
     new ForkTsCheckerWebpackPlugin({
-      async: false,
-      eslint: {
-        files: "./src/**/*"
-      }
+      async: false
     }),
     // new webpack.ProgressPlugin()
     new HtmlWebpackPlugin({  // Also generate index.htm
