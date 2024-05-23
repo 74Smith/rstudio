@@ -19,7 +19,7 @@ export function SnowflakeControl({
   onChange 
 }: SnowflakeControlProps) {
 
-  const id = 'rstudio_label_snowflake';
+  const id = 'rstudio_label_snowflake_account';
 
   const [ snowflake ] = useState(propSnowflake || new Snowflake());
 
@@ -108,7 +108,7 @@ export function SnowflakeControl({
 
   return !accounts.length ? null :
     (
-      <div className="resource-limit credential-control">
+      <div className="resource-limit credential-control" id="rstudio_group_snowflake_account">
         <label htmlFor={ id }>Snowflake Account</label> 
         <div className="flex center" style={ { gap: '4px' } }>
           <select

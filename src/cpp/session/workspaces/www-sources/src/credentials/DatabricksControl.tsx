@@ -108,7 +108,7 @@ export function DatabricksControl({
 
   return !instances.length ? null :
     (
-      <div className="resource-limit credential-control">
+      <div className="resource-limit credential-control" id="rstudio_group_databricks_workspace">
         <label htmlFor={ id }>Databricks Workspace</label> 
         <div className="flex center" style={ { gap: '4px' } }>
           <select

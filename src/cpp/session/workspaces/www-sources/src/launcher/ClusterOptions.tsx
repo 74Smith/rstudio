@@ -6,6 +6,7 @@ import { ImageSelection } from './ImageSelection';
 import { QueueSelection } from './QueueSelection';
 import { LauncherContext } from './LauncherProvider';
 import { Show } from '../comps/Show';
+import { idName } from './LauncherClient';
 
 export interface ClusterOptionsProps {
   clusterName: string
@@ -116,7 +117,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
               key={ limit.type } 
               when={ ![ 'CPU Request', 'Memory Request' ].includes(limit.type) }
             >
-              <div className="resource-limit">
+              <div className="resource-limit" id={ `rstudio_group_${idName(limit.type)}` }>
                 <ResourceLimitField 
                   { ...limit } 
                   { ...launcherClient.getResourceLimit(limit.type) } 
@@ -128,7 +129,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
         }
         <Show when={ cluster.placementConstraints.length }>
           { placementConstraints.map(([ name, values ]) =>
-            <div key={ name } className="resource-limit">
+            <div key={ name } className="resource-limit" id={ `rstudio_group_${idName(name)}` }>
               <PlacementConstraintField 
                 { ...launcherClient.getPlacementConstraint(name) } 
                 name={ name } 
@@ -139,7 +140,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
           ) } 
         </Show>
         <Show when={ showQueues }>
-          <div className="resource-limit full-width">
+          <div className="resource-limit full-width" id="rstudio_group_queue">
             <QueueSelection
               queue={ launcherClient.spec.queues[0] }
               defaultQueue={ cluster.defaultQueue }
@@ -149,7 +150,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
           </div>
         </Show>
         <Show when={ showImage }>
-          <div className="resource-limit full-width">
+          <div className="resource-limit full-width" id="rstudio_group_image">
             <ImageSelection cluster={ cluster } />
           </div>
         </Show>

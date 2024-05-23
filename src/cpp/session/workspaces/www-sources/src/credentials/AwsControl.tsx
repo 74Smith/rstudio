@@ -59,7 +59,7 @@ export function AwsControl({
 
   return !roles.length ? null :
     (
-      <div className="resource-limit credential-control">
+      <div className="resource-limit credential-control" id="rstudio_group_aws_role">
         <label htmlFor={ id }>AWS Role</label> 
         <div className="flex center" style={ { gap: '4px' } }>
           <select
