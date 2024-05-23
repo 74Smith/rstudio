@@ -22,7 +22,7 @@ Depending on the security features of the IdP, the update request may not contai
 
 If no `user_name` in the database matches the username provided by the IdP, the IdP sends a creation request to Workbench. Workbench receives the request and derives the POSIX username from the username provided by the IdP. By default, the derived POSIX username is the same as the username provided by the IdP with any domain suffix removed. See the [Provisioning](./user_provisioning.qmd#provisioning) section for more information.
 
-If the derived POSIX username matches an existing POSIX username on the system, then Workbench automatically recognizes this as a migration scenario and updates the user's information in the database with the information provided by the IdP.
+If the derived POSIX username matches an existing POSIX username on the system, then Workbench automatically recognizes this scenario and updates the user's information in the database with the information provided by the IdP.
 
 Depending on the settings in the IdP, local user passwords may also be modified.
 
