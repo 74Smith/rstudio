@@ -16,7 +16,7 @@
 cmake_minimum_required(VERSION 3.4.3)
 project(USER_SERVICE)
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/../../../CMakeGlobals.txt")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../../../cmake/globals.cmake")
 
 # defines GO and GO_PATH
 include("${CMAKE_CURRENT_LIST_DIR}/../CMakeGoTools.txt")

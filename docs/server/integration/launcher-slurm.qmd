@@ -208,7 +208,7 @@ on each Slurm compute node:
 First, select which version of Workbench to use:
 
 ``` {.bash}
-export PWB_VERSION=2024.04.0+735.pro3
+export PWB_VERSION=2024.04.1-748.pro2
 ```
 
 Then run the install commands for your OS:
@@ -220,12 +220,12 @@ Then run the install commands for your OS:
 ``` {.bash}
 sudo yum install libcurl-devel libpq openssl-devel rrdtool
 
-curl -O https://download1.rstudio.org/session/rhel9/x86_64/rsp-session-rhel9-${PWB_VERSION}$-x86_64.tar.gz
+curl -O https://download1.rstudio.org/session/rhel9/x86_64/rsp-session-rhel9-${PWB_VERSION}-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-rhel9-${PWB_VERSION}$-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-rhel9-${PWB_VERSION}-x86_64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-rhel9-${PWB_VERSION}$-x86_64.tar.gz
+rm -f ./rsp-session-rhel9-${PWB_VERSION}-x86_64.tar.gz
 ```
 
 ###### RHEL 8
@@ -233,12 +233,12 @@ rm -f ./rsp-session-rhel9-${PWB_VERSION}$-x86_64.tar.gz
 ``` {.bash}
 sudo yum install libcurl-devel libpq openssl-devel rrdtool
 
-curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-${PWB_VERSION}$-x86_64.tar.gz
+curl -O https://download1.rstudio.org/session/rhel8/x86_64/rsp-session-rhel8-${PWB_VERSION}-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-rhel8-${PWB_VERSION}$-x86-64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-rhel8-${PWB_VERSION}-x86_64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-rhel8-${PWB_VERSION}$-x86_64.tar.gz
+rm -f ./rsp-session-rhel8-${PWB_VERSION}-x86_64.tar.gz
 ```
 ## Ubuntu
 ###### Ubuntu 22
@@ -246,12 +246,12 @@ rm -f ./rsp-session-rhel8-${PWB_VERSION}$-x86_64.tar.gz
 ``` {.bash}
 sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libpq5 rrdtool
 
-curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-${PWB_VERSION}$-amd64.tar.gz
+curl -O  https://download1.rstudio.org/session/jammy/amd64/rsp-session-jammy-${PWB_VERSION}-amd64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-jammy-${PWB_VERSION}$-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-jammy-${PWB_VERSION}-amd64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-jammy-${PWB_VERSION}$-amd64.tar.gz
+rm -f ./rsp-session-jammy-${PWB_VERSION}-amd64.tar.gz
 ```
 
 ###### Ubuntu 20 / Debian 11
@@ -259,12 +259,12 @@ rm -f ./rsp-session-jammy-${PWB_VERSION}$-amd64.tar.gz
 ``` {.bash}
 sudo apt-get install curl libcurl4-gnutls-dev libssl-dev libpq5 rrdtool
 
-curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-${PWB_VERSION}$-amd64.tar.gz
+curl -O https://download1.rstudio.org/session/focal/amd64/rsp-session-focal-${PWB_VERSION}-amd64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-focal-${PWB_VERSION}$-amd64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-focal-${PWB_VERSION}-amd64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-focal-${PWB_VERSION}$-amd64.tar.gz
+rm -f ./rsp-session-focal-${PWB_VERSION}-amd64.tar.gz
 ```
 
 ## SUSE
@@ -272,12 +272,12 @@ rm -f ./rsp-session-focal-${PWB_VERSION}$-amd64.tar.gz
 
 ``` {.bash}
 zypper install curl libsqlite3-0 libpq5
-curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-${PWB_VERSION}$-x86_64.tar.gz
+curl -O https://download1.rstudio.org/session/opensuse15/x86_64/rsp-session-opensuse15-${PWB_VERSION}-x86_64.tar.gz
 sudo mkdir -p /usr/lib/rstudio-server
-sudo tar -zxvf ./rsp-session-opensuse15-${PWB_VERSION}$-x86_64.tar.gz -C /usr/lib/rstudio-server/
+sudo tar -zxvf ./rsp-session-opensuse15-${PWB_VERSION}-x86_64.tar.gz -C /usr/lib/rstudio-server/
 sudo mv /usr/lib/rstudio-server/rsp-session*/* /usr/lib/rstudio-server/
 sudo rm -rf /usr/lib/rstudio-server/rsp-session*
-rm -f ./rsp-session-opensuse15-${PWB_VERSION}$-x86_64.tar.gz
+rm -f ./rsp-session-opensuse15-${PWB_VERSION}-x86_64.tar.gz
 ```
 
 :::
@@ -316,4 +316,4 @@ reference documentation, see the [Launcher section](../job_launcher/job_launcher
 ## Troubleshooting Workbench and Slurm
 
 For additional information on troubleshooting Workbench with Launcher
-and Slurm, see the [Launcher Troubleshooting](../job_launcher/troubleshooting.qmd) section of the Workbench Admin Guide.
+and Slurm, see the [Launcher Troubleshooting](../job_launcher/troubleshooting-kubernetes.qmd) section of the Workbench Admin Guide.

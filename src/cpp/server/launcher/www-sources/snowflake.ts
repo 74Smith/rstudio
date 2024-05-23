@@ -31,8 +31,7 @@ class SnowflakeAccountControl {
       for (let account of this.accounts) {
          let option = <HTMLOptionElement> document.createElement('option');
          option.value = account.accountId;
-         option.text = account.display_name ?
-            (account.display_name + ' (' + account.accountId + ')') :
+         option.text = account.display_name ? account.display_name :
             account.accountId;
          select.add(option);
       }

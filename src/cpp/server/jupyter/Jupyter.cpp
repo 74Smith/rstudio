@@ -44,7 +44,6 @@ namespace jupyter {
 
 const std::string JupyterVersion::DEFAULT_LAB_VERSION = "3.0.0";
 const std::string JupyterVersion::DEFAULT_NOTEBOOK_VERSION = "6.2.0";
-const int MAX_NOTEBOOK_MAJOR = 6;
 
 namespace {
 
@@ -391,18 +390,6 @@ Error initialize()
                       ERROR_LOCATION);
       }
       LOG_INFO_MESSAGE("Detected Jupyter Notebook version " + version.toStr());
-      if (version.versionMajor() > MAX_NOTEBOOK_MAJOR)
-      {
-         LOG_WARNING_MESSAGE("Jupyter Notebook sessions require Jupyter Notebook 6.x, \
-but Jupyter Notebook " + version.toStr() + " was detected. To disable Jupyter Notebook \
-sessions, set notebooks-enabled=0 in jupyter.conf.");
-      }
-      else if (getExe().find("3.12") != std::string::npos)
-      {
-         LOG_INFO_MESSAGE("It looks like Jupyter Notebook sessions have been configured with \
-Python 3.12. As of the " RSTUDIO_VERSION " release, Python 3.12 was not compatible with Jupyter \
-Notebook 6. Instead, we recommend configuring JupyterLab 4 sessions.");
-      }
    }
 
    if (!isValidInstallation && (labsEnabled || nbEnabled))

@@ -155,11 +155,9 @@ Error getActiveSessions(const json::JsonRpcRequest& request,
    pResponse->setResult(session::workspaces::getActiveSessions(
       options().sessionUseFileStorage(),
       currUser,
-      module_context::userHomePath(),
       options().userScratchPath(),
       FilePath(options().getOverlayOption(
                kSessionSharedStoragePath)),
-      options().projectSharingEnabled(),
       storage::getSessionRpcInvoker(),
       hostPageUrl,
       nullptr));
@@ -280,9 +278,7 @@ void onSessionInfo(json::Object* pSessionInfo)
    }
 
    r_util::ActiveSessions sessions(storage, userScratchPath());
-   size_t count = sessions.list(userHomePath(),
-                                options().projectSharingEnabled(), true).size();
-   (*pSessionInfo)["active_session_count"] =  numberTo<int>(count, 1);
+   (*pSessionInfo)["active_session_count"] =  sessions.count();
 
    if (session::options().showUserHomePage())
    {
@@ -321,8 +317,6 @@ Error initialize()
    // track the active session count
    r_util::trackActiveSessionCount(storage,
                                    module_context::userScratchPath(),
-                                   module_context::userHomePath(),
-                                   options().projectSharingEnabled(),
                                    onSessionCountChanged);
 
    using boost::bind;

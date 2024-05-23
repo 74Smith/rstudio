@@ -101,11 +101,7 @@ Only a user's home folder is visible within VS Code sessions. To access other fo
 
 ### Container configuration
 
-When running VS Code sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch VS Code sessions contain, at minimum, the following:
-
-1)  `code-server` 3.9.3 binary
-2)  the Posit Workbench VS Code extension
-3)  Posit Workbench session binaries
+When running VS Code sessions in containers, such as by using the Kubernetes Job Launcher plugin, you will need to ensure that the image(s) used to launch VS Code sessions contain, at minimum, the Posit Workbench session binaries.
 
 For ease of use, it is recommended that you use the [`r-session-complete` Docker image](https://hub.docker.com/r/rstudio/r-session-complete) as a base for any VS Code session images you intend to create.
 

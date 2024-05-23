@@ -19,6 +19,33 @@
       ]
    },
    "options": {
+      "automation": [
+         {
+            "name": {"constant": "kRunAutomationSessionOption", "value": "run-automation"},
+            "isHidden": true,
+            "memberName": "runAutomation_",
+            "type": "bool",
+            "defaultValue": false,
+            "implicitValue": true,
+            "description": "Run automation tests and exit."
+         },
+         {
+            "name": {"constant": "kAutomationAgentSessionOption", "value": "automation-agent"},
+            "isHidden": true,
+            "memberName": "isAutomationAgent_",
+            "type": "bool",
+            "defaultValue": false,
+            "implicitValue": true,
+            "description": "Run RStudio as an automation agent."
+         },
+         {
+            "name": "automation-report-file",
+            "isHidden": true,
+            "memberName": "automationReportFile_",
+            "type": "core::FilePath",
+            "description": "The file where automation test results should be written."
+         }
+      ],
       "tests": [
          {
             "name": {"constant": "kRunTestsSessionOption", "value": "run-tests"},

@@ -227,10 +227,8 @@ inline core::FilePath getSharedProjectsPath(const core::FilePath& sharedStorageP
 inline core::json::Array getActiveSessions(
                               bool useFileStorage,
                               const core::system::User& user,
-                              const core::FilePath& userHomePath,
                               const core::FilePath& userScratchPath,
                               const core::FilePath& sharedStoragePath,
-                              bool sharedProjectsEnabled,
                               core::r_util::InvokeRpc invokeRpcFunc,
                               const std::string& hostPageUrl,
                               std::vector<boost::shared_ptr<core::r_util::ActiveSession>>* invalidSessions)
@@ -248,7 +246,7 @@ inline core::json::Array getActiveSessions(
 
 
    std::vector<boost::shared_ptr<ActiveSession> > sessions =
-       ActiveSessions(storage, userScratchPath).list(userHomePath, sharedProjectsEnabled, true, invalidSessions);
+       ActiveSessions(storage, userScratchPath).list(true, invalidSessions);
    BOOST_FOREACH(boost::shared_ptr<ActiveSession> pSession, sessions)
    {
       // create a scope for this session (need for the url)

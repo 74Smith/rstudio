@@ -1,5 +1,6 @@
 ## RStudio 2024.07.0 "Cranberry Hibiscus" Release Notes
 
+
 ### New
 
 #### RStudio
@@ -15,10 +16,13 @@
 - The New Project dialog in RStudio Pro now defaults to the R version of the current session, rather than the system default (rstudio-pro#4244)
 - Workbench jobs launched from RStudio Pro now default to the R version of the current session, rather than the system default (rstudio-pro#5903)
 
+#### Posit Workbench
+
 ### Fixed
 
 #### RStudio
 
+- Fixed an issue where insertion of braces in Sweave documents did not function as intended. (#14667; #14646)
 - Fixed an issue where the context menu sometimes did not display when right-clicking a word in the editor. (#14575)
 - Fixed an issue where the "Go to directory..." button brought up the wrong dialog (#14501; Desktop)
 - Remove superfluous Uninstall shortcut and Start Menu folder (#1900; Desktop installer on Windows)

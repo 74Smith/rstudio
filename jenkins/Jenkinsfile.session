@@ -98,7 +98,7 @@ pipeline {
         axes {
           axis {
             name 'OS'
-            values 'focal', 'jammy', 'centos7', 'rhel8', 'rhel9', 'opensuse15'
+            values 'focal', 'jammy', 'rhel8', 'rhel9', 'opensuse15'
           }
           axis {
             name 'ARCH'
@@ -112,7 +112,7 @@ pipeline {
           exclude {
             axis {
               name 'OS'
-              values 'focal', 'centos7', 'rhel8', 'opensuse15'
+              values 'focal', 'rhel8', 'opensuse15'
             }
             axis {
               name 'ARCH'

@@ -65,7 +65,7 @@ pipeline {
     string(name: 'RSTUDIO_VERSION',  defaultValue: '2024.04.0', description: 'Posit Workbench calendar version')
     string(name: 'SLACK_CHANNEL', defaultValue: '#ide-builds', description: 'Slack channel to publish build message.')
     string(name: 'FLAVOR_FILTER', defaultValue: 'all', description: 'Pattern to limit builds by matching FLAVOR')
-    booleanParam(name: 'FORCE_BUILD', defaultValue: false, description: 'Force all docs to build, even if there are not any changes')
+    booleanParam(name: 'FORCE_BUILD_DOCKER', defaultValue: false, description: 'Force Docker image rebuild, even if were no changes to the Dockerfile or the version/RELEASE file. Defaults to false')
     booleanParam(name: 'PUBLISH', defaultValue: false, description: 'If TRUE uploads the documents, otherwise only builds. Defaults to false')
     booleanParam(name: 'RELEASE', defaultValue: false, description: 'If TRUE, these docs will be copied to the default unversioned release URLs. Defaults to false')
   }
@@ -116,6 +116,12 @@ pipeline {
     }
 
     stage('Prepare Docs Container') {
+      when {
+        anyOf {
+          expression { params.FORCE_BUILD_DOCKER }
+          changeset comparator: 'REGEXP', pattern: '(docs/Dockerfile|version/RELEASE)'
+        }
+      }
 
       steps {
         pullBuildPush(

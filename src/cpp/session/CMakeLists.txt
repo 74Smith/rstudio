@@ -174,6 +174,7 @@ set(SESSION_SOURCE_FILES
    modules/SessionConsole.cpp
    modules/SessionCopilot.cpp
    modules/SessionCpp.cpp
+   modules/SessionDebugging.cpp
    modules/SessionDependencies.cpp
    modules/SessionDependencyList.cpp
    modules/SessionDiagnostics.cpp
@@ -236,6 +237,7 @@ set(SESSION_SOURCE_FILES
    modules/build/SessionBuildEnvironment.cpp
    modules/build/SessionBuildErrors.cpp
    modules/build/SessionSourceCpp.cpp
+   modules/automation/SessionAutomation.cpp
    modules/clang/CodeCompletion.cpp
    modules/clang/DefinitionIndex.cpp
    modules/clang/Diagnostics.cpp
@@ -603,6 +605,7 @@ endif()
 
 if(APPLE)
    target_link_libraries(rsession "-undefined dynamic_lookup")
+   target_link_libraries(rsession "-Wl,-exported_symbols_list,${CMAKE_CURRENT_SOURCE_DIR}/rsession.exports")
 else()
    target_link_libraries(rsession "${LIBR_LIBRARIES}")
    if(RSTUDIO_WIN32_BUILD_UTF8_SESSION)
