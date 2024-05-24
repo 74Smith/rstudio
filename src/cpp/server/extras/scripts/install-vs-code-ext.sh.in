@@ -73,6 +73,10 @@ then
       echo "$ext_dir does not exist - creating..."
       mkdir $ext_dir
    fi
+
+   if [ -z "$evaluated_vscode_args" ]; then
+      evaled_vscode_args=$(grep "^[ \t]*args" $configFile | sed 's/.*\(args=\)\(.*\).*/\2/')
+   fi
 else
    if [ -z "$POST_INSTALL_SCRIPT" ]; then
       echo "ERROR: Could not install extension. The code-server executable must be set by VSCODE_EXEC_COMMAND or as exe in vscode.conf."
