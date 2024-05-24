@@ -2,7 +2,7 @@ import { RStudio, Workbenches } from '../client/Workbenches';
 import { Image, Cluster, InfoResult, LaunchSpec, ResourceLimit, ShowClusterType, ShowClusterTypes, WorkbenchInfo, ResourceProfile } from './LauncherModel';
 import { Evt } from '../client/evt';
 import HomepageClient from '../client/HomepageClient';
-import { IRecentProject } from '../client/Interface';
+import { IRecentProject, ISession } from '../client/Interface';
 import { prettifyName } from '../client/Formatter';
 import { Databricks } from '../credentials/Databricks';
 import { Snowflake } from '../credentials/Snowflake';
@@ -136,12 +136,14 @@ interface LauncherClientProps {
   rpcUrlPrefix?: string
 }
 
+export type Session = Pick<ISession, 'id' | 'url' | 'launch_parameters'>
+
 interface LauncherClientInitProps {
   project?: IRecentProject
   workbenches?: string[]
   workbench?: string
   defaultNames?: string[]
-  spec?: LaunchSpec
+  session?: Session
 }
 
 export default class LauncherClient extends Evt<LauncherClientEvents> {
@@ -160,7 +162,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     name: 'New Session',
     resource_limits: []
   };
-  baseSpec?: LaunchSpec;
+  session?: Session; 
   customName = false;
 
   sessionPrereqs: Record<string, boolean> = { 
@@ -210,10 +212,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     workbenches,
     workbench,
     defaultNames,
-    spec
+    session
   }: LauncherClientInitProps) {
-    this.baseSpec = spec;
-    this.spec = { ...this.spec, ...spec };
+    this.session = session;
+    this.spec = { ...this.spec, ...session?.launch_parameters };
     this.customName = false;
     
     if (workbenches?.length) { this.workbenches = workbenches; }
@@ -277,8 +279,9 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       }
     }
 
-    if (cluster?.allowUnknownImages && this.baseSpec?.container_image) {
-      this.spec.container_image = this.baseSpec.container_image;
+    // if unknown images are allowed, then use the image directly from the session if it's there
+    if (cluster?.allowUnknownImages && this.session?.launch_parameters?.container_image) {
+      this.spec.container_image = this.session.launch_parameters.container_image;
     } else {
       let defaultImage = this.info?.workbenches[this.workbench]?.default_image;
 
@@ -749,14 +752,19 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     try {
-      const newSession = await this.homepageClient.newSessionUrl({
+      const session = this.session ? {
+        project_id: projectId,
+        name: this.spec.name,
+        when: Date.now(),
+        ...this.session
+      } : await this.homepageClient.newSessionUrl({
         launch_parameters: spec,
         workbench: this.workbench,
         project_id: projectId,
         working_directory: workingDir
       }, () => { /* do nothing */ });
 
-      await this.homepageClient.launchSession(newSession, spec, model.systemUsername, this.workbench, true, false);
+      await this.homepageClient.launchSession(session, spec, model.systemUsername, this.workbench, true, false);
     } catch (err) {
       console.error(err);
     }

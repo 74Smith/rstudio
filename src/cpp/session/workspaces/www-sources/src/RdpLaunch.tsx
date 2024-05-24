@@ -98,7 +98,8 @@ export default class RdpLaunch extends React.Component<IRdpLaunchProps, IRdpLaun
       workbenches: [ session.workbench ],
       workbench: session.workbench,
       defaultNames: [ session.display_name ],
-      visible: true 
+      visible: true,
+      session
     } });
     console.log(session);
   }

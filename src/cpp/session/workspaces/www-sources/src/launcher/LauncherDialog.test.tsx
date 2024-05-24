@@ -135,7 +135,7 @@ test('launcherUi uses container_image instead of default_image, container_image 
     workbenches: [ session.workbench ],
     workbench: session.workbench,
     defaultNames: [ session.display_name ],
-    launchSpec: session.launch_parameters
+    session
   }, info);
   if (!output) { throw Error('output failed to render'); }
 
@@ -162,7 +162,7 @@ test('launcherUi uses default_image when unknown images are not allowed', async 
     workbenches: [ session.workbench ],
     workbench: session.workbench,
     defaultNames: [ session.display_name ],
-    launchSpec: session.launch_parameters
+    session
   }, info);
   if (!output) { throw Error('output failed to render'); }
 
@@ -201,7 +201,7 @@ test('launcherUi can handle zero available images for a cluster', async () => {
     workbenches: [ session.workbench ],
     workbench: session.workbench,
     defaultNames: [ session.display_name ],
-    launchSpec: session.launch_parameters
+    session
   }, info);
   if (!output) { throw Error('output failed to render'); }
   const imageField = document.querySelector<HTMLDivElement>('#rstudio_label_image');
@@ -625,7 +625,7 @@ test('AWS roles are available when resuming', async () => {
     remote,
     launcherClient,
     workbench: RStudio,
-    launchSpec: sessionSpec
+    session: { id: '', url: '', launch_parameters: sessionSpec }
   }, info);
   if (!output) { throw Error('output failed to render'); }
 
@@ -659,7 +659,7 @@ test('AWS roles are available when resuming, but default to None for sessions wi
     remote,
     launcherClient,
     workbench: RStudio,
-    launchSpec: sessionSpec
+    session: { id: '', url: '', launch_parameters: sessionSpec }
   }, info);
   if (!output) { throw Error('output failed to render'); }
 

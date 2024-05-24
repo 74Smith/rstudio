@@ -21,7 +21,7 @@ export function ImageSelection({
   const [ showCustom, setShowCustom ] = useState(false);
   const [ images, setImages ] = useState(launcherClient.getAvailableImages(cluster));
   const [ image, setImage ] = useState(launcherClient.spec.container_image || defaultImage);
-  const [ baseImage, setBaseImage ] = useState(launcherClient.baseSpec?.container_image);
+  const [ baseImage, setBaseImage ] = useState(launcherClient.session?.launch_parameters?.container_image);
   const [ customImage, setCustomImage ] = useState(image);
 
   const currentImageOption = useMemo(() => {
@@ -75,7 +75,7 @@ export function ImageSelection({
 
   useEffect(() => {
     const onSpecUpdated = (spec: Partial<LaunchSpec>) => {
-      setBaseImage(launcherClient.baseSpec?.container_image);
+      setBaseImage(launcherClient.session?.launch_parameters?.container_image);
       if (typeof spec.container_image === 'string') {
         setImage(spec.container_image);
       }
