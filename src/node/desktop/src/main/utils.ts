@@ -211,19 +211,17 @@ function findBuildRootImpl(rootDir: string): string {
   // Look for build directories, and files within those build directories
   // that get eagerly modified after a build.
   for (const buildDirParent of buildDirParents) {
-    const buildDirFiles = fs.readdirSync(buildDirParent);
-    for (const buildDirFile of buildDirFiles) {
-      if (
-        buildDirParent.endsWith('/build') ||
-        buildDirFile.startsWith('build') ||
-        buildDirFile.startsWith('cmake-build-')
-      ) {
-        const buildDirPath = `${buildDirParent}/${buildDirFile}`;
-        for (const buildFile of ['.ninja_log', 'CMakeFiles']) {
-          const buildPath = `${buildDirPath}/${buildFile}`;
-          if (fs.existsSync(buildPath)) {
-            const stat = fs.statSync(buildPath);
-            buildDirs.push({ path: buildDirPath, stat: stat });
+    if (fs.existsSync(buildDirParent)) {
+      const buildDirFiles = fs.readdirSync(buildDirParent);
+      for (const buildDirFile of buildDirFiles) {
+        if (/^(?:build|cmake-build-|Desktop-)/.test(buildDirFile)) {
+          const buildDirPath = `${buildDirParent}/${buildDirFile}`;
+          for (const buildFile of ['.ninja_log', 'CMakeFiles']) {
+            const buildPath = `${buildDirPath}/${buildFile}`;
+            if (fs.existsSync(buildPath)) {
+              const stat = fs.statSync(buildPath);
+              buildDirs.push({ path: buildDirPath, stat: stat });
+            }
           }
         }
       }
