@@ -70,15 +70,6 @@ core::system::Options s_options;
 std::vector<std::string> s_sessionClusters;
 std::set<std::string> s_sessionContainerImages;
 
-const char* kRSWExtensionName = "rstudio-workbench";
-
-std::string extensionDirectoryName()
-{
-   std::string name("rstudio.");
-   name.append(kRSWExtensionName);
-   return name;
-}
-
 core::system::Options parseOptionsFromString(const std::string& optionsStr)
 {
    core::system::Options options;
@@ -161,12 +152,6 @@ FilePath globalExtensionsDir()
       size_t pos = it->first.find('=') + 1;
       return FilePath(it->first.substr(pos));
    }
-}
-
-bool globalExtensionInstalled()
-{
-   FilePath dir = globalExtensionsDir();
-   return dir.exists() && dir.completePath(extensionDirectoryName()).exists();
 }
 
 FilePath localExtensionsDir(const core::system::User& user)
@@ -537,13 +522,6 @@ Error initialize()
             " sessions will start without the Posit Workbench VS Code extension. To switch"
             " to current code-server run 'rstudio-server configure-vs-code'"
             " to regenerate the vscode.conf configuration file.");
-      }
-
-      if (isValidInstall && !vscode::globalExtensionsDir().isEmpty() && !vscode::globalExtensionInstalled())
-      {
-         LOG_WARNING_MESSAGE("The Posit Workbench VS Code extension not found in "
-             + vscode::extensionDirectoryName() +
-             ". Run 'rstudio-server install-vs-code-ext' to install the extension.");
       }
 
       LOG_INFO_MESSAGE("Detected VSCode " + version.codeServerName() + " version " + version.toStr());
