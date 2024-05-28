@@ -5,7 +5,7 @@ format:
     toc-depth: 4
 ---
 
-{{< tier Workbench >}} | {{< tier Enhanced >}}
+{{< tier Workbench >}} | {{< tier Enhanced >}} {{< tier Advanced >}}
 
 These instructions describe how to configure the Databricks integration in Posit Workbench.
 
