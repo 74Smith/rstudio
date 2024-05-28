@@ -3,6 +3,7 @@ import { AWS } from './AWS';
 import { useEffect, useState } from 'react';
 
 import './Credentials.css';
+import logoUrl from '../images/Amazon_Web_Services_Logo.svg';
 
 export interface AwsControlProps {
   role?: string
@@ -61,23 +62,29 @@ export function AwsControl({
 
   return (!roles.length && !show) ? null :
     (
-      <div className="resource-limit credential-control" id="rstudio_group_aws_role">
+      <div 
+        className={ `resource-limit credential-control ${!roles.length ? 'disabled': ''}` } 
+        id="rstudio_group_aws_role"
+        { ...!roles.length && { inert: 'true' } }
+      >
         <label htmlFor={ id }>AWS Role</label> 
-        <div className="flex center" style={ { gap: '4px' } }>
-          <select
-            id={ id }
-            value={ role }
-            onInput={ onInput }
-            style={ { flex: 1 } }
-          >
-            { roles.map(role => 
-              <option key={ role } value={ role }>
-                { role }
-              </option>
-            ) }
-            <option value="">None</option>
-          </select>
-        </div>
+        <svg className="vendor-logo" viewBox="0 0 304 182">
+          <use href={ `${logoUrl}#text` } style={ { fill: 'var(--black)' } }/>
+          <use href={ `${logoUrl}#smile` } style={ { fill: '#FF9900' } }/>
+        </svg>
+        <select
+          id={ id }
+          value={ role }
+          onInput={ onInput }
+          style={ { flex: 1 } }
+        >
+          { roles.map(role => 
+            <option key={ role } value={ role }>
+              { role }
+            </option>
+          ) }
+          <option value="">None</option>
+        </select>
         { !!error &&
           <div className="decoration error">
             { error }

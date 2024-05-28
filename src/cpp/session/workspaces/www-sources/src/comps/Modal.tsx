@@ -213,7 +213,8 @@ export default function Modal({
         setRendered(show);
         changeModalsVisible();
         if (!modalLayer.current) { return; }
-        anim.commitStyles();
+        modalLayer.current.style.opacity = to.opacity.toString();
+        modalLayer.current.style.transform = to.transform;
         anim.cancel();
       });
     };
