@@ -28,7 +28,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
   const hasOptions = useMemo(() => {
     if (!cluster) { return false; }
     if (!launcherClient.getAvailableClusters().map(cluster => cluster.name).includes(cluster.name)) { return false; }
-    return cluster.resourceLimits.length || cluster.placementConstraints.length;
+    return cluster.resourceLimits?.length || cluster.placementConstraints?.length;
   }, [ cluster, launcherClient ]);
 
   const profileSelectionVisible = useMemo(() => {
@@ -112,7 +112,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
           </div>
         </Show>
         { 
-          cluster.resourceLimits.map(limit => 
+          cluster.resourceLimits?.map(limit =>
             <Show 
               key={ limit.type } 
               when={ ![ 'CPU Request', 'Memory Request' ].includes(limit.type) }
@@ -127,7 +127,7 @@ export function ClusterOptions({ clusterName }: ClusterOptionsProps) {
             </Show>
           )
         }
-        <Show when={ cluster.placementConstraints.length }>
+        <Show when={ cluster.placementConstraints?.length }>
           { placementConstraints.map(([ name, values ]) =>
             <div key={ name } className="resource-limit" id={ `rstudio_group_${idName(name)}` }>
               <PlacementConstraintField 

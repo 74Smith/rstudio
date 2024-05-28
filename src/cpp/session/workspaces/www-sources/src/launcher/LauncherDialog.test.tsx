@@ -83,7 +83,8 @@ async function testModal(defaultParams: Partial<LauncherDialogProps>, info: Info
 beforeAll(async () => {
   Array.prototype.push.apply(modelData, await loadTestModels([ 
     './test_resources/model/launcher_kubernetes.json',
-    './test_resources/model/no_workbenches.json'
+    './test_resources/model/no_workbenches.json',
+    './test_resources/model/lsf.json'
   ]));
 });
 
@@ -902,4 +903,42 @@ test('the Databricks drop-down selects None if the default is empty', async () =
   expect(databricksSelectedOption.value).toBe('');
   expect(databricksSelectedOption).toHaveTextContent('None');
 
+});
+
+test('launcher displays options for third-party Launcher plugin correctly', async () => {
+  const info = await loadLauncherGetInfo('lsf.json');
+  const remote = new OfflineModel('', modelData[2]);
+  const launcherClient = new LauncherClient({ homepageClient: remote });
+
+  const output = await testModal({
+    remote,
+    launcherClient,
+    // we must set an active workbench here in order to display options
+    workbench: RStudio
+  }, info);
+  if (!output) { throw Error('output failed to render'); }
+
+  // All editors should be available.
+  const workbenchSelector = document.querySelector('div[data-active-workbench]') as HTMLDivElement;
+  expect(workbenchSelector.children.length).toBe(4);
+
+  // Only the LSF cluster is available, so the cluster element is hidden.
+  expect(document.querySelector('#rstudio_label_cluster') as HTMLSelectElement).toBeNull();
+
+  const profileSelect = document.querySelector('#rstudio_label_resource_profile') as HTMLSelectElement;
+  const memoryInput = document.querySelector('#rstudio_label_memory') as HTMLInputElement;
+  const cpuInput = document.querySelector('#rstudio_label_cpus') as HTMLInputElement;
+
+  // CPU and memory limits should be set via the resource profile.
+  expect(profileSelect.value).toBe('02-small');
+  expect(memoryInput.value).toBe('4');
+  expect(cpuInput.value).toBe('2');
+
+  const imageSelect = document.querySelector('#rstudio_label_image') as HTMLSelectElement;
+  expect(imageSelect.value).toBe('rstudio-workbench-2024.04.0-daily-397.pro1.sif');
+
+  // The interactive queue is the default.
+  const queueSelect = document.querySelector('#rstudio_label_queue') as HTMLSelectElement;
+  expect(queueSelect.disabled).toBe(false);
+  expect(queueSelect.value).toBe('interactive');
 });
