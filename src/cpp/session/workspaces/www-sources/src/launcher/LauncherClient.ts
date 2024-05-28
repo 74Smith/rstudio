@@ -392,8 +392,8 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       return { 
         name: '',
         ...defaultProfile,
-        limits: (defaultProfile?.limits || cluster.resourceLimits).map(limit => ({ ...limit })),
-        placementConstraints: (defaultProfile?.placementConstraints || cluster.placementConstraints).map(con => ({ ...con }))
+        limits: (defaultProfile?.limits || cluster.resourceLimits || []).map(limit => ({ ...limit })),
+        placementConstraints: (defaultProfile?.placementConstraints || cluster.placementConstraints || []).map(con => ({ ...con }))
       };
     }
 
@@ -404,7 +404,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
   }
   
   validateProfile(cluster: Cluster, profile: ResourceProfile) {
-    for (const baseLimit of cluster.resourceLimits) {
+    for (const baseLimit of cluster.resourceLimits || []) {
       if (typeof baseLimit.maxValue !== 'string') { continue; }
 
       const profileLimit = profile.limits.find(limit => limit.type === baseLimit.type);
@@ -551,7 +551,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
   getResourceLimit(type: string) {
     const existingLimit = this.spec.resource_limits.find(limit => limit.type === type);
-    const clusterLimit = this.getCluster()?.resourceLimits.find(limit => limit.type === type);
+    const clusterLimit = this.getCluster()?.resourceLimits?.find(limit => limit.type === type);
     if (!existingLimit) { return; }
     return { ...clusterLimit, ...existingLimit };
   }
@@ -615,7 +615,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     }
 
     // add any placement constraints from the cluster that aren't in the profile
-    for (const placementConstraint of cluster.placementConstraints) {
+    for (const placementConstraint of cluster.placementConstraints || []) {
       let values = result.get(placementConstraint.name);
       if (!values) { 
         values = [];
@@ -676,10 +676,10 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const lastUsedImages = this.getLastUsedImages() || {};
 
     for (const cluster of info.clusters) {
-      for (const resourceLimit of cluster.resourceLimits) {
+      for (const resourceLimit of cluster.resourceLimits || []) {
         adjustLimit(resourceLimit);
       }
-      for (const placementConstraint of cluster.placementConstraints) {
+      for (const placementConstraint of cluster.placementConstraints || []) {
         // highly cursed name trimming
         placementConstraint.name = placementConstraint.name.trim();
       }
@@ -777,7 +777,7 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
     const errors: [string, string][] = [];
     for (const limit of spec.resource_limits) {
 
-      const clusterLimit = cluster.resourceLimits.find(lim => lim.type === limit.type);
+      const clusterLimit = cluster.resourceLimits?.find(lim => lim.type === limit.type);
 
       const units = resourceUnits(limit.type);
       const error = validateInput(limit.type, limit.value, limit.maxValue ?? clusterLimit?.maxValue, units);
