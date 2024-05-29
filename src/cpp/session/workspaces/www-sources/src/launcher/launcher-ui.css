@@ -93,7 +93,7 @@
 
 .launcher-ui legend.options {
   margin-bottom: 0.5em;
-  font-size: var(--font-large);
+  font-size: var(--font-xlarge);
   position: relative;
   color: var(--black);
   text-transform: none;

@@ -10,6 +10,12 @@ export interface AWSEvents {
 export class AWS extends Credential<string> {
   constructor() { super(DEFAULT_AWS_ROLE); }
 
+  getCredentialName(role?: string) {
+    const [ , foundRole ] = this.getCredential(role);
+    const truncated = foundRole?.split('/')?.at(1);
+    return truncated || foundRole || 'AWS';
+  }
+
   /**
    * Populates available AWS roles.
    */

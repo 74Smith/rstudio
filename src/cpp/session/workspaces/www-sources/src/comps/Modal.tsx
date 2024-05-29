@@ -195,7 +195,7 @@ export default function Modal({
         transform: evaluated.getPropertyValue('transform')
       };
       const to = {
-        opacity: show ? (layer ? 0.2 : 1) : 0,
+        opacity: show ? (layer ? '0.2' : '1') : '0',
         transform: `translate3d(0, ${typeof layer === 'number' ? (layer * 10) : (show ? 0 : -10)}px, 0)`
       };
 
@@ -212,10 +212,10 @@ export default function Modal({
       anim.addEventListener('finish', () => {
         setRendered(show);
         changeModalsVisible();
+        anim.cancel();
         if (!modalLayer.current) { return; }
         modalLayer.current.style.opacity = to.opacity.toString();
         modalLayer.current.style.transform = to.transform;
-        anim.cancel();
       });
     };
 
