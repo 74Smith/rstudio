@@ -3,7 +3,7 @@ import { AWS } from './AWS';
 import { useEffect, useState } from 'react';
 
 import './Credentials.css';
-import logoUrl from '../images/Amazon_Web_Services_Logo.svg';
+import logoUrl from '../images/aws_logo.svg';
 
 export interface AwsControlProps {
   role?: string

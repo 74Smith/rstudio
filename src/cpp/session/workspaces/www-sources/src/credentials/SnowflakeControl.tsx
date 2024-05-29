@@ -6,7 +6,7 @@ import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 
 import './Credentials.css';
-import logoUrl from '../images/snowflake-bug-color-rgb.svg';
+import logoUrl from '../images/snowflake_logo.svg';
 
 export interface SnowflakeControlProps {
   accountId?: string
