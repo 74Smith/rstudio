@@ -532,6 +532,11 @@ Error initialize()
       // Set default option value based on isPWBCodeServer
       if (options().userDataDir().empty())
          options().setUserDataDir(version.isPWBCodeServer() ? "~/.vscode-server" : "~/.local/share/code-server");
+      // if the user data dir starts with "$HOME", replace it with ~
+      // typically we don't perform this replacement, but this is an exception because
+      // the arument is passed to code server which performs the explansion
+      else if (options().userDataDir().find("$HOME") == 0)
+         options().setUserDataDir("~" + options().userDataDir().substr(5));
 
       http::AsyncUriHandlerFunction authFunc = &handleInvalidAuth;
       uri_handlers::addProxyHandler("/vscode", auth::secureAsyncHttpHandler(session_proxy::proxyVSCodeRequest,
