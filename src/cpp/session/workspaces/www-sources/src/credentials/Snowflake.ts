@@ -1,28 +1,55 @@
-import { ISnowflakeAccountsResult } from 'client/Interface';
+import { ISnowflakeAccountsResult, ISnowflakeRolesResult } from 'client/Interface';
 import { WorkbenchOAuthClient } from '../client/WorkbenchOAuthClient';
 import { Credential } from './Credential';
-import { SnowflakeAccount } from '../launcher/LauncherModel';
+import { SnowflakeRole, SnowflakeAccount } from '../launcher/LauncherModel';
 
-const DEFAULT_SNOWFLAKE_ACCOUNT = 'default-snowflake-account';
+const DEFAULT_SNOWFLAKE_ROLE = 'default-snowflake-role';
 
 export interface SnowflakeEvents {
   'error': (error: string) => void
 }
 
-export class Snowflake extends Credential<SnowflakeAccount> {
-  constructor() { super(DEFAULT_SNOWFLAKE_ACCOUNT, 'accountId'); }
+interface DefaultCredential {
+  defaultAccountId: string;
+  defaultRole: string;
+}
 
-  getCredentialName(accountId?: string) {
-    const [ , account ] = this.getCredential(accountId);
+export class Snowflake extends Credential<SnowflakeRole> {
+  accounts: Map<string, SnowflakeAccount>;
+  constructor(
+    accounts = new Map<string, SnowflakeAccount>()
+  ) { 
+    super(DEFAULT_SNOWFLAKE_ROLE, 'uid'); 
+    this.accounts = accounts;
+  }
+  private idIdx = 0;
 
-    const accountName = account?.display_name || account?.accountId;
-    if (accountName && account.role) { return `${accountName}:${account.role}`; }
+  getDefaultCredential(): string | undefined {
+    const defaultCred = localStorage.getItem(this.storageKey);
+    if (!defaultCred) { return undefined; }
+    const { defaultAccountId, defaultRole } = JSON.parse(defaultCred) as DefaultCredential;
+    return this.getSnowflakeCredUid(defaultAccountId, defaultRole);
+  }
 
-    return account?.display_name || account?.accountId || 'Snowflake';
+  setDefaultCredential(credential?: string) {
+    if (!credential) {
+      localStorage.removeItem(this.storageKey);
+      return;
+    }
+    localStorage.setItem(this.storageKey, credential);
+  }
+
+  getCredentialName(uid?: string) {
+    const [ , role ] = this.getCredential(uid);
+
+    const accountName = role?.account_display_name || role?.account_id;
+    if (accountName && role.name) { return `${accountName}:${role.name}`; }
+
+    return role?.account_display_name || role?.account_id || 'Snowflake';
   }
 
   /**
-   * Populates available Snowflake accounts.
+   * Populates available Snowflake roles.
    */
   public async fetchCredentials() {
     if (!this.csrfToken || this.csrfToken === '') {
@@ -30,7 +57,7 @@ export class Snowflake extends Credential<SnowflakeAccount> {
     }
 
     // Query the Workbench server for available Snowflake accounts.
-    const response = await fetch(`${this.urlPrefix}snowflake_accounts`, {
+    const accountsResponse = await fetch(`${this.urlPrefix}snowflake_accounts`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
@@ -41,64 +68,253 @@ export class Snowflake extends Credential<SnowflakeAccount> {
       })
     });
 
-    if (response.status !== 200) {
-      throw Error(`Could not fetch Snowflake accounts. Request failed with status ${response.statusText}`);
+    if (accountsResponse.status !== 200) {
+      throw Error(`Could not fetch Snowflake accounts. Request failed with status ${accountsResponse.statusText}`);
     }
 
-    let result: ISnowflakeAccountsResult;
+    let accountsResult: ISnowflakeAccountsResult;
     try {
-      result = await response.json();
+      accountsResult = await accountsResponse.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (accountsResult.error) {
+      throw Error(`Could not fetch Snowflake accounts: ${accountsResult.error?.message}`);
+    }
+    if (!accountsResult.result || !accountsResult.accounts) {
+      // No Snowflake accounts configured.
+      return [];
+    }
+
+    for (const entry of accountsResult.accounts) {
+      this.accounts.set(entry.account_id, entry);
+    }
+
+    // Query the Workbench server for available Snowflake roles.
+    const response = await fetch(`${this.urlPrefix}snowflake_roles`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'snowflake_roles'
+      })
+    });
+
+    let rolesResult: ISnowflakeRolesResult;
+    try {
+      rolesResult = await response.json();
+    } catch (err) {
+      throw Error('There was an error parsing the response from the server');
+    }
+
+    if (rolesResult.error) {
+      throw Error(`Could not fetch Snowflake roles: ${rolesResult.error?.message}`);
+    }
+
+    if (!rolesResult.result || !rolesResult.roles) {
+      // No Snowflake accounts configured.
+      return [];
+    }
+
+    const roles: SnowflakeRole[] = [];
+    for (const entry of rolesResult.roles) {
+      const roleAccount = this.accounts.get(entry.account_id);
+      const role: SnowflakeRole = { ...entry, account_display_name: roleAccount?.display_name, uid: this.newUid(), oauth_client: null, registered: true };
+      roles.push(role);
+    }
+    // iterate through accounts and add a default role for each
+    for (const account of this.accounts.values()) {
+      const defaultRole: SnowflakeRole = {
+        account_id: account.account_id,
+        account_display_name: account.display_name,
+        name: '',
+        authenticated: false,
+        oauth_client: null,
+        uid: this.newUid(),
+        registered: false
+      };
+      roles.push(defaultRole);
+    }
+    return roles;
+  }
+
+  public pushRole(role: SnowflakeRole): string {
+    const uid = this.newUid();
+    // either push the role or update the existing role
+    const existingRole = this.credentials.find(r => r.account_id === role.account_id && r.name === role.name);
+    if (existingRole) {
+      this.credentials = this.credentials.map( r => {
+        if (r.account_id === role.account_id && r.name === role.name) {
+          return { ...role, uid };
+        }
+        return r;
+      });
+    } else {
+      this.credentials.push({ ...role, uid });
+    }
+    this.fire('credentials', this.credentials);
+    return uid;
+  }
+
+  public async addRole( accountId: string, roleName: string ) {
+    if ( !this.csrfToken || this.csrfToken === '' ) {
+      console.log( 'No CSRF token available' );
+      return;
+    }
+    const uid = this.newUid();
+
+    try {
+      const roleAccount = this.accounts.get( accountId );
+      if ( !roleAccount ) {
+        throw Error( 'Could not find Snowflake account' );
+      }
+
+      this.credentials.push( {
+        account_id: accountId,
+        name: roleName,
+        account_display_name: roleAccount.display_name,
+        authenticated: false,
+        oauth_client: null,
+        uid,
+        registered: false
+      } );
+
+      console.log( this.credentials );
+
+      // attempt to sign in to the new role
+      await this.signIn( uid );
+
+      const newRole = this.credentials.find( role => role.uid === uid );
+      if ( !newRole ) {
+        throw Error( 'Could not sign in to Snowflake role' );
+      }
+
+      if ( !newRole.name ) {
+        throw Error( 'Could not resolve Snowflake role name' );
+      }
+
+      if ( !newRole.registered ) {
+        throw Error( 'Could not register new Snowflake role' );
+      }
+
+      this.fire( 'add-credential', newRole );
+    } catch ( err ) {
+      this.fire( 'error', ( err as Error ).message );
+    }
+    this.credentials = [];
+  }
+
+  getSnowflakeCredUid( accountId?: string, roleName?: string ): string | undefined {
+    if (!this.credentials || this.credentials.length === 0) { return; }
+    if ( !accountId ) { return; }
+    const role = this.credentials.find( r => r.account_id === accountId && r.name === roleName );
+    return role?.uid;
+  };
+
+  async signIn(targetUid: string): Promise<string | undefined> {
+    const roleIndex = this.credentials.findIndex(role => role.uid === targetUid);
+    if (roleIndex === -1) { return; }
+
+    const serverUrl = window.location.href.split('/s/')[0];
+    const role = this.credentials[roleIndex];
+    const scopes = [ 'refresh_token' ];
+    if (role.name !== '') {
+      scopes.push(`session:role:${role.name}`);
+    }
+    const account = this.accounts.get(role.account_id);
+    if (!account) { return; }
+    if (!this.csrfToken) { return; }
+    role.oauth_client = new WorkbenchOAuthClient(
+      account.client_id,
+      account.auth_url,
+      account.issuer,
+      scopes,
+      serverUrl,
+      this.csrfToken);
+
+    const scope = await super.signIn(targetUid);
+    if (typeof scope === 'undefined') { return; }
+
+    let roleName = '';
+    for (const s of scope.split(' ')) {
+      if (s.startsWith('session:role:')) {
+        roleName = s.replace('session:role:', '');
+        break;
+      }
+    }
+    const updatedRole = this.credentials[roleIndex];
+    // If we signed in to the default role, we either want to filter out 
+    // a duplicate role (if it exists) or add the resolved role the backend.
+    const duplicateRole = this.credentials.find( ( r, idx ) => r.account_id === updatedRole.account_id && r.name === roleName && idx !== roleIndex );
+
+    this.credentials = this.credentials.map( ( role, index ) => {
+      if ( index === roleIndex ) {
+        return { ...role, authenticated: true, name: roleName, registered: duplicateRole ? duplicateRole.registered : role.registered };
+      }
+      return role;
+    });
+
+    if (!this.credentials[roleIndex].registered) {
+      try {
+        console.log(`Attempting to register role ${roleName}`);
+        await this.registerRole(this.credentials[roleIndex]);
+        this.credentials[roleIndex].registered = true;
+      } catch (err) {
+        this.fire('error', (err as Error).message);
+      }
+    }
+
+    if (duplicateRole) {
+      this.credentials = this.credentials.filter( ( _r, idx ) => idx !== roleIndex );
+      this.setActiveCredential(duplicateRole.uid);
+    }
+
+    this.fire('credentials', this.credentials);
+  }
+
+  private newUid() {
+    return `snowflake-role-${this.idIdx++}`;
+  }
+
+  private async registerRole(role: SnowflakeRole) {
+    if (!this.csrfToken || this.csrfToken === '') {
+      return;
+    }
+    // add the role to the server
+    const response = await fetch(`${this.urlPrefix}api/add_app_role`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'X-RS-CSRF-Token': this.csrfToken
+      },
+      body: JSON.stringify({
+        method: 'add_app_role',
+        params: [
+          {
+            app_name: 'snowflake',
+            instance_id: role.account_id,
+            role_name: role.name
+          }
+        ]
+      })
+    });
+
+    if (response.status !== 200) {
+      throw Error(`Could not add Snowflake role. Request failed with status ${response.statusText}`);
+    }
+
+    let result;
+    try {      result = await response.json();
     } catch (err) {
       throw Error('There was an error parsing the response from the server');
     }
 
     if (result.error) {
-      throw Error(`Could not fetch Snowflake accounts: ${result.error?.message}`);
+      throw Error(`Could not add Snowflake role: ${result.error?.message}`);
     }
-
-    if (!result.result || !result.accounts) {
-      // No Snowflake accounts configured.
-      return [];
-    }
-
-    const serverUrl = window.location.href.split('/s/')[0];
-    const accounts: SnowflakeAccount[] = [];
-    for (const entry of result.accounts) {
-      const account: SnowflakeAccount = { ...entry };
-      if (!account.authenticated) {
-        // Create an OAuth client for accounts that we aren't already signed in
-        // to.
-        account.oauth_client = new WorkbenchOAuthClient(
-          entry.client_id,
-          entry.auth_url,
-          entry.issuer,
-          [ 'refresh_token' ],
-          serverUrl,
-          this.csrfToken);
-      }
-      accounts.push(account);
-    }
-    return accounts;
   }
 
-  async signIn(targetAccountId: string): Promise<string | undefined> {
-    const accountIndex = this.credentials.findIndex(account => account.accountId === targetAccountId);
-    if (accountIndex === -1) { return; }
-
-    const scope = await super.signIn(targetAccountId);
-    if (typeof scope === 'undefined') { return; }
-
-    let role = '';
-    for (const s of scope.split(' ')) {
-      if (s.startsWith('session:role:')) {
-        role = s.replace('session:role:', '');
-        break;
-      }
-    }
-
-    const account = this.credentials[accountIndex];
-    this.credentials = this.credentials.with(accountIndex, { ...account, role });
-    
-    this.fire('credentials', this.credentials);
-  }
 }

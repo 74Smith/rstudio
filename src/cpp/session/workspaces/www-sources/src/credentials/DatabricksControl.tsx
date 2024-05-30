@@ -10,14 +10,12 @@ import logoUrl from '../images/databricks_logo.svg';
 
 export interface DatabricksControlProps {
   databricks?: Databricks
-  show?: boolean
   select?: boolean
   canUse?: boolean
 }
 
 export function DatabricksControl({ 
   databricks: propDatabricks,
-  show,
   ...props
 }: DatabricksControlProps) {
 
@@ -113,31 +111,30 @@ export function DatabricksControl({
 
   if (props.select) { return select; }
 
-  return (!instances.length && !show) ? null :
-    (
-      <div 
-        className={ `resource-limit credential-control ${!instances.length ? 'disabled': ''}` } 
-        id="rstudio_group_databricks_workspace"
-        { ...!instances.length && { inert: 'true' } }
+  return (
+    <div
+      className={ `resource-limit credential-control ${!instances.length ? 'disabled' : ''}` }
+      id="rstudio_group_databricks_workspace"
+      { ...!instances.length && { inert: 'true' } }
+    >
+      <label htmlFor={ id }>Databricks Workspace</label>
+      <DatabricksLogo />
+      { select }
+      <button
+        className={ `btn ${( instanceUrl && !pending ) ? 'btn-primary' : 'btn-secondary'}` }
+        disabled={ !instanceUrl || pending }
+        style={ { pointerEvents: authenticated ? 'none' : undefined } }
+        onClick={ onClick }
       >
-        <label htmlFor={ id }>Databricks Workspace</label> 
-        <DatabricksLogo/>
-        { select }
-        <button 
-          className={ `btn ${(instanceUrl && !pending) ? 'btn-primary' : 'btn-secondary'}` }
-          disabled={ !instanceUrl || pending }
-          style={ { pointerEvents: authenticated ? 'none' : undefined } }
-          onClick={ onClick }
-        >
-          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
-        </button>
-        <Show when={ error }>
-          <div className="decoration error">
-            { error }
-          </div>
-        </Show>
-      </div>
-    );
+        { authenticated ? 'Signed In' : ( error ? 'Retry' : ( pending ? 'Signing in...' : 'Sign In' ) ) }
+      </button>
+      <Show when={ error }>
+        <div className="decoration error">
+          { error }
+        </div>
+      </Show>
+    </div>
+  );
 }
 
 export const DatabricksLogo = () => (

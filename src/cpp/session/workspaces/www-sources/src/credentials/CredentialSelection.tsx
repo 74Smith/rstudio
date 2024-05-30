@@ -22,10 +22,10 @@ export function CredentialSelection({
   const launcherClient = useMemo(() => propClient || contextClient || new LauncherClient({}), [ propClient, contextClient ]);
 
   const providers = useMemo(() => [ launcherClient.aws, launcherClient.databricks, launcherClient.snowflake ], [ launcherClient ]);
-  const [ showProviders, setShowProviders ] = useState(providers.map(provider => !!provider.credentials.length)); 
-  const [ usingProviders, setUsingProviders ] = useState(providers.map(provider => provider.use));
-  const [ activeCredentials, setActiveCredentials ] = useState(providers.map(provider => provider.activeCredential));
-  const [ canAuthenticate, setCanAuthenticate ] = useState(providers.map(provider => provider.canAuthenticate()));
+  const [ showProviders, setShowProviders ] = useState<boolean[]>([]); 
+  const [ usingProviders, setUsingProviders ] = useState<boolean[]>([]);
+  const [ activeCredentials, setActiveCredentials ] = useState<(string|undefined)[]>([]);
+  const [ canAuthenticate, setCanAuthenticate ] = useState<boolean[]>([]);
 
   const mainRef = useRef<HTMLDivElement>(null);
 
@@ -33,6 +33,7 @@ export function CredentialSelection({
     const onCredentials = providers.map((_, index) => 
       (credentials: unknown[]) => {
         setShowProviders(showProviders => showProviders.with(index, !!credentials.length));
+        setCanAuthenticate(canAuth => canAuth.with(index, providers[index].canAuthenticate()));
       }
     );
 
@@ -48,6 +49,11 @@ export function CredentialSelection({
         setCanAuthenticate(canAuth => canAuth.with(index, providers[index].canAuthenticate()));
       }
     );
+
+    setShowProviders(providers.map(provider => !!provider.credentials.length));
+    setUsingProviders(providers.map(provider => provider.use));
+    setActiveCredentials(providers.map(provider => provider.activeCredential));
+    setCanAuthenticate(providers.map( (provider => provider.canAuthenticate())));
 
     for (const [ index, provider ] of providers.entries()) { 
       provider.on('credentials', onCredentials[index]); 

@@ -27,6 +27,8 @@
 #include "../openid_auth/TokenStore.hpp"
 #include "SnowflakeConfig.hpp"
 
+#include "../external_apps/ServerAppRoles.hpp"
+
 using namespace rstudio::core;
 using namespace rstudio::server::openid_auth;
 
@@ -99,6 +101,57 @@ Error loadSnowflakeConfig()
    return Success();
 }
 
+std::vector<SnowflakeRole> getRoles(const std::string& username,
+                           const SnowflakeAccount& account,
+                           boost::shared_ptr<database::IConnection> connection)
+{
+   const auto rolesResult = external_apps::appRolesStore().getRoles(
+       username, "snowflake", account.accountId);
+
+   std::vector<SnowflakeRole> roles;
+   if (!rolesResult)
+   {
+      LOG_ERROR(rolesResult.error());
+   }
+   else
+   {
+      for (const auto& role : rolesResult.value())
+      {
+         bool authenticated = false;
+         bool exists = false;
+
+         // For each token, check if we have existing, non-expired credentials
+         // or if
+         // we need to re-authenticate.
+         const boost::posix_time::ptime deadline =
+             boost::posix_time::second_clock::universal_time() -
+             boost::posix_time::minutes(5);
+         std::string expectedScope = "refresh_token session:role:" + role.name;
+         std::string token, refreshToken;
+         boost::posix_time::ptime expiry;
+         Error error = oauthToken(username,
+                                  account.client.issuer,
+                                  &expectedScope,
+                                  &token,
+                                  &refreshToken,
+                                  &expiry,
+                                  &exists,
+                                  connection);
+         if (error)
+         {
+            LOG_ERROR(error);
+         }
+         else if (exists && expiry > deadline)
+         {
+            authenticated = true;
+         }
+
+         roles.push_back(SnowflakeRole(role.instanceId, role.name, authenticated));
+      }
+   }
+   return roles;
+}
+
 void handleListAccounts(const std::string& username,
                         const http::Request& request,
                         http::Response* pResponse,
@@ -138,53 +191,63 @@ void handleListAccounts(const std::string& username,
       return;
    }
 
-   // For each account, check if we have existing, non-expired credentials or if
-   // we need to re-authenticate.
-   const boost::posix_time::ptime deadline =
-      boost::posix_time::second_clock::universal_time() - boost::posix_time::minutes(5);
    core::json::Array out;
-   std::string scope, token, refreshToken;
-   boost::posix_time::ptime expiry;
-   bool exists;
    for (const auto& account : accounts)
    {
-      exists = false;
-      error = oauthToken(username, account.client.issuer, &scope, &token,
-                         &refreshToken, &expiry, &exists, connection);
-      if (error)
-      {
-         LOG_ERROR(error);
-         out.push_back(account.toJson(false));
-         continue;
-      }
-      else if (!exists || expiry <= deadline)
-      {
-         out.push_back(account.toJson(false));
-         continue;
-      }
-
-      // Extract the user's Snowflake role from the token's scope.
-      std::string role;
-      std::vector<std::string> scopes;
-      boost::split(scopes, scope, boost::is_any_of(" "));
-      for (const auto& s : scopes)
-      {
-         if (boost::contains(s, "session:role:"))
-         {
-            role = s.substr(13);
-            break;
-         }
-         else if (boost::contains(s, "session:role-encoded:"))
-         {
-            // Note: this doesn't do URL-decoding.
-            role = s.substr(20);
-            break;
-         }
-      }
-
-      out.push_back(account.toJson(true, role));
+      out.push_back(account.toJson());
    }
    response.setField("accounts", out);
+   json::setJsonRpcResponse(response, pResponse);
+}
+
+void handleListRoles(const std::string& username,
+                     const http::Request& request,
+                     http::Response* pResponse,
+                     boost::shared_ptr<database::IConnection> connection)
+{
+   const std::string& body = request.body();
+   json::JsonRpcRequest rpcRequest;
+   Error error = json::parseJsonRpcRequest(body, &rpcRequest);
+   if (error)
+   {
+      error.addProperty("user", username);
+      error.addProperty("body", body);
+      error.addOrUpdateProperty("description",
+                                "Failed to parse Snowflake roles RPC request: " + body);
+      json::setJsonRpcError(error, pResponse, true);
+      LOG_ERROR(error);
+      return;
+   }
+
+   // If not supported by the license then respond as if there are no Snowflake
+   // roles available.
+   json::JsonRpcResponse response;
+   if (!gatekeeper::isFeatureAllowed(core::gatekeeper::DelegatedCredentials))
+   {
+      response.setResult(false);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   const auto& accounts = config().getAccounts();
+   if (accounts.empty())
+   {
+      response.setResult(false);
+      json::setJsonRpcResponse(response, pResponse);
+      return;
+   }
+
+   core::json::Array out;
+   for (const auto& account : accounts)
+   {
+      auto roles = getRoles(username, account, connection);
+      for (const auto& role : roles)
+      {
+         out.push_back(role.toJson());
+      }
+   }
+   response.setResult(true);
+   response.setField("roles", out);
    json::setJsonRpcResponse(response, pResponse);
 }
 
@@ -198,7 +261,14 @@ Error initialize()
       handleListAccounts(username, pConn->request(), &pConn->response());
       pConn->writeResponse();
    };
+   auto listRoles = [](const std::string& username,
+                       boost::shared_ptr<http::AsyncConnection> pConn)
+   {
+      handleListRoles(username, pConn->request(), &pConn->response());
+      pConn->writeResponse();
+   };
    session_rpc::addHttpProxyHandler("/snowflake_accounts", listAccounts);
+   session_rpc::addHttpProxyHandler("/snowflake_roles", listRoles);
 
    return loadSnowflakeConfig();
 }

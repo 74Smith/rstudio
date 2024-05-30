@@ -7,12 +7,13 @@ export interface CredentialEvents<T> {
   'credentials': (instances: T[]) => void
   'set-active-credential': (credential?: string) => void
   'set-use-credential': (useCredential: boolean) => void
+  'add-credential': (instance: T) => void
   'end-sign-in': (instance: T, authenticated?: boolean) => void
   'start-sign-in': (instance: T) => void
 }
 
 type CanAuthenticate = {
-  oauth_client?: OAuthClient
+  oauth_client: OAuthClient | null
   authenticated: boolean
 }
 
@@ -53,7 +54,7 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
     this.storageKey = storageKey;
     this.credentialKey = credentialKey;
     // force "null" from possible getItem result to be "undefined" instead
-    this.defaultCredential = (window.localStorage.getItem(storageKey) || undefined) || this.getDefaultCredential();
+    this.defaultCredential = this.getDefaultCredential();
     this.activeCredential = this.defaultCredential ? this.defaultCredential : undefined;
 
     const token = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute('content');
@@ -70,11 +71,14 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
         this.fire('error', (err as Error).message);
       }
     }
-
-    this.setActiveCredential(this.getDefaultCredential());
+    if (!this.activeCredential) {
+      this.setActiveCredential(this.getDefaultCredential());
+    }
   }
 
   getDefaultCredential() {
+    const item = window.localStorage.getItem(this.storageKey);
+    if (item) { return item; }
     let cred = this.defaultCredential;
     if (typeof cred === 'undefined') {
       if (this.credentialKey) {
@@ -162,7 +166,7 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
   }
 
   canUse(targetCredential = this.activeCredential) {
-    const [ , instance ] = this.getCredential(targetCredential); 
+    const [ , instance ] = this.getCredential(targetCredential);
     if (!instance) { return false; }
 
     return isAuthenticated(instance);
