@@ -42,6 +42,7 @@
 #include "ServerActivation.hpp"
 #include "ServerAdmin.hpp"
 #include "databricks/ServerDatabricksAuth.hpp"
+#include "external_apps/ServerAppRoles.hpp"
 #include "snowflake/ServerSnowflakeAuth.hpp"
 #include "ServerDistributedEvents.hpp"
 #include "ServerSessionCollabEdit.hpp"
@@ -267,6 +268,7 @@ Error initialize()
       (metrics::initialize)
       (databricks::initialize)
       (snowflake::initialize)
+      (external_apps::initialize)
       (verifySessionsEnabled);
    return exec.execute();
 }
