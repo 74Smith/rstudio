@@ -6,7 +6,8 @@ The items in this directory were originally authored by the [Connect team](https
 
 The scripts are in the `scripts/release` directory. They require some credentials, which can come from environment variables or from a file named `release.env` which you can create in the same directory.
 
-1. A GitHub personal access token. You can create this [here](https://github.com/settings/tokens) and it requires the following scopes: `admin:repo_hook`, `repo`, and `workflow`. GitHub tokens expire; you will need to occasionally update this token.
+1. A GitHub personal access token. You can create this [here](https://github.com/settings/tokens) and it requires the following scopes: `admin:repo_hook`, `repo`. GitHub tokens expire; you will need to occasionally update this token.
+  - Note: IDE team doesn't use GitHub workflows, so the preflight `webhook` scope check has been removed. If we move to them later we'll want to add it back.
   - Enable the SSO authentication after creating it. The token will have a "Configure SSO" option and requires authorizing for the `rstudio` organization.
 2. Your Jenkins username, which is your Posit email address.
 3. A Jenkins token. Go to Jenkins, click your username in the upper right, then click Configure on the left.
@@ -22,6 +23,8 @@ GITHUB_TOKEN=[redacted]
 The `scripts/release/release.env` file is in `.gitignore` so you cannot accidentally commit it.
 
 ## Running the release script
+
+If you want the release script to tag and escrow the release for you, you'll need to give it the open source and pro commits the release binaries were built from. The easiest way to get these is by looking at the build on the dailies page. Open source binaries will list the open source commit, and pro binaries will list the pro commit. They will not be the same commit hash. If you give the script a hash that doesn't match the version you're releasing, it will tell you once you get to the tagging step.
 
 Before running the release script, be sure to update the list of platforms in the `build-deploy` [script](https://github.com/rstudio/rstudio-ext/blob/master/ec2/build-deploy) if any were added or dropped for this release.
 
@@ -41,13 +44,15 @@ Once the `build-deploy` script is confirmed up to date, run the release script:
 3. Run the release publishing script:
 
     ```bash
-    just publish {RELEASE} {FLOWER-NAME}
+    just publish {RELEASE} {FLOWER-NAME} --os_tag_commit <open source commit hash> --pro_tag_commit <pro commit hash>
     ```
 
     Where:
 
     - `RELEASE` is the release number to build, e.g. 2023.03.0+386.pro1
     - `FLOWER-NAME` is the release flower code name, e.g. cherry-blossom
+    - `os_tag_commit` the commit hash the open source binaries were built from
+    - `pro_tag_commit` the commit hash the pro binaries were built wrong
 
     Using the example args above:
 
@@ -97,8 +102,12 @@ The publish script performs the following steps:
 
 - Triggers the `stable-build-deploy` [Jenkins pipeline](https://build.posit.it/job/IDE/job/stable-build-deploy/). This updates the `current.ver` in our s3 buckets and copies over the binaries to the release buckets. It also promotes the release Admin and User guides to be current on docs.posit.co.
 - Opens a PR against the release branch in the open source repo to update the release notes. This inserts the contents of the versioned NEWS file (i.e., `version/news/NEWS-{release_version}-{flower_name}.md`) into the release notes file at `docs/news/index.qmd` and updates the headers with the release version and flower name.
-- Opens a PR in the [rstudio/docs.rstudio.com](https://github.com/rstudio/docs.rstudio.com) repo to bump to docs version, update the version in the installation code snippets, adds a listing to the Previous Versions page, and to the Upgrade Procedures page.
+- Opens a PR in the [rstudio/docs.rstudio.com](https://github.com/rstudio/docs.rstudio.com) repo to bump to docs version, update the version in the installation code snippets, adds a listing to the Previous Versions page.
+- Opens a PR in the [rstudio/rstudio-pro](https://github.com/rstudio/rstudio-pro) repo to add an Upgrade procedures section for this release in the admin guide
 - Opens a PR in [rstudio/rstudio-com](https://github.com/rstudio/rstudio-com) to bump the IDE version used when generating the `downloads.json` file (used by the public web site).
 - Opens a PR in [rstudio/aws-main](https://github.com/rstudio/aws-main) to add the release version to the `download2_redirects.json` file used to redirect the install URLs. 
+- Opens a PR in [rstudio/latest-builds](https://github.com/rstudio/latest-builds) to add the release to the releases page.
 - Waits for the PRs to be merged.
 - Triggers the `deploy-downloads` [Jenkins pipeline](https://build.posit.it/job/sites/job/rstudio.com/job/deploy-downloads.json/). This causes the `downloads.json` to be rebuilt, updating the download pages on the public site. This step triggers a dry run of the pipeline first, to validate the new `downloads.json` file. If successful, it re-runs to deploy the new file.
+- Tags the open source and pro repos at the git commit hashes provided as arguments to the release scripts and pushes them to the repos
+- Triggers the `escrow` [Jenkins pipelins](https://build.posit.it/job/IDE/job/rstudio-pro-escrow/)

@@ -335,6 +335,14 @@ def abbrev_sha(s):
 # Matches a Pro version. Ex.) 2023.03.0+123.pro456
 pro_version_re = re.compile(r"^\d{4}\.\d{2}\.\d+\+\d+\.pro\d+$")
 
+# Get the release version of an rstudio or rstudio-pro repo according to rstudio-version.sh
+def release_version_from_repo(rstudio_repo):
+    script_path = rstudio_repo.file_path("docker/jenkins/rstudio-version.sh")
+    if os.path.isfile(script_path):
+        # Run the script and capture the stdout
+        return run_command(["bash", script_path], cwd=rstudio_repo.path)
+    else:
+        OutputWriter().failure(f"Failed to get release version from {rstudio_repo}: Could not find {script_path}")
 
 def release_number(release):
     """This is an argparse validator for IDE release numbers.

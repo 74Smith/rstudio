@@ -18,7 +18,7 @@ env_jenkins_token = read_env_jenkins_token()
 #env_slack_webhook = read_env_slack_webhook()
 
 github_scopes_result = github_scopes(env_github_token)
-for requirement in ["admin:repo", "repo", "workflow"]:
+for requirement in ["admin:repo_hook", "repo"]:
     if requirement in github_scopes_result:
         print("[PASS] Github Token supports scope {}".format(requirement))
     else:
