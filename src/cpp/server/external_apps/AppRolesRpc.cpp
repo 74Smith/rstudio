@@ -74,9 +74,10 @@ Result<std::string> parseUsername(json::Object& requestObject)
    if (requestObject.hasMember("username"))
    {
       if (!requestObject["username"].isString())
-         return Unexpected(Error(json::errc::ParamInvalid,
-                                 "Invalid username parameter for request, must be a string.",
-                                 ERROR_LOCATION));
+         return Unexpected(
+             Error(json::errc::ParamInvalid,
+                   "Invalid username parameter for request, must be a string.",
+                   ERROR_LOCATION));
       return requestObject["username"].getString();
    }
 
@@ -117,7 +118,8 @@ Result<GetRolesParams> parseGetRolesParams(const json::Array& params)
    return getRolesParams;
 }
 
-Result<SetAccountRolesParams> parseSetAccountRolesParams(const json::Array& params)
+Result<SetAccountRolesParams>
+parseSetAccountRolesParams(const json::Array& params)
 {
    SetAccountRolesParams setAccountRolesParams;
 
@@ -127,7 +129,7 @@ Result<SetAccountRolesParams> parseSetAccountRolesParams(const json::Array& para
                               ERROR_LOCATION));
 
    json::Value requestValue = params.getValueAt(0);
-   
+
    if (!requestValue.isObject())
       return Unexpected(Error(json::errc::ParamInvalid,
                               "Invalid parameters for set_roles request.",
@@ -150,9 +152,10 @@ Result<SetAccountRolesParams> parseSetAccountRolesParams(const json::Array& para
       setAccountRolesParams.appName = requestObj["app_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing app_name parameter for set_roles request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing app_name parameter for set_roles request.",
+                ERROR_LOCATION));
 
    if (requestObj.hasMember("account_name"))
    {
@@ -161,12 +164,14 @@ Result<SetAccountRolesParams> parseSetAccountRolesParams(const json::Array& para
                                  "Invalid account_name parameter for set_roles "
                                  "request, must be a string.",
                                  ERROR_LOCATION));
-      setAccountRolesParams.accountName = requestObj["account_name"].getString();
+      setAccountRolesParams.accountName =
+          requestObj["account_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing account_name parameter for set_roles request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing account_name parameter for set_roles request.",
+                ERROR_LOCATION));
 
    if (requestObj.hasMember("roles"))
    {
@@ -190,7 +195,6 @@ Result<SetAccountRolesParams> parseSetAccountRolesParams(const json::Array& para
       return Unexpected(Error(json::errc::ParamMissing,
                               "Missing roles parameter for set_roles request.",
                               ERROR_LOCATION));
-   
 
    return setAccountRolesParams;
 }
@@ -205,7 +209,7 @@ Result<AddRoleParams> parseAddRoleParams(const json::Array& params)
                               ERROR_LOCATION));
 
    json::Value requestValue = params.getValueAt(0);
-   
+
    if (!requestValue.isObject())
       return Unexpected(Error(json::errc::ParamInvalid,
                               "Invalid parameters for add_role request.",
@@ -228,9 +232,10 @@ Result<AddRoleParams> parseAddRoleParams(const json::Array& params)
       addRoleParams.appName = requestObj["app_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing app_name parameter for add_role request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing app_name parameter for add_role request.",
+                ERROR_LOCATION));
 
    if (requestObj.hasMember("account_name"))
    {
@@ -242,9 +247,10 @@ Result<AddRoleParams> parseAddRoleParams(const json::Array& params)
       addRoleParams.accountName = requestObj["account_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing account_name parameter for add_role request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing account_name parameter for add_role request.",
+                ERROR_LOCATION));
 
    if (requestObj.hasMember("role_name"))
    {
@@ -256,9 +262,10 @@ Result<AddRoleParams> parseAddRoleParams(const json::Array& params)
       addRoleParams.roleName = requestObj["role_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing role_name parameter for add_role request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing role_name parameter for add_role request.",
+                ERROR_LOCATION));
 
    if (requestObj.hasMember("is_default"))
    {
@@ -283,7 +290,7 @@ Result<RemoveRoleParams> parseRemoveRoleParams(const json::Array& params)
                               ERROR_LOCATION));
 
    json::Value requestValue = params.getValueAt(0);
-   
+
    if (!requestValue.isObject())
       return Unexpected(Error(json::errc::ParamInvalid,
                               "Invalid parameters for remove_role request.",
@@ -306,23 +313,26 @@ Result<RemoveRoleParams> parseRemoveRoleParams(const json::Array& params)
       removeRoleParams.appName = requestObj["app_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing app_name parameter for remove_role request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing app_name parameter for remove_role request.",
+                ERROR_LOCATION));
 
    if (requestObj.hasMember("account_name"))
    {
       if (!requestObj["account_name"].isString())
-         return Unexpected(Error(json::errc::ParamInvalid,
-                                 "Invalid account_name parameter for remove_role "
-                                 "request, must be a string.",
-                                 ERROR_LOCATION));
+         return Unexpected(
+             Error(json::errc::ParamInvalid,
+                   "Invalid account_name parameter for remove_role "
+                   "request, must be a string.",
+                   ERROR_LOCATION));
       removeRoleParams.accountName = requestObj["account_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing account_name parameter for remove_role request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing account_name parameter for remove_role request.",
+                ERROR_LOCATION));
 
    if (requestObj.hasMember("role_name"))
    {
@@ -334,26 +344,31 @@ Result<RemoveRoleParams> parseRemoveRoleParams(const json::Array& params)
       removeRoleParams.roleName = requestObj["role_name"].getString();
    }
    else
-      return Unexpected(Error(json::errc::ParamMissing,
-                              "Missing role_name parameter for remove_role request.",
-                              ERROR_LOCATION));
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing role_name parameter for remove_role request.",
+                ERROR_LOCATION));
 
    return removeRoleParams;
 }
 
-Result<std::string> validateRequestUsername(const std::string& handlerUsername, const std::string& paramsUsername)
+Result<std::string> validateRequestUsername(const std::string& handlerUsername,
+                                            const std::string& paramsUsername)
 {
-   const auto username = paramsUsername.empty() ? handlerUsername : paramsUsername;
+   const auto username =
+       paramsUsername.empty() ? handlerUsername : paramsUsername;
    if (username == "root")
    {
-      return Unexpected(Error(json::errc::ParamMissing,
-                                            "Missing username parameter for get_roles request.",
-                                            ERROR_LOCATION));
-   } else if (handlerUsername != "root" && username != handlerUsername)
+      return Unexpected(
+          Error(json::errc::ParamMissing,
+                "Missing username parameter for get_roles request.",
+                ERROR_LOCATION));
+   }
+   else if (handlerUsername != "root" && username != handlerUsername)
    {
       return Unexpected(Error(json::errc::Unauthorized,
-                            "Unauthorized to access roles for other users.",
-                            ERROR_LOCATION));
+                              "Unauthorized to access roles for other users.",
+                              ERROR_LOCATION));
    }
    return username;
 }
@@ -364,7 +379,8 @@ void getRolesHandler(const std::string& username,
                      IAppRolesStore& store)
 {
    json::JsonRpcRequest request;
-   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   Error error =
+       json::parseJsonRpcRequest(pConnection->request().body(), &request);
    if (error)
    {
       writeErrorResponse(pConnection, error);
@@ -379,15 +395,17 @@ void getRolesHandler(const std::string& username,
    }
 
    const auto params = result.value();
-   
-   const auto usernameResult = validateRequestUsername(username, params.username);
+
+   const auto usernameResult =
+       validateRequestUsername(username, params.username);
    if (!usernameResult)
    {
       writeErrorResponse(pConnection, usernameResult.error());
       return;
    }
 
-   const auto rolesResult = store.getRoles(usernameResult.value(), params.appName);
+   const auto rolesResult =
+       store.getRoles(usernameResult.value(), params.appName);
    if (!rolesResult)
    {
       writeErrorResponse(pConnection, rolesResult.error());
@@ -400,14 +418,15 @@ void getRolesHandler(const std::string& username,
    {
       if (!roles.hasMember(role.appName))
          roles[role.appName] = json::Object{};
-      
+
       if (!roles[role.appName].getObject().hasMember(role.accountName))
          roles[role.appName].getObject()[role.accountName] = json::Array{};
 
       json::Object roleObj;
       roleObj["role_name"] = role.roleName;
       roleObj["is_default"] = role.isDefault;
-      roles[role.appName].getObject()[role.accountName].getArray().push_back(roleObj);
+      roles[role.appName].getObject()[role.accountName].getArray().push_back(
+          roleObj);
    }
    response.setResult(true);
    response.setField("roles", roles);
@@ -421,7 +440,8 @@ void setAccountRolesHandler(
     IAppRolesStore& store)
 {
    json::JsonRpcRequest request;
-   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   Error error =
+       json::parseJsonRpcRequest(pConnection->request().body(), &request);
    if (error)
    {
       writeErrorResponse(pConnection, error);
@@ -437,14 +457,18 @@ void setAccountRolesHandler(
 
    const auto params = result.value();
 
-   const auto usernameResult = validateRequestUsername(username, params.username);
+   const auto usernameResult =
+       validateRequestUsername(username, params.username);
    if (!usernameResult)
    {
       writeErrorResponse(pConnection, usernameResult.error());
       return;
    }
 
-   error = store.setAccountRoles(usernameResult.value(), params.appName, params.accountName, params.roles);
+   error = store.setAccountRoles(usernameResult.value(),
+                                 params.appName,
+                                 params.accountName,
+                                 params.roles);
    if (error)
    {
       writeErrorResponse(pConnection, error);
@@ -462,7 +486,8 @@ void addRoleHandler(const std::string& username,
                     IAppRolesStore& store)
 {
    json::JsonRpcRequest request;
-   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   Error error =
+       json::parseJsonRpcRequest(pConnection->request().body(), &request);
    if (error)
    {
       writeErrorResponse(pConnection, error);
@@ -478,14 +503,16 @@ void addRoleHandler(const std::string& username,
 
    const auto params = result.value();
 
-   const auto usernameResult = validateRequestUsername(username, params.username);
+   const auto usernameResult =
+       validateRequestUsername(username, params.username);
    if (!usernameResult)
    {
       writeErrorResponse(pConnection, usernameResult.error());
       return;
    }
 
-   Role role(params.appName, params.roleName, params.accountName, params.isDefault);
+   Role role(
+       params.appName, params.roleName, params.accountName, params.isDefault);
    error = store.addRole(usernameResult.value(), role);
    if (error)
    {
@@ -505,7 +532,8 @@ void removeRoleHandler(
     IAppRolesStore& store)
 {
    json::JsonRpcRequest request;
-   Error error = json::parseJsonRpcRequest(pConnection->request().body(), &request);
+   Error error =
+       json::parseJsonRpcRequest(pConnection->request().body(), &request);
    if (error)
    {
       writeErrorResponse(pConnection, error);
@@ -521,7 +549,8 @@ void removeRoleHandler(
 
    const auto params = result.value();
 
-   const auto usernameResult = validateRequestUsername(username, params.username);
+   const auto usernameResult =
+       validateRequestUsername(username, params.username);
    if (!usernameResult)
    {
       writeErrorResponse(pConnection, usernameResult.error());

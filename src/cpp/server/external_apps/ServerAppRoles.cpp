@@ -46,8 +46,9 @@ Error initialize()
    session_rpc::addHttpProxyHandler(
        "/external_apps/set_roles",
        [](const std::string& username,
-          boost::shared_ptr<core::http::AsyncConnection> pConnection)
-       { return setAccountRolesHandler(username, pConnection, appRolesStore()); });
+          boost::shared_ptr<core::http::AsyncConnection> pConnection) {
+          return setAccountRolesHandler(username, pConnection, appRolesStore());
+       });
 
    session_rpc::addHttpProxyHandler(
        "/external_apps/add_role",

@@ -21,22 +21,22 @@ namespace rstudio {
 namespace server {
 namespace external_apps {
 
-AppRolesStore::AppRolesStore(
-    database::DatabaseConnectionFactory getConnection)
+AppRolesStore::AppRolesStore(database::DatabaseConnectionFactory getConnection)
     : getConnection_(std::move(getConnection))
 {
 }
 
 Result<std::vector<Role>>
 AppRolesStore::getRoles(const std::string& username,
-                                const std::string& appName,
-                                const std::string& accountName)
+                        const std::string& appName,
+                        const std::string& accountName)
 {
    const auto dbConn = getConnection_();
    if (!dbConn)
-      return Unexpected(systemError(boost::system::errc::resource_unavailable_try_again,
-                         "Failed to get database connection",
-                         ERROR_LOCATION));
+      return Unexpected(
+          systemError(boost::system::errc::resource_unavailable_try_again,
+                      "Failed to get database connection",
+                      ERROR_LOCATION));
 
    auto idResult = getUserId(username, dbConn);
    if (!idResult)
@@ -45,7 +45,7 @@ AppRolesStore::getRoles(const std::string& username,
    int userId = idResult.value();
 
    std::string queryString = "SELECT app_name, role, account, is_default FROM "
-                      "external_app_roles WHERE user_id = :uid";
+                             "external_app_roles WHERE user_id = :uid";
    if (!appName.empty())
       queryString += " AND app_name = :an";
    if (!accountName.empty())
@@ -77,9 +77,9 @@ AppRolesStore::getRoles(const std::string& username,
 }
 
 Error AppRolesStore::setAccountRoles(const std::string& username,
-                                             const std::string& appName,
-                                             const std::string& accountName,
-                                             const std::vector<std::string>& roleNames)
+                                     const std::string& appName,
+                                     const std::string& accountName,
+                                     const std::vector<std::string>& roleNames)
 {
    const auto dbConn = getConnection_();
    if (!dbConn)
@@ -95,12 +95,13 @@ Error AppRolesStore::setAccountRoles(const std::string& username,
 
    database::Transaction transaction(dbConn);
 
-   auto deleteQuery = dbConn
-                          ->query("DELETE FROM external_app_roles WHERE user_id = "
-                                  ":uid AND app_name = :an AND account = :acn")
-                          .withInput(userId)
-                          .withInput(appName)
-                          .withInput(accountName);
+   auto deleteQuery =
+       dbConn
+           ->query("DELETE FROM external_app_roles WHERE user_id = "
+                   ":uid AND app_name = :an AND account = :acn")
+           .withInput(userId)
+           .withInput(appName)
+           .withInput(accountName);
 
    Error error = dbConn->execute(deleteQuery);
    if (error)
@@ -120,8 +121,8 @@ Error AppRolesStore::setAccountRoles(const std::string& username,
 }
 
 Error AppRolesStore::addRole(const std::string& username,
-                                     const Role& role,
-                                     database::DatabaseConnection dbConn)
+                             const Role& role,
+                             database::DatabaseConnection dbConn)
 {
    if (!dbConn)
       dbConn = getConnection_();
@@ -133,7 +134,7 @@ Error AppRolesStore::addRole(const std::string& username,
    auto idResult = getUserId(username, dbConn);
    if (!idResult)
       return idResult.error();
-   
+
    int userId = idResult.value();
 
    auto insertQuery =
@@ -155,8 +156,7 @@ Error AppRolesStore::addRole(const std::string& username,
    return Success();
 }
 
-Error AppRolesStore::removeRole(const std::string& username,
-                                        const Role& role)
+Error AppRolesStore::removeRole(const std::string& username, const Role& role)
 {
    const auto dbConn = getConnection_();
    if (!dbConn)
@@ -170,15 +170,16 @@ Error AppRolesStore::removeRole(const std::string& username,
 
    int userId = idResult.value();
 
-   auto deleteQuery = dbConn
-                          ->query("DELETE FROM external_app_roles WHERE user_id = "
-                                  ":uid AND app_name = :an AND role = :rn AND "
-                                  "account = :acn AND is_default = :def")
-                          .withInput(userId)
-                          .withInput(role.appName)
-                          .withInput(role.roleName)
-                          .withInput(role.accountName)
-                          .withInput(role.isDefault ? 1 : 0);
+   auto deleteQuery =
+       dbConn
+           ->query("DELETE FROM external_app_roles WHERE user_id = "
+                   ":uid AND app_name = :an AND role = :rn AND "
+                   "account = :acn AND is_default = :def")
+           .withInput(userId)
+           .withInput(role.appName)
+           .withInput(role.roleName)
+           .withInput(role.accountName)
+           .withInput(role.isDefault ? 1 : 0);
 
    Error error = dbConn->execute(deleteQuery);
    if (error)
@@ -187,8 +188,9 @@ Error AppRolesStore::removeRole(const std::string& username,
    return Success();
 }
 
-Result<int> AppRolesStore::getUserId(const std::string& username,
-                                             const database::DatabaseConnection dbConn) const
+Result<int>
+AppRolesStore::getUserId(const std::string& username,
+                         const database::DatabaseConnection dbConn) const
 {
    int userId = -1;
    auto idQuery = dbConn

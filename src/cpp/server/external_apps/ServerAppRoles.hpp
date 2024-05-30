@@ -24,15 +24,14 @@ namespace rstudio {
 namespace server {
 namespace external_apps {
 
-
-/** 
+/**
  * @brief Retrieves the app roles store.
  */
 IAppRolesStore& appRolesStore();
 
 /**
  * @brief Initializes the external app roles RPC handlers.
- * 
+ *
  * @return core::Error An Error object indicating success or failure.
  */
 core::Error initialize();

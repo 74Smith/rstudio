@@ -41,18 +41,16 @@ struct Role
          isDefault(isDefault)
    {
    }
-   bool operator== (const Role& other) const
+   bool operator==(const Role& other) const
    {
-      return appName == other.appName &&
-             roleName == other.roleName &&
-             accountName == other.accountName &&
-             isDefault == other.isDefault;
+      return appName == other.appName && roleName == other.roleName &&
+             accountName == other.accountName && isDefault == other.isDefault;
    }
 };
 
 class IAppRolesStore
 {
-public:
+ public:
    virtual ~IAppRolesStore() = default;
 
    /**
@@ -65,9 +63,10 @@ public:
     * @return core::Result<std::vector<std::string>> A Result object containing
     * a vector of role names or a core::Error.
     */
-   virtual core::Result<std::vector<Role>> getRoles(const std::string& username,
-                                                    const std::string& appName = "",
-                                                    const std::string& accountName = "") = 0;
+   virtual core::Result<std::vector<Role>>
+   getRoles(const std::string& username,
+            const std::string& appName = "",
+            const std::string& accountName = "") = 0;
 
    /**
     * @brief Sets the roles assigned to a user for a given app and account in
@@ -80,10 +79,11 @@ public:
     * @param roles The list of role names to set.
     * @return core::Error An Error object indicating success or failure.
     */
-   virtual core::Error setAccountRoles(const std::string& username,
-                                       const std::string& appName,
-                                       const std::string& accountName,
-                                       const std::vector<std::string>& roleNames) = 0;
+   virtual core::Error
+   setAccountRoles(const std::string& username,
+                   const std::string& appName,
+                   const std::string& accountName,
+                   const std::vector<std::string>& roleNames) = 0;
 
    /**
     * @brief Adds a role to a user for a given app in the database. If the role
@@ -93,9 +93,10 @@ public:
     * @param role The role to add.
     * @return core::Error An Error object indicating success or failure.
     */
-   virtual core::Error addRole(const std::string& username,
-                               const Role& role,
-                               core::database::DatabaseConnection dbConn = nullptr) = 0;
+   virtual core::Error
+   addRole(const std::string& username,
+           const Role& role,
+           core::database::DatabaseConnection dbConn = nullptr) = 0;
 
    /**
     * @brief Removes a role from a user for a given app in the database.
@@ -104,7 +105,8 @@ public:
     * @param role The role to remove.
     * @return core::Error An Error object indicating success or failure.
     */
-   virtual core::Error removeRole(const std::string& username, const Role& role) = 0;
+   virtual core::Error removeRole(const std::string& username,
+                                  const Role& role) = 0;
 };
 
 class AppRolesStore : public IAppRolesStore

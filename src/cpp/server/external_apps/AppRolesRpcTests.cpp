@@ -29,125 +29,129 @@ namespace server {
 namespace external_apps {
 
 namespace {
-  class MockAppRolesStore : public IAppRolesStore
-  {
-   public:
-      virtual ~MockAppRolesStore() = default;
+class MockAppRolesStore : public IAppRolesStore
+{
+ public:
+   virtual ~MockAppRolesStore() = default;
 
-      std::map<std::string, std::vector<Role>> getRolesRoles;
-      Error getRolesError{Success()};
-      std::string getRolesUsername;
-      std::string getRolesAppName;
-      std::string getRolesAccountName;
-      virtual Result<std::vector<Role>>
-      getRoles(const std::string& username,
-               const std::string& appName = "",
-               const std::string& accountName = "") override
-      {
-         if (getRolesError)
-            return Unexpected(getRolesError);
-
-         getRolesUsername = username;
-         getRolesAppName = appName;
-
-         auto it = getRolesRoles.find(username);
-         if (it == getRolesRoles.end())
-            return std::vector<Role>();
-
-         return it->second;
-      }
-   
-      Error setRolesError{Success()};
-      std::vector<std::string> setRolesRoles;
-      std::string setRolesAppName;
-      std::string setRolesAccountName;
-      std::string setRolesUsername;
-        virtual Error setAccountRoles(const std::string& username,
-                               const std::string& appName,
-                               const std::string& accountName,
-                               const std::vector<std::string>& roleNames) override
-      {
-         if (setRolesError)
-            return setRolesError;
-
-         setRolesRoles = roleNames;
-         setRolesAppName = appName;
-         setRolesAccountName = accountName;
-         setRolesUsername = username;
-
-         return Success();
-      }
-
-      Error addRoleError{Success()};
-      Role addRoleRole;
-      std::string addRoleUsername;
-      virtual Error addRole(const std::string& username,
-                            const Role& role,
-                            core::database::DatabaseConnection dbConn = nullptr) override
-      {
-         if (addRoleError)
-            return addRoleError;
-
-         addRoleRole = role;
-         addRoleUsername = username;
-         
-         return Success();
-      }
-
-      Error removeRoleError{Success()};
-      Role removeRoleRole;
-      std::string removeRoleUsername;
-      virtual Error removeRole(const std::string& username,
-                               const Role& role) override
-      {
-         if (removeRoleError)
-            return removeRoleError;
-
-         removeRoleRole = role;
-         removeRoleUsername = username;
-         
-         return Success();
-      }
-   };
-
-   template <typename T>
-   void validateResponse(
-       boost::shared_ptr<MockAsyncConnection> connection,
-       json::JsonRpcResponse& expectedResponse,
-       const std::string& expectedField = "",
-       std::function<void(const T&, const T&)> validateResult = nullptr)
+   std::map<std::string, std::vector<Role>> getRolesRoles;
+   Error getRolesError{Success()};
+   std::string getRolesUsername;
+   std::string getRolesAppName;
+   std::string getRolesAccountName;
+   virtual Result<std::vector<Role>>
+   getRoles(const std::string& username,
+            const std::string& appName = "",
+            const std::string& accountName = "") override
    {
-      expect_true(connection->writeReponseCalled);
-      json::JsonRpcResponse jsonRpcResponse;
-      const auto success = json::JsonRpcResponse::parse(
-          connection->response().body(), &jsonRpcResponse);
-      expect_true(success);
+      if (getRolesError)
+         return Unexpected(getRolesError);
 
-      if (expectedResponse.error().isObject())
-      {
-         LOG_DEBUG_MESSAGE("Expected error: " + expectedResponse.error().getObject().write());
-         LOG_DEBUG_MESSAGE("Actual error: " + jsonRpcResponse.error().getObject().write());
-         expect_true(jsonRpcResponse.error().isObject());
-         expect_true(jsonRpcResponse.error().getObject().write() ==
-                     expectedResponse.error().getObject().write());
-      }
-      else
-      {
-         expect_true(jsonRpcResponse.result().isBool());
-         expect_true(jsonRpcResponse.result().getBool() ==
-                     expectedResponse.result().getBool());
+      getRolesUsername = username;
+      getRolesAppName = appName;
 
-         if (!expectedField.empty())
-         {
-            T expectedValue;
-            T actualValue;
-            expect_true(jsonRpcResponse.hasField(expectedField));
-            jsonRpcResponse.getField(expectedField, &actualValue);
-            expectedResponse.getField(expectedField, &expectedValue);
-            validateResult(expectedValue, actualValue);
-         }
+      auto it = getRolesRoles.find(username);
+      if (it == getRolesRoles.end())
+         return std::vector<Role>();
+
+      return it->second;
+   }
+
+   Error setRolesError{Success()};
+   std::vector<std::string> setRolesRoles;
+   std::string setRolesAppName;
+   std::string setRolesAccountName;
+   std::string setRolesUsername;
+   virtual Error
+   setAccountRoles(const std::string& username,
+                   const std::string& appName,
+                   const std::string& accountName,
+                   const std::vector<std::string>& roleNames) override
+   {
+      if (setRolesError)
+         return setRolesError;
+
+      setRolesRoles = roleNames;
+      setRolesAppName = appName;
+      setRolesAccountName = accountName;
+      setRolesUsername = username;
+
+      return Success();
+   }
+
+   Error addRoleError{Success()};
+   Role addRoleRole;
+   std::string addRoleUsername;
+   virtual Error
+   addRole(const std::string& username,
+           const Role& role,
+           core::database::DatabaseConnection dbConn = nullptr) override
+   {
+      if (addRoleError)
+         return addRoleError;
+
+      addRoleRole = role;
+      addRoleUsername = username;
+
+      return Success();
+   }
+
+   Error removeRoleError{Success()};
+   Role removeRoleRole;
+   std::string removeRoleUsername;
+   virtual Error removeRole(const std::string& username,
+                            const Role& role) override
+   {
+      if (removeRoleError)
+         return removeRoleError;
+
+      removeRoleRole = role;
+      removeRoleUsername = username;
+
+      return Success();
+   }
+};
+
+template <typename T>
+void validateResponse(
+    boost::shared_ptr<MockAsyncConnection> connection,
+    json::JsonRpcResponse& expectedResponse,
+    const std::string& expectedField = "",
+    std::function<void(const T&, const T&)> validateResult = nullptr)
+{
+   expect_true(connection->writeReponseCalled);
+   json::JsonRpcResponse jsonRpcResponse;
+   const auto success = json::JsonRpcResponse::parse(
+       connection->response().body(), &jsonRpcResponse);
+   expect_true(success);
+
+   if (expectedResponse.error().isObject())
+   {
+      LOG_DEBUG_MESSAGE("Expected error: " +
+                        expectedResponse.error().getObject().write());
+      LOG_DEBUG_MESSAGE("Actual error: " +
+                        jsonRpcResponse.error().getObject().write());
+      expect_true(jsonRpcResponse.error().isObject());
+      expect_true(jsonRpcResponse.error().getObject().write() ==
+                  expectedResponse.error().getObject().write());
+   }
+   else
+   {
+      expect_true(jsonRpcResponse.result().isBool());
+      expect_true(jsonRpcResponse.result().getBool() ==
+                  expectedResponse.result().getBool());
+
+      if (!expectedField.empty())
+      {
+         T expectedValue;
+         T actualValue;
+         expect_true(jsonRpcResponse.hasField(expectedField));
+         jsonRpcResponse.getField(expectedField, &actualValue);
+         expectedResponse.getField(expectedField, &expectedValue);
+         validateResult(expectedValue, actualValue);
       }
    }
+}
 } // anonymous namespace
 
 test_context("External App Roles RPC tests")
@@ -156,14 +160,14 @@ test_context("External App Roles RPC tests")
    {
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/get_roles",
             "params": []
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
       store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                              Role("app2", "role2", "account2")};
+                                      Role("app2", "role2", "account2")};
 
       getRolesHandler("user1", connection, store);
 
@@ -200,18 +204,18 @@ test_context("External App Roles RPC tests")
       expectedResponse.setField("roles", roles);
 
       validateResponse<json::Array>(
-          connection, expectedResponse, "roles",
-          [](const json::Array& expectedRoles, const json::Array& actualRoles) {
-             expect_true(expectedRoles.write() == actualRoles.write());
-          });
-
+          connection,
+          expectedResponse,
+          "roles",
+          [](const json::Array& expectedRoles, const json::Array& actualRoles)
+          { expect_true(expectedRoles.write() == actualRoles.write()); });
    }
 
    test_that("getRolesHandler returns an error if the store returns an error")
    {
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/get_roles",
             "params": []
          })");
@@ -229,12 +233,12 @@ test_context("External App Roles RPC tests")
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
-   
+
    test_that("getRolesHandler returns an empty list if the user has no roles")
    {
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/get_roles",
             "params": []
          })");
@@ -262,7 +266,7 @@ test_context("External App Roles RPC tests")
    {
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/get_roles",
             "params": [
                {
@@ -273,7 +277,7 @@ test_context("External App Roles RPC tests")
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
       store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                              Role("app2", "role2", "account2")};
+                                      Role("app2", "role2", "account2")};
 
       getRolesHandler("user1", connection, store);
 
@@ -300,18 +304,19 @@ test_context("External App Roles RPC tests")
       expectedResponse.setField("roles", roles);
 
       validateResponse<json::Array>(
-          connection, expectedResponse, "roles",
-          [](const json::Array& expectedRoles, const json::Array& actualRoles) {
-             expect_true(expectedRoles.write() == actualRoles.write());
-          });
+          connection,
+          expectedResponse,
+          "roles",
+          [](const json::Array& expectedRoles, const json::Array& actualRoles)
+          { expect_true(expectedRoles.write() == actualRoles.write()); });
    }
 
    test_that("getRolesHander using username param")
    {
-     
+
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/get_roles",
             "params": [
                {
@@ -323,7 +328,7 @@ test_context("External App Roles RPC tests")
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
       store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                              Role("app2", "role2", "account2")};
+                                      Role("app2", "role2", "account2")};
 
       getRolesHandler("root", connection, store);
 
@@ -336,7 +341,7 @@ test_context("External App Roles RPC tests")
       json::Object role1;
       role1["role_name"] = "role1";
       role1["is_default"] = false;
-      
+
       json::Array account1Roles;
       account1Roles.push_back(role1);
 
@@ -349,17 +354,19 @@ test_context("External App Roles RPC tests")
       expectedResponse.setField("roles", roles);
 
       validateResponse<json::Array>(
-          connection, expectedResponse, "roles",
-          [](const json::Array& expectedRoles, const json::Array& actualRoles) {
-             expect_true(expectedRoles.write() == actualRoles.write());
-          });
+          connection,
+          expectedResponse,
+          "roles",
+          [](const json::Array& expectedRoles, const json::Array& actualRoles)
+          { expect_true(expectedRoles.write() == actualRoles.write()); });
    }
 
-   test_that("getRolesHandler returns error if the RPC is root and username was not provided")
+   test_that("getRolesHandler returns error if the RPC is root and username "
+             "was not provided")
    {
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/get_roles",
             "params": []
          })");
@@ -367,23 +374,25 @@ test_context("External App Roles RPC tests")
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
       store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                              Role("app2", "role2", "account2")};
+                                      Role("app2", "role2", "account2")};
 
       getRolesHandler("root", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("getRolesHandler returns error if the RPC is not root and a different username was provided")
+   test_that("getRolesHandler returns error if the RPC is not root and a "
+             "different username was provided")
    {
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/get_roles",
             "params": [
                {
@@ -395,14 +404,15 @@ test_context("External App Roles RPC tests")
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
       store.getRolesRoles["user2"] = {Role("app1", "role1", "account1"),
-                              Role("app2", "role2", "account2")};
+                                      Role("app2", "role2", "account2")};
 
       getRolesHandler("user1", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::Unauthorized, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::Unauthorized, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -413,7 +423,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -444,7 +454,8 @@ test_context("External App Roles RPC tests")
       expect_true(store.setRolesAccountName == "account1");
    }
 
-   test_that("setAccountRolesHandler returns an error if the store returns an error")
+   test_that(
+       "setAccountRolesHandler returns an error if the store returns an error")
    {
       MockAppRolesStore store;
       Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
@@ -452,7 +463,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -477,13 +488,14 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns an error if the request is missing the app name")
+   test_that("setAccountRolesHandler returns an error if the request is "
+             "missing the app name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -502,18 +514,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns an error if the request is missing the account name")
+   test_that("setAccountRolesHandler returns an error if the request is "
+             "missing the account name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -532,18 +546,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns an error if the request is missing the roles list")
+   test_that("setAccountRolesHandler returns an error if the request is "
+             "missing the roles list")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -559,7 +575,8 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -570,7 +587,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -602,13 +619,14 @@ test_context("External App Roles RPC tests")
       expect_true(store.setRolesAccountName == "account1");
    }
 
-   test_that("setAccountRolesHandler returns error if the RPC is root and username was not provided")
+   test_that("setAccountRolesHandler returns error if the RPC is root and "
+             "username was not provided")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -628,18 +646,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns error if the RPC is not root and a different username was provided")
+   test_that("setAccountRolesHandler returns error if the RPC is not root and "
+             "a different username was provided")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/set_roles",
             "params": [
                {
@@ -660,7 +680,8 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::Unauthorized, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::Unauthorized, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -671,7 +692,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -704,7 +725,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -727,13 +748,14 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("addRoleHandler returns an error if the request is missing the app name")
+   test_that(
+       "addRoleHandler returns an error if the request is missing the app name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -750,18 +772,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("addRoleHandler returns an error if the request is missing the role name")
+   test_that("addRoleHandler returns an error if the request is missing the "
+             "role name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -778,18 +802,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("addRoleHandler returns an error if the request is missing the account name")
+   test_that("addRoleHandler returns an error if the request is missing the "
+             "account name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -806,7 +832,8 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -817,7 +844,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -843,13 +870,14 @@ test_context("External App Roles RPC tests")
       expect_true(store.addRoleRole == Role("app1", "role2", "account1", true));
    }
 
-   test_that("addRoleHandler returns error if the RPC is root and username was not provided")
+   test_that("addRoleHandler returns error if the RPC is root and username was "
+             "not provided")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -867,18 +895,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("addRoleHandler returns error if the RPC is not root and a different username was provided")
+   test_that("addRoleHandler returns error if the RPC is not root and a "
+             "different username was provided")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/add_role",
             "params": [
                {
@@ -897,7 +927,8 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::Unauthorized, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::Unauthorized, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -908,7 +939,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -940,7 +971,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -962,13 +993,14 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("removeRoleHandler returns an error if the request is missing the app name")
+   test_that("removeRoleHandler returns an error if the request is missing the "
+             "app name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -984,18 +1016,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("removeRoleHandler returns an error if the request is missing the role name")
+   test_that("removeRoleHandler returns an error if the request is missing the "
+             "role name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -1010,18 +1044,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("removeRoleHandler returns an error if the request is missing the account name")
+   test_that("removeRoleHandler returns an error if the request is missing the "
+             "account name")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -1037,7 +1073,8 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
@@ -1048,7 +1085,7 @@ test_context("External App Roles RPC tests")
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -1073,13 +1110,14 @@ test_context("External App Roles RPC tests")
       expect_true(store.removeRoleRole == Role("app1", "role1", "account1"));
    }
 
-   test_that("removeRoleHandler returns error if the RPC is root and username was not provided")
+   test_that("removeRoleHandler returns error if the RPC is root and username "
+             "was not provided")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -1096,18 +1134,20 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::ParamMissing, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::ParamMissing, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("removeRoleHandler returns error if the RPC is not root and a different username was provided")
+   test_that("removeRoleHandler returns error if the RPC is not root and a "
+             "different username was provided")
    {
       MockAppRolesStore store;
 
       http::Request request;
       request.setBody(
-         R"({
+          R"({
             "method": "/external_apps/remove_role",
             "params": [
                {
@@ -1125,7 +1165,8 @@ test_context("External App Roles RPC tests")
       expect_true(connection->writeReponseCalled);
 
       json::JsonRpcResponse expectedResponse;
-      expectedResponse.setError(Error(json::errc::Unauthorized, ERROR_LOCATION));
+      expectedResponse.setError(
+          Error(json::errc::Unauthorized, ERROR_LOCATION));
 
       validateResponse<json::Object>(connection, expectedResponse);
    }

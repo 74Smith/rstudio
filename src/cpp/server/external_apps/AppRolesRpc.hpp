@@ -44,7 +44,7 @@ namespace external_apps {
  *      }
  *    ]
  *  }
- * 
+ *
  * The response will be of the form:
  * {
  *   "result": boolean,
@@ -67,15 +67,16 @@ void getRolesHandler(const std::string& username,
                      IAppRolesStore& store);
 
 /**
- * @brief Handles a request to set the roles assigned to a user for a given app and account.
- * 
+ * @brief Handles a request to set the roles assigned to a user for a given app
+ * and account.
+ *
  * @param username The username of the user to set the roles for.
  * @param pConnection The connection to respond to.
  * @param store The store to set the roles in.
- * 
+ *
  * This function is a handler for a json rpc request to the server
  * to set the roles assigned to a user for a given app and account.
- * 
+ *
  * The request should be of the form:
  * {
  *   "method": "/external_apps/set_roles",
@@ -89,31 +90,30 @@ void getRolesHandler(const std::string& username,
  *     }
  *   ]
  * }
- * 
+ *
  * The response will be of the form:
  * {
  *   "result": boolean,
  * }
- * 
+ *
  */
 void setAccountRolesHandler(
     const std::string& username,
     boost::shared_ptr<core::http::AsyncConnection> pConnection,
     IAppRolesStore& store);
 
-
 /**
  * @brief Handles a request to add a role to a user for a given app.
- * 
+ *
  * @param username The username of the user to add the role to.
  * @param pConnection The connection to respond to.
  * @param store The store to add the role to.
- * 
+ *
  * This function is a handler for a json rpc request to the server
  * to add a role to a user for a given app.
- * 
+ *
  * The request should be of the form:
- * 
+ *
  * {
  *   "method": "/external_apps/add_role",
  *   "params": [
@@ -126,13 +126,13 @@ void setAccountRolesHandler(
  *     }
  *   ]
  * }
- * 
+ *
  * The response will be of the form:
  * The response will be of the form:
  * {
  *   "result": boolean,
  * }
- * 
+ *
  */
 void addRoleHandler(const std::string& username,
                     boost::shared_ptr<core::http::AsyncConnection> pConnection,
@@ -140,14 +140,14 @@ void addRoleHandler(const std::string& username,
 
 /**
  * @brief Handles a request to remove a role from a user for a given app.
- * 
+ *
  * @param username The username of the user to remove the role from.
  * @param pConnection The connection to respond to.
  * @param store The store to remove the role from.
- * 
+ *
  * This function is a handler for a json rpc request to the server
  * to remove a role from a user for a given app.
- * 
+ *
  * The request should be of the form:
  * {
  *   "method": "/external_apps/remove_role",
@@ -160,12 +160,12 @@ void addRoleHandler(const std::string& username,
  *     }
  *   ]
  * }
- * 
+ *
  * The response will be of the form:
  * {
  *   "result": boolean,
  * }
- * 
+ *
  */
 void removeRoleHandler(
     const std::string& username,

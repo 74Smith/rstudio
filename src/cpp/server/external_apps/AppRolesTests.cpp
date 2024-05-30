@@ -53,8 +53,7 @@ boost::shared_ptr<IConnection> getDatabaseConnection()
    return connection;
 }
 
-bool roleExists(const std::string& username,
-                const Role& role)
+bool roleExists(const std::string& username, const Role& role)
 {
    auto connection = getDatabaseConnection();
    // need to join licensed_users and external_app_roles tables
@@ -96,7 +95,8 @@ int numRoles(const std::string& username)
 void cleanupDb()
 {
    auto connection = getDatabaseConnection();
-   connection->executeStr("DELETE FROM licensed_users; DELETE FROM external_app_roles;");
+   connection->executeStr(
+       "DELETE FROM licensed_users; DELETE FROM external_app_roles;");
 }
 
 void testUsers()
@@ -116,7 +116,6 @@ void testUsers()
    error = connection->execute(query);
    expect_false(error);
 }
-
 } // anonymous namespace
 
 test_context("AppRoles")
@@ -399,7 +398,8 @@ test_context("AppRoles")
       expect_false(roleExists(kUsername1, role1));
       expect_false(roleExists(kUsername1, role2));
       expect_true(numRoles(kUsername1) == 0);
-      Error error = store.setAccountRoles(kUsername1, "app1", "account1", {"role1", "role2"});
+      Error error = store.setAccountRoles(
+          kUsername1, "app1", "account1", {"role1", "role2"});
       expect_false(error);
 
       expect_true(roleExists(kUsername1, role1));
@@ -423,7 +423,8 @@ test_context("AppRoles")
       expect_false(error);
       expect_true(numRoles(kUsername1) == 2);
 
-      error = store.setAccountRoles(kUsername1, "app1", "account1", {"role2", "role3"});
+      error = store.setAccountRoles(
+          kUsername1, "app1", "account1", {"role2", "role3"});
       expect_false(error);
 
       expect_false(roleExists(kUsername1, role1));
@@ -436,19 +437,22 @@ test_context("AppRoles")
    test_that("Error on null database connection")
    {
       AppRolesStore store([]() -> database::DatabaseConnection
-                                  { return nullptr; });
+                          { return nullptr; });
       const Role role("app1", "role1", "account1");
       Error error = store.addRole(kUsername1, role);
       expect_true(error);
-      expect_true(error.getCode() == boost::system::errc::resource_unavailable_try_again);
+      expect_true(error.getCode() ==
+                  boost::system::errc::resource_unavailable_try_again);
 
       error = store.removeRole(kUsername1, role);
       expect_true(error);
-      expect_true(error.getCode() == boost::system::errc::resource_unavailable_try_again);
+      expect_true(error.getCode() ==
+                  boost::system::errc::resource_unavailable_try_again);
 
       auto result = store.getRoles(kUsername1);
       expect_false(result);
-      expect_true(result.error().getCode() == boost::system::errc::resource_unavailable_try_again);
+      expect_true(result.error().getCode() ==
+                  boost::system::errc::resource_unavailable_try_again);
    }
 }
 
