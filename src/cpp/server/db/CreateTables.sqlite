@@ -309,4 +309,24 @@ CREATE TABLE oauth2_clients(
    UNIQUE (issuer)
 );
 
-INSERT INTO schema_version (current_version, release_name) VALUES ('20240311031137763108053', 'Chocolate Cosmos');
+/* Stores user roles for external applications */
+CREATE TABLE external_app_roles (
+  /* Auto-incrementing id */
+  id INTEGER PRIMARY KEY,
+  /* Foreign key relating to id column of licensed_users */
+  user_id INTEGER NOT NULL,
+  /* The name of the app the role is associated with, e.g. snowflake */
+  app_name TEXT NOT NULL,
+  /* The name of the role, e.g. ADMIN */
+  role TEXT NOT NULL,
+  /* The specific account within the provider the role is associated with */
+  account TEXT NOT NULL,
+  /* Whether the role is set as the default role */
+  is_default BOOLEAN NOT NULL DEFAULT 0,
+  /* Enforce uniqueness for each user, app, role, and account combination */
+  UNIQUE (user_id, app_name, role, account),
+  /* We don't currently delete users from the database, but once we support deleting users, we'll want to delete their associated roles */
+  FOREIGN KEY (user_id) REFERENCES licensed_users(id) ON DELETE CASCADE
+);
+
+INSERT INTO schema_version (current_version, release_name) VALUES ('20240522192244560054586', 'Cranberry Hibiscus');
