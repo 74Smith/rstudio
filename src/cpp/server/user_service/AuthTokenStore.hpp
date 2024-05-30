@@ -63,7 +63,7 @@ class AuthTokenStore : public IAuthTokenStore
     * @param getConnection A function that returns a connection to the database
     * 
    */
-   AuthTokenStore(DatabaseConnectionFactory getConnection);
+   AuthTokenStore(core::database::DatabaseConnectionFactory getConnection);
 
    virtual bool validateRequest(const core::http::Request& request) override;
 
@@ -94,11 +94,11 @@ class AuthTokenStore : public IAuthTokenStore
    core::Result<Token>
    findTokenInDatabase(FindTokenBy findTokenBy,
                        const std::string& searchValue,
-                       DatabaseConnection connection = nullptr);
+                       core::database::DatabaseConnection connection = nullptr);
    bool validateToken(const std::string& plainTextToken, Scope scope);
    core::Error loadTokensFromConnection();
    core::Error tokenExistsError(const Token& token);
-   DatabaseConnectionFactory getConnection_;
+   core::database::DatabaseConnectionFactory getConnection_;
    TokenMap validTokens_;
    TokenCacheMap checkedTokens_;
 };
