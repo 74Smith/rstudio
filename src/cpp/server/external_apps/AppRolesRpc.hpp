@@ -52,7 +52,7 @@ namespace external_apps {
  *     {
  *       ["app_name"]:
  *         {
- *          ["account_name"]: [
+ *          ["instance_id"]: [
  *             {
  *               "role_name": string,
  *               "is_default": boolean
@@ -68,14 +68,14 @@ void getRolesHandler(const std::string& username,
 
 /**
  * @brief Handles a request to set the roles assigned to a user for a given app
- * and account.
+ * and instance.
  *
  * @param username The username of the user to set the roles for.
  * @param pConnection The connection to respond to.
  * @param store The store to set the roles in.
  *
  * This function is a handler for a json rpc request to the server
- * to set the roles assigned to a user for a given app and account.
+ * to set the roles assigned to a user for a given app and instance.
  *
  * The request should be of the form:
  * {
@@ -84,9 +84,8 @@ void getRolesHandler(const std::string& username,
  *     {
  *       "username": string (optional),
  *       "app_name": string,
- *       "account_name": string,
+ *       "instance_id": string,
  *       "roles": [string]
- *       ]
  *     }
  *   ]
  * }
@@ -97,7 +96,7 @@ void getRolesHandler(const std::string& username,
  * }
  *
  */
-void setAccountRolesHandler(
+void setInstanceRolesHandler(
     const std::string& username,
     boost::shared_ptr<core::http::AsyncConnection> pConnection,
     IAppRolesStore& store);
@@ -121,7 +120,7 @@ void setAccountRolesHandler(
  *       "username": string (optional),
  *       "app_name": string,
  *       "role_name": string,
- *       "account_name": string,
+ *       "instance_id": string,
  *       "is_default": boolean (optional, defaults to false)
  *     }
  *   ]
@@ -156,7 +155,7 @@ void addRoleHandler(const std::string& username,
  *       "username": string (optional),
  *       "app_name": string,
  *       "role_name": string,
- *       "account_name": string,
+ *       "instance_id": string,
  *     }
  *   ]
  * }

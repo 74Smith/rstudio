@@ -47,7 +47,7 @@ Error initialize()
        "/external_apps/set_roles",
        [](const std::string& username,
           boost::shared_ptr<core::http::AsyncConnection> pConnection) {
-          return setAccountRolesHandler(username, pConnection, appRolesStore());
+          return setInstanceRolesHandler(username, pConnection, appRolesStore());
        });
 
    session_rpc::addHttpProxyHandler(

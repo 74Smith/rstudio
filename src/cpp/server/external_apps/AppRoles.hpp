@@ -27,24 +27,25 @@ namespace external_apps {
 struct Role
 {
    std::string appName;
-   std::string roleName;
-   std::string accountName;
+   std::string name;
+   std::string instanceId;
    bool isDefault{false};
    Role() = default;
    Role(const std::string& appName,
         const std::string& roleName,
-        const std::string& accountName,
+        const std::string& instanceId,
         bool isDefault = false)
        : appName(appName),
-         roleName(roleName),
-         accountName(accountName),
+         name(roleName),
+         instanceId(instanceId),
          isDefault(isDefault)
    {
    }
    bool operator==(const Role& other) const
    {
-      return appName == other.appName && roleName == other.roleName &&
-             accountName == other.accountName && isDefault == other.isDefault;
+      return appName == other.appName && name == other.name &&
+             instanceId == other.instanceId &&
+             isDefault == other.isDefault;
    }
 };
 
@@ -58,35 +59,36 @@ class IAppRolesStore
     * database.
     *
     * @param username The username of the user.
-    * @param appName (Optional) The name of the app. If not provided, all roles
+    * @param appName (Optional) The name of the app, e.g. "Snowflake". If not provided, all roles
     * for the user will be returned.
+    * @param instanceId (Optional) The unique identifier associated with the app instance.
     * @return core::Result<std::vector<std::string>> A Result object containing
     * a vector of role names or a core::Error.
     */
    virtual core::Result<std::vector<Role>>
    getRoles(const std::string& username,
             const std::string& appName = "",
-            const std::string& accountName = "") = 0;
+            const std::string& instanceId = "") = 0;
 
    /**
-    * @brief Sets the roles assigned to a user for a given app and account in
+    * @brief Sets the roles assigned to a user for a given app and instance in
     * the database. Any existing roles that are not in the provided list will be
     * removed. Roles set using this method will not be marked as default.
     *
     * @param username The username of the user.
     * @param appName The name of the app.
-    * @param accountName The name of the account.
-    * @param roles The list of role names to set.
+    * @param instanceId The unique identifier associated with the app instance.
+    * @param roleNames The list of role names to set.
     * @return core::Error An Error object indicating success or failure.
     */
    virtual core::Error
-   setAccountRoles(const std::string& username,
+   setInstanceRoles(const std::string& username,
                    const std::string& appName,
-                   const std::string& accountName,
+                   const std::string& instanceId,
                    const std::vector<std::string>& roleNames) = 0;
 
    /**
-    * @brief Adds a role to a user for a given app in the database. If the role
+    * @brief Adds a role to a user in the database. If the role
     * already exists, it will be updated.
     *
     * @param username The username of the user.
@@ -99,7 +101,7 @@ class IAppRolesStore
            core::database::DatabaseConnection dbConn = nullptr) = 0;
 
    /**
-    * @brief Removes a role from a user for a given app in the database.
+    * @brief Removes a role from a user in the database.
     *
     * @param username The username of the user.
     * @param role The role to remove.
@@ -122,12 +124,12 @@ class AppRolesStore : public IAppRolesStore
    virtual core::Result<std::vector<Role>>
    getRoles(const std::string& username,
             const std::string& appName = "",
-            const std::string& accountName = "") override;
+            const std::string& instanceId = "") override;
 
    virtual core::Error
-   setAccountRoles(const std::string& username,
+   setInstanceRoles(const std::string& username,
                    const std::string& appName,
-                   const std::string& accountName,
+                   const std::string& instanceId,
                    const std::vector<std::string>& roleNames) override;
 
    virtual core::Error

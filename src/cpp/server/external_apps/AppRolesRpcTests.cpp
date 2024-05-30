@@ -38,11 +38,11 @@ class MockAppRolesStore : public IAppRolesStore
    Error getRolesError{Success()};
    std::string getRolesUsername;
    std::string getRolesAppName;
-   std::string getRolesAccountName;
+   std::string getRolesInstanceId;
    virtual Result<std::vector<Role>>
    getRoles(const std::string& username,
             const std::string& appName = "",
-            const std::string& accountName = "") override
+            const std::string& instanceId = "") override
    {
       if (getRolesError)
          return Unexpected(getRolesError);
@@ -60,12 +60,12 @@ class MockAppRolesStore : public IAppRolesStore
    Error setRolesError{Success()};
    std::vector<std::string> setRolesRoles;
    std::string setRolesAppName;
-   std::string setRolesAccountName;
+   std::string setRolesInstanceId;
    std::string setRolesUsername;
    virtual Error
-   setAccountRoles(const std::string& username,
+   setInstanceRoles(const std::string& username,
                    const std::string& appName,
-                   const std::string& accountName,
+                   const std::string& instanceId,
                    const std::vector<std::string>& roleNames) override
    {
       if (setRolesError)
@@ -73,7 +73,7 @@ class MockAppRolesStore : public IAppRolesStore
 
       setRolesRoles = roleNames;
       setRolesAppName = appName;
-      setRolesAccountName = accountName;
+      setRolesInstanceId = instanceId;
       setRolesUsername = username;
 
       return Success();
@@ -166,8 +166,8 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                                      Role("app2", "role2", "account2")};
+      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                      Role("app2", "role2", "instance2")};
 
       getRolesHandler("user1", connection, store);
 
@@ -185,21 +185,21 @@ test_context("External App Roles RPC tests")
       role2["role_name"] = "role2";
       role2["is_default"] = false;
 
-      json::Array account1Roles;
-      account1Roles.push_back(role1);
+      json::Array instance1Roles;
+      instance1Roles.push_back(role1);
 
-      json::Array account2Roles;
-      account2Roles.push_back(role2);
+      json::Array instance2Roles;
+      instance2Roles.push_back(role2);
 
-      json::Object account1;
-      account1["account1"] = account1Roles;
+      json::Object instance1;
+      instance1["instance1"] = instance1Roles;
 
-      json::Object account2;
-      account2["account2"] = account2Roles;
+      json::Object instance2;
+      instance2["instance2"] = instance2Roles;
 
       json::Object roles;
-      roles["app1"] = account1;
-      roles["app2"] = account2;
+      roles["app1"] = instance1;
+      roles["app2"] = instance2;
 
       expectedResponse.setField("roles", roles);
 
@@ -276,8 +276,8 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                                      Role("app2", "role2", "account2")};
+      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                      Role("app2", "role2", "instance2")};
 
       getRolesHandler("user1", connection, store);
 
@@ -292,14 +292,14 @@ test_context("External App Roles RPC tests")
       role1["role_name"] = "role1";
       role1["is_default"] = false;
 
-      json::Array account1Roles;
-      account1Roles.push_back(role1);
+      json::Array instance1Roles;
+      instance1Roles.push_back(role1);
 
-      json::Object account1;
-      account1["account1"] = account1Roles;
+      json::Object instance1;
+      instance1["instance1"] = instance1Roles;
 
       json::Object roles;
-      roles["app1"] = account1;
+      roles["app1"] = instance1;
 
       expectedResponse.setField("roles", roles);
 
@@ -327,8 +327,8 @@ test_context("External App Roles RPC tests")
 
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                                      Role("app2", "role2", "account2")};
+      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                      Role("app2", "role2", "instance2")};
 
       getRolesHandler("root", connection, store);
 
@@ -342,14 +342,14 @@ test_context("External App Roles RPC tests")
       role1["role_name"] = "role1";
       role1["is_default"] = false;
 
-      json::Array account1Roles;
-      account1Roles.push_back(role1);
+      json::Array instance1Roles;
+      instance1Roles.push_back(role1);
 
-      json::Object account1;
-      account1["account1"] = account1Roles;
+      json::Object instance1;
+      instance1["instance1"] = instance1Roles;
 
       json::Object roles;
-      roles["app1"] = account1;
+      roles["app1"] = instance1;
 
       expectedResponse.setField("roles", roles);
 
@@ -373,8 +373,8 @@ test_context("External App Roles RPC tests")
 
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
-      store.getRolesRoles["user1"] = {Role("app1", "role1", "account1"),
-                                      Role("app2", "role2", "account2")};
+      store.getRolesRoles["user1"] = {Role("app1", "role1", "instance1"),
+                                      Role("app2", "role2", "instance2")};
 
       getRolesHandler("root", connection, store);
 
@@ -403,8 +403,8 @@ test_context("External App Roles RPC tests")
 
       auto connection = boost::make_shared<MockAsyncConnection>(request);
       MockAppRolesStore store;
-      store.getRolesRoles["user2"] = {Role("app1", "role1", "account1"),
-                                      Role("app2", "role2", "account2")};
+      store.getRolesRoles["user2"] = {Role("app1", "role1", "instance1"),
+                                      Role("app2", "role2", "instance2")};
 
       getRolesHandler("user1", connection, store);
 
@@ -417,7 +417,7 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler sets the roles for a user")
+   test_that("setInstanceRolesHandler sets the roles for a user")
    {
       MockAppRolesStore store;
 
@@ -428,7 +428,7 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "app_name": "app1",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "roles": [
                      "role2",
                      "role3"
@@ -438,7 +438,7 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("user1", connection, store);
+      setInstanceRolesHandler("user1", connection, store);
 
       expect_true(connection->writeReponseCalled);
       expect_true(store.setRolesUsername == "user1");
@@ -451,11 +451,11 @@ test_context("External App Roles RPC tests")
       expect_true(store.setRolesRoles[0] == "role2");
       expect_true(store.setRolesRoles[1] == "role3");
       expect_true(store.setRolesAppName == "app1");
-      expect_true(store.setRolesAccountName == "account1");
+      expect_true(store.setRolesInstanceId == "instance1");
    }
 
    test_that(
-       "setAccountRolesHandler returns an error if the store returns an error")
+       "setInstanceRolesHandler returns an error if the store returns an error")
    {
       MockAppRolesStore store;
       Error storeError = Error(json::errc::InvalidRequest, ERROR_LOCATION);
@@ -468,7 +468,7 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "app_name": "app1",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "roles": [
                      "role2",
                      "role3"
@@ -478,7 +478,7 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("user1", connection, store);
+      setInstanceRolesHandler("user1", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
@@ -488,7 +488,7 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns an error if the request is "
+   test_that("setInstanceRolesHandler returns an error if the request is "
              "missing the app name")
    {
       MockAppRolesStore store;
@@ -499,7 +499,7 @@ test_context("External App Roles RPC tests")
             "method": "/external_apps/set_roles",
             "params": [
                {
-                  "account_name": "account1",
+                  "instsance_id": "instance1",
                   "roles": [
                      "role2",
                      "role3"
@@ -509,7 +509,7 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("user1", connection, store);
+      setInstanceRolesHandler("user1", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
@@ -520,8 +520,8 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns an error if the request is "
-             "missing the account name")
+   test_that("setInstanceRolesHandler returns an error if the request is "
+             "missing the instance_id")
    {
       MockAppRolesStore store;
 
@@ -541,7 +541,7 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("user1", connection, store);
+      setInstanceRolesHandler("user1", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
@@ -552,7 +552,7 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns an error if the request is "
+   test_that("setInstanceRolesHandler returns an error if the request is "
              "missing the roles list")
    {
       MockAppRolesStore store;
@@ -564,13 +564,13 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "app_name": "app1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("user1", connection, store);
+      setInstanceRolesHandler("user1", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
@@ -581,7 +581,7 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler using username param")
+   test_that("setInstanceRolesHandler using username param")
    {
       MockAppRolesStore store;
 
@@ -593,7 +593,7 @@ test_context("External App Roles RPC tests")
                {
                   "username": "user1",
                   "app_name": "app1",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "roles": [
                      "role2",
                      "role3"
@@ -603,7 +603,7 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("root", connection, store);
+      setInstanceRolesHandler("root", connection, store);
 
       expect_true(connection->writeReponseCalled);
       expect_true(store.setRolesUsername == "user1");
@@ -616,10 +616,10 @@ test_context("External App Roles RPC tests")
       expect_true(store.setRolesRoles[0] == "role2");
       expect_true(store.setRolesRoles[1] == "role3");
       expect_true(store.setRolesAppName == "app1");
-      expect_true(store.setRolesAccountName == "account1");
+      expect_true(store.setRolesInstanceId == "instance1");
    }
 
-   test_that("setAccountRolesHandler returns error if the RPC is root and "
+   test_that("setInstanceRolesHandler returns error if the RPC is root and "
              "username was not provided")
    {
       MockAppRolesStore store;
@@ -631,7 +631,7 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "app_name": "app1",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "roles": [
                      "role2",
                      "role3"
@@ -641,7 +641,7 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("root", connection, store);
+      setInstanceRolesHandler("root", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
@@ -652,7 +652,7 @@ test_context("External App Roles RPC tests")
       validateResponse<json::Object>(connection, expectedResponse);
    }
 
-   test_that("setAccountRolesHandler returns error if the RPC is not root and "
+   test_that("setInstanceRolesHandler returns error if the RPC is not root and "
              "a different username was provided")
    {
       MockAppRolesStore store;
@@ -665,7 +665,7 @@ test_context("External App Roles RPC tests")
                {
                   "username": "user2",
                   "app_name": "app1",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "roles": [
                      "role2",
                      "role3"
@@ -675,7 +675,7 @@ test_context("External App Roles RPC tests")
          })");
       auto connection = boost::make_shared<MockAsyncConnection>(request);
 
-      setAccountRolesHandler("user1", connection, store);
+      setInstanceRolesHandler("user1", connection, store);
 
       expect_true(connection->writeReponseCalled);
 
@@ -698,7 +698,7 @@ test_context("External App Roles RPC tests")
                {
                   "app_name": "app1",
                   "role_name": "role2",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "is_default": true
                }
             ]
@@ -714,7 +714,7 @@ test_context("External App Roles RPC tests")
       expectedResponse.setResult(true);
 
       validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.addRoleRole == Role("app1", "role2", "account1", true));
+      expect_true(store.addRoleRole == Role("app1", "role2", "instance1", true));
    }
 
    test_that("addRoleHandler returns an error if the store returns an error")
@@ -731,7 +731,7 @@ test_context("External App Roles RPC tests")
                {
                   "app_name": "app1",
                   "role_name": "role2",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "is_default": true
                }
             ]
@@ -760,7 +760,7 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "role_name": "role2",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "is_default": true
                }
             ]
@@ -790,7 +790,7 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "app_name": "app1",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "is_default": true
                }
             ]
@@ -809,7 +809,7 @@ test_context("External App Roles RPC tests")
    }
 
    test_that("addRoleHandler returns an error if the request is missing the "
-             "account name")
+             "instance_id")
    {
       MockAppRolesStore store;
 
@@ -851,7 +851,7 @@ test_context("External App Roles RPC tests")
                   "username": "user1",
                   "app_name": "app1",
                   "role_name": "role2",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "is_default": true
                }
             ]
@@ -867,7 +867,7 @@ test_context("External App Roles RPC tests")
       expectedResponse.setResult(true);
 
       validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.addRoleRole == Role("app1", "role2", "account1", true));
+      expect_true(store.addRoleRole == Role("app1", "role2", "instance1", true));
    }
 
    test_that("addRoleHandler returns error if the RPC is root and username was "
@@ -883,7 +883,7 @@ test_context("External App Roles RPC tests")
                {
                   "app_name": "app1",
                   "role_name": "role2",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "is_default": true
                }
             ]
@@ -915,7 +915,7 @@ test_context("External App Roles RPC tests")
                   "username": "user2",
                   "app_name": "app1",
                   "role_name": "role2",
-                  "account_name": "account1",
+                  "instance_id": "instance1",
                   "is_default": true
                }
             ]
@@ -945,7 +945,7 @@ test_context("External App Roles RPC tests")
                {
                   "app_name": "app1",
                   "role_name": "role1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");
@@ -960,7 +960,7 @@ test_context("External App Roles RPC tests")
       expectedResponse.setResult(true);
 
       validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.removeRoleRole == Role("app1", "role1", "account1"));
+      expect_true(store.removeRoleRole == Role("app1", "role1", "instance1"));
    }
 
    test_that("removeRoleHandler returns an error if the store returns an error")
@@ -977,7 +977,7 @@ test_context("External App Roles RPC tests")
                {
                   "app_name": "app1",
                   "role_name": "role1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");
@@ -1005,7 +1005,7 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "role_name": "role1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");
@@ -1034,7 +1034,7 @@ test_context("External App Roles RPC tests")
             "params": [
                {
                   "app_name": "app1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");
@@ -1051,7 +1051,7 @@ test_context("External App Roles RPC tests")
    }
 
    test_that("removeRoleHandler returns an error if the request is missing the "
-             "account name")
+             "instance_id")
    {
       MockAppRolesStore store;
 
@@ -1092,7 +1092,7 @@ test_context("External App Roles RPC tests")
                   "username": "user1",
                   "app_name": "app1",
                   "role_name": "role1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");
@@ -1107,7 +1107,7 @@ test_context("External App Roles RPC tests")
       expectedResponse.setResult(true);
 
       validateResponse<json::Object>(connection, expectedResponse);
-      expect_true(store.removeRoleRole == Role("app1", "role1", "account1"));
+      expect_true(store.removeRoleRole == Role("app1", "role1", "instance1"));
    }
 
    test_that("removeRoleHandler returns error if the RPC is root and username "
@@ -1123,7 +1123,7 @@ test_context("External App Roles RPC tests")
                {
                   "app_name": "app1",
                   "role_name": "role1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");
@@ -1154,7 +1154,7 @@ test_context("External App Roles RPC tests")
                   "username": "user2",
                   "app_name": "app1",
                   "role_name": "role1",
-                  "account_name": "account1"
+                  "instance_id": "instance1"
                }
             ]
          })");

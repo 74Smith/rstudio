@@ -32,11 +32,11 @@ struct GetRolesParams
    std::string appName;
 };
 
-struct SetAccountRolesParams
+struct SetInstanceRolesParams
 {
    std::string username;
    std::string appName;
-   std::string accountName;
+   std::string instanceId;
    std::vector<std::string> roles;
 };
 
@@ -44,7 +44,7 @@ struct AddRoleParams
 {
    std::string username;
    std::string appName;
-   std::string accountName;
+   std::string instanceId;
    std::string roleName;
    bool isDefault;
 };
@@ -53,7 +53,7 @@ struct RemoveRoleParams
 {
    std::string username;
    std::string appName;
-   std::string accountName;
+   std::string instanceId;
    std::string roleName;
 };
 
@@ -118,10 +118,10 @@ Result<GetRolesParams> parseGetRolesParams(const json::Array& params)
    return getRolesParams;
 }
 
-Result<SetAccountRolesParams>
-parseSetAccountRolesParams(const json::Array& params)
+Result<SetInstanceRolesParams>
+parseSetInstanceRolesParams(const json::Array& params)
 {
-   SetAccountRolesParams setAccountRolesParams;
+   SetInstanceRolesParams setInstanceRolesParams;
 
    if (params.getSize() == 0)
       return Unexpected(Error(json::errc::ParamMissing,
@@ -140,7 +140,7 @@ parseSetAccountRolesParams(const json::Array& params)
    const auto usernameResult = parseUsername(requestObj);
    if (!usernameResult)
       return Unexpected(usernameResult.error());
-   setAccountRolesParams.username = usernameResult.value();
+   setInstanceRolesParams.username = usernameResult.value();
 
    if (requestObj.hasMember("app_name"))
    {
@@ -149,7 +149,7 @@ parseSetAccountRolesParams(const json::Array& params)
                                  "Invalid app_name parameter for set_roles "
                                  "request, must be a string.",
                                  ERROR_LOCATION));
-      setAccountRolesParams.appName = requestObj["app_name"].getString();
+      setInstanceRolesParams.appName = requestObj["app_name"].getString();
    }
    else
       return Unexpected(
@@ -157,20 +157,20 @@ parseSetAccountRolesParams(const json::Array& params)
                 "Missing app_name parameter for set_roles request.",
                 ERROR_LOCATION));
 
-   if (requestObj.hasMember("account_name"))
+   if (requestObj.hasMember("instance_id"))
    {
-      if (!requestObj["account_name"].isString())
+      if (!requestObj["instance_id"].isString())
          return Unexpected(Error(json::errc::ParamInvalid,
-                                 "Invalid account_name parameter for set_roles "
+                                 "Invalid instance_id parameter for set_roles "
                                  "request, must be a string.",
                                  ERROR_LOCATION));
-      setAccountRolesParams.accountName =
-          requestObj["account_name"].getString();
+      setInstanceRolesParams.instanceId =
+          requestObj["instance_id"].getString();
    }
    else
       return Unexpected(
           Error(json::errc::ParamMissing,
-                "Missing account_name parameter for set_roles request.",
+                "Missing instance_id parameter for set_roles request.",
                 ERROR_LOCATION));
 
    if (requestObj.hasMember("roles"))
@@ -188,7 +188,7 @@ parseSetAccountRolesParams(const json::Array& params)
                                     "Invalid role parameter for set_roles "
                                     "request, must be a string.",
                                     ERROR_LOCATION));
-         setAccountRolesParams.roles.push_back(value.getString());
+         setInstanceRolesParams.roles.push_back(value.getString());
       }
    }
    else
@@ -196,7 +196,7 @@ parseSetAccountRolesParams(const json::Array& params)
                               "Missing roles parameter for set_roles request.",
                               ERROR_LOCATION));
 
-   return setAccountRolesParams;
+   return setInstanceRolesParams;
 }
 
 Result<AddRoleParams> parseAddRoleParams(const json::Array& params)
@@ -237,19 +237,19 @@ Result<AddRoleParams> parseAddRoleParams(const json::Array& params)
                 "Missing app_name parameter for add_role request.",
                 ERROR_LOCATION));
 
-   if (requestObj.hasMember("account_name"))
+   if (requestObj.hasMember("instance_id"))
    {
-      if (!requestObj["account_name"].isString())
+      if (!requestObj["instance_id"].isString())
          return Unexpected(Error(json::errc::ParamInvalid,
-                                 "Invalid account_name parameter for add_role "
+                                 "Invalid instance_id parameter for add_role "
                                  "request, must be a string.",
                                  ERROR_LOCATION));
-      addRoleParams.accountName = requestObj["account_name"].getString();
+      addRoleParams.instanceId = requestObj["instance_id"].getString();
    }
    else
       return Unexpected(
           Error(json::errc::ParamMissing,
-                "Missing account_name parameter for add_role request.",
+                "Missing instance_id parameter for add_role request.",
                 ERROR_LOCATION));
 
    if (requestObj.hasMember("role_name"))
@@ -318,20 +318,20 @@ Result<RemoveRoleParams> parseRemoveRoleParams(const json::Array& params)
                 "Missing app_name parameter for remove_role request.",
                 ERROR_LOCATION));
 
-   if (requestObj.hasMember("account_name"))
+   if (requestObj.hasMember("instance_id"))
    {
-      if (!requestObj["account_name"].isString())
+      if (!requestObj["instance_id"].isString())
          return Unexpected(
              Error(json::errc::ParamInvalid,
-                   "Invalid account_name parameter for remove_role "
+                   "Invalid instance_id parameter for remove_role "
                    "request, must be a string.",
                    ERROR_LOCATION));
-      removeRoleParams.accountName = requestObj["account_name"].getString();
+      removeRoleParams.instanceId = requestObj["instance_id"].getString();
    }
    else
       return Unexpected(
           Error(json::errc::ParamMissing,
-                "Missing account_name parameter for remove_role request.",
+                "Missing instance_id parameter for remove_role request.",
                 ERROR_LOCATION));
 
    if (requestObj.hasMember("role_name"))
@@ -419,13 +419,13 @@ void getRolesHandler(const std::string& username,
       if (!roles.hasMember(role.appName))
          roles[role.appName] = json::Object{};
 
-      if (!roles[role.appName].getObject().hasMember(role.accountName))
-         roles[role.appName].getObject()[role.accountName] = json::Array{};
+      if (!roles[role.appName].getObject().hasMember(role.instanceId))
+         roles[role.appName].getObject()[role.instanceId] = json::Array{};
 
       json::Object roleObj;
-      roleObj["role_name"] = role.roleName;
+      roleObj["role_name"] = role.name;
       roleObj["is_default"] = role.isDefault;
-      roles[role.appName].getObject()[role.accountName].getArray().push_back(
+      roles[role.appName].getObject()[role.instanceId].getArray().push_back(
           roleObj);
    }
    response.setResult(true);
@@ -434,7 +434,7 @@ void getRolesHandler(const std::string& username,
    pConnection->writeResponse();
 }
 
-void setAccountRolesHandler(
+void setInstanceRolesHandler(
     const std::string& username,
     boost::shared_ptr<core::http::AsyncConnection> pConnection,
     IAppRolesStore& store)
@@ -448,7 +448,7 @@ void setAccountRolesHandler(
       return;
    }
 
-   const auto result = parseSetAccountRolesParams(request.params);
+   const auto result = parseSetInstanceRolesParams(request.params);
    if (!result)
    {
       writeErrorResponse(pConnection, result.error());
@@ -465,9 +465,9 @@ void setAccountRolesHandler(
       return;
    }
 
-   error = store.setAccountRoles(usernameResult.value(),
+   error = store.setInstanceRoles(usernameResult.value(),
                                  params.appName,
-                                 params.accountName,
+                                 params.instanceId,
                                  params.roles);
    if (error)
    {
@@ -512,7 +512,7 @@ void addRoleHandler(const std::string& username,
    }
 
    Role role(
-       params.appName, params.roleName, params.accountName, params.isDefault);
+       params.appName, params.roleName, params.instanceId, params.isDefault);
    error = store.addRole(usernameResult.value(), role);
    if (error)
    {
@@ -557,7 +557,7 @@ void removeRoleHandler(
       return;
    }
 
-   Role role(params.appName, params.roleName, params.accountName);
+   Role role(params.appName, params.roleName, params.instanceId);
    error = store.removeRole(usernameResult.value(), role);
    if (error)
    {

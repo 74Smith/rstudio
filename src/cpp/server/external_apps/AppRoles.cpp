@@ -29,7 +29,7 @@ AppRolesStore::AppRolesStore(database::DatabaseConnectionFactory getConnection)
 Result<std::vector<Role>>
 AppRolesStore::getRoles(const std::string& username,
                         const std::string& appName,
-                        const std::string& accountName)
+                        const std::string& instanceId)
 {
    const auto dbConn = getConnection_();
    if (!dbConn)
@@ -44,19 +44,19 @@ AppRolesStore::getRoles(const std::string& username,
 
    int userId = idResult.value();
 
-   std::string queryString = "SELECT app_name, role, account, is_default FROM "
+   std::string queryString = "SELECT app_name, role_name, instance_identifier, is_default FROM "
                              "external_app_roles WHERE user_id = :uid";
    if (!appName.empty())
       queryString += " AND app_name = :an";
-   if (!accountName.empty())
-      queryString += " AND account = :acn";
+   if (!instanceId.empty())
+      queryString += " AND instance_identifier = :id";
 
    auto query = dbConn->query(queryString).withInput(userId);
 
    if (!appName.empty())
       query.withInput(appName);
-   if (!accountName.empty())
-      query.withInput(accountName);
+   if (!instanceId.empty())
+      query.withInput(instanceId);
 
    database::Rowset rowset;
    Error error = dbConn->execute(query, rowset);
@@ -67,8 +67,8 @@ AppRolesStore::getRoles(const std::string& username,
    for (const auto& row : rowset)
    {
       Role role(row.get<std::string>("app_name"),
-                row.get<std::string>("role"),
-                row.get<std::string>("account"),
+                row.get<std::string>("role_name"),
+                row.get<std::string>("instance_identifier"),
                 row.get<int>("is_default") == 1);
       roles.push_back(role);
    }
@@ -76,9 +76,9 @@ AppRolesStore::getRoles(const std::string& username,
    return roles;
 }
 
-Error AppRolesStore::setAccountRoles(const std::string& username,
+Error AppRolesStore::setInstanceRoles(const std::string& username,
                                      const std::string& appName,
-                                     const std::string& accountName,
+                                     const std::string& instanceId,
                                      const std::vector<std::string>& roleNames)
 {
    const auto dbConn = getConnection_();
@@ -98,10 +98,10 @@ Error AppRolesStore::setAccountRoles(const std::string& username,
    auto deleteQuery =
        dbConn
            ->query("DELETE FROM external_app_roles WHERE user_id = "
-                   ":uid AND app_name = :an AND account = :acn")
+                   ":uid AND app_name = :an AND instance_identifier = :id")
            .withInput(userId)
            .withInput(appName)
-           .withInput(accountName);
+           .withInput(instanceId);
 
    Error error = dbConn->execute(deleteQuery);
    if (error)
@@ -109,7 +109,7 @@ Error AppRolesStore::setAccountRoles(const std::string& username,
 
    for (const auto& roleName : roleNames)
    {
-      Role role(appName, roleName, accountName, false);
+      Role role(appName, roleName, instanceId, false);
       error = addRole(username, role, dbConn);
       if (error)
          return error;
@@ -139,14 +139,14 @@ Error AppRolesStore::addRole(const std::string& username,
 
    auto insertQuery =
        dbConn
-           ->query("INSERT INTO external_app_roles (user_id, app_name, role, "
-                   "account, is_default) VALUES (:uid, :an, :rn, :acn, :def)"
-                   "ON CONFLICT (user_id, app_name, role, account) DO UPDATE "
+           ->query("INSERT INTO external_app_roles (user_id, app_name, role_name, "
+                   "instance_identifier, is_default) VALUES (:uid, :an, :rn, :acn, :def)"
+                   "ON CONFLICT (user_id, app_name, role_name, instance_identifier) DO UPDATE "
                    "SET is_default = :def")
            .withInput(userId)
            .withInput(role.appName)
-           .withInput(role.roleName)
-           .withInput(role.accountName)
+           .withInput(role.name)
+           .withInput(role.instanceId)
            .withInput(role.isDefault ? 1 : 0);
 
    Error error = dbConn->execute(insertQuery);
@@ -173,12 +173,12 @@ Error AppRolesStore::removeRole(const std::string& username, const Role& role)
    auto deleteQuery =
        dbConn
            ->query("DELETE FROM external_app_roles WHERE user_id = "
-                   ":uid AND app_name = :an AND role = :rn AND "
-                   "account = :acn AND is_default = :def")
+                   ":uid AND app_name = :an AND role_name = :rn AND "
+                   "instance_identifier = :id AND is_default = :def")
            .withInput(userId)
            .withInput(role.appName)
-           .withInput(role.roleName)
-           .withInput(role.accountName)
+           .withInput(role.name)
+           .withInput(role.instanceId)
            .withInput(role.isDefault ? 1 : 0);
 
    Error error = dbConn->execute(deleteQuery);
