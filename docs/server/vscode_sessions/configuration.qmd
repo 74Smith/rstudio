@@ -69,7 +69,7 @@ By default, `code-server` writes VS Code user settings under `~/.local/share/cod
 ``` ini
 # /etc/rstudio/vscode.conf
 exe=/usr/lib/rstudio-server/bin/code-server/bin/code-server
-args=--host=0.0.0.0 --verbose
+args=--host=0.0.0.0
 user-data-dir=<desired user path>
 ```
 
