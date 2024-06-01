@@ -36,23 +36,25 @@ if (RSTUDIO_SERVER)
            USE_SOURCE_PERMISSIONS)
 
    # -------
-   # Code server only
+   # For the old code-server only to patch in the login check files to the UI
    #
    # patch in the rsLoginCheck.js script into the main workbench.html
-   execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/code-server/patch-code-server.sh ${CMAKE_CURRENT_SOURCE_DIR} ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server ${CMAKE_CURRENT_BINARY_DIR} ${RSTUDIO_NODE_PATH} RESULT_VARIABLE codeServerPatchStatus)
-   if(NOT codeServerPatchStatus EQUAL "0")
-      message(FATAL_ERROR "Failed to patch code server - patch-code-server.sh returns non-zero")
-   endif()
+   #execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/code-server/patch-code-server.sh ${CMAKE_CURRENT_SOURCE_DIR} ${RSTUDIO_DEPENDENCIES_DIR}/common/overlay/code-server ${CMAKE_CURRENT_BINARY_DIR} ${RSTUDIO_NODE_PATH} RESULT_VARIABLE codeServerPatchStatus)
+   #if(NOT codeServerPatchStatus EQUAL "0")
+   #   message(FATAL_ERROR "Failed to patch code server - patch-code-server.sh returns non-zero")
+   #endif()
+   #install(FILES ${CMAKE_CURRENT_BINARY_DIR}/workbench.html
+   #              ${CMAKE_CURRENT_BINARY_DIR}/rsLoginCheck.js
+   #        DESTINATION ${RSTUDIO_INSTALL_BIN}/pwb-code-server/lib/vscode/out/vs/code/browser/workbench
+   #        OPTIONAL)
+   # -------
 
+   # Patch the node JS version used to run pwb-code-server. Ideally, pwb-code-server is built with this version
+   # but security requires a newer node js that can't build pwb-code-server due to a napi/finalizer/kerberos incompatible api change.
    install(FILES ${RSTUDIO_NODE_PATH}
-           DESTINATION ${RSTUDIO_INSTALL_BIN}/code-server/lib
+           DESTINATION ${RSTUDIO_INSTALL_BIN}/pwb-code-server/
            PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ
              GROUP_EXECUTE WORLD_READ WORLD_EXECUTE)
 
-   install(FILES ${CMAKE_CURRENT_BINARY_DIR}/workbench.html
-                 ${CMAKE_CURRENT_BINARY_DIR}/rsLoginCheck.js
-           DESTINATION ${RSTUDIO_INSTALL_BIN}/pwb-code-server/lib/vscode/out/vs/code/browser/workbench
-           OPTIONAL)
-   # -------
 
 endif()
