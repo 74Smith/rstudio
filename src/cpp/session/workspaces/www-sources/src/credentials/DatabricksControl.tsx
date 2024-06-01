@@ -6,16 +6,19 @@ import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 
 import './Credentials.css';
+import logoUrl from '../images/databricks_logo.svg';
 
 export interface DatabricksControlProps {
   instanceUrl?: string
   databricks?: Databricks
+  show?: boolean
   onChange: (url: string, authenticated: boolean) => void
 }
 
 export function DatabricksControl({ 
   instanceUrl: propInstanceUrl,
   databricks: propDatabricks,
+  show,
   onChange 
 }: DatabricksControlProps) {
 
@@ -106,33 +109,38 @@ export function DatabricksControl({
     databricks.signIn(instanceUrl);
   };
 
-  return !instances.length ? null :
+  return (!instances.length && !show) ? null :
     (
-      <div className="resource-limit credential-control" id="rstudio_group_databricks_workspace">
+      <div 
+        className={ `resource-limit credential-control ${!instances.length ? 'disabled': ''}` } 
+        id="rstudio_group_databricks_workspace"
+        { ...!instances.length && { inert: 'true' } }
+      >
         <label htmlFor={ id }>Databricks Workspace</label> 
-        <div className="flex center" style={ { gap: '4px' } }>
-          <select
-            id={ id }
-            value={ instanceUrl }
-            onInput={ onInput }
-            style={ { flex: 1 } }
-          >
-            { instances.map(instance => 
-              <option key={ instance.url } value={ instance.url }>
-                { `${prettifyName(instance.display_name || instance.name)} (${instance.url})` }
-              </option>
-            ) }
-            <option value="">None</option>
-          </select>
-          <button 
-            className={ `btn ${(instanceUrl && !pending) ? 'btn-primary' : 'btn-secondary'}` }
-            disabled={ !instanceUrl || pending }
-            style={ { pointerEvents: authenticated ? 'none' : undefined } }
-            onClick={ onClick }
-          >
-            { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
-          </button>
-        </div>
+        <svg className="vendor-logo">
+          <use href={ `${logoUrl}#logo` }/>
+        </svg>
+        <select
+          id={ id }
+          value={ instanceUrl }
+          onInput={ onInput }
+          style={ { flex: 1 } }
+        >
+          { instances.map(instance => 
+            <option key={ instance.url } value={ instance.url }>
+              { `${prettifyName(instance.display_name || instance.name)} (${instance.url})` }
+            </option>
+          ) }
+          <option value="">None</option>
+        </select>
+        <button 
+          className={ `btn ${(instanceUrl && !pending) ? 'btn-primary' : 'btn-secondary'}` }
+          disabled={ !instanceUrl || pending }
+          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          onClick={ onClick }
+        >
+          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+        </button>
         <Show when={ error }>
           <div className="decoration error">
             { error }

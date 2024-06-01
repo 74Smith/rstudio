@@ -6,16 +6,19 @@ import { prettifyName } from '../client/Formatter';
 import { Show } from '../comps/Show';
 
 import './Credentials.css';
+import logoUrl from '../images/snowflake_logo.svg';
 
 export interface SnowflakeControlProps {
   accountId?: string
   snowflake?: Snowflake
+  show?: boolean
   onChange: (id: string, role: string, authenticated: boolean) => void
 }
 
 export function SnowflakeControl({ 
   accountId: propAccountId,
   snowflake: propSnowflake,
+  show,
   onChange 
 }: SnowflakeControlProps) {
 
@@ -106,33 +109,36 @@ export function SnowflakeControl({
     snowflake.signIn(accountId);
   };
 
-  return !accounts.length ? null :
+  return (!accounts.length && !show) ? null :
     (
-      <div className="resource-limit credential-control" id="rstudio_group_snowflake_account">
+      <div 
+        className={ `resource-limit credential-control ${!accounts.length ? 'disabled': ''}` } 
+        id="rstudio_group_snowflake_account"
+        { ...!accounts.length && { inert: 'true' } }
+      >
         <label htmlFor={ id }>Snowflake Account</label> 
-        <div className="flex center" style={ { gap: '4px' } }>
-          <select
-            id={ id }
-            value={ accountId }
-            onInput={ onInput }
-            style={ { flex: 1 } }
-          >
-            { accounts.map(account => 
-              <option key={ account.accountId } value={ account.accountId }>
-                { account.display_name || prettifyName(account.accountId) }
-              </option>
-            ) }
-            <option value="">None</option>
-          </select>
-          <button 
-            className={ `btn ${(accountId && !pending) ? 'btn-primary' : 'btn-secondary'}` }
-            disabled={ !accountId || pending }
-            style={ { pointerEvents: authenticated ? 'none' : undefined } }
-            onClick={ onClick }
-          >
-            { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
-          </button>
-        </div>
+        <img className="vendor-logo" src={ logoUrl }/>
+        <select
+          id={ id }
+          value={ accountId }
+          onInput={ onInput }
+          style={ { flex: 1 } }
+        >
+          { accounts.map(account => 
+            <option key={ account.accountId } value={ account.accountId }>
+              { account.display_name || prettifyName(account.accountId) }
+            </option>
+          ) }
+          <option value="">None</option>
+        </select>
+        <button 
+          className={ `btn ${(accountId && !pending) ? 'btn-primary' : 'btn-secondary'}` }
+          disabled={ !accountId || pending }
+          style={ { pointerEvents: authenticated ? 'none' : undefined } }
+          onClick={ onClick }
+        >
+          { authenticated ? 'Signed In' : (error ? 'Retry' : (pending ? 'Signing in...' : 'Sign In')) }
+        </button>
         <Show when={ error }>
           <div className="decoration error">
             { error }
