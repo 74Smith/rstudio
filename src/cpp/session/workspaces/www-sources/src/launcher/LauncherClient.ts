@@ -266,12 +266,26 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
       if (!this.info) { return; }
     }
 
-    const defaultImage = this.getDefaultImage();
-    if (defaultImage) { this.spec.container_image = defaultImage; }
-
     if (!this.workbenches?.length) {
       this.workbenches = Object.keys(this.info?.workbenches || {});
     }
+
+    if (workbench) { 
+      this.spec.name = this.getDefaultName(workbench);
+      this.setWorkbench(workbench);
+    } else if (workbenches?.length === 1) {
+      this.spec.name = this.getDefaultName(workbenches[0]);
+      this.setWorkbench(workbenches[0]);
+    } else {
+      const favoriteWorkbench = this.homepageClient?.getFavoriteWorkbench(workbenches);
+      if (favoriteWorkbench) {
+        this.spec.name = this.getDefaultName(favoriteWorkbench);
+        this.setWorkbench(favoriteWorkbench);
+      }
+    }
+
+    const defaultImage = this.getDefaultImage();
+    if (defaultImage) { this.spec.container_image = defaultImage; }
 
     if (!this.spec.cluster && this.info?.clusters.at(0)) {
       this.setCluster(this.info.clusters[0].name);
@@ -294,20 +308,6 @@ export default class LauncherClient extends Evt<LauncherClientEvents> {
 
       if (this.spec.snowflake_account) {
         this.snowflake.setUseCredential(true, this.spec.snowflake_account);
-      }
-    }
-
-    if (workbench) { 
-      this.spec.name = this.getDefaultName(workbench);
-      this.setWorkbench(workbench);
-    } else if (workbenches?.length === 1) {
-      this.spec.name = this.getDefaultName(workbenches[0]);
-      this.setWorkbench(workbenches[0]);
-    } else {
-      const favoriteWorkbench = this.homepageClient?.getFavoriteWorkbench(workbenches);
-      if (favoriteWorkbench) {
-        this.spec.name = this.getDefaultName(favoriteWorkbench);
-        this.setWorkbench(favoriteWorkbench);
       }
     }
 
