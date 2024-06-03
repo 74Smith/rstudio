@@ -34,7 +34,7 @@ If you have an existing Workbench installation that you want to scale, you can g
 -   [Aggregated Workbench metrics](http://docs.rstudio.com/ide/server-pro/auditing-and-monitoring.html#monitoring-configuration)
 -   [Memory usage in the RStudio IDE](https://support.rstudio.com/hc/en-us/articles/1500005616261-Understanding-Memory-Usage-in-the-RStudio-IDE)
 
-You may also have different groups of users to consider, who each behave differently on the system. Specifically, novice users may need more governance to be sure they do not accidentally consume too many resources. On the other hand, some power users need governance so they do not intentionally consume too many resources. This can be managed proactively with [User and Group Profiles](https://docs.rstudio.com/ide/server-pro/r-sessions.html#user-and-group-profiles)
+You may also have different groups of users to consider, who each behave differently on the system. Specifically, novice users may need more governance to be sure they do not accidentally consume too many resources. On the other hand, some power users need governance so they do not intentionally consume too many resources. This can be managed proactively with [User and Group Profiles](https://docs.rstudio.com/ide/server-pro/r-sessions.html#user-and-group-profiles) when in a single server or load-balanced cluster architecture, or by specifying either [Kubernetes user and group profiles](https://docs.posit.co/ide/server-pro/job_launcher/kubernetes_plugin.html#kube-profiles) or [Slurm user and group profiles](https://docs.posit.co/ide/server-pro/job_launcher/slurm_plugin.html#slurm-profiles).
 
 Disk requirements are driven by three factors:
 
@@ -70,14 +70,23 @@ Below we show a matrix that provides a starting framework for thinking about whi
 
 In general, we recommend selecting the simplest possible architecture that meets your current and near-term needs, then growing the complexity and scale as needed.
 
-|   | Single Server | Load-balanced Cluster | Kubernetes | Slurm |
-|---------------|---------------|---------------|---------------|---------------|
-| Workload size | small | medium to large | large | large |
-| Can support High Availability | no | yes | yes | yes |
-| Well-suited for variable workflows and/or workloads | no | no | yes | yes |
-| Additional admin skill required | -- | -- | Familiarity with Docker, Kubernetes, Helm | Management is simplified with cluster management tools such as AWS ParallelCluster or Azure CycleCloud |
++-----------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
+|                                                     | Single Server               | Load-balanced Cluster       | Kubernetes                                | Slurm                                  |
++=====================================================+=============================+=============================+===========================================+========================================+
+| Workload size                                       | small                       | medium to large             | large                                     | large                                  |
++-----------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
+| Can support High Availability                       | no                          | yes                         | yes                                       | yes                                    |
++-----------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
+| Well-suited for variable workflows and/or workloads | no                          | no                          | yes                                       | yes                                    |
++-----------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
+| Relevant admin skill required                       | Linux system administration | Linux system administration | Linux system administration               | Linux system administration            |
+|                                                     |                             |                             |                                           |                                        |
+|                                                     |                             |                             | Familiarity with Docker, Kubernetes, Helm | Cluster management tooling<sup>1</sup> |
++-----------------------------------------------------+-----------------------------+-----------------------------+-------------------------------------------+----------------------------------------+
 
-## Additional resources
+<sup>1</sup> Administration is simplified if using a cluster management tool such as AWS ParallelCluster or Azure CycleCloud
+
+## Additional details
 
 Read more about each architecture in the following sections:
 

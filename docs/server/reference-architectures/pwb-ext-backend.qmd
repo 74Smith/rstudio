@@ -4,20 +4,20 @@ title: Workbench with an External Resource Manager
 
 In this configuration, Workbench is installed on one or more Linux servers and is configured with Launcher and a external backend where interactive sessions and non-interactive Workbench jobs are run.
 
-Launcher is a plugin that allows you to run sessions and background jobs on external cluster resource managers. In addition to Kubernetes and Slurm, Launcher can be extended to work with other cluster resource managers using the [Launcher SDK](https://posit.co/products/open-source/launcher-plugin-sdk/). [AWS Sagemaker](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio.html) and [Altair Grid Engine](https://altair.com/grid-engine) are two example uses of this SDK where a third-party developed a launcher plugin for their respective cluster resource manager. 
+Launcher is a plugin that allows you to run sessions and background jobs on external cluster resource managers. In addition to Kubernetes and Slurm, Launcher can be extended to work with other cluster resource managers using the [Launcher SDK](https://posit.co/products/open-source/launcher-plugin-sdk/). [AWS Sagemaker](https://docs.aws.amazon.com/sagemaker/latest/dg/rstudio.html) and [Altair Grid Engine](https://altair.com/grid-engine) are two example uses of this SDK where a partner developed a launcher plugin for their respective cluster resource manager. 
 
 This enables:
 
 * Users to run sessions and jobs on external compute cluster(s)
 * Optional replicas for high availability
-* Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs
+* Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs
 * Multiple concurrent sessions per user
-* Use of multiple versions of R and Python
+* Use of multiple versions of Python and R
 
 ## Requirements
 
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
-* It is strongly recommended that session metadata be stored on an external PostgreSQL database server
+* It is strongly recommended that Workbench metadata be stored on an external PostgreSQL database server
 
 
 ## Generic architecture

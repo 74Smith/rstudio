@@ -5,22 +5,22 @@ title: Workbench as a Load-Balanced Cluster
 
 In this configuration, Workbench is installed on two or more Linux servers and enables:
 
-* Load balancing to provide additional computational resources to end users
+* Load balancing to provide additional computational resources for end users
 * High availability to provide redundancy
-* Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs
+* Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs
 * Multiple concurrent sessions per user
-* Use of multiple versions of R and Python
+* Use of multiple versions of Python and R
 
 ## Requirements 
 
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
-* Session metadata must be stored on an external PostgreSQL database server
+* Workbench metadata must be stored on an external PostgreSQL database server
 
-## Architecture
+## Generic architecture
 
 The example diagrams below show cluster architectures with and without an external load balancer.
 
-### External Load Balancer
+### External load balancer
 
 :::{.column-page-inset-right}
 ```{mermaid}
@@ -81,7 +81,7 @@ class pg,nfs req
 ```
 :::    
 
-### Single Node Routing
+### Single node routing
 
 :::{.column-page-inset-right}
 ```{mermaid}

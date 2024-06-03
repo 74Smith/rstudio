@@ -5,11 +5,11 @@ title: Workbench on a Single Server
 
 In this configuration, Workbench is installed on a single Linux server and enables:
 
-- Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs
+- Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs
 - Multiple concurrent sessions per user
-- Use of multiple versions of R and Python
+- Use of multiple versions of Python and R
 
-## Architecture
+## Generic architecture
 
 ```{mermaid}
 

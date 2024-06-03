@@ -4,20 +4,20 @@ title: Workbench with Kubernetes
 
 In this configuration, Workbench is installed entirely inside a Kubernetes cluster and enables:
 
-* User sessions and jobs run in isolated pods, potentially from different base images
-* The entire installation is managed in Kubernetes with tools like [Helm](https://github.com/rstudio/helm)
+* User sessions and jobs to run in isolated pods, potentially from different base images
+* The entire installation to be managed in Kubernetes with tools like [Helm](https://github.com/rstudio/helm)
 * Optional replicas for high availability
-* Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs
+* Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs
 * Multiple concurrent sessions per user
-* Use of multiple versions of R and Python
+* Use of multiple versions of Python and R
 
 ## Requirements 
 
 * Users' home directories must be stored on an external shared file server (typically an NFS server)
-* Session metadata must be stored on an external PostgreSQL database server
+* Workbench metadata must be stored on an external PostgreSQL database server
 
 
-## Architecture
+## Generic architecture
 
 :::{.column-page-inset-right}
 ```{mermaid}
@@ -30,10 +30,10 @@ b2(Browser)
 b3(Browser)
 ingress(Ingress Controller <br/> nginx/nginx-ingress)
 workbench(Workbench <br/> Launcher <br/> ghcr.io/rstudio/rstudio-workbench)
-rsession(RStudio Session <br/> docker.io/rstudio/r-session-complete)
-jupyter(Jupyter Session <br/> ghcr.io/rstudio/py-session-complete)
-vscode(VS Code Session <br/> ghcr.io/rstudio/py-session-complete)
-job(Workbench Job <br/> docker.io/rstudio/r-session-complete)
+rsession(RStudio Session <br/> ghcr.io/example/custom-image-1)
+jupyter(Jupyter Session <br/> ghcr.io/example/custom-image-2)
+vscode(VS Code Session <br/> ghcr.io/examle/custom-image-1)
+job(Workbench Job <br/> docker.io/example/custom-image-2)
 nfs(Shared Storage)
 pg(Postgres)
 

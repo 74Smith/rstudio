@@ -6,7 +6,7 @@ In this configuration, Workbench is installed on one or more Linux servers, is c
 
 * Users to run sessions and submit jobs via the Slurm Launcher against a Slurm cluster with arbitrary number of compute nodes of a given type.
 * Optional replicas for high availability.
-* Access to RStudio, Jupyter Notebook, JupyterLab and VS Code development IDEs.
+* Access to RStudio, Jupyter Notebook, JupyterLab, and VS Code development IDEs.
 * Multiple concurrent sessions per user.
 * Use of multiple versions of Python and R.
 
@@ -17,7 +17,7 @@ In this configuration, Workbench is installed on one or more Linux servers, is c
 * Users must exist on both Workbench servers and the Slurm cluster node, for example by pointing to the same authentication provider.
 * The use of an external PostgreSQL database server is necessary when using multiple Workbench servers.
 
-## Architecture
+## Generic architecture
 
 :::{.column-page-inset-right}
 
@@ -39,7 +39,7 @@ launcher(Launcher)
 nfs(Shared Storage)
 pg(Postgres)
 sj1(submits job)
-sj2(submits job)
+sj2(schedules job)
 
 u1---b1
 u2---b2
@@ -52,7 +52,7 @@ subgraph hpc [HPC]
 
     subgraph box [ ]
 
-        subgraph server [Submit Node]
+        subgraph server [Submit / Login Node]
             workbench---launcher
         end 
 
