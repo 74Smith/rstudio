@@ -5,6 +5,8 @@ import { Evt } from '../client/evt';
 export interface CredentialEvents<T> {
   'error': (error: string) => void
   'credentials': (instances: T[]) => void
+  'set-active-credential': (credential?: string) => void
+  'set-use-credential': (useCredential: boolean) => void
   'end-sign-in': (instance: T, authenticated?: boolean) => void
   'start-sign-in': (instance: T) => void
 }
@@ -20,11 +22,23 @@ export function canAuthenticate(credential: unknown): credential is CanAuthentic
           Object.hasOwn(credential, 'oauth_client'));
 }
 
+export function isAuthenticated(credential: unknown) {
+  if (!credential) { return false; }
+  if (typeof credential === 'object' && 
+      'authenticated' in credential &&
+      typeof credential.authenticated === 'boolean' ) { return credential.authenticated; }
+
+  return true;
+}
+
 export class Credential<T extends string | CanAuthenticate> extends Evt<CredentialEvents<T>> {
   // Store the last Credential instance select, if any, as the default.
   storageKey: string;
   credentialKey?: string & keyof T;
-  defaultCredential: string | null = null;
+  defaultCredential?: string;
+  activeCredential?: string;
+  use = false;
+
   csrfToken?: string;
   credentials: T[] = [];
 
@@ -38,7 +52,9 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
     super();
     this.storageKey = storageKey;
     this.credentialKey = credentialKey;
-    this.defaultCredential = window.localStorage.getItem(storageKey) || this.getDefaultCredential();
+    // force "null" from possible getItem result to be "undefined" instead
+    this.defaultCredential = (window.localStorage.getItem(storageKey) || undefined) || this.getDefaultCredential();
+    this.activeCredential = this.defaultCredential ? this.defaultCredential : undefined;
 
     const token = document.querySelector('meta[name="rs-csrf-token"]')?.getAttribute('content');
     if (token) { this.csrfToken = token; }
@@ -54,15 +70,17 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
         this.fire('error', (err as Error).message);
       }
     }
+
+    this.setActiveCredential(this.getDefaultCredential());
   }
 
   getDefaultCredential() {
     let cred = this.defaultCredential;
-    if (cred === null) {
+    if (typeof cred === 'undefined') {
       if (this.credentialKey) {
-        cred = this.credentials.at(0)?.[this.credentialKey] ? String(this.credentials[0][this.credentialKey]) : null;
+        cred = this.credentials.at(0)?.[this.credentialKey] ? String(this.credentials[0][this.credentialKey]) : undefined;
       } else {
-        cred = typeof this.credentials[0] !== 'undefined' ? String(this.credentials[0]) : null;
+        cred = typeof this.credentials[0] !== 'undefined' ? String(this.credentials[0]) : undefined;
       }
     }
     return cred;
@@ -73,27 +91,90 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
     window.localStorage.setItem(this.storageKey, cred);
   }
 
+  setActiveCredential(credential?: string) {
+    this.activeCredential = credential;
+    if (!credential) {
+      this.use = false;
+      this.fire('set-use-credential', false);
+    }
+    this.fire('set-active-credential', credential);
+  }
+  
+  setUseCredential(use: boolean, credential = this.activeCredential) {
+
+    const attemptSignIn = !!this.activeCredential;
+    if (!this.activeCredential) {
+      // find first available "usable" credential or pick the default
+      const firstUsable = this.credentials.find(cred => isAuthenticated(cred)) ||
+                          this.credentials.find(cred => canAuthenticate(cred));
+      if (typeof firstUsable === 'string') {
+        credential = firstUsable;
+      } else if (typeof firstUsable === 'object' && this.credentialKey && this.credentialKey in firstUsable) {
+        credential = String(firstUsable[this.credentialKey]);
+      }
+    }
+
+    if (credential) { this.activeCredential = credential; }
+    if (use) { this.use = this.canUse(); }
+    else { this.use = false; }
+
+    this.fire('set-use-credential', this.use);
+    this.fire('set-active-credential', this.activeCredential);
+
+    if (attemptSignIn && this.canAuthenticate()) { this.signIn(credential); }
+  }
+
   /**
    * Populates available Credential instances.
    */
   async fetchCredentials(): Promise<T[]> { return []; }
 
-  async signIn(targetCredential: string) {
+  getCredential(targetCredential = this.activeCredential): [ number, T ] | [ -1 ] {
+    if (!targetCredential) { return [ -1 ]; }
+
+    const credentialIndex = this.credentials.findIndex(credential => { 
+      if (typeof credential === 'string') {
+        return credential === targetCredential;
+      } else if (typeof credential === 'object' && this.credentialKey && this.credentialKey in credential) {
+        return credential[this.credentialKey] === targetCredential;
+      }
+    });
+    if (credentialIndex === -1) { return [ -1 ]; }
+
+    const credential = this.credentials[credentialIndex];
+    return [ credentialIndex, credential ];
+  }
+
+  getCredentialName(targetCredential = this.activeCredential) {
+    const [ , credential ] = this.getCredential(targetCredential);
+
+    if (!credential) { return targetCredential; }
+    if (typeof credential === 'string') { return credential; }
+    if (this.credentialKey) { return credential[this.credentialKey]; }
+  }
+
+  canAuthenticate(targetCredential = this.activeCredential) {
+    const [ , instance ] = this.getCredential(targetCredential); 
+    if (!instance) { return false; }
+
+    // if you're already signed in, you can't sign in again
+    return !isAuthenticated(instance) && canAuthenticate(instance);
+  }
+
+  canUse(targetCredential = this.activeCredential) {
+    const [ , instance ] = this.getCredential(targetCredential); 
+    if (!instance) { return false; }
+
+    return isAuthenticated(instance);
+  }
+
+  async signIn(targetCredential?: string) {
     if (!targetCredential) { return; }
 
     let pending = this.pendingSignIns.get(targetCredential);
     if (pending) { return pending; }
 
-    const instanceIndex = this.credentials.findIndex(instance => { 
-      if (typeof instance === 'string') {
-        return instance === targetCredential;
-      } else if (typeof instance === 'object' && this.credentialKey && this.credentialKey in instance) {
-        return instance[this.credentialKey] === targetCredential;
-      }
-    });
-    if (instanceIndex === -1) { return; }
-
-    const instance = this.credentials[instanceIndex];
+    const [ instanceIndex, instance ] = this.getCredential(targetCredential);
     if (!canAuthenticate(instance)) { return; }
 
     const oauthClient = instance.oauth_client;

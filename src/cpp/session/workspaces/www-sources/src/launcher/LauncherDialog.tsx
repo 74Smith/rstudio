@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import WorkbenchSelection from './WorkbenchSelection';
 import LauncherClient, { Session } from './LauncherClient';
 import { LaunchSpec } from './LauncherModel';
@@ -9,12 +9,10 @@ import { IRecentProject } from '../client/Interface';
 import { LauncherContext } from './LauncherProvider';
 import { ClusterList } from './ClusterList';
 import { ClusterOptions } from './ClusterOptions';
-import { DatabricksControl } from '../credentials/DatabricksControl';
-import { SnowflakeControl } from '../credentials/SnowflakeControl';
-import { AwsControl } from '../credentials/AwsControl';
 import { LangError } from './LangError';
 import { Show } from '../comps/Show';
 import { EditCredentialsButton } from '../credentials/EditCredentials';
+import { CredentialSelection } from '../credentials/CredentialSelection';
 
 import './launcher-ui.css';
 
@@ -215,35 +213,13 @@ export function LauncherDialog({
             />
             <Show when={ [ VSCode, RStudio ].includes(workbench || '') }>
               <fieldset style={ { position: 'relative' } } id="rstudio_label_session_credentials">
-                <legend className="options">Session Crednetials</legend>
+                <legend className="options">Session Credentials</legend>
                 <EditCredentialsButton 
                   style={ { position: 'absolute', top: 0, right: 0 } }
                   className="btn btn-secondary"
                   launcherClient={ launcherClient }
                 />
-                <AwsControl
-                  aws={ launcherClient.aws }
-                  onChange={ useCallback(role => { 
-                    launcherClient.updateLaunchSpec({ aws_role: role });
-                  }, [ launcherClient ]) }
-                  role={ 'aws_role' in spec ? (spec.aws_role || '') : undefined }
-                />
-                <DatabricksControl 
-                  databricks={ launcherClient.databricks }
-                  onChange={ useCallback((url, authenticated) => { 
-                    launcherClient.updateSessionPrereqs({ databricks: authenticated }); 
-                    launcherClient.updateLaunchSpec({ databricks_instance: url });
-                  }, [ launcherClient ]) }
-                  instanceUrl={ 'databricks_instance' in spec ? (spec.databricks_instance || '') : undefined }
-                />
-                <SnowflakeControl
-                  snowflake={ launcherClient.snowflake }
-                  onChange={ useCallback((id, role, authenticated) => { 
-                    launcherClient.updateSessionPrereqs({ snowflake: authenticated }); 
-                    launcherClient.updateLaunchSpec({ snowflake_account: id, snowflake_role: role });
-                  }, [ launcherClient ]) }
-                  accountId={ 'snowflake_account' in spec ? (spec.snowflake_account || '') : undefined }
-                />
+                <CredentialSelection launcherClient={ launcherClient } style={ { marginTop: '0.5rem' } }/>
               </fieldset>
             </Show>
             <ClusterList/>

@@ -15,6 +15,11 @@ export interface DatabricksEvents {
 export class Databricks extends Credential<DatabricksInstance> {
   constructor() { super(DEFAULT_DATABRICKS_INSTANCE, 'url'); }
 
+  getCredentialName(instanceUrl?: string) {
+    const [ , instance ] = this.getCredential(instanceUrl);
+    return instance?.display_name || instance?.name || instance?.url || 'Databricks';
+  }
+
   /**
    * Populates available Databricks instances.
    */
