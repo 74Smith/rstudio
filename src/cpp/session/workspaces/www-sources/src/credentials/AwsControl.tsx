@@ -72,7 +72,6 @@ export function AwsControl({
           { role }
         </option>
       ) }
-      <option value="">None</option>
     </select>
   );
 

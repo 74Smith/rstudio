@@ -108,7 +108,6 @@ export function DatabricksControl({
           { `${prettifyName(instance.display_name || instance.name)} (${instance.url})` }
         </option>
       ) }
-      <option value="">None</option>
     </select>
   );
 

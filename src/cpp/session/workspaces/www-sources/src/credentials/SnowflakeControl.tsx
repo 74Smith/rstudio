@@ -107,7 +107,6 @@ export function SnowflakeControl({
           { account.display_name || prettifyName(account.accountId) }
         </option>
       ) }
-      <option value="">None</option>
     </select>
   );
 

@@ -70,6 +70,8 @@ export class Credential<T extends string | CanAuthenticate> extends Evt<Credenti
         this.fire('error', (err as Error).message);
       }
     }
+
+    this.setActiveCredential(this.getDefaultCredential());
   }
 
   getDefaultCredential() {
